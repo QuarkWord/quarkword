@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.quarkword</groupId>
+    <artifactId>quarkword-oembed-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>quarkword-oembed</artifactId>
+
+  <name>QuarkWord :: oEmbed :: Runtime</name>
+  <description>WordPress's oEmbed consumer for QuarkWord: allow-listed providers, the fetch and the embed HTML</description>
+
+  <properties>
+    <automatic.module.name>org.quarkword.oembed</automatic.module.name>
+  </properties>
+
+  <dependencies>
+    <!-- The core module, so that the deployment side may declare the module's configuration keys through the core's
+         build items: the extension plugin refuses a deployment that reaches a runtime extension its runtime lacks. -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-core</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- The safe fetcher every provider exchange goes through. -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-outbound</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- The untrusted filter's sanitizing and esc_url. -->
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-wp-kses</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-jackson</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <compilerArgs combine.children="append">
+            <!-- The outbound module's Vert.x types carry vertx-codegen annotations whose classes are not on the
+                 classpath; javac's classfile lint would report each of them. -->
+            <arg>-Xlint:-classfile</arg>
+          </compilerArgs>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>io.quarkus</groupId>
+        <artifactId>quarkus-extension-maven-plugin</artifactId>
+        <configuration>
+          <capabilities>
+            <provides>org.quarkword.oembed</provides>
+          </capabilities>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>io.smallrye</groupId>
+        <artifactId>jandex-maven-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

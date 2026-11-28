@@ -1,4 +1,4 @@
-package org.quarkword.restwp.runtime.oembed;
+package org.quarkword.oembed;
 
 import io.quarkus.runtime.annotations.ConfigPhase;
 import io.quarkus.runtime.annotations.ConfigRoot;

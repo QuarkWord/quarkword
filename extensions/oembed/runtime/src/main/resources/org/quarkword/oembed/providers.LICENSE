@@ -1,6 +1,6 @@
 The provider snapshot providers.json beside this file is https://oembed.com/providers.json as published by
 the oembed project (https://github.com/iamcal/oembed), fetched on 2026-11-12 by
-extensions/rest-wp-v2/scripts/refresh-oembed-providers.sh. Its licence follows.
+extensions/oembed/scripts/refresh-oembed-providers.sh. Its licence follows.
 
 The MIT License (MIT)
 

@@ -1,12 +1,10 @@
-package org.quarkword.restwp.runtime.oembed;
+package org.quarkword.oembed;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.Optional;
 import org.quarkword.lib.wpkses.Allowlist;
 import org.quarkword.lib.wpkses.Kses;
-import org.quarkword.restwp.runtime.PhpValues;
-import org.quarkword.restwp.runtime.TextFields;
 
 /**
  * A provider answer's {@code html} as WordPress builds and post-processes it: built by type (a photo as a linked
@@ -36,6 +34,8 @@ public final class OEmbedHtml {
     private static final String SANDBOX =
             "class=\"wp-embedded-content\" sandbox=\"allow-scripts\" security=\"restricted\"";
 
+    private static final Kses KSES = Kses.wordPress();
+
     private OEmbedHtml() {}
 
     /**
@@ -47,7 +47,7 @@ public final class OEmbedHtml {
     public static Optional<String> build(ObjectNode data, String url) {
         String type = text(data.get("type"));
         JsonNode titleNode = data.get("title");
-        String title = PhpValues.isEmpty(titleNode) ? "" : text(titleNode);
+        String title = PhpJson.isEmpty(titleNode) ? "" : text(titleNode);
         switch (type) {
             case "photo" -> {
                 JsonNode photo = data.get("url");
@@ -55,16 +55,16 @@ public final class OEmbedHtml {
                 JsonNode height = data.get("height");
                 if (photo == null
                         || !photo.isTextual()
-                        || PhpValues.isEmpty(photo)
-                        || PhpValues.isEmpty(width)
-                        || !PhpValues.isNumeric(width)
-                        || PhpValues.isEmpty(height)
-                        || !PhpValues.isNumeric(height)) {
+                        || PhpJson.isEmpty(photo)
+                        || PhpJson.isEmpty(width)
+                        || !PhpJson.isNumeric(width)
+                        || PhpJson.isEmpty(height)
+                        || !PhpJson.isNumeric(height)) {
                     return Optional.empty();
                 }
                 return Optional.of("<a href=\"" + escapeUrl(url) + "\"><img src=\"" + escapeUrl(photo.textValue())
-                        + "\" alt=\"" + escapeHtml(title) + "\" width=\"" + escapeHtml(PhpValues.toPhpString(width))
-                        + "\" height=\"" + escapeHtml(PhpValues.toPhpString(height)) + "\" /></a>");
+                        + "\" alt=\"" + escapeHtml(title) + "\" width=\"" + escapeHtml(PhpJson.toPhpString(width))
+                        + "\" height=\"" + escapeHtml(PhpJson.toPhpString(height)) + "\" /></a>");
             }
             case "video", "rich" -> {
                 JsonNode html = data.get("html");
@@ -132,7 +132,7 @@ public final class OEmbedHtml {
      * iframe is sandboxed. Empty when no iframe closes right after its tag (WordPress's {@code false}).
      */
     public static Optional<String> untrusted(String html, String secret) {
-        String clean = Kses.wordPress().sanitize(html, UNTRUSTED);
+        String clean = KSES.sanitize(html, UNTRUSTED);
         // the last <iframe whose tag is followed by ></iframe> at once (an iframe with content is no match)
         int iframe = -1;
         int iframeEnd = -1;
@@ -216,7 +216,7 @@ public final class OEmbedHtml {
             return false;
         }
         int next = at + 4;
-        return next >= html.length() || html.charAt(next) == '>' || Character.isWhitespace(html.charAt(next));
+        return next >= html.length() || html.charAt(next) == '>' || space(html.charAt(next));
     }
 
     /** The tag text with every {@code name} attribute (any case, quoted or bare) and the space before it removed. */
@@ -224,7 +224,7 @@ public final class OEmbedHtml {
         StringBuilder out = new StringBuilder(tag.length());
         int i = 0;
         while (i < tag.length()) {
-            if (Character.isWhitespace(tag.charAt(i)) && attributeAt(tag, i + 1, name)) {
+            if (space(tag.charAt(i)) && attributeAt(tag, i + 1, name)) {
                 int end = attributeEnd(tag, i + 1 + name.length());
                 i = end;
                 continue;
@@ -241,7 +241,7 @@ public final class OEmbedHtml {
             return false;
         }
         int i = at + name.length();
-        while (i < tag.length() && Character.isWhitespace(tag.charAt(i))) {
+        while (i < tag.length() && space(tag.charAt(i))) {
             i++;
         }
         return i < tag.length() && tag.charAt(i) == '=';
@@ -254,14 +254,14 @@ public final class OEmbedHtml {
             i++;
         }
         i++;
-        while (i < tag.length() && Character.isWhitespace(tag.charAt(i))) {
+        while (i < tag.length() && space(tag.charAt(i))) {
             i++;
         }
         if (i < tag.length() && (tag.charAt(i) == '"' || tag.charAt(i) == '\'')) {
             int close = tag.indexOf(tag.charAt(i), i + 1);
             return close < 0 ? tag.length() : close + 1;
         }
-        while (i < tag.length() && !Character.isWhitespace(tag.charAt(i))) {
+        while (i < tag.length() && !space(tag.charAt(i))) {
             i++;
         }
         return i;
@@ -272,10 +272,10 @@ public final class OEmbedHtml {
         int close = html.indexOf('>', open);
         String tag = html.substring(open, close < 0 ? html.length() : close);
         for (int i = 0; i < tag.length(); i++) {
-            if (Character.isWhitespace(tag.charAt(i)) && attributeAt(tag, i + 1, name)) {
+            if (space(tag.charAt(i)) && attributeAt(tag, i + 1, name)) {
                 int eq = tag.indexOf('=', i + 1);
                 int start = eq + 1;
-                while (start < tag.length() && Character.isWhitespace(tag.charAt(start))) {
+                while (start < tag.length() && space(tag.charAt(start))) {
                     start++;
                 }
                 if (start < tag.length() && (tag.charAt(start) == '"' || tag.charAt(start) == '\'')) {
@@ -283,7 +283,7 @@ public final class OEmbedHtml {
                     return tag.substring(start + 1, end < 0 ? tag.length() : end);
                 }
                 int end = start;
-                while (end < tag.length() && !Character.isWhitespace(tag.charAt(end))) {
+                while (end < tag.length() && !space(tag.charAt(end))) {
                     end++;
                 }
                 return tag.substring(start, end);
@@ -310,10 +310,9 @@ public final class OEmbedHtml {
         return Kses.specialChars(text).replace("\"", "&quot;").replace("'", "&#039;");
     }
 
-    /** esc_url for display: the sanitized URL with {@code &} and {@code '} as entities. */
+    /** esc_url for display, with WordPress's protocols. */
     static String escapeUrl(String url) {
-        String clean = TextFields.url(url).replace("&amp;", "&").replace("&#038;", "&");
-        return clean.replace("&", "&#038;").replace("'", "&#039;");
+        return KSES.escUrl(url);
     }
 
     private static String text(JsonNode node) {
@@ -339,7 +338,25 @@ public final class OEmbedHtml {
         return -1;
     }
 
+    /** Whether {@code part} occurs at {@code at}, ASCII letters compared ignoring case and nothing else folded. */
     static boolean regionMatchesIgnoreCase(String text, int at, String part) {
-        return text.regionMatches(true, at, part, 0, part.length());
+        if (at < 0 || at > text.length() - part.length()) {
+            return false;
+        }
+        for (int i = 0; i < part.length(); i++) {
+            if (asciiLower(text.charAt(at + i)) != asciiLower(part.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static char asciiLower(char c) {
+        return c >= 'A' && c <= 'Z' ? (char) (c + ('a' - 'A')) : c;
+    }
+
+    /** HTML's and PHP's ASCII white space: space, tab, line feed, vertical tab, form feed and carriage return. */
+    private static boolean space(char c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\u000B' || c == '\f' || c == '\r';
     }
 }

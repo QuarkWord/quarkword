@@ -29,7 +29,6 @@ import org.quarkword.restwp.runtime.RestEntryResource;
 import org.quarkword.restwp.runtime.RestPaths;
 import org.quarkword.restwp.runtime.RestWpConfig;
 import org.quarkword.restwp.runtime.RestWpRecorder;
-import org.quarkword.restwp.runtime.oembed.OEmbedConfig;
 import org.quarkword.restwp.runtime.wpv2.OEmbedController;
 
 class RestWpV2Processor {
@@ -63,12 +62,10 @@ class RestWpV2Processor {
                         + " rest_no_route");
     }
 
-    /** The module's two configuration roots: its own settings and the oEmbed proxy's. */
+    /** The module's configuration root; the oEmbed proxy's settings are the oembed module's. */
     @BuildStep
-    List<QuarkWordConfigKeysBuildItem> configKeys() {
-        return List.of(
-                QuarkWordConfigKeysBuildItem.of("rest-wp-v2", "quarkword.rest-wp-v2", RestWpConfig.class),
-                QuarkWordConfigKeysBuildItem.of("rest-wp-v2", "quarkword.oembed", OEmbedConfig.class));
+    QuarkWordConfigKeysBuildItem configKeys() {
+        return QuarkWordConfigKeysBuildItem.of("rest-wp-v2", "quarkword.rest-wp-v2", RestWpConfig.class);
     }
 
     /** The oEmbed proxy's per-site feature: off, a site's proxy route answers as no route would. */
@@ -84,14 +81,13 @@ class RestWpV2Processor {
 
     /**
      * The resources read from the class path: WordPress's default template types and template part areas (the
-     * synthetic theme), the recorded theme.json-derived defaults of a classic theme (the editor's settings) and the
-     * snapshot of the oembed.com provider registry (the oEmbed proxy).
+     * synthetic theme) and the recorded theme.json-derived defaults of a classic theme (the editor's settings); the
+     * oEmbed provider snapshot is the oembed module's.
      */
     @BuildStep
     void resources(BuildProducer<NativeImageResourceBuildItem> resources) {
         resources.produce(new NativeImageResourceBuildItem("org/quarkword/restwp/theme-template-defaults.json"));
         resources.produce(new NativeImageResourceBuildItem("org/quarkword/restwp/editor-settings-defaults.json"));
-        resources.produce(new NativeImageResourceBuildItem("org/quarkword/restwp/oembed/providers.json"));
     }
 
     /** The oEmbed answer cache, named for the controller's injection point. */

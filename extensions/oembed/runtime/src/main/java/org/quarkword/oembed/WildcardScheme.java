@@ -1,4 +1,4 @@
-package org.quarkword.restwp.runtime.oembed;
+package org.quarkword.oembed;
 
 /**
  * WordPress's wildcard provider schemes: {@code *} stands for one or more characters, everything else is literal and

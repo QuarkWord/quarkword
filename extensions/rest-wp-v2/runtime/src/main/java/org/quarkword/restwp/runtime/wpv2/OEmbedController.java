@@ -11,7 +11,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.security.SecureRandom;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
@@ -25,6 +24,9 @@ import org.quarkword.core.SiteId;
 import org.quarkword.core.SiteInfo;
 import org.quarkword.core.SiteRequest;
 import org.quarkword.core.runtime.SiteResolution;
+import org.quarkword.oembed.EmbedHandlers;
+import org.quarkword.oembed.OEmbed;
+import org.quarkword.oembed.OEmbedConfig;
 import org.quarkword.posts.PostPermissions;
 import org.quarkword.restwp.Arg;
 import org.quarkword.restwp.Endpoint;
@@ -37,11 +39,6 @@ import org.quarkword.restwp.RestRouteProvider;
 import org.quarkword.restwp.RouteRegistry;
 import org.quarkword.restwp.runtime.PhpValues;
 import org.quarkword.restwp.runtime.RestJson;
-import org.quarkword.restwp.runtime.oembed.EmbedHandlers;
-import org.quarkword.restwp.runtime.oembed.OEmbedConfig;
-import org.quarkword.restwp.runtime.oembed.OEmbedFetch;
-import org.quarkword.restwp.runtime.oembed.OEmbedHtml;
-import org.quarkword.restwp.runtime.oembed.OEmbedProviders;
 
 /**
  * WordPress's oEmbed proxy, {@code GET /oembed/1.0/proxy}, for the block editor's embed previews: a caller with
@@ -64,8 +61,6 @@ public class OEmbedController implements RestRouteProvider {
 
     private static final String FORBIDDEN = "Sorry, you are not allowed to make proxied oEmbed requests.";
 
-    private static final String SECRET_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-
     @Inject
     SiteContext site;
 
@@ -79,10 +74,7 @@ public class OEmbedController implements RestRouteProvider {
     PostPermissions permissions;
 
     @Inject
-    OEmbedProviders providers;
-
-    @Inject
-    OEmbedFetch fetch;
+    OEmbed oembed;
 
     @Inject
     OEmbedConfig config;
@@ -190,7 +182,7 @@ public class OEmbedController implements RestRouteProvider {
         long width = maxwidth > 0 ? maxwidth : config.defaultWidth();
         long height =
                 maxheight.isPresent() && maxheight.getAsLong() > 0 ? maxheight.getAsLong() : config.defaultHeight();
-        Optional<ObjectNode> data = provider(url, width, height);
+        Optional<ObjectNode> data = oembed.data(url, width, height);
         if (data.isPresent()) {
             caffeine.put(key, CompletableFuture.completedFuture(data.get().deepCopy()));
             return RestResponse.ok(data.get());
@@ -204,13 +196,7 @@ public class OEmbedController implements RestRouteProvider {
             String html = switch (handled.get()) {
                 case EmbedHandlers.Shortcode shortcode -> shortcode.html();
                 case EmbedHandlers.YouTube youtube ->
-                    provider(youtube.watchUrl(), width, height)
-                            .map(answer -> answer.get("html"))
-                            .filter(answer -> answer != null
-                                    && answer.isTextual()
-                                    && !answer.textValue().isEmpty())
-                            .map(JsonNode::textValue)
-                            .orElse(youtube.watchUrl());
+                    oembed.html(youtube.watchUrl(), width, height).orElse(youtube.watchUrl());
             };
             ObjectNode answer = RestJson.NODES.objectNode();
             answer.put("provider_name", "Embed Handler");
@@ -219,38 +205,6 @@ public class OEmbedController implements RestRouteProvider {
             return RestResponse.ok(answer);
         }
         throw notFound();
-    }
-
-    /** The first matching provider's data for {@code url}, its {@code html} rebuilt and post-processed. */
-    private Optional<ObjectNode> provider(String url, long width, long height) {
-        Optional<OEmbedProviders.Match> match = providers.find(url);
-        if (match.isEmpty()) {
-            return Optional.empty();
-        }
-        Optional<ObjectNode> data = fetch.fetch(match.get().endpoint(), url, width, height);
-        if (data.isEmpty()) {
-            return Optional.empty();
-        }
-        ObjectNode object = data.get();
-        Optional<String> html = OEmbedHtml.build(object, url);
-        if (html.isPresent()) {
-            String type = object.path("type").asText("");
-            String text = html.get();
-            if (type.equals("video") || type.equals("rich")) {
-                text = OEmbedHtml.titled(
-                        text,
-                        object.path("title").isTextual() ? object.get("title").textValue() : "");
-                if (!providers.trusted(match.get().provider())) {
-                    html = OEmbedHtml.untrusted(text, secret());
-                    text = html.orElse(null);
-                }
-            }
-            if (text != null) {
-                html = Optional.of(OEmbedHtml.stripNewlines(text));
-            }
-        }
-        object.set("html", html.<JsonNode>map(TextNode::valueOf).orElse(BooleanNode.FALSE));
-        return Optional.of(object);
     }
 
     /**
@@ -292,17 +246,6 @@ public class OEmbedController implements RestRouteProvider {
             request.param(name).ifPresent(value -> key.append(value.toString()));
         }
         return key.toString();
-    }
-
-    /** Created with the bean, not with the class: a generator in the image heap would repeat its seed. */
-    private final SecureRandom random = new SecureRandom();
-
-    private String secret() {
-        StringBuilder secret = new StringBuilder(10);
-        for (int i = 0; i < 10; i++) {
-            secret.append(SECRET_CHARS.charAt(random.nextInt(SECRET_CHARS.length())));
-        }
-        return secret.toString();
     }
 
     private static RestException notFound() {

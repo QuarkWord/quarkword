@@ -5,7 +5,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-resources="$here/../runtime/src/main/resources/org/quarkword/restwp/oembed"
+resources="$here/../runtime/src/main/resources/org/quarkword/oembed"
 providers_url="${OEMBED_PROVIDERS_URL:-https://oembed.com/providers.json}"
 license_url="${OEMBED_LICENSE_URL:-https://raw.githubusercontent.com/iamcal/oembed/master/LICENSE}"
 
@@ -32,7 +32,7 @@ EOF
 {
   echo "The provider snapshot providers.json beside this file is https://oembed.com/providers.json as published by"
   echo "the oembed project (https://github.com/iamcal/oembed), fetched on $(date -u +%Y-%m-%d) by"
-  echo "extensions/rest-wp-v2/scripts/refresh-oembed-providers.sh. Its licence follows."
+  echo "extensions/oembed/scripts/refresh-oembed-providers.sh. Its licence follows."
   echo
   cat "$tmp/LICENSE"
 } > "$tmp/providers.LICENSE"

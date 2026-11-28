@@ -1,0 +1,12 @@
+---
+name: "QuarkWord oEmbed"
+description: "WordPress's oEmbed consumer for QuarkWord: allow-listed providers, the fetch and the embed HTML"
+metadata:
+  keywords:
+    - "quarkword"
+    - "cms"
+    - "oembed"
+    - "wordpress"
+  categories:
+    - "web"
+  status: "experimental"

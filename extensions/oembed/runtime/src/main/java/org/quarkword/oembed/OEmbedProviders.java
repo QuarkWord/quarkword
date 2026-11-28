@@ -1,4 +1,4 @@
-package org.quarkword.restwp.runtime.oembed;
+package org.quarkword.oembed;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.quarkus.runtime.StartupEvent;
@@ -17,7 +17,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
-import org.quarkword.restwp.runtime.RestJson;
 
 /**
  * The oEmbed providers the proxy may ask, in the order they are tried: the configured ones ({@code
@@ -31,7 +30,7 @@ import org.quarkword.restwp.runtime.RestJson;
 public class OEmbedProviders {
 
     /** The bundled snapshot of {@code https://oembed.com/providers.json}; its licence sits beside it. */
-    static final String SNAPSHOT = "/org/quarkword/restwp/oembed/providers.json";
+    static final String SNAPSHOT = "/org/quarkword/oembed/providers.json";
 
     /** The provider that matched a URL and the endpoint to ask ({@code {format}} already replaced by json). */
     public record Match(String provider, String endpoint) {
@@ -110,13 +109,13 @@ public class OEmbedProviders {
             boolean snapshot, Map<String, String> endpoints, Map<String, List<String>> schemes, List<String> trusted) {
         for (String name : endpoints.keySet()) {
             if (!schemes.containsKey(name)) {
-                throw new ConfigurationException("quarkword-rest-wp-v2: the oEmbed provider " + name
+                throw new ConfigurationException("quarkword-oembed: the oEmbed provider " + name
                         + " has an endpoint but no schemes; set quarkword.oembed.provider-schemes." + name);
             }
         }
         for (String name : schemes.keySet()) {
             if (!endpoints.containsKey(name)) {
-                throw new ConfigurationException("quarkword-rest-wp-v2: the oEmbed provider " + name
+                throw new ConfigurationException("quarkword-oembed: the oEmbed provider " + name
                         + " has schemes but no endpoint; set quarkword.oembed.provider-endpoints." + name);
             }
         }
@@ -138,8 +137,8 @@ public class OEmbedProviders {
         }
         for (String name : trusted) {
             if (!names.contains(name)) {
-                throw new ConfigurationException("quarkword-rest-wp-v2: quarkword.oembed.trusted-providers names "
-                        + name + ", which is not a provider");
+                throw new ConfigurationException("quarkword-oembed: quarkword.oembed.trusted-providers names " + name
+                        + ", which is not a provider");
             }
         }
         return new Registry(List.copyOf(entries), Set.copyOf(trusted));
@@ -152,7 +151,7 @@ public class OEmbedProviders {
             if (in == null) {
                 throw new IllegalStateException("the oEmbed provider snapshot " + SNAPSHOT + " is missing");
             }
-            providers = RestJson.READER.readTree(in);
+            providers = OEmbedFetch.READER.readTree(in);
         } catch (IOException e) {
             throw new UncheckedIOException("the oEmbed provider snapshot " + SNAPSHOT + " cannot be read", e);
         }

@@ -1,9 +1,8 @@
-package org.quarkword.restwp.runtime.oembed;
+package org.quarkword.oembed;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
-import org.quarkword.restwp.runtime.TextFields;
 
 /**
  * WordPress's embed handlers, tried when no provider answered: a YouTube {@code /v/} or {@code /embed/} URL is
@@ -44,13 +43,13 @@ public final class EmbedHandlers {
             return Optional.empty();
         }
         if (endsWithOneOf(url, scheme, AUDIO)) {
-            return Optional.of(new Shortcode("[audio src=\"" + TextFields.url(url) + "\" /]"));
+            return Optional.of(new Shortcode("[audio src=\"" + UrlSanitizer.raw(url) + "\" /]"));
         }
         if (endsWithOneOf(url, scheme, VIDEO)) {
             String dimensions = width > 0 && height.isPresent() && height.getAsInt() > 0
                     ? "width=\"" + width + "\" height=\"" + height.getAsInt() + "\" "
                     : "";
-            return Optional.of(new Shortcode("[video " + dimensions + " src=\"" + TextFields.url(url) + "\" /]"));
+            return Optional.of(new Shortcode("[video " + dimensions + " src=\"" + UrlSanitizer.raw(url) + "\" /]"));
         }
         return Optional.empty();
     }

@@ -30,6 +30,7 @@
     <module>taxonomy</module>
     <module>blocks</module>
     <module>outbound</module>
+    <module>oembed</module>
     <module>revisions</module>
     <module>scheduling</module>
     <module>media</module>

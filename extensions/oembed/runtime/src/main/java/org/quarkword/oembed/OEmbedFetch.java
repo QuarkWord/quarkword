@@ -1,11 +1,20 @@
-package org.quarkword.restwp.runtime.oembed;
+package org.quarkword.oembed;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectReader;
+import com.fasterxml.jackson.databind.node.DoubleNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.LongNode;
+import com.fasterxml.jackson.databind.node.NumericNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.ValueNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.math.BigInteger;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -16,8 +25,6 @@ import org.jboss.logging.Logger;
 import org.quarkword.outbound.FetchLimits;
 import org.quarkword.outbound.FetchResponse;
 import org.quarkword.outbound.SafeFetcher;
-import org.quarkword.restwp.runtime.PhpValues;
-import org.quarkword.restwp.runtime.RestJson;
 
 /**
  * Asks a provider endpoint for a URL's oEmbed data the way WordPress does: the endpoint's query gains (or has
@@ -30,6 +37,16 @@ import org.quarkword.restwp.runtime.RestJson;
 public class OEmbedFetch {
 
     private static final Logger LOG = Logger.getLogger(OEmbedFetch.class);
+
+    /**
+     * Reads provider answers as PHP's {@code json_decode} does: object key order kept, integers within the 64-bit range
+     * as exact longs, integers outside it and every number with a fraction or exponent as doubles.
+     */
+    static final ObjectReader READER = new ObjectMapper()
+            .disable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+            .disable(DeserializationFeature.USE_LONG_FOR_INTS)
+            .setNodeFactory(new PhpNodes())
+            .reader();
 
     @Inject
     SafeFetcher fetcher;
@@ -57,11 +74,11 @@ public class OEmbedFetch {
             }
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             response.body().transferTo(bytes);
-            String body = PhpValues.trim(bytes.toString(StandardCharsets.UTF_8));
+            String body = PhpJson.trim(bytes.toString(StandardCharsets.UTF_8));
             if (body.isEmpty()) {
                 return Optional.empty();
             }
-            JsonNode data = RestJson.READER.readTree(body);
+            JsonNode data = READER.readTree(body);
             return data instanceof ObjectNode object ? Optional.of(object) : Optional.empty();
         } catch (IOException | IllegalArgumentException e) {
             LOG.debugf("oEmbed fetch of %s failed: %s", target, e.getMessage());
@@ -142,5 +159,37 @@ public class OEmbedFetch {
             }
         }
         return out.toString();
+    }
+
+    /** PHP's single integer type: every integer a {@code LongNode}, one beyond the 64-bit range a double. */
+    private static final class PhpNodes extends JsonNodeFactory {
+
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public NumericNode numberNode(byte value) {
+            return LongNode.valueOf(value);
+        }
+
+        @Override
+        public NumericNode numberNode(short value) {
+            return LongNode.valueOf(value);
+        }
+
+        @Override
+        public NumericNode numberNode(int value) {
+            return LongNode.valueOf(value);
+        }
+
+        @Override
+        public ValueNode numberNode(BigInteger value) {
+            if (value == null) {
+                return nullNode();
+            }
+            if (value.bitLength() < 64) {
+                return LongNode.valueOf(value.longValue());
+            }
+            return DoubleNode.valueOf(value.doubleValue());
+        }
     }
 }

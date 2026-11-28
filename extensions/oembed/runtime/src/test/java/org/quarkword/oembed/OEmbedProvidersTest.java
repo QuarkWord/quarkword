@@ -1,4 +1,4 @@
-package org.quarkword.restwp.runtime.oembed;
+package org.quarkword.oembed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
