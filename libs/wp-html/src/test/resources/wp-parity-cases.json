@@ -477,5 +477,7 @@
   {"id": "t4-int-attr-2", "fn": "script", "in": {"html": "<a><b>", "ops": [["next_tag"], ["set", "1", "x"], ["next_tag"], ["set", "2", "y"], ["get", "2"], ["html"]]}, "out": [true, true, true, true, "y", "<a 1=\"x\"><b 2=\"y\">"]},
   {"id": "t4-int-attr-3", "fn": "script", "in": {"html": "<a 0=1 x=2>", "ops": [["next_tag"], ["set", "0", "q"], ["remove", "0"], ["get", "0"], ["html"]]}, "out": [true, true, true, null, "<a  x=2>"]},
   {"id": "t4-int-attr-4", "fn": "script", "in": {"html": "<img 1=a 2=b alt=c>", "ops": [["next_tag"], ["copy", "<img 1=a 2=b alt=c>"], ["html"]]}, "out": [true, [true, true, true], "<img 1=\"a\" 2=\"b\" alt=\"c\">"]},
-  {"id": "t4-int-attr-5", "fn": "script", "in": {"html": "<a><b>", "ops": [["next_tag"], ["set", "1", "x"], ["html"], ["next_tag"], ["set", "1", "y"], ["html"]]}, "out": [true, true, "<a 1=\"x\"><b>", true, true, "<a 1=\"x\"><b 1=\"y\">"]}
+  {"id": "t4-int-attr-5", "fn": "script", "in": {"html": "<a><b>", "ops": [["next_tag"], ["set", "1", "x"], ["html"], ["next_tag"], ["set", "1", "y"], ["html"]]}, "out": [true, true, "<a 1=\"x\"><b>", true, true, "<a 1=\"x\"><b 1=\"y\">"]},
+  {"id": "t6-1", "fn": "tags", "in": {"html": "<ul><li>x</li></ul><span>", "query": {"match_offset": 99999999999999999999}}, "out": "UL LI SPAN"},
+  {"id": "t6-2", "fn": "script", "in": {"html": "<ul><li>x</li></ul><span>", "ops": [["next_tag", {"tag_name": "li", "match_offset": 99999999999999999999}], ["get_tag"], ["next_tag", {"match_offset": -99999999999999999999}], ["get_tag"], ["next_tag", {"match_offset": 9223372036854775807}]]}, "out": [true, "LI", true, "SPAN", false]}
 ]

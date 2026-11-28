@@ -265,12 +265,11 @@ final class Functions {
         if (className != null && className.isTextual()) {
             query = query.withClassName(className.asText());
         }
+        // an integer beyond PHP's range is a float to json_decode, so WordPress's is_int check ignores it (Task 6)
         JsonNode offset = q.get("match_offset");
-        if (offset != null && offset.isIntegralNumber()) {
+        if (offset != null && offset.isIntegralNumber() && offset.canConvertToLong()) {
             query = query.withMatchOffset(
-                    offset.canConvertToInt()
-                            ? offset.asInt()
-                            : offset.bigIntegerValue().signum() < 0 ? 1 : Integer.MAX_VALUE);
+                    offset.canConvertToInt() ? offset.asInt() : offset.longValue() < 0 ? 1 : Integer.MAX_VALUE);
         }
         JsonNode closers = q.get("tag_closers");
         if (closers != null && closers.isTextual() && closers.asText().equals("visit")) {

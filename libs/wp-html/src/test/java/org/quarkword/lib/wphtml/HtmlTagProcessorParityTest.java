@@ -60,8 +60,11 @@ class HtmlTagProcessorParityTest {
         "wp-includes/html-api/class-wp-html-processor-state.php",
         "wp-includes/html-api/class-wp-html-processor.php"
     };
-    /** Raised to the green run's count in Task 6, once the generated inputs exist. */
-    static final int MIN_COMPARISONS = 1;
+    /**
+     * Just under the green run's 15,231 comparisons (Task 6), and under the count of a run that lost the smallest
+     * generated fn (is_void, 200): a missing corpus or generator fails the run.
+     */
+    static final int MIN_COMPARISONS = 15_000;
 
     static final int SHRUNK_CASES = 3;
     static final int SHRINK_ROUNDS = 12;
@@ -137,16 +140,95 @@ class HtmlTagProcessorParityTest {
         return in.isTextual() ? in.asText() : in.toString();
     }
 
-    /** The input a shrinking candidate stands for, or {@code null} when a cut JSON text no longer parses. */
+    /**
+     * The input a shrinking candidate stands for, or {@code null} when a cut JSON text no longer parses or no longer
+     * has the shape the driver expects for {@code fn} (a missing op argument would stop php with a TypeError).
+     */
     private static JsonNode shrinkInput(ParityCase c, String candidate) {
         if (c.in().isTextual()) {
             return NODES.textNode(candidate);
         }
         try {
-            return OracleJson.MAPPER.readTree(candidate);
+            JsonNode in = OracleJson.MAPPER.readTree(candidate);
+            return validInput(c.fn(), in) ? in : null;
         } catch (JsonProcessingException e) {
             return null;
         }
+    }
+
+    /** Whether {@code in} has the shape html-driver.php reads for {@code fn}. */
+    private static boolean validInput(String fn, JsonNode in) {
+        return switch (fn) {
+            case "toks" -> in.isTextual();
+            case "is_void" -> in.isArray() && allTextual(in);
+            case "tags" -> in.isObject() && in.path("html").isTextual();
+            case "script" ->
+                in.isObject()
+                        && in.path("html").isTextual()
+                        && validOps(in.get("ops"))
+                        && (!in.has("uri_attributes_add") || allTextual(in.get("uri_attributes_add")));
+            default -> false;
+        };
+    }
+
+    private static boolean allTextual(JsonNode list) {
+        if (!list.isArray()) {
+            return false;
+        }
+        for (JsonNode item : list) {
+            if (!item.isTextual()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Whether every op is [name, args...] with the arity and argument types the driver's ops take. */
+    private static boolean validOps(JsonNode ops) {
+        if (ops == null || !ops.isArray()) {
+            return false;
+        }
+        for (JsonNode op : ops) {
+            if (!op.isArray() || op.isEmpty() || !op.get(0).isTextual()) {
+                return false;
+            }
+            int args = op.size() - 1;
+            boolean valid = switch (op.get(0).asText()) {
+                case "next_token",
+                        "get_tag",
+                        "is_tag_closer",
+                        "has_self_closing_flag",
+                        "paused",
+                        "token_type",
+                        "token_name",
+                        "text",
+                        "comment_type",
+                        "class_list",
+                        "html",
+                        "string" -> args == 0;
+                case "next_tag" -> args <= 1;
+                case "get",
+                        "remove",
+                        "add_class",
+                        "remove_class",
+                        "has_class",
+                        "names",
+                        "bookmark",
+                        "has_bookmark",
+                        "release",
+                        "seek",
+                        "span",
+                        "copy" -> args == 1 && op.get(1).isTextual();
+                case "set" -> args == 2 && op.get(1).isTextual();
+                case "each_tag" -> args == 1 ? validOps(op.get(1)) : args == 2 && validOps(op.get(2));
+                case "each_token" -> args == 1 && validOps(op.get(1));
+                default -> false;
+            };
+            if (!valid) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** One oracle run for a shrinking round: which candidates, with the case's fn and args, still differ. */
@@ -456,6 +538,33 @@ class HtmlTagProcessorParityTest {
                         op("remove", NODES.textNode("0")),
                         op("html")),
                 answer(true, true, true, false, "<a id=1><b>")));
+        // Task 6, D5 (found by the generated edit scripts): get_attribute of an integer-key name on a later tag reads
+        // whichever queued edit of an earlier tag sits at that index, even when no such name was ever written; the
+        // class rewrite queued on leaving a tag counts too. The answers are WordPress's
+        cases.add(script(
+                "t6-int-attr-cross-get",
+                "<a><b>",
+                ops(
+                        op("next_tag"),
+                        op("set", NODES.textNode("x"), NODES.textNode("1")),
+                        op("next_tag"),
+                        get("0"),
+                        get("1"),
+                        op("html")),
+                answer(true, true, true, "1", NODES.nullNode(), "<a x=\"1\"><b>")));
+        cases.add(script(
+                "t6-int-attr-cross-get-class",
+                "<a class=\"q\"><b>",
+                ops(
+                        op("next_tag"),
+                        op("add_class", NODES.textNode("z")),
+                        op("set", NODES.textNode("y"), NODES.textNode("2")),
+                        op("next_tag"),
+                        get("0"),
+                        get("1"),
+                        get("2"),
+                        op("html")),
+                answer(true, true, true, true, "2", "q z", NODES.nullNode(), "<a y=\"2\" class=\"q z\"><b>")));
         return cases;
     }
 
@@ -553,9 +662,26 @@ class HtmlTagProcessorParityTest {
         }
     }
 
-    /** Task 6: the permanent generators (HtmlArbitraries). */
+    /**
+     * Generated inputs for {@code fn} under their own label: {@code count} values of {@code inputs}, seeded
+     * {@code lib-wp-html-<label>}, with ids {@code gen/<label>-<i>}; for the three script groups.
+     */
+    private static void generate(List<ParityCase> cases, String label, String fn, Gen<JsonNode> inputs, int count) {
+        List<JsonNode> values = GeneratedCases.sample(inputs, "lib-wp-html-" + label, count);
+        for (int i = 0; i < values.size(); i++) {
+            cases.add(new ParityCase(GENERATED + label + "-" + i, fn, values.get(i), NODES.objectNode(), null));
+        }
+    }
+
+    /** Task 6: the permanent generators (HtmlArbitraries); the counts are the plan's table. */
     private static List<ParityCase> generatedCases() {
         List<ParityCase> cases = new ArrayList<>();
+        generate(cases, "toks", HtmlArbitraries.markup().map(NODES::textNode), 4_000);
+        generate(cases, "tags", HtmlArbitraries.tagsInputs(), 2_000);
+        generate(cases, "script-read", "script", HtmlArbitraries.scripts(false), 2_000);
+        generate(cases, "script-edit", "script", HtmlArbitraries.scripts(true), 5_000);
+        generate(cases, "script-uri", "script", HtmlArbitraries.uriScripts(), 1_000);
+        generate(cases, "is_void", HtmlArbitraries.voidNames(), 200);
         return cases;
     }
 }
