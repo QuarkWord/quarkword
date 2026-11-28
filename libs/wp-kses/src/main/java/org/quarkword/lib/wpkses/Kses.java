@@ -109,6 +109,18 @@ public final class Kses {
         return ProtocolFilter.filter(TextUtils.wellFormed(value), List.copyOf(protocols));
     }
 
+    /**
+     * esc_url in display context, with this instance's protocols: leading whitespace removed, spaces written
+     * {@code %20}, characters a URL cannot hold dropped, encoded line breaks removed (except in mailto: URLs),
+     * {@code http://} put in front of a URL without scheme that is not relative, character references normalized,
+     * {@code &} written {@code &#038;} and {@code '} written {@code &#039;}, brackets after the host
+     * percent-encoded, and {@code ""} for a URL whose protocol is not allowed or that holds nothing a URL can keep.
+     */
+    public String escUrl(String url) {
+        Objects.requireNonNull(url, "url");
+        return UrlEscaper.escape(url, this);
+    }
+
     /** safecss_filter_attr. */
     public String safeCss(String css) {
         Objects.requireNonNull(css, "css");

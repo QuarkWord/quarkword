@@ -10,7 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * HTML5 character-reference decoding of attribute values, as WordPress's HTML API does it: the
+ * HTML5 character-reference decoding of attribute values and text, as WordPress's HTML API does it: the
  * full HTML5 named-reference table (resource {@code html5-named-references.txt}), numeric references with or
  * without ';', the Windows-1252 remapping of 0x80-0x9F, and the attribute-value rule for legacy names.
  */
@@ -38,6 +38,18 @@ final class CharacterReferences {
 
     /** Decodes every character reference in an attribute value. */
     static String decodeAttribute(String s) {
+        return decode(s, true);
+    }
+
+    /**
+     * Decodes every character reference in a text node: as in an attribute value, except that a legacy name without
+     * ';' is decoded whatever follows it.
+     */
+    static String decodeText(String s) {
+        return decode(s, false);
+    }
+
+    private static String decode(String s, boolean attribute) {
         int amp = s.indexOf('&');
         if (amp < 0) {
             return s;
@@ -46,7 +58,7 @@ final class CharacterReferences {
         int copied = 0;
         while (amp >= 0) {
             out.append(s, copied, amp);
-            int end = appendReference(s, amp, out);
+            int end = appendReference(s, amp, out, attribute);
             if (end < 0) {
                 out.append('&');
                 copied = amp + 1;
@@ -59,7 +71,7 @@ final class CharacterReferences {
     }
 
     /** Appends the reference starting at the '&' at {@code amp}; returns the index after it, or -1 if there is none. */
-    private static int appendReference(String s, int amp, StringBuilder out) {
+    private static int appendReference(String s, int amp, StringBuilder out, boolean attribute) {
         int start = amp + 1;
         if (start < s.length() && s.charAt(start) == '#') {
             return appendNumeric(s, start + 1, out);
@@ -76,13 +88,13 @@ final class CharacterReferences {
             }
         }
         // The longest name without ';'. In an attribute value it is not decoded when '=' or an ASCII
-        // letter or digit follows; shorter names are then not tried.
+        // letter or digit follows; shorter names are then not tried. In text it is always decoded.
         for (int end = run; end - start >= 2; end--) {
             String value = NAMED.get(s.substring(start, end));
             if (value == null) {
                 continue;
             }
-            if (end < s.length() && (s.charAt(end) == '=' || TextUtils.isAsciiAlnum(s.charAt(end)))) {
+            if (attribute && end < s.length() && (s.charAt(end) == '=' || TextUtils.isAsciiAlnum(s.charAt(end)))) {
                 return -1;
             }
             out.append(value);
