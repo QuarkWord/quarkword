@@ -36,6 +36,8 @@ String norm = Kses.normalizeEntities(text);      // wp_kses_normalize_entities
 String href = kses.escUrl(link);                 // esc_url (display)
 String raw  = kses.escUrlRaw(link);              // esc_url_raw / sanitize_url (storage)
 String esc  = Kses.escAttr(text);                // esc_attr (and esc_html)
+String val  = HtmlDecoder.decodeAttribute(raw);  // WP_HTML_Decoder::decode_attribute (the HTML API's attribute reads)
+String txt  = HtmlDecoder.decodeText(raw);       // WP_HTML_Decoder::decode_text_node (the HTML API's text reads)
 String one  = TextFields.textField(input);       // sanitize_text_field
 String many = TextFields.textareaField(input);   // sanitize_textarea_field
 boolean mail  = Emails.isEmail(address);         // is_email
@@ -77,6 +79,14 @@ The behaviour is WordPress's, including the parts that surprise:
 - `<!DOCTYPE html>` is removed, `<!doctype html>` kept.
 - kses is not idempotent: a second pass can change WordPress's own output (in bare mode `<!a<b>>` gains a
   `&gt;` on every pass; with `Kses.wordPress()` the output is stable).
+- `escUrl` and `escUrlRaw` are `esc_url` with the instance's protocols: a URL without a scheme that is not relative
+  gains `http://`, always `http://` (as `esc_url($url)` without an explicit protocol list), so an instance whose
+  protocols exclude `http` returns `""` for such a URL. `&` is written `&#038;` and `'` `&#039;` by `escUrl`, and
+  kept by `escUrlRaw`. `quarkword-lib-wp-html` writes URI attributes through `escUrl`.
+- `HtmlDecoder` is WordPress's HTML API decoder, not kses's entity normalisation: it decodes the full HTML5 named
+  table with longest match, numeric references with or without `;`, and a legacy name without `;` (`&amp`, `&copy`)
+  in text always, in an attribute only when not followed by `=`, a letter or a digit. It changes character
+  references only; carriage returns and NUL are left to the caller.
 
 ### E-mail addresses
 
@@ -98,7 +108,7 @@ other change in them still fails.
 
 | # | QuarkWord | WordPress | Reason |
 |---|---|---|---|
-| 1 | lone UTF-16 surrogates become U+FFFD | invalid UTF-8 bytes pass through | a Java `String` cannot hold invalid UTF-8 |
+| 1 | lone UTF-16 surrogates become U+FFFD; in `escUrl` and `escUrlRaw` a URL holding one is refused (`""`) unless it starts with `/`, where the protocol check is skipped and the surrogate stays; `HtmlDecoder` leaves surrogates in its input as they are | invalid UTF-8 bytes pass through | a Java `String` cannot hold invalid UTF-8 |
 | 2 | with the `entities` context, a numeric start tag such as `<5>` or `<12 a=1>` is removed | PHP `TypeError` | fail safe |
 | 3 | CSS of any size or nesting is processed, in linear time | PCRE's backtracking and recursion limits drop the declaration | robustness |
 | 4 | allowed-HTML filters run once per instance (built-in and registered contexts) | once per tag | no runtime hooks; visible only through filter side effects |
