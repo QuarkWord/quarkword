@@ -1,0 +1,4 @@
+[
+  {"id": "ht-g358", "fn": "is_void", "in": ["img", "IMG", "br", "hr", "input", "source", "track", "wbr", "area", "base", "basefont", "bgsound", "col", "embed", "frame", "keygen", "link", "meta", "param", "div", "p", "svg", "image", "menuitem", "template", ""], "out": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false]},
+  {"id": "t1-html-identity", "fn": "script", "in": {"html": "<P  CLASS=a\tid='x'>t</P ><!--x--><br/>\u0000", "ops": [["html"]]}, "out": ["<P  CLASS=a\tid='x'>t</P ><!--x--><br/>\u0000"]}
+]
