@@ -308,6 +308,28 @@ attachments the default terms of taxonomies registered for them on `AttachmentAd
   last; a provider may so redefine a built-in size, whose site options are then ignored. `ImageSizes` answers the
   current site's sizes.
 
+## Markup API
+
+`org.quarkword.media.markup` holds WordPress's attachment markup, for the modules that render content and REST
+fields:
+
+- `AttachmentData.of(snapshot, fileUrl, secure)` reads an attachment as the markup needs it: its stored sizes in
+  stored order with their URLs, the metadata's `file`, and the uploads folder's URL (`https` for a secure request).
+  `withPoster(url)` adds a video's cover image.
+- `ImageSrcset`: `srcset(attachment, src, width, height)` (wp_calculate_image_srcset: the displayed file first, then
+  the other matching sizes in stored order, then the main file; never sorted; at most `MAX_SRCSET_WIDTH` 2048 pixels
+  unless displayed), `sizes(width)` (wp_calculate_image_sizes), `matchesRatio` (wp_image_matches_ratio) and
+  `constrain` (wp_constrain_dimensions).
+- `ImageDimensions.fromSrc(attachment, src)`: the dimensions a file name stands for (wp_image_src_get_dimensions).
+- `PrependAttachment.markup(attachment, mediumWidth, mediumHeight, counters)`: the markup WordPress puts in front of
+  an attachment's content (prepend_attachment): the linked medium image, the linked title or file name, or the audio
+  or video player.
+- `PlayerCounters` (`@RequestScoped`): the audio and video player numbers of one request, shared by every attachment
+  rendered in it, as WordPress's counters live for one PHP request.
+
+A srcset's URLs are the uploads folder's URL, the main file's folder and each file name, as WordPress builds them,
+when the storage's URLs have that form; otherwise each size's own URL (D24).
+
 ## Limits
 
 - There is no `unfiltered_upload`: no user may upload a file whose type the site does not allow, as in WordPress
@@ -373,6 +395,7 @@ filesystem storage, ImageIO and libvips modules together.
 | D21 | Deleting an attachment skips a size, backup or other derived file whose name holds a `/`, and an attachment of the main site whose main file is under `sites/<n>/` keeps every file; WordPress deletes such files when they stay inside the uploads folder. A derived name is placed only as a single name in the main file's folder, and a main-site file under `sites/` belongs to another site's uploads. |
 | D22 | Attachments without a media row (created through `Posts.create`, or before the media module was installed) are left out of `Media.query`'s items and counts, since a library item needs its file data; WordPress lists every attachment. |
 | D23 | PDF previews behave as WordPress with GD as its image editor: a PDF gets no preview image, where WordPress with Imagick renders its first page as its preview sizes. HEIC conversion does too without the libvips module (ImageIO alone, `quarkword.media.image-processor=imageio`, or libvips not available at run time) or when libvips cannot read HEIC (no HEVC decoder, or its HEIF loader blocked, as libvips 8.18.6 and later do when built against a libheif older than 1.23.2): a HEIC or HEIF upload keeps its file size only. With it, HEIC behaves as WordPress with Imagick: a JPEG main file, JPEG sizes (as `output-formats` maps HEIC and HEIF to JPEG), the type `image/heic` kept, and WordPress's default `image_meta`. No image processor module renders PDFs. |
+| D24 | A srcset is built from the uploads folder's URL, the folder and each file name when the storage's URLs have that form, as WordPress builds it. A storage whose URLs do not (a signed S3 URL is valid for its own file only, so it cannot be made from the uploads folder's URL and a name) gets each size's own stored URL in the srcset, and the displayed file is also found by its URL. |
 
 Labels D12, D15, D17 and D18 are not used: the differences they were kept for turned out not to exist once WordPress's
 answers were recorded (WordPress keeps an AVIF's header dimensions, refuses a real JPEG named `.webp` when WebP is not

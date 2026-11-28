@@ -54,6 +54,8 @@ class MediaParityTest {
             "wp-includes/class-wp-hook.php",
             "wp-includes/class-wp-filter-sentinel.php",
             "wp-includes/functions.php",
+            "wp-includes/load.php",
+            "wp-includes/link-template.php",
             "wp-includes/media.php",
             "wp-includes/formatting.php",
             "wp-includes/compat.php",

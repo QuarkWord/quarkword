@@ -17,10 +17,19 @@
  *       wp_exif_date2ts(text) → {"ts": seconds or false}
  *   {"op":"round","value":…,"places":…}
  *       round(value, places) → {"bits": the result's IEEE 754 bits as 16 hex digits}
+ *   {"op":"srcset","meta":{…},"src":…,"width":…,"height":…,"baseurl":…,"ssl":true|false,"host":…}
+ *       wp_calculate_image_srcset([width, height], src, meta) → {"srcset": the srcset or false}
+ *   {"op":"sizes","width":…,"height":…}
+ *       wp_calculate_image_sizes([width, height]) → {"sizes": the value or false}
+ *   {"op":"ratio","w1":…,"h1":…,"w2":…,"h2":…}
+ *       wp_image_matches_ratio(w1, h1, w2, h2) → {"match": true|false}
+ *   {"op":"src_dimensions","meta":{…},"src":…}
+ *       wp_image_src_get_dimensions(src, meta) → {"size": [w, h] or false}
  *   {"op":"imagesize","file":…}
  *       wp_getimagesize(file) → {"size":[w, h, mime] or false, "php":[w, h, mime] or false (PHP's getimagesize
  *       alone), "reader":[w, h] or false (wp_get_avif_info, WordPress's bundled AVIF reader)}
- * Harness rules, not WordPress behaviour: current_user_can answers only unfiltered_html, from the case; get_locale
+ * Harness rules, not WordPress behaviour: wp_get_upload_dir answers the case's baseurl, is_ssl the case's ssl and
+ * the request's Host is the case's host; current_user_can answers only unfiltered_html, from the case; get_locale
  * returns the case's locale (en_US when absent); wp_is_valid_utf8 is the oracle bootstrap's; the default time zone
  * is UTC, as WordPress sets it when it loads; no image editor is available (wp_get_image_editor gives an error), as
  * QuarkWord reads sizes without one.
@@ -33,10 +42,16 @@ qw_load_functions(QW_WP . 'functions.php', [
     'wp_fuzzy_number_match', 'wp_check_filetype', 'wp_get_mime_types', 'get_allowed_mime_types',
     'mbstring_binary_safe_encoding', 'reset_mbstring_encoding', 'wp_get_image_mime', 'wp_is_heic_image_mime_type',
 ]);
+qw_load_functions(QW_WP . 'load.php', ['absint']);
+qw_load_functions(QW_WP . 'link-template.php', ['set_url_scheme']);
 qw_load_functions(QW_WP . 'media.php', [
     'image_resize_dimensions', 'wp_constrain_dimensions', 'wp_getimagesize', 'wp_get_avif_info', 'wp_get_webp_info',
+    'wp_calculate_image_srcset', 'wp_calculate_image_sizes', 'wp_image_matches_ratio', 'wp_image_src_get_dimensions',
+    '_wp_get_attachment_relative_path',
 ]);
-qw_load_functions(QW_WP . 'formatting.php', ['sanitize_file_name', 'remove_accents', 'seems_utf8']);
+qw_load_functions(QW_WP . 'formatting.php', [
+    'sanitize_file_name', 'remove_accents', 'seems_utf8', 'wp_basename', 'trailingslashit', 'untrailingslashit',
+]);
 qw_load_functions(QW_WP . 'compat.php', ['_wp_can_use_pcre_u']);
 qw_load_functions(ABSPATH . 'wp-admin/includes/image.php', ['wp_exif_frac2dec', 'wp_exif_date2ts']);
 
@@ -73,6 +88,18 @@ function wp_get_image_editor($path, $args = [])
     return new WP_Error();
 }
 
+/** Harness rule: the uploads folder's URL comes from the case. */
+function wp_get_upload_dir()
+{
+    return ['baseurl' => $GLOBALS['qw_case']['baseurl'] ?? 'http://example.org/wp-content/uploads', 'error' => false];
+}
+
+/** Harness rule: whether the request is secure comes from the case. */
+function is_ssl()
+{
+    return true === ($GLOBALS['qw_case']['ssl'] ?? false);
+}
+
 /** The width, height and type of a getimagesize-shaped answer, or false. */
 function qw_size($info): array|false
 {
@@ -95,6 +122,15 @@ qw_run(function (array $in): array {
             return ['ts' => wp_exif_date2ts($in['text'])];
         case 'round':
             return ['bits' => bin2hex(pack('E', round((float) $in['value'], $in['places'])))];
+        case 'srcset':
+            $_SERVER['HTTP_HOST'] = $in['host'] ?? 'example.org';
+            return ['srcset' => wp_calculate_image_srcset([$in['width'], $in['height']], $in['src'], $in['meta'])];
+        case 'sizes':
+            return ['sizes' => wp_calculate_image_sizes([$in['width'], $in['height']])];
+        case 'ratio':
+            return ['match' => wp_image_matches_ratio($in['w1'], $in['h1'], $in['w2'], $in['h2'])];
+        case 'src_dimensions':
+            return ['size' => wp_image_src_get_dimensions($in['src'], $in['meta'])];
         case 'imagesize':
             $reader = wp_get_avif_info($in['file']);
             return [
