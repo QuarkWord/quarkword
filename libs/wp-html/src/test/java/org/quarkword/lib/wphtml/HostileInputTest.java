@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import com.sun.management.ThreadMXBean;
 import java.lang.management.ManagementFactory;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.quarkword.lib.wpkses.HtmlDecoder;
@@ -78,9 +80,9 @@ class HostileInputTest {
         assertThat(bounded("G339 100k name", longName.length(), () -> {
                     HtmlTagProcessor q = new HtmlTagProcessor(longName);
                     q.nextTag();
-                    return q.getTag().length();
+                    return q.getTag();
                 }))
-                .isEqualTo(100_000);
+                .isEqualTo("A".repeat(100_000));
         // t2-comment-1mb: an unclosed comment is incomplete
         String comment = "<!--" + "a".repeat(1_000_000);
         HtmlTagProcessor c = new HtmlTagProcessor(comment);
@@ -117,6 +119,10 @@ class HostileInputTest {
         String quotedCloser = "<script>" + "</script x=\"</script>\" c".repeat(100_000);
         assertThat(bounded("script closer inside a value", quotedCloser.length(), () -> Functions.toks(quotedCloser)))
                 .isEqualTo("SCRIPT #text{\" c} INCOMPLETE");
+        // t2-script-alternating-quotes: WordPress's answer (parity at 2,000 repeats)
+        String alternating = "<script>" + "</script=\"</script='".repeat(100_000) + "x";
+        assertThat(bounded("alternating-quote script closers", alternating.length(), () -> Functions.toks(alternating)))
+                .isEqualTo("INCOMPLETE");
     }
 
     // Task 3: reading; each input is also a programmatic parity case (ht-g334, ht-g335a and t3-*)
@@ -150,9 +156,8 @@ class HostileInputTest {
         String classes = manyClasses(100_000);
         HtmlTagProcessor c = new HtmlTagProcessor(classes);
         c.nextTag();
-        assertThat(bounded(
-                        "t3 many classes", classes.length(), () -> c.classList().size()))
-                .isEqualTo(100_000);
+        List<String> classList = bounded("t3 many classes", classes.length(), () -> c.classList());
+        assertThat(classList).hasSize(100_000).startsWith("c0").endsWith("c99999");
         assertThat(bounded("t3 has_class", classes.length(), () -> c.hasClass("c99999")))
                 .isTrue();
         // t3-dup-classes
@@ -171,6 +176,103 @@ class HostileInputTest {
                     return p.getAttributeNamesWithPrefix("");
                 }))
                 .containsExactly("b");
+        // t3-class-query-50k: a class query over many classed tags, none matching
+        String classed = "<p class=\"a b c d\">".repeat(50_000);
+        assertThat(bounded("t3 class query", classed.length(), () -> {
+                    HtmlTagProcessor p = new HtmlTagProcessor(classed);
+                    return p.nextTag(TagQuery.ofClass("zz"));
+                }))
+                .isFalse();
+    }
+
+    // Task 4: writing; each input is also a programmatic parity case (ht-g274, ht-g335, ht-g336 and t4-*)
+    @Test
+    void writingIsLinear() {
+        // G336
+        String paragraphs = "<p>x</p>".repeat(100_000);
+        assertThat(bounded("G336 100k edited tags", paragraphs.length(), () -> {
+                    HtmlTagProcessor p = new HtmlTagProcessor(paragraphs);
+                    int n = 0;
+                    while (p.nextTag("p")) {
+                        p.addClass("c");
+                        n++;
+                    }
+                    return List.of(n, p.getUpdatedHtml().length() - paragraphs.length());
+                }))
+                .containsExactly(100_000, 1_000_000);
+        // G335: removing a name removes all of its 100 occurrences
+        String attributes = manyAttributes();
+        HtmlTagProcessor many = new HtmlTagProcessor(attributes);
+        many.nextTag();
+        assertThat(many.getAttributeNamesWithPrefix("")).hasSize(100);
+        assertThat(many.getAttribute("a7")).isEqualTo("7");
+        String removed = bounded("G335 remove", attributes.length(), () -> {
+            many.removeAttribute("a5");
+            return many.getUpdatedHtml();
+        });
+        assertThat(removed).isEqualTo(manyAttributesWithout5()).doesNotContain(" a5=");
+        // G274: more than 1,000 queued edits
+        String italics = "<i>".repeat(1500);
+        assertThat(bounded("G274 1500 edits", italics.length(), () -> {
+                    HtmlTagProcessor p = new HtmlTagProcessor(italics);
+                    while (p.nextTag()) {
+                        p.setAttribute("a", "1");
+                    }
+                    return p.getUpdatedHtml();
+                }))
+                .hasSize("<i a=\"1\">".length() * 1500)
+                .isEqualTo("<i a=\"1\">".repeat(1500));
+        // t4-many-new: 10,000 new attributes on one tag, in the order of their texts
+        assertThat(bounded("t4 many new attributes", 200_000, () -> {
+                    HtmlTagProcessor p = new HtmlTagProcessor("<a>");
+                    p.nextTag();
+                    for (int i = 0; i < 10_000; i++) {
+                        p.setAttribute("n" + i, "1");
+                    }
+                    return p.getUpdatedHtml();
+                }))
+                .isEqualTo(manyNewAttributes());
+        // t4-escape-1mb
+        String specials = "<>&\"'".repeat(200_000);
+        assertThat(bounded("t4 escape 1MB", specials.length(), () -> {
+                    HtmlTagProcessor p = new HtmlTagProcessor("<a>");
+                    p.nextTag();
+                    p.setAttribute("t", specials);
+                    return p.getUpdatedHtml();
+                }))
+                .isEqualTo("<a t=\"" + "&lt;&gt;&amp;&quot;&apos;".repeat(200_000) + "\">");
+        // t4-class-10k
+        assertThat(bounded("t4 10k classes", 200_000, () -> {
+                    HtmlTagProcessor p = new HtmlTagProcessor("<a>");
+                    p.nextTag();
+                    for (int i = 0; i < 10_000; i++) {
+                        p.addClass("c" + i);
+                    }
+                    return p.getUpdatedHtml();
+                }))
+                .isEqualTo(manyClasses(10_000));
+    }
+
+    /** G335's tag after removing {@code a5}: each occurrence's span goes, the space before it stays. */
+    static String manyAttributesWithout5() {
+        StringBuilder html = new StringBuilder("<a");
+        for (int i = 0; i < 10_000; i++) {
+            html.append(' ');
+            if (i % 100 != 5) {
+                html.append('a').append(i % 100).append("=\"").append(i).append('"');
+            }
+        }
+        return html.append('>').toString();
+    }
+
+    /** {@code <a>} with the new attributes {@code n0="1"} to {@code n9999="1"}, sorted by their texts. */
+    static String manyNewAttributes() {
+        List<String> texts = new ArrayList<>();
+        for (int i = 0; i < 10_000; i++) {
+            texts.add(" n" + i + "=\"1\"");
+        }
+        texts.sort(Flush::compareCodePoints);
+        return "<a" + String.join("", texts) + ">";
     }
 
     /** {@code <a class="c0 c1 … c<n-1>">}. */

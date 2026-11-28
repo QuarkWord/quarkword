@@ -2,9 +2,13 @@ package org.quarkword.lib.wphtml;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import org.quarkword.lib.wpkses.HtmlDecoder;
 import org.quarkword.lib.wpkses.Kses;
 
@@ -14,8 +18,8 @@ import org.quarkword.lib.wpkses.Kses;
  * byte for byte as WordPress writes it.
  *
  * <p>A processor is mutable and not thread-safe: one caller owns it. The input string is never changed; edits are
- * queued and applied to a new document. URI attributes and their escaping come from the {@link Kses} instance the
- * processor was made with.
+ * queued and applied to a new document by {@link #getUpdatedHtml()}, after which offsets refer to that document. URI
+ * attributes and their escaping come from the {@link Kses} instance the processor was made with.
  *
  * <p>Tokens are read one at a time. The elements whose content is not markup (SCRIPT, STYLE, TEXTAREA, TITLE,
  * IFRAME, NOEMBED, NOFRAMES and XMP) are read whole, opener through closer, as one tag token. A token that runs past
@@ -29,10 +33,21 @@ public final class HtmlTagProcessor {
     private static final int ENDED = 2;
     private static final int PAUSED = 3;
 
-    private final String document;
+    private String document;
     private final Kses kses;
-    private final Scanner scanner;
+    private Scanner scanner;
     private final ClassUpdates classUpdates = new ClassUpdates();
+    /** The current tag's queued attribute changes, by comparable name, in the order each name was first changed. */
+    private final LinkedHashMap<String, Replacement> updates = new LinkedHashMap<>();
+    /** Queued changes no longer tied to a name: duplicate removals and the changes of earlier tags. */
+    private final List<Replacement> queued = new ArrayList<>();
+    /** The current tag's duplicate spans by comparable name, built on the first removal; null until then. */
+    private Map<String, List<HtmlSpan>> duplicatesByName;
+    /** Bookmarked spans by name; every flush moves them. */
+    private final Map<String, HtmlSpan> bookmarks = new HashMap<>();
+    /** The ASCII-lowercased URI attribute names, built on first use. */
+    private Set<String> uriAttributes;
+
     private int state = BEFORE;
     /** Where the next token starts. */
     private int cursor;
@@ -60,6 +75,7 @@ public final class HtmlTagProcessor {
         if (state == ENDED || state == PAUSED) {
             return false;
         }
+        leaveToken();
         boolean preOrListing = state == ON_TOKEN && isPreOrListingOpener();
         int result = scanner.scan(cursor);
         if (result == Scanner.FOUND) {
@@ -144,7 +160,7 @@ public final class HtmlTagProcessor {
     public String getTag() {
         TokenType type = tokenType();
         if (type == TokenType.TAG) {
-            return Ascii.upper(name().replace('\u0000', '�'));
+            return Ascii.upper(name().replace('\u0000', '\uFFFD'));
         }
         if (type == TokenType.PROCESSING_INSTRUCTION
                 || (type == TokenType.COMMENT && scanner.commentType == CommentType.PI_NODE_LOOKALIKE)) {
@@ -169,21 +185,35 @@ public final class HtmlTagProcessor {
      * The value of the current opener's attribute {@code name}, compared ASCII case-insensitively: the first occurrence
      * of the name, with CR LF and CR as LF and NUL as U+FFFD, then character references decoded as in an attribute.
      * Null when the attribute is missing or has no value, and off an opening tag; {@link #hasAttribute} tells a
-     * boolean attribute from a missing one. A NUL in {@code name} never matches.
+     * boolean attribute from a missing one. A NUL in {@code name} never matches. A change queued on this tag is seen:
+     * the value it writes, read back the same way. {@code </br>} counts as a closing tag here, although
+     * {@link #isTagCloser()} is false on it.
      */
     public String getAttribute(String name) {
-        AttributeToken attribute = attribute(Objects.requireNonNull(name, "name"));
-        if (attribute == null || attribute.isBoolean()) {
+        Objects.requireNonNull(name, "name");
+        if (!onOpener()) {
             return null;
         }
-        int start = attribute.valueStart();
-        return HtmlDecoder.decodeAttribute(
-                newlines(start, start + attribute.valueLength()).replace('\u0000', '\uFFFD'));
+        String key = Ascii.lower(name);
+        Replacement pending = pending(key);
+        if (pending != null) {
+            return pending.kind() == Replacement.VALUE ? HtmlDecoder.decodeAttribute(pending.value()) : null;
+        }
+        return originalValue(scanner.attributes.get(key));
     }
 
-    /** Whether the current opener has the attribute {@code name}, with a value or without one. */
+    /**
+     * Whether the current opener has the attribute {@code name}, with a value or without one, queued changes
+     * included.
+     */
     public boolean hasAttribute(String name) {
-        return attribute(Objects.requireNonNull(name, "name")) != null;
+        Objects.requireNonNull(name, "name");
+        if (!onOpener()) {
+            return false;
+        }
+        String key = Ascii.lower(name);
+        Replacement pending = pending(key);
+        return pending != null ? !pending.isRemoval() : scanner.attributes.containsKey(key);
     }
 
     /**
@@ -198,8 +228,8 @@ public final class HtmlTagProcessor {
 
     /**
      * The current opener's distinct class names in first-occurrence order: the decoded {@code class} value split on
-     * space, TAB, LF, FF and CR. Empty when there is no class value or no opening tag. The list is an unmodifiable
-     * snapshot.
+     * space, TAB, LF, FF and CR, queued changes included. Empty when there is no class value or no opening tag
+     * ({@code </br>} counts as a closing tag here). The list is an unmodifiable snapshot.
      */
     public List<String> classList() {
         String value = onOpener() ? getAttribute("class") : null;
@@ -208,24 +238,177 @@ public final class HtmlTagProcessor {
 
     /**
      * The current opener's attribute names that start with {@code prefix}, compared ASCII case-insensitively: each
-     * name once, ASCII-lowercased with NUL as U+FFFD, in source order. Empty off an opening tag; unmodifiable.
+     * name once, ASCII-lowercased with NUL as U+FFFD: first the names of attributes queued to be added, in the order
+     * they were first set, then the tag's own names in source order, without those queued for removal. Empty off an
+     * opening tag ({@code </br>} counts as a closing tag here); unmodifiable.
      */
     public List<String> getAttributeNamesWithPrefix(String prefix) {
         String lower = Ascii.lower(Objects.requireNonNull(prefix, "prefix"));
         if (!onOpener()) {
             return List.of();
         }
+        if (!classUpdates.isEmpty() && "class".startsWith(lower)) {
+            if (scanner.attributes.containsKey("class")
+                    ? classUpdates.contains(ClassUpdates.Action.REMOVE)
+                    : classUpdates.contains(ClassUpdates.Action.ADD)) {
+                applyClassUpdates();
+            }
+        }
         List<String> names = new ArrayList<>();
+        for (Map.Entry<String, Replacement> update : updates.entrySet()) {
+            String name = update.getKey();
+            if (!update.getValue().isRemoval() && !scanner.attributes.containsKey(name) && name.startsWith(lower)) {
+                names.add(name);
+            }
+        }
         for (String name : scanner.attributes.keySet()) {
-            if (name.startsWith(lower)) {
+            Replacement pending = updates.get(name);
+            if (name.startsWith(lower) && (pending == null || !pending.isRemoval())) {
                 names.add(name);
             }
         }
         return Collections.unmodifiableList(names);
     }
 
-    /** The document with every queued change applied. */
+    /**
+     * Sets the current opener's attribute {@code name} to {@code value}. Returns false, and changes nothing, off an
+     * opening tag, for an invalid name, for a null value, and when a URI attribute's non-empty value escapes to
+     * nothing (a refused URL). An existing attribute is rewritten where it is, its first occurrence only; a new one is
+     * inserted right after the tag name. The value is written double-quoted, URI attributes escaped as a URL by the
+     * processor's {@link Kses} and all others with {@code < > & " '} as character references. The name is written as
+     * given. Setting {@code class} drops the queued {@link #addClass}/{@link #removeClass} calls.
+     */
+    public boolean setAttribute(String name, String value) {
+        Objects.requireNonNull(name, "name");
+        if (!onOpener() || !AttributeNames.isValid(name) || value == null) {
+            return false;
+        }
+        String escaped;
+        if (isUriAttribute(name)) {
+            escaped = kses.escUrl(value);
+            if (escaped.isEmpty() && !value.isEmpty()) {
+                return false;
+            }
+        } else {
+            escaped = AttributeEscaper.plain(value);
+        }
+        queueSet(name, name + "=\"" + escaped + "\"", Replacement.VALUE, escaped);
+        return true;
+    }
+
+    /**
+     * {@code true} writes {@code name} as a bare attribute, without a value; {@code false} is
+     * {@link #removeAttribute(String)}. Otherwise as {@link #setAttribute(String, String)}.
+     */
+    public boolean setAttribute(String name, boolean value) {
+        Objects.requireNonNull(name, "name");
+        if (!onOpener() || !AttributeNames.isValid(name)) {
+            return false;
+        }
+        if (!value) {
+            return removeAttribute(name);
+        }
+        queueSet(name, name, Replacement.BOOLEAN, null);
+        return true;
+    }
+
+    /** Sets the attribute to the decimal text of {@code value}, as {@link #setAttribute(String, String)}. */
+    public boolean setAttribute(String name, long value) {
+        return setAttribute(name, Long.toString(value));
+    }
+
+    /**
+     * Sets the attribute to PHP's text of {@code value} (14 significant digits, such as {@code 1}, {@code 0.3} or
+     * {@code 1.0E+20}), as {@link #setAttribute(String, String)}.
+     */
+    public boolean setAttribute(String name, double value) {
+        return setAttribute(name, PhpFloats.toPhpString(value));
+    }
+
+    /**
+     * Removes the current opener's attribute {@code name}, compared ASCII case-insensitively, with every duplicate of
+     * it; the whitespace around them stays. Returns false off an opening tag and when the tag has no such attribute;
+     * a queued new attribute of that name is then dropped. Removing {@code class} drops the queued class changes.
+     */
+    public boolean removeAttribute(String name) {
+        Objects.requireNonNull(name, "name");
+        if (!onOpener()) {
+            return false;
+        }
+        String key = Ascii.lower(name);
+        if (key.equals("class")) {
+            classUpdates.clear();
+        }
+        AttributeToken attribute = scanner.attributes.get(key);
+        if (attribute == null) {
+            updates.remove(key);
+            return false;
+        }
+        updates.put(key, Replacement.removal(attribute.start(), attribute.length()));
+        for (HtmlSpan span : duplicates().getOrDefault(key, List.of())) {
+            queued.add(Replacement.removal(span.start(), span.length()));
+        }
+        return true;
+    }
+
+    /**
+     * Queues adding the class {@code className} to the current opener; the class attribute is rewritten when the
+     * change is applied, and not at all when the class is already there. Names are used as given. False off an
+     * opening tag.
+     */
+    public boolean addClass(String className) {
+        Objects.requireNonNull(className, "className");
+        if (!onOpener()) {
+            return false;
+        }
+        classUpdates.add(className);
+        return true;
+    }
+
+    /**
+     * Queues removing the class {@code className}, every occurrence of it, from the current opener; a class attribute
+     * left empty is removed. False off an opening tag.
+     */
+    public boolean removeClass(String className) {
+        Objects.requireNonNull(className, "className");
+        if (!onOpener()) {
+            return false;
+        }
+        classUpdates.remove(className);
+        return true;
+    }
+
+    /**
+     * The document with every queued change applied. The changes are applied to the processor's document too: it
+     * stays on the same token, now read from the new document, and later edits build on it.
+     */
     public String getUpdatedHtml() {
+        applyClassUpdates();
+        if (updates.isEmpty() && queued.isEmpty()) {
+            return document;
+        }
+        List<Replacement> all = new ArrayList<>(queued.size() + updates.size());
+        all.addAll(queued);
+        all.addAll(updates.values());
+        queued.clear();
+        updates.clear();
+        duplicatesByName = null;
+        Flush flush = new Flush(all);
+        int tokenStart = scanner.tokenStart;
+        document = flush.apply(document);
+        for (Map.Entry<String, HtmlSpan> bookmark : bookmarks.entrySet()) {
+            HtmlSpan span = bookmark.getValue();
+            int start = flush.shift(span.start());
+            bookmark.setValue(new HtmlSpan(start, flush.shift(span.end()) - start));
+        }
+        scanner = new Scanner(document);
+        if (state == ON_TOKEN) {
+            scanner.scan(flush.shift(tokenStart));
+            cursor = scanner.tokenEnd;
+        } else {
+            cursor = flush.shift(cursor);
+            scanner.reset(cursor);
+        }
         return document;
     }
 
@@ -257,7 +440,7 @@ public final class HtmlTagProcessor {
             if (scanner.special == SpecialElements.NONE) {
                 return "";
             }
-            String raw = newlines(scanner.openerEnd, scanner.closerStart).replace('\u0000', '�');
+            String raw = newlines(scanner.openerEnd, scanner.closerStart).replace('\u0000', '\uFFFD');
             if (scanner.special != SpecialElements.RCDATA) {
                 return raw;
             }
@@ -266,7 +449,7 @@ public final class HtmlTagProcessor {
                     scanner.nameLength == 8 && Ascii.regionMatchesIgnoreCase(document, scanner.nameStart, "textarea");
             return textarea && text.startsWith("\n") ? text.substring(1) : text;
         }
-        return newlines(scanner.textStart, scanner.textEnd).replace('\u0000', '�');
+        return newlines(scanner.textStart, scanner.textEnd).replace('\u0000', '\uFFFD');
     }
 
     /** The kind of the current comment; null unless the token is a comment. */
@@ -299,9 +482,93 @@ public final class HtmlTagProcessor {
         return tokenType() == TokenType.TAG ? scanner.duplicates : List.of();
     }
 
-    /** The current opener's attribute whose comparable name is {@code name} ASCII-lowercased; null if none. */
-    private AttributeToken attribute(String name) {
-        return onOpener() ? scanner.attributes.get(Ascii.lower(name)) : null;
+    /** The queued change of the current opener's attribute {@code key}; the class changes are applied first. */
+    private Replacement pending(String key) {
+        if (key.equals("class")) {
+            applyClassUpdates();
+        }
+        return updates.get(key);
+    }
+
+    /** An attribute's value as written, with CR LF and CR as LF, NUL as U+FFFD and character references decoded. */
+    private String originalValue(AttributeToken attribute) {
+        if (attribute == null || attribute.isBoolean()) {
+            return null;
+        }
+        int start = attribute.valueStart();
+        return HtmlDecoder.decodeAttribute(
+                newlines(start, start + attribute.valueLength()).replace('\u0000', '\uFFFD'));
+    }
+
+    private boolean isUriAttribute(String name) {
+        if (uriAttributes == null) {
+            uriAttributes = new HashSet<>(kses.uriAttributes());
+        }
+        return uriAttributes.contains(Ascii.lower(name));
+    }
+
+    /** Queues writing the attribute {@code name} as {@code text}: over its first occurrence, or after the tag name. */
+    private void queueSet(String name, String text, int kind, String value) {
+        String key = Ascii.lower(name);
+        if (key.equals("class")) {
+            classUpdates.clear();
+        }
+        AttributeToken attribute = scanner.attributes.get(key);
+        Replacement replacement = attribute != null
+                ? new Replacement(attribute.start(), attribute.length(), text, kind, value)
+                : new Replacement(scanner.nameStart + scanner.nameLength, 0, " " + text, kind, value);
+        updates.put(key, replacement);
+    }
+
+    /** The current tag's duplicate spans by comparable name; every removal of the name queues them again. */
+    private Map<String, List<HtmlSpan>> duplicates() {
+        if (duplicatesByName == null) {
+            duplicatesByName = new HashMap<>();
+            List<HtmlSpan> spans = scanner.duplicates;
+            for (int i = 0; i < spans.size(); i++) {
+                duplicatesByName
+                        .computeIfAbsent(scanner.duplicateNames.get(i), k -> new ArrayList<>())
+                        .add(spans.get(i));
+            }
+        }
+        return duplicatesByName;
+    }
+
+    /**
+     * Turns the queued class changes into a change of the class attribute: rewritten when the class names change,
+     * removed with its duplicates when none are left, untouched otherwise.
+     */
+    private void applyClassUpdates() {
+        if (classUpdates.isEmpty()) {
+            return;
+        }
+        String value;
+        Replacement pendingClass = updates.get("class");
+        if (pendingClass != null) {
+            value = pendingClass.kind() == Replacement.VALUE ? HtmlDecoder.decodeAttribute(pendingClass.value()) : "";
+        } else {
+            AttributeToken attribute = scanner.attributes.get("class");
+            value = attribute == null || attribute.isBoolean() ? "" : originalValue(attribute);
+        }
+        String updated = classUpdates.apply(value);
+        if (updated == null) {
+            return;
+        }
+        if (updated.isEmpty()) {
+            removeAttribute("class");
+        } else {
+            setAttribute("class", updated);
+        }
+    }
+
+    /** Before moving to another token: the class changes are applied and the tag's changes stop being by name. */
+    private void leaveToken() {
+        applyClassUpdates();
+        if (!updates.isEmpty()) {
+            queued.addAll(updates.values());
+            updates.clear();
+        }
+        duplicatesByName = null;
     }
 
     private String name() {
@@ -316,7 +583,7 @@ public final class HtmlTagProcessor {
         for (int i = 0; i < tagName.length(); i++) {
             char c = document.charAt(scanner.nameStart + i);
             if (c == '\u0000') {
-                c = '�';
+                c = '\uFFFD';
             }
             if (Ascii.toLower(c) != Ascii.toLower(tagName.charAt(i))) {
                 return false;

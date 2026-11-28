@@ -47,6 +47,8 @@ final class Scanner {
     Map<String, AttributeToken> attributes = Map.of();
     /** The spans of later attributes whose comparable name was already seen; openers only. */
     List<HtmlSpan> duplicates = List.of();
+    /** The comparable name of each of {@link #duplicates}, at the same index. */
+    List<String> duplicateNames = List.of();
 
     private boolean recording;
     /** Attribute name starts from which reading a tag's attributes ends with a name running to the end. */
@@ -97,8 +99,12 @@ final class Scanner {
         closerStart = 0;
         attributes = Map.of();
         duplicates = List.of();
+        duplicateNames = List.of();
         recording = false;
     }
+
+    /** {@link #nextTokenStart}: no token starts before the end of the document. */
+    private static final int NO_TOKEN_START = -1;
 
     /** The first {@code <} at or after {@code from} that starts a token: one followed by {@code !/?} or a letter. */
     private int nextTokenStart(int from) {
@@ -107,7 +113,7 @@ final class Scanner {
         while (true) {
             int j = doc.indexOf('<', i);
             if (j < 0 || j + 1 >= len) {
-                return RUNS_OUT;
+                return NO_TOKEN_START;
             }
             char c = doc.charAt(j + 1);
             if (c == '!' || c == '/' || c == '?' || Ascii.isLetter(c)) {
@@ -326,12 +332,14 @@ final class Scanner {
         // the closer search reads attributes without recording them; keep the opener's
         Map<String, AttributeToken> openerAttributes = attributes;
         List<HtmlSpan> openerDuplicates = duplicates;
+        List<String> openerDuplicateNames = duplicateNames;
         boolean openerSelfClosing = selfClosing;
         boolean found = kind == SpecialElements.SCRIPT
                 ? SpecialElements.findScriptCloser(this, openerEnd)
                 : SpecialElements.findTextCloser(this, openerEnd, nameStart, nameLength);
         attributes = openerAttributes;
         duplicates = openerDuplicates;
+        duplicateNames = openerDuplicateNames;
         selfClosing = openerSelfClosing;
         if (!found) {
             type = null;
@@ -453,8 +461,10 @@ final class Scanner {
         if (attributes.containsKey(comparable)) {
             if (duplicates.isEmpty()) {
                 duplicates = new ArrayList<>();
+                duplicateNames = new ArrayList<>();
             }
             duplicates.add(new HtmlSpan(nameStart, end - nameStart));
+            duplicateNames.add(comparable);
             return;
         }
         attributes.put(
@@ -476,6 +486,6 @@ final class Scanner {
 
     /** {@code name} with NUL as U+FFFD, then ASCII-lowercased. */
     static String comparableName(String name) {
-        return Ascii.lower(name.replace('\u0000', '�'));
+        return Ascii.lower(name.replace('\u0000', '\uFFFD'));
     }
 }

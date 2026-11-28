@@ -115,8 +115,51 @@ final class Functions {
             // null on every closer, </br> included
             case "names" ->
                 p.onOpener() ? list(p.getAttributeNamesWithPrefix(op.get(1).asText())) : NODES.nullNode();
+            // Task 4
+            case "set" -> NODES.booleanNode(set(p, op.get(1).asText(), op.get(2)));
+            case "remove" -> NODES.booleanNode(p.removeAttribute(op.get(1).asText()));
+            case "add_class" -> NODES.booleanNode(p.addClass(op.get(1).asText()));
+            case "remove_class" -> NODES.booleanNode(p.removeClass(op.get(1).asText()));
+            case "copy" -> copy(p, op.get(1).asText());
             default -> throw new IllegalArgumentException("unknown op " + name);
         };
+    }
+
+    /**
+     * set_attribute with WordPress's JSON value: text, true/false, an integer (beyond PHP's integer range a float, as
+     * json_decode gives it), a float, or null.
+     */
+    private static boolean set(HtmlTagProcessor p, String name, JsonNode value) {
+        if (value == null || value.isNull()) {
+            return p.setAttribute(name, (String) null);
+        }
+        if (value.isBoolean()) {
+            return p.setAttribute(name, value.booleanValue());
+        }
+        if (value.isIntegralNumber()) {
+            return value.canConvertToLong()
+                    ? p.setAttribute(name, value.longValue())
+                    : p.setAttribute(name, value.doubleValue());
+        }
+        if (value.isNumber()) {
+            return p.setAttribute(name, value.doubleValue());
+        }
+        return p.setAttribute(name, value.asText());
+    }
+
+    /**
+     * post-featured-image's copy: every attribute of the first tag of {@code source}, in source order, set on the
+     * current tag with the value get_attribute gives; the set results.
+     */
+    private static JsonNode copy(HtmlTagProcessor p, String source) {
+        HtmlTagProcessor from = new HtmlTagProcessor(source);
+        from.nextTag();
+        ArrayNode out = NODES.arrayNode();
+        for (String name : from.getAttributeNamesWithPrefix("")) {
+            String value = from.getAttribute(name);
+            out.add(value == null ? p.setAttribute(name, true) : p.setAttribute(name, value));
+        }
+        return out;
     }
 
     /** lib.php's toks(): every token's name ("/" before a closer), {text} for a non-tag, [type] for a comment. */

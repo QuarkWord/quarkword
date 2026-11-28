@@ -275,6 +275,61 @@ class HtmlTagProcessorParityTest {
                 "<a " + "b ".repeat(500_000) + ">",
                 ops(op("next_tag"), op("names", NODES.textNode(""))),
                 answer(true, NODES.arrayNode().add("b"))));
+        // review of Tasks 2 and 3: smaller than HostileInputTest's, as WordPress is slow on many of them
+        cases.add(toks(
+                "t2-script-alternating-quotes",
+                "<script>" + "</script=\"</script='".repeat(2_000) + "x",
+                "INCOMPLETE"));
+        cases.add(script(
+                "t3-class-query-50k",
+                "<p class=\"a b c d\">".repeat(50_000),
+                ops(op("next_tag", NODES.objectNode().put("class_name", "zz"))),
+                "[false]"));
+        // Task 4: the writing inputs of HostileInputTest.writingIsLinear, with WordPress's recorded answers
+        cases.add(script(
+                "ht-g336",
+                "<p>x</p>".repeat(100_000),
+                ops(op("each_tag", NODES.textNode("p"), ops(op("add_class", NODES.textNode("c")))), op("html")),
+                answer(100_000, "<p class=\"c\">x</p>".repeat(100_000))));
+        cases.add(script(
+                "ht-g335",
+                HostileInputTest.manyAttributes(),
+                ops(
+                        op("next_tag"),
+                        op("names", NODES.textNode("")),
+                        get("a7"),
+                        op("remove", NODES.textNode("a5")),
+                        op("html")),
+                answer(true, names100, "7", true, HostileInputTest.manyAttributesWithout5())));
+        cases.add(script(
+                "ht-g274",
+                "<i>".repeat(1500),
+                ops(op("each_tag", ops(op("set", NODES.textNode("a"), NODES.textNode("1")))), op("html")),
+                answer(1500, "<i a=\"1\">".repeat(1500))));
+        ArrayNode manyNew = ops(op("next_tag"));
+        ArrayNode manyNewAnswer = answer(true);
+        for (int i = 0; i < 10_000; i++) {
+            manyNew.add(op("set", NODES.textNode("n" + i), NODES.textNode("1")));
+            manyNewAnswer.add(true);
+        }
+        manyNew.add(op("html"));
+        manyNewAnswer.add(HostileInputTest.manyNewAttributes());
+        cases.add(script("t4-many-new", "<a>", manyNew, manyNewAnswer));
+        String specials = "<>&\"'".repeat(200_000);
+        cases.add(script(
+                "t4-escape-1mb",
+                "<a>",
+                ops(op("next_tag"), op("set", NODES.textNode("t"), NODES.textNode(specials)), op("html")),
+                answer(true, true, "<a t=\"" + "&lt;&gt;&amp;&quot;&apos;".repeat(200_000) + "\">")));
+        ArrayNode classOps = ops(op("next_tag"));
+        ArrayNode classAnswer = answer(true);
+        for (int i = 0; i < 10_000; i++) {
+            classOps.add(op("add_class", NODES.textNode("c" + i)));
+            classAnswer.add(true);
+        }
+        classOps.add(op("html"));
+        classAnswer.add(HostileInputTest.manyClasses(10_000));
+        cases.add(script("t4-class-10k", "<a>", classOps, classAnswer));
         return cases;
     }
 
@@ -288,6 +343,7 @@ class HtmlTagProcessorParityTest {
         for (Object v : values) {
             switch (v) {
                 case Boolean b -> out.add(b);
+                case Integer n -> out.add(n);
                 case String s -> out.add(s);
                 case JsonNode n -> out.add(n);
                 default -> throw new IllegalArgumentException(String.valueOf(v));

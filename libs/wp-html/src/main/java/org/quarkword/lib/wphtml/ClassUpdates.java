@@ -1,5 +1,6 @@
 package org.quarkword.lib.wphtml;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -13,8 +14,87 @@ import java.util.Set;
  */
 final class ClassUpdates {
 
-    /** Class name to true for an addition and false for a removal, in the order the names were first queued. */
-    private final Map<String, Boolean> updates = new LinkedHashMap<>();
+    /** What is queued for a class name. */
+    enum Action {
+        ADD,
+        REMOVE
+    }
+
+    /**
+     * Class name to its queued action, in the order the names were first queued; queuing a name again changes its
+     * action and keeps its place.
+     */
+    private final Map<String, Action> updates = new LinkedHashMap<>();
+
+    void add(String className) {
+        updates.put(className, Action.ADD);
+    }
+
+    void remove(String className) {
+        updates.put(className, Action.REMOVE);
+    }
+
+    boolean isEmpty() {
+        return updates.isEmpty();
+    }
+
+    boolean contains(Action action) {
+        return updates.containsValue(action);
+    }
+
+    void clear() {
+        updates.clear();
+    }
+
+    /**
+     * Applies the queued changes to the decoded class value {@code value} and clears them. Returns the new value, or
+     * null when nothing changed. The new value keeps the names of {@code value} that are not removed, once each and
+     * in order, each after the whitespace that preceded it in {@code value} (none before the first); then the added
+     * names that were not already there, in queue order, each after one space (none when the value is still empty).
+     */
+    String apply(String value) {
+        StringBuilder out = new StringBuilder(value.length() + 16);
+        Set<String> kept = new HashSet<>();
+        boolean changed = false;
+        int i = 0;
+        int n = value.length();
+        while (i < n) {
+            int space = i;
+            while (i < n && Ascii.isWhitespace(value.charAt(i))) {
+                i++;
+            }
+            int start = i;
+            while (i < n && !Ascii.isWhitespace(value.charAt(i))) {
+                i++;
+            }
+            if (i == start) {
+                break;
+            }
+            String name = value.substring(start, i);
+            if (updates.get(name) == Action.REMOVE) {
+                changed = true;
+                continue;
+            }
+            if (!kept.add(name)) {
+                continue;
+            }
+            if (!out.isEmpty()) {
+                out.append(value, space, start);
+            }
+            out.append(name);
+        }
+        for (Map.Entry<String, Action> update : updates.entrySet()) {
+            if (update.getValue() == Action.ADD && !kept.contains(update.getKey())) {
+                if (!out.isEmpty()) {
+                    out.append(' ');
+                }
+                out.append(update.getKey());
+                changed = true;
+            }
+        }
+        updates.clear();
+        return changed ? out.toString() : null;
+    }
 
     /**
      * The distinct class names of a decoded class value, in first-occurrence order; unmodifiable. With no change

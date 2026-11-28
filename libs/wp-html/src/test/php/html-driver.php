@@ -116,8 +116,22 @@ function qw_op(QW_Probe $p, array $op): mixed
             ? qw_each($p, fn() => $p->next_tag(), $op[1])
             : qw_each($p, fn() => $p->next_tag($op[1]), $op[2]),
         'each_token' => qw_each($p, fn() => $p->next_token(), $op[1]),
+        // Task 4: post-featured-image's copy of every attribute of $op[1]'s first tag onto the current tag
+        'copy' => qw_copy($p, $op[1]),
         default => throw new InvalidArgumentException('unknown op ' . $op[0]),
     };
+}
+
+/** Sets every attribute of the first tag of $source on $p, with the value get_attribute gives; the results. */
+function qw_copy(QW_Probe $p, string $source): array
+{
+    $from = new WP_HTML_Tag_Processor($source);
+    $from->next_tag();
+    $out = [];
+    foreach ($from->get_attribute_names_with_prefix('') as $name) {
+        $out[] = $p->set_attribute((string) $name, $from->get_attribute((string) $name));
+    }
+    return $out;
 }
 
 /** Advances with $next while it returns true, running $ops each time (their results discarded); the count. */
