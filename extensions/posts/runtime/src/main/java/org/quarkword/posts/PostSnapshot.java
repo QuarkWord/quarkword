@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import org.quarkword.core.PostId;
+import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.UserId;
 
@@ -116,6 +117,11 @@ public record PostSnapshot(
     /** Whether the password is not empty; a password of "0" counts here (see {@link PostPasswords#required}). */
     public boolean passwordProtected() {
         return !password.isEmpty();
+    }
+
+    /** This post as a render context's current post: its fields and its meta as stored. */
+    public RenderPost renderPost() {
+        return new RenderPost(id, type, status, parent, content, excerpt, password, meta());
     }
 
     /** PHP's string conversion of a float: 14 significant digits, scientific below 1e-4 and from 1e14 up. */
