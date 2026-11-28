@@ -54,4 +54,5 @@ function wp_allowed_protocols()
 }
 
 require QW_WP . 'plugin.php';
+require __DIR__ . '/../../../../../testing/wp-oracle/src/main/resources/org/quarkword/testing/wporacle/php/extract-functions.php';
 require __DIR__ . '/kses-env.php';

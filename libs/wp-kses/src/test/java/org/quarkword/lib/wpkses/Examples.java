@@ -116,6 +116,12 @@ final class Examples {
             case "decode_attribute" -> {
                 return str(CharacterReferences.decodeAttribute(text));
             }
+            case "decode_text" -> {
+                return str(HtmlDecoder.decodeText(text));
+            }
+            case "esc_url" -> {
+                return str(Kses.wordPress().escUrl(text));
+            }
             case "normalize_entities" -> {
                 return str(EntityNormalizer.normalize(text, e.get("xml").asBoolean()));
             }

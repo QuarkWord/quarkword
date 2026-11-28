@@ -20,6 +20,7 @@ final class KsesOracle {
         "wp-includes/html-api/class-wp-html-tag-processor.php",
         "wp-includes/html-api/html5-named-character-references.php",
         "wp-includes/kses.php",
+        "wp-includes/http.php",
         "wp-includes/class-wp-block-parser.php",
         "wp-includes/class-wp-block-parser-block.php",
         "wp-includes/class-wp-block-parser-frame.php",

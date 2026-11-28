@@ -40,11 +40,6 @@ function wp_upload_dir($time = null, $create_dir = true, $refresh_cache = false)
     return ['url' => QW_KSES_UPLOAD_URL];
 }
 
-function wp_parse_url($url, $component = -1)
-{
-    return parse_url($url, $component);
-}
-
 function current_user_can($capability, ...$args)
 {
     return false;
@@ -60,6 +55,9 @@ foreach (['class-wp-html-attribute-token', 'class-wp-html-span', 'class-wp-html-
 }
 require QW_WP . 'html-api/html5-named-character-references.php';
 require QW_WP . 'kses.php';
+// esc_url's real URL parser (http.php cannot be included as a whole)
+qw_load_functions(QW_WP . 'http.php', ['wp_parse_url', '_get_component_from_parsed_url_array',
+    '_wp_translate_php_url_constant_to_key']);
 require QW_WP . 'class-wp-block-parser.php';
 require QW_WP . 'blocks.php';
 
@@ -121,6 +119,8 @@ function qw_kses_case(array $in): mixed
         'stripslashes' => wp_kses_stripslashes($text),
         'html_error' => wp_kses_html_error($text),
         'decode_attribute' => WP_HTML_Decoder::decode_attribute($text),
+        'decode_text' => WP_HTML_Decoder::decode_text_node($text),
+        'esc_url' => esc_url($text),
         'normalize_entities' => wp_kses_normalize_entities($text, $in['xml'] ? 'xml' : 'html'),
         'esc_attr' => esc_attr($text),
         'bad_protocol' => wp_kses_bad_protocol($text, [] === $protocols ? wp_allowed_protocols() : $protocols),

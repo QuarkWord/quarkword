@@ -52,7 +52,9 @@ class WpKsesParityTest {
             "gen:bad_protocol", 1_500,
             "gen:strip_all_tags", 800,
             "gen:normalize_entities", 800,
-            "gen:one_attr", 800);
+            "gen:one_attr", 800,
+            "gen:esc_url", 1_500,
+            "gen:decode_text", 800);
 
     private record ParityCase(String id, ObjectNode input, JsonNode recorded, boolean generated) {}
 
@@ -80,7 +82,7 @@ class WpKsesParityTest {
             }
             compare(run, c, wordpressResult);
             if (c.recorded() != null) {
-                run.compare(c.id(), "recorded", c.recorded(), wordpressValue(wordpressResult));
+                run.compare(c.id(), "recorded", wordpressValue(wordpressResult), c.recorded());
             }
         }
         for (String id : run.failedGeneratedCases().stream().limit(SHRUNK_CASES).toList()) {
@@ -239,14 +241,16 @@ class WpKsesParityTest {
 
     /**
      * The README's deliberate differences, each pinned by a case (wp-parity-cases.json plus the large ones built
-     * here), and edge cases of the attribute decoder and of NUL handling.
+     * here), and edge cases of the attribute decoder and of NUL handling. A case with an "expected" value (the m3e
+     * esc_url and text-decoding cases) is also checked against it.
      */
     private static List<ParityCase> rulingCases() throws IOException {
         List<ParityCase> cases = new ArrayList<>();
         for (JsonNode c : OracleJson.MAPPER.readTree(RULINGS.toFile())) {
             ObjectNode input = ((ObjectNode) c).deepCopy();
             input.remove("id");
-            cases.add(new ParityCase(c.get("id").asText(), input, null, false));
+            JsonNode expected = input.remove("expected");
+            cases.add(new ParityCase(c.get("id").asText(), input, expected, false));
         }
         cases.add(css(
                 "ruling-3-css-deep-nesting", "width: calc(" + "(".repeat(20_000) + "1px" + ")".repeat(20_000) + ")"));
@@ -259,6 +263,11 @@ class WpKsesParityTest {
         }
         cases.add(css("ruling-12-css-many-urls", urls + " uurl(a0.png)rl(a0.png)"));
         cases.add(css("ruling-12-css-many-gradients", gradients + " llinear-gradient(a0)inear-gradient(a0)"));
+        // m3e: the shapes of lib-wp-html's HostileInputTest.escUrlAndDecoderAreLinear
+        cases.add(text("m3e-escurl-amps-1mb", "esc_url", "http://e.com/" + "a&".repeat(500_000)));
+        cases.add(text("m3e-escurl-breaks-1mb", "esc_url", "http://e.com/" + "%0%0dd".repeat(200_000)));
+        cases.add(text("m3e-decode-text-amps-5mb", "decode_text", "&amp;".repeat(1_000_000)));
+        cases.add(text("m3e-decode-attribute-notin-1mb", "decode_attribute", "&notin".repeat(200_000)));
         int depth = 1025;
         cases.add(kses(
                 "ruling-10-nesting-beyond-parser-limit",
@@ -267,6 +276,11 @@ class WpKsesParityTest {
                 "<!-- wp:group -->".repeat(depth) + "x" + "<!-- /wp:group -->".repeat(depth),
                 false));
         return cases;
+    }
+
+    private static ParityCase text(String id, String fn, String text) {
+        ObjectNode input = OracleJson.MAPPER.createObjectNode().put("fn", fn).put("text", text);
+        return new ParityCase(id, input, null, false);
     }
 
     private static ParityCase css(String id, String text) {
@@ -312,6 +326,9 @@ class WpKsesParityTest {
         cases.addAll(simple("gen/url-", "bad_protocol", KsesArbitraries.urls(), "kses-url-20261017", 1_500));
         cases.addAll(simple("gen/strip-", "strip_all_tags", KsesArbitraries.soup(), "kses-strip-20261017", 800));
         cases.addAll(simple("gen/entities-", "normalize_entities", KsesArbitraries.soup(), "kses-ne-20261017", 800));
+        cases.addAll(simple("gen/esc-url-", "esc_url", KsesArbitraries.escUrls(), "kses-esc-url-20261127", 1_500));
+        cases.addAll(simple(
+                "gen/decode-text-", "decode_text", KsesArbitraries.entityText(), "kses-decode-text-20261127", 800));
         List<String> attributes = GeneratedCases.sample(KsesArbitraries.tags(), "kses-one-20261017", 800);
         for (int i = 0; i < attributes.size(); i++) {
             String tag = attributes.get(i);
