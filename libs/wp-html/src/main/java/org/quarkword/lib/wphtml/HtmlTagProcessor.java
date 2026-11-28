@@ -4,10 +4,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import org.quarkword.lib.wpkses.HtmlDecoder;
 import org.quarkword.lib.wpkses.Kses;
@@ -25,8 +27,17 @@ import org.quarkword.lib.wpkses.Kses;
  * IFRAME, NOEMBED, NOFRAMES and XMP) are read whole, opener through closer, as one tag token. A token that runs past
  * the end of the input is never visited: the processor stops before it and {@link #pausedAtIncompleteToken()} is
  * true.
+ *
+ * <p>A bookmark remembers a token by name, so that {@link #seek} can return to it, and {@link #bookmarkSpan} gives
+ * where it lies in the current document.
  */
 public final class HtmlTagProcessor {
+
+    /** The most bookmarks a processor holds at once. */
+    public static final int MAX_BOOKMARKS = 10;
+
+    /** The most {@link #seek} calls that move the processor; later ones fail. */
+    public static final int MAX_SEEK_OPS = 1000;
 
     private static final int BEFORE = 0;
     private static final int ON_TOKEN = 1;
@@ -45,14 +56,19 @@ public final class HtmlTagProcessor {
     private Map<String, List<HtmlSpan>> duplicatesByName;
     /** Bookmarked spans by name; every flush moves them. */
     private final Map<String, HtmlSpan> bookmarks = new HashMap<>();
+    /** The seeks that moved the processor. */
+    private int seeks;
     /** The ASCII-lowercased URI attribute names, built on first use. */
     private Set<String> uriAttributes;
 
     private int state = BEFORE;
     /** Where the next token starts. */
     private int cursor;
-    /** Whether the token before the current one was a PRE or LISTING opener. */
-    private boolean afterPreOrListing;
+    /**
+     * Where the last PRE or LISTING opener read ended: a text token starting exactly here drops one leading LF. It is
+     * not moved when edits are applied, as in WordPress, so an applied edit before it ends the rule for that text.
+     */
+    private int newlineSkippedAt = -1;
 
     /** A processor over {@code html} that treats URI attributes as {@link Kses#wordPress()} does. */
     public HtmlTagProcessor(String html) {
@@ -76,18 +92,28 @@ public final class HtmlTagProcessor {
             return false;
         }
         leaveToken();
-        boolean preOrListing = state == ON_TOKEN && isPreOrListingOpener();
-        int result = scanner.scan(cursor);
+        return readTokenAt(cursor);
+    }
+
+    /** Reads the token at {@code at}: the processor is then on it, or at the end, or paused before it. */
+    private boolean readTokenAt(int at) {
+        int result = scanner.scan(at);
         if (result == Scanner.FOUND) {
             state = ON_TOKEN;
             cursor = scanner.tokenEnd;
-            afterPreOrListing = preOrListing;
+            notePreOrListing();
             return true;
         }
         state = result == Scanner.END ? ENDED : PAUSED;
-        scanner.reset(cursor);
-        afterPreOrListing = false;
+        cursor = at;
+        scanner.reset(at);
         return false;
+    }
+
+    private void notePreOrListing() {
+        if (isPreOrListingOpener()) {
+            newlineSkippedAt = scanner.tokenEnd;
+        }
     }
 
     /** Moves to the next opening tag: {@code next_tag()}. */
@@ -396,20 +422,91 @@ public final class HtmlTagProcessor {
         Flush flush = new Flush(all);
         int tokenStart = scanner.tokenStart;
         document = flush.apply(document);
-        for (Map.Entry<String, HtmlSpan> bookmark : bookmarks.entrySet()) {
-            HtmlSpan span = bookmark.getValue();
-            int start = flush.shift(span.start());
-            bookmark.setValue(new HtmlSpan(start, flush.shift(span.end()) - start));
+        for (Iterator<Map.Entry<String, HtmlSpan>> it = bookmarks.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<String, HtmlSpan> bookmark = it.next();
+            HtmlSpan shifted = flush.shift(bookmark.getValue());
+            if (shifted == null) {
+                it.remove();
+            } else {
+                bookmark.setValue(shifted);
+            }
         }
         scanner = new Scanner(document);
         if (state == ON_TOKEN) {
-            scanner.scan(flush.shift(tokenStart));
+            scanner.scan(Math.max(0, flush.shift(tokenStart)));
             cursor = scanner.tokenEnd;
+            notePreOrListing();
         } else {
-            cursor = flush.shift(cursor);
+            cursor = Math.max(0, flush.shift(cursor));
             scanner.reset(cursor);
         }
         return document;
+    }
+
+    /**
+     * Bookmarks the current token as {@code name}: the span of a tag from {@code <} through {@code >}, of a special
+     * element from its opener through its closer, of any other token its whole text. Setting a name again moves it.
+     * Returns false at the end, when paused before an incomplete token, and for a new name when
+     * {@link #MAX_BOOKMARKS} are set.
+     *
+     * @throws IllegalStateException before the first token has been read
+     */
+    public boolean setBookmark(String name) {
+        Objects.requireNonNull(name, "name");
+        if (state == BEFORE) {
+            throw new IllegalStateException("no current token");
+        }
+        if (state != ON_TOKEN || (!bookmarks.containsKey(name) && bookmarks.size() >= MAX_BOOKMARKS)) {
+            return false;
+        }
+        bookmarks.put(name, new HtmlSpan(scanner.tokenStart, scanner.tokenEnd - scanner.tokenStart));
+        return true;
+    }
+
+    /** Whether a bookmark {@code name} is set. */
+    public boolean hasBookmark(String name) {
+        return bookmarks.containsKey(Objects.requireNonNull(name, "name"));
+    }
+
+    /** Removes the bookmark {@code name}; false when there is none. */
+    public boolean releaseBookmark(String name) {
+        return bookmarks.remove(Objects.requireNonNull(name, "name")) != null;
+    }
+
+    /**
+     * Moves back (or forward) to the token bookmarked as {@code name}: every queued change is applied first, as by
+     * {@link #getUpdatedHtml()}, then the token is read again, and {@link #nextTag()} and the others go on after it.
+     * Returns true without doing anything when the processor is already on that token. Returns false for an unknown
+     * name and, once {@link #MAX_SEEK_OPS} seeks have moved the processor, for every later seek that would move it.
+     */
+    public boolean seek(String name) {
+        HtmlSpan span = bookmarks.get(Objects.requireNonNull(name, "name"));
+        if (span == null) {
+            return false;
+        }
+        if (state == ON_TOKEN && scanner.tokenStart == span.start()) {
+            return true;
+        }
+        if (seeks >= MAX_SEEK_OPS) {
+            return false;
+        }
+        seeks++;
+        getUpdatedHtml();
+        span = bookmarks.get(name);
+        if (span == null) {
+            return false;
+        }
+        leaveToken();
+        return readTokenAt(span.start());
+    }
+
+    /**
+     * Where the bookmark {@code name} lies, in chars of the current document: the input until the first
+     * {@link #getUpdatedHtml()} (or {@link #seek}) that applies changes, then that call's result. Queued changes move
+     * it only once applied. Empty when there is no such bookmark.
+     */
+    public Optional<HtmlSpan> bookmarkSpan(String name) {
+        return Optional.ofNullable(bookmarks.get(Objects.requireNonNull(name, "name")));
     }
 
     /** The same as {@link #getUpdatedHtml()}. */
@@ -431,7 +528,7 @@ public final class HtmlTagProcessor {
         }
         if (type == TokenType.TEXT) {
             String text = HtmlDecoder.decodeText(newlines(scanner.textStart, scanner.textEnd));
-            if (afterPreOrListing && text.startsWith("\n")) {
+            if (scanner.tokenStart == newlineSkippedAt && text.startsWith("\n")) {
                 text = text.substring(1);
             }
             return text.indexOf('\u0000') < 0 ? text : dropNul(text);

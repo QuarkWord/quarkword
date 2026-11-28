@@ -66,6 +66,31 @@ final class Flush {
         return lo == 0 ? offset : (int) (offset + deltas[lo - 1]);
     }
 
+    /**
+     * Where {@code span} of the old document is in the new one, as WordPress moves a bookmark: a replacement that ends
+     * at or before the span's start moves the whole span; one that ends at or before the span's end, inside it,
+     * changes its length; one that covers the whole span releases it, which gives null. A replacement that starts
+     * inside the span and ends after it leaves the end where it is. Only overlapping replacements (an attribute removed
+     * more than once) can move a start or a length below zero; each is then 0.
+     */
+    HtmlSpan shift(HtmlSpan span) {
+        long start = span.start();
+        long end = span.end();
+        for (Replacement r : sorted) {
+            if (r.start() <= span.start() && r.end() >= span.end() && r.length() > 0) {
+                return null;
+            }
+            if (r.end() <= span.start()) {
+                start += r.delta();
+                end += r.delta();
+            } else if (r.end() <= span.end()) {
+                end += r.delta();
+            }
+        }
+        start = Math.max(0, start);
+        return new HtmlSpan((int) start, (int) Math.max(0, end - start));
+    }
+
     private static int compare(Replacement a, Replacement b) {
         if (a.start() != b.start()) {
             return Integer.compare(a.start(), b.start());

@@ -121,6 +121,12 @@ final class Functions {
             case "add_class" -> NODES.booleanNode(p.addClass(op.get(1).asText()));
             case "remove_class" -> NODES.booleanNode(p.removeClass(op.get(1).asText()));
             case "copy" -> copy(p, op.get(1).asText());
+            // Task 5
+            case "bookmark" -> NODES.booleanNode(p.setBookmark(op.get(1).asText()));
+            case "has_bookmark" -> NODES.booleanNode(p.hasBookmark(op.get(1).asText()));
+            case "release" -> NODES.booleanNode(p.releaseBookmark(op.get(1).asText()));
+            case "seek" -> NODES.booleanNode(p.seek(op.get(1).asText()));
+            case "span" -> span(p, op.get(1).asText());
             default -> throw new IllegalArgumentException("unknown op " + name);
         };
     }
@@ -160,6 +166,39 @@ final class Functions {
             out.add(value == null ? p.setAttribute(name, true) : p.setAttribute(name, value));
         }
         return out;
+    }
+
+    /**
+     * The driver's qw_span: a bookmark's [start, length] in UTF-8 bytes of the processor's current document, as
+     * WordPress counts them; null for an unknown name.
+     */
+    private static JsonNode span(HtmlTagProcessor p, String name) {
+        return p.bookmarkSpan(name)
+                .<JsonNode>map(span -> {
+                    String document = p.document();
+                    int start = utf8Length(document, 0, span.start());
+                    return NODES.arrayNode().add(start).add(utf8Length(document, span.start(), span.end()));
+                })
+                .orElse(NODES.nullNode());
+    }
+
+    /** The number of UTF-8 bytes of {@code s[from, to)}; a surrogate pair is one 4-byte character. */
+    static int utf8Length(String s, int from, int to) {
+        int bytes = 0;
+        for (int i = from; i < to; i++) {
+            char c = s.charAt(i);
+            if (c < 0x80) {
+                bytes++;
+            } else if (c < 0x800) {
+                bytes += 2;
+            } else if (Character.isHighSurrogate(c) && i + 1 < to && Character.isLowSurrogate(s.charAt(i + 1))) {
+                bytes += 4;
+                i++;
+            } else {
+                bytes += 3;
+            }
+        }
+        return bytes;
     }
 
     /** lib.php's toks(): every token's name ("/" before a closer), {text} for a non-tag, [type] for a comment. */

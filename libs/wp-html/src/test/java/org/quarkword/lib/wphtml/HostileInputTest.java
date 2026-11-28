@@ -253,6 +253,54 @@ class HostileInputTest {
                 .isEqualTo(manyClasses(10_000));
     }
 
+    // Task 5: bookmarks and seek; each input is also a programmatic parity case (t5-*)
+    @Test
+    void bookmarksAreBounded() {
+        // t5-seeks: the 1,001st seek is refused (HT32)
+        List<Boolean> seeks = bounded("t5 1001 seeks", 6, () -> {
+            HtmlTagProcessor p = new HtmlTagProcessor("<a><b>");
+            p.nextTag();
+            p.setBookmark("a");
+            p.nextTag();
+            p.setBookmark("b");
+            List<Boolean> results = new ArrayList<>();
+            for (int i = 0; i < 1001; i++) {
+                results.add(p.seek(i % 2 == 0 ? "a" : "b"));
+            }
+            return results;
+        });
+        assertThat(seeks).hasSize(1001).containsOnly(true, false);
+        assertThat(seeks.subList(0, 1000)).containsOnly(true);
+        assertThat(seeks.getLast()).isFalse();
+        // t5-seek-edits: 100 rounds of seek back, edit, move on and edit, on 10,000 paragraphs
+        String paragraphs = "<p>x</p>".repeat(10_000);
+        assertThat(bounded("t5 seek edits", paragraphs.length(), () -> seekEdits(paragraphs)))
+                .isEqualTo(seekEditsAnswer());
+    }
+
+    /** t5-seek-edits' ops on the processor: bookmark the first P, then 100 rounds; the updated HTML. */
+    static String seekEdits(String html) {
+        HtmlTagProcessor p = new HtmlTagProcessor(html);
+        p.nextTag();
+        p.setBookmark("f");
+        for (int i = 0; i < 100; i++) {
+            p.seek("f");
+            p.addClass("r" + i);
+            p.nextTag();
+            p.setAttribute("data-i", i);
+        }
+        return p.getUpdatedHtml();
+    }
+
+    /** WordPress's answer to t5-seek-edits. */
+    static String seekEditsAnswer() {
+        StringBuilder classes = new StringBuilder();
+        for (int i = 0; i < 100; i++) {
+            classes.append(i == 0 ? "" : " ").append('r').append(i);
+        }
+        return "<p class=\"" + classes + "\">x</p><p data-i=\"99\">x</p>" + "<p>x</p>".repeat(9_998);
+    }
+
     /** G335's tag after removing {@code a5}: each occurrence's span goes, the space before it stays. */
     static String manyAttributesWithout5() {
         StringBuilder html = new StringBuilder("<a");

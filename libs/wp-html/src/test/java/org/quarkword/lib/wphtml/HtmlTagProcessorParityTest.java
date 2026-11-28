@@ -330,7 +330,74 @@ class HtmlTagProcessorParityTest {
         classOps.add(op("html"));
         classAnswer.add(HostileInputTest.manyClasses(10_000));
         cases.add(script("t4-class-10k", "<a>", classOps, classAnswer));
+        // Task 5: the bookmark inputs of HostileInputTest.bookmarksAreBounded, with WordPress's recorded answers
+        ArrayNode seekOps = ops(
+                op("next_tag"),
+                op("bookmark", NODES.textNode("a")),
+                op("next_tag"),
+                op("bookmark", NODES.textNode("b")));
+        ArrayNode seekAnswer = answer(true, true, true, true);
+        for (int i = 0; i < 1001; i++) {
+            seekOps.add(op("seek", NODES.textNode(i % 2 == 0 ? "a" : "b")));
+            seekAnswer.add(i < 1000);
+        }
+        cases.add(script("t5-seeks", "<a><b>", seekOps, seekAnswer));
+        ArrayNode editOps = ops(op("next_tag"), op("bookmark", NODES.textNode("f")));
+        ArrayNode editAnswer = answer(true, true);
+        for (int i = 0; i < 100; i++) {
+            editOps.add(op("seek", NODES.textNode("f")));
+            editOps.add(op("add_class", NODES.textNode("r" + i)));
+            editOps.add(op("next_tag"));
+            editOps.add(op("set", NODES.textNode("data-i"), NODES.numberNode(i)));
+            editAnswer.add(true).add(true).add(true).add(true);
+        }
+        editOps.add(op("html"));
+        editAnswer.add(HostileInputTest.seekEditsAnswer());
+        cases.add(script("t5-seek-edits", "<p>x</p>".repeat(10_000), editOps, editAnswer));
+        // D3: WordPress applies the queued edits on moving on once more than 1,000 are queued, which moves
+        // bookmarks before getUpdatedHtml(); QuarkWord applies them on getUpdatedHtml() and seek only
+        cases.add(internalFlush("t5-internal-flush", false));
+        // its neighbour: once the edits are applied, both give the same span
+        cases.add(internalFlush("t5-internal-flush-applied", true));
+        // D4: after removing the same duplicated attribute twice, WordPress moves the cursor below zero and the
+        // text token after the tag is no longer read; QuarkWord reads the tag again (its neighbour in the case file,
+        // t5-remove-twice-bookmark, agrees)
+        cases.add(script(
+                "t5-remove-twice-negative",
+                "<a id ID=oID>t",
+                ops(
+                        op("next_token"),
+                        op("remove", NODES.textNode("id")),
+                        op("remove", NODES.textNode("ID")),
+                        op("next_token"),
+                        op("html"),
+                        op("set", NODES.textNode("title"), NODES.textNode(""))),
+                answer(true, true, true, true, "<a  >t", false)));
         return cases;
+    }
+
+    /**
+     * 1,001 edits on {@code <i>}×1003, then a bookmark on the next tag and its span, read with or without
+     * getUpdatedHtml() first; WordPress's answer is the span [9009, 3] either way.
+     */
+    private static ParityCase internalFlush(String id, boolean applied) {
+        ArrayNode ops = ops(op("next_tag"), op("set", NODES.textNode("a"), NODES.textNode("1")));
+        ArrayNode answer = answer(true, true);
+        for (int i = 0; i < 1000; i++) {
+            ops.add(op("next_tag"));
+            ops.add(op("set", NODES.textNode("a"), NODES.textNode("1")));
+            answer.add(true).add(true);
+        }
+        ops.add(op("next_tag"));
+        ops.add(op("bookmark", NODES.textNode("z")));
+        answer.add(true).add(true);
+        if (applied) {
+            ops.add(op("html"));
+            answer.add("<i a=\"1\">".repeat(1001) + "<i><i>");
+        }
+        ops.add(op("span", NODES.textNode("z")));
+        answer.add(NODES.arrayNode().add(9009).add(3));
+        return script(id, "<i>".repeat(1003), ops, answer);
     }
 
     private static ArrayNode get(String name) {
