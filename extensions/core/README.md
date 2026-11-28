@@ -191,6 +191,24 @@ Filters are beans implementing a filter interface. `Filters.ordered` sorts an `@
 resolvers. `Filters.apply` passes a value through the chain: the value must not be null, a filter that returns null
 fails with a `NullPointerException` naming its class, and a filter that throws stops the chain with its exception.
 
+The rendering filter interfaces are `ContentFilter` (`the_content`), `TitleFilter` (`the_title`), `ExcerptFilter`
+(`the_excerpt`) and `GetExcerptFilter` (`get_the_excerpt`: the raw excerpt becomes the one shown, generated from the
+content when empty; it runs before `ExcerptFilter`). Each takes the value and a `RenderContext`, which knows the site
+and, with defaults for callers that have none, the post being rendered (`post()`, a `RenderPost`: WordPress's global
+`$post` with its id, type, status, parent, content, excerpt, password and meta), whether the rendering is in the loop
+of the main query (`mainLoop()`, a front singular view; REST fields and generated excerpts are not) and an excerpt
+length override (`excerptLength()`, REST's parameter). `RenderedAssets` is what a page prints for the assets its
+rendering collected: `lateHeadMarkup()` before `</head>` and `footerMarkup()` at the end of the body; a page renders
+its content first, then asks, and prints nothing without a bean.
+
+`WordPressPriority.of(p, sub)` is how a bean sits at, or between, WordPress's steps: WordPress runs the lower priority
+number first and `Filters.ordered` the higher `@Priority` first, so a bean standing for WordPress's callback number
+`sub` (0 first) at priority `p` carries `@Priority(WordPressPriority.of(p, sub))`, which is `100_000 - 100 * p - sub`
+for `-999 <= p <= 999` and `0 <= sub < 100`. A third party slots between WordPress's steps by taking a pair WordPress
+leaves unused: `of(9, 0)` runs after every callback of priority 8 and before those of priority 10, `of(10, 50)` after
+WordPress's few callbacks of priority 10 and before priority 11 (consecutive pairs are consecutive integers, so nothing
+fits between two callbacks of one priority); an unannotated bean (priority 0) runs after every WordPress step.
+
 `QuarkWordClock` is the time source of QuarkWord decisions; an application bean implementing it replaces the system
 clock.
 
