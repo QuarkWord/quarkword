@@ -121,6 +121,7 @@ function qw_kses_case(array $in): mixed
         'decode_attribute' => WP_HTML_Decoder::decode_attribute($text),
         'decode_text' => WP_HTML_Decoder::decode_text_node($text),
         'esc_url' => esc_url($text),
+        'esc_url_raw' => esc_url_raw($text),
         'normalize_entities' => wp_kses_normalize_entities($text, $in['xml'] ? 'xml' : 'html'),
         'esc_attr' => esc_attr($text),
         'bad_protocol' => wp_kses_bad_protocol($text, [] === $protocols ? wp_allowed_protocols() : $protocols),

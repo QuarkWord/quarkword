@@ -33,6 +33,9 @@ String css  = kses.safeCss(style);               // safecss_filter_attr
 Optional<String> attr = kses.oneAttr("a", "href=\"javascript:x\""); // wp_kses_one_attr; empty = nothing safe
 String text = Kses.stripAllTags(html, false);    // wp_strip_all_tags
 String norm = Kses.normalizeEntities(text);      // wp_kses_normalize_entities
+String href = kses.escUrl(link);                 // esc_url (display)
+String raw  = kses.escUrlRaw(link);              // esc_url_raw / sanitize_url (storage)
+String esc  = Kses.escAttr(text);                // esc_attr (and esc_html)
 String one  = TextFields.textField(input);       // sanitize_text_field
 String many = TextFields.textareaField(input);   // sanitize_textarea_field
 boolean mail  = Emails.isEmail(address);         // is_email

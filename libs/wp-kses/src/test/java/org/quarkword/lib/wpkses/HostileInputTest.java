@@ -190,4 +190,16 @@ class HostileInputTest {
         assertThat(timed(() -> TextUtils.wellFormed("a".repeat(MIB) + "\ud83d")))
                 .isEqualTo("a".repeat(MIB) + "\ufffd");
     }
+
+    @Test
+    void escUrlRawAndEscAttrOnAMebibyte() {
+        // WordPress's values for the same shapes are compared in WpKsesParityTest (m3e2-escurlraw-amps-1mb,
+        // m3e2-escattr-amps-1mb).
+        String amps = "http://e.com/" + "a&".repeat(MIB / 2);
+        assertThat(timed(() -> WP.escUrlRaw(amps))).isEqualTo(amps);
+        assertThat(timed(() -> WP.escUrlRaw("http://e.com/" + "%0%0dd".repeat(MIB / 6))))
+                .isEqualTo("http://e.com/");
+        assertThat(timed(() -> Kses.escAttr("&amp;<'\"".repeat(MIB / 8))))
+                .isEqualTo("&amp;&lt;&#039;&quot;".repeat(MIB / 8));
+    }
 }

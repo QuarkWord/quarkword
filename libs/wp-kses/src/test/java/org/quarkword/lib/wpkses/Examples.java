@@ -122,11 +122,14 @@ final class Examples {
             case "esc_url" -> {
                 return str(Kses.wordPress().escUrl(text));
             }
+            case "esc_url_raw" -> {
+                return str(Kses.wordPress().escUrlRaw(text));
+            }
             case "normalize_entities" -> {
                 return str(EntityNormalizer.normalize(text, e.get("xml").asBoolean()));
             }
             case "esc_attr" -> {
-                return str(HtmlEscaper.escape(text));
+                return str(Kses.escAttr(text));
             }
             case "bad_protocol" -> {
                 List<String> protocols = strings(e.get("protocols"));

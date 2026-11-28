@@ -44,17 +44,19 @@ class WpKsesParityTest {
      * Minimum comparisons (skip-listed ones included) per input family, so that a generator or corpus that
      * shrinks cannot hide behind the total.
      */
-    static final Map<String, Integer> MIN_PER_FAMILY = Map.of(
-            "example", 500,
-            "xss", 300,
-            "gen:kses", 9_000,
-            "gen:safecss", 1_500,
-            "gen:bad_protocol", 1_500,
-            "gen:strip_all_tags", 800,
-            "gen:normalize_entities", 800,
-            "gen:one_attr", 800,
-            "gen:esc_url", 1_500,
-            "gen:decode_text", 800);
+    static final Map<String, Integer> MIN_PER_FAMILY = Map.ofEntries(
+            Map.entry("example", 500),
+            Map.entry("xss", 300),
+            Map.entry("gen:kses", 9_000),
+            Map.entry("gen:safecss", 1_500),
+            Map.entry("gen:bad_protocol", 1_500),
+            Map.entry("gen:strip_all_tags", 800),
+            Map.entry("gen:normalize_entities", 800),
+            Map.entry("gen:one_attr", 800),
+            Map.entry("gen:esc_url", 1_500),
+            Map.entry("gen:esc_url_raw", 1_500),
+            Map.entry("gen:esc_attr", 800),
+            Map.entry("gen:decode_text", 800));
 
     private record ParityCase(String id, ObjectNode input, JsonNode recorded, boolean generated) {}
 
@@ -266,6 +268,8 @@ class WpKsesParityTest {
         // m3e: the shapes of lib-wp-html's HostileInputTest.escUrlAndDecoderAreLinear
         cases.add(text("m3e-escurl-amps-1mb", "esc_url", "http://e.com/" + "a&".repeat(500_000)));
         cases.add(text("m3e-escurl-breaks-1mb", "esc_url", "http://e.com/" + "%0%0dd".repeat(200_000)));
+        cases.add(text("m3e2-escurlraw-amps-1mb", "esc_url_raw", "http://e.com/" + "a&".repeat(500_000)));
+        cases.add(text("m3e2-escattr-amps-1mb", "esc_attr", "&amp;<'\"".repeat(200_000)));
         cases.add(text("m3e-decode-text-amps-5mb", "decode_text", "&amp;".repeat(1_000_000)));
         cases.add(text("m3e-decode-attribute-notin-1mb", "decode_attribute", "&notin".repeat(200_000)));
         int depth = 1025;
@@ -327,6 +331,9 @@ class WpKsesParityTest {
         cases.addAll(simple("gen/strip-", "strip_all_tags", KsesArbitraries.soup(), "kses-strip-20261017", 800));
         cases.addAll(simple("gen/entities-", "normalize_entities", KsesArbitraries.soup(), "kses-ne-20261017", 800));
         cases.addAll(simple("gen/esc-url-", "esc_url", KsesArbitraries.escUrls(), "kses-esc-url-20261127", 1_500));
+        cases.addAll(simple(
+                "gen/esc-url-raw-", "esc_url_raw", KsesArbitraries.escUrls(), "kses-esc-url-raw-20261127", 1_500));
+        cases.addAll(simple("gen/esc-attr-", "esc_attr", KsesArbitraries.entityText(), "kses-esc-attr-20261127", 800));
         cases.addAll(simple(
                 "gen/decode-text-", "decode_text", KsesArbitraries.entityText(), "kses-decode-text-20261127", 800));
         List<String> attributes = GeneratedCases.sample(KsesArbitraries.tags(), "kses-one-20261017", 800);

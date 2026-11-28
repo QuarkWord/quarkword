@@ -1,7 +1,7 @@
 package org.quarkword.lib.wpkses;
 
 /**
- * WordPress's {@code esc_url} in display context, with the parts of PHP's {@code parse_url} (through WordPress's
+ * WordPress's {@code esc_url}, in display context and in the "db" context of {@code esc_url_raw}, with the parts of PHP's {@code parse_url} (through WordPress's
  * {@code wp_parse_url}) that its bracket encoding reads. Every step is one linear pass; no regular expressions.
  */
 final class UrlEscaper {
@@ -13,9 +13,10 @@ final class UrlEscaper {
 
     /**
      * esc_url: {@code ""} for {@code ""}, for text that holds nothing a URL can keep, and when the protocol check
-     * (through {@code kses}, with its protocols) changes the URL other than in letter case.
+     * (through {@code kses}, with its protocols) changes the URL other than in letter case. Character references are
+     * normalized and {@code &} and {@code '} encoded only for {@code display}; esc_url_raw leaves them as they are.
      */
-    static String escape(String url, Kses kses) {
+    static String escape(String url, Kses kses, boolean display) {
         if (url.isEmpty()) {
             return "";
         }
@@ -30,9 +31,11 @@ final class UrlEscaper {
                 && !startsWithScriptName(text)) {
             text = "http://" + text;
         }
-        text = EntityNormalizer.normalize(text, false)
-                .replace("&amp;", "&#038;")
-                .replace("'", "&#039;");
+        if (display) {
+            text = EntityNormalizer.normalize(text, false)
+                    .replace("&amp;", "&#038;")
+                    .replace("'", "&#039;");
+        }
         if (text.indexOf('[') >= 0 || text.indexOf(']') >= 0) {
             text = encodeBracketsAfterAuthority(text);
         }

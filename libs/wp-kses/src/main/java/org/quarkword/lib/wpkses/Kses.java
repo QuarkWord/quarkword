@@ -120,7 +120,17 @@ public final class Kses {
      */
     public String escUrl(String url) {
         Objects.requireNonNull(url, "url");
-        return UrlEscaper.escape(url, this);
+        return UrlEscaper.escape(url, this, true);
+    }
+
+    /**
+     * esc_url_raw (esc_url in the "db" context, also WordPress's sanitize_url), with this instance's protocols: the
+     * steps of {@link #escUrl} without the character-reference step, so {@code &} and {@code '} stay as they are. The
+     * {@code mailto:} and {@code .php} tests ignore ASCII case only.
+     */
+    public String escUrlRaw(String url) {
+        Objects.requireNonNull(url, "url");
+        return UrlEscaper.escape(url, this, false);
     }
 
     /** safecss_filter_attr. */
@@ -210,6 +220,16 @@ public final class Kses {
     public static String specialChars(String text) {
         Objects.requireNonNull(text, "text");
         return HtmlEscaper.specialChars(TextUtils.wellFormed(text));
+    }
+
+    /**
+     * esc_attr, which is also esc_html for UTF-8 text: character references normalized as kses does, an {@code &}
+     * that starts one not encoded again (except {@code &apos;}), and {@code & < > " '} written {@code &amp; &lt; &gt;
+     * &quot; &#039;}.
+     */
+    public static String escAttr(String text) {
+        Objects.requireNonNull(text, "text");
+        return HtmlEscaper.escape(TextUtils.wellFormed(text));
     }
 
     /** Configures a {@link Kses}; every option has WordPress's default. */

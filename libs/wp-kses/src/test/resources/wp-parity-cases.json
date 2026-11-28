@@ -145,5 +145,21 @@
   {"id": "m3e-decode-text-g135", "fn": "decode_text", "text": "&#;&#x;&#xg;", "expected": "&#;&#x;&#xg;"},
   {"id": "m3e-decode-text-g136", "fn": "decode_text", "text": "&#x0000000041;", "expected": "A"},
   {"id": "m3e-decode-text-g137", "fn": "decode_text", "text": "&#1;&#x7f;&#13;", "expected": "\u0001\u007f\r"},
-  {"id": "m3e-decode-text-g138", "fn": "decode_text", "text": "&AMP; &Amp; &LT &lT;", "expected": "& &Amp; < &lT;"}
+  {"id": "m3e-decode-text-g138", "fn": "decode_text", "text": "&AMP; &Amp; &LT &lT;", "expected": "& &Amp; < &lT;"},
+  {"id": "m3e2-escurlraw-quotes", "fn": "esc_url_raw", "text": "http://e.com/?a=1&b='2'", "expected": "http://e.com/?a=1&b='2'"},
+  {"id": "m3e2-escurlraw-amp", "fn": "esc_url_raw", "text": "http://e.com/?a=1&amp;b=2", "expected": "http://e.com/?a=1&amp;b=2"},
+  {"id": "m3e2-escurlraw-refs", "fn": "esc_url_raw", "text": "http://e.com/?a=&#39;&quot;&bogus;&x", "expected": "http://e.com/?a=&#39;&quot;&bogus;&x"},
+  {"id": "m3e2-escurlraw-mailto-upper", "fn": "esc_url_raw", "text": "MAILTO:a@b%0d%0a.co", "expected": "mailto:a@b%0d%0a.co"},
+  {"id": "m3e2-escurlraw-mailto-breaks", "fn": "esc_url_raw", "text": "mailto:a@b%0D%0A.co", "expected": "mailto:a@b%0D%0A.co"},
+  {"id": "m3e2-escurlraw-mailto-dotted-i", "fn": "esc_url_raw", "text": "MA\u0130LTO:x%0a", "expected": ""},
+  {"id": "m3e2-escurlraw-mailto-dotless-i", "fn": "esc_url_raw", "text": "ma\u0131lto:a@b%0d%0a.co", "expected": ""},
+  {"id": "m3e2-escurlraw-php-upper", "fn": "esc_url_raw", "text": "x.PHP?a", "expected": "x.PHP?a"},
+  {"id": "m3e2-escurlraw-php-dotted-i", "fn": "esc_url_raw", "text": "x.ph\u0130", "expected": "http://x.ph\u0130"},
+  {"id": "m3e2-escurl-mailto-upper", "fn": "esc_url", "text": "MaIlTo:x%0Ay", "expected": "mailto:x%0Ay"},
+  {"id": "m3e2-escurl-entities-lt", "fn": "esc_url", "text": "https://a.com/?x=&lt;y", "expected": "https://a.com/?x=&lt;y"},
+  {"id": "m3e2-escurl-entities-num", "fn": "esc_url", "text": "https://a.com/p&#123;q", "expected": "https://a.com/p&#123;q"},
+  {"id": "m3e2-escurl-entities-quot", "fn": "esc_url", "text": "https://a.com/?q=&quot;r", "expected": "https://a.com/?q=&quot;r"},
+  {"id": "m3e2-escattr-quotes", "fn": "esc_attr", "text": "it's \"q\"", "expected": "it&#039;s &quot;q&quot;"},
+  {"id": "m3e2-escattr-refs", "fn": "esc_attr", "text": "&apos; &amp; &foo; a<b>", "expected": "&amp;apos; &amp; &amp;foo; a&lt;b&gt;"},
+  {"id": "m3e2-escattr-nul-ref", "fn": "esc_attr", "text": "\u00e9&#0;", "expected": "\u00e9&amp;#0;"}
 ]
