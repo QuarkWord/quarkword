@@ -183,6 +183,7 @@ artifactIds below omit the `quarkword-` prefix for brevity unless shown.
 | `lib-php-serialize` | Read/write PHP `serialize()` format | 1.0 |
 | `lib-wp-blocks` | Parse/serialize Gutenberg block markup (`<!-- wp:name {json} -->`) | 1.0 |
 | `lib-wp-formatting` | WordPress's text formatters (wpautop, wptexturize, smilies, convert_chars, capital_P_dangit, force_balance_tags, excerpts) with WordPress's output | 1.0 |
+| `lib-wp-html` | WordPress's HTML tag processor: find tags, read and change attributes and classes, and bookmark positions, with WordPress's output | 1.0 |
 | `lib-wp-shortcode` | Parse WordPress shortcodes (`[gallery ids="1,2"]`) | 1.0 |
 | `lib-wp-style-engine` | WordPress's style engine: block style attributes and theme.json style values become CSS declarations, class names and stylesheets, with WordPress's output | 1.0 |
 | `lib-wxr` | Streaming read/write of WordPress eXtended RSS export files | 1.0 |
@@ -330,6 +331,13 @@ artifactIds below omit the `quarkword-` prefix for brevity unless shown.
 - Fidelity, oddities included; PHP fatal errors become `IllegalArgumentException`, and inputs on which WordPress's regular expressions hit PCRE limits are converted in full, in linear time and without regular expressions. Each difference is listed in the lib README and its parity skip list (§7.7). Security carry: like WordPress, a `;` inside a value injects further allowlisted declarations and a background image URL is put into `url('…')` unescaped, so the CSS sanitiser is the only guard; selectors and rules groups are emitted raw. The lib copies this and its README says what callers must do; whether QuarkWord adds a hardened option is decided in the M3 security review of public pages.
 - Depends on `lib-wp-kses` (`wp_strip_all_tags`, `safecss_filter_attr`) and Jackson.
 
+### 7.10 `lib-wp-html`
+
+- WordPress's HTML tag processor (`WP_HTML_Tag_Processor`) with WordPress's output, in the subset that WordPress's block supports and core blocks use: `next_tag` with every query form and `next_token`; the token, tag and closer reads; `get_attribute`, `has_class`, `class_list` and `get_attribute_names_with_prefix` with WordPress's decoding; `set_attribute` (string, boolean, int and float values), `remove_attribute`, `add_class` and `remove_class` with WordPress's placement, ordering and class rebuilding; `get_updated_html`; bookmarks with their spans and `seek`; and `WP_HTML_Processor::is_void`. The full HTML processor (the tree builder), `set_modifiable_text` and the namespace and serialization methods are not included.
+- A mutable cursor owned by one caller (`HtmlTagProcessor`, one per text, not thread-safe), over an input string that is never changed: edits are queued and applied by `getUpdatedHtml()` and `seek`, after which offsets refer to the new text. Offsets and bookmark spans count UTF-16 chars, not bytes. The query, span and token types are immutable values; there is no static mutable state.
+- Fidelity, oddities included (special elements read as one token, `</br>` as a BR, insertion order by text, the class no-change rule, duplicate handling, incomplete input left alone), verified against WordPress by the parity tier (§7.7) on recorded and generated cases. Two escapers, as in WordPress: URI attributes (`wp_kses_uri_attributes`) go through `esc_url`, so a refused URL leaves the attribute unchanged; every other attribute gets exactly the five replacements of `< > & " '`, not `esc_attr`. Not copied: PHP's integer-array-key behaviour for attribute names (silent cross-tag edit loss and a fatal error), the quadratic re-removal of duplicated attributes, and PHP fatals (`setBookmark` before the first token throws `IllegalStateException`). Each difference is listed in the lib README and its parity skip list. Linear time and no regular expressions, also on the shapes where WordPress is quadratic.
+- Depends only on `lib-wp-kses` (`esc_url`, `wp_kses_uri_attributes`, the HTML API's character-reference decoder).
+
 ---
 
 ## 8. Security
@@ -469,7 +477,7 @@ Contributors confirm the policy in the PR template. Get a legal review before 1.
 - `media` + fs/S3 storage, `rest-wp-v2` (§9), `quarkword-admin-gutenberg` repo, `quarkword-keycloak`.
 
 ### M3 — Publishing → **1.0**
-- `theme-qute`, `blocks-render`, `import-wxr`, `lib-wp-formatting`, `lib-wp-style-engine`, starter theme, migration guide.
+- `theme-qute`, `blocks-render`, `import-wxr`, `lib-wp-formatting`, `lib-wp-style-engine`, `lib-wp-html`, starter theme, migration guide.
 - Legal review of the source policy and licensing setup.
 
 ### Post-1.0 (rough order)
