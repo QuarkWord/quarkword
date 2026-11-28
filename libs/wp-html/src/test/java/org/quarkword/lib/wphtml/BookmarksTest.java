@@ -195,9 +195,9 @@ class BookmarksTest {
     // t5-bm-inside-diff hold the closest reachable shapes (no token ever lies inside an attribute's span)
     @Test
     void flushShiftsSpansAsWordPressDoes() {
-        Replacement before = new Replacement(1, 2, "", Replacement.VALUE, "");
-        Replacement inside = new Replacement(12, 0, " y=\"1\"", Replacement.VALUE, "1");
-        Replacement after = new Replacement(30, 1, "", Replacement.VALUE, "");
+        Replacement before = new Replacement(1, 2, "", Replacement.Kind.VALUE, "");
+        Replacement inside = new Replacement(12, 0, " y=\"1\"", Replacement.Kind.VALUE, "1");
+        Replacement after = new Replacement(30, 1, "", Replacement.Kind.VALUE, "");
         Flush flush = new Flush(List.of(before, inside, after));
         // a replacement ending at the start moves the whole span; one ending at the end changes the length
         assertThat(flush.shift(new HtmlSpan(3, 8))).isEqualTo(new HtmlSpan(1, 8));
@@ -206,7 +206,7 @@ class BookmarksTest {
         assertThat(flush.shift(new HtmlSpan(10, 2))).isEqualTo(new HtmlSpan(8, 8));
         assertThat(flush.shift(new HtmlSpan(20, 5))).isEqualTo(new HtmlSpan(24, 5));
         // a replacement covering the span releases it
-        Flush covering = new Flush(List.of(new Replacement(4, 10, "", Replacement.VALUE, "")));
+        Flush covering = new Flush(List.of(new Replacement(4, 10, "", Replacement.Kind.VALUE, "")));
         assertThat(covering.shift(new HtmlSpan(4, 10))).isNull();
         assertThat(covering.shift(new HtmlSpan(5, 3))).isNull();
         assertThat(covering.shift(new HtmlSpan(3, 3))).isEqualTo(new HtmlSpan(3, 3));

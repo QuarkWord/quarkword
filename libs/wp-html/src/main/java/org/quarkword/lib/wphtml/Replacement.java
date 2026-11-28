@@ -7,24 +7,27 @@ package org.quarkword.lib.wphtml;
  * @param start where the replaced chars start
  * @param length how many chars are replaced
  * @param text the new text
- * @param kind what the replacement does to its attribute: {@link #VALUE}, {@link #BOOLEAN} or {@link #REMOVAL}
- * @param value for {@link #VALUE}, the escaped value written between the quotes; otherwise null
+ * @param kind what the replacement does to its attribute
+ * @param value for {@link Kind#VALUE}, the escaped value written between the quotes; otherwise null
  */
-record Replacement(int start, int length, String text, int kind, String value) {
+record Replacement(int start, int length, String text, Kind kind, String value) {
 
-    /** The attribute gets a quoted value. */
-    static final int VALUE = 0;
-    /** The attribute is written as a bare name. */
-    static final int BOOLEAN = 1;
-    /** The attribute is removed. */
-    static final int REMOVAL = 2;
+    /** What a replacement does to its attribute. */
+    enum Kind {
+        /** The attribute gets a quoted value. */
+        VALUE,
+        /** The attribute is written as a bare name. */
+        BOOLEAN,
+        /** The attribute is removed. */
+        REMOVAL
+    }
 
     static Replacement removal(int start, int length) {
-        return new Replacement(start, length, "", REMOVAL, null);
+        return new Replacement(start, length, "", Kind.REMOVAL, null);
     }
 
     boolean isRemoval() {
-        return kind == REMOVAL;
+        return kind == Kind.REMOVAL;
     }
 
     /** How much longer the document gets. */

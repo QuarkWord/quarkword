@@ -359,9 +359,68 @@ class HtmlTagProcessorParityTest {
         cases.add(internalFlush("t5-internal-flush", false));
         // its neighbour: once the edits are applied, both give the same span
         cases.add(internalFlush("t5-internal-flush-applied", true));
-        // D4: after removing the same duplicated attribute twice, WordPress moves the cursor below zero and the
-        // text token after the tag is no longer read; QuarkWord reads the tag again (its neighbour in the case file,
-        // t5-remove-twice-bookmark, agrees)
+        // Task 4 fix round, D6: the same duplicated attribute removed twice on one tag. WordPress queues the
+        // duplicates again and its flush copies overlapping tails (t4-remove-twice-2, -3, -4) and moves bookmarks
+        // by the summed deltas (t5-remove-twice-bookmark); QuarkWord queues each duplicate once. The answers are
+        // WordPress's. Neighbours that agree: t4-remove-twice-agrees in the case file, where the overlap copy
+        // happens to rebuild the same text, and t5-remove-twice-negative below, where WordPress's cursor falls
+        // below zero but the next token read and the set that follows give the same answers
+        cases.add(script(
+                "t4-remove-twice-2",
+                "<a id=1 ID>tail",
+                ops(op("next_tag"), op("remove", NODES.textNode("id")), op("remove", NODES.textNode("id")), op("html")),
+                answer(true, true, true, "<a  >ta>tail")));
+        cases.add(script(
+                "t4-remove-twice-3",
+                "<a x=1 x=2 y=\uD83D\uDE00>tail",
+                ops(
+                        op("next_tag"),
+                        op("remove", NODES.textNode("x")),
+                        op("set", NODES.textNode("x"), NODES.booleanNode(false)),
+                        op("html")),
+                answer(true, true, true, "<a   y=\uD83D\uDE00>t y=\uD83D\uDE00>tail")));
+        cases.add(script(
+                "t4-remove-twice-4",
+                "<a x=1 x=2><b>tail",
+                ops(
+                        op("next_tag"),
+                        op("remove", NODES.textNode("x")),
+                        op("remove", NODES.textNode("X")),
+                        op("next_tag"),
+                        op("set", NODES.textNode("y"), NODES.textNode("1")),
+                        op("html")),
+                answer(true, true, true, true, true, "<a  ><b>t><b y=\"1\">tail")));
+        cases.add(script(
+                "t5-remove-twice-bookmark",
+                "<a id=1 ID>tail<b>",
+                ops(
+                        op("next_tag"),
+                        op("bookmark", NODES.textNode("a")),
+                        op("remove", NODES.textNode("id")),
+                        op("remove", NODES.textNode("id")),
+                        op("next_tag"),
+                        op("bookmark", NODES.textNode("b")),
+                        op("seek", NODES.textNode("a")),
+                        op("span", NODES.textNode("a")),
+                        op("span", NODES.textNode("b")),
+                        op("seek", NODES.textNode("b")),
+                        op("get_tag"),
+                        op("token_type"),
+                        op("html")),
+                answer(
+                        true,
+                        true,
+                        true,
+                        true,
+                        true,
+                        true,
+                        true,
+                        NODES.arrayNode().add(0).add(3),
+                        NODES.arrayNode().add(7).add(3),
+                        true,
+                        NODES.nullNode(),
+                        "#text",
+                        "<a  >tail<>tail<b>")));
         cases.add(script(
                 "t5-remove-twice-negative",
                 "<a id ID=oID>t",
@@ -373,6 +432,30 @@ class HtmlTagProcessorParityTest {
                         op("html"),
                         op("set", NODES.textNode("title"), NODES.textNode(""))),
                 answer(true, true, true, true, "<a  >t", false)));
+        // D5: an attribute name PHP stores as an integer key keeps its queued edit across tags in WordPress. The
+        // answers are WordPress's; the neighbours t4-int-attr-1 to -5 (one tag, or distinct names) agree
+        cases.add(script(
+                "t4-int-attr-cross-set",
+                "<a><b>",
+                ops(
+                        op("next_tag"),
+                        op("set", NODES.textNode("1"), NODES.textNode("x")),
+                        op("names", NODES.textNode("")),
+                        op("next_tag"),
+                        get("1"),
+                        op("set", NODES.textNode("1"), NODES.textNode("y")),
+                        op("html")),
+                answer(true, true, NODES.arrayNode(), true, "x", true, "<a><b 1=\"y\">")));
+        cases.add(script(
+                "t4-int-attr-cross-remove",
+                "<a id=1><b>",
+                ops(
+                        op("next_tag"),
+                        op("set", NODES.textNode("id"), NODES.textNode("q")),
+                        op("next_tag"),
+                        op("remove", NODES.textNode("0")),
+                        op("html")),
+                answer(true, true, true, false, "<a id=1><b>")));
         return cases;
     }
 

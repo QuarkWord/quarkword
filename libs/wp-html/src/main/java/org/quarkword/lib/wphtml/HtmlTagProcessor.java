@@ -223,7 +223,7 @@ public final class HtmlTagProcessor {
         String key = Ascii.lower(name);
         Replacement pending = pending(key);
         if (pending != null) {
-            return pending.kind() == Replacement.VALUE ? HtmlDecoder.decodeAttribute(pending.value()) : null;
+            return pending.kind() == Replacement.Kind.VALUE ? HtmlDecoder.decodeAttribute(pending.value()) : null;
         }
         return originalValue(scanner.attributes.get(key));
     }
@@ -318,7 +318,7 @@ public final class HtmlTagProcessor {
         } else {
             escaped = AttributeEscaper.plain(value);
         }
-        queueSet(name, name + "=\"" + escaped + "\"", Replacement.VALUE, escaped);
+        queueSet(name, name + "=\"" + escaped + "\"", Replacement.Kind.VALUE, escaped);
         return true;
     }
 
@@ -334,7 +334,7 @@ public final class HtmlTagProcessor {
         if (!value) {
             return removeAttribute(name);
         }
-        queueSet(name, name, Replacement.BOOLEAN, null);
+        queueSet(name, name, Replacement.Kind.BOOLEAN, null);
         return true;
     }
 
@@ -355,6 +355,8 @@ public final class HtmlTagProcessor {
      * Removes the current opener's attribute {@code name}, compared ASCII case-insensitively, with every duplicate of
      * it; the whitespace around them stays. Returns false off an opening tag and when the tag has no such attribute;
      * a queued new attribute of that name is then dropped. Removing {@code class} drops the queued class changes.
+     * Removing the same name again on the same tag queues its duplicates only once (WordPress queues them again and
+     * its flush then copies overlapping tails; README "Differences from WordPress").
      */
     public boolean removeAttribute(String name) {
         Objects.requireNonNull(name, "name");
@@ -371,8 +373,11 @@ public final class HtmlTagProcessor {
             return false;
         }
         updates.put(key, Replacement.removal(attribute.start(), attribute.length()));
-        for (HtmlSpan span : duplicates().getOrDefault(key, List.of())) {
-            queued.add(Replacement.removal(span.start(), span.length()));
+        List<HtmlSpan> spans = duplicates().remove(key);
+        if (spans != null) {
+            for (HtmlSpan span : spans) {
+                queued.add(Replacement.removal(span.start(), span.length()));
+            }
         }
         return true;
     }
@@ -433,11 +438,11 @@ public final class HtmlTagProcessor {
         }
         scanner = new Scanner(document);
         if (state == ON_TOKEN) {
-            scanner.scan(Math.max(0, flush.shift(tokenStart)));
+            scanner.scan(flush.shift(tokenStart));
             cursor = scanner.tokenEnd;
             notePreOrListing();
         } else {
-            cursor = Math.max(0, flush.shift(cursor));
+            cursor = flush.shift(cursor);
             scanner.reset(cursor);
         }
         return document;
@@ -605,7 +610,7 @@ public final class HtmlTagProcessor {
     }
 
     /** Queues writing the attribute {@code name} as {@code text}: over its first occurrence, or after the tag name. */
-    private void queueSet(String name, String text, int kind, String value) {
+    private void queueSet(String name, String text, Replacement.Kind kind, String value) {
         String key = Ascii.lower(name);
         if (key.equals("class")) {
             classUpdates.clear();
@@ -617,7 +622,7 @@ public final class HtmlTagProcessor {
         updates.put(key, replacement);
     }
 
-    /** The current tag's duplicate spans by comparable name; every removal of the name queues them again. */
+    /** The current tag's duplicate spans by comparable name, each name's taken out once its removal queues them. */
     private Map<String, List<HtmlSpan>> duplicates() {
         if (duplicatesByName == null) {
             duplicatesByName = new HashMap<>();
@@ -642,7 +647,9 @@ public final class HtmlTagProcessor {
         String value;
         Replacement pendingClass = updates.get("class");
         if (pendingClass != null) {
-            value = pendingClass.kind() == Replacement.VALUE ? HtmlDecoder.decodeAttribute(pendingClass.value()) : "";
+            value = pendingClass.kind() == Replacement.Kind.VALUE
+                    ? HtmlDecoder.decodeAttribute(pendingClass.value())
+                    : "";
         } else {
             AttributeToken attribute = scanner.attributes.get("class");
             value = attribute == null || attribute.isBoolean() ? "" : originalValue(attribute);

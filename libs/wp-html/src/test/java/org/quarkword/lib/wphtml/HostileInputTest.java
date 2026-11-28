@@ -251,6 +251,16 @@ class HostileInputTest {
                     return p.getUpdatedHtml();
                 }))
                 .isEqualTo(manyClasses(10_000));
+        // D6: 50,000 duplicates of one attribute removed twice; WordPress's output would grow quadratically
+        String duplicates = "<a" + " id=1".repeat(50_000) + ">tail";
+        assertThat(bounded("t4 50k duplicates removed twice", duplicates.length(), () -> {
+                    HtmlTagProcessor p = new HtmlTagProcessor(duplicates);
+                    p.nextTag();
+                    p.removeAttribute("id");
+                    p.removeAttribute("ID");
+                    return p.getUpdatedHtml();
+                }))
+                .isEqualTo("<a" + " ".repeat(50_000) + ">tail");
     }
 
     // Task 5: bookmarks and seek; each input is also a programmatic parity case (t5-*)

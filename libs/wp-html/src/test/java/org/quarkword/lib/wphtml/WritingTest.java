@@ -51,18 +51,62 @@ class WritingTest {
         assertThat(p.getUpdatedHtml()).isEqualTo("<a  b  >");
     }
 
-    // t4-remove-twice: removing again queues the duplicates again, and WordPress's flush then copies the overlap
-    // from the end of the document (its answers, found by the fuzz)
+    // D6 (t4-remove-twice-2, -3, -4): removing the same duplicated attribute again queues its duplicates only once,
+    // so the output is the document with the duplicates removed; WordPress queues them again and its flush copies
+    // overlapping tails ("<a  >ta>tail" for the first input)
     @Test
-    void removingTwiceCopiesWordPress() {
-        HtmlTagProcessor p = first("<a id=\"1\" b id=\"2\" ID=3>");
-        p.removeAttribute("id");
-        p.removeAttribute("ID");
-        assertThat(p.getUpdatedHtml()).isEqualTo("<a  b  >");
-        HtmlTagProcessor q = first("<a id=1 ID>tail");
-        q.removeAttribute("id");
-        q.removeAttribute("id");
-        assertThat(q.getUpdatedHtml()).isEqualTo("<a  >ta>tail");
+    void removingTwiceRemovesOnce() {
+        HtmlTagProcessor p = first("<a id=1 ID>tail");
+        assertThat(p.removeAttribute("id")).isTrue();
+        assertThat(p.removeAttribute("id")).isTrue();
+        assertThat(p.getUpdatedHtml()).isEqualTo("<a  >tail");
+        HtmlTagProcessor q = first("<a x=1 x=2 y=\uD83D\uDE00>tail");
+        q.removeAttribute("x");
+        assertThat(q.setAttribute("x", false)).isTrue();
+        assertThat(q.getUpdatedHtml()).isEqualTo("<a   y=\uD83D\uDE00>tail");
+        HtmlTagProcessor r = new HtmlTagProcessor("<a x=1 x=2><b>tail");
+        r.nextTag();
+        r.removeAttribute("x");
+        r.removeAttribute("X");
+        r.nextTag();
+        r.setAttribute("y", "1");
+        assertThat(r.getUpdatedHtml()).isEqualTo("<a  ><b y=\"1\">tail");
+        // remove, set and remove again: the duplicates are still queued once
+        HtmlTagProcessor s = first("<a x=1 x=2>tail");
+        s.removeAttribute("x");
+        s.setAttribute("x", "v");
+        s.removeAttribute("x");
+        assertThat(s.getUpdatedHtml()).isEqualTo("<a  >tail");
+        // after a flush the tag is read again, so removing a now-missing name is false and changes nothing
+        assertThat(s.removeAttribute("x")).isFalse();
+        assertThat(s.getUpdatedHtml()).isEqualTo("<a  >tail");
+    }
+
+    // D5 (t4-int-attr-cross-*): an attribute name PHP stores as an integer key is an ordinary name here; its edit
+    // stays with its tag, and the name "9223372036854775807" with another edit does not stop the processor (WordPress's
+    // after_tag has a PHP fatal error there)
+    @Test
+    void integerKeyAttributeNamesStayWithTheirTag() {
+        HtmlTagProcessor p = new HtmlTagProcessor("<a><b>");
+        p.nextTag();
+        assertThat(p.setAttribute("1", "x")).isTrue();
+        assertThat(p.getAttributeNamesWithPrefix("")).containsExactly("1");
+        p.nextTag();
+        assertThat(p.getAttribute("1")).isNull();
+        assertThat(p.setAttribute("1", "y")).isTrue();
+        assertThat(p.getUpdatedHtml()).isEqualTo("<a 1=\"x\"><b 1=\"y\">");
+        HtmlTagProcessor q = new HtmlTagProcessor("<a id=1><b>");
+        q.nextTag();
+        q.setAttribute("id", "q");
+        q.nextTag();
+        assertThat(q.removeAttribute("0")).isFalse();
+        assertThat(q.getUpdatedHtml()).isEqualTo("<a id=\"q\"><b>");
+        HtmlTagProcessor r = new HtmlTagProcessor("<a><b>");
+        r.nextTag();
+        r.setAttribute("9223372036854775807", "x");
+        r.setAttribute("y", "1");
+        assertThat(r.nextTag()).isTrue();
+        assertThat(r.getUpdatedHtml()).isEqualTo("<a 9223372036854775807=\"x\" y=\"1\"><b>");
     }
 
     // G249, HT29: a flush keeps the processor on the same tag, with fresh offsets

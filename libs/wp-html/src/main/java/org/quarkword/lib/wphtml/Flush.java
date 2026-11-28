@@ -25,10 +25,9 @@ final class Flush {
     }
 
     /**
-     * {@code document} rebuilt: the chars between replacements copied, each replacement's text written. A replacement
-     * that starts before the end of the one before it (the same duplicate attribute removed twice) is applied as
-     * WordPress applies it: the copy before it then runs from the end of the earlier one to as many chars before the
-     * end of the document as the two overlap, or is empty.
+     * {@code document} rebuilt: the chars between replacements copied, each replacement's text written. Replacements
+     * never overlap: a tag's attributes have distinct spans, new attributes are insertions at the end of the tag
+     * name, and a name's duplicates are queued once per tag.
      */
     String apply(String document) {
         int n = document.length();
@@ -36,14 +35,7 @@ final class Flush {
         StringBuilder out = new StringBuilder((int) Math.min(Integer.MAX_VALUE - 16, Math.max(16, size)));
         int copied = 0;
         for (Replacement r : sorted) {
-            if (r.start() >= copied) {
-                out.append(document, copied, r.start());
-            } else {
-                int end = n - (copied - r.start());
-                if (end > copied) {
-                    out.append(document, copied, end);
-                }
-            }
+            out.append(document, copied, r.start());
             out.append(r.text());
             copied = r.end();
         }
@@ -70,12 +62,11 @@ final class Flush {
      * Where {@code span} of the old document is in the new one, as WordPress moves a bookmark: a replacement that ends
      * at or before the span's start moves the whole span; one that ends at or before the span's end, inside it,
      * changes its length; one that covers the whole span releases it, which gives null. A replacement that starts
-     * inside the span and ends after it leaves the end where it is. Only overlapping replacements (an attribute removed
-     * more than once) can move a start or a length below zero; each is then 0.
+     * inside the span and ends after it leaves the end where it is.
      */
     HtmlSpan shift(HtmlSpan span) {
-        long start = span.start();
-        long end = span.end();
+        int start = span.start();
+        int end = span.end();
         for (Replacement r : sorted) {
             if (r.start() <= span.start() && r.end() >= span.end() && r.length() > 0) {
                 return null;
@@ -87,8 +78,7 @@ final class Flush {
                 end += r.delta();
             }
         }
-        start = Math.max(0, start);
-        return new HtmlSpan((int) start, (int) Math.max(0, end - start));
+        return new HtmlSpan(start, end - start);
     }
 
     private static int compare(Replacement a, Replacement b) {

@@ -51,6 +51,11 @@ final class ClassUpdates {
      * null when nothing changed. The new value keeps the names of {@code value} that are not removed, once each and
      * in order, each after the whitespace that preceded it in {@code value} (none before the first); then the added
      * names that were not already there, in queue order, each after one space (none when the value is still empty).
+     *
+     * <p>A queued name that PHP stores as an integer array key ({@link PhpKeys#isInteger}, such as {@code "1"} or
+     * {@code "-5"}) never equals a name written in the value, as in WordPress: removing it changes nothing, and adding
+     * it appends it even when the value already has it ({@code class="1 a"} plus {@code add_class("1")} gives
+     * {@code "1 a 1"}).
      */
     String apply(String value) {
         StringBuilder out = new StringBuilder(value.length() + 16);
@@ -71,7 +76,7 @@ final class ClassUpdates {
                 break;
             }
             String name = value.substring(start, i);
-            if (updates.get(name) == Action.REMOVE) {
+            if (updates.get(name) == Action.REMOVE && !PhpKeys.isInteger(name)) {
                 changed = true;
                 continue;
             }
@@ -84,11 +89,12 @@ final class ClassUpdates {
             out.append(name);
         }
         for (Map.Entry<String, Action> update : updates.entrySet()) {
-            if (update.getValue() == Action.ADD && !kept.contains(update.getKey())) {
+            String name = update.getKey();
+            if (update.getValue() == Action.ADD && (PhpKeys.isInteger(name) || !kept.contains(name))) {
                 if (!out.isEmpty()) {
                     out.append(' ');
                 }
-                out.append(update.getKey());
+                out.append(name);
                 changed = true;
             }
         }

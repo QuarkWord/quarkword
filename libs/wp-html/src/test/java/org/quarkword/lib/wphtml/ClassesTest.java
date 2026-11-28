@@ -95,4 +95,45 @@ class ClassesTest {
         assertThat(p.hasClass("q\"<&")).isTrue();
         assertThat(p.getUpdatedHtml()).isEqualTo("<p class=\"a q&quot;&lt;&amp;\" CLASS=\"b\"><i>");
     }
+
+    // t4-int-class-1 to -11: a class name PHP stores as an integer array key never equals a name in the value, so
+    // WordPress appends it on add_class even when present and removes nothing on remove_class
+    @Test
+    void integerKeyNamesFollowPhp() {
+        HtmlTagProcessor p = first("<p class=\"1 a\">");
+        assertThat(p.addClass("1")).isTrue();
+        assertThat(p.getAttribute("class")).isEqualTo("1 a 1");
+        assertThat(p.classList()).containsExactly("1", "a");
+        assertThat(p.getUpdatedHtml()).isEqualTo("<p class=\"1 a 1\">");
+        HtmlTagProcessor q = first("<p class=\"1 a\">");
+        assertThat(q.removeClass("1")).isTrue();
+        assertThat(q.getUpdatedHtml()).isEqualTo("<p class=\"1 a\">");
+        q.removeClass("a");
+        assertThat(q.getUpdatedHtml()).isEqualTo("<p class=\"1\">");
+        HtmlTagProcessor r = first("<p class=\"12 007 -0 +1 z\">");
+        r.removeClass("007");
+        r.removeClass("12");
+        r.removeClass("-0");
+        r.removeClass("+1");
+        assertThat(r.getUpdatedHtml()).isEqualTo("<p class=\"12 z\">");
+        HtmlTagProcessor s = first("<p class=\"0 z\">");
+        s.removeClass("0");
+        s.addClass("0");
+        assertThat(s.getUpdatedHtml()).isEqualTo("<p class=\"0 z 0\">");
+        HtmlTagProcessor t = first("<p class=\"2 3\">");
+        t.addClass("2");
+        t.removeClass("3");
+        t.addClass("x");
+        t.removeClass("2");
+        t.addClass("3");
+        assertThat(t.getUpdatedHtml()).isEqualTo("<p class=\"2 3 3 x\">");
+        HtmlTagProcessor u = first("<p>");
+        u.addClass("-5");
+        assertThat(u.hasClass("-5")).isTrue();
+        assertThat(u.getUpdatedHtml()).isEqualTo("<p class=\"-5\">");
+        HtmlTagProcessor v = first("<p class=\"9223372036854775807 9223372036854775808\">");
+        v.removeClass("9223372036854775807");
+        v.removeClass("9223372036854775808");
+        assertThat(v.getUpdatedHtml()).isEqualTo("<p class=\"9223372036854775807\">");
+    }
 }
