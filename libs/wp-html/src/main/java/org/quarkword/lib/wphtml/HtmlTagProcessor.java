@@ -489,7 +489,8 @@ public final class HtmlTagProcessor {
         if (span == null) {
             return false;
         }
-        if (state == ON_TOKEN && scanner.tokenStart == span.start()) {
+        // a bookmark on the current token has its start and length: two bookmarks of one token are equal
+        if (state == ON_TOKEN && scanner.tokenStart == span.start() && scanner.tokenEnd == span.end()) {
             return true;
         }
         if (seeks >= MAX_SEEK_OPS) {

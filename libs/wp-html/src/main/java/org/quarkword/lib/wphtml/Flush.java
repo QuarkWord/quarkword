@@ -59,10 +59,12 @@ final class Flush {
     }
 
     /**
-     * Where {@code span} of the old document is in the new one, as WordPress moves a bookmark: a replacement that ends
-     * at or before the span's start moves the whole span; one that ends at or before the span's end, inside it,
-     * changes its length; one that covers the whole span releases it, which gives null. A replacement that starts
-     * inside the span and ends after it leaves the end where it is.
+     * Where {@code span} of the old document is in the new one, as WordPress moves a bookmark; equal to WordPress's
+     * for replacements inside one tag, which are the only ones the processor queues. A replacement that ends at or
+     * before the span's start moves the whole span; one that ends at or before the span's end, inside it, changes its
+     * length; one that covers the whole span and more releases it, which gives null (a token span never lies inside
+     * an attribute's span, so no bookmark is released in practice). A replacement that starts inside the span and
+     * ends after it leaves the end where it is.
      */
     HtmlSpan shift(HtmlSpan span) {
         int start = span.start();
