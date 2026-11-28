@@ -115,6 +115,8 @@ public final class Kses {
      * {@code http://} put in front of a URL without scheme that is not relative, character references normalized,
      * {@code &} written {@code &#038;} and {@code '} written {@code &#039;}, brackets after the host
      * percent-encoded, and {@code ""} for a URL whose protocol is not allowed or that holds nothing a URL can keep.
+     * The prefix added to a URL without scheme is always {@code http://}, as WordPress's esc_url without an explicit
+     * protocol list; an instance whose protocols exclude {@code http} therefore returns {@code ""} for such a URL.
      */
     public String escUrl(String url) {
         Objects.requireNonNull(url, "url");

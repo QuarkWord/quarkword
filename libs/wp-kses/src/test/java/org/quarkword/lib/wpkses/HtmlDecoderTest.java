@@ -33,7 +33,7 @@ class HtmlDecoderTest {
                     .isEqualTo(CharacterReferences.decodeAttribute(value));
         }
         // G127, G128, G131 and G134 as WordPress decodes them
-        assertThat(HtmlDecoder.decodeAttribute(G127_TO_G140.get(0))).isEqualTo("<>&\"' ");
+        assertThat(HtmlDecoder.decodeAttribute(G127_TO_G140.get(0))).isEqualTo("<>&\"'\u00a0");
         assertThat(HtmlDecoder.decodeAttribute(G127_TO_G140.get(1))).isEqualTo("?a=1&copy=2&ampx&amp9");
         assertThat(HtmlDecoder.decodeAttribute(G127_TO_G140.get(4))).isEqualTo("∉ &notit; ¬");
         assertThat(HtmlDecoder.decodeAttribute(G127_TO_G140.get(7))).isEqualTo("€’\u0081");
