@@ -1,5 +1,7 @@
 package org.quarkword.lib.wphtml;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -30,6 +32,7 @@ public final class HtmlTagProcessor {
     private final String document;
     private final Kses kses;
     private final Scanner scanner;
+    private final ClassUpdates classUpdates = new ClassUpdates();
     private int state = BEFORE;
     /** Where the next token starts. */
     private int cursor;
@@ -98,7 +101,7 @@ public final class HtmlTagProcessor {
             if (query.tagName() != null && !nameMatches(query.tagName())) {
                 continue;
             }
-            if (query.className() != null) {
+            if (query.className() != null && !hasClass(query.className())) {
                 continue;
             }
             if (++matches >= query.matchOffset()) {
@@ -162,6 +165,65 @@ public final class HtmlTagProcessor {
         return tokenType() == TokenType.TAG && scanner.selfClosing;
     }
 
+    /**
+     * The value of the current opener's attribute {@code name}, compared ASCII case-insensitively: the first occurrence
+     * of the name, with CR LF and CR as LF and NUL as U+FFFD, then character references decoded as in an attribute.
+     * Null when the attribute is missing or has no value, and off an opening tag; {@link #hasAttribute} tells a
+     * boolean attribute from a missing one. A NUL in {@code name} never matches.
+     */
+    public String getAttribute(String name) {
+        AttributeToken attribute = attribute(Objects.requireNonNull(name, "name"));
+        if (attribute == null || attribute.isBoolean()) {
+            return null;
+        }
+        int start = attribute.valueStart();
+        return HtmlDecoder.decodeAttribute(
+                newlines(start, start + attribute.valueLength()).replace('\u0000', '\uFFFD'));
+    }
+
+    /** Whether the current opener has the attribute {@code name}, with a value or without one. */
+    public boolean hasAttribute(String name) {
+        return attribute(Objects.requireNonNull(name, "name")) != null;
+    }
+
+    /**
+     * Whether {@code className} is one of the current opener's class names, compared exactly ({@link #classList()}).
+     * False off an opening tag and for {@code ""}.
+     */
+    public boolean hasClass(String className) {
+        Objects.requireNonNull(className, "className");
+        String value = onOpener() ? getAttribute("class") : null;
+        return value != null && ClassUpdates.contains(value, className);
+    }
+
+    /**
+     * The current opener's distinct class names in first-occurrence order: the decoded {@code class} value split on
+     * space, TAB, LF, FF and CR. Empty when there is no class value or no opening tag. The list is an unmodifiable
+     * snapshot.
+     */
+    public List<String> classList() {
+        String value = onOpener() ? getAttribute("class") : null;
+        return value == null ? List.of() : classUpdates.classList(value);
+    }
+
+    /**
+     * The current opener's attribute names that start with {@code prefix}, compared ASCII case-insensitively: each
+     * name once, ASCII-lowercased with NUL as U+FFFD, in source order. Empty off an opening tag; unmodifiable.
+     */
+    public List<String> getAttributeNamesWithPrefix(String prefix) {
+        String lower = Ascii.lower(Objects.requireNonNull(prefix, "prefix"));
+        if (!onOpener()) {
+            return List.of();
+        }
+        List<String> names = new ArrayList<>();
+        for (String name : scanner.attributes.keySet()) {
+            if (name.startsWith(lower)) {
+                names.add(name);
+            }
+        }
+        return Collections.unmodifiableList(names);
+    }
+
     /** The document with every queued change applied. */
     public String getUpdatedHtml() {
         return document;
@@ -222,6 +284,11 @@ public final class HtmlTagProcessor {
         return kses;
     }
 
+    /** Whether the current token is an opening tag; {@code </br>} is a closer here. */
+    boolean onOpener() {
+        return tokenType() == TokenType.TAG && !scanner.closer;
+    }
+
     /** The current opener's attributes (first occurrences, by comparable name, in source order); empty otherwise. */
     Map<String, AttributeToken> attributes() {
         return tokenType() == TokenType.TAG ? scanner.attributes : Map.of();
@@ -230,6 +297,11 @@ public final class HtmlTagProcessor {
     /** The spans of the current opener's duplicate attributes; empty otherwise. */
     List<HtmlSpan> duplicateAttributes() {
         return tokenType() == TokenType.TAG ? scanner.duplicates : List.of();
+    }
+
+    /** The current opener's attribute whose comparable name is {@code name} ASCII-lowercased; null if none. */
+    private AttributeToken attribute(String name) {
+        return onOpener() ? scanner.attributes.get(Ascii.lower(name)) : null;
     }
 
     private String name() {

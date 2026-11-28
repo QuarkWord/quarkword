@@ -236,7 +236,71 @@ class HtmlTagProcessorParityTest {
                 "t2-script-closer-in-value",
                 "<script>" + "</script x=\"</script>\" c".repeat(1_000),
                 "SCRIPT #text{\" c} INCOMPLETE"));
+        // Task 3: the reading inputs of HostileInputTest.readingIsLinear, with WordPress's recorded answers
+        String x = "x".repeat(1 << 20);
+        cases.add(script("ht-g334", "<a t=\"" + x + "\">", ops(op("next_tag"), get("t")), answer(true, x)));
+        ArrayNode names100 = NODES.arrayNode();
+        for (int i = 0; i < 100; i++) {
+            names100.add("a" + i);
+        }
+        cases.add(script(
+                "ht-g335a",
+                HostileInputTest.manyAttributes(),
+                ops(op("next_tag"), op("names", NODES.textNode("")), get("a7")),
+                answer(true, names100, "7")));
+        cases.add(script(
+                "t3-entities",
+                "<a t=\"" + "&amp;".repeat(200_000) + "\">",
+                ops(op("next_tag"), get("t")),
+                answer(true, "&".repeat(200_000))));
+        String legacy = "&notit;".repeat(100_000);
+        cases.add(script("t3-legacy", "<a t=\"" + legacy + "\">", ops(op("next_tag"), get("t")), answer(true, legacy)));
+        // smaller than HostileInputTest's: WordPress takes quadratic time in has_class here
+        ArrayNode classes = NODES.arrayNode();
+        for (int i = 0; i < 20_000; i++) {
+            classes.add("c" + i);
+        }
+        cases.add(script(
+                "t3-many-classes",
+                HostileInputTest.manyClasses(20_000),
+                ops(op("next_tag"), op("class_list"), op("has_class", NODES.textNode("c19999"))),
+                answer(true, classes, true)));
+        cases.add(script(
+                "t3-dup-classes",
+                "<a class=\"" + "a ".repeat(500_000) + "\">",
+                ops(op("next_tag"), op("class_list")),
+                answer(true, NODES.arrayNode().add("a"))));
+        cases.add(script(
+                "t3-many-attrs",
+                "<a " + "b ".repeat(500_000) + ">",
+                ops(op("next_tag"), op("names", NODES.textNode(""))),
+                answer(true, NODES.arrayNode().add("b"))));
         return cases;
+    }
+
+    private static ArrayNode get(String name) {
+        return op("get", NODES.textNode(name));
+    }
+
+    /** A JSON list of booleans, texts and nodes, as WordPress's answer to an op script. */
+    private static ArrayNode answer(Object... values) {
+        ArrayNode out = NODES.arrayNode();
+        for (Object v : values) {
+            switch (v) {
+                case Boolean b -> out.add(b);
+                case String s -> out.add(s);
+                case JsonNode n -> out.add(n);
+                default -> throw new IllegalArgumentException(String.valueOf(v));
+            }
+        }
+        return out;
+    }
+
+    private static ParityCase script(String id, String html, ArrayNode ops, JsonNode out) {
+        ObjectNode in = NODES.objectNode();
+        in.put("html", html);
+        in.set("ops", ops);
+        return new ParityCase(id, "script", in, NODES.objectNode(), out);
     }
 
     private static ParityCase toks(String id, String html, String out) {

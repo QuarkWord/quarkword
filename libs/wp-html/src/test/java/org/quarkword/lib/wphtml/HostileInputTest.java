@@ -118,4 +118,82 @@ class HostileInputTest {
         assertThat(bounded("script closer inside a value", quotedCloser.length(), () -> Functions.toks(quotedCloser)))
                 .isEqualTo("SCRIPT #text{\" c} INCOMPLETE");
     }
+
+    // Task 3: reading; each input is also a programmatic parity case (ht-g334, ht-g335a and t3-*)
+    @Test
+    void readingIsLinear() {
+        // G334
+        String longValue = "<a t=\"" + "x".repeat(1 << 20) + "\">";
+        assertThat(bounded("G334 1MB value", longValue.length(), () -> {
+                    HtmlTagProcessor p = new HtmlTagProcessor(longValue);
+                    p.nextTag();
+                    return p.getAttribute("t").length();
+                }))
+                .isEqualTo(1_048_576);
+        // G335, the read part: 10,000 attributes, 100 distinct names
+        String attributes = manyAttributes();
+        HtmlTagProcessor many = new HtmlTagProcessor(attributes);
+        many.nextTag();
+        assertThat(bounded("G335 names", attributes.length(), () -> many.getAttributeNamesWithPrefix("")))
+                .hasSize(100)
+                .startsWith("a0", "a1");
+        assertThat(many.getAttribute("a7")).isEqualTo("7");
+        // t3-entities
+        String entities = "<a t=\"" + "&amp;".repeat(200_000) + "\">";
+        assertThat(bounded("t3 entities", entities.length(), () -> valueOf(entities, "t")))
+                .isEqualTo("&".repeat(200_000));
+        // t3-legacy: WordPress's answer, a legacy name before a letter is not decoded in an attribute
+        String legacy = "<a t=\"" + "&notit;".repeat(100_000) + "\">";
+        assertThat(bounded("t3 legacy", legacy.length(), () -> valueOf(legacy, "t")))
+                .isEqualTo("&notit;".repeat(100_000));
+        // t3-many-classes
+        String classes = manyClasses(100_000);
+        HtmlTagProcessor c = new HtmlTagProcessor(classes);
+        c.nextTag();
+        assertThat(bounded(
+                        "t3 many classes", classes.length(), () -> c.classList().size()))
+                .isEqualTo(100_000);
+        assertThat(bounded("t3 has_class", classes.length(), () -> c.hasClass("c99999")))
+                .isTrue();
+        // t3-dup-classes
+        String duplicates = "<a class=\"" + "a ".repeat(500_000) + "\">";
+        assertThat(bounded("t3 duplicate classes", duplicates.length(), () -> {
+                    HtmlTagProcessor p = new HtmlTagProcessor(duplicates);
+                    p.nextTag();
+                    return p.classList();
+                }))
+                .containsExactly("a");
+        // t3-many-attrs
+        String booleans = "<a " + "b ".repeat(500_000) + ">";
+        assertThat(bounded("t3 many attributes", booleans.length(), () -> {
+                    HtmlTagProcessor p = new HtmlTagProcessor(booleans);
+                    p.nextTag();
+                    return p.getAttributeNamesWithPrefix("");
+                }))
+                .containsExactly("b");
+    }
+
+    /** {@code <a class="c0 c1 … c<n-1>">}. */
+    static String manyClasses(int n) {
+        StringBuilder html = new StringBuilder("<a class=\"");
+        for (int i = 0; i < n; i++) {
+            html.append(i == 0 ? "" : " ").append('c').append(i);
+        }
+        return html.append("\">").toString();
+    }
+
+    /** G335's tag: 10,000 attributes {@code a<i % 100>="<i>"}. */
+    static String manyAttributes() {
+        StringBuilder html = new StringBuilder("<a");
+        for (int i = 0; i < 10_000; i++) {
+            html.append(" a").append(i % 100).append("=\"").append(i).append('"');
+        }
+        return html.append('>').toString();
+    }
+
+    private static String valueOf(String html, String name) {
+        HtmlTagProcessor p = new HtmlTagProcessor(html);
+        p.nextTag();
+        return p.getAttribute(name);
+    }
 }

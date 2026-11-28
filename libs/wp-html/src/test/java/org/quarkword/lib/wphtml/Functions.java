@@ -101,6 +101,20 @@ final class Functions {
                 }
                 yield NODES.numberNode(count);
             }
+            // Task 3
+            case "get" -> {
+                String attribute = op.get(1).asText();
+                String value = p.getAttribute(attribute);
+                yield value == null && p.hasAttribute(attribute) ? NODES.booleanNode(true) : text(value);
+            }
+            case "has_class" ->
+                p.tokenType() == TokenType.TAG
+                        ? NODES.booleanNode(p.hasClass(op.get(1).asText()))
+                        : NODES.nullNode();
+            case "class_list" -> list(p.classList());
+            // null on every closer, </br> included
+            case "names" ->
+                p.onOpener() ? list(p.getAttributeNamesWithPrefix(op.get(1).asText())) : NODES.nullNode();
             default -> throw new IllegalArgumentException("unknown op " + name);
         };
     }
@@ -181,6 +195,12 @@ final class Functions {
             query = query.visitingClosers();
         }
         return query;
+    }
+
+    private static JsonNode list(List<String> items) {
+        ArrayNode out = NODES.arrayNode();
+        items.forEach(out::add);
+        return out;
     }
 
     private static JsonNode text(String s) {
