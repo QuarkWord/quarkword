@@ -21,6 +21,7 @@ import org.quarkword.media.Media;
 import org.quarkword.media.MediaPage;
 import org.quarkword.media.MediaQuery;
 import org.quarkword.media.MediaSnapshot;
+import org.quarkword.media.markup.PlayerCounters;
 import org.quarkword.posts.DateBound;
 import org.quarkword.posts.DateColumn;
 import org.quarkword.posts.DateCondition;
@@ -58,6 +59,9 @@ import org.quarkword.security.Capabilities;
  */
 @ApplicationScoped
 class MediaCollection {
+
+    @Inject
+    PlayerCounters counters;
 
     @Inject
     Media media;
@@ -127,7 +131,6 @@ class MediaCollection {
         SecurityIdentity caller = request.identity();
         Function<PostId, Optional<PostSnapshot>> parents = reads::post;
         Fields.Selection selection = Fields.forResponse(request, routes.schema());
-        AttachmentMarkup.Counters counters = new AttachmentMarkup.Counters();
         ArrayNode items = RestJson.NODES.arrayNode();
         for (MediaSnapshot attachment : page.items()) {
             PostSnapshot post = attachment.post();

@@ -7,18 +7,19 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
 import org.quarkword.core.PostId;
+import org.quarkword.lib.wpkses.Kses;
 import org.quarkword.media.ImageSizeDefinition;
 import org.quarkword.media.ImageSizes;
 import org.quarkword.media.Media;
-import org.quarkword.media.MediaSize;
 import org.quarkword.media.MediaSnapshot;
 import org.quarkword.media.Processing;
+import org.quarkword.media.markup.AttachmentData;
+import org.quarkword.media.markup.PlayerCounters;
+import org.quarkword.media.markup.PrependAttachment;
 import org.quarkword.posts.FeaturedImages;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.restwp.Fields;
@@ -52,6 +53,9 @@ public class MediaFields {
 
     private static final int DEFAULT_QUALITY = 82;
 
+    /** The number of words a generated caption keeps. */
+    static final int CAPTION_WORDS = 55;
+
     @Inject
     PostFields posts;
 
@@ -70,7 +74,7 @@ public class MediaFields {
     /**
      * The attachment's selected fields in WordPress's order, filtered by {@code context}. The audio and video players
      * of the rendered description and of a generated caption take their numbers from {@code counters}, the
-     * description's first, so one instance serves every attachment of a response. The links come with them when
+     * description's first; the request's one instance serves every attachment the request renders. The links come with them when
      * {@code _links} or {@code _embedded} is selected.
      */
     RestResponse prepare(
@@ -79,7 +83,7 @@ public class MediaFields {
             Fields.Selection selection,
             String context,
             RestRequest request,
-            AttachmentMarkup.Counters counters) {
+            PlayerCounters counters) {
         PostSnapshot post = attachment.post();
         ObjectNode data = posts.fields(routes, post, selection, context, request, false);
         boolean secure = request.secure();
@@ -92,13 +96,13 @@ public class MediaFields {
             description.put("raw", post.content());
             description.put(
                     "rendered",
-                    AttachmentMarkup.description(markup.prepended(), posts.renderContent(post, post.content())));
+                    PrependAttachment.description(markup.prepended(), posts.renderContent(post, post.content())));
         }
         if (selection.includesExactly("caption")) {
             ObjectNode caption = data.putObject("caption");
             caption.put("raw", post.excerpt());
             String text = post.excerpt().isEmpty()
-                    ? AttachmentMarkup.generatedCaption(markup.prepended(), posts.renderContent(post, post.content()))
+                    ? generatedCaption(markup.prepended(), posts.renderContent(post, post.content()))
                     : post.excerpt();
             caption.put("rendered", posts.renderExcerpt(post, text));
         }
@@ -268,6 +272,17 @@ public class MediaFields {
     }
 
     /**
+     * The caption generated when the stored one is empty: the text of the prepended markup and the content without
+     * tags, cut to {@value #CAPTION_WORDS} words (with an ellipsis when cut), in one paragraph; empty when no text is
+     * left.
+     */
+    static String generatedCaption(String prepended, String content) {
+        String text = (prepended + content).replace("]]>", "]]&gt;");
+        String trimmed = PostFields.trimWords(Kses.stripAllTags(text, false), CAPTION_WORDS);
+        return trimmed.isEmpty() ? "" : "<p>" + trimmed + "</p>\n";
+    }
+
+    /**
      * The attachment's prepended markup, built anew for each field that needs it with the next player numbers, as
      * WordPress builds it for the description and again, hidden, for a generated caption.
      */
@@ -276,10 +291,10 @@ public class MediaFields {
         private final MediaSnapshot attachment;
         private final String fileUrl;
         private final boolean secure;
-        private final AttachmentMarkup.Counters counters;
-        private AttachmentMarkup.Attachment mapped;
+        private final PlayerCounters counters;
+        private AttachmentData mapped;
 
-        Markup(MediaSnapshot attachment, String fileUrl, boolean secure, AttachmentMarkup.Counters counters) {
+        Markup(MediaSnapshot attachment, String fileUrl, boolean secure, PlayerCounters counters) {
             this.attachment = attachment;
             this.fileUrl = fileUrl;
             this.secure = secure;
@@ -290,52 +305,15 @@ public class MediaFields {
             ImageSizeDefinition medium = imageSizes.registered().get("medium");
             int width = medium == null ? 0 : medium.width();
             int height = medium == null ? 0 : medium.height();
-            return AttachmentMarkup.prepended(mapped(), width, height, counters);
+            return PrependAttachment.markup(mapped(), width, height, counters);
         }
 
-        private AttachmentMarkup.Attachment mapped() {
+        /** The markup's view of the attachment; a video's cover image gives its poster. */
+        private AttachmentData mapped() {
             if (mapped == null) {
-                mapped = map();
+                mapped = AttachmentData.of(attachment, fileUrl, secure).withPoster(poster(attachment.post()));
             }
             return mapped;
-        }
-
-        /**
-         * The markup's view of the attachment: without metadata (being made, failed, or no stored file) it has no
-         * dimensions and no sizes; a video's cover image gives its poster.
-         */
-        private AttachmentMarkup.Attachment map() {
-            PostSnapshot post = attachment.post();
-            boolean metadata =
-                    !withoutMetadata(attachment) && !attachment.attachedFile().isEmpty();
-            OptionalInt width = OptionalInt.empty();
-            OptionalInt height = OptionalInt.empty();
-            List<AttachmentMarkup.Size> sizes = new ArrayList<>();
-            if (metadata) {
-                ObjectNode stored = attachment.wordPressMetadata();
-                width = dimension(stored.get("width"));
-                height = dimension(stored.get("height"));
-                for (Map.Entry<String, MediaSize> size : attachment.sizes().entrySet()) {
-                    sizes.add(new AttachmentMarkup.Size(
-                            size.getKey(),
-                            size.getValue().file(),
-                            size.getValue().width(),
-                            size.getValue().height(),
-                            scheme(attachment.url(size.getKey()), secure)));
-                }
-            }
-            String name = attachment.attachedFile().isEmpty() ? "" : MediaDetails.baseName(attachment.attachedFile());
-            return new AttachmentMarkup.Attachment(
-                    post.id().value(),
-                    attachment.mimeType(),
-                    fileUrl,
-                    post.title(),
-                    name,
-                    attachment.altText(),
-                    width,
-                    height,
-                    sizes,
-                    poster(post));
         }
 
         /**
@@ -355,11 +333,5 @@ public class MediaFields {
                             scheme(found.attachedFile().isEmpty() ? found.post().guid() : found.url(), secure))
                     .orElse("");
         }
-    }
-
-    private static OptionalInt dimension(JsonNode value) {
-        return value != null && value.canConvertToInt() && value.isIntegralNumber()
-                ? OptionalInt.of(value.intValue())
-                : OptionalInt.empty();
     }
 }

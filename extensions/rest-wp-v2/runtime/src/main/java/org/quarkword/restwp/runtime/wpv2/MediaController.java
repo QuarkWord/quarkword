@@ -19,6 +19,7 @@ import org.quarkword.media.Media;
 import org.quarkword.media.MediaFeature;
 import org.quarkword.media.MediaSnapshot;
 import org.quarkword.media.MimeTypes;
+import org.quarkword.media.markup.PlayerCounters;
 import org.quarkword.outbound.SafeFetcher;
 import org.quarkword.posts.PostException;
 import org.quarkword.posts.PostPasswords;
@@ -78,6 +79,9 @@ public class MediaController implements RestRouteProvider, MediaRoutesPresent {
     private static final String TYPE = "attachment";
 
     private volatile PostRoutes built;
+
+    @Inject
+    PlayerCounters counters;
 
     @Inject
     PostTypes types;
@@ -432,7 +436,7 @@ public class MediaController implements RestRouteProvider, MediaRoutesPresent {
         request.useContext("edit");
         Fields.Selection selection =
                 Fields.forResponse(Fields.of(request), media.schema(), "edit", request.hasParam("_embed"));
-        JsonNode previous = fields.prepare(media, stored, selection, "edit", request, new AttachmentMarkup.Counters())
+        JsonNode previous = fields.prepare(media, stored, selection, "edit", request, counters)
                 .body();
         PostId id = stored.post().id();
         if (library.delete(id).isEmpty()) {
@@ -475,7 +479,7 @@ public class MediaController implements RestRouteProvider, MediaRoutesPresent {
         request.useContext("edit");
         Fields.Selection selection =
                 Fields.forResponse(Fields.of(request), media.schema(), "edit", request.hasParam("_embed"));
-        return fields.prepare(media, processed, selection, "edit", request, new AttachmentMarkup.Counters());
+        return fields.prepare(media, processed, selection, "edit", request, counters);
     }
 
     /** The refusal of a {@code post} that names a revision or an attachment of the site. */
@@ -543,8 +547,7 @@ public class MediaController implements RestRouteProvider, MediaRoutesPresent {
         MediaSnapshot attachment =
                 reads.attachment(request).orElseThrow(() -> new RestException(MediaReads.invalidId()));
         Fields.Selection selection = Fields.forResponse(request, media.schema());
-        RestResponse response = fields.prepare(
-                media, attachment, selection, request.context(), request, new AttachmentMarkup.Counters());
+        RestResponse response = fields.prepare(media, attachment, selection, request.context(), request, counters);
         return response.withHeader(
                 "Link", "<" + postFields.link(attachment.post()) + ">; rel=\"alternate\"; type=text/html");
     }

@@ -307,7 +307,7 @@ public final class OEmbedHtml {
 
     /** esc_attr and esc_html: the entities for {@code & < > " '}, an existing reference not encoded again. */
     static String escapeHtml(String text) {
-        return Kses.specialChars(text).replace("\"", "&quot;").replace("'", "&#039;");
+        return Kses.escAttr(text);
     }
 
     /** esc_url for display, with WordPress's protocols. */

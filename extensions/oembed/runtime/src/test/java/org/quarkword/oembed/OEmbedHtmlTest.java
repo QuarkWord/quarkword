@@ -201,4 +201,22 @@ class OEmbedHtmlTest {
         other.remove("type");
         assertThat(OEmbedHtml.build(other, "u")).isEmpty();
     }
+
+    @Test
+    void photoUrlsKeepTheirCharacterReferences() {
+        // esc_url normalizes character references (&lt; &#123; &quot; stay) and writes a bare & as &#038;; the old
+        // copy wrote every & as &#038;. WordPress's data2html answer, from a php run of reader A's boot
+        // (task-2-logs/oembed-photo.php).
+        ObjectNode photo = JsonNodeFactory.instance
+                .objectNode()
+                .put("type", "photo")
+                .put("url", "https://i.example/p.jpg?a=&lt;b&#123;c&quot;d&e")
+                .put("width", 10)
+                .put("height", 20)
+                .put("title", "A \"t\" &amp; <b>");
+        assertThat(OEmbedHtml.build(photo, "https://p.example/page?x=&lt;y&#123;z&quot;w&v"))
+                .contains("<a href=\"https://p.example/page?x=&lt;y&#123;z&quot;w&#038;v\"><img"
+                        + " src=\"https://i.example/p.jpg?a=&lt;b&#123;c&quot;d&#038;e\""
+                        + " alt=\"A &quot;t&quot; &amp; &lt;b&gt;\" width=\"10\" height=\"20\" /></a>");
+    }
 }
