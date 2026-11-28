@@ -114,6 +114,22 @@ other change in them still fails.
 | 14 | the attribute parser reads an unquoted value past `>` (`x=a>b c=d` gives `x` and `c`) | stops at `>` (`x=a` only) | unreachable: kses's tokenizer ends the attribute text at `>`, and `oneAttr` (whose text can contain `>`, as in `title=a>b c=d`) splits on `=` itself and never uses the parser |
 | 15 | `Emails.isEmail` refuses a local part that ends in a line feed (`"a\n@b.co"`) | `is_email` accepts it, and `sanitize_email` then turns it into `a@b.co` | an address that changes when sanitized is not a valid address; pinned by `EmailsTest` |
 
+## Native images
+
+The two data tables the library reads from its class path
+(`org/quarkword/lib/wpkses/wordpress-tables.txt` and `org/quarkword/lib/wpkses/html5-named-references.txt`)
+are registered for GraalVM native images by the library itself, in
+`src/main/resources/META-INF/native-image/org.quarkword.lib/quarkword-lib-wp-kses/resource-config.json`
+(GraalVM's embedded reachability metadata, `\Q...\E` literal patterns). `native-image` reads
+`META-INF/native-image/**/resource-config.json` from every jar on its class path, and Quarkus puts the
+application's runtime dependency jars on that class path, so every application that depends on the library
+gets the registration without a build step in an extension (Quarkus's `quarkus.native.exclude-config` exists
+precisely to opt out of such embedded configurations). See GraalVM's "Reachability Metadata" guide
+(https://www.graalvm.org/latest/reference-manual/native-image/metadata/, "Embedding a configuration file")
+and the Quarkus guide "Tips for writing native applications"
+(https://quarkus.io/guides/writing-native-applications-tips). Nothing else in the library needs native
+configuration: no reflection, no proxies, no resource bundles.
+
 ## Parity testing
 
 `mvn verify -Pwp-parity` (needs `php` 8.4 with the `pcntl` extension, and network) downloads the

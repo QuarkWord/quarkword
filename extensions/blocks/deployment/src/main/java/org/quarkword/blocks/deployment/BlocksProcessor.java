@@ -1,7 +1,6 @@
 package org.quarkword.blocks.deployment;
 
 import io.quarkus.arc.deployment.UnremovableBeanBuildItem;
-import io.quarkus.deployment.annotations.BuildProducer;
 import io.quarkus.deployment.annotations.BuildStep;
 import io.quarkus.deployment.builditem.FeatureBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.NativeImageResourceBuildItem;
@@ -35,16 +34,6 @@ class BlocksProcessor {
     @BuildStep
     NativeImageResourceBuildItem supportAttributes() {
         return new NativeImageResourceBuildItem("org/quarkword/blocks/block-support-attributes.json");
-    }
-
-    /**
-     * The tables lib-wp-kses reads from its class path (WordPress's kses allow-lists and the HTML5 named character
-     * references), registered here because this is the lowest extension that depends on the library.
-     */
-    @BuildStep
-    void ksesTables(BuildProducer<NativeImageResourceBuildItem> resources) {
-        resources.produce(new NativeImageResourceBuildItem("org/quarkword/lib/wpkses/wordpress-tables.txt"));
-        resources.produce(new NativeImageResourceBuildItem("org/quarkword/lib/wpkses/html5-named-references.txt"));
     }
 
     @BuildStep

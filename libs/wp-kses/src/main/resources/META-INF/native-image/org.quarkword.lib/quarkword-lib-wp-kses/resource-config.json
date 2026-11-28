@@ -1,0 +1,8 @@
+{
+  "resources": {
+    "includes": [
+      {"pattern": "\\Qorg/quarkword/lib/wpkses/wordpress-tables.txt\\E"},
+      {"pattern": "\\Qorg/quarkword/lib/wpkses/html5-named-references.txt\\E"}
+    ]
+  }
+}

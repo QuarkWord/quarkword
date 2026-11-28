@@ -19,11 +19,17 @@ $GLOBALS['QW_FIXTURES'] = array();
 require __DIR__ . '/boot-pre.php';
 require __DIR__ . '/boot.php';
 
+$supports = array_keys($GLOBALS['_wp_theme_features'] ?? array());
+sort($supports);
+$supportsText = $supports === array()
+    ? 'declares no theme supports'
+    : 'has the theme supports ' . implode(', ', $supports) . ' (WordPress\'s own defaults included)';
 $out = array(
     'about' => array(
-        'WordPress 7.1.3 wp_get_global_settings() and wp_get_global_styles() for the classic theme "' . QW_THEME
-            . '", which has no theme.json and declares no theme supports; written by'
-            . ' extensions/blocks-render/runtime/src/test/php/dump-settings.php. Do not edit by hand.',
+        'WordPress 7.1.3 wp_get_global_settings() and wp_get_global_styles() for the '
+            . (wp_theme_has_theme_json() ? 'theme "' : 'classic theme "') . QW_THEME . '", which '
+            . (wp_theme_has_theme_json() ? 'has a theme.json' : 'has no theme.json') . ' and ' . $supportsText
+            . '; written by extensions/blocks-render/runtime/src/test/php/dump-settings.php. Do not edit by hand.',
         'The values originate in WordPress, wp-includes/theme.json and the block.json files of wp-includes/blocks,'
             . ' licensed under the GNU General Public License version 2 or later (https://wordpress.org/about/license/).'
             . ' They are configuration data copied for fidelity, as the module README\'s "Source policy" says.',
