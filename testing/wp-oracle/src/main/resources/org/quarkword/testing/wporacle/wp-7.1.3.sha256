@@ -52,3 +52,11 @@ f07dd09e66c8caab25487dbcf6eef25454db46cb93ebf7a72769f55dc877a55c  wp-includes/st
 c652844e4923e9d43cf9583cb05431caf119fb2b2ced402e17539211814a1f3b  wp-includes/style-engine/class-wp-style-engine-css-rule.php
 39873e4d2fb3dd1c9177f85b3bf3e880cca863bb2353cec057a2fef2fe218f99  wp-includes/style-engine/class-wp-style-engine-css-rules-store.php
 988f48a5df0735aeccb5ae5d3a67e56561b0cf145ac73bf68796058e76a0745b  wp-includes/style-engine/class-wp-style-engine-processor.php
+# lib-wp-html
+ba3a08b53e117fd53eeccc8b972744ee3e87eae9d8d8125ff62939f28cd3e773  wp-includes/http.php
+5161ad7bfe940dfaf88f16aeef27d2f9f5cb474468534b444ebf38a6117af0b5  wp-includes/html-api/class-wp-html-active-formatting-elements.php
+fed1c9a268cb8d02bc54d0ae7d63149e0132c876a5def2ffc4481a46babb2978  wp-includes/html-api/class-wp-html-open-elements.php
+1b9bac66c6de18caa785a62ea5623332a12441990e476b46d2fe7052b114d8cd  wp-includes/html-api/class-wp-html-token.php
+ae251a92564e60c45aca690c476af9c19fa2dcece0d771e0dfd406f993e5c049  wp-includes/html-api/class-wp-html-stack-event.php
+8f8d500a3a87f4d3f4755cb21e9d48c1e0b2ad3ae0a29e6e797771a4c2399c4f  wp-includes/html-api/class-wp-html-processor-state.php
+a5c63913428050f39f3bed0461f90d13e214495f7e68f17e349c5c52d4084c6e  wp-includes/html-api/class-wp-html-processor.php

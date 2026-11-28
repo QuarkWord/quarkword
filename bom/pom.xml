@@ -50,6 +50,11 @@
       </dependency>
       <dependency>
         <groupId>org.quarkword.lib</groupId>
+        <artifactId>quarkword-lib-wp-html</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.quarkword.lib</groupId>
         <artifactId>quarkword-lib-wp-kses</artifactId>
         <version>${project.version}</version>
       </dependency>
