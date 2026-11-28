@@ -20,6 +20,9 @@ final class Functions {
             // Task 1
             case "is_void" -> isVoid(in);
             case "script" -> script(in);
+            // Task 2
+            case "toks" -> NODES.textNode(toks(in.asText()));
+            case "tags" -> NODES.textNode(tags(in.get("html").asText(), in.get("query")));
             default -> throw new IllegalArgumentException("unknown fn " + fn);
         };
     }
@@ -27,7 +30,11 @@ final class Functions {
     /** Every {@code fn} that {@link #ours} dispatches; each task adds its own. */
     static final Set<String> FNS = Set.of(
             // Task 1
-            "is_void", "script");
+            "is_void",
+            "script",
+            // Task 2
+            "toks",
+            "tags");
 
     /** WP_HTML_Processor::is_void over a list of names. */
     private static JsonNode isVoid(JsonNode in) {
@@ -63,7 +70,120 @@ final class Functions {
             // Task 1
             case "html" -> NODES.textNode(p.getUpdatedHtml());
             case "string" -> NODES.textNode(p.toString());
+            // Task 2
+            case "next_tag" -> NODES.booleanNode(p.nextTag(query(op.get(1))));
+            case "next_token" -> NODES.booleanNode(p.nextToken());
+            case "get_tag" -> text(p.getTag());
+            case "is_tag_closer" -> NODES.booleanNode(p.isTagCloser());
+            case "has_self_closing_flag" -> NODES.booleanNode(p.hasSelfClosingFlag());
+            case "paused" -> NODES.booleanNode(p.pausedAtIncompleteToken());
+            case "token_type" ->
+                text(p.tokenType() == null ? null : p.tokenType().wordPressName());
+            case "token_name" -> text(p.tokenName());
+            case "text" -> text(p.modifiableText());
+            case "comment_type" ->
+                text(p.commentType() == null ? null : p.commentType().wordPressName());
+            case "each_tag" -> {
+                TagQuery q = op.size() < 3 ? TagQuery.any() : query(op.get(1));
+                JsonNode ops = op.get(op.size() - 1);
+                int count = 0;
+                while (p.nextTag(q)) {
+                    count++;
+                    ops.forEach(inner -> op(p, inner));
+                }
+                yield NODES.numberNode(count);
+            }
+            case "each_token" -> {
+                int count = 0;
+                while (p.nextToken()) {
+                    count++;
+                    op.get(1).forEach(inner -> op(p, inner));
+                }
+                yield NODES.numberNode(count);
+            }
             default -> throw new IllegalArgumentException("unknown op " + name);
         };
+    }
+
+    /** lib.php's toks(): every token's name ("/" before a closer), {text} for a non-tag, [type] for a comment. */
+    static String toks(String html) {
+        HtmlTagProcessor p = new HtmlTagProcessor(html);
+        StringBuilder out = new StringBuilder();
+        while (p.nextToken()) {
+            if (!out.isEmpty()) {
+                out.append(' ');
+            }
+            TokenType type = p.tokenType();
+            if (type == TokenType.TAG && p.isTagCloser()) {
+                out.append('/');
+            }
+            out.append(p.tokenName());
+            if (type != TokenType.TAG) {
+                out.append('{').append(p.modifiableText()).append('}');
+            }
+            if (type == TokenType.COMMENT) {
+                out.append('[').append(p.commentType().wordPressName()).append(']');
+            }
+        }
+        if (p.pausedAtIncompleteToken()) {
+            out.append(out.isEmpty() ? "" : " ").append("INCOMPLETE");
+        }
+        return out.toString();
+    }
+
+    /** lib.php's tags(): every tag next_tag(query) finds, "/" before a closer. */
+    static String tags(String html, JsonNode query) {
+        HtmlTagProcessor p = new HtmlTagProcessor(html);
+        TagQuery q = query(query);
+        StringBuilder out = new StringBuilder();
+        while (p.nextTag(q)) {
+            if (!out.isEmpty()) {
+                out.append(' ');
+            }
+            out.append(p.isTagCloser() ? "/" : "").append(p.getTag());
+        }
+        return out.toString();
+    }
+
+    /**
+     * WordPress's next_tag argument as a query: absent or null is any opener, text is a tag name, an object takes
+     * tag_name and class_name when they are text, match_offset when it is integral and tag_closers when it is
+     * exactly "visit"; any other value is no restriction.
+     */
+    static TagQuery query(JsonNode q) {
+        if (q == null || q.isNull()) {
+            return TagQuery.any();
+        }
+        if (q.isTextual()) {
+            return TagQuery.tag(q.asText());
+        }
+        if (!q.isObject()) {
+            return TagQuery.any();
+        }
+        TagQuery query = TagQuery.any();
+        JsonNode tagName = q.get("tag_name");
+        if (tagName != null && tagName.isTextual()) {
+            query = query.withTagName(tagName.asText());
+        }
+        JsonNode className = q.get("class_name");
+        if (className != null && className.isTextual()) {
+            query = query.withClassName(className.asText());
+        }
+        JsonNode offset = q.get("match_offset");
+        if (offset != null && offset.isIntegralNumber()) {
+            query = query.withMatchOffset(
+                    offset.canConvertToInt()
+                            ? offset.asInt()
+                            : offset.bigIntegerValue().signum() < 0 ? 1 : Integer.MAX_VALUE);
+        }
+        JsonNode closers = q.get("tag_closers");
+        if (closers != null && closers.isTextual() && closers.asText().equals("visit")) {
+            query = query.visitingClosers();
+        }
+        return query;
+    }
+
+    private static JsonNode text(String s) {
+        return s == null ? NODES.nullNode() : NODES.textNode(s);
     }
 }

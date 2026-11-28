@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
@@ -214,7 +215,59 @@ class HtmlTagProcessorParityTest {
     /** Inputs too large for the case file; each task adds its own. */
     private static List<ParityCase> programmaticCases() {
         List<ParityCase> cases = new ArrayList<>();
+        // Task 2: the tokenizer inputs of HostileInputTest.tokenizerIsLinear, with WordPress's recorded answers
+        cases.add(script("ht-g337", "a<3 ".repeat(1_300_000), ops(op("next_tag"), op("paused")), "[false,false]"));
+        cases.add(script("ht-g338", "<div>".repeat(50_000), ops(op("each_tag", NODES.arrayNode())), "[50000]"));
+        cases.add(script(
+                "ht-g339",
+                "<" + "a".repeat(100_000) + ">",
+                ops(op("next_tag"), op("get_tag")),
+                "[true,\"" + "A".repeat(100_000) + "\"]"));
+        cases.add(toks("t2-comment-1mb", "<!--" + "a".repeat(1_000_000), "INCOMPLETE"));
+        cases.add(toks("t2-style-partials", "<style>" + "</styl".repeat(200_000) + "</style>", "STYLE"));
+        cases.add(toks("t2-script-escapes", "<script>" + "<!--<script>".repeat(100_000), "INCOMPLETE"));
+        String lts = "<".repeat(1_000_000);
+        cases.add(toks("t2-lt-1mb", lts, "#text{" + lts + "}"));
+        cases.add(toks("t2-attrs-unclosed", "<a " + "b=\"".repeat(200_000), "INCOMPLETE"));
+        cases.add(toks("t2-funky-1mb", "</%".repeat(300_000), "INCOMPLETE"));
+        // smaller than HostileInputTest's: WordPress takes quadratic time on these
+        cases.add(toks("t2-script-names-run-out", "<script>" + "</script a".repeat(2_000), "INCOMPLETE"));
+        cases.add(toks(
+                "t2-script-closer-in-value",
+                "<script>" + "</script x=\"</script>\" c".repeat(1_000),
+                "SCRIPT #text{\" c} INCOMPLETE"));
         return cases;
+    }
+
+    private static ParityCase toks(String id, String html, String out) {
+        return new ParityCase(id, "toks", NODES.textNode(html), NODES.objectNode(), NODES.textNode(out));
+    }
+
+    private static ParityCase script(String id, String html, ArrayNode ops, String out) {
+        ObjectNode in = NODES.objectNode();
+        in.put("html", html);
+        in.set("ops", ops);
+        try {
+            return new ParityCase(id, "script", in, NODES.objectNode(), OracleJson.MAPPER.readTree(out));
+        } catch (JsonProcessingException e) {
+            throw new IllegalArgumentException(e);
+        }
+    }
+
+    private static ArrayNode ops(ArrayNode... ops) {
+        ArrayNode all = NODES.arrayNode();
+        for (ArrayNode op : ops) {
+            all.add(op);
+        }
+        return all;
+    }
+
+    private static ArrayNode op(String name, JsonNode... args) {
+        ArrayNode op = NODES.arrayNode().add(name);
+        for (JsonNode arg : args) {
+            op.add(arg);
+        }
+        return op;
     }
 
     /** The id prefix of generated cases: {@code gen/<fn>-<i>}. */
