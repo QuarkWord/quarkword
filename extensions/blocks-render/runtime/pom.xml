@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.quarkword</groupId>
+    <artifactId>quarkword-blocks-render-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>quarkword-blocks-render</artifactId>
+
+  <name>QuarkWord :: Blocks Render :: Runtime</name>
+  <description>WordPress's content rendering for QuarkWord: the block pipeline, the content, title and excerpt chains, the core shortcodes and the per-request render scope</description>
+
+  <properties>
+    <automatic.module.name>org.quarkword.blocksrender</automatic.module.name>
+  </properties>
+
+  <dependencies>
+    <!-- The filter SPIs the chains implement, the render context and WordPress priorities. -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-core</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- The block type registry and the block renderers. -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-blocks</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- Posts as the render context's current post, and the embed cache in post meta. -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-posts</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- The oEmbed consumer the embed shortcode and autoembed use. -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-oembed</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-outbound</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- Attachments reach the renderer only through this module's media SPI; the module stays optional. -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-media</artifactId>
+      <version>${project.version}</version>
+      <optional>true</optional>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-wp-blocks</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-wp-formatting</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-wp-shortcode</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-wp-style-engine</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-wp-html</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-wp-kses</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-php-serialize</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-arc</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-jackson</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- The php parity tier: the oracle runs the render driver over WordPress's release tree. -->
+    <dependency>
+      <groupId>org.quarkword.testing</groupId>
+      <artifactId>quarkword-test-wp-oracle</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.testing</groupId>
+      <artifactId>quarkword-test-wp-scenario</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.testing</groupId>
+      <artifactId>quarkword-test-gen</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>io.quarkus</groupId>
+        <artifactId>quarkus-extension-maven-plugin</artifactId>
+        <configuration>
+          <capabilities>
+            <provides>org.quarkword.blocks-render</provides>
+          </capabilities>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>io.smallrye</groupId>
+        <artifactId>jandex-maven-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

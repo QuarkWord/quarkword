@@ -1,0 +1,59 @@
+package org.quarkword.blocksrender;
+
+import io.quarkus.runtime.annotations.ConfigPhase;
+import io.quarkus.runtime.annotations.ConfigRoot;
+import io.smallrye.config.ConfigMapping;
+import io.smallrye.config.WithDefault;
+import java.util.List;
+import java.util.OptionalInt;
+
+/** Settings of the content renderer, read when the application starts. */
+@ConfigMapping(prefix = "quarkword.blocks-render")
+@ConfigRoot(phase = ConfigPhase.RUN_TIME)
+public interface BlocksRenderConfig {
+
+    /** Whether rendering wants unminified assets, WordPress's {@code SCRIPT_DEBUG}. */
+    @WithDefault("false")
+    boolean scriptDebug();
+
+    /** What the active theme declares, for the default {@link ThemeSupports} bean. */
+    Theme theme();
+
+    interface Theme {
+
+        /**
+         * The HTML5 markup the theme opts into ({@code html5}): {@code comment-form}, {@code comment-list},
+         * {@code search-form}, {@code gallery}, {@code caption}, {@code style}, {@code script}. An empty list
+         * declares nothing.
+         */
+        @WithDefault("comment-form,comment-list,search-form,gallery,caption,style,script")
+        List<String> html5();
+
+        /** Responsive embed wrappers ({@code responsive-embeds}). */
+        @WithDefault("true")
+        boolean responsiveEmbeds();
+
+        /** Wide and full alignments ({@code align-wide}). */
+        @WithDefault("true")
+        boolean alignWide();
+
+        /** The appearance tools of a classic theme ({@code appearance-tools}). */
+        @WithDefault("false")
+        boolean appearanceTools();
+
+        /** No generated layout styles ({@code disable-layout-styles}). */
+        @WithDefault("false")
+        boolean disableLayoutStyles();
+
+        /** The theme's {@code $content_width} in pixels; unset by default. */
+        OptionalInt contentWidth();
+
+        /** The active stylesheet (theme directory name). */
+        @WithDefault("quarkword")
+        String stylesheet();
+
+        /** Whether the theme is a block theme. */
+        @WithDefault("false")
+        boolean blockTheme();
+    }
+}

@@ -29,6 +29,7 @@
     <module>posts</module>
     <module>taxonomy</module>
     <module>blocks</module>
+    <module>blocks-render</module>
     <module>outbound</module>
     <module>oembed</module>
     <module>revisions</module>

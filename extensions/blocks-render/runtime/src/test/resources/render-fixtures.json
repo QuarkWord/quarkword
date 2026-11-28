@@ -1,0 +1,770 @@
+{
+  "about": [
+    "The fixtures of the content-chain reader (CC section 0): posts P1-P8 (ids 4-8, 20, 24, 26) and attachments A1-A11, GA1-GA5 (ids 9-19, 21-23, 25, 27) with their _wp_attachment_metadata in stored order. Harness data, not WordPress behaviour; the site is http://example.org, uploads under http://example.org/wp-content/uploads."
+  ],
+  "names": {
+    "P1": 4,
+    "P2": 5,
+    "P3": 6,
+    "P4": 7,
+    "P5": 8,
+    "A1": 9,
+    "A2": 10,
+    "A3": 11,
+    "A4": 12,
+    "A5": 13,
+    "A6": 14,
+    "A7": 15,
+    "A8": 16,
+    "A9": 17,
+    "A10": 18,
+    "A11": 19,
+    "P6": 20,
+    "GA1": 21,
+    "GA2": 22,
+    "GA3": 23,
+    "P7": 24,
+    "GA4": 25,
+    "P8": 26,
+    "GA5": 27
+  },
+  "posts": [
+    {
+      "ID": 4,
+      "post_type": "post",
+      "post_status": "publish",
+      "post_title": "Gallery post",
+      "post_content": "gallery parent",
+      "post_date": "2026-11-01 00:00:04"
+    },
+    {
+      "ID": 5,
+      "post_type": "post",
+      "post_status": "publish",
+      "post_title": "Audio post",
+      "post_content": "audio parent",
+      "post_date": "2026-11-01 00:00:05"
+    },
+    {
+      "ID": 6,
+      "post_type": "post",
+      "post_status": "publish",
+      "post_title": "Video post",
+      "post_content": "video parent",
+      "post_date": "2026-11-01 00:00:06"
+    },
+    {
+      "ID": 7,
+      "post_type": "post",
+      "post_status": "publish",
+      "post_title": "Plain post",
+      "post_content": "plain",
+      "post_date": "2026-11-01 00:00:07"
+    },
+    {
+      "ID": 8,
+      "post_type": "post",
+      "post_status": "publish",
+      "post_title": "Empty parent",
+      "post_content": "no attachments",
+      "post_date": "2026-11-01 00:00:08"
+    },
+    {
+      "ID": 9,
+      "post_type": "attachment",
+      "post_status": "inherit",
+      "post_parent": 4,
+      "post_mime_type": "image/jpeg",
+      "post_title": "Photo title",
+      "post_excerpt": "A <em>sunny</em> \"caption\"",
+      "post_content": "",
+      "menu_order": 2,
+      "guid": "http://example.org/wp-content/uploads/2026/11/photo-scaled.jpg",
+      "post_date": "2026-11-01 00:00:09",
+      "meta": {
+        "_wp_attached_file": [
+          "2026/11/photo-scaled.jpg"
+        ],
+        "_wp_attachment_metadata": [
+          {
+            "width": 2560,
+            "height": 1707,
+            "file": "2026/11/photo-scaled.jpg",
+            "filesize": 500000,
+            "sizes": {
+              "medium": {
+                "file": "photo-300x200.jpg",
+                "width": 300,
+                "height": 200,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              },
+              "large": {
+                "file": "photo-1024x683.jpg",
+                "width": 1024,
+                "height": 683,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              },
+              "thumbnail": {
+                "file": "photo-150x150.jpg",
+                "width": 150,
+                "height": 150,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              },
+              "medium_large": {
+                "file": "photo-768x512.jpg",
+                "width": 768,
+                "height": 512,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              },
+              "1536x1536": {
+                "file": "photo-1536x1024.jpg",
+                "width": 1536,
+                "height": 1024,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              },
+              "2048x2048": {
+                "file": "photo-2048x1365.jpg",
+                "width": 2048,
+                "height": 1365,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              }
+            },
+            "image_meta": {
+              "aperture": "0",
+              "credit": "",
+              "camera": "",
+              "caption": "",
+              "created_timestamp": "0",
+              "copyright": "",
+              "focal_length": "0",
+              "iso": "0",
+              "shutter_speed": "0",
+              "title": "",
+              "orientation": "0",
+              "keywords": []
+            },
+            "original_image": "photo.jpg"
+          }
+        ],
+        "_wp_attachment_image_alt": [
+          "Alt text"
+        ]
+      }
+    },
+    {
+      "ID": 10,
+      "post_type": "attachment",
+      "post_status": "inherit",
+      "post_parent": 4,
+      "post_mime_type": "image/png",
+      "post_title": "Tall",
+      "post_excerpt": "",
+      "post_content": "",
+      "menu_order": 1,
+      "guid": "http://example.org/wp-content/uploads/2026/11/tall.png",
+      "post_date": "2026-11-01 00:00:10",
+      "meta": {
+        "_wp_attached_file": [
+          "2026/11/tall.png"
+        ],
+        "_wp_attachment_metadata": [
+          {
+            "width": 800,
+            "height": 1200,
+            "file": "2026/11/tall.png",
+            "sizes": {
+              "medium": {
+                "file": "tall-200x300.png",
+                "width": 200,
+                "height": 300,
+                "mime-type": "image/png",
+                "filesize": 1000
+              },
+              "large": {
+                "file": "tall-683x1024.png",
+                "width": 683,
+                "height": 1024,
+                "mime-type": "image/png",
+                "filesize": 1000
+              },
+              "thumbnail": {
+                "file": "tall-150x150.png",
+                "width": 150,
+                "height": 150,
+                "mime-type": "image/png",
+                "filesize": 1000
+              },
+              "medium_large": {
+                "file": "tall-768x1152.png",
+                "width": 768,
+                "height": 1152,
+                "mime-type": "image/png",
+                "filesize": 1000
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "ID": 11,
+      "post_type": "attachment",
+      "post_status": "inherit",
+      "post_parent": 7,
+      "post_mime_type": "image/webp",
+      "post_title": "Webp pic",
+      "post_excerpt": "",
+      "post_content": "",
+      "menu_order": 0,
+      "guid": "http://example.org/wp-content/uploads/2026/11/pic.webp",
+      "post_date": "2026-11-01 00:00:11",
+      "meta": {
+        "_wp_attached_file": [
+          "2026/11/pic.webp"
+        ],
+        "_wp_attachment_metadata": [
+          {
+            "width": 1200,
+            "height": 800,
+            "file": "2026/11/pic.webp",
+            "sizes": {
+              "medium": {
+                "file": "pic-300x200.webp",
+                "width": 300,
+                "height": 200,
+                "mime-type": "image/webp",
+                "filesize": 1000
+              },
+              "large": {
+                "file": "pic-1024x683.webp",
+                "width": 1024,
+                "height": 683,
+                "mime-type": "image/webp",
+                "filesize": 1000
+              },
+              "thumbnail": {
+                "file": "pic-150x150.webp",
+                "width": 150,
+                "height": 150,
+                "mime-type": "image/webp",
+                "filesize": 1000
+              },
+              "medium_large": {
+                "file": "pic-768x512.webp",
+                "width": 768,
+                "height": 512,
+                "mime-type": "image/webp",
+                "filesize": 1000
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "ID": 12,
+      "post_type": "attachment",
+      "post_status": "inherit",
+      "post_parent": 7,
+      "post_mime_type": "image/gif",
+      "post_title": "Anim",
+      "post_excerpt": "",
+      "post_content": "",
+      "menu_order": 0,
+      "guid": "http://example.org/wp-content/uploads/2026/11/anim.gif",
+      "post_date": "2026-11-01 00:00:12",
+      "meta": {
+        "_wp_attached_file": [
+          "2026/11/anim.gif"
+        ],
+        "_wp_attachment_metadata": [
+          {
+            "width": 600,
+            "height": 400,
+            "file": "2026/11/anim.gif",
+            "sizes": {
+              "medium": {
+                "file": "anim-300x200.gif",
+                "width": 300,
+                "height": 200,
+                "mime-type": "image/gif",
+                "filesize": 1000
+              },
+              "thumbnail": {
+                "file": "anim-150x150.gif",
+                "width": 150,
+                "height": 150,
+                "mime-type": "image/gif",
+                "filesize": 1000
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "ID": 13,
+      "post_type": "attachment",
+      "post_status": "inherit",
+      "post_parent": 5,
+      "post_mime_type": "audio/mpeg",
+      "post_title": "Song",
+      "post_excerpt": "",
+      "post_content": "",
+      "menu_order": 0,
+      "guid": "http://example.org/wp-content/uploads/2026/11/song.mp3",
+      "post_date": "2026-11-01 00:00:13",
+      "meta": {
+        "_wp_attached_file": [
+          "2026/11/song.mp3"
+        ],
+        "_wp_attachment_metadata": [
+          {
+            "filesize": 3000000,
+            "mime_type": "audio/mpeg",
+            "length": 200,
+            "length_formatted": "3:20"
+          }
+        ]
+      }
+    },
+    {
+      "ID": 14,
+      "post_type": "attachment",
+      "post_status": "inherit",
+      "post_parent": 6,
+      "post_mime_type": "video/mp4",
+      "post_title": "Clip",
+      "post_excerpt": "",
+      "post_content": "",
+      "menu_order": 0,
+      "guid": "http://example.org/wp-content/uploads/2026/11/clip.mp4",
+      "post_date": "2026-11-01 00:00:14",
+      "meta": {
+        "_wp_attached_file": [
+          "2026/11/clip.mp4"
+        ],
+        "_wp_attachment_metadata": [
+          {
+            "filesize": 9000000,
+            "mime_type": "video/mp4",
+            "length": 30,
+            "width": 1920,
+            "height": 1080
+          }
+        ]
+      }
+    },
+    {
+      "ID": 15,
+      "post_type": "attachment",
+      "post_status": "inherit",
+      "post_parent": 7,
+      "post_mime_type": "image/jpeg",
+      "post_title": "Edited",
+      "post_excerpt": "",
+      "post_content": "",
+      "menu_order": 0,
+      "guid": "http://example.org/wp-content/uploads/2026/11/edit-e1700000000000.jpg",
+      "post_date": "2026-11-01 00:00:15",
+      "meta": {
+        "_wp_attached_file": [
+          "2026/11/edit-e1700000000000.jpg"
+        ],
+        "_wp_attachment_metadata": [
+          {
+            "width": 1000,
+            "height": 500,
+            "file": "2026/11/edit-e1700000000000.jpg",
+            "sizes": {
+              "medium": {
+                "file": "edit-e1700000000000-300x150.jpg",
+                "width": 300,
+                "height": 150,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              },
+              "thumbnail": {
+                "file": "edit-e1700000000000-150x150.jpg",
+                "width": 150,
+                "height": 150,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              },
+              "large": {
+                "file": "edit-1000x500-old.jpg",
+                "width": 1000,
+                "height": 500,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "ID": 16,
+      "post_type": "attachment",
+      "post_status": "inherit",
+      "post_parent": 7,
+      "post_mime_type": "image/jpeg",
+      "post_title": "Tiny",
+      "post_excerpt": "",
+      "post_content": "",
+      "menu_order": 0,
+      "guid": "http://example.org/wp-content/uploads/2026/11/tiny.jpg",
+      "post_date": "2026-11-01 00:00:16",
+      "meta": {
+        "_wp_attached_file": [
+          "2026/11/tiny.jpg"
+        ],
+        "_wp_attachment_metadata": [
+          {
+            "width": 100,
+            "height": 80,
+            "file": "2026/11/tiny.jpg",
+            "sizes": {}
+          }
+        ]
+      }
+    },
+    {
+      "ID": 17,
+      "post_type": "attachment",
+      "post_status": "inherit",
+      "post_parent": 7,
+      "post_mime_type": "application/pdf",
+      "post_title": "A PDF",
+      "post_excerpt": "",
+      "post_content": "",
+      "menu_order": 0,
+      "guid": "http://example.org/wp-content/uploads/2026/11/doc.pdf",
+      "post_date": "2026-11-01 00:00:17",
+      "meta": {
+        "_wp_attached_file": [
+          "2026/11/doc.pdf"
+        ],
+        "_wp_attachment_metadata": [
+          {
+            "filesize": 100
+          }
+        ]
+      }
+    },
+    {
+      "ID": 18,
+      "post_type": "attachment",
+      "post_status": "inherit",
+      "post_parent": 7,
+      "post_mime_type": "image/jpeg",
+      "post_title": "Spaced",
+      "post_excerpt": "",
+      "post_content": "",
+      "menu_order": 0,
+      "guid": "http://example.org/wp-content/uploads/old/my image-1.jpg",
+      "post_date": "2026-11-01 00:00:18",
+      "meta": {
+        "_wp_attached_file": [
+          "old/my image-1.jpg"
+        ],
+        "_wp_attachment_metadata": [
+          {
+            "width": 900,
+            "height": 600,
+            "file": "old/my image-1.jpg",
+            "sizes": {
+              "medium": {
+                "file": "my image-1-300x200.jpg",
+                "width": 300,
+                "height": 200,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              },
+              "thumbnail": {
+                "file": "my image-1-150x150.jpg",
+                "width": 150,
+                "height": 150,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "ID": 19,
+      "post_type": "attachment",
+      "post_status": "inherit",
+      "post_parent": 7,
+      "post_mime_type": "image/jpeg",
+      "post_title": "Huge",
+      "post_excerpt": "",
+      "post_content": "",
+      "menu_order": 0,
+      "guid": "http://example.org/wp-content/uploads/2026/11/huge.jpg",
+      "post_date": "2026-11-01 00:00:19",
+      "meta": {
+        "_wp_attached_file": [
+          "2026/11/huge.jpg"
+        ],
+        "_wp_attachment_metadata": [
+          {
+            "width": 4000,
+            "height": 2000,
+            "file": "2026/11/huge.jpg",
+            "sizes": {
+              "medium": {
+                "file": "huge-300x150.jpg",
+                "width": 300,
+                "height": 150,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              },
+              "large": {
+                "file": "huge-1024x512.jpg",
+                "width": 1024,
+                "height": 512,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              },
+              "2560x1280": {
+                "file": "huge-2560x1280.jpg",
+                "width": 2560,
+                "height": 1280,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "ID": 20,
+      "post_type": "post",
+      "post_status": "publish",
+      "post_title": "Gallery three",
+      "post_content": "x",
+      "post_date": "2026-11-01 00:00:20"
+    },
+    {
+      "ID": 21,
+      "post_type": "attachment",
+      "post_status": "inherit",
+      "post_parent": 20,
+      "post_mime_type": "image/jpeg",
+      "post_title": "G one",
+      "post_excerpt": "First \"cap\" -- ok",
+      "post_content": "",
+      "menu_order": 0,
+      "guid": "http://example.org/wp-content/uploads/2026/11/g1.jpg",
+      "post_date": "2026-11-01 00:00:21",
+      "meta": {
+        "_wp_attached_file": [
+          "2026/11/g1.jpg"
+        ],
+        "_wp_attachment_metadata": [
+          {
+            "width": 640,
+            "height": 480,
+            "file": "2026/11/g1.jpg",
+            "sizes": {
+              "thumbnail": {
+                "file": "g1-150x150.jpg",
+                "width": 150,
+                "height": 150,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              },
+              "medium": {
+                "file": "g1-300x225.jpg",
+                "width": 300,
+                "height": 225,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "ID": 22,
+      "post_type": "attachment",
+      "post_status": "inherit",
+      "post_parent": 20,
+      "post_mime_type": "image/jpeg",
+      "post_title": "G two",
+      "post_excerpt": "",
+      "post_content": "",
+      "menu_order": 0,
+      "guid": "http://example.org/wp-content/uploads/2026/11/g2.jpg",
+      "post_date": "2026-11-01 00:00:22",
+      "meta": {
+        "_wp_attached_file": [
+          "2026/11/g2.jpg"
+        ],
+        "_wp_attachment_metadata": [
+          {
+            "width": 480,
+            "height": 640,
+            "file": "2026/11/g2.jpg",
+            "sizes": {
+              "thumbnail": {
+                "file": "g2-150x150.jpg",
+                "width": 150,
+                "height": 150,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              },
+              "medium": {
+                "file": "g2-225x300.jpg",
+                "width": 225,
+                "height": 300,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              }
+            }
+          }
+        ],
+        "_wp_attachment_image_alt": [
+          "g2 alt"
+        ]
+      }
+    },
+    {
+      "ID": 23,
+      "post_type": "attachment",
+      "post_status": "inherit",
+      "post_parent": 20,
+      "post_mime_type": "image/jpeg",
+      "post_title": "G three",
+      "post_excerpt": "Third",
+      "post_content": "",
+      "menu_order": 0,
+      "guid": "http://example.org/wp-content/uploads/2026/11/g3.jpg",
+      "post_date": "2026-11-01 00:00:23",
+      "meta": {
+        "_wp_attached_file": [
+          "2026/11/g3.jpg"
+        ],
+        "_wp_attachment_metadata": [
+          {
+            "width": 500,
+            "height": 500,
+            "file": "2026/11/g3.jpg",
+            "sizes": {
+              "thumbnail": {
+                "file": "g3-150x150.jpg",
+                "width": 150,
+                "height": 150,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              },
+              "medium": {
+                "file": "g3-300x300.jpg",
+                "width": 300,
+                "height": 300,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "ID": 24,
+      "post_type": "post",
+      "post_status": "publish",
+      "post_title": "Locked",
+      "post_content": "x",
+      "post_date": "2026-11-01 00:00:24",
+      "post_password": "pw"
+    },
+    {
+      "ID": 25,
+      "post_type": "attachment",
+      "post_status": "inherit",
+      "post_parent": 24,
+      "post_mime_type": "image/jpeg",
+      "post_title": "G four",
+      "post_excerpt": "",
+      "post_content": "",
+      "menu_order": 0,
+      "guid": "http://example.org/wp-content/uploads/2026/11/g4.jpg",
+      "post_date": "2026-11-01 00:00:25",
+      "meta": {
+        "_wp_attached_file": [
+          "2026/11/g4.jpg"
+        ],
+        "_wp_attachment_metadata": [
+          {
+            "width": 640,
+            "height": 480,
+            "file": "2026/11/g4.jpg",
+            "sizes": {
+              "thumbnail": {
+                "file": "g4-150x150.jpg",
+                "width": 150,
+                "height": 150,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "ID": 26,
+      "post_type": "post",
+      "post_status": "private",
+      "post_title": "Private",
+      "post_content": "x",
+      "post_date": "2026-11-01 00:00:26"
+    },
+    {
+      "ID": 27,
+      "post_type": "attachment",
+      "post_status": "inherit",
+      "post_parent": 26,
+      "post_mime_type": "image/jpeg",
+      "post_title": "G five",
+      "post_excerpt": "",
+      "post_content": "",
+      "menu_order": 0,
+      "guid": "http://example.org/wp-content/uploads/2026/11/g5.jpg",
+      "post_date": "2026-11-01 00:00:27",
+      "meta": {
+        "_wp_attached_file": [
+          "2026/11/g5.jpg"
+        ],
+        "_wp_attachment_metadata": [
+          {
+            "width": 640,
+            "height": 480,
+            "file": "2026/11/g5.jpg",
+            "sizes": {
+              "thumbnail": {
+                "file": "g5-150x150.jpg",
+                "width": 150,
+                "height": 150,
+                "mime-type": "image/jpeg",
+                "filesize": 1000
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

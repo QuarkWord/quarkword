@@ -1,0 +1,12 @@
+---
+name: "QuarkWord Blocks Render"
+description: "WordPress's content rendering for QuarkWord: the block pipeline, the content, title and excerpt chains, the core shortcodes and the per-request render scope"
+metadata:
+  keywords:
+    - "quarkword"
+    - "cms"
+    - "blocks"
+    - "wordpress"
+  categories:
+    - "web"
+  status: "experimental"

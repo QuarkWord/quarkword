@@ -1,0 +1,190 @@
+[
+  {
+    "id": "settings-classic",
+    "request": "settings",
+    "fn": "settings",
+    "in": {},
+    "out": null
+  },
+  {
+    "id": "t3-rp-g1",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:paragraph -->\n<p>Hello</p>\n<!-- /wp:paragraph -->"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-rp-g2",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:group --><div class=\"wp-block-group\">\n<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->\n</div><!-- /wp:group -->"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-rp-g3",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:test/dyn --><b>x</b><!-- wp:paragraph --><p>1</p><!-- /wp:paragraph -->|<!-- wp:paragraph --><p>2</p><!-- /wp:paragraph --><b>y</b><!-- /wp:test/dyn -->"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-rp-g4",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "before\n<!-- wp:paragraph --><p>p</p><!-- /wp:paragraph -->\nafter"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-rp-g5",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:test/dyn {\"label\":\"Z\"} /-->"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-rp-g6",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:test/dyn /-->"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-rp-g7",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:nope/thing {\"a\":1} --><div>saved</div><!-- /wp:nope/thing -->"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-rp-g8",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:nope/wrap --><div><!-- wp:paragraph --><p>in</p><!-- /wp:paragraph --></div><!-- /wp:nope/wrap -->"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-rp-g9",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:test/skip --><!-- wp:paragraph --><p>in</p><!-- /wp:paragraph --><!-- /wp:test/skip -->"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-rp-g10",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:test/static --><div>static</div><!-- /wp:test/static -->"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-rp-g11",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": ""
+    },
+    "out": null
+  },
+  {
+    "id": "t3-rp-g12",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<p>x</p>\n\n<p>y</p>"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-rp-g20",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:group --><div>\n\t<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->\n\n  <!-- wp:paragraph --><p>b</p><!-- /wp:paragraph -->\n</div><!-- /wp:group -->"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-rp-g21",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:group {\"tagName\":\"main\"} --><main class=\"wp-block-group\">A<!-- wp:paragraph --><p>p</p><!-- /wp:paragraph -->B</main><!-- /wp:group -->"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-rp-g24",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:test/provider --><!-- wp:test/consumer /--><!-- /wp:test/provider -->"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-rp-g24-post",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:test/provider {\"x\":\"px\",\"n\":3} --><!-- wp:test/consumer /--><!-- /wp:test/provider -->",
+      "post": 7
+    },
+    "out": null
+  },
+  {
+    "id": "t3-bs-g1",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:group --><div class=\"wp-block-group\"><!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --></div><!-- /wp:group -->"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-bs-g11",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:columns --><div class=\"wp-block-columns\"><!-- wp:column --><div class=\"wp-block-column\"><!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --></div><!-- /wp:column --><!-- wp:column --><div class=\"wp-block-column\"><!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --></div><!-- /wp:column --></div><!-- /wp:columns -->"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-bs-g12",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:buttons --><div class=\"wp-block-buttons\"><!-- wp:button --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button --></div><!-- /wp:buttons -->"
+    },
+    "out": null
+  },
+  {
+    "id": "t3-bs-g13",
+    "request": "pipeline",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:paragraph {\"style\":{\"typography\":{\"fontSize\":\"48px\"}}} --><p style=\"font-size:48px\">Big</p><!-- /wp:paragraph -->"
+    },
+    "out": null
+  }
+]
