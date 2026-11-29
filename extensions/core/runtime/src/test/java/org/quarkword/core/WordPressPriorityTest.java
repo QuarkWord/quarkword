@@ -31,6 +31,9 @@ class WordPressPriorityTest {
         assertThat(WordPressPriority.of(10, 3)).isEqualTo(98_997);
         assertThat(WordPressPriority.of(-999, 0)).isEqualTo(199_900);
         assertThat(WordPressPriority.of(999, 99)).isEqualTo(1);
+        // the constant form an annotation needs
+        assertThat(WordPressPriority.BASE - WordPressPriority.SUB_ORDERS * 10 - 3)
+                .isEqualTo(WordPressPriority.of(10, 3));
     }
 
     @Test

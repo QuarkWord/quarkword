@@ -203,8 +203,9 @@ its content first, then asks, and prints nothing without a bean.
 
 `WordPressPriority.of(p, sub)` is how a bean sits at, or between, WordPress's steps: WordPress runs the lower priority
 number first and `Filters.ordered` the higher `@Priority` first, so a bean standing for WordPress's callback number
-`sub` (0 first) at priority `p` carries `@Priority(WordPressPriority.of(p, sub))`, which is `100_000 - 100 * p - sub`
-for `-999 <= p <= 999` and `0 <= sub < 100`. A third party slots between WordPress's steps by taking a pair WordPress
+`sub` (0 first) at priority `p` carries the value of `WordPressPriority.of(p, sub)`, which is `100_000 - 100 * p - sub`
+for `-999 <= p <= 999` and `0 <= sub < 100`; an annotation needs a constant, so the bean class writes it as
+`@Priority(WordPressPriority.BASE - WordPressPriority.SUB_ORDERS * p - sub)`. A third party slots between WordPress's steps by taking a pair WordPress
 leaves unused: `of(9, 0)` runs after every callback of priority 8 and before those of priority 10, `of(10, 50)` after
 WordPress's few callbacks of priority 10 and before priority 11 (consecutive pairs are consecutive integers, so nothing
 fits between two callbacks of one priority); an unannotated bean (priority 0) runs after every WordPress step.

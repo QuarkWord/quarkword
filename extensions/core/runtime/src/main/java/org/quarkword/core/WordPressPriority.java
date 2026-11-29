@@ -10,6 +10,9 @@ package org.quarkword.core;
  * callbacks of priority 10 (which number far fewer than 50) and before those of priority 11. Consecutive pairs map
  * to consecutive integers, so nothing fits between two callbacks of one priority. A bean without a priority (0) runs
  * after every WordPress step, which maps priorities up to 999.
+ *
+ * <p>An annotation value must be a constant expression, which a method call is not, so a bean class writes the same
+ * value as {@code @Priority(WordPressPriority.BASE - WordPressPriority.SUB_ORDERS * 10 - 0)} for {@code of(10, 0)}.
  */
 public final class WordPressPriority {
 
@@ -22,7 +25,8 @@ public final class WordPressPriority {
     /** How many sub-orders one WordPress priority has: {@code 0 <= sub < SUB_ORDERS}. */
     public static final int SUB_ORDERS = 100;
 
-    private static final int BASE = 100_000;
+    /** The bean priority of WordPress priority 0, sub-order 0: {@code of(p, sub)} is {@code BASE - SUB_ORDERS * p - sub}. */
+    public static final int BASE = 100_000;
 
     private WordPressPriority() {}
 
