@@ -515,7 +515,10 @@ public final class HtmlTagProcessor {
         return Optional.ofNullable(bookmarks.get(Objects.requireNonNull(name, "name")));
     }
 
-    /** The same as {@link #getUpdatedHtml()}. */
+    /**
+     * The same as {@link #getUpdatedHtml()}: it applies the queued changes and moves the bookmark spans. Do not call it
+     * for logging or in a debugger while spans are in use.
+     */
     @Override
     public String toString() {
         return getUpdatedHtml();

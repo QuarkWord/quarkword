@@ -159,7 +159,7 @@ copy("<img src=\"javascript:alert(1)\" alt=\"A &amp; B\" loading=lazy hidden SRC
 | `setAttribute(name, long)`, `setAttribute(name, double)` | `set_attribute($name, $value)` with an int or a float, converted to text as PHP does |
 | `removeAttribute(name)` | `remove_attribute($name)` |
 | `addClass(name)`, `removeClass(name)` | `add_class($class_name)`, `remove_class($class_name)` |
-| `getUpdatedHtml()`, `toString()` | `get_updated_html()`, `__toString()` |
+| `getUpdatedHtml()`, `toString()` | `get_updated_html()`, `__toString()` (both apply the queued changes and move the bookmark spans; do not log a processor while spans are in use) |
 | `setBookmark(name)`, `hasBookmark(name)`, `releaseBookmark(name)`, `seek(name)` | `set_bookmark`, `has_bookmark`, `release_bookmark`, `seek` |
 | `bookmarkSpan(name)` | the protected `bookmarks[$name]` span (`start`, `length`), which the image block reads through a subclass; in chars |
 | `HtmlTagProcessor.MAX_BOOKMARKS`, `MAX_SEEK_OPS` | `MAX_BOOKMARKS` (10), `MAX_SEEK_OPS` (1000) |
@@ -248,8 +248,7 @@ All of it is WordPress's behavior, reproduced on purpose:
 | D5 attribute names that PHP stores as integer array keys (`"0"`, `"1"`, `"-5"`) | keeps their queued edits under integer keys that never move on with the tag, so a later tag's `set_attribute` of such a name overwrites an earlier tag's edit, `get_attribute` of such a name on a later tag reads an earlier tag's queued edit (a class rewrite included), `remove_attribute` of such a missing name drops an earlier tag's edit, and `get_attribute_names_with_prefix` lists the name as an int; with `"9223372036854775807"` and another edit on the same tag it stops with a fatal error on the next token | every tag keeps its own edits, reads see only the current tag, every name is a string, nothing stops (class names of this form follow WordPress, see above) | silent data loss and a fatal error are not copied |
 | D6 the same duplicated attribute removed twice on one tag | queues the duplicates' removals again; the flush then copies overlapping tails of the document (the output can grow quadratically, and a copy counted in bytes can split a UTF-8 sequence) and moves the cursor and bookmarks by the summed deltas, which can fall below zero | queues each duplicate once per tag: the duplicates are removed once, and the cursor and bookmark spans stay in the document | linear output; valid text |
 
-Each is listed in `src/test/resources/wp-parity-skip.txt`. There is no D4: that label was retired when the difference
-it described became unreachable, and the remaining labels were kept.
+Each is listed in `src/test/resources/wp-parity-skip.txt`. D4 is unused.
 
 ## Thread safety
 
@@ -268,6 +267,8 @@ has no static mutable state: the one shared default is `Kses.wordPress()`, which
 - A flush is one pass over the text plus a sort of the queued replacements; it is paid on each `getUpdatedHtml()` and
   on each moving `seek`, as in WordPress. Moving the bookmarks costs the number of bookmarks (at most 10) times the
   number of replacements.
+- A read of the class value (`getAttribute("class")`, `hasClass`, `classList`) after a queued class change rebuilds
+  that value, linear in the number of classes, as WordPress does; read it once per tag after editing.
 - Three shapes are quadratic in WordPress and linear here, with the same output: a script whose closer candidates
   each end in an attribute name that runs to the end of the input (`</script x="b</script>" c` repeated), which
   WordPress rescans from each candidate; `has_class` and class queries over a value with tens of thousands of classes,
@@ -292,7 +293,7 @@ has no static mutable state: the one shared default is `Kses.wordPress()`, which
 `mvn verify -Pwp-parity` (needs `php` 8.4 and network) downloads the pinned WordPress 7.1.3 files into
 `.cache/wp-source/` and compares `WP_HTML_Tag_Processor` (every public method above, run as scripts of calls on one
 text), `WP_HTML_Decoder`, `esc_url` and `WP_HTML_Processor::is_void` with WordPress, on the behavior reference's
-examples, the review cases and the large shapes in `src/test/resources/wp-parity-cases.json` (about 480 cases, also
+examples, further hand-written cases and the large shapes in `src/test/resources/wp-parity-cases.json` (about 480 cases, also
 checked without `php` in the normal build), and on generated markup, queries and edit scripts (about 14,000 cases,
 fixed seeds). Differences are shrunk to a small input and written to `target/wp-parity-failures.json`; the run also
 fails below a pinned minimum of 15,000 comparisons, and when a skip-list entry no longer differs from WordPress. The
