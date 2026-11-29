@@ -350,4 +350,11 @@ class PrependAttachmentTest {
                 .isEqualTo("<p class=\"attachment\"><a href='" + UPLOADS + "a.jpg'>" + medium(UPLOADS + "a.jpg", 64, 48)
                         + "</a></p>\n<p>Hello world</p>\n");
     }
+
+    @Test
+    void aSrcsetNeedsTwoCandidates() {
+        // only the thumbnail crop beside the displayed main file: the medium box shows the main file, no srcset
+        List<Size> sizes = List.of(size("thumbnail", "a-150x150.jpg", 150, 150));
+        assertThat(prepended(image("a.jpg", 200, 150, sizes))).contains(medium(UPLOADS + "a.jpg", 200, 150));
+    }
 }

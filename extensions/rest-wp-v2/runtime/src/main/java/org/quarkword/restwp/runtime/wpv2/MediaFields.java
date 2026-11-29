@@ -74,8 +74,8 @@ public class MediaFields {
     /**
      * The attachment's selected fields in WordPress's order, filtered by {@code context}. The audio and video players
      * of the rendered description and of a generated caption take their numbers from {@code counters}, the
-     * description's first; the request's one instance serves every attachment the request renders. The links come with them when
-     * {@code _links} or {@code _embedded} is selected.
+     * description's first; the request's one instance serves every attachment the request renders. The links come
+     * with them when {@code _links} or {@code _embedded} is selected.
      */
     RestResponse prepare(
             PostRoutes routes,

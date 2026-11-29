@@ -1,8 +1,9 @@
 package org.quarkword.lib.wpkses;
 
 /**
- * WordPress's {@code esc_url}, in display context and in the "db" context of {@code esc_url_raw}, with the parts of PHP's {@code parse_url} (through WordPress's
- * {@code wp_parse_url}) that its bracket encoding reads. Every step is one linear pass; no regular expressions.
+ * WordPress's {@code esc_url}, in display context and in the "db" context of {@code esc_url_raw}, with the parts of
+ * PHP's {@code parse_url} (through WordPress's {@code wp_parse_url}) that its bracket encoding reads. Every step is one
+ * linear pass; no regular expressions.
  */
 final class UrlEscaper {
 

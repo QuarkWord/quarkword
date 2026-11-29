@@ -41,7 +41,7 @@ public final class ImageSrcset {
      * that form; otherwise each file's own stored URL, and a file whose URL is {@code src} itself is the displayed
      * one too.
      */
-    public static Optional<String> srcset(AttachmentData a, String src, int width, int height) {
+    public static Optional<String> srcset(AttachmentData a, String src, long width, long height) {
         String metaFile = a.file();
         if (a.sizes().isEmpty() || metaFile.getBytes(StandardCharsets.UTF_8).length < 4 || width < 1) {
             return Optional.empty();
@@ -120,8 +120,8 @@ public final class ImageSrcset {
      * The {@code sizes} value of an image shown {@code width} pixels wide (its absolute value, as WordPress reads it);
      * empty for a width of 0.
      */
-    public static Optional<String> sizes(int width) {
-        long pixels = Math.abs((long) width);
+    public static Optional<String> sizes(long width) {
+        long pixels = width == Long.MIN_VALUE ? Long.MAX_VALUE : Math.abs(width);
         if (pixels == 0) {
             return Optional.empty();
         }
@@ -132,11 +132,11 @@ public final class ImageSrcset {
      * Whether two sizes have the same aspect ratio: the wider, fitted to the other one's width, is within one pixel of
      * it each way.
      */
-    public static boolean matchesRatio(int width1, int height1, int width2, int height2) {
+    public static boolean matchesRatio(long width1, long height1, long width2, long height2) {
         boolean firstLarger = width1 > width2;
-        int[] fitted = firstLarger ? constrain(width1, height1, width2, 0) : constrain(width2, height2, width1, 0);
-        int expectedWidth = firstLarger ? width2 : width1;
-        int expectedHeight = firstLarger ? height2 : height1;
+        long[] fitted = firstLarger ? fit(width1, height1, width2, 0) : fit(width2, height2, width1, 0);
+        long expectedWidth = firstLarger ? width2 : width1;
+        long expectedHeight = firstLarger ? height2 : height1;
         return Math.abs(fitted[0] - expectedWidth) <= 1 && Math.abs(fitted[1] - expectedHeight) <= 1;
     }
 
@@ -146,8 +146,14 @@ public final class ImageSrcset {
      * limit it was scaled to bumped to the limit.
      */
     public static int[] constrain(int w0, int h0, int maxWidth, int maxHeight) {
+        long[] fitted = fit(w0, h0, maxWidth, maxHeight);
+        return new int[] {(int) fitted[0], (int) fitted[1]};
+    }
+
+    /** {@link #constrain} in PHP's 64-bit integers, as WordPress reads dimensions written in a tag. */
+    public static long[] fit(long w0, long h0, long maxWidth, long maxHeight) {
         if (maxWidth == 0 && maxHeight == 0) {
-            return new int[] {w0, h0};
+            return new long[] {w0, h0};
         }
         double widthRatio = 1.0;
         double heightRatio = 1.0;
@@ -172,7 +178,7 @@ public final class ImageSrcset {
         if (didHeight && height == maxHeight - 1L) {
             height = maxHeight;
         }
-        return new int[] {(int) width, (int) height};
+        return new long[] {width, height};
     }
 
     /** PHP's round to an integer: half away from zero on the value's shortest decimal form. */
@@ -182,7 +188,7 @@ public final class ImageSrcset {
 
     /**
      * The folder of the metadata's file with a trailing slash, empty for a file without one; a legacy absolute
-     * folder keeps only what follows {@code wp-content/uploads}.
+     * folder keeps only what follows {@code wp-content/uploads} (README D24 on a folder named {@code 0}).
      */
     static String relativeFolder(String file) {
         int slash = file.lastIndexOf('/');
@@ -209,9 +215,29 @@ public final class ImageSrcset {
         return trimTrailingSlashes(folder) + "/";
     }
 
-    /** The text after the last slash. */
-    static String baseName(String path) {
-        return path.substring(path.lastIndexOf('/') + 1);
+    /**
+     * WordPress's {@code wp_basename}: the last segment of {@code path}, where both {@code /} and {@code \} separate
+     * segments and trailing separators are ignored; empty for a path of separators only.
+     */
+    public static String baseName(String path) {
+        int end = path.length();
+        while (end > 0 && (path.charAt(end - 1) == '/' || path.charAt(end - 1) == '\\')) {
+            end--;
+        }
+        int start = end;
+        while (start > 0 && path.charAt(start - 1) != '/' && path.charAt(start - 1) != '\\') {
+            start--;
+        }
+        return path.substring(start, end);
+    }
+
+    /**
+     * Whether {@code src} shows an image from before a later edit: the metadata's {@code file} carries an edit marker
+     * ({@code -e} and thirteen digits) that {@code src}'s file name lacks.
+     */
+    public static boolean srcLacksEditMarker(AttachmentData a, String src) {
+        String marker = editMarker(a.file());
+        return marker != null && !baseName(src).contains(marker);
     }
 
     /** The first {@code -e} followed by thirteen digits in {@code name}, or null. */

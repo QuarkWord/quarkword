@@ -170,6 +170,47 @@ class ImageSrcsetParityTest {
         };
     }
 
+    /**
+     * Hand cases for wp_basename: a src ending in a slash or using backslashes, an edited image's src ending in a
+     * slash.
+     */
+    static List<Case> handCases() {
+        String base = "http://example.org/wp-content/uploads";
+        Map<String, int[]> dims = new LinkedHashMap<>();
+        dims.put("medium", new int[] {300, 200});
+        dims.put("large", new int[] {1024, 683});
+        Map<String, String> files = new LinkedHashMap<>();
+        files.put("medium", "photo-300x200.jpg");
+        files.put("large", "photo-1024x683.jpg");
+        Map<String, String> edited = new LinkedHashMap<>();
+        edited.put("medium", "photo-e1700000000000-300x200.jpg");
+        edited.put("large", "photo-e1700000000000-1024x683.jpg");
+        int[] ratio = {300, 200, 150, 100};
+        List<Case> out = new ArrayList<>();
+        for (String src : List.of(
+                base + "/2026/11/photo-1024x683.jpg/",
+                base + "/2026/11/photo-1024x683.jpg//",
+                "http://example.org\\2026\\11\\photo-1024x683.jpg",
+                base + "/2026/11/photo.jpg/",
+                base + "/2026/11/x\\photo.jpg")) {
+            out.add(new Case(base, "2026/11/", "photo.jpg", 2048, 1365, dims, files, false, src, 1024, 683, ratio));
+        }
+        out.add(new Case(
+                base,
+                "2026/11/",
+                "photo-e1700000000000.jpg",
+                2048,
+                1365,
+                dims,
+                edited,
+                false,
+                base + "/2026/11/photo-e1700000000000-1024x683.jpg/",
+                1024,
+                683,
+                ratio));
+        return out;
+    }
+
     private static <T> T pick(RandomGenerator random, List<T> values) {
         return values.get(random.nextInt(values.size()));
     }
@@ -217,7 +258,8 @@ class ImageSrcsetParityTest {
     void srcsetSizesRatioAndDimensions() throws Exception {
         PhpOracle oracle = PhpOracle.create(MediaParityTest.wordpress());
         ParityRun run = new ParityRun("media-srcset", MediaParityTest.skips("srcset-"), FAILURES);
-        List<Case> generated = GeneratedCases.sample(cases(), "m3e2-srcset", GENERATED);
+        List<Case> generated = new ArrayList<>(GeneratedCases.sample(cases(), "m3e2-srcset", GENERATED));
+        generated.addAll(handCases());
         List<PhpOracle.Case> calls = new ArrayList<>();
         for (int i = 0; i < generated.size(); i++) {
             Case c = generated.get(i);
