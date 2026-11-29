@@ -146,7 +146,8 @@ compare equal.
 - `serialize`: parsed delimiters are written back verbatim and recovered copies are skipped. A
   block without raw delimiters (API-built, or after `withAttributes`/`withInnerBlocks`) gets
   canonical delimiters: the void form when its content is empty, otherwise opener, content,
-  closer. Raw attribute text is reused when present (`withInnerBlocks` keeps it).
+  closer. Raw attribute text is reused when present (`withInnerBlocks` keeps it); `withExtra` keeps
+  the raw delimiters and the recovered-copy flag, since extras are never serialized.
 - `serializeCanonical`: ignores all raw text, as `serialize_blocks` does: `core/` dropped, single
   spaces, void form exactly when the content is empty, and attributes as WordPress writes them:
   PHP `json_encode` output (slashes and non-ASCII as they are, U+2028/U+2029 escaped, `1.0` as

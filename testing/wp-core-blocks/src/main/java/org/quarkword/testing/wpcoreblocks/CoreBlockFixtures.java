@@ -35,16 +35,19 @@ public class CoreBlockFixtures implements BlockTypeProvider {
             "core/navigation-link",
             "core/site-title");
 
-    private static final List<BlockType> TYPES = load();
+    /** Built on first use, so a missing resource fails the caller and not the CDI container's class initialisation. */
+    private static final class Types {
+        static final List<BlockType> ALL = load();
+    }
 
     /** The twelve types, in {@link #NAMES} order. */
     public static List<BlockType> types() {
-        return TYPES;
+        return Types.ALL;
     }
 
     /** The type named {@code name} ({@code core/group}, ...). */
     public static BlockType type(String name) {
-        for (BlockType type : TYPES) {
+        for (BlockType type : Types.ALL) {
             if (type.name().equals(name)) {
                 return type;
             }
@@ -78,6 +81,6 @@ public class CoreBlockFixtures implements BlockTypeProvider {
 
     @Override
     public List<BlockType> blockTypes() {
-        return TYPES;
+        return Types.ALL;
     }
 }
