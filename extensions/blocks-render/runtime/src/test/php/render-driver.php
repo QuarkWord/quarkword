@@ -35,9 +35,22 @@
  *              the stores and the stored-style handles are cleared first, the rules go through
  *              wp_style_engine_get_stylesheet_from_css_rules with the context, each inline handle is registered without
  *              a source and given its css with wp_add_inline_style, the handles are enqueued, wp_enqueue_stored_styles
- *              runs (with the prettify option when given), and the queued core-block-supports, wp-style-engine-* and
- *              inline handles print in that order; the support styles are added with wp_enqueue_block_support_styles
+ *              runs (with the prettify option when given), and the queue prints in order (the case's inline handles,
+ *              core-block-supports and wp-style-engine-*); the support styles are added with wp_enqueue_block_support_styles
  *              and the hook callbacks they added are run in priority order
+ *   supports_render, supports_call, dump_theme  the block-supports functions of supports-driver.php (see its header);
+ *              every fn this file does not know is handed to it. The theme is QW_THEME (one oracle process per theme,
+ *              the Java side starts them), found in wp-content/themes here or in the release tree's wp-content/themes
+ *              (Twenty Twenty-Five); the probe block types of supports-blocks.php are registered inside a request group
+ *              that uses them.
+ *   the_content  in {"content": "...", "post": <fixture id | {ID, post_type} | null>, "remove": [<WordPress callback
+ *              names>, optional]} → apply_filters('the_content', content) with the post as the global $post, the
+ *              test shortcodes of qw_test_shortcodes() registered for the call, and the named the_content callbacks
+ *              QuarkWord has not built yet (run_shortcode, autoembed, prepend_attachment,
+ *              wp_replace_insecure_home_url, wp_filter_content_tags) removed for the call and re-added afterwards
+ *              (at the end of their priority). What a block post does to the hook table (wpautop re-added after
+ *              shortcode_unautop by _restore_wpautop_hook) is WordPress's request state and is left as it is, so the
+ *              cases of one request group see it as one WordPress request would.
  */
 if (4 !== $argc) {
     fwrite(STDERR, "usage: php render-driver.php <wordpress-dir> <input.jsonl> <output.jsonl>\n");
@@ -49,11 +62,13 @@ if (!function_exists('pcntl_fork')) {
 }
 $GLOBALS['QW_ABSPATH'] = $argv[1];
 define('QW_THEME', getenv('QW_THEME') ?: 'qwclassic');
+$GLOBALS['QW_THEME_ROOTS'] = array(rtrim($argv[1], '/') . '/wp-content/themes');
 $GLOBALS['QW_FIXTURES'] = json_decode(file_get_contents(__DIR__ . '/../resources/render-fixtures.json'), true);
 require __DIR__ . '/boot-pre.php';
 require __DIR__ . '/boot.php';
 qw_prime_fixtures();
 require __DIR__ . '/test-blocks.php';
+require __DIR__ . '/supports-driver.php';
 
 const QW_JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION
     | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR;
@@ -145,8 +160,20 @@ function qw_render_case(string $fn, array $in): mixed
         case 'stored_styles':
             // Task 6
             return qw_stored_styles_case($in);
+        case 'the_content':
+            // Task 7
+            qw_set_post($in['post'] ?? null);
+            $removed = qw_remove_content_callbacks((array) ($in['remove'] ?? array()));
+            qw_add_test_shortcodes();
+            try {
+                return apply_filters('the_content', (string) ($in['content'] ?? ''));
+            } finally {
+                qw_remove_test_shortcodes();
+                qw_restore_content_callbacks($removed);
+            }
         default:
-            throw new InvalidArgumentException("unknown fn $fn");
+            // the block-supports functions (supports-driver.php), which throws for a name nobody knows
+            return qw_supports_case($fn, $in);
     }
 }
 
@@ -220,16 +247,9 @@ function qw_stored_styles_case(array $in): array
         wp_styles()->do_item($handle);
         $printed .= ob_get_clean();
     };
-    if (in_array('core-block-supports', $queue, true)) {
-        $print('core-block-supports');
-    }
+    // the queue in order, as wp_print_styles prints it: the case's handles and the stored-style handles only
     foreach ($queue as $handle) {
-        if (str_starts_with((string) $handle, 'wp-style-engine-')) {
-            $print((string) $handle);
-        }
-    }
-    foreach ($queue as $handle) {
-        if (isset($inline[$handle]) && 'core-block-supports' !== $handle && !str_starts_with((string) $handle, 'wp-style-engine-')) {
+        if (isset($inline[$handle]) || 'core-block-supports' === $handle || str_starts_with((string) $handle, 'wp-style-engine-')) {
             $print((string) $handle);
         }
     }
@@ -261,6 +281,74 @@ function qw_stored_styles_case(array $in): array
         wp_dequeue_style(explode('?', $handle)[0]);
     }
     return array('stored' => $printed, 'support' => $support);
+}
+
+/**
+ * Task 7: the test shortcodes of the the_content cases, mirrored by TestChain in Java: u (a URL with the p attribute),
+ * q (quote and angle brackets), qt (the content in straight quotes, raw), blk (a block element with blank lines),
+ * wp (the misspelt product name) and n (its content expanded again, nesting).
+ */
+function qw_test_shortcodes(): array
+{
+    return array(
+        'u' => static fn($a) => 'http://x.org/' . (is_array($a) && isset($a['p']) ? $a['p'] : ''),
+        'q' => static fn() => 'a"b<c>',
+        'qt' => static fn($a, $c = '') => '"' . $c . '" -- raw',
+        'blk' => static fn($a, $c = '') => "<div>\n\n" . $c . "\n\n</div>",
+        'wp' => static fn() => 'Wordpress',
+        'n' => static fn($a, $c = '') => '<n>' . do_shortcode($c) . '</n>',
+    );
+}
+
+function qw_add_test_shortcodes(): void
+{
+    foreach (qw_test_shortcodes() as $tag => $fn) {
+        add_shortcode($tag, $fn);
+    }
+}
+
+function qw_remove_test_shortcodes(): void
+{
+    foreach (array_keys(qw_test_shortcodes()) as $tag) {
+        remove_shortcode($tag);
+    }
+}
+
+/** Task 7: the the_content callbacks a case may name under "remove", with their callable and priority. */
+function qw_content_callbacks(): array
+{
+    global $wp_embed;
+    return array(
+        'run_shortcode' => array(array($wp_embed, 'run_shortcode'), 8),
+        'autoembed' => array(array($wp_embed, 'autoembed'), 8),
+        'prepend_attachment' => array('prepend_attachment', 10),
+        'wp_replace_insecure_home_url' => array('wp_replace_insecure_home_url', 10),
+        'wp_filter_content_tags' => array('wp_filter_content_tags', 12),
+    );
+}
+
+/** Task 7: removes the named callbacks from the_content and returns those that were hooked, for qw_restore_content_callbacks(). */
+function qw_remove_content_callbacks(array $names): array
+{
+    $removed = array();
+    $known = qw_content_callbacks();
+    foreach ($names as $name) {
+        if (!isset($known[$name])) {
+            throw new InvalidArgumentException("unknown the_content callback $name");
+        }
+        list($fn, $priority) = $known[$name];
+        if (remove_filter('the_content', $fn, $priority)) {
+            $removed[] = array($fn, $priority);
+        }
+    }
+    return $removed;
+}
+
+function qw_restore_content_callbacks(array $removed): void
+{
+    foreach ($removed as $r) {
+        add_filter('the_content', $r[0], $r[1]);
+    }
 }
 
 /** Runs the cases of one request group in order and writes their result rows. */

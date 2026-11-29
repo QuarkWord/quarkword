@@ -49,4 +49,11 @@ public interface RenderScope {
 
     /** Whether unminified assets are wanted ({@code SCRIPT_DEBUG}): {@code quarkword.blocks-render.script-debug}. */
     boolean scriptDebug();
+
+    /**
+     * The one instance of {@code type} this scope holds, created by {@code create} on the first call and returned as
+     * is afterwards: the place for the state WordPress keeps in a static for one request (a settings snapshot, a
+     * dedupe set, collected SVG filters). A fresh scope starts with no instances. Same-thread, as the scope is.
+     */
+    <T> T slot(Class<T> type, Supplier<T> create);
 }

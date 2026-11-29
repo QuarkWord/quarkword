@@ -4166,7 +4166,7 @@
       ]
     },
     "out": {
-      "stored": "<style id=\"core-block-supports-inline-css\">\n.s{color:red;}\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n<style id=\"qw-a-inline-css\">\n.a{color:red}\n.a2{}\n/*# sourceURL=qw-a-inline-css */\n</style>\n<style id=\"qw-b-inline-css\">\n.b{}\n/*# sourceURL=qw-b-inline-css */\n</style>\n<style id=\"z0-inline-css\">\n \n/*# sourceURL=z0-inline-css */\n</style>\n",
+      "stored": "<style id=\"qw-a-inline-css\">\n.a{color:red}\n.a2{}\n/*# sourceURL=qw-a-inline-css */\n</style>\n<style id=\"qw-b-inline-css\">\n.b{}\n/*# sourceURL=qw-b-inline-css */\n</style>\n<style id=\"z0-inline-css\">\n \n/*# sourceURL=z0-inline-css */\n</style>\n<style id=\"core-block-supports-inline-css\">\n.s{color:red;}\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n",
       "support": ""
     }
   },
@@ -4207,7 +4207,7 @@
       ]
     },
     "out": {
-      "stored": "<style id=\"core-block-supports-inline-css\">\n.mine{}\n.s{color:red;}\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n<style id=\"z2-inline-css\">\na</\nstyle>b\n/*# sourceURL=z2-inline-css */\n</style>\n",
+      "stored": "<style id=\"z2-inline-css\">\na</\nstyle>b\n/*# sourceURL=z2-inline-css */\n</style>\n<style id=\"core-block-supports-inline-css\">\n.mine{}\n.s{color:red;}\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n",
       "support": ""
     }
   },
@@ -4531,5 +4531,877 @@
       }
     },
     "out": "<div><!-- wp:test/first /--><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- /wp:group --><!-- wp:post-content --><!-- wp:group --><div><!-- wp:paragraph --><p>x</p><!-- /wp:post-content -->"
+  },
+  {
+    "id": "t6-pcre-neighbour",
+    "request": "t6-styles",
+    "fn": "stored_styles",
+    "in": {
+      "inline": [
+        {
+          "handle": "qw-big",
+          "css": "</style><style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x"
+        }
+      ],
+      "enqueue": [
+        "qw-big"
+      ]
+    },
+    "out": {
+      "stored": "<style id=\"qw-big-inline-css\">\n\\3c\\2fstyle><style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x<style>x\n/*# sourceURL=qw-big-inline-css */\n</style>\n",
+      "support": ""
+    }
+  },
+  {
+    "id": "t6-queue-order",
+    "request": "t6-styles",
+    "fn": "stored_styles",
+    "in": {
+      "inline": [
+        {
+          "handle": "qw-a",
+          "css": ".a{}"
+        },
+        {
+          "handle": "qw-b",
+          "css": ".b{}"
+        },
+        {
+          "handle": "core-block-supports",
+          "css": ".mine{}"
+        }
+      ],
+      "enqueue": [
+        "qw-a",
+        "core-block-supports",
+        "qw-b"
+      ],
+      "rules": [
+        {
+          "context": "my-store",
+          "rules": [
+            {
+              "selector": ".m",
+              "declarations": {
+                "color": "blue"
+              }
+            }
+          ]
+        },
+        {
+          "rules": [
+            {
+              "selector": ".s",
+              "declarations": {
+                "color": "red"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "stored": "<style id=\"qw-a-inline-css\">\n.a{}\n/*# sourceURL=qw-a-inline-css */\n</style>\n<style id=\"core-block-supports-inline-css\">\n.mine{}\n.s{color:red;}\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n<style id=\"qw-b-inline-css\">\n.b{}\n/*# sourceURL=qw-b-inline-css */\n</style>\n<style id=\"wp-style-engine-my-store-inline-css\">\n.m{color:blue;}\n/*# sourceURL=wp-style-engine-my-store-inline-css */\n</style>\n",
+      "support": ""
+    }
+  },
+  {
+    "id": "t7-rp-g96",
+    "request": "t7-rp-g96",
+    "fn": "the_content",
+    "in": {
+      "content": "<!-- wp:paragraph -->\n<p>a</p>\n<!-- /wp:paragraph -->\n\nloose text",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "\n<p class=\"wp-block-paragraph\">a</p>\n\n\nloose text"
+  },
+  {
+    "id": "t7-rp-g97",
+    "request": "t7-rp-g97",
+    "fn": "the_content",
+    "in": {
+      "content": "line one\nline two\n\npara",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>line one<br />\nline two</p>\n<p>para</p>\n"
+  },
+  {
+    "id": "t7-rp-g99",
+    "request": "t7-rp-g99",
+    "fn": "the_content",
+    "in": {
+      "content": "<!--   wp:paragraph   {}   --><p>x</p><!--   /wp:paragraph   -->",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p class=\"wp-block-paragraph\">x</p>"
+  },
+  {
+    "id": "t7-rp-g100",
+    "request": "t7-rp-g100",
+    "fn": "the_content",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>\"quoted\" :) [unknown]</p><!-- /wp:paragraph -->",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p class=\"wp-block-paragraph\">&#8220;quoted&#8221; 🙂 [unknown]</p>"
+  },
+  {
+    "id": "t7-cc-g106",
+    "request": "t7-cc-g106",
+    "fn": "the_content",
+    "in": {
+      "content": "<a href=\"[u p=1]\">link [u p=2]</a>",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p><a href=\"http://x.org/1\">link http://x.org/2</a></p>\n"
+  },
+  {
+    "id": "t7-cc-g108",
+    "request": "t7-cc-g108",
+    "fn": "the_content",
+    "in": {
+      "content": "a [embed]http://x[/embed] b <a title=\"[embed]URL[/embed]\">t</a>",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>a  b <a title=\"\">t</a></p>\n"
+  },
+  {
+    "id": "t7-cc-g109",
+    "request": "t7-cc-g109",
+    "fn": "the_content",
+    "in": {
+      "content": "[[u]] code: &#91;u&#93; and [notregistered] and [u]",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>[u] code: &#091;u&#093; and [notregistered] and http://x.org/</p>\n"
+  },
+  {
+    "id": "t7-cc-g109-attrs",
+    "request": "t7-cc-g109-attrs",
+    "fn": "the_content",
+    "in": {
+      "content": "[[u]] &#91;u&#93; <p title=\"a [ b\">[u]</p> <span title=\"]\">[</span>",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>[u] &#091;u&#093; </p>\n<p title=\"a [ b\">http://x.org/</p>\n<p> <span title=\"]\">[</span></p>\n"
+  },
+  {
+    "id": "t7-cc-g110",
+    "request": "t7-cc-g110",
+    "fn": "the_content",
+    "in": {
+      "content": "[qt]He said \"hi\"[/qt]",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "\"He said &#8220;hi&#8221;\" -- raw\n"
+  },
+  {
+    "id": "t7-cc-g111",
+    "request": "t7-cc-g111",
+    "fn": "the_content",
+    "in": {
+      "content": "Text\n\n[blk]inner[/blk]\n\nmore [blk]x[/blk] inline",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>Text</p>\n<div>\n\ninner\n\n</div>\n<p>more <div>\n\nx\n\n</div> inline</p>\n"
+  },
+  {
+    "id": "t7-cc-g112",
+    "request": "t7-cc-g112",
+    "fn": "the_content",
+    "in": {
+      "content": "[foo bar=\"1\"] and [gallery-x] text",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>[foo bar=&#8221;1&#8243;] and [gallery-x] text</p>\n"
+  },
+  {
+    "id": "t7-code",
+    "request": "t7-code",
+    "fn": "the_content",
+    "in": {
+      "content": "<code>[u] \"q\"</code> <pre>[u]</pre> [code]x[/code]",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p><code>http://x.org/ \"q\"</code> </p>\n<pre>http://x.org/</pre>\n<p> [code]x[/code]</p>\n"
+  },
+  {
+    "id": "t7-capital-p",
+    "request": "t7-capital-p",
+    "fn": "the_content",
+    "in": {
+      "content": "Wordpress is [wp] and (Wordpress) wordpress",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>WordPress is Wordpress and (WordPress) wordpress</p>\n"
+  },
+  {
+    "id": "t7-nested-classic",
+    "request": "t7-nested-classic",
+    "fn": "the_content",
+    "in": {
+      "content": "<!-- wp:test/nested {\"content\":\"a\\nb\\n\\nc\"} /-->\n\nloose",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<nested><p>a<br />\nb</p>\n<p>c</p>\n</nested>\n\nloose"
+  },
+  {
+    "id": "t7-nested-blocks",
+    "request": "t7-nested-blocks",
+    "fn": "the_content",
+    "in": {
+      "content": "<!-- wp:test/nested {\"content\":\"<!-- wp:paragraph --><p>in</p><!-- /wp:paragraph -->\\n\\nfree\"} /-->\n\nloose",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<nested><p class=\"wp-block-paragraph\">in</p>\n\nfree</nested>\n\nloose"
+  },
+  {
+    "id": "t7-nested-n",
+    "request": "t7-nested-n",
+    "fn": "the_content",
+    "in": {
+      "content": "[n]a [n]b[/n] c[/n]",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p><n>a <n></n>b</n> c[/n]</p>\n"
+  },
+  {
+    "id": "t7-nested-n-u",
+    "request": "t7-nested-n-u",
+    "fn": "the_content",
+    "in": {
+      "content": "[n]a [u][/n]",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<n>a http://x.org/</n>\n"
+  },
+  {
+    "id": "t7-smilies",
+    "request": "t7-smilies",
+    "fn": "the_content",
+    "in": {
+      "content": "x :?: :) :mrgreen: 8-O",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>x ❓ 🙂 <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> 😯</p>\n"
+  },
+  {
+    "id": "t7-dyn",
+    "request": "t7-dyn",
+    "fn": "the_content",
+    "in": {
+      "content": "<!-- wp:test/dyn {\"label\":\"L\\\"q\"} --><p>\"x\" -- y</p><!-- /wp:test/dyn -->\n\nafter [u]",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<div class=\"dyn\" data-attrs=\"{&quot;label&quot;:&quot;L\\&quot;q&quot;}\"><p>&#8220;x&#8221; &#8212; y</p></div>\n\nafter http://x.org/"
+  },
+  {
+    "id": "t7-freeform-between",
+    "request": "t7-freeform-between",
+    "fn": "the_content",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->\n\nmiddle \"text\"\n\n<!-- wp:paragraph --><p>b</p><!-- /wp:paragraph -->",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p class=\"wp-block-paragraph\">a</p>\n\nmiddle &#8220;text&#8221;\n\n<p class=\"wp-block-paragraph\">b</p>"
+  },
+  {
+    "id": "t7-pre",
+    "request": "t7-pre",
+    "fn": "the_content",
+    "in": {
+      "content": "<pre>\nkeep  this\n\n[u]\n</pre>\n\nafter",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<pre>\nkeep  this\n\nhttp://x.org/\n</pre>\n<p>after</p>\n"
+  },
+  {
+    "id": "t7-crlf",
+    "request": "t7-crlf",
+    "fn": "the_content",
+    "in": {
+      "content": "a\r\n\r\nb\r\nc",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>a</p>\n<p>b<br />\nc</p>\n"
+  },
+  {
+    "id": "t7-nopost",
+    "request": "t7-nopost",
+    "fn": "the_content",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->\n\nb",
+      "post": null,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p class=\"wp-block-paragraph\">a</p>\n\nb"
+  },
+  {
+    "id": "t7-unicode",
+    "request": "t7-unicode",
+    "fn": "the_content",
+    "in": {
+      "content": "café “q” 😀 [u p=é] 'it''s'",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>café “q” 😀 http://x.org/é &#8216;it&#8221;s&#8217;</p>\n"
+  },
+  {
+    "id": "t7-brackets",
+    "request": "t7-brackets",
+    "fn": "the_content",
+    "in": {
+      "content": "[[[ ]]] [ [u] ] [[u] [u]]",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>[[[ ]]] [ http://x.org/ ] [http://x.org/ http://x.org/]</p>\n"
+  },
+  {
+    "id": "t7-zero",
+    "request": "t7-zero",
+    "fn": "the_content",
+    "in": {
+      "content": "0",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>0</p>\n"
+  },
+  {
+    "id": "t7-empty",
+    "request": "t7-empty",
+    "fn": "the_content",
+    "in": {
+      "content": "",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": ""
+  },
+  {
+    "id": "t7-blank",
+    "request": "t7-blank",
+    "fn": "the_content",
+    "in": {
+      "content": "  \n\t\n",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": ""
+  },
+  {
+    "id": "t7-comment",
+    "request": "t7-comment",
+    "fn": "the_content",
+    "in": {
+      "content": "<!-- [u] --> [u] <!-- wp:paragraph --><p>[u]</p><!-- /wp:paragraph -->",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<!-- [u] --> http://x.org/ <p class=\"wp-block-paragraph\">http://x.org/</p>"
+  },
+  {
+    "id": "t7-cdata",
+    "request": "t7-cdata",
+    "fn": "the_content",
+    "in": {
+      "content": "<![CDATA[ [u] ]]> [u]",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p><![CDATA[ [u] ]]> http://x.org/</p>\n"
+  },
+  {
+    "id": "t7-attr-unquoted",
+    "request": "t7-attr-unquoted",
+    "fn": "the_content",
+    "in": {
+      "content": "<a href=[u] title='[q]'>x</a>",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p><a href=http://x.org/ title='a&quot;b&lt;c&gt;'>x</a></p>\n"
+  },
+  {
+    "id": "t7-attr-spaces",
+    "request": "t7-attr-spaces",
+    "fn": "the_content",
+    "in": {
+      "content": "[u p=\"a b\"] [u p='c'] [u /] [/u] [qt]x",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>http://x.org/a b \"\" -- rawx</p>\n"
+  },
+  {
+    "id": "t7-blk-alone",
+    "request": "t7-blk-alone",
+    "fn": "the_content",
+    "in": {
+      "content": "[blk]",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<div>\n\n\n\n</div>\n"
+  },
+  {
+    "id": "t7-uu",
+    "request": "t7-uu",
+    "fn": "the_content",
+    "in": {
+      "content": "[u][u]\n\n<p>[u]</p>",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>http://x.org/http://x.org/</p>\nhttp://x.org/\n"
+  },
+  {
+    "id": "t7-dbtest-blocks",
+    "request": "t7-dbtest-blocks",
+    "fn": "the_content",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>\"a\" :) [u p=1]</p><!-- /wp:paragraph -->\n\nloose",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p class=\"wp-block-paragraph\">&#8220;a&#8221; 🙂 http://x.org/1</p>\n\nloose"
+  },
+  {
+    "id": "t7-dbtest-classic",
+    "request": "t7-dbtest-classic",
+    "fn": "the_content",
+    "in": {
+      "content": "Hello \"x\"\n\nWordpress [qt]y[/qt]",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>Hello &#8220;x&#8221;</p>\n<p>WordPress \"y\" -- raw</p>\n"
+  },
+  {
+    "id": "t7-moved-1-qt",
+    "request": "t7-moved",
+    "fn": "the_content",
+    "in": {
+      "content": "[qt]He said \"hi\"[/qt]",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "\"He said &#8220;hi&#8221;\" -- raw\n"
+  },
+  {
+    "id": "t7-moved-2-block",
+    "request": "t7-moved",
+    "fn": "the_content",
+    "in": {
+      "content": "<!-- wp:paragraph -->\n<p>a</p>\n<!-- /wp:paragraph -->\n\nloose text",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "\n<p class=\"wp-block-paragraph\">a</p>\n\n\nloose text"
+  },
+  {
+    "id": "t7-moved-3-qt",
+    "request": "t7-moved",
+    "fn": "the_content",
+    "in": {
+      "content": "[qt]He said \"hi\"[/qt]",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>\"He said &#8220;hi&#8221;\" -- raw</p>\n"
+  },
+  {
+    "id": "t7-moved-4-blk",
+    "request": "t7-moved",
+    "fn": "the_content",
+    "in": {
+      "content": "Text\n\n[blk]inner[/blk]\n\nmore [blk]x[/blk] inline",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>Text</p>\n<p><div>\n\ninner\n\n</div></p>\n<p>more <div>\n\nx\n\n</div> inline</p>\n"
+  },
+  {
+    "id": "t7-moved-5-block",
+    "request": "t7-moved",
+    "fn": "the_content",
+    "in": {
+      "content": "<!-- wp:paragraph -->\n<p>a</p>\n<!-- /wp:paragraph -->\n\nloose text",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "\n<p class=\"wp-block-paragraph\">a</p>\n\n\nloose text"
+  },
+  {
+    "id": "t7-moved-6-classic",
+    "request": "t7-moved",
+    "fn": "the_content",
+    "in": {
+      "content": "a\n\nb",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>a</p>\n<p>b</p>\n"
+  },
+  {
+    "id": "t7-moved-7-typed-p",
+    "request": "t7-moved",
+    "fn": "the_content",
+    "in": {
+      "content": "<p>[qt]x[/qt]</p>\n\n<p>y</p>",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>\"x\" -- raw</p>\n<p>y</p>\n"
+  },
+  {
+    "id": "t7-moved-8-nested",
+    "request": "t7-moved",
+    "fn": "the_content",
+    "in": {
+      "content": "<!-- wp:test/nested {\"content\":\"[qt]z[/qt]\"} /-->",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<nested><p>&#8220;z&#8221; &#8212; raw</p>\n</nested>"
+  },
+  {
+    "id": "t7-dbseq-1",
+    "request": "t7-dbseq",
+    "fn": "the_content",
+    "in": {
+      "content": "[qt]a[/qt]",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "\"a\" -- raw\n"
+  },
+  {
+    "id": "t7-dbseq-2",
+    "request": "t7-dbseq",
+    "fn": "the_content",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>b</p><!-- /wp:paragraph -->",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p class=\"wp-block-paragraph\">b</p>"
+  },
+  {
+    "id": "t7-dbseq-3",
+    "request": "t7-dbseq",
+    "fn": "the_content",
+    "in": {
+      "content": "[qt]a[/qt]",
+      "post": 7,
+      "remove": [
+        "run_shortcode",
+        "autoembed",
+        "prepend_attachment",
+        "wp_replace_insecure_home_url",
+        "wp_filter_content_tags"
+      ]
+    },
+    "out": "<p>\"a\" -- raw</p>\n"
   }
 ]

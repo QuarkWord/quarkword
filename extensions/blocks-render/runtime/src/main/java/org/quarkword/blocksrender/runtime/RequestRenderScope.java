@@ -4,6 +4,8 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -25,7 +27,9 @@ public class RequestRenderScope implements RenderScope {
     private final ContentMedia contentMedia = new ContentMedia() {};
     private final Ids ids = new Ids();
     private final CollectedAssets assets;
+    private final ContentPass contentPass = new ContentPass(true);
     private final Deque<Optional<RenderPost>> posts = new ArrayDeque<>();
+    private final Map<Class<?>, Object> slots = new LinkedHashMap<>();
     private final boolean scriptDebug;
     private Optional<Block> blockToRender = Optional.empty();
 
@@ -104,5 +108,22 @@ public class RequestRenderScope implements RenderScope {
     @Override
     public boolean scriptDebug() {
         return scriptDebug;
+    }
+
+    @Override
+    public <T> T slot(Class<T> type, Supplier<T> create) {
+        Objects.requireNonNull(type, "type");
+        Objects.requireNonNull(create, "create");
+        Object held = slots.get(type);
+        if (held == null) {
+            held = Objects.requireNonNull(create.get(), "slot value");
+            slots.put(type, held);
+        }
+        return type.cast(held);
+    }
+
+    /** The state of the {@code the_content} chain in this request: the wpautop guard's flags. */
+    ContentPass contentPass() {
+        return contentPass;
     }
 }

@@ -99,6 +99,37 @@ plain output filter; `@ForBlock("")` names the free text. The module ships WordP
 `ParagraphClassFilter` (`wp-block-paragraph` on a paragraph's first `<p>`) and `TemplateContextFilter` (no post
 context for a `wp_template` post).
 
+### The `the_content` chain
+
+The module's `ContentFilter` beans (`org.quarkword.blocksrender.runtime.chain`) are WordPress 7.1.3's `the_content`
+callbacks, one bean each, at WordPress's priority and position (`WordPressPriority.of(p, sub)`); a caller runs them
+with `Filters.ordered` and `Filters.apply`, inside a request or a `ScopeAccess.run`, and a third-party bean slots
+between two steps by taking a pair WordPress leaves free. In order: `ContentPassStart` (−999: clears the pass
+flags), `BlockHooksFilter` (8.0), `RunShortcodeFilter` and `AutoEmbedFilter` (8.1, 8.2; pass-throughs until the
+embed shortcode lands), `DoBlocksFilter` (9.0, `do_blocks` and the wpautop guard), `TexturizeFilter` (10.0),
+`AutopFilter` (10.1), `ShortcodeUnautopFilter` (10.2), `RestoredAutopFilter` (10.5, see below), `CapitalPDangitFilter`
+(11.0, judicious), `DoShortcodeFilter` (11.1) and `SmiliesFilter` (20.0). `prepend_attachment` (10.3),
+`wp_replace_insecure_home_url` (10.4) and `wp_filter_content_tags` (12.0) take their places as they land. The
+`]]>` → `]]&gt;` replacement of the `the_content()` template tag is the front page's, not the chain's.
+
+The wpautop guard follows WordPress: when the input of `do_blocks` holds `<!-- wp:` (a substring test on the text as
+the block-hooks pass left it, so a delimiter with odd spacing is re-serialised first and counts), `wpautop` is skipped
+for the rest of that pass; the next pass gets it again. The decision is taken after the blocks have rendered, so a
+renderer that runs the chain on other content keeps its own decision. WordPress restores `wpautop` through a hook
+that appends it to the end of priority 10, after `shortcode_unautop`, and that order then holds for the rest of the
+PHP request: QuarkWord copies this per `RenderScope` (`RestoredAutopFilter` runs wpautop there once a block post has
+passed in the request, and `AutopFilter` stands down), so in a request that rendered a block post, a lone shortcode in
+a later classic post keeps its `<p>`, as on WordPress. The flags are `ContentPass`, held by the request's scope; a
+chain run without any scope uses a per-thread stand-in that forgets both at every pass start.
+
+Shortcodes come from `CoreShortcodes`: WordPress's own names first (`wp_caption`, `caption`, `gallery`, `playlist`,
+`audio`, `video`, `embed`; `embed` renders as nothing at priority 11, as in WordPress, and the media shortcodes are
+registered names that keep their text until their renderers land), then every `ShortcodeProvider` bean's map in bean
+order (a clash with an earlier name is logged and dropped). The registry drives `wptexturize` (registered tags are
+not texturized), `shortcode_unautop` and `do_shortcode`. `SmiliesFilter` reads the site's `use_smilies` (missing:
+on) and `siteurl` through `OptionStore`; the image base is `siteurl` without trailing slashes plus
+`/wp-includes/images/smilies/`.
+
 ### The block-hooks pass
 
 `BlockHooksFilter` (`org.quarkword.blocksrender.runtime.chain`, a `ContentFilter` at WordPress's `the_content`
@@ -141,11 +172,12 @@ handles (`addInlineStyle(handle, css)`, `wp_add_inline_style` on a handle regist
 `</style>` loses a wrapping `<style>` tag and is trimmed, and `""` and `"0"` are ignored, as there), the bare `<style>` tags of `wp_enqueue_block_support_styles` (`addSupportStyle(css, priority)`) and
 markup for the end of the body (`addFooterMarkup(html)`, `footerMarkup()`). `printStoredStyles()` is what
 `wp_enqueue_stored_styles` and the inline style printer produce for a classic theme's footer, hoisted into `<head>`
-by WordPress 7.1.3's template buffer: `core-block-supports` with the `block-supports` store's rules (merged by selector
-in first-added order, never optimized; prettified with the `/** Core styles: block-supports */` banner first when
-`quarkword.blocks-render.script-debug` is on, which also prints the banner alone for an empty store, as WordPress
-does), then `wp-style-engine-{store}` for every other store with CSS in store creation order, then every other
-enqueued handle with inline CSS in enqueue order. Each prints as `<style id="{handle}-inline-css">`, a newline, the CSS
+by WordPress 7.1.3's template buffer: the style queue in enqueue order, with the stored-style handles enqueued at the
+end, as WordPress enqueues them after every block has enqueued: `core-block-supports` with the `block-supports`
+store's rules (merged by selector in first-added order, never optimized; prettified with the
+`/** Core styles: block-supports */` banner first when `quarkword.blocks-render.script-debug` is on, which also prints
+the banner alone for an empty store, as WordPress does), then `wp-style-engine-{store}` for every other store with CSS
+in store creation order; a handle a block enqueued earlier keeps its place. Every queued handle with inline CSS prints as `<style id="{handle}-inline-css">`, a newline, the CSS
 strings joined with newlines, a newline, `/*# sourceURL={rawurlencode(handle)}-inline-css */`, a newline, `</style>`
 and a newline; the id is attribute-escaped and a `</style` inside the CSS (any ASCII case) becomes `\3c\2fstyle`.
 `printSupportStyles()` prints the bare tags (`<style>` + CSS + `</style>` and a newline, the same escape) by priority
@@ -170,3 +202,8 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D5 | The block-hooks pass writes attributes through lib-wp-blocks, so that library's documented serialisation differences carry over to the re-serialised content: an integer beyond 64 bits stays exact (WordPress writes a float such as `1.2345678901234567e+19`), a number that overflows is written as `null` (WordPress drops all attributes; the same holds for the post's `_wp_ignored_hooked_blocks` meta on the wrapper, which only shows when a stray closer leaks the wrapper's opener into the output), `{"0":"x","1":"y"}` stays an object (WordPress writes a list) and `{}` stays `{}` (WordPress writes `[]`). The `0` chunk rule (lib-wp-blocks D5) does not carry over: the pass drops the chunks WordPress drops. |
 | D6 | There is no style registry yet (M3f ships the core handles): `AssetCollector.enqueueStyle`/`enqueueScript` queue every handle, where WordPress's `wp_enqueue_style`/`wp_enqueue_script` drop a handle nobody registered, and a `handle?args` is split on its first `?` and the handle queued, where WordPress also keeps `args` as the handle's query string. `addInlineStyle` on an unknown handle registers it as inline-only, where `wp_add_inline_style` on an unregistered handle does nothing. The counters, hashes and printed markup match WordPress. |
 | D7 | A format check (`hex-color`, `date-time`, `email`, `ip`, `uuid`) on an attribute value that is not a string, which only happens when the schema has no type or a type that is not built in: WordPress's string functions stop with a PHP type error on a list or a map (and `ip` on any value that is not a string), so the page fails; QuarkWord refuses the value, as it refuses every other non-string there (WordPress does too where its functions take the value). The same holds for the enum comparison's format sanitising (`sanitize_hex_color`, `sanitize_url`) of a list or a map. |
+| D8 | `wp_add_inline_style` cuts a wrapping `<style>` tag out of CSS that holds `</style>` with a backtracking regular expression; on about 1.6 MB of `</style>` followed by `<style>x` repeats PCRE gives up (backtrack limit) and WordPress silently drops the whole inline CSS. QuarkWord's linear scan keeps the CSS, cut as the expression would have cut it. A size artefact of PCRE, not a rule; 160 KB of the same shape is kept by both. |
+| D9 | The style handles of the WordPress core block types are registered in M3f: until then the test fixtures of `testing/wp-core-blocks` carry the shipped `block.json` data without asset handles (`BlockType.fromBlockJson` drops them), so where WordPress queues `wp-block-columns`, `wp-block-column`, `wp-block-buttons` and `wp-block-button` the parity harness queues nothing for those types. The handles of `core/paragraph` and `core/group` are the harness test types' own. |
+| D10 | `wpautop` whose output would exceed the configured limit (lib-wp-formatting's `AutopOptions`, 16 MB or 64 × the input by default): WordPress keeps going until PHP runs out of memory and the page fails; QuarkWord's `AutopFilter` passes the step's input on without paragraphs, logs a warning, and the rest of the chain runs. |
+| D11 | A post whose blocks nest more than 1,024 deep, or that holds more than a million blocks (lib-wp-blocks's parse limits; the block-hooks wrapper takes one level, so a post exactly 1,023 deep renders through `do_blocks` but not through the hooks pass): WordPress's parser has no limit; QuarkWord's `BlockHooksFilter` and `DoBlocksFilter` each leave the content as stored, with a warning, and the wpautop guard still applies to it. |
+| D12 | Shortcode handlers that expand their content more than 64 levels deep (lib-wp-shortcode's `ShortcodeOptions.maxDepth`): WordPress has no limit; QuarkWord's `DoShortcodeFilter` leaves the content as it arrived at that step, with a warning. |

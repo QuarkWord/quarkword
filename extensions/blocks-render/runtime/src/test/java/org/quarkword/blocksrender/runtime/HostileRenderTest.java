@@ -1,12 +1,8 @@
 package org.quarkword.blocksrender.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.sun.management.ThreadMXBean;
-import java.lang.management.ManagementFactory;
-import java.time.Duration;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Optional;
@@ -23,19 +19,8 @@ import org.quarkword.core.RenderPost;
  */
 class HostileRenderTest {
 
-    private static final Duration LIMIT = Duration.ofSeconds(10);
-
     static <T> T bounded(String label, long size, Supplier<T> work) {
-        return assertTimeoutPreemptively(LIMIT, () -> {
-            var threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();
-            long before = threads.getCurrentThreadAllocatedBytes();
-            T result = work.get();
-            long allocated = threads.getCurrentThreadAllocatedBytes() - before;
-            assertThat(allocated)
-                    .as("bytes allocated for %s (%d units)", label, size)
-                    .isLessThan(200L * size + 10_000_000L);
-            return result;
-        });
+        return Bounded.bounded(label, size, work);
     }
 
     // Task 3: the scope's counters and post stack, and the settings lookups
@@ -275,6 +260,21 @@ class HostileRenderTest {
                 .isSameAs(many);
     }
 
+    /** A closer first and openers after it: every opener fails, and the scan must not start again per opener. */
+    @Test
+    void styleTagStripIsLinearOnFailingOpeners() {
+        int count = 200_000;
+        String closerFirst = "</style>" + "<style>x".repeat(count);
+        assertThat(bounded("closer-first openers", closerFirst.length(), () -> StoredStyles.inlineData(closerFirst)))
+                .contains(closerFirst);
+        String noCloserAfter = "<style".repeat(count) + "</style>";
+        assertThat(bounded("openers without '>'", noCloserAfter.length(), () -> StoredStyles.inlineData(noCloserAfter)))
+                .contains(noCloserAfter);
+        String wrapped = "<style>" + "<style>x".repeat(count) + "</style>";
+        assertThat(bounded("wrapped openers", wrapped.length(), () -> StoredStyles.inlineData(wrapped)))
+                .contains("<style>x".repeat(count));
+    }
+
     @Test
     void tenThousandInlineHandlesPrint() {
         int count = 10_000;
@@ -294,7 +294,7 @@ class HostileRenderTest {
         assertThat(support).startsWith("<style>.s9999{}</style>\n<style>.s9998{}</style>\n");
     }
 
-    // Task 4 fix round: a provided context value is shared, not copied per consumer
+    // Task 4: a provided context value is shared, not copied per consumer
 
     /**
      * A provider with a 1 MB object attribute above 10,000 consumers: WordPress's copy-on-write arrays share the value,
@@ -334,5 +334,104 @@ class HostileRenderTest {
         assertThat(consumersSeen[0]).isEqualTo(consumers);
         assertThat(seen).as("one shared node for every consumer").hasSize(1);
         assertThat(seen.keySet().iterator().next().size()).isGreaterThan(50_000);
+    }
+
+    // Task 7: the the_content chain
+
+    /** 1 MB of classic text holding 10,000 shortcodes renders through the whole chain within the bound. */
+    @Test
+    void aMegabyteOfClassicTextWithTenThousandShortcodes() {
+        StringBuilder text = new StringBuilder(1_100_000);
+        for (int i = 1; i <= 10_000; i++) {
+            text.append("[u p=")
+                    .append(i)
+                    .append("] He said \"hi\" -- it's Wordpress :) and more text to fill the line.\n\n");
+        }
+        String content = text.toString();
+        TestChain chain = TestChain.standard();
+        String out = bounded("1 MB classic with 10k shortcodes", content.length(), () -> chain.run(content));
+        assertThat(out)
+                .startsWith("<p>http://x.org/1 He said &#8220;hi&#8221; &#8212; it&#8217;s WordPress \uD83D\uDE42");
+        assertThat(out).contains("<p>http://x.org/10000 ");
+        assertThat(out.length()).isGreaterThan(content.length());
+    }
+
+    /**
+     * Nested shortcodes 64 deep expand (WordPress has no limit); at 65 the library's depth cap stops the expansion
+     * and the step leaves the content as it is (README D12).
+     */
+    @Test
+    void nestedShortcodesAtDepthSixtyFourAndSixtyFive() {
+        java.util.Map<String, org.quarkword.lib.wpshortcode.ShortcodeHandler> deep = new java.util.LinkedHashMap<>();
+        for (int i = 1; i <= 70; i++) {
+            String tag = "d" + i;
+            deep.put(tag, (sc, ctx) -> "<" + tag + ">" + ctx.expand(sc.content()) + "</" + tag + ">");
+        }
+        TestChain chain = TestChain.builder().provider(TestChain.provider(deep)).build();
+        // a lone shortcode loses its paragraph (shortcode_unautop) and keeps wpautop's trailing line feed
+        String ok = nestedShortcodes(64);
+        assertThat(bounded("64 nested shortcodes", ok.length(), () -> chain.run(ok)))
+                .isEqualTo(nestedTags(64) + "\n");
+        String tooDeep = nestedShortcodes(65);
+        assertThat(bounded("65 nested shortcodes", tooDeep.length(), () -> chain.run(tooDeep)))
+                .isEqualTo(tooDeep + "\n");
+    }
+
+    private static String nestedShortcodes(int depth) {
+        StringBuilder s = new StringBuilder();
+        for (int i = 1; i <= depth; i++) {
+            s.append("[d").append(i).append(']');
+        }
+        s.append('x');
+        for (int i = depth; i >= 1; i--) {
+            s.append("[/d").append(i).append(']');
+        }
+        return s.toString();
+    }
+
+    private static String nestedTags(int depth) {
+        StringBuilder s = new StringBuilder();
+        for (int i = 1; i <= depth; i++) {
+            s.append("<d").append(i).append('>');
+        }
+        s.append('x');
+        for (int i = depth; i >= 1; i--) {
+            s.append("</d").append(i).append('>');
+        }
+        return s.toString();
+    }
+
+    /** 100,000 opening brackets: WordPress wraps them in one paragraph (php probe on the module's boot). */
+    @Test
+    void aHundredThousandBracketsRender() {
+        String brackets = "[".repeat(100_000);
+        TestChain chain = TestChain.standard();
+        assertThat(bounded("100k brackets", brackets.length(), () -> chain.run(brackets)))
+                .isEqualTo("<p>" + brackets + "</p>\n");
+    }
+
+    /** An autop output over the configured limit returns the step's input (README D10); the rest of the chain runs. */
+    @Test
+    void autopLimitReturnsTheInput() {
+        TestChain chain = TestChain.builder()
+                .autop(org.quarkword.lib.wpformatting.AutopOptions.builder()
+                        .maxOutputLength(1_000)
+                        .build())
+                .build();
+        String content = "\"line\"\n".repeat(300) + "[u]";
+        String out = bounded("autop over its limit", content.length(), () -> chain.run(content));
+        assertThat(out).isEqualTo("&#8220;line&#8221;\n".repeat(300) + "http://x.org/");
+        // under the limit the same chain wraps as usual
+        assertThat(chain.run("a\n\nb")).isEqualTo("<p>a</p>\n<p>b</p>\n");
+    }
+
+    /** A post nested beyond the parser's depth stays as stored through both block passes (README D11). */
+    @Test
+    void parseLimitInTheChainIsBounded() {
+        int depth = 1025;
+        String content = "<!-- wp:test/dyn -->".repeat(depth) + "x" + "<!-- /wp:test/dyn -->".repeat(depth);
+        TestChain chain = TestChain.standard();
+        assertThat(bounded("1025-deep post through the chain", content.length(), () -> chain.run(content)))
+                .isEqualTo(content);
     }
 }

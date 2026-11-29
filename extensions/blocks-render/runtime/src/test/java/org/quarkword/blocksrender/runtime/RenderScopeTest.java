@@ -75,4 +75,35 @@ class RenderScopeTest {
         assertThat(scope.scriptDebug()).isFalse();
         assertThat(scope.styleStores()).isSameAs(scope.styleStores());
     }
+
+    /** One instance per scope and type: the same type twice is one instance, another type another, a fresh scope starts empty. */
+    @Test
+    void slotsHoldOneInstancePerTypeAndScope() {
+        RequestRenderScope scope = new RequestRenderScope();
+        List<Integer> created = new java.util.ArrayList<>();
+        StringBuilder first = scope.slot(StringBuilder.class, () -> {
+            created.add(1);
+            return new StringBuilder("a");
+        });
+        StringBuilder again = scope.slot(StringBuilder.class, () -> {
+            created.add(2);
+            return new StringBuilder("b");
+        });
+        assertThat(again).isSameAs(first);
+        assertThat(first.toString()).isEqualTo("a");
+        assertThat(created).containsExactly(1);
+        java.util.ArrayDeque<?> other = scope.slot(java.util.ArrayDeque.class, java.util.ArrayDeque::new);
+        assertThat(other).isNotSameAs(first);
+        assertThat(scope.slot(java.util.ArrayDeque.class, java.util.ArrayDeque::new))
+                .isSameAs(other);
+        // the standalone scope of each ScopeAccess.run is its own
+        StringBuilder one = ScopeAccess.run(() -> ScopeAccess.current().slot(StringBuilder.class, StringBuilder::new));
+        StringBuilder two = ScopeAccess.run(() -> ScopeAccess.current().slot(StringBuilder.class, StringBuilder::new));
+        assertThat(one).isNotSameAs(two);
+        assertThat(ScopeAccess.run(() -> List.of(
+                        ScopeAccess.current().slot(StringBuilder.class, StringBuilder::new),
+                        ScopeAccess.run(() -> ScopeAccess.current().slot(StringBuilder.class, StringBuilder::new)))))
+                .satisfies(nested -> assertThat(nested.get(0)).isSameAs(nested.get(1)));
+        assertThatThrownBy(() -> scope.slot(Object.class, () -> null)).isInstanceOf(NullPointerException.class);
+    }
 }

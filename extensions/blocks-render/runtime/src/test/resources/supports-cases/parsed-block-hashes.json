@@ -1,0 +1,131 @@
+{
+  "about": "WordPress 7.1.3 answers recorded through the parity driver's supports_call on 2026-11-29: serialize(parse_blocks(markup)[0]) and _wp_get_presets_class_name(parse_blocks(markup)[0]) (serialize, class), then wp_json_encode(parse_blocks(markup)[0]) (json; false where json_encode fails) and wp_unique_id_from_values(parse_blocks(markup)[0], 'p-') (id); the Java side's ParsedBlocks.toPhp, presetsClass and toJson with PhpJsonEncode and WpIds must give the same bytes. Do not edit by hand: re-record with supports_call.",
+  "cases": {
+    "zero-before-inner": {
+      "markup": "<!-- wp:group --><div>0<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --></div><!-- /wp:group -->",
+      "serialize": "a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:0:{}s:11:\"innerBlocks\";a:1:{i:0;a:5:{s:9:\"blockName\";s:14:\"core/paragraph\";s:5:\"attrs\";a:0:{}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:8:\"<p>a</p>\";s:12:\"innerContent\";a:1:{i:0;s:8:\"<p>a</p>\";}}}s:9:\"innerHTML\";s:12:\"<div>0</div>\";s:12:\"innerContent\";a:3:{i:0;s:6:\"<div>0\";i:1;N;i:2;s:6:\"</div>\";}}",
+      "class": "wp-settings-dcf7604964973e432cc793add7a29563",
+      "json": "{\"blockName\":\"core\\/group\",\"attrs\":[],\"innerBlocks\":[{\"blockName\":\"core\\/paragraph\",\"attrs\":[],\"innerBlocks\":[],\"innerHTML\":\"<p>a<\\/p>\",\"innerContent\":[\"<p>a<\\/p>\"]}],\"innerHTML\":\"<div>0<\\/div>\",\"innerContent\":[\"<div>0\",null,\"<\\/div>\"]}",
+      "id": "p-6b5672a9"
+    },
+    "zero-end-top": {
+      "markup": "<!-- wp:group --><div><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --></div>0<!-- /wp:group -->",
+      "serialize": "a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:0:{}s:11:\"innerBlocks\";a:1:{i:0;a:5:{s:9:\"blockName\";s:14:\"core/paragraph\";s:5:\"attrs\";a:0:{}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:8:\"<p>a</p>\";s:12:\"innerContent\";a:1:{i:0;s:8:\"<p>a</p>\";}}}s:9:\"innerHTML\";s:12:\"<div></div>0\";s:12:\"innerContent\";a:3:{i:0;s:5:\"<div>\";i:1;N;i:2;s:7:\"</div>0\";}}",
+      "class": "wp-settings-223e0346ab59c1f918f86ed3dc786089",
+      "json": "{\"blockName\":\"core\\/group\",\"attrs\":[],\"innerBlocks\":[{\"blockName\":\"core\\/paragraph\",\"attrs\":[],\"innerBlocks\":[],\"innerHTML\":\"<p>a<\\/p>\",\"innerContent\":[\"<p>a<\\/p>\"]}],\"innerHTML\":\"<div><\\/div>0\",\"innerContent\":[\"<div>\",null,\"<\\/div>0\"]}",
+      "id": "p-5f2f0607"
+    },
+    "zero-nested-last": {
+      "markup": "<!-- wp:group --><div><!-- wp:group --><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->0<!-- /wp:group --></div><!-- /wp:group -->",
+      "serialize": "a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:0:{}s:11:\"innerBlocks\";a:1:{i:0;a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:0:{}s:11:\"innerBlocks\";a:1:{i:0;a:5:{s:9:\"blockName\";s:14:\"core/paragraph\";s:5:\"attrs\";a:0:{}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:8:\"<p>a</p>\";s:12:\"innerContent\";a:1:{i:0;s:8:\"<p>a</p>\";}}}s:9:\"innerHTML\";s:1:\"0\";s:12:\"innerContent\";a:2:{i:0;N;i:1;s:1:\"0\";}}}s:9:\"innerHTML\";s:11:\"<div></div>\";s:12:\"innerContent\";a:3:{i:0;s:5:\"<div>\";i:1;N;i:2;s:6:\"</div>\";}}",
+      "class": "wp-settings-5cc64cdc2b025d145aaae088db0f4a31",
+      "json": "{\"blockName\":\"core\\/group\",\"attrs\":[],\"innerBlocks\":[{\"blockName\":\"core\\/group\",\"attrs\":[],\"innerBlocks\":[{\"blockName\":\"core\\/paragraph\",\"attrs\":[],\"innerBlocks\":[],\"innerHTML\":\"<p>a<\\/p>\",\"innerContent\":[\"<p>a<\\/p>\"]}],\"innerHTML\":\"0\",\"innerContent\":[null,\"0\"]}],\"innerHTML\":\"<div><\\/div>\",\"innerContent\":[\"<div>\",null,\"<\\/div>\"]}",
+      "id": "p-52ca1f04"
+    },
+    "zero-only": {
+      "markup": "<!-- wp:paragraph -->0<!-- /wp:paragraph -->",
+      "serialize": "a:5:{s:9:\"blockName\";s:14:\"core/paragraph\";s:5:\"attrs\";a:0:{}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:0:\"\";s:12:\"innerContent\";a:0:{}}",
+      "class": "wp-settings-7ffc50c48dfd6663e25f6e2f2b4f3958",
+      "json": "{\"blockName\":\"core\\/paragraph\",\"attrs\":[],\"innerBlocks\":[],\"innerHTML\":\"\",\"innerContent\":[]}",
+      "id": "p-f74e7fdd"
+    },
+    "zero-middle": {
+      "markup": "<!-- wp:group --><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->0<!-- wp:paragraph --><p>b</p><!-- /wp:paragraph --><!-- /wp:group -->",
+      "serialize": "a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:0:{}s:11:\"innerBlocks\";a:2:{i:0;a:5:{s:9:\"blockName\";s:14:\"core/paragraph\";s:5:\"attrs\";a:0:{}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:8:\"<p>a</p>\";s:12:\"innerContent\";a:1:{i:0;s:8:\"<p>a</p>\";}}i:1;a:5:{s:9:\"blockName\";s:14:\"core/paragraph\";s:5:\"attrs\";a:0:{}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:8:\"<p>b</p>\";s:12:\"innerContent\";a:1:{i:0;s:8:\"<p>b</p>\";}}}s:9:\"innerHTML\";s:0:\"\";s:12:\"innerContent\";a:2:{i:0;N;i:1;N;}}",
+      "class": "wp-settings-d2b369e70cbb4ab1cf0d2ee4ef8e89d9",
+      "json": "{\"blockName\":\"core\\/group\",\"attrs\":[],\"innerBlocks\":[{\"blockName\":\"core\\/paragraph\",\"attrs\":[],\"innerBlocks\":[],\"innerHTML\":\"<p>a<\\/p>\",\"innerContent\":[\"<p>a<\\/p>\"]},{\"blockName\":\"core\\/paragraph\",\"attrs\":[],\"innerBlocks\":[],\"innerHTML\":\"<p>b<\\/p>\",\"innerContent\":[\"<p>b<\\/p>\"]}],\"innerHTML\":\"\",\"innerContent\":[null,null]}",
+      "id": "p-8e095409"
+    },
+    "g118": {
+      "markup": "<!-- wp:group {\"settings\":{\"a\":1}} --><!-- /wp:group -->",
+      "serialize": "a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:1:{s:8:\"settings\";a:1:{s:1:\"a\";i:1;}}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:0:\"\";s:12:\"innerContent\";a:0:{}}",
+      "class": "wp-settings-79e30ffb4b62a4d46add1ef96cc61d06",
+      "json": "{\"blockName\":\"core\\/group\",\"attrs\":{\"settings\":{\"a\":1}},\"innerBlocks\":[],\"innerHTML\":\"\",\"innerContent\":[]}",
+      "id": "p-31f27e2d"
+    },
+    "freeform": {
+      "markup": "plain text",
+      "serialize": "a:5:{s:9:\"blockName\";N;s:5:\"attrs\";a:0:{}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:10:\"plain text\";s:12:\"innerContent\";a:1:{i:0;s:10:\"plain text\";}}",
+      "class": "wp-settings-793ebf29919572b079f684bf44f56988",
+      "json": "{\"blockName\":null,\"attrs\":[],\"innerBlocks\":[],\"innerHTML\":\"plain text\",\"innerContent\":[\"plain text\"]}",
+      "id": "p-3bc9922c"
+    },
+    "n-1.0": {
+      "markup": "<!-- wp:group {\"a\":1.0} /-->",
+      "serialize": "a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:1:{s:1:\"a\";d:1;}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:0:\"\";s:12:\"innerContent\";a:0:{}}",
+      "class": "wp-settings-218a47bcc22b16b8bc0a0287f1450099",
+      "json": "{\"blockName\":\"core\\/group\",\"attrs\":{\"a\":1},\"innerBlocks\":[],\"innerHTML\":\"\",\"innerContent\":[]}",
+      "id": "p-fcffd7b3"
+    },
+    "n-1e2": {
+      "markup": "<!-- wp:group {\"a\":1e2} /-->",
+      "serialize": "a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:1:{s:1:\"a\";d:100;}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:0:\"\";s:12:\"innerContent\";a:0:{}}",
+      "class": "wp-settings-4157934c5be2b70661eb8d927c83af45",
+      "json": "{\"blockName\":\"core\\/group\",\"attrs\":{\"a\":100},\"innerBlocks\":[],\"innerHTML\":\"\",\"innerContent\":[]}",
+      "id": "p-9ba43fd7"
+    },
+    "n--0": {
+      "markup": "<!-- wp:group {\"a\":-0} /-->",
+      "serialize": "a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:1:{s:1:\"a\";i:0;}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:0:\"\";s:12:\"innerContent\";a:0:{}}",
+      "class": "wp-settings-3493d6d51248ea316d32c7cb5a6d5303",
+      "json": "{\"blockName\":\"core\\/group\",\"attrs\":{\"a\":0},\"innerBlocks\":[],\"innerHTML\":\"\",\"innerContent\":[]}",
+      "id": "p-641d3e94"
+    },
+    "n-0.1": {
+      "markup": "<!-- wp:group {\"a\":0.1} /-->",
+      "serialize": "a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:1:{s:1:\"a\";d:0.1;}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:0:\"\";s:12:\"innerContent\";a:0:{}}",
+      "class": "wp-settings-9b12450c62f75384b44759637d6c85d5",
+      "json": "{\"blockName\":\"core\\/group\",\"attrs\":{\"a\":0.1},\"innerBlocks\":[],\"innerHTML\":\"\",\"innerContent\":[]}",
+      "id": "p-25d095b7"
+    },
+    "n-big": {
+      "markup": "<!-- wp:group {\"a\":18446744073709551616} /-->",
+      "serialize": "a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:1:{s:1:\"a\";d:1.8446744073709552E+19;}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:0:\"\";s:12:\"innerContent\";a:0:{}}",
+      "class": "wp-settings-5b1d8aabbf68ab6e639ab696a2f71ddc",
+      "json": "{\"blockName\":\"core\\/group\",\"attrs\":{\"a\":1.8446744073709552e+19},\"innerBlocks\":[],\"innerHTML\":\"\",\"innerContent\":[]}",
+      "id": "p-6a795b71"
+    },
+    "n-e": {
+      "markup": "<!-- wp:group {\"a\":\"é\"} /-->",
+      "serialize": "a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:1:{s:1:\"a\";s:2:\"é\";}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:0:\"\";s:12:\"innerContent\";a:0:{}}",
+      "class": "wp-settings-b65d2ceedec3b44bf4aa3b162d097b36",
+      "json": "{\"blockName\":\"core\\/group\",\"attrs\":{\"a\":\"\\u00e9\"},\"innerBlocks\":[],\"innerHTML\":\"\",\"innerContent\":[]}",
+      "id": "p-2ba21ac3"
+    },
+    "n-slash": {
+      "markup": "<!-- wp:group {\"a\":\"a\\/b\"} /-->",
+      "serialize": "a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:1:{s:1:\"a\";s:3:\"a/b\";}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:0:\"\";s:12:\"innerContent\";a:0:{}}",
+      "class": "wp-settings-1bc7793d764803a90c1efbd889d07a91",
+      "json": "{\"blockName\":\"core\\/group\",\"attrs\":{\"a\":\"a\\/b\"},\"innerBlocks\":[],\"innerHTML\":\"\",\"innerContent\":[]}",
+      "id": "p-2a28f87a"
+    },
+    "n--0.0": {
+      "markup": "<!-- wp:group {\"a\":-0.0} /-->",
+      "serialize": "a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:1:{s:1:\"a\";d:-0;}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:0:\"\";s:12:\"innerContent\";a:0:{}}",
+      "class": "wp-settings-3702831201a1a1db6b3ac58b6a2791c8",
+      "json": "{\"blockName\":\"core\\/group\",\"attrs\":{\"a\":-0},\"innerBlocks\":[],\"innerHTML\":\"\",\"innerContent\":[]}",
+      "id": "p-1f0a0f60"
+    },
+    "n-1e400": {
+      "markup": "<!-- wp:group {\"a\":1e400} /-->",
+      "serialize": "a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:1:{s:1:\"a\";d:INF;}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:0:\"\";s:12:\"innerContent\";a:0:{}}",
+      "class": "wp-settings-1c4b465e00d912cedaacde3b0b23b312",
+      "json": false,
+      "id": "p-d41d8cd9"
+    },
+    "n-key0": {
+      "markup": "<!-- wp:group {\"0\":1,\"01\":2,\"-1\":3,\"-0\":4,\"9223372036854775807\":5,\"9223372036854775808\":6} /-->",
+      "serialize": "a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:6:{i:0;i:1;s:2:\"01\";i:2;i:-1;i:3;s:2:\"-0\";i:4;i:9223372036854775807;i:5;s:19:\"9223372036854775808\";i:6;}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:0:\"\";s:12:\"innerContent\";a:0:{}}",
+      "class": "wp-settings-d1330a78ba5494e3ae13a429db0c6977",
+      "json": "{\"blockName\":\"core\\/group\",\"attrs\":{\"0\":1,\"01\":2,\"-1\":3,\"-0\":4,\"9223372036854775807\":5,\"9223372036854775808\":6},\"innerBlocks\":[],\"innerHTML\":\"\",\"innerContent\":[]}",
+      "id": "p-3b99bca9"
+    },
+    "n-nested": {
+      "markup": "<!-- wp:group {\"a\":[{},[],null,{\"b\":[1,2.5]}]} --><div><!-- wp:paragraph {\"x\":\"\\u00e9\\ud83d\\ude00\"} --><p>é😀</p><!-- /wp:paragraph --></div><!-- /wp:group -->",
+      "serialize": "a:5:{s:9:\"blockName\";s:10:\"core/group\";s:5:\"attrs\";a:1:{s:1:\"a\";a:4:{i:0;a:0:{}i:1;a:0:{}i:2;N;i:3;a:1:{s:1:\"b\";a:2:{i:0;i:1;i:1;d:2.5;}}}}s:11:\"innerBlocks\";a:1:{i:0;a:5:{s:9:\"blockName\";s:14:\"core/paragraph\";s:5:\"attrs\";a:1:{s:1:\"x\";s:6:\"é😀\";}s:11:\"innerBlocks\";a:0:{}s:9:\"innerHTML\";s:13:\"<p>é😀</p>\";s:12:\"innerContent\";a:1:{i:0;s:13:\"<p>é😀</p>\";}}}s:9:\"innerHTML\";s:11:\"<div></div>\";s:12:\"innerContent\";a:3:{i:0;s:5:\"<div>\";i:1;N;i:2;s:6:\"</div>\";}}",
+      "class": "wp-settings-414b11529ae7ba9dac36572cc3334020",
+      "json": "{\"blockName\":\"core\\/group\",\"attrs\":{\"a\":[[],[],null,{\"b\":[1,2.5]}]},\"innerBlocks\":[{\"blockName\":\"core\\/paragraph\",\"attrs\":{\"x\":\"\\u00e9\\ud83d\\ude00\"},\"innerBlocks\":[],\"innerHTML\":\"<p>\\u00e9\\ud83d\\ude00<\\/p>\",\"innerContent\":[\"<p>\\u00e9\\ud83d\\ude00<\\/p>\"]}],\"innerHTML\":\"<div><\\/div>\",\"innerContent\":[\"<div>\",null,\"<\\/div>\"]}",
+      "id": "p-43ac1363"
+    }
+  }
+}

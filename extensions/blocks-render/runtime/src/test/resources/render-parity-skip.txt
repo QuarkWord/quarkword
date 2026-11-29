@@ -21,11 +21,462 @@ t4-rp-g60 do_blocks D1 core/group renders its layout classes and the classic inn
 t3-bs-g11 styles D1 the layout support stores the columns' flex-wrap rule
 t3-bs-g12 styles D1 the stored CSS of the request's earlier columns case
 t3-bs-g13 styles D1 the stored CSS of the request's earlier columns case
-t3-bs-g11 queued D1 the harness registers no core/columns and core/column types (no core types ship before M3f), so their style handles are not queued
-t3-bs-g12 queued D1 the harness registers no core/buttons and core/button types, so their style handles are not queued
-t3-bs-g13 queued D1 the handles of the request's earlier columns and buttons cases
+t3-bs-g11 queued D9 core block asset handles are registered in M3f: the core/columns and core/column fixture types carry none, so their style handles are not queued
+t3-bs-g12 queued D9 core block asset handles are registered in M3f: the core/buttons and core/button fixture types carry none, so their style handles are not queued
+t3-bs-g13 queued D9 core block asset handles are registered in M3f: the handles of the request's earlier columns and buttons cases
 # Task 5: the block-hooks pass writes attributes through lib-wp-blocks, whose own differences carry over (README D5).
 t5-bigint apply_block_hooks D5 an integer beyond 64 bits stays exact; WordPress writes the float 1.2345678901234567e+19
-# Task 6: none
-# Task 4 fix round: the attribute validator's PHP type-error shapes (README D7); the pairs are unit tests on php-recorded answers, no oracle case reaches them.
+# Task 6: the stored styles print as WordPress does; one PHP size artefact is documented only (README D8), its 16 KB
+# neighbour t6-pcre-neighbour is a recorded case.
+none stored_styles D8 about 1.6 MB of </style> followed by <style>x repeats makes wp_add_inline_style's preg_replace hit the PCRE backtrack limit and WordPress drops the inline CSS; QuarkWord keeps it
+# Task 4: the attribute validator's PHP type-error shapes (README D7); the pairs are unit tests on php-recorded answers, no oracle case reaches them.
 none attributes D7 a format check on a list or a map (ip: on any non-string) with no or a non-built-in type is a PHP type error in WordPress; QuarkWord refuses the value
+# Task 7: the chain's responses to the libraries' limits (README D10, D11, D12) are unit tests on inputs no oracle case carries.
+none the_content D10 wpautop output over the configured limit: WordPress runs out of memory; QuarkWord passes the step's input on, without paragraphs
+none the_content D11 a post nested beyond 1,024 blocks (or over a million blocks): WordPress's parser has no limit; QuarkWord's block-hooks pass and do_blocks leave the content as stored
+none the_content D12 shortcode handlers nesting their expansions beyond 64 levels: WordPress has no limit; QuarkWord's do_shortcode leaves the content as it arrived
+# E3 Task 1b: the reader-cases family replays the block-supports readers' items (supports-cases/bs-*.jsonl, bt.jsonl); until the
+# task named implements the support, the item's html or css differs (README D1). Each task deletes its own lines when it lands;
+# a line that stops differing fails the run. The three core/site-title items wait for M3f's core renderers.
+bs-classic-1 html D1 pending Task 5: group, no layout attribute (flow), classic theme
+bs-classic-2 html D1 pending Task 5: group constrained, classic theme
+bs-classic-3 html D1 pending Task 5: group constrained with contentSize, classic theme
+bs-classic-3 css D1 pending Task 5: group constrained with contentSize, classic theme
+bs-classic-4 html D1 pending Task 5: group legacy inherit:true
+bs-classic-5 html D1 pending Task 5: group legacy contentSize without type
+bs-classic-5 css D1 pending Task 5: group legacy contentSize without type
+bs-classic-6 html D1 pending Task 5: group row (flex nowrap) classic: no inner container
+bs-classic-6 css D1 pending Task 5: group row (flex nowrap) classic: no inner container
+bs-classic-7 html D1 pending Task 5: group grid classic: no inner container
+bs-classic-7 css D1 pending Task 5: group grid classic: no inner container
+bs-classic-8 html D1 pending Task 5: group with blockGap, classic theme (no blockGap support)
+bs-classic-9 html D1 pending Task 5: group tagName section with existing inner container, classic
+bs-classic-10 html D1 pending Task 5: group tagName main, classic
+bs-classic-11 html D1 pending Task 5: columns default, classic
+bs-classic-11 css D1 pending Task 5: columns default, classic
+bs-classic-12 html D1 pending Task 5: buttons default, classic
+bs-classic-14 html D1 pending Task 5: image aligncenter classic: outer div restored
+bs-classic-15 html D1 pending Task 7: position sticky in classic theme (no theme support)
+bs-classic-16 html D1 pending Task 5: cover constrained, classic
+bs-classic-17 html D1 pending Task 5: columns with blockGap in classic theme (no support): no gap CSS
+bs-classic-17 css D1 pending Task 5: columns with blockGap in classic theme (no support): no gap CSS
+bs-classic-18 html D1 pending Task 5: grid with columnCount + minimumColumnWidth in classic theme: formula still uses root 24px
+bs-classic-18 css D1 pending Task 5: grid with columnCount + minimumColumnWidth in classic theme: formula still uses root 24px
+bs-classic-19 html D1 pending Task 4: apply in classic theme: border/spacing/dimensions emitted although theme settings disable those controls
+bs-classicsup-1 html D1 pending Task 5: classic theme with appearance-tools: flow group blockGap now emitted
+bs-classicsup-1 css D1 pending Task 5: classic theme with appearance-tools: flow group blockGap now emitted
+bs-classicsup-2 html D1 pending Task 7: classic + appearance-tools: sticky position allowed
+bs-classicsup-2 css D1 pending Task 7: classic + appearance-tools: sticky position allowed
+bs-classicsup-3 html D1 pending Task 5: classic + appearance-tools: flex group without blockGap uses no gap rule
+bs-nolayout-1 html D1 pending Task 5: disable-layout-styles: flex group gets classes but no container CSS
+bs-nolayout-2 html D1 pending Task 6: disable-layout-styles: child layout still emitted
+bs-nolayout-2 css D1 pending Task 6: disable-layout-styles: child layout still emitted
+bs-tjmin-1 html D1 pending Task 5: theme.json present: no group inner container, flow group
+bs-tjmin-2 html D1 pending Task 5: theme.json present but no blockGap setting: flex gap not emitted
+bs-tjmin-4 html D1 pending Task 5: theme.json present, useRootPaddingAwareAlignments false: no has-global-padding
+bs-gapfalse-1 html D1 pending Task 5: blockGap setting false still counts as support (isset): flex gap emitted
+bs-gapfalse-1 css D1 pending Task 5: blockGap setting false still counts as support (isset): flex gap emitted
+bs-gapfalse-2 html D1 pending Task 5: blockGap false: flow gap emitted too
+bs-gapfalse-2 css D1 pending Task 5: blockGap false: flow gap emitted too
+bs-gapfalse-3 html D1 pending Task 5: blockGap false: object gap left only, top falls back to theme root 2rem
+bs-gapfalse-3 css D1 pending Task 5: blockGap false: object gap left only, top falls back to theme root 2rem
+bs-block-1 html D1 pending Task 5: group default (flow), block theme: no gap value so no container class
+bs-block-2 html D1 pending Task 5: group flow with blockGap 2rem
+bs-block-2 css D1 pending Task 5: group flow with blockGap 2rem
+bs-block-3 html D1 pending Task 5: group flow with blockGap preset
+bs-block-3 css D1 pending Task 5: group flow with blockGap preset
+bs-block-4 html D1 pending Task 5: group flow with blockGap preset camelCase slug
+bs-block-4 css D1 pending Task 5: group flow with blockGap preset camelCase slug
+bs-block-5 html D1 pending Task 5: group flow with blockGap object: top used
+bs-block-5 css D1 pending Task 5: group flow with blockGap object: top used
+bs-block-6 html D1 pending Task 5: group flow with blockGap object without top: no rule
+bs-block-7 html D1 pending Task 5: group flow with blockGap "0"
+bs-block-7 css D1 pending Task 5: group flow with blockGap "0"
+bs-block-8 html D1 pending Task 5: group constrained, block theme with root padding aware alignments
+bs-block-9 html D1 pending Task 5: group constrained contentSize + wideSize
+bs-block-9 css D1 pending Task 5: group constrained contentSize + wideSize
+bs-block-10 html D1 pending Task 5: group constrained wideSize only
+bs-block-10 css D1 pending Task 5: group constrained wideSize only
+bs-block-11 html D1 pending Task 5: group constrained justify left
+bs-block-11 css D1 pending Task 5: group constrained justify left
+bs-block-12 html D1 pending Task 5: group constrained justify right + contentSize
+bs-block-12 css D1 pending Task 5: group constrained justify right + contentSize
+bs-block-13 html D1 pending Task 5: group constrained justify center (explicit) no sizes
+bs-block-14 html D1 pending Task 5: group constrained with horizontal padding: alignfull negative margins
+bs-block-14 css D1 pending Task 5: group constrained with horizontal padding: alignfull negative margins
+bs-block-15 html D1 pending Task 5: group constrained with padding "0" on left only
+bs-block-15 css D1 pending Task 5: group constrained with padding "0" on left only
+bs-block-16 html D1 pending Task 5: group constrained with padding string (all sides): no negative margins
+bs-block-17 html D1 pending Task 5: group constrained with blockGap
+bs-block-17 css D1 pending Task 5: group constrained with blockGap
+bs-block-18 html D1 pending Task 5: group constrained hostile contentSize truncated at ;
+bs-block-18 css D1 pending Task 5: group constrained hostile contentSize truncated at ;
+bs-block-19 html D1 pending Task 5: group constrained contentSize with tag
+bs-block-19 css D1 pending Task 5: group constrained contentSize with tag
+bs-block-20 html D1 pending Task 5: group legacy inherit:true in block theme
+bs-block-21 html D1 pending Task 5: group layout type unknown
+bs-block-22 html D1 pending Task 5: group flow with orientation attribute only
+bs-block-23 html D1 pending Task 5: group row (flex nowrap)
+bs-block-23 css D1 pending Task 5: group row (flex nowrap)
+bs-block-24 html D1 pending Task 5: group flex wrap explicit
+bs-block-25 html D1 pending Task 5: group flex justify space-between, verticalAlignment top
+bs-block-25 css D1 pending Task 5: group flex justify space-between, verticalAlignment top
+bs-block-26 html D1 pending Task 5: group flex justify right, verticalAlignment stretch
+bs-block-26 css D1 pending Task 5: group flex justify right, verticalAlignment stretch
+bs-block-27 html D1 pending Task 5: group flex horizontal with justify stretch (invalid for horizontal)
+bs-block-28 html D1 pending Task 5: group stack (flex vertical) default
+bs-block-28 css D1 pending Task 5: group stack (flex vertical) default
+bs-block-29 html D1 pending Task 5: group stack justify center verticalAlignment bottom
+bs-block-29 css D1 pending Task 5: group stack justify center verticalAlignment bottom
+bs-block-30 html D1 pending Task 5: group stack justify stretch, verticalAlignment space-between
+bs-block-30 css D1 pending Task 5: group stack justify stretch, verticalAlignment space-between
+bs-block-31 html D1 pending Task 5: group flex vertical with verticalAlignment stretch (invalid for vertical)
+bs-block-31 css D1 pending Task 5: group flex vertical with verticalAlignment stretch (invalid for vertical)
+bs-block-32 html D1 pending Task 5: group flex with blockGap string
+bs-block-32 css D1 pending Task 5: group flex with blockGap string
+bs-block-33 html D1 pending Task 5: group flex with blockGap object top+left
+bs-block-33 css D1 pending Task 5: group flex with blockGap object top+left
+bs-block-34 html D1 pending Task 5: group flex with blockGap object left only: top from root styles gap
+bs-block-34 css D1 pending Task 5: group flex with blockGap object left only: top from root styles gap
+bs-block-35 html D1 pending Task 5: group flex with hostile blockGap
+bs-block-36 html D1 pending Task 5: group flex with hostile blockGap in object side
+bs-block-36 css D1 pending Task 5: group flex with hostile blockGap in object side
+bs-block-37 html D1 pending Task 5: group flex justify value with spaces/case: class sanitized, no CSS
+bs-block-38 html D1 pending Task 5: columns default (flex nowrap from block.json default)
+bs-block-38 css D1 pending Task 5: columns default (flex nowrap from block.json default)
+bs-block-39 html D1 pending Task 5: columns with blockGap left only: top falls back to root gap (not 2em)
+bs-block-39 css D1 pending Task 5: columns with blockGap left only: top falls back to root gap (not 2em)
+bs-block-40 html D1 pending Task 5: columns with blockGap top+left
+bs-block-40 css D1 pending Task 5: columns with blockGap top+left
+bs-block-41 html D1 pending Task 5: columns verticalAlignment attr + column width (no layout effect)
+bs-block-41 css D1 pending Task 5: columns verticalAlignment attr + column width (no layout effect)
+bs-block-42 html D1 pending Task 5: column (layout:true) with blockGap
+bs-block-42 css D1 pending Task 5: column (layout:true) with blockGap
+bs-block-43 html D1 pending Task 5: columns explicit layout attribute replaces block.json default
+bs-block-44 html D1 pending Task 5: buttons default (flex), block styles gap 0.7em does not emit without own gap
+bs-block-45 html D1 pending Task 5: buttons justify center
+bs-block-45 css D1 pending Task 5: buttons justify center
+bs-block-46 html D1 pending Task 5: buttons vertical justify right
+bs-block-46 css D1 pending Task 5: buttons vertical justify right
+bs-block-47 html D1 pending Task 5: buttons blockGap left only: top falls back to block-level styles gap 0.7em
+bs-block-47 css D1 pending Task 5: buttons blockGap left only: top falls back to block-level styles gap 0.7em
+bs-block-48 html D1 pending Task 5: button width 50 (button render callback, child of buttons)
+bs-block-49 html D1 pending Task 4: button with skipSerialization color/border/spacing: render adds nothing to wrapper
+bs-block-50 html D1 pending Task 5: cover constrained, block theme
+bs-block-51 html D1 pending Task 5: cover constrained contentSize: classes land on inner container
+bs-block-51 css D1 pending Task 5: cover constrained contentSize: classes land on inner container
+bs-block-52 html D1 pending Task 5: cover without layout attribute (flow default)
+bs-block-53 html D1 pending Task 7: cover aspectRatio 16/9 (dimensions render)
+bs-block-54 html D1 pending Task 7: cover minHeight attribute without aspectRatio: aspect-ratio unset
+bs-block-55 html D1 pending Task 7: cover aspectRatio auto: treated as not explicit
+bs-block-56 html D1 pending Task 7: cover with style.position: cover has no position support
+bs-block-57 html D1 pending Task 5: group grid default (no columnCount): auto-fill 12rem
+bs-block-57 css D1 pending Task 5: group grid default (no columnCount): auto-fill 12rem
+bs-block-58 html D1 pending Task 5: group grid minimumColumnWidth 10rem
+bs-block-58 css D1 pending Task 5: group grid minimumColumnWidth 10rem
+bs-block-59 html D1 pending Task 5: group grid columnCount 3 (manual)
+bs-block-59 css D1 pending Task 5: group grid columnCount 3 (manual)
+bs-block-60 html D1 pending Task 6: group grid columnCount 3 + minimumColumnWidth 8rem (responsive max formula)
+bs-block-60 css D1 pending Task 6: group grid columnCount 3 + minimumColumnWidth 8rem (responsive max formula)
+bs-block-61 html D1 pending Task 5: group grid columnCount + minimumColumnWidth + blockGap: gap in formula
+bs-block-61 css D1 pending Task 5: group grid columnCount + minimumColumnWidth + blockGap: gap in formula
+bs-block-62 html D1 pending Task 5: group grid columnCount + rowCount
+bs-block-62 css D1 pending Task 5: group grid columnCount + rowCount
+bs-block-63 html D1 pending Task 5: group grid rowCount without columnCount: ignored
+bs-block-63 css D1 pending Task 5: group grid rowCount without columnCount: ignored
+bs-block-64 html D1 pending Task 5: group grid autoFit
+bs-block-64 css D1 pending Task 5: group grid autoFit
+bs-block-65 html D1 pending Task 5: group grid blockGap object
+bs-block-65 css D1 pending Task 5: group grid blockGap object
+bs-block-66 html D1 pending Task 5: group grid blockGap "0" in formula
+bs-block-66 css D1 pending Task 5: group grid blockGap "0" in formula
+bs-block-67 html D1 pending Task 6: child selfStretch fill in flex group
+bs-block-67 css D1 pending Task 6: child selfStretch fill in flex group
+bs-block-68 html D1 pending Task 6: child selfStretch fixed + flexSize (no shrink)
+bs-block-68 css D1 pending Task 6: child selfStretch fixed + flexSize (no shrink)
+bs-block-69 html D1 pending Task 6: child selfStretch legacy fixed + flexSize
+bs-block-69 css D1 pending Task 6: child selfStretch legacy fixed + flexSize
+bs-block-70 html D1 pending Task 6: child selfStretch fit: no CSS, no class
+bs-block-71 html D1 pending Task 6: child selfStretch fixed without flexSize: no CSS
+bs-block-72 html D1 pending Task 6: child columnSpan 2 in grid with columnCount only (no container query)
+bs-block-72 css D1 pending Task 6: child columnSpan 2 in grid with columnCount only (no container query)
+bs-block-73 html D1 pending Task 6: child columnSpan 2 in responsive grid (minimumColumnWidth 10rem)
+bs-block-73 css D1 pending Task 6: child columnSpan 2 in responsive grid (minimumColumnWidth 10rem)
+bs-block-74 html D1 pending Task 6: child columnSpan 3 in default grid (no width): 12rem assumed
+bs-block-74 css D1 pending Task 6: child columnSpan 3 in default grid (no width): 12rem assumed
+bs-block-75 html D1 pending Task 6: child columnStart 2 + columnSpan 2, rowStart 1 + rowSpan 2, grid 300px
+bs-block-75 css D1 pending Task 6: child columnStart 2 + columnSpan 2, rowStart 1 + rowSpan 2, grid 300px
+bs-block-76 html D1 pending Task 6: child columnSpan 1 in responsive grid: auto reset
+bs-block-76 css D1 pending Task 6: child columnSpan 1 in responsive grid: auto reset
+bs-block-77 html D1 pending Task 6: child rowSpan only in grid columnCount
+bs-block-77 css D1 pending Task 6: child rowSpan only in grid columnCount
+bs-block-78 html D1 pending Task 6: child columnSpan in grid with %-unit minimumColumnWidth: unit forced to rem
+bs-block-78 css D1 pending Task 6: child columnSpan in grid with %-unit minimumColumnWidth: unit forced to rem
+bs-block-79 html D1 pending Task 6: child columnSpan in grid with unitless minimumColumnWidth: unit becomes rem, number kept
+bs-block-79 css D1 pending Task 6: child columnSpan in grid with unitless minimumColumnWidth: unit becomes rem, number kept
+bs-block-80 html D1 pending Task 6: two identical child layouts share one class (dedupe in store)
+bs-block-80 css D1 pending Task 6: two identical child layouts share one class (dedupe in store)
+bs-block-81 html D1 pending Task 5: child layout on heading inside group (layout child of a support-layout block that is itself a child)
+bs-block-81 css D1 pending Task 5: child layout on heading inside group (layout child of a support-layout block that is itself a child)
+bs-block-82 html D1 pending Task 5: group child of row with selfStretch fill and own constrained layout
+bs-block-82 css D1 pending Task 5: group child of row with selfStretch fill and own constrained layout
+bs-block-83 html D1 pending Task 6: child layout without parent (top level)
+bs-block-83 css D1 pending Task 6: child layout without parent (top level)
+bs-block-84 html D1 pending Task 5: two identical groups get the same container class
+bs-block-84 css D1 pending Task 5: two identical groups get the same container class
+bs-block-85 html D1 pending Task 5: custom namespace block: wp-block-acme-box-is-layout-flow and wp-container-acme-box-...
+bs-block-85 css D1 pending Task 5: custom namespace block: wp-block-acme-box-is-layout-flow and wp-container-acme-box-...
+bs-block-86 html D1 pending Task 5: __experimentalLayout support (legacy key) with default flex
+bs-block-87 html D1 pending Task 5: block without layout support and no style attr: untouched
+bs-block-88 html D1 pending Task 5: layout block with __experimentalSkipSerialization blockGap: no gap CSS
+bs-block-89 html D1 pending Task 5: layout block with plain skipSerialization blockGap: IGNORED, gap emitted
+bs-block-89 css D1 pending Task 5: layout block with plain skipSerialization blockGap: IGNORED, gap emitted
+bs-block-90 html D1 pending Task 5: block default blockGap __experimentalDefault 3rem: overridden by root styles gap for grid
+bs-block-90 css D1 pending Task 5: block default blockGap __experimentalDefault 3rem: overridden by root styles gap for grid
+bs-block-91 html D1 pending Task 5: group with className is-style-x (unregistered): no variation gap lookup
+bs-block-91 css D1 pending Task 5: group with className is-style-x (unregistered): no variation gap lookup
+bs-block-92 html D1 pending Task 5: group with registered style variation is-style-tight: variation blockGap 3px is the fallback
+bs-block-92 css D1 pending Task 5: group with registered style variation is-style-tight: variation blockGap 3px is the fallback
+bs-block-93 html D1 pending Task 5: is-style-default is never a variation
+bs-block-93 css D1 pending Task 5: is-style-default is never a variation
+bs-block-94 html D1 pending Task 4: inner wrapper: first chunk contains closed sibling before wrapper
+bs-block-95 html D1 pending Task 4: inner wrapper: wrapper without class falls back to outer class
+bs-block-96 html D1 pending Task 4: inner wrapper: void element img before inner blocks
+bs-block-97 html D1 pending Task 7: group sticky top 0 (block theme allows sticky)
+bs-block-97 css D1 pending Task 7: group sticky top 0 (block theme allows sticky)
+bs-block-98 html D1 pending Task 7: group sticky top int-like "0" and other sides
+bs-block-98 css D1 pending Task 7: group sticky top int-like "0" and other sides
+bs-block-99 html D1 pending Task 7: group fixed: theme lacks fixed support, nothing
+bs-block-100 html D1 pending Task 7: group sticky without top: just position + z-index
+bs-block-100 css D1 pending Task 7: group sticky without top: just position + z-index
+bs-block-101 html D1 pending Task 7: group position type empty string: nothing but counter still advances
+bs-block-101 css D1 pending Task 7: group position type empty string: nothing but counter still advances
+bs-block-102 html D1 pending Task 3: paragraph custom fontSize 48px, fluid theme: inline style replaced by clamp
+bs-block-103 html D1 pending Task 3: heading custom fontSize 3rem with other styles: only font-size replaced
+bs-block-105 html D1 pending Task 3: paragraph custom fontSize spaced in markup "font-size: 2rem ;"
+bs-block-106 html D1 pending Task 3: paragraph custom fontSize, inner text also contains font-size string: first occurrence only
+bs-block-108 html D1 pending Task 3: paragraph fitText: interactivity directives
+bs-block-109 html D1 pending Task 3: paragraph fontSize number 32 (attribute is not a string)
+bs-block-111 html D1 pending Task 4: apply: presets for text, background, gradient, font size, font family, border color
+bs-block-112 html D1 pending Task 4: apply: custom colors
+bs-block-113 html D1 pending Task 4: apply: custom gradient
+bs-block-114 html D1 pending Task 4: apply: preset wins over custom
+bs-block-115 html D1 pending Task 4: apply: empty-string preset still wins over the custom colour (custom colour lost)
+bs-block-116 html D1 pending Task 4: apply: background.gradient set suppresses color.gradient only when block supports background.gradient (qw/all does not)
+bs-block-117 html D1 pending Task 4: apply: spacing padding/margin objects + presets
+bs-block-118 html D1 pending Task 4: apply: typography all custom features
+bs-block-119 html D1 pending Task 4: apply: typography legacy preset values
+bs-block-120 html D1 pending Task 3: apply: custom fontSize goes through fluid (3rem)
+bs-block-121 html D1 pending Task 4: apply: preset fontSize camelCase slug
+bs-block-122 html D1 pending Task 4: apply: fontSize attribute wrong type (number) dropped by schema
+bs-block-123 html D1 pending Task 4: apply: border shorthand numeric radius/width
+bs-block-124 html D1 pending Task 4: apply: border per-corner radius and per-side
+bs-block-125 html D1 pending Task 4: apply: dimensions minHeight/width/height/minWidth
+bs-block-126 html D1 pending Task 4: apply: dimensions aspectRatio on dynamic block: render_block adds it after the callback
+bs-block-127 html D1 pending Task 4: apply: everything at once (order of classes and style pieces)
+bs-block-128 html D1 pending Task 4: apply: extra attributes merged (class order, style join, id kept)
+bs-block-129 html D1 pending Task 4: apply: color:true support
+bs-block-130 html D1 pending Task 4: apply: color.background false
+bs-block-131 html D1 pending Task 4: skip: color __experimentalSkipSerialization true
+bs-block-132 html D1 pending Task 4: skip: color __experimentalSkipSerialization ["text"]
+bs-block-133 html D1 pending Task 4: skip: color plain skipSerialization true is IGNORED
+bs-block-134 html D1 pending Task 4: skip: spacing ["padding"]
+bs-block-135 html D1 pending Task 4: spacing: margin sides ["top","bottom"] are not enforced, padding:false drops padding
+bs-block-136 html D1 pending Task 4: skip: spacing true
+bs-block-137 html D1 pending Task 4: skip: typography ["fontSize","textAlign"]
+bs-block-138 html D1 pending Task 4: skip: typography true
+bs-block-139 html D1 pending Task 4: skip: __experimentalBorder ["radius","color"]
+bs-block-140 html D1 pending Task 4: skip: __experimentalBorder true
+bs-block-141 html D1 pending Task 4: skip: supports.border.__experimentalSkipSerialization (whole-feature key is "border")
+bs-block-142 html D1 pending Task 4: border: __experimentalBorder true enables every feature
+bs-block-143 html D1 pending Task 4: border: plain "border" support key is not recognised
+bs-block-144 html D1 pending Task 4: skip: dimensions ["minHeight","aspectRatio"]
+bs-block-145 html D1 pending Task 4: apply: textAlign only gives a class, no inline style
+bs-block-146 html D1 pending Task 4: apply: dynamic block with style.position sticky
+bs-block-146 css D1 pending Task 4: apply: dynamic block with style.position sticky
+bs-block-147 html D1 pending Task 6: apply: dynamic block with layout child (inside flex group)
+bs-block-147 css D1 pending Task 6: apply: dynamic block with layout child (inside flex group)
+bs-fluid2-14 html D1 pending Task 3: heading custom fontSize 40px under this theme
+bs-fluid2-15 html D1 pending Task 5: group constrained (no attrs) with theme layout sizes: still no container CSS
+bs-fluidwide-14 html D1 pending Task 3: heading custom fontSize 40px under this theme
+bs-fluidwide-15 html D1 pending Task 5: group constrained (no attrs) with theme layout sizes: still no container CSS
+bs-viewport-1 html D1 pending Task 6: flex row with @mobile orientation vertical
+bs-viewport-1 css D1 pending Task 6: flex row with @mobile orientation vertical
+bs-viewport-2 html D1 pending Task 6: flex with @tablet justifyContent right
+bs-viewport-2 css D1 pending Task 6: flex with @tablet justifyContent right
+bs-viewport-3 html D1 pending Task 6: flex with @mobile blockGap
+bs-viewport-3 css D1 pending Task 6: flex with @mobile blockGap
+bs-viewport-4 html D1 pending Task 6: flow with @mobile blockGap only
+bs-viewport-4 css D1 pending Task 6: flow with @mobile blockGap only
+bs-viewport-5 html D1 pending Task 6: grid columnCount 4 with @mobile columnCount 1
+bs-viewport-5 css D1 pending Task 6: grid columnCount 4 with @mobile columnCount 1
+bs-viewport-6 html D1 pending Task 6: grid minimumColumnWidth with @tablet minimumColumnWidth
+bs-viewport-6 css D1 pending Task 6: grid minimumColumnWidth with @tablet minimumColumnWidth
+bs-viewport-7 html D1 pending Task 6: constrained contentSize with @mobile contentSize
+bs-viewport-7 css D1 pending Task 6: constrained contentSize with @mobile contentSize
+bs-viewport-8 html D1 pending Task 6: constrained contentSize cleared (null) at @mobile
+bs-viewport-8 css D1 pending Task 6: constrained contentSize cleared (null) at @mobile
+bs-viewport-9 html D1 pending Task 6: constrained @mobile justifyContent left only
+bs-viewport-9 css D1 pending Task 6: constrained @mobile justifyContent left only
+bs-viewport-10 html D1 pending Task 6: child @mobile selfStretch fill (no base child layout)
+bs-viewport-10 css D1 pending Task 6: child @mobile selfStretch fill (no base child layout)
+bs-viewport-11 html D1 pending Task 6: child base fixedNoShrink 200px, @mobile fill
+bs-viewport-11 css D1 pending Task 6: child base fixedNoShrink 200px, @mobile fill
+bs-viewport-12 html D1 pending Task 6: child grid columnSpan 2 with @mobile columnSpan 1
+bs-viewport-12 css D1 pending Task 6: child grid columnSpan 2 with @mobile columnSpan 1
+bs-viewport-13 html D1 pending Task 6: unknown breakpoint key @desktop ignored
+bs-viewport-14 html D1 pending Task 6: flex vertical base, @mobile orientation horizontal
+bs-viewport-14 css D1 pending Task 6: flex vertical base, @mobile orientation horizontal
+bt-1 html D1 pending Task 2: Dynamic block, no attributes: only the generated class
+bt-2 html D1 pending Task 4: Dynamic block, every wrapper support at once: class order follows support registration order (align, custom class, generated, colours, …, spacing style, shadow style, aria-label, anchor id)
+bt-3 html D1 pending Task 2: Extra attributes merge: extra classes come first, extra style after support style, extra id and aria-label win, other extras appended in given order
+bt-4 html D1 pending Task 2: Extra id of empty string falls back to the anchor id
+bt-5 html D1 pending Task 2: Extra style is joined with ";" after trimming and stripping trailing semicolons, then the whole string goes through safecss_filter_attr
+bt-6 html D1 pending Task 2: Extra style only (no support style)
+bt-7 html D1 pending Task 2: Extra class with runs of whitespace and duplicates of support classes: split on whitespace, de-duplicated (first wins)
+bt-8 html D1 pending Task 2: Extra values of non-string types: integers are cast, booleans, null and arrays are dropped
+bt-9 html D1 pending Task 2: Values are escaped with esc_attr; attribute names are not escaped or validated
+bt-10 html D1 pending Task 2: esc_attr keeps already-encoded entities
+bt-12 html D1 pending Task 2: Block with no supports still gets the generated class and className (both default true); anchor/ariaLabel/align ignored
+bt-13 html D1 pending Task 2: align listed as ["wide"] still accepts any value of the fixed enum, e.g. left
+bt-14 html D1 pending Task 2: align value outside the enum is dropped by attribute validation before apply
+bt-15 html D1 pending Task 2: align registered by the block itself without enum: any string becomes "align{value}"
+bt-16 html D1 pending Task 2: align "" is in the enum and produces the bare class "align"
+bt-17 html D1 pending Task 2: align "center" and "right"
+bt-18 html D1 pending Task 2: anchor "" produces no id
+bt-19 html D1 pending Task 2: anchor that is not a string is dropped by validation
+bt-20 html D1 pending Task 2: anchor with spaces and unicode is used verbatim (escaped only)
+bt-21 html D1 pending Task 2: ariaLabel "" gives no aria-label attribute
+bt-22 html D1 pending Task 2: ariaLabel and shadow with __experimentalSkipSerialization:true are not output
+bt-23 html D1 pending Task 2: className from attributes is passed through verbatim (no splitting except the final dedupe)
+bt-28 html D1 pending Task 2: Extra style that safecss rejects entirely: the merged style is "" but the attribute is still printed as style=""
+bt-29 html D1 pending Task 2: Nested dynamic blocks: each wrapper sees its own block; the parent is restored after the child renders
+bt-30 html D1 pending Task 8: Elements colour on a dynamic block: the wp-elements class reaches the wrapper through className, then render_block adds it again (no duplicate)
+bt-30 css D1 pending Task 8: Elements colour on a dynamic block: the wp-elements class reaches the wrapper through className, then render_block adds it again (no duplicate)
+bt-32 html D1 pending Task 2: Static core/group with shadow attribute but no shadow in saved markup: shadow is not re-applied (shadow is wrapper-only)
+bt-33 html D1 core/site-title has no renderer before M3f (M3f core renderers); Dynamic core block (core/site-title) uses the wrapper: align, className, anchor
+bt-40 html D1 pending Task 2: block_default_classname filter can change or empty the generated class
+bt-41 html D1 pending Task 2: Shadow preset on a dynamic block
+bt-42 html D1 pending Task 2: Shadow raw value containing rgba(): safecss rejects it, so no style at all
+bt-43 html D1 pending Task 2: Shadow empty string and shadow array give no style
+bt-44 html D1 pending Task 2: Shadow on a block without shadow support is ignored
+bt-47 html D1 pending Task 7: core/group background image: style appended, has-background added, size defaults to cover
+bt-48 html D1 pending Task 7: Background image with existing inline style not ending in ";"
+bt-49 html D1 pending Task 7: Background image with existing inline style ending in ";"
+bt-50 html D1 pending Task 7: backgroundSize contain and no position: position becomes 50% 50%
+bt-51 html D1 pending Task 7: backgroundSize contain with explicit position keeps it
+bt-52 html D1 pending Task 7: All background image properties
+bt-53 html D1 pending Task 7: Size/position/repeat without an image: no defaults; output only the given properties
+bt-54 html D1 pending Task 7: Background gradient (background.gradient) raw value
+bt-55 html D1 pending Task 7: Background gradient preset reference
+bt-56 html D1 pending Task 7: Background image plus gradient together
+bt-57 html D1 pending Task 7: Background image as a string
+bt-58 html D1 pending Task 7: Background image object with id but no url: image dropped by the style engine, but the cover size default and has-background still apply
+bt-59 html D1 pending Task 7: Background image url with a quote is escaped by the style engine and the tag processor
+bt-61 html D1 pending Task 7: Skip serialization of gradient only: image still applied
+bt-65 html D1 pending Task 7: Background applies to the FIRST tag even if it is not the wrapper (leading comment/inner tag)
+bt-66 html D1 pending Task 7: Background value rejected by safecss (expression()): css is empty, so no style and no has-background
+bt-67 html D1 pending Task 7: Background registers style attribute: core/quote with backgroundImage (static block with background support)
+bt-68 html D1 pending Task 9: Duotone preset (var:preset form) on core/image: class on wrapper, scoped filter rule, preset custom property, SVG
+bt-69 html D1 pending Task 9: Duotone preset in var(--wp--preset--duotone--slug) form
+bt-70 html D1 pending Task 9: Duotone custom colours (hex array): unique slug, url(#id) filter, SVG with table values
+bt-71 html D1 pending Task 9: Duotone CSS value "unset": unique slug, filter:unset, no SVG and no custom property
+bt-72 html D1 pending Task 9: Duotone unknown preset slug is treated as a CSS value (sanitize_key of the whole string)
+bt-73 html D1 pending Task 9: Duotone custom colours: 3-digit hex, 8-digit hex with alpha, rgb(), rgba() with %, hsl()
+bt-74 html D1 pending Task 9: Duotone custom colours with an unparseable colour: doing_it_wrong, colour skipped from tables
+bt-75 html D1 pending Task 9: Two images with the same preset: one store rule (dedupe by selector), same class
+bt-76 html D1 pending Task 9: Two images with the same custom colours get different unique ids
+bt-77 html D1 pending Task 9: core/cover duotone uses the cover selector
+bt-78 html D1 pending Task 9: Custom block with filter.duotone selector (selectors.filter.duotone)
+bt-80 html D1 pending Task 9: Duotone from theme.json styles.blocks.core/image.filter.duotone (no attribute)
+bt-81 html D1 pending Task 9: Attribute "unset" overrides a theme.json block duotone
+bt-82 html D1 pending Task 9: Duotone attribute of another type (number): no branch matches but the class line still runs with an undefined filter id
+bt-86 html D1 pending Task 8: Link colour on a paragraph: wp-elements-{n} class, scoped rule stored in block-supports
+bt-86 css D1 pending Task 8: Link colour on a paragraph: wp-elements-{n} class, scoped rule stored in block-supports
+bt-87 html D1 pending Task 8: Link colour with :hover
+bt-87 css D1 pending Task 8: Link colour with :hover
+bt-88 html D1 pending Task 8: Only :hover link colour still triggers the class (path link/:hover/color/text)
+bt-88 css D1 pending Task 8: Only :hover link colour still triggers the class (path link/:hover/color/text)
+bt-89 html D1 pending Task 8: Heading and h2 colours on a group; group has an existing className
+bt-89 css D1 pending Task 8: Heading and h2 colours on a group; group has an existing className
+bt-90 html D1 pending Task 8: Button element colour and gradient
+bt-90 css D1 pending Task 8: Button element colour and gradient
+bt-91 html D1 pending Task 8: Element with typography only (no colour): no class and no CSS at all
+bt-92 html D1 pending Task 8: Element colour plus typography: typography emitted too once colour triggers it
+bt-92 css D1 pending Task 8: Element colour plus typography: typography emitted too once colour triggers it
+bt-93 html D1 pending Task 8: Caption/cite element colours do not trigger the class
+bt-94 html D1 pending Task 8: Link colour skipped by color.__experimentalSkipSerialization ["link"] but heading colour still processed
+bt-94 css D1 pending Task 8: Link colour skipped by color.__experimentalSkipSerialization ["link"] but heading colour still processed
+bt-97 html D1 pending Task 8: Two blocks get wp-elements-1 and wp-elements-2
+bt-97 css D1 pending Task 8: Two blocks get wp-elements-1 and wp-elements-2
+bt-98 html D1 pending Task 8: A className already containing a wp-elements-* token is re-applied at render even without element styles
+bt-101 html D1 pending Task 8: Theme section style is-style-section-1 on core/group: instance class is-style-section-1--{n}, inline CSS under block-style-variation-styles
+bt-102 html D1 pending Task 8: is-style-default is never a variation
+bt-103 html D1 pending Task 8: Unknown variation: nothing
+bt-104 html D1 pending Task 8: Several is-style classes: the first one with data wins
+bt-105 html D1 pending Task 8: Button outline variation (theme styles.blocks.core/button.variations.outline)
+bt-106 html D1 pending Task 8: Paragraph text-annotation variation
+bt-107 html D1 pending Task 8: A className already holding an instance-like token "is-style-foo--12" gets it re-added at render even with no variation data
+bt-110 html D1 pending Task 8: Variation registered via theme.json block variation with elements and inner blocks
+bt-111 html D1 pending Task 10: core/group with settings.color.palette: wp-settings-{md5} class and scoped preset CSS printed in wp_head (block theme)
+bt-112 html D1 pending Task 10: Settings with spacing sizes and font sizes
+bt-114 html D1 pending Task 10: Empty settings object: nothing
+bt-115 html D1 pending Task 10: Settings plus an element link colour: render_block_data changes className before render_block hashes, so the wrapper class differs from the CSS scope
+bt-115 css D1 pending Task 10: Settings plus an element link colour: render_block_data changes className before render_block hashes, so the wrapper class differs from the CSS scope
+bt-116 html D1 pending Task 10: Settings palette with a CSS-breaking colour value is NOT removed by remove_insecure_properties: it is printed and injects a rule
+bt-117 html D1 pending Task 10: Settings group nested in a group that has a layout attribute: parentLayout is added by render_block_data, so the wrapper class and the CSS scope differ
+bt-119 html D1 pending Task 8: Custom CSS root declarations: has-custom-css and wp-custom-css-{hash8} classes, :root :where() rule
+bt-120 html D1 pending Task 8: Custom CSS with nested & rules (descendant, pseudo-class, pseudo-element)
+bt-124 html D1 pending Task 8: Custom CSS with existing className: appended after it; wrapper gets has-custom-css then the hash class
+bt-125 html D1 pending Task 8: Identical blocks share one class and the CSS is added once
+bt-126 html D1 pending Task 8: Same CSS, different content: different classes, two inline entries
+bt-127 html D1 pending Task 8: Custom CSS on an unregistered block: still applied (block_has_support default true for a null type)
+bt-130 html D1 pending Task 10: blockVisibility false hides the block entirely
+bt-131 html D1 pending Task 10: blockVisibility false on a block with visibility:false support still hides it
+bt-132 html D1 pending Task 10: Hidden on mobile: class wp-block-hidden-mobile and a media-query rule with !important
+bt-132 css D1 pending Task 10: Hidden on mobile: class wp-block-hidden-mobile and a media-query rule with !important
+bt-133 html D1 pending Task 10: Hidden on desktop and mobile: sorted class names; desktop uses width > tablet breakpoint
+bt-133 css D1 pending Task 10: Hidden on desktop and mobile: sorted class names; desktop uses width > tablet breakpoint
+bt-134 html D1 pending Task 10: Hidden on tablet
+bt-134 css D1 pending Task 10: Hidden on tablet
+bt-138 html D1 pending Task 10: Hidden image: every IMG in the block gets fetchpriority="auto"
+bt-138 css D1 pending Task 10: Hidden image: every IMG in the block gets fetchpriority="auto"
+bt-141 html D1 pending Task 10: Custom theme viewport breakpoints (settings.viewport mobile 600px, tablet 64em): units kept in the media queries
+bt-141 css D1 pending Task 10: Custom theme viewport breakpoints (settings.viewport mobile 600px, tablet 64em): units kept in the media queries
+bt-143 html D1 pending Task 11: Button :hover text and background colour: wp-states-{hash8} on wrapper; rule targets the link; background-image:unset added; all !important
+bt-143 css D1 pending Task 11: Button :hover text and background colour: wp-states-{hash8} on wrapper; rule targets the link; background-image:unset added; all !important
+bt-144 html D1 pending Task 11: Button :focus border colour: border-style:solid fallback in a second, non-important rule
+bt-144 css D1 pending Task 11: Button :focus border colour: border-style:solid fallback in a second, non-important rule
+bt-145 html D1 pending Task 11: Button :hover gradient: no background-image reset
+bt-145 css D1 pending Task 11: Button :hover gradient: no background-image reset
+bt-147 html D1 pending Task 11: Paragraph @mobile colour and font size: media-query rule on the instance class
+bt-147 css D1 pending Task 11: Paragraph @mobile colour and font size: media-query rule on the instance class
+bt-148 html D1 pending Task 11: Group @tablet spacing; layout key ignored by states
+bt-148 css D1 pending Task 11: Group @tablet spacing; layout key ignored by states
+bt-149 html D1 pending Task 11: Button @mobile :hover
+bt-149 css D1 pending Task 11: Button @mobile :hover
+bt-150 html D1 pending Task 11: Group @mobile elements link with :hover
+bt-150 css D1 pending Task 11: Group @mobile elements link with :hover
+bt-151 html D1 pending Task 11: Identical state styles on two buttons share one class and one rule
+bt-151 css D1 pending Task 11: Identical state styles on two buttons share one class and one rule
+bt-152 html D1 pending Task 11: Navigation link :hover (selector-less block: root selector falls back to the instance class)
+bt-152 css D1 pending Task 11: Navigation link :hover (selector-less block: root selector falls back to the instance class)
+bt-154 html D1 pending Task 11: Button :hover with dimensions width (feature selector differs: .wp-block-button)
+bt-154 css D1 pending Task 11: Button :hover with dimensions width (feature selector differs: .wp-block-button)
+bt-160 html D1 pending Task 12: Group with many render-time supports: class order shows the render_block filter order
+bt-160 css D1 pending Task 12: Group with many render-time supports: class order shows the render_block filter order
+bt-161 html D1 pending Task 12: Image with duotone, visibility, custom CSS and style variation rounded: order of classes on the figure
+bt-161 css D1 pending Task 12: Image with duotone, visibility, custom CSS and style variation rounded: order of classes on the figure
+bt-162 html D1 pending Task 12: Hidden (false) block short-circuits later filters: custom CSS still registered by render_block_data
+bt-165 html D1 pending Task 12: Block theme page: where render-time CSS and SVG are printed (wp_head / wp_footer)
+bt-165 css D1 pending Task 12: Block theme page: where render-time CSS and SVG are printed (wp_head / wp_footer)
+bt-166 html D1 pending Task 12: Classic theme (no theme.json) page: same blocks
+bt-166 css D1 pending Task 12: Classic theme (no theme.json) page: same blocks
+bt-167 html D1 pending Task 10: Classic theme: block-level presets CSS is printed in wp_footer
+bt-168 html D1 pending Task 5: Classic theme: render_block_core/image moves a wp-duotone* class from the first tag inside div.wp-block-image to that div
+bt-170 html D1 pending Task 8: Inner blocks: render_block filters run innermost first; each wrapper gets only its own classes
+bt-170 css D1 pending Task 8: Inner blocks: render_block filters run innermost first; each wrapper gets only its own classes
+bt-171 html D1 core/site-title has no renderer before M3f (M3f core renderers); Group with a wp-elements class: dynamic blocks like core/site-title nested inside are unaffected
+bt-171 css D1 pending Task 8: Group with a wp-elements class: dynamic blocks like core/site-title nested inside are unaffected
+bt-172 html D1 pending Task 11: Button :active background with an anchor id already in saved markup: states class added, id untouched
+bt-172 css D1 pending Task 11: Button :active background with an anchor id already in saved markup: states class added, id untouched
