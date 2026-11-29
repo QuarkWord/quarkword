@@ -12,10 +12,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.quarkword.blocksrender.AssetCollector;
 import org.quarkword.blocksrender.GlobalSettings;
+import org.quarkword.blocksrender.WpIds;
 import org.quarkword.core.RenderPost;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpblocks.WpBlocks;
+import org.quarkword.lib.wpstyleengine.CssRuleEntry;
+import org.quarkword.lib.wpstyleengine.StyleEngine;
+import org.quarkword.lib.wpstyleengine.StylesheetOptions;
 import org.quarkword.testing.wporacle.OracleJson;
 
 /**
@@ -42,6 +47,9 @@ final class RenderFunctions {
             case "do_blocks", "render_block" -> Optional.of(blocks(c.fn(), c.request(), c.in()));
             // Task 5
             case "apply_block_hooks" -> Optional.of(blockHooks(c.request(), c.in()));
+            // Task 6
+            case "unique_ids" -> Optional.of(uniqueIds(c.request(), c.in()));
+            case "stored_styles" -> Optional.of(storedStyles(c.in()));
             default -> throw new IllegalArgumentException("unknown parity fn " + c.fn());
         };
     }
@@ -150,5 +158,66 @@ final class RenderFunctions {
             scope.assets().styles().forEach(queued::add);
             return out;
         });
+    }
+
+    /**
+     * Task 6: the driver's {@code unique_ids}: the request's counters and {@code wp_unique_id_from_values}. A prefix
+     * that is not text is WordPress's {@code ""} for the prefixed ids (RP-G88) and its string value for the shared
+     * counter.
+     */
+    private ArrayNode uniqueIds(String request, ObjectNode in) {
+        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
+        ArrayNode out = OracleJson.MAPPER.createArrayNode();
+        for (JsonNode call : in.path("calls")) {
+            JsonNode prefix = call.path("prefix");
+            String text = prefix.isMissingNode() || prefix.isNull() ? "" : prefix.asText();
+            switch (call.path("fn").asText()) {
+                case "unique_id" -> out.add(scope.uniqueId(text));
+                case "unique_prefixed_id" -> out.add(scope.uniquePrefixedId(prefix.isTextual() ? text : ""));
+                case "from_values" -> out.add(WpIds.fromValues(call.path("data"), text));
+                default -> throw new IllegalArgumentException("unknown unique_ids call " + call.path("fn"));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Task 6: the driver's {@code stored_styles} on a fresh scope whose {@code scriptDebug} is the case's
+     * {@code prettify}: the rules stored through the style engine with the context, the inline css and the enqueues
+     * on the collector, then the printed stored styles and the bare support tags.
+     */
+    private static ObjectNode storedStyles(ObjectNode in) {
+        RequestRenderScope scope = new RequestRenderScope(in.path("prettify").asBoolean(false));
+        for (JsonNode batch : in.path("rules")) {
+            List<CssRuleEntry> entries = new ArrayList<>();
+            for (JsonNode rule : batch.path("rules")) {
+                JsonNode selector = rule.path("selector");
+                JsonNode group = rule.path("rules_group");
+                entries.add(new CssRuleEntry(
+                        selector.isTextual() ? selector.asText() : null,
+                        rule.path("declarations"),
+                        null,
+                        group.isTextual() ? group.asText() : null));
+            }
+            String context = batch.path("context").asText("block-supports");
+            StyleEngine.stylesheetFromCssRules(
+                    entries, StylesheetOptions.defaults().withContext(scope.styleStores(), context));
+        }
+        AssetCollector assets = scope.assets();
+        for (JsonNode inline : in.path("inline")) {
+            assets.addInlineStyle(
+                    inline.path("handle").asText(), inline.path("css").asText());
+        }
+        for (JsonNode handle : in.path("enqueue")) {
+            assets.enqueueStyle(handle.asText());
+        }
+        for (JsonNode support : in.path("support")) {
+            assets.addSupportStyle(
+                    support.path("css").asText(), support.path("priority").asInt(10));
+        }
+        ObjectNode out = OracleJson.MAPPER.createObjectNode();
+        out.put("stored", assets.printStoredStyles());
+        out.put("support", assets.printSupportStyles());
+        return out;
     }
 }

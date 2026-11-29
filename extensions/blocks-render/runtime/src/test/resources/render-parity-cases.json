@@ -3404,5 +3404,1132 @@
       ]
     },
     "out": "<!-- wp:test/single2 /--><!-- wp:group --><!-- wp:nope/x --><!-- wp:test/single /--><!-- wp:paragraph /--><!-- /wp:nope/x --><!-- /wp:group -->"
+  },
+  {
+    "id": "t5-meta-blank",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 111,
+        "post_type": "post"
+      },
+      "types": [
+        "first"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "  "
+        ]
+      }
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->"
+  },
+  {
+    "id": "t5-meta-tab-newline",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 111,
+        "post_type": "post"
+      },
+      "types": [
+        "first"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "\t\n"
+        ]
+      }
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->"
+  },
+  {
+    "id": "t5-meta-text",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 111,
+        "post_type": "post"
+      },
+      "types": [
+        "first"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "abc"
+        ]
+      }
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->"
+  },
+  {
+    "id": "t5-meta-blank-around",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 111,
+        "post_type": "post"
+      },
+      "types": [
+        "first"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          " [\"test/first\"] \n"
+        ]
+      }
+    },
+    "out": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->"
+  },
+  {
+    "id": "t6-rp-g81",
+    "request": "t6-ids",
+    "fn": "unique_ids",
+    "in": {
+      "calls": [
+        {
+          "fn": "unique_id",
+          "prefix": "x-"
+        },
+        {
+          "fn": "unique_id",
+          "prefix": "y-"
+        },
+        {
+          "fn": "unique_id",
+          "prefix": "a-"
+        },
+        {
+          "fn": "unique_id",
+          "prefix": "b-"
+        },
+        {
+          "fn": "unique_id",
+          "prefix": ""
+        },
+        {
+          "fn": "unique_prefixed_id",
+          "prefix": "a-"
+        },
+        {
+          "fn": "unique_prefixed_id",
+          "prefix": "a-"
+        },
+        {
+          "fn": "unique_prefixed_id",
+          "prefix": "b-"
+        },
+        {
+          "fn": "unique_prefixed_id",
+          "prefix": "wp-elements-"
+        },
+        {
+          "fn": "unique_id",
+          "prefix": "wp-elements-"
+        },
+        {
+          "fn": "unique_id",
+          "prefix": "wp-elements-"
+        }
+      ]
+    },
+    "out": [
+      "x-1",
+      "y-2",
+      "a-3",
+      "b-4",
+      "5",
+      "a-1",
+      "a-2",
+      "b-1",
+      "wp-elements-1",
+      "wp-elements-6",
+      "wp-elements-7"
+    ]
+  },
+  {
+    "id": "t6-rp-g85",
+    "request": "t6-ids",
+    "fn": "unique_ids",
+    "in": {
+      "calls": [
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": {
+            "a": 1
+          }
+        },
+        {
+          "fn": "from_values",
+          "prefix": "",
+          "data": {
+            "a": 1
+          }
+        },
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": [
+            [
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    "out": [
+      "p-bb6cb5c6",
+      "bb6cb5c6",
+      "p-f0a54eaa"
+    ]
+  },
+  {
+    "id": "t6-rp-g88",
+    "request": "t6-ids",
+    "fn": "unique_ids",
+    "in": {
+      "calls": [
+        {
+          "fn": "unique_prefixed_id",
+          "prefix": 5
+        },
+        {
+          "fn": "unique_prefixed_id",
+          "prefix": ""
+        },
+        {
+          "fn": "unique_prefixed_id",
+          "prefix": "a-"
+        }
+      ]
+    },
+    "out": [
+      "1",
+      "2",
+      "a-3"
+    ]
+  },
+  {
+    "id": "t6-ids-continue",
+    "request": "t6-ids",
+    "fn": "unique_ids",
+    "in": {
+      "calls": [
+        {
+          "fn": "unique_id",
+          "prefix": "modal-"
+        },
+        {
+          "fn": "unique_prefixed_id",
+          "prefix": "wp-elements-"
+        },
+        {
+          "fn": "unique_id",
+          "prefix": ""
+        }
+      ]
+    },
+    "out": [
+      "modal-8",
+      "wp-elements-2",
+      "9"
+    ]
+  },
+  {
+    "id": "t6-json-empty",
+    "request": "t6-ids",
+    "fn": "unique_ids",
+    "in": {
+      "calls": [
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": {}
+        },
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": []
+        },
+        {
+          "fn": "from_values",
+          "prefix": "",
+          "data": {}
+        }
+      ]
+    },
+    "out": [
+      "p-d7517139",
+      "p-d7517139",
+      "d7517139"
+    ]
+  },
+  {
+    "id": "t6-json-floats",
+    "request": "t6-ids",
+    "fn": "unique_ids",
+    "in": {
+      "calls": [
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": [
+            2.0,
+            0.1,
+            -0.0,
+            0.0001,
+            1e-05,
+            100000000000000.0,
+            1e+16,
+            1e+17,
+            1.5e-07,
+            0.30000000000000004,
+            1234567890123456.8,
+            12345678901234567890,
+            9223372036854775807,
+            -9223372036854775808,
+            5e-324,
+            1.7976931348623157e+308
+          ]
+        }
+      ]
+    },
+    "out": [
+      "p-404af482"
+    ]
+  },
+  {
+    "id": "t6-json-strings",
+    "request": "t6-ids",
+    "fn": "unique_ids",
+    "in": {
+      "calls": [
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": [
+            "a/b",
+            "é",
+            "😀",
+            " ",
+            "",
+            "\u001f",
+            "\u0000",
+            "\"q\\",
+            "\b\f\n\r\t",
+            "<>&'--",
+            "􏿿",
+            "￿",
+            ""
+          ]
+        }
+      ]
+    },
+    "out": [
+      "p-60a2faf6"
+    ]
+  },
+  {
+    "id": "t6-json-arrays",
+    "request": "t6-ids",
+    "fn": "unique_ids",
+    "in": {
+      "calls": [
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": {
+            "0": "a",
+            "1": "b"
+          }
+        },
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": {
+            "1": "a"
+          }
+        },
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": {
+            "1": "a",
+            "0": "b"
+          }
+        },
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": {
+            "-1": "a"
+          }
+        },
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": {
+            "01": "a"
+          }
+        },
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": {
+            "0": "a",
+            "2": "b"
+          }
+        },
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": {
+            "a": {},
+            "b": [
+              []
+            ]
+          }
+        },
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": {
+            "": 1
+          }
+        },
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": {
+            "z": 1,
+            "a": 2,
+            "0": 3
+          }
+        },
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": {
+            "k/é": [
+              true,
+              false,
+              null
+            ]
+          }
+        },
+        {
+          "fn": "from_values",
+          "prefix": "p-",
+          "data": {
+            "a": 1.0,
+            "b": -0.0,
+            "c": 100.0
+          }
+        }
+      ]
+    },
+    "out": [
+      "p-e53f04d1",
+      "p-9f9a1911",
+      "p-9720a79a",
+      "p-ce5d8b59",
+      "p-4edd446f",
+      "p-cc5b3642",
+      "p-6c8608a8",
+      "p-9c318c16",
+      "p-f3e4489b",
+      "p-272517cb",
+      "p-0060446e"
+    ]
+  },
+  {
+    "id": "t6-rp-g92",
+    "request": "t6-styles",
+    "fn": "stored_styles",
+    "in": {
+      "support": [
+        {
+          "css": ".x{color:red}",
+          "priority": 3
+        },
+        {
+          "css": "a</style><b>",
+          "priority": 3
+        }
+      ]
+    },
+    "out": {
+      "stored": "",
+      "support": "<style>.x{color:red}</style>\n<style>a\\3c\\2fstyle><b></style>\n"
+    }
+  },
+  {
+    "id": "t6-rp-g93",
+    "request": "t6-styles",
+    "fn": "stored_styles",
+    "in": {
+      "rules": [
+        {
+          "context": "block-supports",
+          "rules": [
+            {
+              "selector": ".b",
+              "declarations": {
+                "color": "red"
+              }
+            },
+            {
+              "selector": ".a",
+              "declarations": {
+                "color": "red"
+              }
+            }
+          ]
+        },
+        {
+          "context": "block-supports",
+          "rules": [
+            {
+              "selector": ".b",
+              "declarations": {
+                "margin": "0"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "stored": "<style id=\"core-block-supports-inline-css\">\n.b{color:red;margin:0;}.a{color:red;}\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n",
+      "support": ""
+    }
+  },
+  {
+    "id": "t6-rp-g94",
+    "request": "t6-styles",
+    "fn": "stored_styles",
+    "in": {
+      "rules": [
+        {
+          "context": "block-supports",
+          "rules": [
+            {
+              "selector": ".b",
+              "declarations": {
+                "color": "red"
+              }
+            },
+            {
+              "selector": ".a",
+              "declarations": {
+                "color": "red"
+              }
+            }
+          ]
+        },
+        {
+          "context": "block-supports",
+          "rules": [
+            {
+              "selector": ".b",
+              "declarations": {
+                "margin": "0"
+              }
+            }
+          ]
+        }
+      ],
+      "prettify": true
+    },
+    "out": {
+      "stored": "<style id=\"core-block-supports-inline-css\">\n/**\n * Core styles: block-supports\n */\n.b {\n\tcolor: red;\n\tmargin: 0;\n}\n.a {\n\tcolor: red;\n}\n\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n",
+      "support": ""
+    }
+  },
+  {
+    "id": "t6-rp-g94-off",
+    "request": "t6-styles",
+    "fn": "stored_styles",
+    "in": {
+      "rules": [
+        {
+          "context": "block-supports",
+          "rules": [
+            {
+              "selector": ".b",
+              "declarations": {
+                "color": "red"
+              }
+            },
+            {
+              "selector": ".a",
+              "declarations": {
+                "color": "red"
+              }
+            }
+          ]
+        },
+        {
+          "context": "block-supports",
+          "rules": [
+            {
+              "selector": ".b",
+              "declarations": {
+                "margin": "0"
+              }
+            }
+          ]
+        }
+      ],
+      "prettify": false
+    },
+    "out": {
+      "stored": "<style id=\"core-block-supports-inline-css\">\n.b{color:red;margin:0;}.a{color:red;}\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n",
+      "support": ""
+    }
+  },
+  {
+    "id": "t6-rp-g118-order",
+    "request": "t6-styles",
+    "fn": "stored_styles",
+    "in": {
+      "rules": [
+        {
+          "context": "my-store",
+          "rules": [
+            {
+              "selector": ".my-x",
+              "declarations": {
+                "color": "blue"
+              }
+            }
+          ]
+        },
+        {
+          "context": "block-supports",
+          "rules": [
+            {
+              "selector": ".b",
+              "declarations": {
+                "color": "red"
+              }
+            },
+            {
+              "selector": ".a",
+              "declarations": {
+                "color": "red"
+              }
+            }
+          ]
+        },
+        {
+          "context": "block-supports",
+          "rules": [
+            {
+              "selector": ".b",
+              "declarations": {
+                "margin": "0"
+              }
+            }
+          ]
+        },
+        {
+          "context": "zz",
+          "rules": [
+            {
+              "selector": ".z",
+              "declarations": {
+                "color": "green"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "stored": "<style id=\"core-block-supports-inline-css\">\n.b{color:red;margin:0;}.a{color:red;}\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n<style id=\"wp-style-engine-my-store-inline-css\">\n.my-x{color:blue;}\n/*# sourceURL=wp-style-engine-my-store-inline-css */\n</style>\n<style id=\"wp-style-engine-zz-inline-css\">\n.z{color:green;}\n/*# sourceURL=wp-style-engine-zz-inline-css */\n</style>\n",
+      "support": ""
+    }
+  },
+  {
+    "id": "t6-empty",
+    "request": "t6-styles",
+    "fn": "stored_styles",
+    "in": {},
+    "out": {
+      "stored": "",
+      "support": ""
+    }
+  },
+  {
+    "id": "t6-empty-pretty",
+    "request": "t6-styles",
+    "fn": "stored_styles",
+    "in": {
+      "prettify": true
+    },
+    "out": {
+      "stored": "<style id=\"core-block-supports-inline-css\">\n/**\n * Core styles: block-supports\n */\n\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n",
+      "support": ""
+    }
+  },
+  {
+    "id": "t6-empty-store",
+    "request": "t6-styles",
+    "fn": "stored_styles",
+    "in": {
+      "rules": [
+        {
+          "context": "block-supports",
+          "rules": [
+            {
+              "selector": "",
+              "declarations": {
+                "color": "red"
+              }
+            }
+          ]
+        },
+        {
+          "context": "nothing",
+          "rules": []
+        }
+      ]
+    },
+    "out": {
+      "stored": "",
+      "support": ""
+    }
+  },
+  {
+    "id": "t6-inline-order",
+    "request": "t6-styles",
+    "fn": "stored_styles",
+    "in": {
+      "inline": [
+        {
+          "handle": "qw-b",
+          "css": ".b{}"
+        },
+        {
+          "handle": "qw-a",
+          "css": ".a{color:red}"
+        },
+        {
+          "handle": "qw-a",
+          "css": ".a2{}"
+        },
+        {
+          "handle": "qw-never",
+          "css": ".n{}"
+        },
+        {
+          "handle": "z0",
+          "css": ""
+        },
+        {
+          "handle": "z0",
+          "css": "0"
+        },
+        {
+          "handle": "z0",
+          "css": " "
+        }
+      ],
+      "enqueue": [
+        "wp-block-paragraph",
+        "qw-a",
+        "qw-b",
+        "qw-a?v=2",
+        "z0"
+      ],
+      "rules": [
+        {
+          "rules": [
+            {
+              "selector": ".s",
+              "declarations": {
+                "color": "red"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "stored": "<style id=\"core-block-supports-inline-css\">\n.s{color:red;}\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n<style id=\"qw-a-inline-css\">\n.a{color:red}\n.a2{}\n/*# sourceURL=qw-a-inline-css */\n</style>\n<style id=\"qw-b-inline-css\">\n.b{}\n/*# sourceURL=qw-b-inline-css */\n</style>\n<style id=\"z0-inline-css\">\n \n/*# sourceURL=z0-inline-css */\n</style>\n",
+      "support": ""
+    }
+  },
+  {
+    "id": "t6-inline-core",
+    "request": "t6-styles",
+    "fn": "stored_styles",
+    "in": {
+      "inline": [
+        {
+          "handle": "core-block-supports",
+          "css": ".mine{}"
+        },
+        {
+          "handle": "z2",
+          "css": "a</"
+        },
+        {
+          "handle": "z2",
+          "css": "style>b"
+        }
+      ],
+      "enqueue": [
+        "z2",
+        "core-block-supports"
+      ],
+      "rules": [
+        {
+          "rules": [
+            {
+              "selector": ".s",
+              "declarations": {
+                "color": "red"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "stored": "<style id=\"core-block-supports-inline-css\">\n.mine{}\n.s{color:red;}\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n<style id=\"z2-inline-css\">\na</\nstyle>b\n/*# sourceURL=z2-inline-css */\n</style>\n",
+      "support": ""
+    }
+  },
+  {
+    "id": "t6-handles",
+    "request": "t6-styles",
+    "fn": "stored_styles",
+    "in": {
+      "inline": [
+        {
+          "handle": "a b/é.~_-",
+          "css": ".z{}"
+        },
+        {
+          "handle": "q'\"<>&",
+          "css": ".z{}"
+        },
+        {
+          "handle": "e=+~*()!$,;:@[]",
+          "css": ".z{}"
+        },
+        {
+          "handle": "😀",
+          "css": ".z{}"
+        },
+        {
+          "handle": "tab\there\nx ",
+          "css": ".z{}"
+        },
+        {
+          "handle": "",
+          "css": ".z{}"
+        },
+        {
+          "handle": "0",
+          "css": ".z{}"
+        },
+        {
+          "handle": "x?y",
+          "css": ".z{}"
+        }
+      ],
+      "enqueue": [
+        "a b/é.~_-",
+        "q'\"<>&",
+        "e=+~*()!$,;:@[]",
+        "😀",
+        "tab\there\nx ",
+        "",
+        "0",
+        "x?y"
+      ]
+    },
+    "out": {
+      "stored": "<style id=\"a b/é.~_--inline-css\">\n.z{}\n/*# sourceURL=a%20b%2F%C3%A9.~_--inline-css */\n</style>\n<style id=\"q&apos;&quot;&lt;&gt;&amp;-inline-css\">\n.z{}\n/*# sourceURL=q%27%22%3C%3E%26-inline-css */\n</style>\n<style id=\"e=+~*()!$,;:@[]-inline-css\">\n.z{}\n/*# sourceURL=e%3D%2B~%2A%28%29%21%24%2C%3B%3A%40%5B%5D-inline-css */\n</style>\n<style id=\"😀-inline-css\">\n.z{}\n/*# sourceURL=%F0%9F%98%80-inline-css */\n</style>\n<style id=\"tab\there\nx -inline-css\">\n.z{}\n/*# sourceURL=tab%09here%0Ax%C2%A0-inline-css */\n</style>\n<style id=\"-inline-css\">\n.z{}\n/*# sourceURL=-inline-css */\n</style>\n<style id=\"0-inline-css\">\n.z{}\n/*# sourceURL=0-inline-css */\n</style>\n",
+      "support": ""
+    }
+  },
+  {
+    "id": "t6-escapes",
+    "request": "t6-styles",
+    "fn": "stored_styles",
+    "in": {
+      "inline": [
+        {
+          "handle": "e",
+          "css": "</STYLE\na</style >b\n</ style\n<\\/style\n</styles\nx</stylE>y\n</style</style\n<style>\n</\na</styl\n</Ktyle"
+        }
+      ],
+      "enqueue": [
+        "e"
+      ],
+      "support": [
+        {
+          "css": "</STYLE",
+          "priority": 10
+        },
+        {
+          "css": "",
+          "priority": 1
+        },
+        {
+          "css": ".n{}",
+          "priority": -5
+        },
+        {
+          "css": "multi\nline</STYLE>",
+          "priority": 0
+        },
+        {
+          "css": ".p10b{}"
+        }
+      ]
+    },
+    "out": {
+      "stored": "<style id=\"e-inline-css\">\n\\3c\\2fSTYLE\na\\3c\\2fstyle >b\n</ style\n<\\/style\n\\3c\\2fstyles\nx\\3c\\2fstylE>y\n\\3c\\2fstyle\\3c\\2fstyle\n<style>\n</\na</styl\n</Ktyle\n/*# sourceURL=e-inline-css */\n</style>\n",
+      "support": "<style>.n{}</style>\n<style>multi\nline\\3c\\2fSTYLE></style>\n<style></style>\n<style>\\3c\\2fSTYLE</style>\n<style>.p10b{}</style>\n"
+    }
+  },
+  {
+    "id": "t6-store-names",
+    "request": "t6-styles",
+    "fn": "stored_styles",
+    "in": {
+      "rules": [
+        {
+          "context": "My Store/é",
+          "rules": [
+            {
+              "selector": ".m",
+              "declarations": {
+                "color": "blue"
+              }
+            }
+          ]
+        },
+        {
+          "context": "a&b",
+          "rules": [
+            {
+              "selector": ".n",
+              "declarations": {
+                "color": "red"
+              }
+            }
+          ]
+        }
+      ],
+      "prettify": true
+    },
+    "out": {
+      "stored": "<style id=\"core-block-supports-inline-css\">\n/**\n * Core styles: block-supports\n */\n\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n<style id=\"wp-style-engine-My Store/é-inline-css\">\n.m {\n\tcolor: blue;\n}\n\n/*# sourceURL=wp-style-engine-My%20Store%2F%C3%A9-inline-css */\n</style>\n<style id=\"wp-style-engine-a&amp;b-inline-css\">\n.n {\n\tcolor: red;\n}\n\n/*# sourceURL=wp-style-engine-a%26b-inline-css */\n</style>\n",
+      "support": ""
+    }
+  },
+  {
+    "id": "t4-pre-order-1",
+    "request": "t4-pre-order",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>skip</p><!-- /wp:paragraph -->",
+      "post": null,
+      "filters": [
+        "pre",
+        "pre-empty"
+      ]
+    },
+    "out": ""
+  },
+  {
+    "id": "t4-pre-order-2",
+    "request": "t4-pre-order",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>skip</p><!-- /wp:paragraph -->",
+      "post": null,
+      "filters": [
+        "pre-empty",
+        "pre"
+      ]
+    },
+    "out": "[PRE]"
+  },
+  {
+    "id": "t4-pre-order-nested",
+    "request": "t4-pre-order",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:test/dyn --><!-- wp:paragraph --><p>skip</p><!-- /wp:paragraph --><!-- /wp:test/dyn -->",
+      "post": null,
+      "filters": [
+        "pre",
+        "pre-empty"
+      ]
+    },
+    "out": "<div class=\"dyn\" data-attrs=\"{&quot;label&quot;:&quot;L&quot;}\"></div>"
+  },
+  {
+    "id": "t5-meta-lone-surrogate",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><div><!-- wp:paragraph --><p>x</p>",
+      "post": {
+        "ID": 112,
+        "post_type": "post"
+      },
+      "types": [
+        "first"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "[\"\\ud83d\"]"
+        ]
+      }
+    },
+    "out": "<div><!-- wp:test/first /--><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- /wp:group --><!-- wp:post-content {\"metadata\":{\"ignoredHookedBlocks\":null}} --><!-- wp:group --><div><!-- wp:paragraph --><p>x</p><!-- /wp:post-content -->"
+  },
+  {
+    "id": "t5-meta-pair-surrogate",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><div><!-- wp:paragraph --><p>x</p>",
+      "post": {
+        "ID": 112,
+        "post_type": "post"
+      },
+      "types": [
+        "first"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "[\"\\ud83d\\ude00\"]"
+        ]
+      }
+    },
+    "out": "<div><!-- wp:test/first /--><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- /wp:group --><!-- wp:post-content {\"metadata\":{\"ignoredHookedBlocks\":[\"😀\"]}} --><!-- wp:group --><div><!-- wp:paragraph --><p>x</p><!-- /wp:post-content -->"
+  },
+  {
+    "id": "t5-meta-deep-512",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><div><!-- wp:paragraph --><p>x</p>",
+      "post": {
+        "ID": 112,
+        "post_type": "post"
+      },
+      "types": [
+        "first"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+        ]
+      }
+    },
+    "out": "<div><!-- wp:test/first /--><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- /wp:group --><!-- wp:post-content {\"metadata\":{\"ignoredHookedBlocks\":null}} --><!-- wp:group --><div><!-- wp:paragraph --><p>x</p><!-- /wp:post-content -->"
+  },
+  {
+    "id": "t5-meta-deep-511",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><div><!-- wp:paragraph --><p>x</p>",
+      "post": {
+        "ID": 112,
+        "post_type": "post"
+      },
+      "types": [
+        "first"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+        ]
+      }
+    },
+    "out": "<div><!-- wp:test/first /--><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- /wp:group --><!-- wp:post-content --><!-- wp:group --><div><!-- wp:paragraph --><p>x</p><!-- /wp:post-content -->"
+  },
+  {
+    "id": "t5-meta-leak-list",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><div><!-- wp:paragraph --><p>x</p>",
+      "post": {
+        "ID": 112,
+        "post_type": "post"
+      },
+      "types": [
+        "first"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "[\"test/first\"]"
+        ]
+      }
+    },
+    "out": "<div><!-- wp:test/first /--><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- /wp:group --><!-- wp:post-content {\"metadata\":{\"ignoredHookedBlocks\":[\"test/first\"]}} --><!-- wp:group --><div><!-- wp:paragraph --><p>x</p><!-- /wp:post-content -->"
+  },
+  {
+    "id": "t5-meta-deep-509",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><div><!-- wp:paragraph --><p>x</p>",
+      "post": {
+        "ID": 112,
+        "post_type": "post"
+      },
+      "types": [
+        "first"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+        ]
+      }
+    },
+    "out": "<div><!-- wp:test/first /--><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- /wp:group --><!-- wp:post-content {\"metadata\":{\"ignoredHookedBlocks\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}} --><!-- wp:group --><div><!-- wp:paragraph --><p>x</p><!-- /wp:post-content -->"
+  },
+  {
+    "id": "t5-meta-deep-510",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><div><!-- wp:paragraph --><p>x</p>",
+      "post": {
+        "ID": 112,
+        "post_type": "post"
+      },
+      "types": [
+        "first"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+        ]
+      }
+    },
+    "out": "<div><!-- wp:test/first /--><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- /wp:group --><!-- wp:post-content --><!-- wp:group --><div><!-- wp:paragraph --><p>x</p><!-- /wp:post-content -->"
   }
 ]

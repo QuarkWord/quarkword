@@ -4,8 +4,6 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -25,12 +23,10 @@ public class RequestRenderScope implements RenderScope {
 
     private final StyleStores styleStores = new StyleStores();
     private final ContentMedia contentMedia = new ContentMedia() {};
-    private final CollectedAssets assets = new CollectedAssets();
+    private final Ids ids = new Ids();
+    private final CollectedAssets assets;
     private final Deque<Optional<RenderPost>> posts = new ArrayDeque<>();
-    private final Map<String, Long> prefixedCounters = new HashMap<>();
     private final boolean scriptDebug;
-    private long sharedCounter;
-    private int galleryInstances;
     private Optional<Block> blockToRender = Optional.empty();
 
     /** A scope outside the container, with the configuration defaults. */
@@ -45,26 +41,22 @@ public class RequestRenderScope implements RenderScope {
 
     RequestRenderScope(boolean scriptDebug) {
         this.scriptDebug = scriptDebug;
+        this.assets = new CollectedAssets(styleStores, scriptDebug);
     }
 
     @Override
     public String uniqueId(String prefix) {
-        Objects.requireNonNull(prefix, "prefix");
-        sharedCounter++;
-        return prefix + sharedCounter;
+        return ids.uniqueId(prefix);
     }
 
     @Override
     public String uniquePrefixedId(String prefix) {
-        Objects.requireNonNull(prefix, "prefix");
-        long next = prefixedCounters.merge(prefix, 1L, Long::sum);
-        return prefix + next;
+        return ids.uniquePrefixedId(prefix);
     }
 
     @Override
     public int nextGalleryInstance() {
-        galleryInstances++;
-        return galleryInstances;
+        return ids.nextGalleryInstance();
     }
 
     @Override

@@ -26,3 +26,6 @@ t3-bs-g12 queued D1 the harness registers no core/buttons and core/button types,
 t3-bs-g13 queued D1 the handles of the request's earlier columns and buttons cases
 # Task 5: the block-hooks pass writes attributes through lib-wp-blocks, whose own differences carry over (README D5).
 t5-bigint apply_block_hooks D5 an integer beyond 64 bits stays exact; WordPress writes the float 1.2345678901234567e+19
+# Task 6: none
+# Task 4 fix round: the attribute validator's PHP type-error shapes (README D7); the pairs are unit tests on php-recorded answers, no oracle case reaches them.
+none attributes D7 a format check on a list or a map (ip: on any non-string) with no or a non-built-in type is a PHP type error in WordPress; QuarkWord refuses the value

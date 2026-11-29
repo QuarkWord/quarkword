@@ -26,6 +26,18 @@
  *              ad-hoc post}, "types": [<hooked test type names of test-blocks.php>, optional]} →
  *              apply_block_hooks_to_content_from_post_object(content) with the post as the global $post (null
  *              clears it), the meta in the post-meta cache and the hooked types registered, all for the call only
+ *   unique_ids  in {"calls": [{"fn": "unique_id" | "unique_prefixed_id" | "from_values", "prefix": ..., "data": ...}]} →
+ *              the list of results of wp_unique_id(prefix), wp_unique_prefixed_id(prefix) and
+ *              wp_unique_id_from_values(data, prefix), in order; the counters are the request's
+ *   stored_styles  in {"rules": [{"context": "<store, default block-supports>", "rules": [<css rule entries>]}],
+ *              "inline": [{"handle": ..., "css": ...}], "enqueue": [<handles>], "support": [{"css": ..., "priority": n}],
+ *              "prettify": bool | null} → {"stored": <the markup of the stored styles>, "support": <the bare tags>}:
+ *              the stores and the stored-style handles are cleared first, the rules go through
+ *              wp_style_engine_get_stylesheet_from_css_rules with the context, each inline handle is registered without
+ *              a source and given its css with wp_add_inline_style, the handles are enqueued, wp_enqueue_stored_styles
+ *              runs (with the prettify option when given), and the queued core-block-supports, wp-style-engine-* and
+ *              inline handles print in that order; the support styles are added with wp_enqueue_block_support_styles
+ *              and the hook callbacks they added are run in priority order
  */
 if (4 !== $argc) {
     fwrite(STDERR, "usage: php render-driver.php <wordpress-dir> <input.jsonl> <output.jsonl>\n");
@@ -110,6 +122,29 @@ function qw_render_case(string $fn, array $in): mixed
                     wp_cache_delete($metaPost, 'post_meta');
                 }
             }
+        case 'unique_ids':
+            // Task 6
+            $out = array();
+            foreach ((array) ($in['calls'] ?? array()) as $call) {
+                $prefix = $call['prefix'] ?? '';
+                switch ((string) $call['fn']) {
+                    case 'unique_id':
+                        $out[] = wp_unique_id($prefix);
+                        break;
+                    case 'unique_prefixed_id':
+                        $out[] = wp_unique_prefixed_id($prefix);
+                        break;
+                    case 'from_values':
+                        $out[] = wp_unique_id_from_values((array) ($call['data'] ?? array()), (string) $prefix);
+                        break;
+                    default:
+                        throw new InvalidArgumentException("unknown unique_ids call {$call['fn']}");
+                }
+            }
+            return $out;
+        case 'stored_styles':
+            // Task 6
+            return qw_stored_styles_case($in);
         default:
             throw new InvalidArgumentException("unknown fn $fn");
     }
@@ -131,6 +166,101 @@ function qw_set_post_meta($id, array $meta): ?int
     }
     wp_cache_set((int) $id['ID'], $rows, 'post_meta');
     return (int) $id['ID'];
+}
+
+/** Task 6: forgets a style handle: dequeued and deregistered, with its inline data. */
+function qw_forget_style(string $handle): void
+{
+    wp_dequeue_style($handle);
+    wp_styles()->remove($handle);
+}
+
+/** Task 6: the hook wp_enqueue_block_support_styles uses for the active theme. */
+function qw_support_styles_hook(): string
+{
+    return wp_is_block_theme() ? 'wp_head' : 'wp_footer';
+}
+
+/** Task 6: one stored_styles case (see the header); the stores and stored-style handles start empty. */
+function qw_stored_styles_case(array $in): array
+{
+    WP_Style_Engine_CSS_Rules_Store::remove_all_stores();
+    qw_forget_style('core-block-supports');
+    foreach (array_keys(wp_styles()->registered) as $handle) {
+        if (str_starts_with((string) $handle, 'wp-style-engine-')) {
+            qw_forget_style((string) $handle);
+        }
+    }
+    foreach ((array) ($in['rules'] ?? array()) as $batch) {
+        wp_style_engine_get_stylesheet_from_css_rules(
+            (array) ($batch['rules'] ?? array()),
+            array('context' => (string) ($batch['context'] ?? 'block-supports'))
+        );
+    }
+    $inline = array();
+    foreach ((array) ($in['inline'] ?? array()) as $i) {
+        $handle = (string) $i['handle'];
+        if (!isset(wp_styles()->registered[$handle])) {
+            wp_register_style($handle, false);
+        }
+        wp_add_inline_style($handle, (string) $i['css']);
+        $inline[$handle] = true;
+    }
+    $enqueued = array();
+    foreach ((array) ($in['enqueue'] ?? array()) as $handle) {
+        wp_enqueue_style((string) $handle);
+        $enqueued[] = (string) $handle;
+    }
+    $options = array_key_exists('prettify', $in) && null !== $in['prettify'] ? array('prettify' => (bool) $in['prettify']) : array();
+    wp_enqueue_stored_styles($options);
+    $queue = wp_styles()->queue;
+    $printed = '';
+    $print = function (string $handle) use (&$printed) {
+        ob_start();
+        wp_styles()->do_item($handle);
+        $printed .= ob_get_clean();
+    };
+    if (in_array('core-block-supports', $queue, true)) {
+        $print('core-block-supports');
+    }
+    foreach ($queue as $handle) {
+        if (str_starts_with((string) $handle, 'wp-style-engine-')) {
+            $print((string) $handle);
+        }
+    }
+    foreach ($queue as $handle) {
+        if (isset($inline[$handle]) && 'core-block-supports' !== $handle && !str_starts_with((string) $handle, 'wp-style-engine-')) {
+            $print((string) $handle);
+        }
+    }
+    global $wp_filter;
+    $hook = qw_support_styles_hook();
+    $before = isset($wp_filter[$hook]) ? $wp_filter[$hook]->callbacks : array();
+    foreach ((array) ($in['support'] ?? array()) as $s) {
+        wp_enqueue_block_support_styles((string) $s['css'], (int) ($s['priority'] ?? 10));
+    }
+    $support = '';
+    if (isset($wp_filter[$hook])) {
+        $after = $wp_filter[$hook]->callbacks;
+        ksort($after);
+        foreach ($after as $priority => $callbacks) {
+            foreach ($callbacks as $key => $callback) {
+                if (!isset($before[$priority][$key])) {
+                    ob_start();
+                    call_user_func($callback['function']);
+                    $support .= ob_get_clean();
+                    remove_action($hook, $callback['function'], $priority);
+                }
+            }
+        }
+    }
+    foreach (array_keys($inline) as $handle) {
+        qw_forget_style((string) $handle);
+    }
+    foreach ($enqueued as $handle) {
+        wp_dequeue_style(explode('?', $handle)[0]);
+    }
+    return array('stored' => $printed, 'support' => $support);
 }
 
 /** Runs the cases of one request group in order and writes their result rows. */

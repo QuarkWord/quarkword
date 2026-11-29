@@ -3,13 +3,16 @@ package org.quarkword.blocksrender.runtime;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.sun.management.ThreadMXBean;
 import java.lang.management.ManagementFactory;
 import java.time.Duration;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import org.quarkword.blocksrender.BlockContextFilter;
 import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.core.RenderPost;
@@ -196,5 +199,140 @@ class HostileRenderTest {
                                 + "<!-- wp:test/hooked /--><!-- wp:test/hooked /--></div><!-- /wp:group -->")
                 .endsWith("<!-- wp:test/hooked /--></div><!-- /wp:group -->".repeat(depth - 1));
         assertThat(out).hasSize(content.length() + "<!-- wp:test/hooked /-->".length() * (depth + 1));
+    }
+
+    /**
+     * With a post the wrapper takes one of the parser's 1024 levels: 1,022 nested groups plus a paragraph re-serialise,
+     * one level more is the parser's {@code BlockParseException} (its response is the Tasks 7/14 carry).
+     */
+    @Test
+    void deepNestingReserialisesWithAPost() {
+        int depth = 1022;
+        String content = "<!-- wp:group --><div>".repeat(depth) + "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->"
+                + "</div><!-- /wp:group -->".repeat(depth);
+        BlockHooks hooks = TestBlocks.blockHooks(List.of("hooked"));
+        Optional<RenderPost> post = Optional.of(TestBlocks.post(5, "post"));
+        long copied = (long) content.length() * (depth + 1) / 2;
+        String out = bounded("deep nesting hooks with a post", copied, () -> hooks.apply(content, post, "qwclassic"));
+        assertThat(out)
+                .startsWith(
+                        "<!-- wp:group --><div>".repeat(depth) + "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->"
+                                + "<!-- wp:test/hooked /--><!-- wp:test/hooked /--></div><!-- /wp:group -->")
+                .endsWith("<!-- wp:test/hooked /--></div><!-- /wp:group -->".repeat(depth - 1));
+        assertThat(out).hasSize(content.length() + "<!-- wp:test/hooked /-->".length() * (depth + 1));
+        String deeper = "<!-- wp:group --><div>" + content + "</div><!-- /wp:group -->";
+        assertThat(hooks.apply(deeper, Optional.empty(), "qwclassic"))
+                .hasSize(deeper.length() + "<!-- wp:test/hooked /-->".length() * (depth + 2));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> hooks.apply(deeper, post, "qwclassic"))
+                .isInstanceOf(org.quarkword.lib.wpblocks.BlockParseException.class);
+    }
+
+    // Task 6: the JSON text behind the content hashes, the style text escape and the printed stored styles; the size
+    // unit is one character of input
+
+    @Test
+    void aMegabyteOfJsonHashes() {
+        int size = 1_000_000;
+        String text = "\u00e9/\"\\".repeat(size / 4);
+        var array = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.arrayNode();
+        for (int i = 0; i < 10_000; i++) {
+            var row = array.addObject();
+            row.put("k" + i, i * 0.1);
+            row.put("s", "x");
+        }
+        array.add(text);
+        long units = text.length() * 6L + 10_000L * 40;
+        String id = bounded("1 MB JSON hash", units, () -> org.quarkword.blocksrender.WpIds.fromValues(array, "p-"));
+        assertThat(id).startsWith("p-").hasSize(10);
+        // the escaped text is six bytes per non-ASCII character and two per slash, backslash and quote
+        String json = bounded("1 MB JSON text", units, () -> org.quarkword.blocksrender.PhpJsonEncode.encode(array));
+        assertThat(json).endsWith("\"" + "\\u00e9\\/\\\"\\\\".repeat(size / 4) + "\"]");
+    }
+
+    /** The parser's depth cap is far above PHP's 512; the encoder stops at the limit without visiting the rest. */
+    @Test
+    void deepJsonStopsAtPhpsDepth() {
+        var nodes = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance;
+        com.fasterxml.jackson.databind.JsonNode node = nodes.textNode("x");
+        for (int i = 0; i < 100_000; i++) {
+            var outer = nodes.arrayNode();
+            outer.add(node);
+            node = outer;
+        }
+        com.fasterxml.jackson.databind.JsonNode deep = node;
+        assertThat(bounded("100k-deep JSON", 100_000, () -> org.quarkword.blocksrender.WpIds.fromValues(deep, "p-")))
+                .isEqualTo("p-d41d8cd9");
+    }
+
+    @Test
+    void styleTextEscapeIsLinear() {
+        int count = 100_000;
+        String near = "</styl<</stylx</STYLE".repeat(count);
+        String out = bounded("style text", near.length(), () -> StyleText.escape(near));
+        assertThat(out).isEqualTo("</styl<</stylx\\3c\\2fSTYLE".repeat(count));
+        String many = "<".repeat(1_000_000);
+        assertThat(bounded("lone brackets", many.length(), () -> StyleText.escape(many)))
+                .isSameAs(many);
+    }
+
+    @Test
+    void tenThousandInlineHandlesPrint() {
+        int count = 10_000;
+        CollectedAssets assets = new CollectedAssets(new org.quarkword.lib.wpstyleengine.StyleStores(), false);
+        for (int i = 0; i < count; i++) {
+            String handle = "h\u00e9&" + i;
+            assets.addInlineStyle(handle, ".a" + i + "{color:red}</style>");
+            assets.enqueueStyle(handle + "?ver=" + i);
+            assets.addSupportStyle(".s" + i + "{}", count - i);
+        }
+        String stored = bounded("10k inline handles", count * 120L, assets::printStoredStyles);
+        String first = "<style id=\"h\u00e9&amp;0-inline-css\">\n.a0{color:red}\\3c\\2fstyle>\n"
+                + "/*# sourceURL=h%C3%A9%260-inline-css */\n</style>\n";
+        assertThat(stored).startsWith(first).endsWith("/*# sourceURL=h%C3%A9%269999-inline-css */\n</style>\n");
+        assertThat(stored.split("</style>\n", -1)).hasSize(count + 1);
+        String support = bounded("10k support styles", count * 30L, assets::printSupportStyles);
+        assertThat(support).startsWith("<style>.s9999{}</style>\n<style>.s9998{}</style>\n");
+    }
+
+    // Task 4 fix round: a provided context value is shared, not copied per consumer
+
+    /**
+     * A provider with a 1 MB object attribute above 10,000 consumers: WordPress's copy-on-write arrays share the value,
+     * and so does the pipeline (one node for every consumer's context and for every context filter's map), so the work
+     * stays linear in the content, not in consumers times attribute size.
+     */
+    @Test
+    void aMegabyteContextValueIsSharedByTenThousandConsumers() {
+        StringBuilder big = new StringBuilder("{");
+        for (int i = 0; big.length() < 1_000_000; i++) {
+            big.append(i == 0 ? "" : ",")
+                    .append("\"k")
+                    .append(i)
+                    .append("\":\"v")
+                    .append(i)
+                    .append('"');
+        }
+        big.append('}');
+        int consumers = 10_000;
+        String content = "<!-- wp:test/bigprovider {\"big\":" + big + "} -->"
+                + "<!-- wp:test/bigconsumer /-->".repeat(consumers) + "<!-- /wp:test/bigprovider -->";
+        IdentityHashMap<JsonNode, Boolean> seen = new IdentityHashMap<>();
+        int[] consumersSeen = {0};
+        BlockContextFilter watch = (ctx, parsed, parent, scope) -> {
+            if ("test/bigconsumer".equals(parsed.name())) {
+                consumersSeen[0]++;
+                seen.put(ctx.get("test/big"), Boolean.TRUE);
+            }
+            return ctx;
+        };
+        Pipeline pipeline = new Pipeline(
+                TestBlocks.typesWith(List.of(TestBlocks.bigProvider(), TestBlocks.bigConsumer())),
+                TestBlocks.filters(List.of(), List.of(watch)));
+        String out = bounded(
+                "1 MB context x 10k consumers", content.length(), () -> PipelineTest.doBlocks(pipeline, content));
+        assertThat(out).isEqualTo("");
+        assertThat(consumersSeen[0]).isEqualTo(consumers);
+        assertThat(seen).as("one shared node for every consumer").hasSize(1);
+        assertThat(seen.keySet().iterator().next().size()).isGreaterThan(50_000);
     }
 }

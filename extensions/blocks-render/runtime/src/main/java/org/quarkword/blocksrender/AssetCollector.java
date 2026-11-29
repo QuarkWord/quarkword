@@ -5,8 +5,13 @@ import java.util.List;
 /**
  * Collects what rendering enqueues for the page, in WordPress's order: the style, script and script-module handles
  * blocks enqueue (each at most once, as {@code wp_enqueue_*} queues them), with a snapshot and rollback for a block
- * whose render turns out empty. The generated CSS and footer markup arrive with the style tasks. A scope has one
- * instance.
+ * whose render turns out empty; the inline CSS added to style handles; the bare {@code <style>} tags of
+ * {@code wp_enqueue_block_support_styles}; and markup for the end of the body. The stored block-support CSS is read
+ * from the scope's style stores when it is printed. A scope has one instance.
+ *
+ * <p>There is no style registry yet: every handle counts as registered, where WordPress drops an unregistered one,
+ * and the {@code ?args} part of a {@code handle?ver=…} is split off and dropped, where WordPress keeps it as the
+ * handle's query arguments.
  */
 public interface AssetCollector {
 
@@ -19,10 +24,42 @@ public interface AssetCollector {
     /** Queues a script module id ({@code wp_enqueue_script_module}). */
     void enqueueScriptModule(String id);
 
+    /**
+     * Adds inline CSS to a style handle ({@code wp_add_inline_style}): a handle not seen before becomes an
+     * inline-only one, as if registered without a source. As in WordPress, CSS that holds {@code </style>} loses a
+     * wrapping {@code <style>} tag and is trimmed, and CSS that is then empty, or {@code "0"}, is ignored. The handle
+     * prints when it is also enqueued.
+     */
+    void addInlineStyle(String handle, String css);
+
+    /**
+     * Adds a bare {@code <style>} tag ({@code wp_enqueue_block_support_styles}) printed at that {@code wp_footer}
+     * priority of a classic theme.
+     */
+    void addSupportStyle(String css, int priority);
+
+    /** Adds markup printed at the end of the body, such as a duotone SVG. */
+    void addFooterMarkup(String html);
+
+    /**
+     * The markup of the stored styles as WordPress prints them ({@code wp_enqueue_stored_styles} and the inline
+     * style tags): {@code core-block-supports} with the {@code block-supports} store, then
+     * {@code wp-style-engine-{store}} for every other store with CSS in store creation order, then every other
+     * enqueued handle with inline CSS in enqueue order. Each is {@code <style id="{handle}-inline-css">}, the CSS,
+     * a {@code sourceURL} comment and the closing tag. Printing changes nothing.
+     */
+    String printStoredStyles();
+
+    /** The bare support style tags, by priority and then in insertion order, each followed by a newline. */
+    String printSupportStyles();
+
+    /** The footer markup, in insertion order. */
+    List<String> footerMarkup();
+
     /** The queue lengths now, to roll back to. */
     Snapshot snapshot();
 
-    /** Drops every handle queued since {@code snapshot} was taken. */
+    /** Drops every handle queued since {@code snapshot} was taken; inline CSS, support styles and markup stay. */
     void rollbackTo(Snapshot snapshot);
 
     /** The queued style handles, in order. */
