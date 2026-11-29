@@ -300,6 +300,8 @@ not), never null; one that throws stops the call.
   REST as an array without schema `items`, or keeping revisions for a type without `revisions` support fails the
   start. A `MetaSanitizer` runs on every value written through `RegisteredMeta`; a `MetaAuth` decides, with
   `edit_post`, whether a caller may write the key.
+- `SanitizeTitle.of(title)` is that `sanitize_title` (save context, `en_US` accent rules) as a plain function, for callers
+  that need the same text without a bean (the block renderer's supports, for one).
 - `SlugSanitizer` (WordPress's `sanitize_title` in its save context, with the `en_US` accent rules) and
   `ContentSanitizer` (the title, content and excerpt save filters with lib-wp-kses) are replaceable beans.
 - `AttachmentThumbnails` answers whether an attachment can be a featured image (an image of size `thumbnail` can be
