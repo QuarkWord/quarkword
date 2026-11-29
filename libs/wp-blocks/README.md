@@ -58,6 +58,7 @@ String withoutCss = WpBlocks.stripCustomCss(postContent);      // wp_strip_custo
 
 Block edited = blocks.get(0).withAttributes(newAttrs);   // re-serializes from the node
 Block rewired = blocks.get(0).withInnerBlocks(children); // one null chunk per child
+Block tagged = blocks.get(0).withExtra("parentLayout", layout); // a render_block_data key, not serialized
 
 Block fresh = Block.builder("acme/hero")
         .attributes(attrs)
@@ -79,10 +80,11 @@ Block fresh = Block.builder("acme/hero")
 | `innerHtml()` | Own markup with inner block markup removed. |
 | `innerContent()` | Ordered chunks; `null` marks an inner block position. |
 | `isRecoveredCopy()` | True for a block WordPress repeats when blocks are left open at the end of the document (see below). |
+| `extras()` | Deep copy of the top-level keys render filters added (`parentLayout`, as WordPress's `render_block_data` filters do); empty on parsed and built blocks, kept by every `with*` copy and the builder's `extra(key, value)`, part of equality, never serialized. |
 
 Invariants: `null` count equals `innerBlocks().size()`; non-null chunks concatenated equal
 `innerHtml()`. Equality compares name, attributes as JSON values (numbers by value, so `3` equals
-`3.0`), inner blocks and content (empty chunks ignored), not the raw attribute text.
+`3.0`), inner blocks, content (empty chunks ignored) and extras, not the raw attribute text.
 
 `attributes()` returns a fresh deep copy on every call; renderers walking large trees should
 read it once per block and keep it.

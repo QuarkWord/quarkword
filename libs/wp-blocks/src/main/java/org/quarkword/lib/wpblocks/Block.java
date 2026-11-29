@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.node.FloatNode;
 import com.fasterxml.jackson.databind.node.IntNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.LongNode;
+import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -29,10 +30,14 @@ import java.util.Optional;
  * {@link #innerHtml()}; a freeform block has empty attributes, no inner blocks and exactly one
  * content chunk.
  *
- * <p>{@link #equals(Object)} compares name, attributes as JSON values, inner blocks and inner
- * content. Numbers compare by value ({@code 3} equals {@code 3.0}; WordPress writes {@code 3.0} as {@code 3}).
- * Raw source text (attributes, delimiters) and the {@linkplain #isRecoveredCopy() recovered-copy} flag are not
- * part of equality. Empty text chunks are ignored.
+ * <p>{@link #equals(Object)} compares name, attributes as JSON values, inner blocks, inner content and
+ * {@linkplain #extras() extras}. Numbers compare by value ({@code 3} equals {@code 3.0}; WordPress writes {@code 3.0}
+ * as {@code 3}). Raw source text (attributes, delimiters) and the {@linkplain #isRecoveredCopy() recovered-copy} flag
+ * are not part of equality. Empty text chunks are ignored.
+ *
+ * <p>{@linkplain #extras() Extras} are the top-level keys a WordPress {@code render_block_data} filter adds to a
+ * parsed block beside the five parser keys ({@code parentLayout}, for one). They are never serialised, the parser
+ * gives none, and every {@code with*} copy keeps them.
  *
  * <p>Attributes may hold only JSON values (object, array, string, number, boolean, null); any other
  * node, such as a POJO or binary node, is rejected with {@link IllegalArgumentException}. Number nodes
@@ -58,6 +63,7 @@ public final class Block {
     private final String innerHtml;
     private final List<String> innerContent;
     private final boolean recoveredCopy;
+    private final ObjectNode extras;
     private final List<String> comparableContent;
 
     /** Convenience for blocks without raw delimiter text (API-built or tests). */
@@ -85,7 +91,36 @@ public final class Block {
             boolean recoveredCopy,
             List<Block> innerBlocks,
             List<String> innerContent) {
+        this(
+                name,
+                attributes,
+                attributesValid,
+                rawAttributes,
+                rawOpener,
+                rawCloser,
+                recoveredCopy,
+                innerBlocks,
+                innerContent,
+                JsonNodeFactory.instance.objectNode());
+    }
+
+    /**
+     * @param extras the top-level keys render filters added; copied, must hold JSON values only (see
+     *     {@link #withExtra})
+     */
+    private Block(
+            String name,
+            ObjectNode attributes,
+            boolean attributesValid,
+            String rawAttributes,
+            String rawOpener,
+            String rawCloser,
+            boolean recoveredCopy,
+            List<Block> innerBlocks,
+            List<String> innerContent,
+            ObjectNode extras) {
         Objects.requireNonNull(attributes, "attributes");
+        Objects.requireNonNull(extras, "extras");
         Objects.requireNonNull(innerBlocks, "innerBlocks");
         Objects.requireNonNull(innerContent, "innerContent");
         if (name != null && !BlockNames.isValid(name)) {
@@ -118,6 +153,11 @@ public final class Block {
             throw new IllegalArgumentException("attributes must contain only JSON values: " + e.path());
         }
         this.attributes = copied;
+        try {
+            this.extras = (ObjectNode) copyJsonValue(extras);
+        } catch (NonJsonValue e) {
+            throw new IllegalArgumentException("extras must contain only JSON values: " + e.path());
+        }
         this.attributesValid = attributesValid;
         this.rawAttributes = rawAttributes;
         this.rawOpener = rawOpener;
@@ -299,6 +339,15 @@ public final class Block {
     }
 
     /**
+     * A deep copy of the top-level keys render filters added to this block (WordPress's {@code render_block_data}
+     * filters add {@code parentLayout}, for one), in insertion order. Empty on every parsed or built block. Extras are
+     * not part of the block's markup: {@link WpBlocks#serialize} and {@link WpBlocks#serializeCanonical} ignore them.
+     */
+    public ObjectNode extras() {
+        return extras.deepCopy();
+    }
+
+    /**
      * True for a block that WordPress emits a second time when blocks are left open at the end of a document:
      * its text is also inside the outermost open block. {@link WpBlocks#serialize(List)} skips such blocks so the
      * round trip stays exact; {@link WpBlocks#serializeCanonical(List)} writes them, as WordPress does. Only
@@ -322,7 +371,7 @@ public final class Block {
         if (isFreeform()) {
             throw new IllegalArgumentException("freeform blocks have no attributes");
         }
-        return new Block(name, attributes, true, null, null, null, false, innerBlocks, innerContent);
+        return new Block(name, attributes, true, null, null, null, false, innerBlocks, innerContent, extras);
     }
 
     /**
@@ -338,7 +387,8 @@ public final class Block {
         for (int i = 0; i < innerBlocks.size(); i++) {
             content.add(null);
         }
-        return new Block(name, attributes, attributesValid, rawAttributes, null, null, false, innerBlocks, content);
+        return new Block(
+                name, attributes, attributesValid, rawAttributes, null, null, false, innerBlocks, content, extras);
     }
 
     /**
@@ -352,7 +402,29 @@ public final class Block {
             throw new IllegalArgumentException("freeform blocks have no inner blocks");
         }
         return new Block(
-                name, attributes, attributesValid, rawAttributes, null, null, false, innerBlocks, innerContent);
+                name, attributes, attributesValid, rawAttributes, null, null, false, innerBlocks, innerContent, extras);
+    }
+
+    /**
+     * A copy with the extra top-level key {@code key} set to {@code value} ({@code null} stores a JSON null): a new
+     * key is appended, an existing one is replaced in place. Everything else, raw text included, is kept. The value
+     * must hold JSON values only, else {@link IllegalArgumentException}; its numbers are normalised as attributes are.
+     */
+    public Block withExtra(String key, JsonNode value) {
+        Objects.requireNonNull(key, "key");
+        ObjectNode updated = extras.deepCopy();
+        updated.set(key, value == null ? NullNode.getInstance() : value);
+        return new Block(
+                name,
+                attributes,
+                attributesValid,
+                rawAttributes,
+                rawOpener,
+                rawCloser,
+                recoveredCopy,
+                innerBlocks,
+                innerContent,
+                updated);
     }
 
     /** Opener or void delimiter text exactly as parsed; null for API-built or modified blocks. */
@@ -381,12 +453,13 @@ public final class Block {
         return Objects.equals(name, b.name)
                 && attributes.equals(SAME_JSON_VALUE, b.attributes)
                 && innerBlocks.equals(b.innerBlocks)
-                && comparableContent.equals(b.comparableContent);
+                && comparableContent.equals(b.comparableContent)
+                && extras.equals(SAME_JSON_VALUE, b.extras);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, valueHash(attributes), innerBlocks, comparableContent);
+        return Objects.hash(name, valueHash(attributes), innerBlocks, comparableContent, valueHash(extras));
     }
 
     /** Leaf comparison for attribute equality: numbers by value, everything else by {@code equals}. */
@@ -437,7 +510,7 @@ public final class Block {
     @Override
     public String toString() {
         return "Block[" + (name == null ? "freeform" : name) + ", attrs=" + attributes + ", inner=" + innerBlocks.size()
-                + ", html=" + innerHtml.length() + " chars]";
+                + ", html=" + innerHtml.length() + " chars" + (extras.isEmpty() ? "" : ", extras=" + extras) + "]";
     }
 
     /** Builds a block's inner content in order. Consecutive text is merged; empty text is ignored. */
@@ -446,6 +519,7 @@ public final class Block {
         private ObjectNode attributes = JsonNodeFactory.instance.objectNode();
         private final List<Block> innerBlocks = new ArrayList<>();
         private final List<String> innerContent = new ArrayList<>();
+        private final ObjectNode extras = JsonNodeFactory.instance.objectNode();
 
         private Builder(String name) {
             this.name = name;
@@ -476,8 +550,15 @@ public final class Block {
             return this;
         }
 
+        /** An extra top-level key, as {@link Block#withExtra}; {@code null} stores a JSON null. */
+        public Builder extra(String key, JsonNode value) {
+            Objects.requireNonNull(key, "key");
+            extras.set(key, value == null ? NullNode.getInstance() : value);
+            return this;
+        }
+
         public Block build() {
-            return new Block(name, attributes, null, innerBlocks, innerContent);
+            return new Block(name, attributes, true, null, null, null, false, innerBlocks, innerContent, extras);
         }
     }
 }
