@@ -182,7 +182,7 @@ function qw_remove_test_filters(array $names): void
 
 /*
  * Task 5: the hooked test types of the block-hooks pass (the reader's g-hooks.php test/hooked and test/single, plus
- * the shapes of e2/task-5-logs/probe*.php), registered by qw_register_hooked_types() for the names a case lists, in
+ * the shapes of php probes on this boot), registered by qw_register_hooked_types() for the names a case lists, in
  * that order, and unregistered again by qw_unregister_hooked_types(). TestBlocks.hookedTypes mirrors them in Java.
  */
 $GLOBALS['QW_HOOKED_TYPES'] = array(

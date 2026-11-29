@@ -158,13 +158,71 @@ public final class BlockHooks {
             } catch (Exception e) {
                 decoded = JsonNodeFactory.instance.nullNode();
             }
-            if (decoded == null) {
+            if (decoded == null || decoded.isMissingNode() || !phpAccepts(decoded, 1)) {
+                // blank text, a lone surrogate escape or nesting beyond 511: PHP's json_decode gives null
                 decoded = JsonNodeFactory.instance.nullNode();
             }
+        }
+        if (containerDepth(decoded) + 2 > ENCODE_DEPTH) {
+            // wp_json_encode fails on the wrapper's attributes, and the wrapper gets none
+            return null;
         }
         ObjectNode attributes = JsonNodeFactory.instance.objectNode();
         attributes.putObject("metadata").set("ignoredHookedBlocks", decoded);
         return attributes;
+    }
+
+    /** The deepest container nesting PHP's {@code json_encode} writes; the attributes and {@code metadata} add two. */
+    private static final int ENCODE_DEPTH = 511;
+
+    private static int containerDepth(JsonNode node) {
+        if (!node.isContainerNode()) {
+            return 0;
+        }
+        int deepest = 0;
+        for (JsonNode child : node) {
+            deepest = Math.max(deepest, containerDepth(child));
+        }
+        return deepest + 1;
+    }
+
+    /** Where PHP's {@code json_decode} is stricter than Jackson: containers nest at most 511 deep, surrogates pair up. */
+    private static boolean phpAccepts(JsonNode node, int depth) {
+        if (node.isContainerNode() && depth > 511) {
+            return false;
+        }
+        if (node.isTextual()) {
+            return pairedSurrogates(node.textValue());
+        }
+        if (node.isObject()) {
+            for (Map.Entry<String, JsonNode> e : node.properties()) {
+                if (!pairedSurrogates(e.getKey()) || !phpAccepts(e.getValue(), depth + 1)) {
+                    return false;
+                }
+            }
+        } else if (node.isArray()) {
+            for (JsonNode child : node) {
+                if (!phpAccepts(child, depth + 1)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean pairedSurrogates(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (Character.isHighSurrogate(c)) {
+                if (i + 1 >= s.length() || !Character.isLowSurrogate(s.charAt(i + 1))) {
+                    return false;
+                }
+                i++;
+            } else if (Character.isLowSurrogate(c)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** A stored scalar as PHP reads a meta value: {@code true} is "1", {@code false} and {@code null} are "". */

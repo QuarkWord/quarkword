@@ -14,8 +14,7 @@ import org.quarkword.core.SiteId;
 
 /**
  * The block-hooks pass (RP14–RP17) with the render-pipeline reader's answers (RP-G62–RP-G75, {@code g-hooks.out},
- * theme {@code qwblock}) and the php probes of {@code e2/task-5-logs/probe*.out} on reader A's boot (theme
- * {@code qwclassic}): re-serialisation with nothing hooked, the hooked test types {@code test/hooked} and
+ * theme {@code qwblock}) and php probes on the WordPress boot (theme {@code qwclassic}): re-serialisation with nothing hooked, the hooked test types {@code test/hooked} and
  * {@code test/single}, the post wrapper, the ignored lists, and the single-instance rule.
  */
 class BlockHooksTest {
@@ -67,7 +66,7 @@ class BlockHooksTest {
         assertThat(plain(in))
                 .isEqualTo(
                         "<!-- wp:freeform --><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- /wp:freeform -->");
-        // without a post there is no freeform wrapper: the content is re-serialised as it is (probe5)
+        // without a post there is no freeform wrapper: the content is re-serialised as it is (php)
         assertThat(apply(List.of(), in, NONE, QWCLASSIC))
                 .isEqualTo("<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->");
     }
@@ -112,7 +111,7 @@ class BlockHooksTest {
 
     @Test
     void templatePartThemeRules() {
-        // probe1/probe6: an existing theme (false and 0 included) stays; null counts as missing; nested, prefixed,
+        // php: an existing theme (false and 0 included) stays; null counts as missing; nested, prefixed,
         // attribute-less and invalid-attribute parts all gain it; the no-post path injects it too
         assertThat(apply(List.of(), "<!-- wp:template-part {\"slug\":\"h\",\"theme\":\"other\"} /-->", POST, QWCLASSIC))
                 .isEqualTo("<!-- wp:template-part {\"slug\":\"h\",\"theme\":\"other\"} /-->");
@@ -150,7 +149,7 @@ class BlockHooksTest {
         assertThat(plain("<!-- wp:test/dyn {\"label\": broken} /-->")).isEqualTo("<!-- wp:test/dyn /-->");
     }
 
-    /** Review Focus 4: non-BMP text and escapes come back with WordPress's bytes (probe1). */
+    /** Review Focus 4: non-BMP text and escapes come back with WordPress's bytes (php). */
     @Test
     void reserialisesNonBmpAttributes() {
         assertThat(plain("<!-- wp:test/dyn {\"label\":\"\uD83D\uDE00\u00e9/<\"} /-->"))
@@ -174,7 +173,7 @@ class BlockHooksTest {
                 .isEqualTo("<!-- wp:test/dyn {\"e\":12345678901234567890} /-->");
     }
 
-    // --- the "0" chunks of the parser and the wrapper (controller ruling E2-T4-K, probe1, probe5) -----------------
+    // --- the "0" chunks of the parser and the wrapper (controller ruling E2-T4-K, php) -----------------
 
     @Test
     void zeroChunksFollowTheParserThenTheWrapper() {
@@ -204,7 +203,7 @@ class BlockHooksTest {
                 .isEqualTo("<!-- wp:group --><!-- wp:paragraph /--><!-- /wp:group -->");
     }
 
-    // --- the wrapper's edges (probe1) --------------------------------------------------------------------------
+    // --- the wrapper's edges (php) --------------------------------------------------------------------------
 
     @Test
     void unclosedBlocksAndStrayClosersComeBackAsWordPressWritesThem() {
@@ -265,7 +264,7 @@ class BlockHooksTest {
                 .isEqualTo("<p>classic</p>");
     }
 
-    /** probe2/probe3: the single-instance rule is per pass, not per request; a present type is never inserted. */
+    /** php: the single-instance rule is per pass, not per request; a present type is never inserted. */
     @Test
     void singleInstanceRuleIsPerPassAndSkipsPresentTypes() {
         BlockHooks hooks = TestBlocks.blockHooks(List.of("single"));
@@ -282,13 +281,13 @@ class BlockHooksTest {
         assertThat(hooks.apply(escaped, POST, QWCLASSIC)).isEqualTo("<!-- wp:test/single /-->" + escaped);
         assertThat(hooks.apply(PARAGRAPH_A + "<!-- wp:test/single/-->", POST, QWCLASSIC))
                 .isEqualTo("<!-- wp:test/single /-->" + PARAGRAPH_A + "<!-- wp:test/single/-->");
-        // an ignored anchor uses up the one insertion (probe4)
+        // an ignored anchor uses up the one insertion (php)
         String ignoredFirst =
                 "<!-- wp:paragraph {\"metadata\":{\"ignoredHookedBlocks\":[\"test/single\"]}} --><p>a</p><!-- /wp:paragraph -->";
         assertThat(hooks.apply(ignoredFirst + PARAGRAPH_B, POST, QWCLASSIC)).isEqualTo(ignoredFirst + PARAGRAPH_B);
     }
 
-    /** probe5/probe6: {@code block_has_support(type, 'multiple', true)} decides which types are single. */
+    /** php: {@code block_has_support(type, 'multiple', true)} decides which types are single. */
     @Test
     void multipleSupportIsTrueOrAList() {
         assertThat(apply(List.of("first", "single2", "m0", "mnull"), HEADING_A + HEADING_B, POST, QWCLASSIC))
@@ -398,6 +397,13 @@ class BlockHooksTest {
         String unsuppressed =
                 "<!-- wp:test/first /--><!-- wp:test/separator-hook /-->" + HEADING_A + "<!-- wp:test/before /-->";
         assertThat(apply(types, HEADING_A, withMeta(11, "post", ""), QWCLASSIC)).isEqualTo(unsuppressed);
+        // blank text is not PHP-empty, and json_decode of it is null: nothing is ignored (review finding 1)
+        assertThat(apply(types, HEADING_A, withMeta(11, "post", "  "), QWCLASSIC))
+                .isEqualTo(unsuppressed);
+        assertThat(apply(types, HEADING_A, withMeta(11, "post", "\t\n"), QWCLASSIC))
+                .isEqualTo(unsuppressed);
+        assertThat(apply(types, HEADING_A, withMeta(11, "post", "abc"), QWCLASSIC))
+                .isEqualTo(unsuppressed);
         assertThat(apply(types, HEADING_A, withMeta(12, "post", "{bad"), QWCLASSIC))
                 .isEqualTo(unsuppressed);
         assertThat(apply(types, HEADING_A, withMeta(12, "post", "[\"test/first\"] x"), QWCLASSIC))
@@ -416,6 +422,27 @@ class BlockHooksTest {
                 TestBlocks.post(14, "post", Map.of(BlockHooks.IGNORED_HOOKED_BLOCKS_META, List.of(stored))));
         assertThat(apply(types, HEADING_A, storedList, QWCLASSIC))
                 .isEqualTo("<!-- wp:test/separator-hook /-->" + HEADING_A + "<!-- wp:test/before /-->");
+        // what PHP's json_decode refuses decodes to nothing: a lone surrogate escape, nesting beyond 511. The wrapper
+        // then carries a null list, which shows only when an unclosed block leaks the wrapper's opener
+        String leak = "<!-- wp:group --><div><!-- wp:paragraph --><p>x</p>";
+        String leaked =
+                "<div><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- /wp:group --><!-- wp:post-content %s-->"
+                        + "<!-- wp:group --><div><!-- wp:paragraph --><p>x</p><!-- /wp:post-content -->";
+        String nullList = "{\"metadata\":{\"ignoredHookedBlocks\":null}} ";
+        assertThat(apply(List.of(), leak, withMeta(12, "post", "[\"\\ud83d\"]"), QWCLASSIC))
+                .isEqualTo(leaked.formatted(nullList));
+        assertThat(apply(List.of(), leak, withMeta(12, "post", "[".repeat(512) + "]".repeat(512)), QWCLASSIC))
+                .isEqualTo(leaked.formatted(nullList));
+        // a list nested 510 or 511 deep decodes, but the wrapper's attributes exceed what json_encode writes: none
+        assertThat(apply(List.of(), leak, withMeta(12, "post", "[".repeat(511) + "]".repeat(511)), QWCLASSIC))
+                .isEqualTo(leaked.formatted(""));
+        assertThat(apply(List.of(), leak, withMeta(12, "post", "[".repeat(510) + "]".repeat(510)), QWCLASSIC))
+                .isEqualTo(leaked.formatted(""));
+        assertThat(apply(List.of(), leak, withMeta(12, "post", "[".repeat(509) + "]".repeat(509)), QWCLASSIC))
+                .isEqualTo(leaked.formatted(
+                        "{\"metadata\":{\"ignoredHookedBlocks\":" + "[".repeat(509) + "]".repeat(509) + "}} "));
+        assertThat(apply(List.of(), leak, withMeta(12, "post", "[\"\\ud83d\\ude00\"]"), QWCLASSIC))
+                .isEqualTo(leaked.formatted("{\"metadata\":{\"ignoredHookedBlocks\":[\"\uD83D\uDE00\"]}} "));
         // classic content: the meta still shapes the wrapper
         assertThat(apply(types, "<p>c</p>", withMeta(15, "post", "[\"test/first\"]"), QWCLASSIC))
                 .isEqualTo("<p>c</p>");
@@ -432,7 +459,7 @@ class BlockHooksTest {
                         "<!-- wp:test/first /--><!-- wp:test/before /-->" + PARAGRAPH_A + "<!-- wp:test/hooked /-->");
     }
 
-    /** probe6: nothing goes before or after a block of the wrapper's type, wherever it is. */
+    /** php: nothing goes before or after a block of the wrapper's type, wherever it is. */
     @Test
     void theWrapperTypeGetsNothingBeforeOrAfter() {
         List<String> types = List.of("pc", "pc2");
@@ -450,7 +477,7 @@ class BlockHooksTest {
                 .isEqualTo("a<!-- wp:test/pc /--><!-- wp:post-content /--><!-- wp:test/pc2 /-->b");
     }
 
-    /** probe10 and the fuzz: what follows a block is decided before its children are visited. */
+    /** php and the fuzz: what follows a block is decided before its children are visited. */
     @Test
     void afterAndLastChildAreDecidedBeforeTheChildren() {
         List<String> s3 = List.of("s3");
