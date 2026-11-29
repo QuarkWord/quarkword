@@ -1,0 +1,394 @@
+package org.quarkword.blocksrender.runtime;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import org.quarkword.blocks.BlockType;
+import org.quarkword.blocks.BlockTypeRegistry;
+import org.quarkword.core.RenderPost;
+import org.quarkword.lib.wpblocks.Block;
+import org.quarkword.lib.wpblocks.WpBlocks;
+
+/**
+ * WordPress's block-hooks pass over post content ({@code apply_block_hooks_to_content_from_post_object}, on
+ * {@code the_content} at priority 8). It parses the content and writes it back in canonical form, inserting the
+ * blocks that registered block types hook before, after, as the first child or as the last child of the blocks it
+ * finds, and giving every {@code core/template-part} block without a {@code theme} the active stylesheet. With no
+ * hooked blocks registered the pass still normalises the markup: {@code core/} prefixes go, attribute JSON is
+ * re-encoded, delimiters get their canonical spacing, a block without content becomes void.
+ *
+ * <p>With a post, the content is first wrapped in a block that stands for the post ({@code core/post-content};
+ * {@code core/block} for a {@code wp_block}, {@code core/navigation} for a {@code wp_navigation}), which carries the
+ * post's {@code _wp_ignored_hooked_blocks} meta as its {@code metadata.ignoredHookedBlocks} and whose first-child
+ * and last-child positions are the start and the end of the content; nothing is inserted before or after a block
+ * of the wrapper's type. Content that has no block delimiter is wrapped in {@code core/freeform} first and put back
+ * as it was when the wrapper comes out unchanged. Without a post, the content is re-serialised as it is.
+ *
+ * <p>A hooked type whose {@code supports.multiple} is set and is neither {@code true} nor a list is inserted at most
+ * once per pass, and not at all when the content already names it; an anchor block whose
+ * {@code metadata.ignoredHookedBlocks} lists a type does not get it, after that type has used its one insertion. The
+ * hook map is read from the types once, in registry order, so a {@code BlockHooks} is built after the registry.
+ */
+public final class BlockHooks {
+
+    /** The post meta WordPress keeps for the hooked blocks the editor dismissed at the post's edges. */
+    public static final String IGNORED_HOOKED_BLOCKS_META = "_wp_ignored_hooked_blocks";
+
+    static final String POST_CONTENT = "core/post-content";
+    static final String BLOCK = "core/block";
+    static final String NAVIGATION = "core/navigation";
+    static final String FREEFORM = "core/freeform";
+    static final String TEMPLATE_PART = "core/template-part";
+
+    private static final String FIRST_CHILD = "first_child";
+    private static final String LAST_CHILD = "last_child";
+    private static final String BEFORE = "before";
+    private static final String AFTER = "after";
+
+    /** Reads the meta as PHP's {@code json_decode} does: one value, nothing after it. */
+    private static final ObjectMapper JSON = JsonMapper.builder()
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
+
+    /** Anchor type name, then position, then the hooked type names in registry order. */
+    private final Map<String, Map<String, List<String>>> hooks;
+
+    /** The hooked types that may appear once per pass. */
+    private final Set<String> singleInstance;
+
+    /** The pass over the types as the registry lists them. */
+    public BlockHooks(List<BlockType> types) {
+        Objects.requireNonNull(types, "types");
+        Map<String, Map<String, List<String>>> byAnchor = new HashMap<>();
+        Set<String> single = new HashSet<>();
+        for (BlockType type : types) {
+            ObjectNode blockHooks = type.blockHooks();
+            if (blockHooks.isEmpty()) {
+                continue;
+            }
+            for (Map.Entry<String, JsonNode> hook : blockHooks.properties()) {
+                if (!hook.getValue().isTextual()) {
+                    continue;
+                }
+                byAnchor.computeIfAbsent(hook.getKey(), k -> new LinkedHashMap<>())
+                        .computeIfAbsent(hook.getValue().textValue(), k -> new ArrayList<>())
+                        .add(type.name());
+            }
+            if (!allowsMultiple(type)) {
+                single.add(type.name());
+            }
+        }
+        this.hooks = byAnchor;
+        this.singleInstance = single;
+    }
+
+    public static BlockHooks of(BlockTypeRegistry registry) {
+        return new BlockHooks(Objects.requireNonNull(registry, "registry").all());
+    }
+
+    /** {@code block_has_support(type, 'multiple', true)}: a missing or null value, {@code true} or any list. */
+    private static boolean allowsMultiple(BlockType type) {
+        JsonNode multiple = type.supports().get("multiple");
+        if (multiple == null || multiple.isNull() || multiple.isContainerNode()) {
+            return true;
+        }
+        return multiple.isBoolean() && multiple.booleanValue();
+    }
+
+    /**
+     * The content after the pass, for the given post ({@code null} when no post is current) and the active
+     * stylesheet (the theme of a template part).
+     */
+    public String apply(String content, Optional<RenderPost> post, String stylesheet) {
+        Objects.requireNonNull(content, "content");
+        Objects.requireNonNull(post, "post");
+        Objects.requireNonNull(stylesheet, "stylesheet");
+        if (post.isEmpty()) {
+            return reserialise(content, stylesheet, null);
+        }
+        RenderPost current = post.get();
+        String original = content;
+        String freeformWrapper = null;
+        if (!WpBlocks.hasBlocks(content)) {
+            freeformWrapper = delimited(FREEFORM, null, content);
+            content = freeformWrapper;
+        }
+        String wrapper = switch (current.type()) {
+            case "wp_navigation" -> NAVIGATION;
+            case "wp_block" -> BLOCK;
+            default -> POST_CONTENT;
+        };
+        String wrapped = delimited(wrapper, wrapperAttributes(current), content);
+        String out = removeWrapper(reserialise(wrapped, stylesheet, wrapper));
+        if (freeformWrapper != null) {
+            out = out.replace(freeformWrapper, original);
+        }
+        return out;
+    }
+
+    /** The wrapper's attributes: the decoded {@code _wp_ignored_hooked_blocks} meta, or none. */
+    private static ObjectNode wrapperAttributes(RenderPost post) {
+        List<JsonNode> values = post.meta(IGNORED_HOOKED_BLOCKS_META);
+        if (values.isEmpty()) {
+            return null;
+        }
+        JsonNode value = values.get(0);
+        JsonNode decoded;
+        if (value.isContainerNode()) {
+            decoded = value;
+        } else {
+            String text = metaText(value);
+            if (text.isEmpty() || text.equals("0")) {
+                return null;
+            }
+            try {
+                decoded = JSON.readTree(text);
+            } catch (Exception e) {
+                decoded = JsonNodeFactory.instance.nullNode();
+            }
+            if (decoded == null) {
+                decoded = JsonNodeFactory.instance.nullNode();
+            }
+        }
+        ObjectNode attributes = JsonNodeFactory.instance.objectNode();
+        attributes.putObject("metadata").set("ignoredHookedBlocks", decoded);
+        return attributes;
+    }
+
+    /** A stored scalar as PHP reads a meta value: {@code true} is "1", {@code false} and {@code null} are "". */
+    private static String metaText(JsonNode value) {
+        if (value.isTextual()) {
+            return value.textValue();
+        }
+        if (value.isBoolean()) {
+            return value.booleanValue() ? "1" : "";
+        }
+        if (value.isNull() || value.isMissingNode()) {
+            return "";
+        }
+        return value.asText();
+    }
+
+    /**
+     * WordPress's {@code get_comment_delimited_block_content}: the void form when the content is PHP-empty
+     * ({@code ""} or {@code "0"}), else opener, content and closer; the attributes as the block serialiser writes
+     * them.
+     */
+    static String delimited(String name, ObjectNode attributes, String content) {
+        Block shape = attributes == null ? Block.of(name) : Block.of(name, attributes);
+        String voidForm = WpBlocks.serializeCanonical(List.of(shape));
+        if (content.isEmpty() || content.equals("0")) {
+            return voidForm;
+        }
+        String shortName = WpBlocks.stripCoreNamespace(name);
+        return voidForm.substring(0, voidForm.length() - "/-->".length()) + "-->" + content + "<!-- /wp:" + shortName
+                + " -->";
+    }
+
+    /** The text after the first delimiter and before the last one, as WordPress unwraps the serialised wrapper. */
+    static String removeWrapper(String serialised) {
+        int start = serialised.indexOf("-->");
+        if (start < 0) {
+            return "";
+        }
+        start += "-->".length();
+        int end = serialised.lastIndexOf("<!--");
+        if (end < start) {
+            return "";
+        }
+        return serialised.substring(start, end);
+    }
+
+    /**
+     * {@code apply_block_hooks_to_content}: the parsed content with the hooked blocks in place, written in canonical
+     * form. {@code suppressedType} is the wrapper's type, whose blocks get nothing before or after them.
+     */
+    private String reserialise(String content, String stylesheet, String suppressedType) {
+        List<Block> blocks = ZeroChunks.normalise(WpBlocks.parse(content));
+        Pass pass = new Pass(stylesheet, suppressedType, presentSingles(content));
+        List<Block> out = new ArrayList<>(blocks.size());
+        for (List<Block> group : visit(blocks, null, pass)) {
+            out.addAll(group);
+        }
+        return WpBlocks.serializeCanonical(out);
+    }
+
+    /** The single-instance hooked types the content already names: they are left out of this pass. */
+    private Set<String> presentSingles(String content) {
+        if (singleInstance.isEmpty()) {
+            return Set.of();
+        }
+        Set<String> present = new HashSet<>();
+        for (String name : singleInstance) {
+            if (WpBlocks.hasBlock(content, name)) {
+                present.add(name);
+            }
+        }
+        return present;
+    }
+
+    /** The state of one pass. */
+    private static final class Pass {
+        final String stylesheet;
+        final String suppressedType;
+        final Set<String> excluded;
+        final Set<String> used = new HashSet<>();
+
+        Pass(String stylesheet, String suppressedType, Set<String> excluded) {
+            this.stylesheet = stylesheet;
+            this.suppressedType = suppressedType;
+            this.excluded = excluded;
+        }
+    }
+
+    /**
+     * The visitors over a run of sibling blocks: each sibling becomes a group of the hooked blocks before it (the
+     * parent's first children ahead of the first sibling), the sibling with its own children visited, and the hooked
+     * blocks after it (the parent's last children behind the last sibling), the latter decided before the children
+     * are visited, as WordPress's traversal does. Hooked blocks are free-text blocks that hold their void delimiter.
+     */
+    private List<List<Block>> visit(List<Block> siblings, Block parent, Pass pass) {
+        List<List<Block>> groups = new ArrayList<>(siblings.size());
+        int last = siblings.size() - 1;
+        for (int i = 0; i <= last; i++) {
+            Block block = withTheme(siblings.get(i), pass.stylesheet);
+            List<Block> group = new ArrayList<>(1);
+            if (parent != null && i == 0) {
+                emit(group, parent, FIRST_CHILD, pass);
+            }
+            emit(group, block, BEFORE, pass);
+            // WordPress decides what follows a block before it descends into the block's children, so a
+            // single-instance type hooked after this block (or as the parent's last child) wins over the same type
+            // hooked inside it
+            List<Block> following = new ArrayList<>(1);
+            emit(following, block, AFTER, pass);
+            if (parent != null && i == last) {
+                emit(following, parent, LAST_CHILD, pass);
+            }
+            group.add(visitChildren(block, pass));
+            group.addAll(following);
+            groups.add(group);
+        }
+        return groups;
+    }
+
+    /** The block with its inner blocks visited; a block whose whole content is {@code "0"} is written void. */
+    private Block visitChildren(Block block, Pass pass) {
+        if (block.name() == null) {
+            return block;
+        }
+        List<Block> inner = block.innerBlocks();
+        List<String> chunks = block.innerContent();
+        if (inner.isEmpty()) {
+            if (chunks.size() == 1 && "0".equals(chunks.get(0))) {
+                return block.withInnerContent(List.of(), List.of());
+            }
+            return block;
+        }
+        List<List<Block>> groups = visit(inner, block, pass);
+        boolean changed = false;
+        for (int i = 0; i < inner.size(); i++) {
+            List<Block> group = groups.get(i);
+            if (group.size() != 1 || group.get(0) != inner.get(i)) {
+                changed = true;
+                break;
+            }
+        }
+        if (!changed) {
+            return block;
+        }
+        List<Block> newInner = new ArrayList<>();
+        List<String> newChunks = new ArrayList<>(chunks.size());
+        int next = 0;
+        for (String chunk : chunks) {
+            if (chunk != null) {
+                newChunks.add(chunk);
+                continue;
+            }
+            for (Block replacement : groups.get(next++)) {
+                newInner.add(replacement);
+                newChunks.add(null);
+            }
+        }
+        return block.withInnerContent(newInner, newChunks);
+    }
+
+    /** {@code _inject_theme_attribute_in_template_part_block}: a template part without a theme gets the stylesheet. */
+    private static Block withTheme(Block block, String stylesheet) {
+        if (!TEMPLATE_PART.equals(block.name())) {
+            return block;
+        }
+        ObjectNode attributes = block.attributes();
+        JsonNode theme = attributes.get("theme");
+        if (theme != null && !theme.isNull()) {
+            return block;
+        }
+        attributes.put("theme", stylesheet);
+        return block.withAttributes(attributes);
+    }
+
+    /** The hooked blocks of {@code anchor} at {@code position}, as WordPress's visitors emit them. */
+    private void emit(List<Block> into, Block anchor, String position, Pass pass) {
+        String anchorName = anchor.name();
+        if (anchorName == null) {
+            return;
+        }
+        Map<String, List<String>> positions = hooks.get(anchorName);
+        if (positions == null) {
+            return;
+        }
+        List<String> names = positions.get(position);
+        if (names == null) {
+            return;
+        }
+        if (anchorName.equals(pass.suppressedType) && (BEFORE.equals(position) || AFTER.equals(position))) {
+            return;
+        }
+        JsonNode ignored = null;
+        boolean ignoredRead = false;
+        for (String name : names) {
+            if (pass.excluded.contains(name)) {
+                continue;
+            }
+            if (singleInstance.contains(name) && !pass.used.add(name)) {
+                continue;
+            }
+            if (!ignoredRead) {
+                ignored = anchor.attributes().path("metadata").path("ignoredHookedBlocks");
+                ignoredRead = true;
+            }
+            if (isIgnored(ignored, name)) {
+                continue;
+            }
+            into.add(Block.freeform("<!-- wp:" + WpBlocks.stripCoreNamespace(name) + " /-->"));
+        }
+    }
+
+    /**
+     * Whether a list of ignored hooked blocks names the type: an exact text match in a list or a map. A value that
+     * is neither (WordPress stops with a type error) ignores nothing.
+     */
+    private static boolean isIgnored(JsonNode ignored, String name) {
+        if (ignored == null || !ignored.isContainerNode()) {
+            return false;
+        }
+        for (JsonNode entry : ignored) {
+            if (entry.isTextual() && entry.textValue().equals(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

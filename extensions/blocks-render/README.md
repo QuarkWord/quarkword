@@ -95,6 +95,28 @@ plain output filter; `@ForBlock("")` names the free text. The module ships WordP
 `ParagraphClassFilter` (`wp-block-paragraph` on a paragraph's first `<p>`) and `TemplateContextFilter` (no post
 context for a `wp_template` post).
 
+### The block-hooks pass
+
+`BlockHooksFilter` (`org.quarkword.blocksrender.runtime.chain`, a `ContentFilter` at WordPress's `the_content`
+priority 8) is `apply_block_hooks_to_content_from_post_object`: `BlockHooks.apply(content, post, stylesheet)` parses the
+content and writes it back through `WpBlocks.serializeCanonical`, so every post is normalised before `do_blocks` runs
+even when nothing is hooked (`core/` prefixes stripped, attribute JSON re-encoded with `\u003c`-style escapes for
+`<`, `>`, `&`, `--`, quotes and backslashes, `1.0` as `1`, invalid JSON as no attributes, canonical delimiter spacing,
+empty content as the void form, a block whose whole content is `0` as void, `core/template-part` without a `theme`
+given the active stylesheet). The parsed tree first loses the `0` chunks WordPress's parser drops (`ZeroChunks`).
+
+With a post, the content is wrapped in `core/post-content` (`core/block` for a `wp_block`, `core/navigation` for a
+`wp_navigation`) carrying the post's `_wp_ignored_hooked_blocks` meta as `metadata.ignoredHookedBlocks`; content
+without a `<!-- wp:` delimiter is wrapped in `core/freeform` first and put back verbatim when that wrapper comes out
+unchanged. The hooked blocks come from every registered type's `blockHooks` (anchor type to `before`, `after`,
+`first_child` or `last_child`), in registry order: the parent's first children before its first inner block, a
+block's `before` blocks, the block, its `after` blocks, the parent's last children after its last inner block; what
+follows a block is decided before its inner blocks are visited, as in WordPress, which matters for single-instance types. A
+block of the wrapper's type gets nothing before or after it. A type whose `supports.multiple` is set and is neither
+`true` nor a list is inserted at most once per pass (not per request) and never when the content already names it;
+an anchor whose `metadata.ignoredHookedBlocks` lists the type does not get it, after that type has used its one
+insertion. Without a post, the content is re-serialised as it is, top-level blocks included, with no wrapper.
+
 ## Source policy
 
 `src/main/resources/org/quarkword/blocksrender/classic-global-settings.json` is WordPress 7.1.3's
@@ -109,3 +131,6 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 |---|---|
 | D1 | Block supports are not applied yet: no layout, colour, typography, border, spacing or other support classes and styles, no `wp-container-*` ids, no block-supports CSS, and no classic-theme `wp-block-group__inner-container`. E3 adds them on this module's filter SPIs; until then a block that WordPress decorates renders as its saved HTML plus the pipeline's own filters. |
 | D2 | The attribute validator does not evaluate the regular-expression keywords of a block attribute schema: a `pattern` is not checked (the value is accepted) and `patternProperties` match no key (such a key is accepted without validation). No core block declares either; the module's main code uses no regular expressions. |
+| D3 | A `metadata.ignoredHookedBlocks` attribute, or a decoded `_wp_ignored_hooked_blocks` post meta, that is a scalar (a string, a number, `true`) stops WordPress with a type error (`in_array()` on a non-array) and the page fails; QuarkWord treats it as an empty list and inserts the hooked blocks. A list or a map of names behaves as in WordPress (exact text matches). |
+| D4 | No `hooked_block_types`, `hooked_block` and `hooked_block_{type}` filters: WordPress plugins change the hooked blocks through them, and QuarkWord offers no SPI for that yet. The hooked blocks are the registered types' `blockHooks`, and a hooked block is always inserted as its void delimiter with no attributes. |
+| D5 | The block-hooks pass writes attributes through lib-wp-blocks, so that library's documented serialisation differences carry over to the re-serialised content: an integer beyond 64 bits stays exact (WordPress writes a float such as `1.2345678901234567e+19`), a number that overflows is written as `null` (WordPress drops all attributes), `{"0":"x","1":"y"}` stays an object (WordPress writes a list) and `{}` stays `{}` (WordPress writes `[]`). The `0` chunk rule (lib-wp-blocks D5) does not carry over: the pass drops the chunks WordPress drops. |

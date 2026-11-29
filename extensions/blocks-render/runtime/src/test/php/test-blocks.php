@@ -179,3 +179,44 @@ function qw_remove_test_filters(array $names): void
         remove_filter($hook, $fn, $priority);
     }
 }
+
+/*
+ * Task 5: the hooked test types of the block-hooks pass (the reader's g-hooks.php test/hooked and test/single, plus
+ * the shapes of e2/task-5-logs/probe*.php), registered by qw_register_hooked_types() for the names a case lists, in
+ * that order, and unregistered again by qw_unregister_hooked_types(). TestBlocks.hookedTypes mirrors them in Java.
+ */
+$GLOBALS['QW_HOOKED_TYPES'] = array(
+    'hooked' => array('test/hooked', array('block_hooks' => array('core/paragraph' => 'after', 'core/group' => 'last_child'))),
+    'single' => array('test/single', array('supports' => array('multiple' => false), 'block_hooks' => array('core/paragraph' => 'before'))),
+    'first' => array('test/first', array('block_hooks' => array('core/post-content' => 'first_child', 'core/block' => 'last_child', 'core/navigation' => 'first_child', 'core/group' => 'first_child'))),
+    'before' => array('test/before', array('block_hooks' => array('core/paragraph' => 'before', 'core/heading' => 'after'))),
+    'sep' => array('test/separator-hook', array('block_hooks' => array('core/heading' => 'before'))),
+    'single2' => array('test/single2', array('supports' => array('multiple' => false), 'block_hooks' => array('core/post-content' => 'first_child', 'core/paragraph' => 'before', 'core/group' => 'last_child'))),
+    'pc' => array('test/pc', array('block_hooks' => array('core/post-content' => 'before', 'core/block' => 'after'))),
+    'pc2' => array('test/pc2', array('block_hooks' => array('core/post-content' => 'after'))),
+    'm0' => array('test/m0', array('supports' => array('multiple' => 0), 'block_hooks' => array('core/heading' => 'before'))),
+    'mnull' => array('test/mnull', array('supports' => array('multiple' => null), 'block_hooks' => array('core/heading' => 'before'))),
+    'marr' => array('test/marr', array('supports' => array('multiple' => array()), 'block_hooks' => array('core/heading' => 'before'))),
+    'mstr' => array('test/mstr', array('supports' => array('multiple' => 'a'), 'block_hooks' => array('core/heading' => 'before'))),
+    'coreshort' => array('core/qw-hooked', array('block_hooks' => array('test/static' => 'after'))),
+    'badpos' => array('test/badpos', array('block_hooks' => array('test/static' => 'inside'))),
+    's3' => array('test/s3', array('supports' => array('multiple' => false), 'block_hooks' => array('core/group' => 'after', 'core/paragraph' => 'before', 'core/post-content' => 'last_child'))),
+);
+
+function qw_register_hooked_types(array $names): void
+{
+    foreach ($names as $name) {
+        if (!isset($GLOBALS['QW_HOOKED_TYPES'][$name])) {
+            throw new InvalidArgumentException("unknown hooked test type $name");
+        }
+        list($type, $args) = $GLOBALS['QW_HOOKED_TYPES'][$name];
+        register_block_type($type, $args);
+    }
+}
+
+function qw_unregister_hooked_types(array $names): void
+{
+    foreach ($names as $name) {
+        unregister_block_type($GLOBALS['QW_HOOKED_TYPES'][$name][0]);
+    }
+}

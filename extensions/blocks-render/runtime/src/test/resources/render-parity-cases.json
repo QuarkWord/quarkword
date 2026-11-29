@@ -1565,5 +1565,1844 @@
       "content": "<!-- wp:paragraph --><p class=\"a<!-- /wp:paragraph -->"
     },
     "out": "<p class=\"a"
+  },
+  {
+    "id": "rp-g62",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph -->\n<p>x</p>\n<!-- /wp:paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:paragraph -->\n<p>x</p>\n<!-- /wp:paragraph -->"
+  },
+  {
+    "id": "rp-g63",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:core/paragraph {\"className\":\"a<b>&c\",\"x\":\"--\"} --><p>x</p><!-- /wp:core/paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:paragraph {\"className\":\"a\\u003cb\\u003e\\u0026c\",\"x\":\"\\u002d\\u002d\"} --><p>x</p><!-- /wp:paragraph -->"
+  },
+  {
+    "id": "rp-g64",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!--   wp:paragraph   {}   --><p>x</p><!--   /wp:paragraph   -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:freeform --><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- /wp:freeform -->"
+  },
+  {
+    "id": "rp-g65",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:test/dyn --><!-- /wp:test/dyn -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:test/dyn /-->"
+  },
+  {
+    "id": "rp-g66",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph -->0<!-- /wp:paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:paragraph /-->"
+  },
+  {
+    "id": "rp-g67",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<p>classic</p>\n\n<!-- not a block -->text",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<p>classic</p>\n\n<!-- not a block -->text"
+  },
+  {
+    "id": "rp-g68",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:template-part {\"slug\":\"header\"} /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:template-part {\"slug\":\"header\",\"theme\":\"qwclassic\"} /-->"
+  },
+  {
+    "id": "rp-g69",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:test/dyn {\"label\":\"é/é\",\"n\":1.0,\"u\":\"<\"} /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:test/dyn {\"label\":\"é/é\",\"n\":1,\"u\":\"\\u003c\"} /-->"
+  },
+  {
+    "id": "rp-g70",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:test/dyn {\"label\": broken} /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:test/dyn /-->"
+  },
+  {
+    "id": "rp-g71",
+    "request": "t5-hooks",
+    "fn": "do_blocks",
+    "in": {
+      "content": "<!-- wp:paragraph -->0<!-- /wp:paragraph -->"
+    },
+    "out": ""
+  },
+  {
+    "id": "rp-g72",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:group --><div class=\"wp-block-group\"><!-- wp:paragraph --><p>b</p><!-- /wp:paragraph --></div><!-- /wp:group -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked"
+      ]
+    },
+    "out": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/hooked /--><!-- wp:group --><div class=\"wp-block-group\"><!-- wp:paragraph --><p>b</p><!-- /wp:paragraph --><!-- wp:test/hooked /--><!-- wp:test/hooked /--></div><!-- /wp:group -->"
+  },
+  {
+    "id": "rp-g73",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph {\"metadata\":{\"ignoredHookedBlocks\":[\"test/hooked\"]}} --><p>a</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked"
+      ]
+    },
+    "out": "<!-- wp:paragraph {\"metadata\":{\"ignoredHookedBlocks\":[\"test/hooked\"]}} --><p>a</p><!-- /wp:paragraph -->"
+  },
+  {
+    "id": "rp-g74",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>b</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "single"
+      ]
+    },
+    "out": "<!-- wp:test/single /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/hooked /--><!-- wp:paragraph --><p>b</p><!-- /wp:paragraph --><!-- wp:test/hooked /-->"
+  },
+  {
+    "id": "rp-g75",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<p>classic</p>",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "single"
+      ]
+    },
+    "out": "<p>classic</p>"
+  },
+  {
+    "id": "t5-nonbmp",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:test/dyn {\"label\":\"😀é/<\"} /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:test/dyn {\"label\":\"😀é/\\u003c\"} /-->"
+  },
+  {
+    "id": "t5-escapes",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:test/dyn {\"label\":\"a\\\"b\\\\cé\\u003c\\ttab\\nnl\"} /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:test/dyn {\"label\":\"a\\u0022b\\u005ccé\\u003c\\ttab\\nnl\"} /-->"
+  },
+  {
+    "id": "t5-numbers",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:test/dyn {\"a\":1.5,\"b\":1e2,\"c\":0.1,\"d\":-0.0,\"f\":1.0E+25} /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:test/dyn {\"a\":1.5,\"b\":100,\"c\":0.1,\"d\":-0,\"f\":1.0e+25} /-->"
+  },
+  {
+    "id": "t5-bigint",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:test/dyn {\"e\":12345678901234567890} /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:test/dyn {\"e\":1.2345678901234567e+19} /-->"
+  },
+  {
+    "id": "t5-array-attrs",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:test/dyn [1,2] /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:test/dyn [1,2] /-->"
+  },
+  {
+    "id": "t5-slash-key",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:test/dyn {\"a/b\":\"c\\/d\",\"0\":\"x\"} /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:test/dyn {\"a/b\":\"c/d\",\"0\":\"x\"} /-->"
+  },
+  {
+    "id": "t5-empty",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": ""
+  },
+  {
+    "id": "t5-zero",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "0",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "0"
+  },
+  {
+    "id": "t5-zero-after",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->0",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->"
+  },
+  {
+    "id": "t5-zero-before",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "0<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->"
+  },
+  {
+    "id": "t5-text-around",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "a<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->b",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "a<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->b"
+  },
+  {
+    "id": "t5-nested-zero-end",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><div><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->0</div><!-- /wp:group -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:group --><div><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->0</div><!-- /wp:group -->"
+  },
+  {
+    "id": "t5-nested-empty",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><!-- wp:paragraph --><!-- /wp:paragraph --><!-- /wp:group -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:group --><!-- wp:paragraph /--><!-- /wp:group -->"
+  },
+  {
+    "id": "t5-unclosed",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><div><!-- wp:paragraph --><p>x</p>",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<div><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- /wp:group --><!-- wp:post-content --><!-- wp:group --><div><!-- wp:paragraph --><p>x</p><!-- /wp:post-content -->"
+  },
+  {
+    "id": "t5-unclosed-tail",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>x</p>tail",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:paragraph --><p>x</p>tail<!-- /wp:paragraph -->"
+  },
+  {
+    "id": "t5-stray-closer",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "a<!-- /wp:paragraph -->b",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:freeform -->a<!-- /wp:freeform -->b<!-- /wp:post-content -->"
+  },
+  {
+    "id": "t5-wrapper-closer",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "a<!-- /wp:post-content -->b",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:freeform -->a<!-- /wp:freeform -->b<!-- /wp:post-content -->"
+  },
+  {
+    "id": "t5-wrapper-closer-comment",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "a<!-- /wp:post-content -->b<!-- x -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:freeform -->a<!-- /wp:freeform -->b<!-- x --><!-- /wp:post-content -->"
+  },
+  {
+    "id": "t5-freeform-closer",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "x<!-- /wp:freeform -->y",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:freeform -->x<!-- /wp:freeform -->y<!-- /wp:post-content -->"
+  },
+  {
+    "id": "t5-freeform-literal",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:freeform --><p>x</p><!-- /wp:freeform -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:freeform --><p>x</p><!-- /wp:freeform -->"
+  },
+  {
+    "id": "t5-pc-literal",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:post-content /-->x",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:post-content /-->x"
+  },
+  {
+    "id": "t5-wp-text",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "text <!-- wp: --> more",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "text <!-- wp: --> more"
+  },
+  {
+    "id": "t5-tab-newline-delimiter",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!--\twp:paragraph\n{}\n--><p>x</p><!--\t/wp:paragraph\n-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:freeform --><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- /wp:freeform -->"
+  },
+  {
+    "id": "t5-template-theme-kept",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:template-part {\"slug\":\"h\",\"theme\":\"other\"} /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:template-part {\"slug\":\"h\",\"theme\":\"other\"} /-->"
+  },
+  {
+    "id": "t5-template-theme-false",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:template-part {\"slug\":\"h\",\"theme\":false} /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:template-part {\"slug\":\"h\",\"theme\":false} /-->"
+  },
+  {
+    "id": "t5-template-theme-zero",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:template-part {\"slug\":\"h\",\"theme\":0} /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:template-part {\"slug\":\"h\",\"theme\":0} /-->"
+  },
+  {
+    "id": "t5-template-theme-null",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:template-part {\"slug\":\"h\",\"theme\":null} /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:template-part {\"slug\":\"h\",\"theme\":\"qwclassic\"} /-->"
+  },
+  {
+    "id": "t5-template-nested",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><div><!-- wp:template-part {\"slug\":\"h\"} /--></div><!-- /wp:group -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:group --><div><!-- wp:template-part {\"slug\":\"h\",\"theme\":\"qwclassic\"} /--></div><!-- /wp:group -->"
+  },
+  {
+    "id": "t5-template-core",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:core/template-part {\"slug\":\"h\"} /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:template-part {\"slug\":\"h\",\"theme\":\"qwclassic\"} /-->"
+  },
+  {
+    "id": "t5-template-noattrs",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:template-part /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:template-part {\"theme\":\"qwclassic\"} /-->"
+  },
+  {
+    "id": "t5-template-badattrs",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:template-part {bad} /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:template-part {\"theme\":\"qwclassic\"} /-->"
+  },
+  {
+    "id": "t5-nopost-odd-ws",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!--   wp:paragraph   {}   --><p>x</p><!--   /wp:paragraph   -->",
+      "post": null
+    },
+    "out": "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->"
+  },
+  {
+    "id": "t5-nopost-zero-after",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->0",
+      "post": null
+    },
+    "out": "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->0"
+  },
+  {
+    "id": "t5-nopost-x-zero",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "x<!-- wp:paragraph /-->0",
+      "post": null
+    },
+    "out": "x<!-- wp:paragraph /-->0"
+  },
+  {
+    "id": "t5-nopost-zero",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "0",
+      "post": null
+    },
+    "out": "0"
+  },
+  {
+    "id": "t5-nopost-classic",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<p>classic</p>",
+      "post": null
+    },
+    "out": "<p>classic</p>"
+  },
+  {
+    "id": "t5-nopost-template",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:template-part {\"slug\":\"h\"} /-->",
+      "post": null
+    },
+    "out": "<!-- wp:template-part {\"slug\":\"h\",\"theme\":\"qwclassic\"} /-->"
+  },
+  {
+    "id": "t5-nopost-zero-inner",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group -->0<!-- wp:paragraph /--></div><!-- /wp:group -->",
+      "post": null
+    },
+    "out": "<!-- wp:group --><!-- wp:paragraph /--></div><!-- /wp:group -->"
+  },
+  {
+    "id": "t5-nopost-hooked",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
+      "post": null,
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/before /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/hooked /-->"
+  },
+  {
+    "id": "t5-nopost-hooked-group",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><div><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --></div><!-- /wp:group -->",
+      "post": null,
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:group --><div><!-- wp:test/first /--><!-- wp:test/before /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/hooked /--><!-- wp:test/hooked /--></div><!-- /wp:group -->"
+  },
+  {
+    "id": "t5-nopost-hooked-classic",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<p>classic</p>",
+      "post": null,
+      "types": [
+        "hooked",
+        "single"
+      ]
+    },
+    "out": "<p>classic</p>"
+  },
+  {
+    "id": "t5-nopost-pc",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "a<!-- wp:post-content /-->b",
+      "post": null,
+      "types": [
+        "pc",
+        "pc2"
+      ]
+    },
+    "out": "a<!-- wp:test/pc /--><!-- wp:post-content /--><!-- wp:test/pc2 /-->b"
+  },
+  {
+    "id": "t5-first-post",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/before /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/hooked /-->"
+  },
+  {
+    "id": "t5-first-page",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 108,
+        "post_type": "page"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/before /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/hooked /-->"
+  },
+  {
+    "id": "t5-first-navigation",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 107,
+        "post_type": "wp_navigation"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/before /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/hooked /-->"
+  },
+  {
+    "id": "t5-first-attachment",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 131,
+        "post_type": "attachment"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/before /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/hooked /-->"
+  },
+  {
+    "id": "t5-first-wp-block",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 106,
+        "post_type": "wp_block"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/before /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/hooked /--><!-- wp:test/first /-->"
+  },
+  {
+    "id": "t5-first-classic",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<p>classic</p>",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><p>classic</p>"
+  },
+  {
+    "id": "t5-first-classic-wp-block",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<p>c</p>",
+      "post": {
+        "ID": 116,
+        "post_type": "wp_block"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<p>c</p><!-- wp:test/first /-->"
+  },
+  {
+    "id": "t5-first-empty",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /-->"
+  },
+  {
+    "id": "t5-first-text-around",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "a<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->b",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "a<!-- wp:test/first /--><!-- wp:test/before /--><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- wp:test/hooked /-->b"
+  },
+  {
+    "id": "t5-group-order",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><div><!-- wp:paragraph --><p>b</p><!-- /wp:paragraph --><!-- wp:heading --><h2>h</h2><!-- /wp:heading --></div><!-- /wp:group -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:group --><div><!-- wp:test/first /--><!-- wp:test/before /--><!-- wp:paragraph --><p>b</p><!-- /wp:paragraph --><!-- wp:test/hooked /--><!-- wp:test/separator-hook /--><!-- wp:heading --><h2>h</h2><!-- /wp:heading --><!-- wp:test/before /--><!-- wp:test/hooked /--></div><!-- /wp:group -->"
+  },
+  {
+    "id": "t5-group-text",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><div>text</div><!-- /wp:group -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:group --><div>text</div><!-- /wp:group -->"
+  },
+  {
+    "id": "t5-group-empty",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:group /-->"
+  },
+  {
+    "id": "t5-core-anchor",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:core/heading --><h2>a</h2><!-- /wp:core/heading -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/separator-hook /--><!-- wp:heading --><h2>a</h2><!-- /wp:heading --><!-- wp:test/before /-->"
+  },
+  {
+    "id": "t5-zero-para-hooks",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph -->0<!-- /wp:paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/before /--><!-- wp:paragraph /--><!-- wp:test/hooked /-->"
+  },
+  {
+    "id": "t5-odd-ws-hooks",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!--   wp:paragraph   {}   --><p>x</p><!--   /wp:paragraph   -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:freeform --><!-- wp:test/before /--><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- wp:test/hooked /--><!-- /wp:freeform -->"
+  },
+  {
+    "id": "t5-recovered-hooks",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><div><!-- wp:paragraph --><p>x</p>",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<div><!-- wp:test/first /--><!-- wp:test/before /--><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- wp:test/hooked /--><!-- wp:test/hooked /--><!-- /wp:group --><!-- wp:post-content --><!-- wp:group --><div><!-- wp:paragraph --><p>x</p><!-- /wp:post-content -->"
+  },
+  {
+    "id": "t5-wrapper-closer-hooks",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "a<!-- /wp:post-content -->b<!-- x -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:freeform -->a<!-- /wp:freeform -->b<!-- x --><!-- /wp:post-content -->"
+  },
+  {
+    "id": "t5-ignored-list",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:heading {\"metadata\":{\"ignoredHookedBlocks\":[\"test/separator-hook\"]}} --><h2>a</h2><!-- /wp:heading -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:heading {\"metadata\":{\"ignoredHookedBlocks\":[\"test/separator-hook\"]}} --><h2>a</h2><!-- /wp:heading --><!-- wp:test/before /-->"
+  },
+  {
+    "id": "t5-ignored-object",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:heading {\"metadata\":{\"ignoredHookedBlocks\":{\"a\":\"test/before\"}}} --><h2>a</h2><!-- /wp:heading -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/separator-hook /--><!-- wp:heading {\"metadata\":{\"ignoredHookedBlocks\":{\"a\":\"test/before\"}}} --><h2>a</h2><!-- /wp:heading -->"
+  },
+  {
+    "id": "t5-ignored-number",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:heading {\"metadata\":{\"ignoredHookedBlocks\":[0,\"test/before\"]}} --><h2>a</h2><!-- /wp:heading -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/separator-hook /--><!-- wp:heading {\"metadata\":{\"ignoredHookedBlocks\":[0,\"test/before\"]}} --><h2>a</h2><!-- /wp:heading -->"
+  },
+  {
+    "id": "t5-ignored-true",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:heading {\"metadata\":{\"ignoredHookedBlocks\":[true]}} --><h2>a</h2><!-- /wp:heading -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/separator-hook /--><!-- wp:heading {\"metadata\":{\"ignoredHookedBlocks\":[true]}} --><h2>a</h2><!-- /wp:heading --><!-- wp:test/before /-->"
+  },
+  {
+    "id": "t5-ignored-null",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:heading {\"metadata\":{\"ignoredHookedBlocks\":null}} --><h2>a</h2><!-- /wp:heading -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/separator-hook /--><!-- wp:heading {\"metadata\":{\"ignoredHookedBlocks\":null}} --><h2>a</h2><!-- /wp:heading --><!-- wp:test/before /-->"
+  },
+  {
+    "id": "t5-meta-both",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 109,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "[\"test/first\",\"test/before\"]"
+        ]
+      }
+    },
+    "out": "<!-- wp:test/before /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/hooked /-->"
+  },
+  {
+    "id": "t5-meta-first",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:heading --><h2>a</h2><!-- /wp:heading -->",
+      "post": {
+        "ID": 110,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "[\"test/first\"]"
+        ]
+      }
+    },
+    "out": "<!-- wp:test/separator-hook /--><!-- wp:heading --><h2>a</h2><!-- /wp:heading --><!-- wp:test/before /-->"
+  },
+  {
+    "id": "t5-meta-empty",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:heading --><h2>a</h2><!-- /wp:heading -->",
+      "post": {
+        "ID": 111,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          ""
+        ]
+      }
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/separator-hook /--><!-- wp:heading --><h2>a</h2><!-- /wp:heading --><!-- wp:test/before /-->"
+  },
+  {
+    "id": "t5-meta-zero",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:heading --><h2>a</h2><!-- /wp:heading -->",
+      "post": {
+        "ID": 111,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "0"
+        ]
+      }
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/separator-hook /--><!-- wp:heading --><h2>a</h2><!-- /wp:heading --><!-- wp:test/before /-->"
+  },
+  {
+    "id": "t5-meta-bad-json",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:heading --><h2>a</h2><!-- /wp:heading -->",
+      "post": {
+        "ID": 112,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "{bad"
+        ]
+      }
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/separator-hook /--><!-- wp:heading --><h2>a</h2><!-- /wp:heading --><!-- wp:test/before /-->"
+  },
+  {
+    "id": "t5-meta-trailing",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:heading --><h2>a</h2><!-- /wp:heading -->",
+      "post": {
+        "ID": 112,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "[\"test/first\"] x"
+        ]
+      }
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/separator-hook /--><!-- wp:heading --><h2>a</h2><!-- /wp:heading --><!-- wp:test/before /-->"
+  },
+  {
+    "id": "t5-meta-object",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:heading --><h2>a</h2><!-- /wp:heading -->",
+      "post": {
+        "ID": 113,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "{\"x\":\"test/first\"}"
+        ]
+      }
+    },
+    "out": "<!-- wp:test/separator-hook /--><!-- wp:heading --><h2>a</h2><!-- /wp:heading --><!-- wp:test/before /-->"
+  },
+  {
+    "id": "t5-meta-two-values",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:heading --><h2>a</h2><!-- /wp:heading -->",
+      "post": {
+        "ID": 114,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "[\"test/first\"]",
+          "[]"
+        ]
+      }
+    },
+    "out": "<!-- wp:test/separator-hook /--><!-- wp:heading --><h2>a</h2><!-- /wp:heading --><!-- wp:test/before /-->"
+  },
+  {
+    "id": "t5-meta-classic",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<p>c</p>",
+      "post": {
+        "ID": 115,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "sep"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "[\"test/first\"]"
+        ]
+      }
+    },
+    "out": "<p>c</p>"
+  },
+  {
+    "id": "t5-single-present",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:test/single /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "single"
+      ]
+    },
+    "out": "<!-- wp:test/single /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->"
+  },
+  {
+    "id": "t5-single-again-1",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "single"
+      ]
+    },
+    "out": "<!-- wp:test/single /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->"
+  },
+  {
+    "id": "t5-single-again-2",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>b</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "single"
+      ]
+    },
+    "out": "<!-- wp:test/single /--><!-- wp:paragraph --><p>b</p><!-- /wp:paragraph -->"
+  },
+  {
+    "id": "t5-single-present-after",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/single /--><!-- wp:paragraph --><p>b</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "single"
+      ]
+    },
+    "out": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/single /--><!-- wp:paragraph --><p>b</p><!-- /wp:paragraph -->"
+  },
+  {
+    "id": "t5-single-present-attrs",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/single {\"x\":1} /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "single"
+      ]
+    },
+    "out": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/single {\"x\":1} /-->"
+  },
+  {
+    "id": "t5-single-literal",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p><!-- wp:test/single /--></p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "single"
+      ]
+    },
+    "out": "<!-- wp:paragraph --><p><!-- wp:test/single /--></p><!-- /wp:paragraph -->"
+  },
+  {
+    "id": "t5-single-escaped",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>&lt;!-- wp:test/single /--&gt;</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "single"
+      ]
+    },
+    "out": "<!-- wp:test/single /--><!-- wp:paragraph --><p>&lt;!-- wp:test/single /--&gt;</p><!-- /wp:paragraph -->"
+  },
+  {
+    "id": "t5-single-nospace",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/single/-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "single"
+      ]
+    },
+    "out": "<!-- wp:test/single /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/single/-->"
+  },
+  {
+    "id": "t5-single-prefix",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/singlex /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "single"
+      ]
+    },
+    "out": "<!-- wp:test/single /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/singlex /-->"
+  },
+  {
+    "id": "t5-single-ignored-consumed",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph {\"metadata\":{\"ignoredHookedBlocks\":[\"test/single\"]}} --><p>a</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>b</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "single"
+      ]
+    },
+    "out": "<!-- wp:paragraph {\"metadata\":{\"ignoredHookedBlocks\":[\"test/single\"]}} --><p>a</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>b</p><!-- /wp:paragraph -->"
+  },
+  {
+    "id": "t5-single2-two-anchors",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><div><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --></div><!-- /wp:group --><!-- wp:paragraph --><p>b</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "single2"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/single2 /--><!-- wp:group --><div><!-- wp:test/first /--><!-- wp:test/before /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/hooked /--><!-- wp:test/hooked /--></div><!-- /wp:group --><!-- wp:test/before /--><!-- wp:paragraph --><p>b</p><!-- /wp:paragraph --><!-- wp:test/hooked /-->"
+  },
+  {
+    "id": "t5-single2-wrapper-first",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "single2"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/single2 /--><!-- wp:test/before /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/hooked /-->"
+  },
+  {
+    "id": "t5-single2-wrapper-ignored",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
+      "post": {
+        "ID": 136,
+        "post_type": "post"
+      },
+      "types": [
+        "hooked",
+        "first",
+        "before",
+        "single2"
+      ],
+      "meta": {
+        "_wp_ignored_hooked_blocks": [
+          "[\"test/single2\"]"
+        ]
+      }
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/before /--><!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:test/hooked /-->"
+  },
+  {
+    "id": "t5-multiple-0-null",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:heading --><h2>a</h2><!-- /wp:heading --><!-- wp:heading --><h2>b</h2><!-- /wp:heading -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "first",
+        "single2",
+        "m0",
+        "mnull"
+      ]
+    },
+    "out": "<!-- wp:test/first /--><!-- wp:test/single2 /--><!-- wp:test/m0 /--><!-- wp:test/mnull /--><!-- wp:heading --><h2>a</h2><!-- /wp:heading --><!-- wp:test/mnull /--><!-- wp:heading --><h2>b</h2><!-- /wp:heading -->"
+  },
+  {
+    "id": "t5-multiple-array-string",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:heading --><h2>a</h2><!-- /wp:heading --><!-- wp:heading --><h2>b</h2><!-- /wp:heading -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "marr",
+        "mstr"
+      ]
+    },
+    "out": "<!-- wp:test/marr /--><!-- wp:test/mstr /--><!-- wp:heading --><h2>a</h2><!-- /wp:heading --><!-- wp:test/marr /--><!-- wp:heading --><h2>b</h2><!-- /wp:heading -->"
+  },
+  {
+    "id": "t5-pc-post",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "a<!-- wp:post-content /-->b",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "pc",
+        "pc2"
+      ]
+    },
+    "out": "a<!-- wp:post-content /-->b"
+  },
+  {
+    "id": "t5-pc-wp-block",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "a<!-- wp:post-content /-->b",
+      "post": {
+        "ID": 106,
+        "post_type": "wp_block"
+      },
+      "types": [
+        "pc",
+        "pc2"
+      ]
+    },
+    "out": "a<!-- wp:test/pc /--><!-- wp:post-content /--><!-- wp:test/pc2 /-->b"
+  },
+  {
+    "id": "t5-block-wp-block",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "a<!-- wp:block {\"ref\":1} /-->b",
+      "post": {
+        "ID": 107,
+        "post_type": "wp_block"
+      },
+      "types": [
+        "pc",
+        "pc2"
+      ]
+    },
+    "out": "a<!-- wp:block {\"ref\":1} /-->b"
+  },
+  {
+    "id": "t5-coreshort",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:test/static /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "coreshort",
+        "badpos"
+      ]
+    },
+    "out": "<!-- wp:test/static /--><!-- wp:qw-hooked /-->"
+  },
+  {
+    "id": "t5-chunk-nested-closer",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- /wp:group -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:group --><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- /wp:group -->"
+  },
+  {
+    "id": "t5-chunk-empty-then-zero-para",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><!-- wp:group --><!-- wp:paragraph -->0<!-- /wp:paragraph --><!-- /wp:group --><!-- /wp:group -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:group --><!-- wp:group --><!-- wp:paragraph /--><!-- /wp:group --><!-- /wp:group -->"
+  },
+  {
+    "id": "t5-chunk-zero-levels",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><div><!-- wp:group --><!-- wp:paragraph /-->0<!-- /wp:group -->0</div><!-- /wp:group -->0",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:group --><div><!-- wp:group --><!-- wp:paragraph /-->0<!-- /wp:group -->0</div><!-- /wp:group -->"
+  },
+  {
+    "id": "t5-chunk-zero-around-inner",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group -->0<!-- wp:paragraph /-->0<!-- /wp:group -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:group --><!-- wp:paragraph /-->0<!-- /wp:group -->"
+  },
+  {
+    "id": "t5-chunk-two-voids",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><!-- wp:paragraph /--><!-- wp:paragraph /--><!-- /wp:group -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:group --><!-- wp:paragraph /--><!-- wp:paragraph /--><!-- /wp:group -->"
+  },
+  {
+    "id": "t5-chunk-zero-nested-twice",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group -->0<!-- wp:group -->0<!-- wp:paragraph /-->0<!-- /wp:group -->0<!-- /wp:group -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      }
+    },
+    "out": "<!-- wp:group --><!-- wp:group --><!-- wp:paragraph /-->0<!-- /wp:group -->0<!-- /wp:group -->"
+  },
+  {
+    "id": "t5-order-nopost",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><!-- wp:paragraph /--><!-- /wp:group -->",
+      "post": null,
+      "types": [
+        "s3"
+      ]
+    },
+    "out": "<!-- wp:group --><!-- wp:paragraph /--><!-- /wp:group --><!-- wp:test/s3 /-->"
+  },
+  {
+    "id": "t5-order-post",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><!-- wp:paragraph /--><!-- /wp:group -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "s3"
+      ]
+    },
+    "out": "<!-- wp:group --><!-- wp:paragraph /--><!-- /wp:group --><!-- wp:test/s3 /-->"
+  },
+  {
+    "id": "t5-order-two-groups",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><!-- wp:paragraph /--><!-- /wp:group --><!-- wp:group /-->",
+      "post": null,
+      "types": [
+        "s3"
+      ]
+    },
+    "out": "<!-- wp:group --><!-- wp:paragraph /--><!-- /wp:group --><!-- wp:test/s3 /--><!-- wp:group /-->"
+  },
+  {
+    "id": "t5-order-wrapper-last",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:heading /--><!-- wp:paragraph /-->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "s3"
+      ]
+    },
+    "out": "<!-- wp:heading /--><!-- wp:test/s3 /--><!-- wp:paragraph /-->"
+  },
+  {
+    "id": "t5-order-nested",
+    "request": "t5-hooks",
+    "fn": "apply_block_hooks",
+    "in": {
+      "content": "<!-- wp:group --><!-- wp:nope/x --><!-- wp:paragraph /--><!-- /wp:nope/x --><!-- /wp:group -->",
+      "post": {
+        "ID": 105,
+        "post_type": "post"
+      },
+      "types": [
+        "single2",
+        "single"
+      ]
+    },
+    "out": "<!-- wp:test/single2 /--><!-- wp:group --><!-- wp:nope/x --><!-- wp:test/single /--><!-- wp:paragraph /--><!-- /wp:nope/x --><!-- /wp:group -->"
   }
 ]

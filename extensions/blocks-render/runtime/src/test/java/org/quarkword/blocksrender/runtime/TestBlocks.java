@@ -499,4 +499,69 @@ final class TestBlocks {
     static String nm(Block block) {
         return block.name() == null ? "null" : block.name();
     }
+    // --- the hooked types of test-blocks.php (Task 5), registered per case by the names the driver knows ------------
+
+    /** The hooked test types by the driver's names, in the driver's registration order for the names given. */
+    static List<BlockType> hookedTypes(Collection<String> names) {
+        List<BlockType> types = new ArrayList<>();
+        for (String name : names) {
+            types.add(
+                    switch (name) {
+                        case "hooked" ->
+                            hooked("test/hooked", "{\"core/paragraph\":\"after\",\"core/group\":\"last_child\"}", null);
+                        case "single" ->
+                            hooked("test/single", "{\"core/paragraph\":\"before\"}", "{\"multiple\":false}");
+                        case "first" ->
+                            hooked(
+                                    "test/first",
+                                    "{\"core/post-content\":\"first_child\",\"core/block\":\"last_child\","
+                                            + "\"core/navigation\":\"first_child\",\"core/group\":\"first_child\"}",
+                                    null);
+                        case "before" ->
+                            hooked("test/before", "{\"core/paragraph\":\"before\",\"core/heading\":\"after\"}", null);
+                        case "sep" -> hooked("test/separator-hook", "{\"core/heading\":\"before\"}", null);
+                        case "single2" ->
+                            hooked(
+                                    "test/single2",
+                                    "{\"core/post-content\":\"first_child\",\"core/paragraph\":\"before\",\"core/group\":\"last_child\"}",
+                                    "{\"multiple\":false}");
+                        case "pc" ->
+                            hooked("test/pc", "{\"core/post-content\":\"before\",\"core/block\":\"after\"}", null);
+                        case "pc2" -> hooked("test/pc2", "{\"core/post-content\":\"after\"}", null);
+                        case "m0" -> hooked("test/m0", "{\"core/heading\":\"before\"}", "{\"multiple\":0}");
+                        case "mnull" -> hooked("test/mnull", "{\"core/heading\":\"before\"}", "{\"multiple\":null}");
+                        case "marr" -> hooked("test/marr", "{\"core/heading\":\"before\"}", "{\"multiple\":[]}");
+                        case "mstr" -> hooked("test/mstr", "{\"core/heading\":\"before\"}", "{\"multiple\":\"a\"}");
+                        case "coreshort" -> hooked("core/qw-hooked", "{\"test/static\":\"after\"}", null);
+                        case "badpos" -> hooked("test/badpos", "{\"test/static\":\"inside\"}", null);
+                        case "s3" ->
+                            hooked(
+                                    "test/s3",
+                                    "{\"core/group\":\"after\",\"core/paragraph\":\"before\",\"core/post-content\":\"last_child\"}",
+                                    "{\"multiple\":false}");
+                        default -> throw new IllegalArgumentException("unknown hooked test type " + name);
+                    });
+        }
+        return types;
+    }
+
+    private static BlockType hooked(String name, String blockHooks, String supports) {
+        BlockType.Builder builder = BlockType.builder(name).blockHooks(object(blockHooks));
+        if (supports != null) {
+            builder.supports(object(supports));
+        }
+        return builder.build();
+    }
+
+    /** The block-hooks pass over the harness types plus the named hooked types, registered after them. */
+    static BlockHooks blockHooks(Collection<String> hookedNames) {
+        List<BlockType> types = new ArrayList<>(all());
+        types.addAll(hookedTypes(hookedNames));
+        return new BlockHooks(types);
+    }
+
+    /** A post with meta, each value a stored JSON value. */
+    static RenderPost post(long id, String type, Map<String, List<JsonNode>> meta) {
+        return new RenderPost(PostId.of(id), type, "publish", Optional.empty(), "", "", "", meta);
+    }
 }

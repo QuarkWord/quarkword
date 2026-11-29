@@ -158,4 +158,43 @@ class HostileRenderTest {
         assertThat(out).isEqualTo("x".repeat(count));
         assertThat(queued).isEmpty();
     }
+    // Task 5: the block-hooks pass re-serialises a whole post; the size unit is one input character
+
+    /** A 1 MB post of 10,000 paragraphs comes back with a hooked block after each, within the bound. */
+    @Test
+    void aMegabytePostReserialisesWithHooks() {
+        int count = 10_000;
+        String text = "a".repeat(60);
+        String paragraph = "<!-- wp:paragraph --><p>" + text + "</p><!-- /wp:paragraph -->\n";
+        String content = paragraph.repeat(count);
+        assertThat(content.length()).isGreaterThan(1_000_000);
+        BlockHooks hooks = TestBlocks.blockHooks(List.of("hooked", "single", "first"));
+        Optional<RenderPost> post = Optional.of(TestBlocks.post(5, "post"));
+        String out = bounded("1 MB post with hooks", content.length(), () -> hooks.apply(content, post, "qwclassic"));
+        String hooked = "<!-- wp:paragraph --><p>" + text + "</p><!-- /wp:paragraph --><!-- wp:test/hooked /-->\n";
+        assertThat(out).isEqualTo("<!-- wp:test/first /--><!-- wp:test/single /-->" + hooked.repeat(count));
+        // and the same post without hooked types comes back unchanged
+        BlockHooks plain = TestBlocks.blockHooks(List.of());
+        assertThat(bounded("1 MB post plain", content.length(), () -> plain.apply(content, post, "qwclassic")))
+                .isEqualTo(content);
+    }
+
+    /** The pass recurses once per nesting level, like the serialiser; the parser's 1024-level cap bounds it. */
+    @Test
+    void deepNestingReserialises() {
+        int depth = 1023;
+        String content = "<!-- wp:group --><div>".repeat(depth) + "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->"
+                + "</div><!-- /wp:group -->".repeat(depth);
+        BlockHooks hooks = TestBlocks.blockHooks(List.of("hooked"));
+        // the library serialiser builds each level's content in a buffer of its own, as WordPress's
+        // traverse_and_serialize_block does, so the work is the sum of the nested outputs
+        long copied = (long) content.length() * depth / 2;
+        String out = bounded("deep nesting hooks", copied, () -> hooks.apply(content, Optional.empty(), "qwclassic"));
+        assertThat(out)
+                .startsWith(
+                        "<!-- wp:group --><div>".repeat(depth) + "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->"
+                                + "<!-- wp:test/hooked /--><!-- wp:test/hooked /--></div><!-- /wp:group -->")
+                .endsWith("<!-- wp:test/hooked /--></div><!-- /wp:group -->".repeat(depth - 1));
+        assertThat(out).hasSize(content.length() + "<!-- wp:test/hooked /-->".length() * (depth + 1));
+    }
 }

@@ -24,3 +24,5 @@ t3-bs-g13 styles D1 the stored CSS of the request's earlier columns case
 t3-bs-g11 queued D1 the harness registers no core/columns and core/column types (no core types ship before M3f), so their style handles are not queued
 t3-bs-g12 queued D1 the harness registers no core/buttons and core/button types, so their style handles are not queued
 t3-bs-g13 queued D1 the handles of the request's earlier columns and buttons cases
+# Task 5: the block-hooks pass writes attributes through lib-wp-blocks, whose own differences carry over (README D5).
+t5-bigint apply_block_hooks D5 an integer beyond 64 bits stays exact; WordPress writes the float 1.2345678901234567e+19

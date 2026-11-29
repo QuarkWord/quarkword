@@ -22,6 +22,10 @@
  *   global $post for the call (null clears it).
  *   settings   in {} → {"theme_has_theme_json": bool, "settings": wp_get_global_settings(),
  *              "styles": wp_get_global_styles()}
+ *   apply_block_hooks  in {"content": "...", "post": ..., "meta": {"<key>": ["<value>", ...], optional, for an
+ *              ad-hoc post}, "types": [<hooked test type names of test-blocks.php>, optional]} →
+ *              apply_block_hooks_to_content_from_post_object(content) with the post as the global $post (null
+ *              clears it), the meta in the post-meta cache and the hooked types registered, all for the call only
  */
 if (4 !== $argc) {
     fwrite(STDERR, "usage: php render-driver.php <wordpress-dir> <input.jsonl> <output.jsonl>\n");
@@ -90,9 +94,43 @@ function qw_render_case(string $fn, array $in): mixed
                 'settings' => wp_get_global_settings(),
                 'styles' => wp_get_global_styles(),
             );
+        case 'apply_block_hooks':
+            // Task 5
+            qw_set_post($in['post'] ?? null);
+            $types = (array) ($in['types'] ?? array());
+            $metaPost = qw_set_post_meta($in['post'] ?? null, (array) ($in['meta'] ?? array()));
+            qw_register_hooked_types($types);
+            try {
+                // the global post is passed as the_content's callback finds it with get_post(); an ad-hoc post is not
+                // in the object cache, which get_post() would consult, so it goes in directly
+                return apply_block_hooks_to_content_from_post_object((string) ($in['content'] ?? ''), $GLOBALS['post']);
+            } finally {
+                qw_unregister_hooked_types($types);
+                if (null !== $metaPost) {
+                    wp_cache_delete($metaPost, 'post_meta');
+                }
+            }
         default:
             throw new InvalidArgumentException("unknown fn $fn");
     }
+}
+
+/**
+ * Task 5: primes the post-meta cache of an ad-hoc post ({ID, post_type}) with the case's meta, each key a list of
+ * stored string values, and returns the post id to clear afterwards; a fixture post or no post leaves the cache
+ * alone and returns null.
+ */
+function qw_set_post_meta($id, array $meta): ?int
+{
+    if (!is_array($id) || array() === $meta) {
+        return null;
+    }
+    $rows = array();
+    foreach ($meta as $key => $values) {
+        $rows[(string) $key] = array_map('strval', (array) $values);
+    }
+    wp_cache_set((int) $id['ID'], $rows, 'post_meta');
+    return (int) $id['ID'];
 }
 
 /** Runs the cases of one request group in order and writes their result rows. */

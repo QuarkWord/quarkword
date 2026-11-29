@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -39,6 +40,8 @@ final class RenderFunctions {
             case "settings" -> Optional.of(settings());
             // Task 4
             case "do_blocks", "render_block" -> Optional.of(blocks(c.fn(), c.request(), c.in()));
+            // Task 5
+            case "apply_block_hooks" -> Optional.of(blockHooks(c.request(), c.in()));
             default -> throw new IllegalArgumentException("unknown parity fn " + c.fn());
         };
     }
@@ -111,5 +114,41 @@ final class RenderFunctions {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+    /** The driver's theme: {@code QW_THEME}, by default {@code qwclassic}. */
+    static final String THEME = Optional.ofNullable(System.getenv("QW_THEME")).orElse("qwclassic");
+
+    /**
+     * {@code apply_block_hooks_to_content_from_post_object} with the hooked test types the case names registered,
+     * the post the case names (its {@code meta} as stored values) as the current post, and the driver's theme.
+     */
+    private ObjectNode blockHooks(String request, ObjectNode in) {
+        List<String> types = new ArrayList<>();
+        for (JsonNode name : in.path("types")) {
+            types.add(name.asText());
+        }
+        BlockHooks hooks = TestBlocks.blockHooks(types);
+        Optional<RenderPost> post = post(in.get("post"));
+        if (post.isPresent() && in.path("meta").isObject()) {
+            Map<String, List<JsonNode>> meta = new LinkedHashMap<>();
+            in.get("meta").properties().forEach(e -> {
+                List<JsonNode> values = new ArrayList<>();
+                e.getValue().forEach(values::add);
+                meta.put(e.getKey(), values);
+            });
+            RenderPost p = post.get();
+            post = Optional.of(TestBlocks.post(p.id().value(), p.type(), meta));
+        }
+        String content = in.path("content").asText("");
+        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
+        Optional<RenderPost> current = post;
+        return ScopeAccess.runIn(scope, () -> {
+            ObjectNode out = OracleJson.MAPPER.createObjectNode();
+            out.put("out", hooks.apply(content, current, THEME));
+            out.put("styles", "");
+            ArrayNode queued = out.putArray("queued");
+            scope.assets().styles().forEach(queued::add);
+            return out;
+        });
     }
 }
