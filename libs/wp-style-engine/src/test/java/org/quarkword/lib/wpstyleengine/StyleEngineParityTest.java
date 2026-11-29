@@ -12,8 +12,10 @@ import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.IntFunction;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -59,6 +61,9 @@ class StyleEngineParityTest {
      */
     static final int MIN_COMPARISONS = 16_900;
 
+    /** The oracle probe that says which Unicode version its PCRE2 knows (not a comparison). */
+    private static final String PCRE_PROBE = "probe-pcre-unicode";
+
     static final int SHRUNK_CASES = 3;
     static final int SHRINK_ROUNDS = 12;
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
@@ -84,7 +89,29 @@ class StyleEngineParityTest {
         for (ParityCase c : cases) {
             batch.add(new PhpOracle.Case(c.id(), payload(c)));
         }
+        batch.add(new PhpOracle.Case(
+                PCRE_PROBE, payload(new ParityCase(PCRE_PROBE, "pcre_unicode", NODES.textNode(""), null, null))));
         Map<String, JsonNode> results = oracle.run(DRIVER, batch);
+        // The library's tables are Unicode 17; a PHP whose PCRE2 is older gives WordPress older classes, so the cases
+        // that need a Unicode 16 or 17 character are compared only where the oracle's PCRE2 knows that version.
+        JsonNode pcre = results.get(PCRE_PROBE);
+        assertThat(pcre).as("the oracle's PCRE2 Unicode probe").isNotNull();
+        pcre = pcre.path("out");
+        assertThat(pcre.path("version").isTextual()).as("the probe answered").isTrue();
+        Set<String> unicodeFamiliesSkipped = new LinkedHashSet<>();
+        if (!pcre.path("u16").asBoolean(false)) {
+            unicodeFamiliesSkipped.add("-u16-");
+        }
+        if (!pcre.path("u17").asBoolean(false)) {
+            unicodeFamiliesSkipped.add("-u17-");
+        }
+        if (!unicodeFamiliesSkipped.isEmpty()) {
+            System.out.println("lib-wp-style-engine parity: the oracle's PCRE2 "
+                    + pcre.path("version").asText() + " predates Unicode 17; kebab cases " + unicodeFamiliesSkipped
+                    + " are not compared");
+            cases.removeIf(c ->
+                    unicodeFamiliesSkipped.stream().anyMatch(f -> c.id().startsWith("t1-kebab") && c.id().contains(f)));
+        }
 
         ParityRun run = new ParityRun("lib-wp-style-engine", ParitySkipList.load(SKIPS), FAILURES);
         List<String> throwsSeen = new ArrayList<>();

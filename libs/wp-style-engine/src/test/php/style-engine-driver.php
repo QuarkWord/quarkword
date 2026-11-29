@@ -361,6 +361,12 @@ qw_run(function ($in) {
     return ['out' => match ($in['fn']) {
         // Task 1
         'kebab' => _wp_to_kebab_case($in['in']),
+        // which Unicode version the oracle's PCRE2 knows: a Unicode 16 digit (U+10D40) and a Unicode 17 digit (U+11DE0)
+        'pcre_unicode' => [
+            'version' => PCRE_VERSION,
+            'u16' => preg_match('/^\\d$/u', "\u{10D40}") === 1,
+            'u17' => preg_match('/^\\d$/u', "\u{11DE0}") === 1,
+        ],
         'sanitize_key' => sanitize_key($in['in']),
         'protected' => qw_protected($in['in']['name'], $in['in']['args']),
         // Task 2

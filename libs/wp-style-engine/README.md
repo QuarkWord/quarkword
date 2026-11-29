@@ -331,6 +331,10 @@ written to `target/wp-parity-failures.json`; the run also fails below a pinned m
 ends with a line such as
 `lib-wp-style-engine parity: 16503 cases, 16948 comparisons, 0 differences`. See `testing/wp-oracle`.
 
+The kebab-case tables are Unicode 17, as PHP 8.4 with PCRE2 10.45 or later sees `\d` and `\w`. A `php` whose bundled
+PCRE2 is older classifies the characters added in Unicode 16 or 17 differently, so the run probes the oracle's PCRE2
+first and leaves out the few cases that need those characters, saying so on its first line.
+
 ## Source policy
 
 Written from a prose description of WordPress's observable behavior and from WordPress's output. WordPress PHP
