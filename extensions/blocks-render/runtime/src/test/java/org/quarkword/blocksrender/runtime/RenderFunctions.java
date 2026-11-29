@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -20,20 +21,35 @@ import org.quarkword.blocks.BlockType;
 import org.quarkword.blocksrender.AssetCollector;
 import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.blocksrender.PhpJsonEncode;
+import org.quarkword.blocksrender.RenderMedia;
 import org.quarkword.blocksrender.WpIds;
 import org.quarkword.blocksrender.runtime.supports.DefaultFluidTypography;
+import org.quarkword.blocksrender.runtime.supports.GapValues;
+import org.quarkword.blocksrender.runtime.supports.LayoutStyle;
 import org.quarkword.blocksrender.runtime.supports.SupportTestBlocks;
+import org.quarkword.blocksrender.runtime.supports.Supports;
 import org.quarkword.blocksrender.runtime.supports.SupportsAccess;
 import org.quarkword.blocksrender.runtime.supports.ThemeFixture;
+import org.quarkword.blocksrender.runtime.supports.wrapper.BorderSupport;
+import org.quarkword.blocksrender.runtime.supports.wrapper.ColorsSupport;
+import org.quarkword.blocksrender.runtime.supports.wrapper.DimensionsSupport;
 import org.quarkword.blocksrender.runtime.supports.wrapper.GeneratedClassNameSupport;
+import org.quarkword.blocksrender.runtime.supports.wrapper.SpacingSupport;
+import org.quarkword.blocksrender.runtime.supports.wrapper.TypographySupport;
 import org.quarkword.blocksrender.supports.FluidTypography;
+import org.quarkword.blocksrender.supports.WrapperSupport;
 import org.quarkword.core.PostId;
+import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
+import org.quarkword.core.SiteId;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpblocks.WpBlocks;
 import org.quarkword.lib.wpstyleengine.CssRuleEntry;
 import org.quarkword.lib.wpstyleengine.StyleEngine;
+import org.quarkword.lib.wpstyleengine.StyleStores;
 import org.quarkword.lib.wpstyleengine.StylesheetOptions;
+import org.quarkword.media.ImageSizeDefinition;
+import org.quarkword.media.markup.AttachmentImage;
 import org.quarkword.testing.wpcoreblocks.CoreBlockFixtures;
 import org.quarkword.testing.wpcoreblocks.TestHeadingRenderer;
 import org.quarkword.testing.wporacle.OracleJson;
@@ -71,6 +87,9 @@ final class RenderFunctions {
             case "the_title" -> Optional.of(theTitle(c.request(), c.in()));
             case "get_the_excerpt", "the_excerpt", "excerpt_remove_blocks" ->
                 Optional.of(excerpt(c.fn(), c.request(), c.in()));
+            // Task 9
+            case "content_tags" -> Optional.of(TextNode.valueOf(contentTags(c.request(), c.in())));
+            case "attachment_image" -> Optional.of(attachmentImage(c.request(), c.in()));
             // E3 Task 1b: the reader-cases family
             case ReaderCases.RENDER -> Optional.of(supportsRender(c.request(), c.theme(), c.in()));
             case ReaderCases.CALL -> supportsCall(c.theme(), c.in());
@@ -258,8 +277,7 @@ final class RenderFunctions {
         for (JsonNode name : in.path("remove")) {
             remove.add(name.asText());
         }
-        TestChain chain = chains.computeIfAbsent(
-                remove, k -> TestChain.builder().remove(k).build());
+        TestChain chain = chains.computeIfAbsent(remove, RenderFunctions::chain);
         Optional<RenderPost> post = post(in.get("post"));
         String content = in.path("content").asText("");
         RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
@@ -305,7 +323,11 @@ final class RenderFunctions {
         for (JsonNode name : in.path("remove")) {
             remove.add(name.asText());
         }
-        TestExcerpts excerpts = excerpts(remove);
+        List<String> removeExcerpt = new ArrayList<>();
+        for (JsonNode name : in.path("remove_excerpt")) {
+            removeExcerpt.add(name.asText());
+        }
+        TestExcerpts excerpts = excerpts(remove, removeExcerpt);
         String content = in.path("content").asText("");
         String excerpt = in.path("excerpt").asText("");
         JsonNode postNode = in.get("post");
@@ -343,12 +365,31 @@ final class RenderFunctions {
     }
 
     private TestExcerpts excerpts(List<String> remove) {
-        TestChain chain = chains.computeIfAbsent(
-                remove, k -> TestChain.builder().remove(k).build());
-        return excerptChains.computeIfAbsent(chain, TestExcerpts::of);
+        return excerpts(remove, List.of("wp_filter_content_tags"));
     }
 
-    private final Map<TestChain, TestExcerpts> excerptChains = new HashMap<>();
+    /** Task 9: the excerpt chains, with {@code wp_filter_content_tags} on the_excerpt unless the case removes it. */
+    private TestExcerpts excerpts(List<String> remove, List<String> removeExcerpt) {
+        TestChain chain = chains.computeIfAbsent(remove, RenderFunctions::chain);
+        return excerptChains
+                .computeIfAbsent(chain, k -> new HashMap<>())
+                .computeIfAbsent(
+                        removeExcerpt.contains("wp_filter_content_tags"),
+                        without -> without
+                                ? TestExcerpts.of(chain)
+                                : TestExcerpts.of(chain, contentTags(FixtureRenderMedia.standard(), true)));
+    }
+
+    /** Task 9: the chain without the beans {@code remove} names; {@code wp_filter_content_tags} unless named. */
+    private static TestChain chain(List<String> remove) {
+        TestChain.Builder builder = TestChain.builder().remove(remove);
+        if (!remove.contains("wp_filter_content_tags")) {
+            builder.contentTags(FixtureRenderMedia.standard());
+        }
+        return builder.build();
+    }
+
+    private final Map<TestChain, Map<Boolean, TestExcerpts>> excerptChains = new HashMap<>();
 
     // --- E3 Task 1b: the reader-cases family ----------------------------------------------------------------------
 
@@ -402,7 +443,11 @@ final class RenderFunctions {
             scope.styleStores().clear();
             ObjectNode out = OracleJson.MAPPER.createObjectNode();
             // Task 3: the theme's pipeline carries the support filters on the theme's settings
-            out.put("html", SupportsPipelines.pipeline(theme).doBlocks(markup, TestBlocks.Context.NONE));
+            // Task 4: the probe renderers on the theme's wrapper (its typography support reads the theme's settings)
+            out.put(
+                    "html",
+                    SupportsHarness.inTheme(
+                            theme, () -> SupportsPipelines.pipeline(theme).doBlocks(markup, TestBlocks.Context.NONE)));
             out.put(
                     "css",
                     StyleEngine.stylesheetFromContext(
@@ -478,6 +523,37 @@ final class RenderFunctions {
             }
             case "wp_get_block_default_classname" ->
                 result = GeneratedClassNameSupport.defaultClassName(args.path(0).asText());
+            // E3 Task 4: the apply steps of colors, typography, border, spacing and dimensions on a type and attributes
+            // as given (no preparation), and the legacy typography preset value
+            case "wp_apply_colors_support",
+                    "wp_apply_typography_support",
+                    "wp_apply_border_support",
+                    "wp_apply_spacing_support",
+                    "wp_apply_dimensions_support" -> {
+                Optional<BlockType> type = blockType(args.path(0));
+                if (type.isEmpty() || !(args.path(1) instanceof ObjectNode attributes)) {
+                    return Optional.empty();
+                }
+                WrapperSupport support = applySupport(theme, fn);
+                Map<String, String> pieces = ScopeAccess.run(() -> support.apply(type.get(), attributes.deepCopy()));
+                // PHP's empty array encodes as []
+                result = pieces.isEmpty() ? OracleJson.MAPPER.createArrayNode() : pieces;
+            }
+            // E3 Task 5: wp_get_layout_style on a fresh store (its answer and the store's CSS) and the gap sanitiser
+            case "wp_get_layout_style" -> {
+                return Optional.of(layoutStyle(args));
+            }
+            case "wp_sanitize_block_gap_value" -> {
+                JsonNode sanitized = GapValues.sanitize(args.path(0));
+                result = sanitized == null ? NullNode.getInstance() : sanitized;
+            }
+            case "wp_typography_get_preset_inline_style_value" -> {
+                if (!args.path(0).isTextual() || !args.path(1).isTextual()) {
+                    return Optional.empty();
+                }
+                result = TypographySupport.presetInlineValue(
+                        args.path(0).textValue(), args.path(1).textValue());
+            }
             default -> {
                 return Optional.empty();
             }
@@ -485,6 +561,53 @@ final class RenderFunctions {
         ObjectNode out = OracleJson.MAPPER.createObjectNode();
         out.set("result", OracleJson.MAPPER.valueToTree(result));
         return Optional.of(out);
+    }
+
+    /**
+     * Task 5: {@code wp_get_layout_style(selector, layout, hasGapSupport = false, gap = null, skipGap = false,
+     * fallback = "0.5em", blockSpacing = null, options = [])} with the arguments as given, on a fresh store; the
+     * options {@code viewport_overrides}, {@code rules_group} and {@code has_block_gap_override}.
+     */
+    private static ObjectNode layoutStyle(JsonNode args) {
+        StyleStores stores = new StyleStores();
+        JsonNode options = args.path(7);
+        JsonNode overrides = options.isObject() ? options.get("viewport_overrides") : null;
+        JsonNode group = options.isObject() ? options.get("rules_group") : null;
+        LayoutStyle.LayoutOptions layoutOptions = new LayoutStyle.LayoutOptions(
+                overrides,
+                group != null && group.isTextual() ? group.textValue() : null,
+                options.isObject() && Supports.truthy(options.get("has_block_gap_override")));
+        String css = LayoutStyle.of(
+                args.path(0).asText(),
+                args.get(1),
+                args.size() > 2 && Supports.truthy(args.get(2)),
+                args.size() > 3 ? args.get(3) : null,
+                args.size() > 4 && Supports.truthy(args.get(4)),
+                args.size() > 5 ? args.get(5) : TextNode.valueOf("0.5em"),
+                args.size() > 6 ? args.get(6) : null,
+                layoutOptions,
+                stores);
+        ObjectNode out = OracleJson.MAPPER.createObjectNode();
+        out.put("result", css);
+        out.put(
+                "css",
+                StyleEngine.stylesheetFromContext(
+                        stores, "block-supports", StylesheetOptions.defaults().withPrettify(false)));
+        return out;
+    }
+
+    /** Task 4: the wrapper support bean behind a {@code wp_apply_*_support} function, on the theme's settings. */
+    private static WrapperSupport applySupport(String theme, String fn) {
+        return switch (fn) {
+            case "wp_apply_colors_support" -> new ColorsSupport();
+            case "wp_apply_typography_support" ->
+                new TypographySupport(
+                        new DefaultFluidTypography(ThemeFixture.load(theme).globalSettings()));
+            case "wp_apply_border_support" -> new BorderSupport();
+            case "wp_apply_spacing_support" -> new SpacingSupport();
+            case "wp_apply_dimensions_support" -> new DimensionsSupport();
+            default -> throw new IllegalArgumentException(fn);
+        };
     }
 
     /**
@@ -594,5 +717,111 @@ final class RenderFunctions {
             }
         }
         return builder.build();
+    }
+    // --- Task 9: wp_filter_content_tags and wp_get_attachment_image --------------------------------------------------
+
+    private static ContentTags contentTags(RenderMedia media, boolean lazy) {
+        return new ContentTags(media, new LoadingOptimization(lazy));
+    }
+
+    /** The fixtures with the case's {@code meta} overrides: attachment id to its metadata, {@code null} for none. */
+    private static FixtureRenderMedia fixtureMedia(ObjectNode in) {
+        Map<Long, JsonNode> meta = new HashMap<>();
+        in.path("meta")
+                .properties()
+                .forEach(e -> meta.put(Long.parseLong(e.getKey()), e.getValue().isNull() ? null : e.getValue()));
+        FixtureRenderMedia media = FixtureRenderMedia.standard().withMetadata(meta);
+        JsonNode width = in.get("content_width");
+        if (width != null && width.isInt()) {
+            media = media.withContentWidth(OptionalInt.of(width.asInt()));
+        }
+        JsonNode options = in.path("options");
+        if (options.isObject() && !options.isEmpty()) {
+            Map<String, ImageSizeDefinition> sizes = new LinkedHashMap<>(FixtureRenderMedia.defaultSizes());
+            for (String name : List.of("thumbnail", "medium", "medium_large", "large")) {
+                ImageSizeDefinition size = sizes.get(name);
+                sizes.put(
+                        name,
+                        new ImageSizeDefinition(
+                                name,
+                                options.path(name + "_size_w").asInt(size.width()),
+                                options.path(name + "_size_h").asInt(size.height()),
+                                size.crop()));
+            }
+            media = media.withSizes(sizes);
+        }
+        return media;
+    }
+
+    /** The request group's scope, its lazy-loading threshold the first case's {@code threshold} (default 3). */
+    private RequestRenderScope mediaScope(String request, ObjectNode in) {
+        return scopes.computeIfAbsent(
+                request,
+                k -> new RequestRenderScope(false, in.path("threshold").asInt(ScopeContentMedia.DEFAULT_THRESHOLD)));
+    }
+
+    /**
+     * The driver's {@code content_tags}: {@code wp_filter_content_tags} as the only callback of the case's
+     * {@code filter} hook (default {@code the_content}; {@code null} calls it directly with the case's
+     * {@code context}), in the loop of P4 unless {@code loop} is false, on the request group's scope.
+     */
+    private String contentTags(String request, ObjectNode in) {
+        ContentTags tags = contentTags(fixtureMedia(in), in.path("lazy").asBoolean(true));
+        JsonNode filter = in.get("filter");
+        String context = filter == null
+                ? "the_content"
+                : filter.isNull() ? in.path("context").asText("") : filter.asText();
+        boolean loop = in.path("loop").asBoolean(true);
+        RenderContext ctx = new LoopContext(loop);
+        RequestRenderScope scope = mediaScope(request, in);
+        return ScopeAccess.runIn(scope, () -> tags.filter(in.path("content").asText(""), context, ctx));
+    }
+
+    /**
+     * The driver's {@code attachment_image}: {@code wp_get_attachment_image} for each of the case's {@code calls}
+     * (id, size name or {@code [w, h]}, attributes, icon), in the loop of P4 unless {@code loop} is false, inside a
+     * running {@code the_content} when {@code in_content}, with the case's size options and content width.
+     */
+    private ArrayNode attachmentImage(String request, ObjectNode in) {
+        FixtureRenderMedia media = fixtureMedia(in);
+        LoadingOptimization optimization =
+                new LoadingOptimization(in.path("lazy").asBoolean(true));
+        boolean loop = in.path("loop").asBoolean(true);
+        boolean inContent = in.path("in_content").asBoolean(false);
+        RequestRenderScope scope = mediaScope(request, in);
+        return ScopeAccess.runIn(scope, () -> {
+            ArrayNode out = OracleJson.MAPPER.createArrayNode();
+            for (JsonNode call : in.path("calls")) {
+                JsonNode size = call.path("size");
+                AttachmentImage.ImageSize imageSize = size.isArray()
+                        ? new AttachmentImage.Box(
+                                size.path(0).asInt(), size.path(1).asInt())
+                        : new AttachmentImage.Named(size.asText("thumbnail"));
+                Map<String, String> attr = new LinkedHashMap<>();
+                call.path("attr")
+                        .properties()
+                        .forEach(e -> attr.put(e.getKey(), e.getValue().asText()));
+                out.add(media.data(call.path("id").asLong())
+                        .map(a -> AttachmentImage.tag(
+                                a,
+                                imageSize,
+                                call.path("icon").asBoolean(false),
+                                attr,
+                                input -> optimization.attributes(
+                                        scope.contentMedia(), "img", input, "wp_get_attachment_image", inContent, loop),
+                                media.sizeOptions()))
+                        .orElse(""));
+            }
+            return out;
+        });
+    }
+
+    /** A render context in the loop of the main query, or not. */
+    private record LoopContext(boolean mainLoop) implements RenderContext {
+
+        @Override
+        public SiteId site() {
+            return SiteId.of(1);
+        }
     }
 }

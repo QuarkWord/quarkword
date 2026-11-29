@@ -17,6 +17,7 @@ import org.quarkword.blocksrender.WpIds;
 import org.quarkword.blocksrender.runtime.ScopeAccess;
 import org.quarkword.blocksrender.runtime.SupportsHarness;
 import org.quarkword.blocksrender.runtime.SupportsPipelines;
+import org.quarkword.blocksrender.runtime.supports.wrapper.TypographySupport;
 import org.quarkword.lib.phpserialize.PhpArray;
 import org.quarkword.lib.phpserialize.PhpSerialize;
 import org.quarkword.lib.wpblocks.Block;
@@ -280,6 +281,212 @@ class HostileSupportsTest {
         assertThat(bounded(
                         "10,000 user marks and one note", users.length(), () -> InlineNoteMarkersFilter.strip(users)))
                 .isEqualTo("<mark>a</mark>".repeat(10_000) + "b");
+    }
+
+    // Task 4: the colour, typography, border, spacing and dimensions supports on wide and long style values. The
+    // exact outputs are WordPress's, recorded through the parity driver's supports_render on theme block.
+
+    /** A border object with 10,000 keys besides the four sides: only the sides and the shorthand are read. */
+    @Test
+    void manyBorderKeys() {
+        StringBuilder in = new StringBuilder("<!-- wp:qw/all {\"style\":{\"border\":{");
+        for (int i = 0; i < 10_000; i++) {
+            in.append("\"s").append(i).append("\":{\"width\":\"1px\",\"color\":\"red\"},");
+        }
+        in.append("\"top\":{\"width\":\"2px\"},\"radius\":\"3px\"}}} /-->");
+        String markup = in.toString();
+        assertThat(bounded("10,000 border keys", markup.length(), () -> SupportsPipelines.doBlocks("block", markup)))
+                .isEqualTo("<div style=\"border-radius:3px;border-top-width:2px\" class=\"wp-block-qw-all\"></div>");
+    }
+
+    /**
+     * 1 MB colour values: a 500 KB text colour slug (a 750 KB class once kebab-cased), a 1 MB custom background and a
+     * 1 MB gradient. WordPress drops the gradient declaration, because its sanitiser's regular expressions give up on
+     * a value that long (lib-wp-kses difference 3: CSS of any size is processed); QuarkWord keeps it, in the place a
+     * 1 KB one takes in WordPress's output, and everything else is WordPress's (length and MD5 of its page without
+     * the gradient).
+     */
+    @Test
+    void megabyteColourValues() {
+        String background = "#" + "abcdef".repeat(166_667);
+        String gradient = "linear-gradient(" + "red,".repeat(250_000) + "blue)";
+        String markup = "<!-- wp:qw/all {\"textColor\":\"" + "aB".repeat(250_000)
+                + "\",\"style\":{\"color\":{\"background\":\"" + background + "\",\"gradient\":\"" + gradient
+                + "\"}}} /-->";
+        String html = bounded("1 MB colour values", markup.length(), () -> SupportsPipelines.doBlocks("block", markup));
+        String withoutGradient =
+                "<div style=\"background-color:" + background + "\" class=\"wp-block-qw-all has-text-color has-"
+                        + "a-b".repeat(250_000) + "-color has-background\"></div>";
+        assertThat(withoutGradient).hasSize(1_750_105);
+        assertThat(md5(withoutGradient)).isEqualTo("12f40c03a14979693812eccc7dd762aa");
+        assertThat(html)
+                .isEqualTo(withoutGradient.replace(
+                        "background-color:" + background,
+                        "background-color:" + background + ";background:" + gradient));
+        // the 1 KB neighbour is WordPress's exactly
+        String small = "<!-- wp:qw/all {\"textColor\":\"aB\",\"style\":{\"color\":{\"background\":\"#abcdef\","
+                + "\"gradient\":\"linear-gradient(" + "red,".repeat(250) + "blue)\"}}} /-->";
+        assertThat(SupportsPipelines.doBlocks("block", small))
+                .isEqualTo("<div style=\"background-color:#abcdef;background:linear-gradient(" + "red,".repeat(250)
+                        + "blue)\" class=\"wp-block-qw-all has-text-color has-a-b-color has-background\"></div>");
+    }
+
+    /**
+     * A 1 MB legacy font-family preset and a 500 KB text-decoration preset of 250,000 bars: the slug after the last
+     * bar is read. WordPress's sanitiser drops a {@code var()} declaration of about 8 KB or more (lib-wp-kses
+     * difference 3); QuarkWord keeps the 1.5 MB one. The text-decoration part and the 2 KB neighbour are WordPress's.
+     */
+    @Test
+    void megabyteTypographyPresets() {
+        String markup = "<!-- wp:qw/all {\"style\":{\"typography\":{\"fontFamily\":\"var:preset|font-family|"
+                + "xY".repeat(500_000) + "\",\"textDecoration\":\"var:preset|text-decoration|" + "q|".repeat(250_000)
+                + "end\"}}} /-->";
+        assertThat(bounded(
+                        "1 MB typography presets", markup.length(), () -> SupportsPipelines.doBlocks("block", markup)))
+                .isEqualTo(
+                        "<div style=\"font-family:var(--wp--preset--font-family--" + "x-y".repeat(500_000)
+                                + ");text-decoration:var(--wp--preset--text-decoration--end)\" class=\"wp-block-qw-all\"></div>");
+        String small = "<!-- wp:qw/all {\"style\":{\"typography\":{\"fontFamily\":\"var:preset|font-family|"
+                + "xY".repeat(1000) + "\"}}} /-->";
+        assertThat(SupportsPipelines.doBlocks("block", small))
+                .isEqualTo("<div style=\"font-family:var(--wp--preset--font-family--" + "x-y".repeat(1000)
+                        + ")\" class=\"wp-block-qw-all\"></div>");
+        assertThat(bounded(
+                        "1 MB preset value",
+                        1_000_023,
+                        () -> TypographySupport.presetInlineValue(
+                                "var:preset|font-family|" + "xY".repeat(500_000), "font-family")))
+                .hasSize("var(--wp--preset--font-family--);".length() + 1_500_000);
+    }
+
+    // Task 5: the layout support and the classic group and image fix-ups
+
+    private static final String LAYOUT_P = "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->";
+
+    /**
+     * 1,023 nested groups, each with its own constrained layout, around a paragraph (the parser's 1,024 levels): every
+     * level gets its classes and its three rules, children before parents, on theme {@code block} and, with the inner
+     * container at every level, on {@code classic}. Each level's filters see that level's whole HTML, so the size unit
+     * is the sum of the nested outputs. Lengths and MD5s are WordPress's.
+     */
+    @Test
+    void deeplyNestedLayoutGroups() {
+        int depth = 1023;
+        StringBuilder in = new StringBuilder();
+        for (int i = 1; i <= depth; i++) {
+            in.append("<!-- wp:group {\"layout\":{\"type\":\"constrained\",\"contentSize\":\"")
+                    .append(i)
+                    .append("px\"}} --><div class=\"wp-block-group\">");
+        }
+        in.append(LAYOUT_P).append("</div><!-- /wp:group -->".repeat(depth));
+        String markup = in.toString();
+        long copied = (long) markup.length() * depth / 2;
+        SupportsPipelines.Rendered block =
+                bounded("1,023 nested layout groups", copied, () -> SupportsPipelines.render("block", markup));
+        assertThat(block.html()).hasSize(158_600);
+        assertThat(md5(block.html())).isEqualTo("5debaaa444ca87bc6c35429fe6d66ce7");
+        assertThat(block.css()).hasSize(330_261);
+        assertThat(md5(block.css())).isEqualTo("358357dc8932d3243cbf8852b597fe6f");
+        SupportsPipelines.Rendered classic =
+                bounded("1,023 nested classic groups", copied, () -> SupportsPipelines.render("classic", markup));
+        assertThat(classic.html()).hasSize(191_336);
+        assertThat(md5(classic.html())).isEqualTo("40141459b2d5976876f0484f8f9b1910");
+        assertThat(md5(classic.css())).isEqualTo("d6c8ee7b0aed97ae56e55305ef73b560");
+    }
+
+    /** 10,000 sibling flex groups with distinct gaps: one class and one stored rule each, as WordPress gives them. */
+    @Test
+    void tenThousandSiblingFlexGroups() {
+        StringBuilder in = new StringBuilder();
+        for (int i = 0; i < 10_000; i++) {
+            in.append("<!-- wp:group {\"style\":{\"spacing\":{\"blockGap\":\"")
+                    .append(i)
+                    .append("px\"}},\"layout\":{\"type\":\"flex\"}} --><div class=\"wp-block-group\">")
+                    .append(LAYOUT_P)
+                    .append("</div><!-- /wp:group -->");
+        }
+        String markup = in.toString();
+        SupportsPipelines.Rendered out =
+                bounded("10,000 sibling flex groups", markup.length(), () -> SupportsPipelines.render("block", markup));
+        // one stored rule per group
+        assertThat(out.css().chars().filter(ch -> ch == '{').count()).isEqualTo(10_000);
+        assertThat(out.html()).hasSize(1_570_000);
+        assertThat(md5(out.html())).isEqualTo("cc01dbd109e2ac4364f65accefe3b08f");
+        assertThat(out.css()).hasSize(558_890);
+        assertThat(md5(out.css())).isEqualTo("e3c4b0d5f47859a317839ba9e3ebafc3");
+    }
+
+    /**
+     * 10,000 sibling vertical flex groups with a centred justification and distinct gaps: the everyday Stack shape, whose
+     * class values repeat across blocks. WordPress's length and MD5.
+     */
+    @Test
+    void tenThousandSiblingStacks() {
+        StringBuilder in = new StringBuilder();
+        for (int i = 0; i < 10_000; i++) {
+            in.append("<!-- wp:group {\"style\":{\"spacing\":{\"blockGap\":\"")
+                    .append(i)
+                    .append(
+                            "px\"}},\"layout\":{\"type\":\"flex\",\"justifyContent\":\"center\",\"orientation\":\"vertical\"}} --><div class=\"wp-block-group\">")
+                    .append(LAYOUT_P)
+                    .append("</div><!-- /wp:group -->");
+        }
+        String markup = in.toString();
+        SupportsPipelines.Rendered out =
+                bounded("10,000 sibling stacks", markup.length(), () -> SupportsPipelines.render("block", markup));
+        assertThat(out.html()).hasSize(2_010_000);
+        assertThat(md5(out.html())).isEqualTo("6255ffcfc5d3c30ec87c840859dcf210");
+        assertThat(out.css()).hasSize(968_890);
+        assertThat(md5(out.css())).isEqualTo("a1f7fea8e644343f2cef301bc2eaea2c");
+    }
+
+    /** A 1 MB {@code justifyContent}: sanitize_title keeps 200 characters of it; no CSS for an unknown value. */
+    @Test
+    void megabyteJustifyContent() {
+        String markup = "<!-- wp:group {\"layout\":{\"type\":\"flex\",\"justifyContent\":\"" + "aB ".repeat(350_000)
+                + "\"}} --><div class=\"wp-block-group\">" + LAYOUT_P + "</div><!-- /wp:group -->";
+        SupportsPipelines.Rendered out =
+                bounded("1 MB justifyContent", markup.length(), () -> SupportsPipelines.render("block", markup));
+        assertThat(out.html()).hasSize(340);
+        assertThat(md5(out.html())).isEqualTo("c7c7c44d98e10824d404bb7f27cdfab6");
+        assertThat(out.css()).isEmpty();
+    }
+
+    /** A first chunk of 100,000 unclosed {@code <div>}s: the inner wrapper scan stays linear; WordPress's bytes. */
+    @Test
+    void hundredThousandUnclosedDivsInTheFirstChunk() {
+        String markup =
+                "<!-- wp:acme/box --><div class=\"q\">" + "<div>".repeat(100_000) + LAYOUT_P + "<!-- /wp:acme/box -->";
+        String html =
+                bounded("100,000 unclosed divs", markup.length(), () -> SupportsPipelines.doBlocks("block", markup));
+        assertThat(html).hasSize(500_135);
+        assertThat(md5(html)).isEqualTo("4f0ed5acc3c61c53eb4cb7e6a4293f95");
+        assertThat(html)
+                .startsWith(
+                        "<div class=\"wp-block-acme-box\"><div class=\"q is-layout-flow wp-block-acme-box-is-layout-flow\"><div>");
+    }
+
+    /**
+     * A 1 MB classic group without its closing tag: nothing is wrapped and the moved layout classes are lost, as
+     * WordPress does up to 999,996 bytes after the opener (its exact bytes); from 999,997 bytes WordPress's expression
+     * gives up and its page is empty (README D26), QuarkWord's stays the same shape.
+     */
+    @Test
+    void megabyteGroupWithoutItsClosingTag() {
+        String open = "<!-- wp:group --><div class=\"wp-block-group\">";
+        for (int size : new int[] {999_996, 999_997}) {
+            String markup = open + "x".repeat(size) + "<!-- /wp:group -->";
+            String html = bounded(
+                    "unclosed group " + size, markup.length(), () -> SupportsPipelines.doBlocks("classic", markup));
+            assertThat(html).isEqualTo("<div class=\"wp-block-group\">" + "x".repeat(size));
+        }
+        // a line feed per kilobyte gives the wrap expression a line start at every line and a closer it cannot use:
+        // still one linear scan here, where WordPress gives up again (an empty page, README D26)
+        String lines = open + ("x".repeat(1023) + "\n").repeat(1024) + "</div>x<!-- /wp:group -->";
+        String html = bounded(
+                "unclosed group, 1,024 lines", lines.length(), () -> SupportsPipelines.doBlocks("classic", lines));
+        assertThat(html)
+                .isEqualTo("<div class=\"wp-block-group\">" + ("x".repeat(1023) + "\n").repeat(1024) + "</div>x");
     }
 
     private static String md5(String text) {

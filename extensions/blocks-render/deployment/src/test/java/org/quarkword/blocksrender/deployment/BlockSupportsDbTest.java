@@ -43,6 +43,8 @@ import org.quarkword.core.Filters;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
+import org.quarkword.lib.wpstyleengine.StyleEngine;
+import org.quarkword.lib.wpstyleengine.StylesheetOptions;
 import org.quarkword.persistence.SiteScope;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostSnapshot;
@@ -68,7 +70,9 @@ class BlockSupportsDbTest {
             WrapperRenderer.class,
             SlotRenderer.class,
             SlotSupport.class,
-            SwitchedSettings.class);
+            SwitchedSettings.class,
+            AllTypes.class,
+            AllRenderer.class);
 
     /** WordPress's core block types of {@code testing/wp-core-blocks}, as a bean of this application. */
     @ApplicationScoped
@@ -228,6 +232,11 @@ class BlockSupportsDbTest {
                         "custom-classname",
                         "third-party",
                         "generated-classname",
+                        "colors",
+                        "typography",
+                        "border",
+                        "spacing",
+                        "dimensions",
                         "shadow",
                         "aria-label",
                         "anchor");
@@ -404,6 +413,165 @@ class BlockSupportsDbTest {
             SwitchedSettings.theme = null;
         }
         assertThat(inRequest(() -> renderPost(chain, noted))).isEqualTo(note);
+    }
+
+    // Task 4: the colour, typography, border, spacing and dimensions supports of a stored dynamic block
+
+    /**
+     * {@code it/all}: reader C's {@code qw/all} supports (every colour, typography, border, spacing and dimension
+     * feature) without the aspect ratio and position, which belong to the render filters of a later task.
+     */
+    @ApplicationScoped
+    public static class AllTypes implements BlockTypeProvider {
+        @Override
+        public List<BlockType> blockTypes() {
+            return List.of(BlockType.builder("it/all")
+                    .apiVersion(3)
+                    .supports(json("{\"color\":{\"gradients\":true,\"link\":true},"
+                            + "\"spacing\":{\"padding\":true,\"margin\":true,\"blockGap\":true},"
+                            + "\"typography\":{\"fontSize\":true,\"lineHeight\":true,\"textAlign\":true,\"textColumns\":true,"
+                            + "\"textIndent\":true,\"__experimentalFontFamily\":true,\"__experimentalFontStyle\":true,"
+                            + "\"__experimentalFontWeight\":true,\"__experimentalLetterSpacing\":true,"
+                            + "\"__experimentalTextDecoration\":true,\"__experimentalTextTransform\":true,"
+                            + "\"__experimentalWritingMode\":true},"
+                            + "\"__experimentalBorder\":{\"color\":true,\"radius\":true,\"style\":true,\"width\":true},"
+                            + "\"dimensions\":{\"minHeight\":true,\"minWidth\":true,\"height\":true,\"width\":true}}"))
+                    .build());
+        }
+    }
+
+    /** {@code '<div ' . get_block_wrapper_attributes() . '>' . $content . '</div>'}, as reader C's callbacks. */
+    @ApplicationScoped
+    public static class AllRenderer implements BlockRenderer {
+        @Inject
+        BlockWrapper wrapper;
+
+        @Override
+        public String blockName() {
+            return "it/all";
+        }
+
+        @Override
+        public String render(BlockRenderContext context) {
+            return "<div " + wrapper.attributes() + ">" + context.content() + "</div>";
+        }
+    }
+
+    /**
+     * Posts holding {@code it/all} blocks, stored through the posts API and rendered through the content chain inside
+     * a request: custom colours, a custom font size (fluid on theme {@code block}), text alignment, border, spacing and
+     * dimension values in one block; every preset key (and an empty text colour slug, which wins over the custom
+     * colour) in two more. The expected HTML is WordPress 7.1.3's for the same attributes on reader C's {@code qw/all}
+     * (recorded through the parity driver's supports_render on themes classic and block), with this type's generated
+     * class. One post per request on the classic stub and on {@code block}, then two posts in one request.
+     */
+    @Test
+    void applySupportsOnAStoredDynamicBlock() throws Exception {
+        PostSnapshot custom = asSystem(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("publish")
+                .title("Custom")
+                .content(
+                        "<!-- wp:it/all {\"style\":{\"color\":{\"text\":\"#111111\",\"background\":\"#eeeeee\"},\"typography\":{\"fontSize\":\"48px\",\"lineHeight\":\"1.6\",\"textAlign\":\"center\"},\"border\":{\"radius\":8,\"width\":\"1px\",\"style\":\"solid\",\"top\":{\"color\":\"var:preset|color|primary\"}},\"spacing\":{\"padding\":{\"top\":\"1rem\",\"left\":\"var:preset|spacing|40\"},\"margin\":\"0\"},\"dimensions\":{\"width\":\"50%\",\"height\":\"var:preset|dimension|half\"}}} /-->")
+                .build()));
+        PostSnapshot presets = asSystem(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("publish")
+                .title("Presets")
+                .content(
+                        "<!-- wp:it/all {\"textColor\":\"vivid-red\",\"backgroundColor\":\"white\",\"gradient\":\"cool-to-warm\",\"fontSize\":\"huge\",\"fontFamily\":\"system-sans\",\"borderColor\":\"black\",\"style\":{\"typography\":{\"fontSize\":\"48px\",\"textDecoration\":\"var:preset|text-decoration|underline\"}}} /--><!-- wp:it/all {\"textColor\":\"\",\"style\":{\"color\":{\"text\":\"#ff0000\"}}} /-->")
+                .build()));
+        List<ContentFilter> chain = Filters.ordered(contentFilters);
+        String customStyle = "color:#111111;background-color:#eeeeee;font-size:%s;line-height:1.6;border-radius:8px;"
+                + "border-style:solid;border-width:1px;border-top-color:var(--wp--preset--color--primary);"
+                + "padding-top:1rem;padding-left:var(--wp--preset--spacing--40);margin:0;"
+                + "height:var(--wp--preset--dimension--half);width:50%%";
+        String customClass = "wp-block-it-all has-text-color has-background has-text-align-center";
+        String classicCustom =
+                "<div style=\"" + customStyle.formatted("48px") + "\" class=\"" + customClass + "\"></div>";
+        String fluidCustom = "<div style=\""
+                + customStyle.formatted("clamp(27.894px, 1.743rem + ((1vw - 3.2px) * 2.285), 48px)") + "\" class=\""
+                + customClass + "\"></div>";
+        String presetHtml = "<div style=\"text-decoration:var(--wp--preset--text-decoration--underline)\" "
+                + "class=\"wp-block-it-all has-text-color has-vivid-red-color has-background has-white-background-color "
+                + "has-cool-to-warm-gradient-background has-huge-font-size has-system-sans-font-family has-border-color "
+                + "has-black-border-color\"></div><div class=\"wp-block-it-all has-text-color\"></div>";
+        // one post per request, classic stub
+        assertThat(inRequest(() -> renderPost(chain, custom))).isEqualTo(classicCustom);
+        assertThat(inRequest(() -> renderPost(chain, presets))).isEqualTo(presetHtml);
+        SwitchedSettings.theme = SwitchedSettings.load("block");
+        try {
+            assertThat(inRequest(() -> renderPost(chain, custom))).isEqualTo(fluidCustom);
+            // two posts in one request
+            String[] both = inRequest(() -> new String[] {renderPost(chain, presets), renderPost(chain, custom)});
+            assertThat(both).containsExactly(presetHtml, fluidCustom);
+        } finally {
+            SwitchedSettings.theme = null;
+        }
+    }
+
+    // Task 5: layout classes and stored rules across posts of one request (Review Focus 1)
+
+    /**
+     * Two stored posts of {@code core/group} blocks, one flex layout in both and a constrained and a grid layout:
+     * equal layouts share one {@code wp-container-*} class and their rule is stored once, the store keeping first-added
+     * order across the posts of a request; a request of its own starts with an empty store. The classic stub wraps the
+     * flow and constrained groups in the inner container; theme {@code block} does not and adds
+     * {@code has-global-padding}. Expected HTML and stored CSS are WordPress 7.1.3's (the parity driver's
+     * supports_render on themes classic and block, the two posts' markup rendered one after the other).
+     */
+    @Test
+    void layoutCountersAndRulesAcrossTwoPosts() throws Exception {
+        PostSnapshot first = asSystem(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("publish")
+                .title("Layouts")
+                .content(
+                        "<!-- wp:group {\"layout\":{\"type\":\"flex\",\"flexWrap\":\"nowrap\",\"justifyContent\":\"center\"}} --><div class=\"wp-block-group\"><!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --></div><!-- /wp:group --><!-- wp:group {\"layout\":{\"type\":\"constrained\",\"contentSize\":\"700px\"}} --><div class=\"wp-block-group\"><!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --></div><!-- /wp:group -->")
+                .build()));
+        PostSnapshot second = asSystem(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("publish")
+                .title("More layouts")
+                .content(
+                        "<!-- wp:group {\"layout\":{\"type\":\"flex\",\"flexWrap\":\"nowrap\",\"justifyContent\":\"center\"}} --><div class=\"wp-block-group\"><!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --></div><!-- /wp:group --><!-- wp:group {\"layout\":{\"type\":\"grid\",\"columnCount\":3}} --><div class=\"wp-block-group\"><!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --></div><!-- /wp:group -->")
+                .build()));
+        List<ContentFilter> chain = Filters.ordered(contentFilters);
+        String classicFirst =
+                "<div class=\"wp-block-group is-content-justification-center is-nowrap is-layout-flex wp-container-core-group-is-layout-d05cb3ef wp-block-group-is-layout-flex\"><p class=\"wp-block-paragraph\">One</p></div><div class=\"wp-block-group\"><div class=\"wp-block-group__inner-container is-layout-constrained wp-container-core-group-is-layout-a959e881 wp-block-group-is-layout-constrained\"><p class=\"wp-block-paragraph\">One</p></div></div>";
+        String classicSecond =
+                "<div class=\"wp-block-group is-content-justification-center is-nowrap is-layout-flex wp-container-core-group-is-layout-d05cb3ef wp-block-group-is-layout-flex\"><p class=\"wp-block-paragraph\">One</p></div><div class=\"wp-block-group is-layout-grid wp-container-core-group-is-layout-0fed8f92 wp-block-group-is-layout-grid\"><p class=\"wp-block-paragraph\">One</p></div>";
+        String classicFirstCss =
+                ".wp-container-core-group-is-layout-d05cb3ef{flex-wrap:nowrap;justify-content:center;}.wp-container-core-group-is-layout-a959e881 > :where(:not(.alignleft):not(.alignright):not(.alignfull)){max-width:700px;margin-left:auto !important;margin-right:auto !important;}.wp-container-core-group-is-layout-a959e881 > .alignwide{max-width:700px;}.wp-container-core-group-is-layout-a959e881 .alignfull{max-width:none;}";
+        String classicBothCss =
+                ".wp-container-core-group-is-layout-d05cb3ef{flex-wrap:nowrap;justify-content:center;}.wp-container-core-group-is-layout-a959e881 > :where(:not(.alignleft):not(.alignright):not(.alignfull)){max-width:700px;margin-left:auto !important;margin-right:auto !important;}.wp-container-core-group-is-layout-a959e881 > .alignwide{max-width:700px;}.wp-container-core-group-is-layout-a959e881 .alignfull{max-width:none;}.wp-container-core-group-is-layout-0fed8f92{grid-template-columns:repeat(3, minmax(0, 1fr));}";
+        String blockFirst =
+                "<div class=\"wp-block-group is-content-justification-center is-nowrap is-layout-flex wp-container-core-group-is-layout-f56f9fcf wp-block-group-is-layout-flex\"><p class=\"wp-block-paragraph\">One</p></div><div class=\"wp-block-group has-global-padding is-layout-constrained wp-container-core-group-is-layout-ec3fe059 wp-block-group-is-layout-constrained\"><p class=\"wp-block-paragraph\">One</p></div>";
+        String blockSecond =
+                "<div class=\"wp-block-group is-content-justification-center is-nowrap is-layout-flex wp-container-core-group-is-layout-f56f9fcf wp-block-group-is-layout-flex\"><p class=\"wp-block-paragraph\">One</p></div><div class=\"wp-block-group is-layout-grid wp-container-core-group-is-layout-cda6dc4f wp-block-group-is-layout-grid\"><p class=\"wp-block-paragraph\">One</p></div>";
+        String blockBothCss =
+                ".wp-container-core-group-is-layout-f56f9fcf{flex-wrap:nowrap;justify-content:center;}.wp-container-core-group-is-layout-ec3fe059 > :where(:not(.alignleft):not(.alignright):not(.alignfull)){max-width:700px;margin-left:auto !important;margin-right:auto !important;}.wp-container-core-group-is-layout-ec3fe059 > .alignwide{max-width:700px;}.wp-container-core-group-is-layout-ec3fe059 .alignfull{max-width:none;}.wp-container-core-group-is-layout-cda6dc4f{grid-template-columns:repeat(3, minmax(0, 1fr));}";
+        // one post per request
+        assertThat(inRequest(() -> new String[] {renderPost(chain, first), storedCss()}))
+                .containsExactly(classicFirst, classicFirstCss);
+        // two posts in one request: the flex layout's class and rule are shared, the store holds each rule once
+        assertThat(inRequest(() -> new String[] {renderPost(chain, first), renderPost(chain, second), storedCss()}))
+                .containsExactly(classicFirst, classicSecond, classicBothCss);
+        SwitchedSettings.theme = SwitchedSettings.load("block");
+        try {
+            assertThat(inRequest(() -> new String[] {renderPost(chain, first), renderPost(chain, second), storedCss()}))
+                    .containsExactly(blockFirst, blockSecond, blockBothCss);
+        } finally {
+            SwitchedSettings.theme = null;
+        }
+    }
+
+    /** The CSS of the request's {@code block-supports} store. */
+    private String storedCss() {
+        return StyleEngine.stylesheetFromContext(
+                scope.styleStores(),
+                "block-supports",
+                StylesheetOptions.defaults().withPrettify(false));
     }
 
     /** Runs {@code work} on a new thread inside a new request context, as one HTTP request would. */

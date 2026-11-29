@@ -64,6 +64,18 @@
  *              REST API's rendered excerpt
  *   excerpt_remove_blocks  in {"content": "...", "post": ...} → excerpt_remove_blocks(content) with the post as the
  *              global $post
+ *   content_tags  in {"content": "...", "loop": bool (default true), "filter": "the_content" (default) | "the_excerpt"
+ *              | "widget_block_content" | null, "context": "..." (with a null filter), "threshold": n | null, "lazy":
+ *              bool (default true), "meta": {"<attachment id>": <metadata> | null}} → wp_filter_content_tags as the
+ *              only callback of the filter hook (priority 12; a null filter calls it directly with the context), in
+ *              the loop of P4 (a one-post main query, as a theme's single template loops) unless loop is false, the
+ *              attachments' metadata replaced for the call, wp_omit_loading_attr_threshold returning threshold and
+ *              wp_lazy_loading_enabled false when lazy is false (the threshold is read once per request)
+ *   attachment_image  in {"calls": [{"id": n, "size": "<name>" | [w, h], "attr": {...}, "icon": bool}], "loop": bool,
+ *              "in_content": bool, "meta": {...}, "options": {"<thumbnail|medium|medium_large|large>_size_<w|h>": n},
+ *              "content_width": n | null, "threshold": n | null, "lazy": bool} → the list of
+ *              wp_get_attachment_image(id, size, icon, attr) results, in the loop of P4 unless loop is false, inside a
+ *              running the_content when in_content, with the size options and $content_width set for the call
  */
 if (4 !== $argc) {
     fwrite(STDERR, "usage: php render-driver.php <wordpress-dir> <input.jsonl> <output.jsonl>\n");
@@ -201,6 +213,12 @@ function qw_render_case(string $fn, array $in): mixed
             // Task 8
             qw_set_post($in['post'] ?? null);
             return excerpt_remove_blocks((string) ($in['content'] ?? ''));
+        case 'content_tags':
+            // Task 9
+            return qw_content_tags_case($in);
+        case 'attachment_image':
+            // Task 9
+            return qw_attachment_image_case($in);
         default:
             // the block-supports functions (supports-driver.php), which throws for a name nobody knows
             return qw_supports_case($fn, $in);
@@ -466,6 +484,150 @@ function qw_excerpt_case(string $fn, array $in): string
         qw_remove_test_shortcodes();
         qw_restore_excerpt_callbacks($removedExcerpt);
         qw_restore_content_callbacks($removed);
+    }
+}
+
+/**
+ * Task 9: runs $fn inside the main query's loop over one post, as a theme's single template does (have_posts,
+ * the_post); the query is built without the database (harness rule): its one post is the fixture post.
+ */
+function qw_in_loop(int $postId, callable $fn)
+{
+    global $wp_query, $wp_the_query;
+    $saved = array($wp_query, $wp_the_query, $GLOBALS['post'] ?? null);
+    $q = new WP_Query();
+    $q->query_vars = $q->fill_query_vars(array());
+    $q->query_vars['update_post_term_cache'] = false;
+    $q->query_vars['update_post_meta_cache'] = false;
+    $q->posts = array(get_post($postId));
+    $q->post_count = 1;
+    $q->found_posts = 1;
+    $q->max_num_pages = 1;
+    $wp_query = $q;
+    $wp_the_query = $q;
+    try {
+        $out = null;
+        while (have_posts()) {
+            the_post();
+            $out = $fn();
+        }
+        return $out;
+    } finally {
+        list($wp_query, $wp_the_query, $GLOBALS['post']) = $saved;
+    }
+}
+
+/**
+ * Task 9: the case's attachment metadata replacements, size options, threshold and lazy switch as filters; returns
+ * a function that removes them again (the threshold is a static WordPress reads once per request).
+ */
+function qw_media_filters(array $in): callable
+{
+    $added = array();
+    $meta = array();
+    foreach ((array) ($in['meta'] ?? array()) as $id => $m) {
+        $meta[(int) $id] = $m;
+    }
+    if (array() !== $meta) {
+        $fn = static fn($value, $id) => array_key_exists((int) $id, $meta) ? (null === $meta[(int) $id] ? false : $meta[(int) $id]) : $value;
+        add_filter('wp_get_attachment_metadata', $fn, PHP_INT_MAX, 2);
+        $added[] = array('wp_get_attachment_metadata', $fn, PHP_INT_MAX);
+    }
+    $options = array('thumbnail_size_w' => 150, 'thumbnail_size_h' => 150, 'medium_size_w' => 300, 'medium_size_h' => 300,
+        'medium_large_size_w' => 768, 'medium_large_size_h' => 0, 'large_size_w' => 1024, 'large_size_h' => 1024);
+    foreach ($options as $name => $default) {
+        $value = (int) ($in['options'][$name] ?? $default);
+        $fn = static fn() => $value;
+        add_filter('pre_option_' . $name, $fn);
+        $added[] = array('pre_option_' . $name, $fn, 10);
+    }
+    if (array_key_exists('threshold', $in) && null !== $in['threshold']) {
+        $n = (int) $in['threshold'];
+        $fn = static fn() => $n;
+        add_filter('wp_omit_loading_attr_threshold', $fn);
+        $added[] = array('wp_omit_loading_attr_threshold', $fn, 10);
+    }
+    if (false === ($in['lazy'] ?? true)) {
+        add_filter('wp_lazy_loading_enabled', '__return_false');
+        $added[] = array('wp_lazy_loading_enabled', '__return_false', 10);
+    }
+    $savedWidth = $GLOBALS['content_width'] ?? null;
+    if (array_key_exists('content_width', $in) && null !== $in['content_width']) {
+        $GLOBALS['content_width'] = (int) $in['content_width'];
+    }
+    return static function () use ($added, $savedWidth): void {
+        foreach ($added as $a) {
+            remove_filter($a[0], $a[1], $a[2]);
+        }
+        $GLOBALS['content_width'] = $savedWidth;
+    };
+}
+
+/** Task 9: one content_tags case (see the header). */
+function qw_content_tags_case(array $in): string
+{
+    $content = (string) ($in['content'] ?? '');
+    $filter = array_key_exists('filter', $in) ? $in['filter'] : 'the_content';
+    $undo = qw_media_filters($in);
+    $run = static function () use ($content, $filter, $in) {
+        if (null === $filter) {
+            return wp_filter_content_tags($content, (string) ($in['context'] ?? ''));
+        }
+        global $wp_filter;
+        $saved = $wp_filter[$filter] ?? null;
+        $wp_filter[$filter] = new WP_Hook();
+        add_filter($filter, 'wp_filter_content_tags', 12);
+        try {
+            return apply_filters($filter, $content);
+        } finally {
+            if (null === $saved) {
+                unset($wp_filter[$filter]);
+            } else {
+                $wp_filter[$filter] = $saved;
+            }
+        }
+    };
+    try {
+        return (string) (false === ($in['loop'] ?? true) ? $run() : qw_in_loop(7, $run));
+    } finally {
+        $undo();
+    }
+}
+
+/** Task 9: one attachment_image case (see the header). */
+function qw_attachment_image_case(array $in): array
+{
+    $undo = qw_media_filters($in);
+    $run = static function () use ($in) {
+        $out = array();
+        foreach ((array) ($in['calls'] ?? array()) as $call) {
+            $size = $call['size'] ?? 'thumbnail';
+            $attr = (array) ($call['attr'] ?? array());
+            $out[] = wp_get_attachment_image((int) $call['id'], $size, (bool) ($call['icon'] ?? false), array() === $attr ? '' : $attr);
+        }
+        return $out;
+    };
+    $inContent = static function () use ($run) {
+        global $wp_filter;
+        $saved = $wp_filter['the_content'] ?? null;
+        $wp_filter['the_content'] = new WP_Hook();
+        $result = null;
+        add_filter('the_content', static function ($c) use ($run, &$result) {
+            $result = $run();
+            return $c;
+        });
+        try {
+            apply_filters('the_content', '');
+            return $result;
+        } finally {
+            $wp_filter['the_content'] = $saved;
+        }
+    };
+    $body = true === ($in['in_content'] ?? false) ? $inContent : $run;
+    try {
+        return (array) (false === ($in['loop'] ?? true) ? $body() : qw_in_loop(7, $body));
+    } finally {
+        $undo();
     }
 }
 

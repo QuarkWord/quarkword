@@ -131,6 +131,39 @@ bean slots between two of the module's by choosing a priority in between; the mo
 align, anchor, aria-label, custom class name, generated class name and shadow (`supports.shadow` through the style
 engine, so a `box-shadow` the sanitiser rejects gives nothing).
 
+The colour, typography, border, spacing and dimensions supports add the classes and inline CSS of WordPress's
+`wp_apply_*_support` callbacks through the style engine (presets as `has-*` classes for colours and typography, as
+`var(--wp--preset--*)` custom properties for the others; nothing is stored). Their quirks are WordPress's: only the
+`__experimentalSkipSerialization` keys count (border's feature skips under `__experimentalBorder`, its whole-support
+skip under `border`); a present `textColor`, `backgroundColor`, `gradient`, `fontSize`, `fontFamily` or `borderColor`
+attribute wins over the custom value even with an empty slug; a custom font size goes through `FluidTypography`;
+`textAlign` gives only `has-text-align-*`; a numeric border radius or width gets `px`; side lists in
+`supports.spacing` are not enforced; the style engine's `;` and `url(` behaviour carries over (style engine README,
+Security notes). They read the prepared attributes, so a mistyped preset attribute is gone before they run.
+
+### Block supports: layout and the classic fix-ups
+
+`LayoutFilter` is WordPress's `wp_render_layout_support_flag` for every block whose type supports `layout` (or the
+legacy `__experimentalLayout`): the used layout is the block's `layout` attribute when it is set, else the type's
+default, and a truthy `inherit` or `contentSize` makes it `constrained`. The block gets `has-global-padding` (root
+padding aware alignments on a constrained layout), `is-<orientation>`, `is-content-justification-<value>` and
+`is-nowrap` from the attribute (never from the type's default), the layout type's class, the container class
+`wp-container-<block>-is-layout-<hash>` when its rules gave any CSS, and `wp-block-<name>-<layout class>`, after the
+classes it has. The hash is `WpIds.fromValues` over the used layout, the theme's gap support, the sanitised gap, the
+gap skip, the gap fallback and the spacing style, so equal layouts share one class and the store holds their rules
+once, across every post of the request. `LayoutStyle.of` is `wp_get_layout_style` (flow and constrained margins,
+flex and grid properties, the gap with its fallback from the block style variation, the block or the root styles);
+the rules go to the `block-supports` store, children before parents, and layout values reach the CSS as PHP
+interpolates them, the style engine's sanitiser being the guard. The classes land on the inner wrapper (the last open
+element with a class in the saved markup before the first inner block, matched as a substring of a later class
+attribute), else on the first tag. A theme declaring `disable-layout-styles` keeps the classes but gets no container
+class or rules. For a theme without a theme.json, `GroupInnerContainerFilter` (`render_block_core/group`) wraps a
+group's content in `wp-block-group__inner-container` and moves its `is-layout-*` classes there (not for flex and grid
+layouts or markup that is already wrapped), following WordPress's two regular expressions as a linear scan, and
+`ImageOuterContainerFilter` (`render_block_core/image`) wraps a left, centre or right aligned image figure in
+`<div class="wp-block-image ...">`. The child layout and the responsive (`@mobile`, `@tablet`) passes are not applied
+yet.
+
 ### The `the_content` chain
 
 The module's `ContentFilter` beans (`org.quarkword.blocksrender.runtime.chain`) are WordPress 7.1.3's `the_content`
@@ -140,8 +173,9 @@ between two steps by taking a pair WordPress leaves free. In order: `ContentPass
 flags), `BlockHooksFilter` (8.0), `RunShortcodeFilter` and `AutoEmbedFilter` (8.1, 8.2; pass-throughs until the
 embed shortcode lands), `DoBlocksFilter` (9.0, `do_blocks` and the wpautop guard), `TexturizeFilter` (10.0),
 `AutopFilter` (10.1), `ShortcodeUnautopFilter` (10.2), `RestoredAutopFilter` (10.5, see below), `CapitalPDangitFilter`
-(11.0, judicious), `DoShortcodeFilter` (11.1) and `SmiliesFilter` (20.0). `prepend_attachment` (10.3),
-`wp_replace_insecure_home_url` (10.4) and `wp_filter_content_tags` (12.0) take their places as they land. The
+(11.0, judicious), `DoShortcodeFilter` (11.1), `ContentTagsFilter` (12.0, `wp_filter_content_tags`, see below) and
+`SmiliesFilter` (20.0). `prepend_attachment` (10.3) and `wp_replace_insecure_home_url` (10.4) take their places as they
+land. The
 `]]>` → `]]&gt;` replacement of the `the_content()` template tag is the front page's, not the chain's.
 
 The wpautop guard follows WordPress: when the input of `do_blocks` holds `<!-- wp:` (a substring test on the text as
@@ -169,8 +203,8 @@ The same package holds WordPress's callbacks of the other three hooks, one `Titl
 `TitleConvertCharsFilter` (10.1), `TitleTrimFilter` (10.2, PHP's `trim`) and `TitleCapitalPFilter` (11.0, every
 `Wordpress`, inside words too). `the_excerpt`: `ExcerptTexturizeFilter` (10.0), `ExcerptSmiliesFilter` (10.1),
 `ExcerptConvertCharsFilter` (10.2), `ExcerptAutopFilter` (10.3, never removed: the `do_blocks` guard is
-`the_content`'s) and `ExcerptUnautopFilter` (10.4); `wp_replace_insecure_home_url` (10.5) and
-`wp_filter_content_tags` (12.0) take their places as they land. `the_excerpt` has no `do_shortcode`, so a shortcode in
+`the_content`'s), `ExcerptUnautopFilter` (10.4) and `ExcerptContentTagsFilter` (12.0, `wp_filter_content_tags` in the
+`the_excerpt` context); `wp_replace_insecure_home_url` (10.5) takes its place as it lands. `the_excerpt` has no `do_shortcode`, so a shortcode in
 an excerpt prints as text. The texturize and smilies beans delegate to the content chain's, so the registered
 shortcodes and the site's options are read once. A caller such as the REST API renders an excerpt as WordPress does:
 `get_the_excerpt` on the stored excerpt, then `the_excerpt` on the result; the caller adds the `Protected:` and
@@ -192,6 +226,39 @@ rendered through the pipeline (so ids and assets are consumed), the footnote mar
 run as a fresh pass without `DoBlocksFilter` and `wp_filter_content_tags`, so block content keeps `wpautop` here and
 the request's hook state is untouched. Every `]]>` becomes `]]&gt;`, and `wp_trim_words` cuts the text to
 `RenderContext.excerptLength()` words (55 when the caller gives none) with ` [&hellip;]`.
+
+### Content tags and loading optimisation
+
+`ContentTags.filter(html, context, renderContext)` is WordPress's `wp_filter_content_tags`, behind `ContentTagsFilter`
+and `ExcerptContentTagsFilter`. It finds every `<img` and `<iframe` tag as WordPress's pattern does (lower case, one
+ASCII white-space character, then anything up to the next `>`) and reads each tag with WordPress's substring probes,
+not with an HTML parser: ` width="` needs a space before it and double quotes, so a line feed before an attribute,
+single quotes or an upper-case name defeat a probe, and an attribute value holding ` src="` or `<img` counts as part
+of the tag. An image naming an attachment (`wp-image-N` anywhere in the tag, any ASCII case) gets its width and height
+from the file name when it has neither (an inline `style="width: Npx;"` rescales them) and a srcset and sizes when it
+has no srcset (its end becomes ` />`); then every image gets `decoding`, `loading` or `fetchpriority` as
+`LoadingOptimization` decides, inserted after every `<img` of the tag text, and `auto, ` in front of the sizes of a
+lazy image (read with the HTML tag processor); an iframe without a `loading` attribute gets `loading="lazy"` when it
+is not in the viewport. Each distinct tag text is processed once, at its first occurrence, and its result replaces
+every occurrence in WordPress's order, so a later tag whose text ends an earlier one (a tag inside an attribute value)
+is replaced inside it too; the content is rebuilt in one pass. The first call of a request queues the inline style
+`wp-img-auto-sizes-contain`.
+
+`LoadingOptimization` is `wp_get_loading_optimization_attributes`. In the loop of the main query
+(`RenderContext.mainLoop()`, which REST answers false), the first media of the request, up to
+`quarkword.blocks-render.omit-loading-threshold` (default 3), are in the viewport and the rest lazy; the first
+in-viewport image of at least 50,000 pixels gets `fetchpriority="high"`, once per request; an existing `loading` or
+`fetchpriority` decides instead and is not counted. Outside the loop everything is lazy. The count and the slot live in
+`RenderScope.contentMedia()`, so every post of one request shares them. `quarkword.blocks-render.lazy-loading` (default
+true) is `wp_lazy_loading_enabled`. The `template` context gets no loading attributes, only srcset, sizes and
+dimensions.
+
+Attachments come from `RenderMedia`: `attachment(id)` and `attachments(ids)` give the view the content tags read
+(sizes, srcset, dimensions from a file name, the edit marker), `attachmentImage(id, size, attr, loading)` is
+`wp_get_attachment_image` through the media module's `AttachmentImage`, with the loading attributes the caller computed
+(empty inside another content filter, as WordPress gives nothing there). `MediaRenderMedia` serves them from the media
+module's stored attachments, with the site's image sizes and the theme's content width; without the media module the
+default bean answers no attachment and the content tags add only the loading attributes.
 
 ### The block-hooks pass
 
@@ -277,3 +344,10 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D17 | More than about a thousand inline note markers (`<mark class="wp-note">`) in one block: WordPress's tag processor flushes its queued removals part-way and leaves one marker pair (from the 1,002nd sibling note on) or one bare `</mark>` or one whole marker (999, 1,000 and 1,500 nested notes) in the rendered output; `InlineNoteMarkersFilter` collects the spans and splices the content once, so every marker is unwrapped and the text kept, as WordPress does up to 1,001 siblings and at exactly 1,001 nested notes. The raw content keeps the markers in both. |
 | D18 | WordPress removes the `core/more` delimiters of an excerpt's teaser with a backtracking regular expression; when an unclosed `<!-- wp:more` or `<!-- /wp:more` (a void `<!-- wp:more /-->` is one) is followed by about 1,000,000 bytes with no line feed and no ` -->` (PHP's `pcre.backtrack_limit`), PCRE gives up and WordPress's teaser, and so the generated excerpt, is empty. QuarkWord's linear scan keeps the text. A size artefact of PCRE, not a rule: 66,666 openers of 15 bytes on one line agree, 66,667 differ, and one opener followed by 999,900 bytes agrees. |
 | D19 | `FluidTypography.fontSizeValue`'s settings argument is typed JSON: an object merged over the theme settings, or a boolean (the deprecated fluid switch). WordPress's `wp_get_typography_font_size_value` passes its settings argument through `wp_parse_args`, which also reads a text as a URL query string (`typography[fluid]=1` turns fluid typography on); QuarkWord treats a text, a number or a list as no override (debug log). No core caller passes text. |
+| D20 | A non-empty array where the typography support expects a text value (`style.typography.fontFamily`, `fontStyle`, `fontWeight`, `letterSpacing`, `textDecoration` or `textTransform`): WordPress's legacy preset conversion stops with a PHP type error (`str_contains()` on an array) and the page fails; QuarkWord leaves that value out (debug log) and renders the block's other supports. |
+| D21 | The inline style `wp-img-auto-sizes-contain` is queued when the content tags first run in a request, after the handles queued before them; WordPress enqueues it at the start of every page's head (`wp_enqueue_scripts`), content or not. The front page, which prints the head, places it. |
+| D22 | WordPress decides two cases from the running hooks, which QuarkWord does not track yet: content filtered in another context while `the_content` runs (an excerpt generated and filtered during a block post's pass: WordPress gives its images no loading attributes, QuarkWord gives them theirs), and the header contexts of a block theme (`template_part_header`, `get_header_image_tag`) and the images before the main loop once `get_header` has run, which WordPress counts as in the viewport. Callers of `LoadingOptimization` pass the first case explicitly; the front page adds the others. |
+| D23 | There are no filters on the content tags: `wp_img_tag_add_width_and_height_attr`, `wp_img_tag_add_decoding_attr`, `wp_img_tag_add_loading_attr`, `wp_iframe_tag_add_loading_attr`, `wp_img_tag_add_auto_sizes`, `wp_content_img_tag`, `pre_wp_get_loading_optimization_attributes`, `wp_get_loading_optimization_attributes`, `wp_min_priority_img_pixels`, `max_srcset_image_width`, `wp_calculate_image_srcset(_meta)`, `wp_calculate_image_sizes`, `wp_get_attachment_image_attributes`; WordPress plugins change the result through them. Lazy loading is one switch for every context (`lazy-loading`), and the threshold is a configuration value where WordPress reads its filter at the first use of each request. |
+| D24 | A srcset in rendered content keeps the storage's `http` URLs on a secure request: the renderer does not know the request, where WordPress switches the uploads folder's URL to `https` when the request is secure and its host is the uploads folder's. REST's media fields, which know the request, switch it. |
+| D25 | An array where the layout support expects text: a `layout.type`, `layout.orientation`, `layout.justifyContent` or `layout.verticalAlignment` attribute that is a list or a map stops WordPress with a PHP type error (the layout definition lookup, `sanitize_title`, the alignment map lookup) and the page fails, as do a list or map `contentSize` or `wideSize` of a constrained layout (`explode`) and a list or map `tagName` of a group on any theme (`preg_quote`); QuarkWord treats the type as unknown (no layout class, the dangling `wp-block-<name>-`), leaves that orientation, justification or alignment out, treats such a size as unset and leaves such a group's markup as it is (debug log), and renders the block's other classes. |
+| D26 | The classic group inner container (`render_block_core/group` without a theme.json) is wrapped by WordPress with a backtracking regular expression; when the text after the group's opener runs to 999,997 bytes or more without a closing tag that only white space separates from a line end (a group without its closing tag, or one whose last closer is followed by text), PCRE gives up (`pcre.backtrack_limit`) and WordPress renders the block as an empty string. QuarkWord's linear scan leaves the group unwrapped, as WordPress does for the smaller sizes: 999,996 bytes after the opener agree, 999,997 differ (measured with a single-line unclosed group). A size artefact of PCRE, not a rule. |

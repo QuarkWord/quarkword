@@ -4234,7 +4234,7 @@
           "css": ".z{}"
         },
         {
-          "handle": "tab\there\nx ",
+          "handle": "tab\there\nx\u00a0",
           "css": ".z{}"
         },
         {
@@ -4255,14 +4255,14 @@
         "q'\"<>&",
         "e=+~*()!$,;:@[]",
         "😀",
-        "tab\there\nx ",
+        "tab\there\nx\u00a0",
         "",
         "0",
         "x?y"
       ]
     },
     "out": {
-      "stored": "<style id=\"a b/é.~_--inline-css\">\n.z{}\n/*# sourceURL=a%20b%2F%C3%A9.~_--inline-css */\n</style>\n<style id=\"q&apos;&quot;&lt;&gt;&amp;-inline-css\">\n.z{}\n/*# sourceURL=q%27%22%3C%3E%26-inline-css */\n</style>\n<style id=\"e=+~*()!$,;:@[]-inline-css\">\n.z{}\n/*# sourceURL=e%3D%2B~%2A%28%29%21%24%2C%3B%3A%40%5B%5D-inline-css */\n</style>\n<style id=\"😀-inline-css\">\n.z{}\n/*# sourceURL=%F0%9F%98%80-inline-css */\n</style>\n<style id=\"tab\there\nx -inline-css\">\n.z{}\n/*# sourceURL=tab%09here%0Ax%C2%A0-inline-css */\n</style>\n<style id=\"-inline-css\">\n.z{}\n/*# sourceURL=-inline-css */\n</style>\n<style id=\"0-inline-css\">\n.z{}\n/*# sourceURL=0-inline-css */\n</style>\n",
+      "stored": "<style id=\"a b/é.~_--inline-css\">\n.z{}\n/*# sourceURL=a%20b%2F%C3%A9.~_--inline-css */\n</style>\n<style id=\"q&apos;&quot;&lt;&gt;&amp;-inline-css\">\n.z{}\n/*# sourceURL=q%27%22%3C%3E%26-inline-css */\n</style>\n<style id=\"e=+~*()!$,;:@[]-inline-css\">\n.z{}\n/*# sourceURL=e%3D%2B~%2A%28%29%21%24%2C%3B%3A%40%5B%5D-inline-css */\n</style>\n<style id=\"😀-inline-css\">\n.z{}\n/*# sourceURL=%F0%9F%98%80-inline-css */\n</style>\n<style id=\"tab\there\nx\u00a0-inline-css\">\n.z{}\n/*# sourceURL=tab%09here%0Ax%C2%A0-inline-css */\n</style>\n<style id=\"-inline-css\">\n.z{}\n/*# sourceURL=-inline-css */\n</style>\n<style id=\"0-inline-css\">\n.z{}\n/*# sourceURL=0-inline-css */\n</style>\n",
       "support": ""
     }
   },
@@ -9372,5 +9372,1381 @@
       ]
     },
     "out": "<p>a q</p>\n"
+  },
+  {
+    "id": "t9-g161",
+    "request": "t9-g161",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" />"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />"
+  },
+  {
+    "id": "t9-g162",
+    "request": "t9-g162",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" alt=\"\" width=\"1024\" height=\"683\" class=\"wp-image-9\" />"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" alt=\"\" width=\"1024\" height=\"683\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 1024px) 100vw, 1024px\" />"
+  },
+  {
+    "id": "t9-g163",
+    "request": "t9-g163",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-scaled.jpg\" alt=\"\" width=\"2560\" height=\"1707\" class=\"wp-image-9\" />"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-scaled.jpg\" alt=\"\" width=\"2560\" height=\"1707\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-scaled.jpg 2560w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 2560px) 100vw, 2560px\" />"
+  },
+  {
+    "id": "t9-g164",
+    "request": "t9-g164",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo.jpg\" alt=\"\" width=\"2560\" height=\"1707\" class=\"wp-image-9\" />"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo.jpg\" alt=\"\" width=\"2560\" height=\"1707\" class=\"wp-image-9\" />"
+  },
+  {
+    "id": "t9-g165",
+    "request": "t9-g165",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" alt=\"\" class=\"wp-image-9\" />"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" width=\"1024\" height=\"683\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" alt=\"\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 1024px) 100vw, 1024px\" />"
+  },
+  {
+    "id": "t9-g166",
+    "request": "t9-g166",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-scaled.jpg\" alt=\"\" class=\"wp-image-9\" />"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" width=\"2560\" height=\"1707\" src=\"http://example.org/wp-content/uploads/2026/11/photo-scaled.jpg\" alt=\"\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-scaled.jpg 2560w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 2560px) 100vw, 2560px\" />"
+  },
+  {
+    "id": "t9-g167",
+    "request": "t9-g167",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" width=\"512\" class=\"wp-image-9\">"
+    },
+    "out": "<img decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" width=\"512\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 1024px) 100vw, 1024px\" />"
+  },
+  {
+    "id": "t9-g168",
+    "request": "t9-g168",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\">"
+    },
+    "out": "<img decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\">"
+  },
+  {
+    "id": "t9-g169",
+    "request": "t9-g169",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" style=\"width: 150px;\" class=\"wp-image-9\">"
+    },
+    "out": "<img decoding=\"async\" width=\"150\" height=\"100\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" style=\"width: 150px;\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 150px) 100vw, 150px\" />"
+  },
+  {
+    "id": "t9-g170",
+    "request": "t9-g170",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" style=\"width:150px; height:auto\" class=\"wp-image-9\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" width=\"1024\" height=\"683\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" style=\"width:150px; height:auto\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 1024px) 100vw, 1024px\" />"
+  },
+  {
+    "id": "t9-g171",
+    "request": "t9-g171",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg?v=2\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" />"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg?v=2\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />"
+  },
+  {
+    "id": "t9-g172",
+    "request": "t9-g172",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/other-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" />"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/other-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" />"
+  },
+  {
+    "id": "t9-g173",
+    "request": "t9-g173",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"300\" class=\"wp-image-9\" />"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"300\" class=\"wp-image-9\" />"
+  },
+  {
+    "id": "t9-g174",
+    "request": "t9-g174",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" alt=\"\" width=\"600\" height=\"400\" class=\"wp-image-9\" />"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" alt=\"\" width=\"600\" height=\"400\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 600px) 100vw, 600px\" />"
+  },
+  {
+    "id": "t9-g175",
+    "request": "t9-g175",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/tall-200x300.png\" alt=\"\" width=\"200\" height=\"300\" class=\"wp-image-10\" />"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/tall-200x300.png\" alt=\"\" width=\"200\" height=\"300\" class=\"wp-image-10\" srcset=\"http://example.org/wp-content/uploads/2026/11/tall-200x300.png 200w, http://example.org/wp-content/uploads/2026/11/tall-683x1024.png 683w, http://example.org/wp-content/uploads/2026/11/tall-768x1152.png 768w, http://example.org/wp-content/uploads/2026/11/tall.png 800w\" sizes=\"(max-width: 200px) 100vw, 200px\" />"
+  },
+  {
+    "id": "t9-g176",
+    "request": "t9-g176",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/pic-768x512.webp\" alt=\"\" width=\"768\" height=\"512\" class=\"wp-image-11\" />"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/pic-768x512.webp\" alt=\"\" width=\"768\" height=\"512\" class=\"wp-image-11\" srcset=\"http://example.org/wp-content/uploads/2026/11/pic-768x512.webp 768w, http://example.org/wp-content/uploads/2026/11/pic-300x200.webp 300w, http://example.org/wp-content/uploads/2026/11/pic-1024x683.webp 1024w, http://example.org/wp-content/uploads/2026/11/pic.webp 1200w\" sizes=\"(max-width: 768px) 100vw, 768px\" />"
+  },
+  {
+    "id": "t9-g177-full",
+    "request": "t9-g177-full",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/anim.gif\" alt=\"\" width=\"600\" height=\"400\" class=\"wp-image-12\" />"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/anim.gif\" alt=\"\" width=\"600\" height=\"400\" class=\"wp-image-12\" />"
+  },
+  {
+    "id": "t9-g177-medium",
+    "request": "t9-g177-medium",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/anim-300x200.gif\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-12\" />"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/anim-300x200.gif\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-12\" />"
+  },
+  {
+    "id": "t9-g178",
+    "request": "t9-g178",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/edit-e1700000000000-300x150.jpg\" width=\"300\" height=\"150\" class=\"wp-image-15\">"
+    },
+    "out": "<img decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/edit-e1700000000000-300x150.jpg\" width=\"300\" height=\"150\" class=\"wp-image-15\" srcset=\"http://example.org/wp-content/uploads/2026/11/edit-e1700000000000-300x150.jpg 300w, http://example.org/wp-content/uploads/2026/11/edit-e1700000000000.jpg 1000w\" sizes=\"(max-width: 300px) 100vw, 300px\" />"
+  },
+  {
+    "id": "t9-g179",
+    "request": "t9-g179",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/edit-1000x500-old.jpg\" width=\"1000\" height=\"500\" class=\"wp-image-15\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/edit-1000x500-old.jpg\" width=\"1000\" height=\"500\" class=\"wp-image-15\">"
+  },
+  {
+    "id": "t9-g180",
+    "request": "t9-g180",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/tiny.jpg\" class=\"wp-image-16\">"
+    },
+    "out": "<img decoding=\"async\" width=\"100\" height=\"80\" src=\"http://example.org/wp-content/uploads/2026/11/tiny.jpg\" class=\"wp-image-16\">"
+  },
+  {
+    "id": "t9-g181",
+    "request": "t9-g181",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/old/my image-1-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-18\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/old/my image-1-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-18\" srcset=\"http://example.org/wp-content/uploads/old/my%20image-1-300x200.jpg 300w, http://example.org/wp-content/uploads/old/my%20image-1.jpg 900w\" sizes=\"(max-width: 300px) 100vw, 300px\" />"
+  },
+  {
+    "id": "t9-g182",
+    "request": "t9-g182",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/huge-1024x512.jpg\" alt=\"\" width=\"1024\" height=\"512\" class=\"wp-image-19\" />"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/huge-1024x512.jpg\" alt=\"\" width=\"1024\" height=\"512\" class=\"wp-image-19\" srcset=\"http://example.org/wp-content/uploads/2026/11/huge-1024x512.jpg 1024w, http://example.org/wp-content/uploads/2026/11/huge-300x150.jpg 300w\" sizes=\"(max-width: 1024px) 100vw, 1024px\" />"
+  },
+  {
+    "id": "t9-g183",
+    "request": "t9-g183",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/huge-2560x1280.jpg\" alt=\"\" width=\"2560\" height=\"1280\" class=\"wp-image-19\" />"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/huge-2560x1280.jpg\" alt=\"\" width=\"2560\" height=\"1280\" class=\"wp-image-19\" srcset=\"http://example.org/wp-content/uploads/2026/11/huge-2560x1280.jpg 2560w, http://example.org/wp-content/uploads/2026/11/huge-300x150.jpg 300w, http://example.org/wp-content/uploads/2026/11/huge-1024x512.jpg 1024w\" sizes=\"(max-width: 2560px) 100vw, 2560px\" />"
+  },
+  {
+    "id": "t9-g184",
+    "request": "t9-g184",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\" sizes=\"50vw\" class=\"wp-image-9\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\" sizes=\"50vw\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" />"
+  },
+  {
+    "id": "t9-g185",
+    "request": "t9-g185",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\" srcset=\"a.jpg 1x\" class=\"wp-image-9\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\" srcset=\"a.jpg 1x\" class=\"wp-image-9\">"
+  },
+  {
+    "id": "t9-g186",
+    "request": "t9-g186",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\">"
+  },
+  {
+    "id": "t9-g187",
+    "request": "t9-g187",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"WP-IMAGE-9\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"WP-IMAGE-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />"
+  },
+  {
+    "id": "t9-g188-zero",
+    "request": "t9-g188-zero",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-0\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-0\">"
+  },
+  {
+    "id": "t9-g188-missing",
+    "request": "t9-g188-missing",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-99999\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-99999\">"
+  },
+  {
+    "id": "t9-g189",
+    "request": "t9-g189",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"see wp-image-9\" width=\"300\" height=\"200\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"see wp-image-9\" width=\"300\" height=\"200\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />"
+  },
+  {
+    "id": "t9-g190",
+    "request": "t9-g190",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src='http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg' width='300' height='200' class='wp-image-9'>"
+    },
+    "out": "<img src='http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg' width='300' height='200' class='wp-image-9'>"
+  },
+  {
+    "id": "t9-g191",
+    "request": "t9-g191",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-9\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />"
+  },
+  {
+    "id": "t9-g192",
+    "request": "t9-g192",
+    "fn": "content_tags",
+    "in": {
+      "content": "<IMG src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\">"
+    },
+    "out": "<IMG src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\">"
+  },
+  {
+    "id": "t9-g193",
+    "request": "t9-g193",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img/src=\"x.jpg\" width=\"300\" height=\"200\">"
+    },
+    "out": "<img/src=\"x.jpg\" width=\"300\" height=\"200\">"
+  },
+  {
+    "id": "t9-g194",
+    "request": "t9-g194",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img\nsrc=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\"\nwidth=\"300\" height=\"200\" class=\"wp-image-9\">"
+    },
+    "out": "<img\nsrc=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\"\nwidth=\"300\" height=\"200\" class=\"wp-image-9\">"
+  },
+  {
+    "id": "t9-g195",
+    "request": "t9-g195",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\">\n<img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">\n<img src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\">\n<img src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\">\n<img src=\"http://e.org/5.jpg\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\">\n<img decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">\n<img decoding=\"async\" src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\">\n<img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\">\n<img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/5.jpg\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-g196",
+    "request": "t9-g196",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">",
+      "threshold": 1
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-g197",
+    "request": "t9-g197",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/s.jpg\" width=\"100\" height=\"100\">\n<img src=\"http://e.org/b.jpg\" width=\"400\" height=\"300\">\n<img src=\"http://e.org/c.jpg\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img decoding=\"async\" src=\"http://e.org/s.jpg\" width=\"100\" height=\"100\">\n<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/b.jpg\" width=\"400\" height=\"300\">\n<img decoding=\"async\" src=\"http://e.org/c.jpg\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-g198",
+    "request": "t9-g198",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/s.jpg\" width=\"250\" height=\"200\"><img src=\"http://e.org/b.jpg\" width=\"249\" height=\"200\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/s.jpg\" width=\"250\" height=\"200\"><img decoding=\"async\" src=\"http://e.org/b.jpg\" width=\"249\" height=\"200\">"
+  },
+  {
+    "id": "t9-g199",
+    "request": "t9-g199",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" fetchpriority=\"low\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" fetchpriority=\"low\"><img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-g200",
+    "request": "t9-g200",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" loading=\"lazy\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/5.jpg\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" loading=\"lazy\"><img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\"><img decoding=\"async\" src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\"><img decoding=\"async\" src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\"><img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/5.jpg\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-g201",
+    "request": "t9-g201",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" loading=\"eager\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" loading=\"eager\"><img decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-g202-high",
+    "request": "t9-g202-high",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/1.jpg\" width=\"40\" height=\"30\" fetchpriority=\"high\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"40\" height=\"30\" fetchpriority=\"high\"><img decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-g202-auto",
+    "request": "t9-g202-auto",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" fetchpriority=\"auto\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" fetchpriority=\"auto\"><img decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-g203",
+    "request": "t9-g203",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" decoding=\"sync\">"
+    },
+    "out": "<img fetchpriority=\"high\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" decoding=\"sync\">"
+  },
+  {
+    "id": "t9-g204",
+    "request": "t9-g204",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\"><img decoding=\"async\" src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\"><img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-g205",
+    "request": "t9-g205",
+    "fn": "content_tags",
+    "in": {
+      "content": "<iframe src=\"https://e.org/a\" width=\"560\" height=\"315\"></iframe><iframe src=\"https://e.org/b\" width=\"560\" height=\"315\"></iframe><img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><iframe src=\"https://e.org/c\" width=\"560\" height=\"315\"></iframe><iframe src=\"https://e.org/d\"></iframe>"
+    },
+    "out": "<iframe src=\"https://e.org/a\" width=\"560\" height=\"315\"></iframe><iframe src=\"https://e.org/b\" width=\"560\" height=\"315\"></iframe><img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><iframe loading=\"lazy\" src=\"https://e.org/c\" width=\"560\" height=\"315\"></iframe><iframe src=\"https://e.org/d\"></iframe>"
+  },
+  {
+    "id": "t9-g206",
+    "request": "t9-g206",
+    "fn": "content_tags",
+    "in": {
+      "content": "<iframe src=\"https://e.org/a\" width=\"560\" height=\"315\" loading=\"eager\"></iframe>"
+    },
+    "out": "<iframe src=\"https://e.org/a\" width=\"560\" height=\"315\" loading=\"eager\"></iframe>"
+  },
+  {
+    "id": "t9-g207",
+    "request": "t9-g207",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><iframe src=\"https://e.org/a\" width=\"560\" height=\"315\"></iframe><img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" />",
+      "loop": false
+    },
+    "out": "<img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><iframe loading=\"lazy\" src=\"https://e.org/a\" width=\"560\" height=\"315\"></iframe><img loading=\"lazy\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"auto, (max-width: 300px) 100vw, 300px\" />"
+  },
+  {
+    "id": "t9-g208",
+    "request": "t9-g208",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/x.jpg\" width=\"40\" height=\"30\"><img src=\"http://e.org/x.jpg\" width=\"40\" height=\"30\"><img src=\"http://e.org/x.jpg\" width=\"40\" height=\"30\"><img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" />"
+    },
+    "out": "<img decoding=\"async\" src=\"http://e.org/x.jpg\" width=\"40\" height=\"30\"><img decoding=\"async\" src=\"http://e.org/x.jpg\" width=\"40\" height=\"30\"><img decoding=\"async\" src=\"http://e.org/x.jpg\" width=\"40\" height=\"30\"><img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />"
+  },
+  {
+    "id": "t9-g209",
+    "request": "t9-g209",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\">",
+      "loop": false,
+      "filter": "widget_block_content"
+    },
+    "out": "<img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-g210",
+    "request": "t9-g210",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><iframe src=\"https://e.org/a\" width=\"5\" height=\"5\"></iframe><img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" />",
+      "loop": false,
+      "filter": null,
+      "context": "template"
+    },
+    "out": "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><iframe src=\"https://e.org/a\" width=\"5\" height=\"5\"></iframe><img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />"
+  },
+  {
+    "id": "t9-g211",
+    "request": "t9-g211",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\"><iframe src=\"https://e.org/a\" width=\"5\" height=\"5\"></iframe>",
+      "lazy": false
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\"><img decoding=\"async\" src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\"><img decoding=\"async\" src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\"><iframe src=\"https://e.org/a\" width=\"5\" height=\"5\"></iframe>"
+  },
+  {
+    "id": "t9-g212-a",
+    "request": "t9-g212",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-g212-b",
+    "request": "t9-g212",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img decoding=\"async\" src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\"><img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-g215",
+    "request": "t9-g215",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img data-src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img data-src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-g216",
+    "request": "t9-g216",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" loading=\"lazy\" fetchpriority=\"high\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" loading=\"lazy\" fetchpriority=\"high\"><img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-g233",
+    "request": "t9-g233",
+    "fn": "content_tags",
+    "in": {
+      "content": "<p><img src=\"http://e.org/p1.jpg\" width=\"800\" height=\"600\"></p>\n<p><img src=\"http://e.org/p2.jpg\" width=\"800\" height=\"600\"></p>\n<p><img src=\"http://e.org/p3.jpg\" width=\"800\" height=\"600\"></p>\n<p><img src=\"http://e.org/p4.jpg\" width=\"800\" height=\"600\"></p>\n<p><img src=\"http://e.org/p5.jpg\" width=\"800\" height=\"600\"></p>\n"
+    },
+    "out": "<p><img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/p1.jpg\" width=\"800\" height=\"600\"></p>\n<p><img decoding=\"async\" src=\"http://e.org/p2.jpg\" width=\"800\" height=\"600\"></p>\n<p><img decoding=\"async\" src=\"http://e.org/p3.jpg\" width=\"800\" height=\"600\"></p>\n<p><img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/p4.jpg\" width=\"800\" height=\"600\"></p>\n<p><img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/p5.jpg\" width=\"800\" height=\"600\"></p>\n"
+  },
+  {
+    "id": "t9-rest-one",
+    "request": "t9-rest-one",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.test/wp-content/uploads/a.jpg\" width=\"300\" height=\"200\" class=\"wp-image-5\">",
+      "loop": false
+    },
+    "out": "<img loading=\"lazy\" decoding=\"async\" src=\"http://example.test/wp-content/uploads/a.jpg\" width=\"300\" height=\"200\" class=\"wp-image-5\">"
+  },
+  {
+    "id": "t9-rest-five",
+    "request": "t9-rest-five",
+    "fn": "content_tags",
+    "in": {
+      "content": "<p><img src=\"http://example.test/a.jpg\" width=\"300\" height=\"200\" class=\"wp-image-5\"></p>\n<p><img src=\"http://example.test/b.jpg\" width=\"300\" height=\"200\"></p>\n<p><img src=\"http://example.test/c.jpg\" width=\"300\" height=\"200\"></p>\n<p><img src=\"http://example.test/d.jpg\" width=\"300\" height=\"200\"></p>\n<p><img src=\"http://example.test/e.jpg\" width=\"1300\" height=\"900\"></p>\n",
+      "loop": false
+    },
+    "out": "<p><img loading=\"lazy\" decoding=\"async\" src=\"http://example.test/a.jpg\" width=\"300\" height=\"200\" class=\"wp-image-5\"></p>\n<p><img loading=\"lazy\" decoding=\"async\" src=\"http://example.test/b.jpg\" width=\"300\" height=\"200\"></p>\n<p><img loading=\"lazy\" decoding=\"async\" src=\"http://example.test/c.jpg\" width=\"300\" height=\"200\"></p>\n<p><img loading=\"lazy\" decoding=\"async\" src=\"http://example.test/d.jpg\" width=\"300\" height=\"200\"></p>\n<p><img loading=\"lazy\" decoding=\"async\" src=\"http://example.test/e.jpg\" width=\"1300\" height=\"900\"></p>\n"
+  },
+  {
+    "id": "t9-nonbmp",
+    "request": "t9-nonbmp",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg?q=😀\" alt=\"😀 café \\u00e9 &amp; &#x1F600;\" width=\"300\" height=\"200\" class=\"wp-image-9\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg?q=😀\" alt=\"😀 café \\u00e9 &amp; &#x1F600;\" width=\"300\" height=\"200\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />"
+  },
+  {
+    "id": "t9-excerpt",
+    "request": "t9-excerpt",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\">",
+      "filter": "the_excerpt"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-q-whitespace",
+    "request": "t9-q-whitespace",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img\u000b src=\"http://e.org/1.jpg\" width=\"40\" height=\"30\">|<img\f src=\"http://e.org/1.jpg\" width=\"40\" height=\"30\">|<img\r src=\"http://e.org/1.jpg\" width=\"40\" height=\"30\">|<img\n src=\"http://e.org/1.jpg\" width=\"40\" height=\"30\">|<img\t src=\"http://e.org/1.jpg\" width=\"40\" height=\"30\">|<img\u00a0 src=\"http://e.org/1.jpg\" width=\"40\" height=\"30\">"
+    },
+    "out": "<img decoding=\"async\"\u000b src=\"http://e.org/1.jpg\" width=\"40\" height=\"30\">|<img decoding=\"async\"\f src=\"http://e.org/1.jpg\" width=\"40\" height=\"30\">|<img decoding=\"async\"\r src=\"http://e.org/1.jpg\" width=\"40\" height=\"30\">|<img loading=\"lazy\" decoding=\"async\"\n src=\"http://e.org/1.jpg\" width=\"40\" height=\"30\">|<img loading=\"lazy\" decoding=\"async\"\t src=\"http://e.org/1.jpg\" width=\"40\" height=\"30\">|<img\u00a0 src=\"http://e.org/1.jpg\" width=\"40\" height=\"30\">"
+  },
+  {
+    "id": "t9-q-nested-alt",
+    "request": "t9-q-nested-alt",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img alt=\"<img\" src=\"x\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" alt=\"<img fetchpriority=\"high\" decoding=\"async\"\" src=\"x\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-q-nested-suffix",
+    "request": "t9-q-nested-suffix",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img alt=\"<img src=x\" src=\"x\" width=\"400\" height=\"300\"><img src=x\" src=\"x\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" alt=\"<img fetchpriority=\"high\" decoding=\"async\" src=x\" src=\"x\" width=\"400\" height=\"300\"><img decoding=\"async\" src=x\" src=\"x\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-q-suffix-first",
+    "request": "t9-q-suffix-first",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=x\" src=\"x\" width=\"400\" height=\"300\"><img alt=\"<img src=x\" src=\"x\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=x\" src=\"x\" width=\"400\" height=\"300\"><img alt=\"<img fetchpriority=\"high\" decoding=\"async\" src=x\" src=\"x\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-q-no-src-counts",
+    "request": "t9-q-no-src-counts",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img data-src=\"x\" width=\"400\" height=\"300\"><img src=\"b\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img data-src=\"x\" width=\"400\" height=\"300\"><img decoding=\"async\" src=\"b\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-q-single-quoted-dims",
+    "request": "t9-q-single-quoted-dims",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"a\" width='400' height='300'><img src=\"b\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img decoding=\"async\" src=\"a\" width='400' height='300'><img decoding=\"async\" src=\"b\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-q-sizes-forms",
+    "request": "t9-q-sizes-forms",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://e.org/x.jpg\" width=\"40\" height=\"30\"><img src=\"1\" width=\"1\" height=\"1\" loading=\"lazy\" sizes=\"  Auto  ,x\">|<img src=\"2\" width=\"1\" height=\"1\" loading=\"lazy\" sizes=\"autox\">|<img src=\"3\" width=\"1\" height=\"1\" loading=\"lazy\" sizes>|<img src=\"4\" width=\"1\" height=\"1\" loading=\"lazy\" sizes=\"\">|<img src=\"5\" width=\"\" height=\"1\" loading=\"lazy\" sizes=\"x\">|<img src=\"6\" width=\"1\" height=\"1\" loading=\"&#108;azy\" sizes=\"x\">",
+      "loop": false
+    },
+    "out": "<img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/x.jpg\" width=\"40\" height=\"30\"><img decoding=\"async\" src=\"1\" width=\"1\" height=\"1\" loading=\"lazy\" sizes=\"  Auto  ,x\">|<img decoding=\"async\" src=\"2\" width=\"1\" height=\"1\" loading=\"lazy\" sizes=\"auto, autox\">|<img decoding=\"async\" src=\"3\" width=\"1\" height=\"1\" loading=\"lazy\" sizes>|<img decoding=\"async\" src=\"4\" width=\"1\" height=\"1\" loading=\"lazy\" sizes=\"auto, \">|<img decoding=\"async\" src=\"5\" width=\"\" height=\"1\" loading=\"lazy\" sizes=\"x\">|<img loading=\"lazy\" decoding=\"async\" src=\"6\" width=\"1\" height=\"1\" loading=\"&#108;azy\" sizes=\"auto, x\">"
+  },
+  {
+    "id": "t9-q-data-src-attachment",
+    "request": "t9-q-data-src-attachment",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img data-src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" alt=\"\" class=\"wp-image-9\" />"
+    },
+    "out": "<img width=\"1024\" height=\"683\" data-src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" alt=\"\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 1024px) 100vw, 1024px\" />"
+  },
+  {
+    "id": "t9-q-loading-values",
+    "request": "t9-q-loading-values",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"1\" width=\"400\" height=\"300\" loading=\"LAZY\"><img src=\"2\" width=\"400\" height=\"300\" loading='lazy'><img src=\"3\" width=\"400\" height=\"300\" loading=lazy><img src=\"4\" width=\"400\" height=\"300\" loading=\"la-zy\"><img src=\"5\" width=\"400\" height=\"300\" LOADING=\"lazy\"><img src=\"6\" width=\"400\" height=\"300\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"1\" width=\"400\" height=\"300\" loading=\"LAZY\"><img decoding=\"async\" src=\"2\" width=\"400\" height=\"300\" loading='lazy'><img decoding=\"async\" src=\"3\" width=\"400\" height=\"300\" loading=lazy><img decoding=\"async\" src=\"4\" width=\"400\" height=\"300\" loading=\"la-zy\"><img decoding=\"async\" src=\"5\" width=\"400\" height=\"300\" LOADING=\"lazy\"><img loading=\"lazy\" decoding=\"async\" src=\"6\" width=\"400\" height=\"300\">"
+  },
+  {
+    "id": "t9-q-fetchpriority-values",
+    "request": "t9-q-fetchpriority-values",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"1\" width=\"400\" height=\"300\" fetchpriority=\"HIGH\"><img src=\"2\" width=\"400\" height=\"300\" fetchpriority=\"bogus\"><img src=\"3\" width=\"400\" height=\"300\"><img src=\"4\" width=\"400\" height=\"300\" decoding=\"ASYNC\">"
+    },
+    "out": "<img decoding=\"async\" src=\"1\" width=\"400\" height=\"300\" fetchpriority=\"HIGH\"><img decoding=\"async\" src=\"2\" width=\"400\" height=\"300\" fetchpriority=\"bogus\"><img fetchpriority=\"high\" decoding=\"async\" src=\"3\" width=\"400\" height=\"300\"><img loading=\"lazy\" src=\"4\" width=\"400\" height=\"300\" decoding=\"ASYNC\">"
+  },
+  {
+    "id": "t9-q-iframes-outside",
+    "request": "t9-q-iframes-outside",
+    "fn": "content_tags",
+    "in": {
+      "content": "<iframe title=\"<iframe\" src=\"https://e.org/a\" width=\"560\" height=\"315\"></iframe><iframe data-src=\"q\" width=\"5\" height=\"5\"></iframe><iframe src=\"q\" width=\"5\" height=\"5\" LOADING=\"x\"></iframe>",
+      "loop": false
+    },
+    "out": "<iframe loading=\"lazy\" title=\"<iframe loading=\"lazy\"\" src=\"https://e.org/a\" width=\"560\" height=\"315\"></iframe><iframe data-src=\"q\" width=\"5\" height=\"5\"></iframe><iframe loading=\"lazy\" src=\"q\" width=\"5\" height=\"5\" LOADING=\"x\"></iframe>"
+  },
+  {
+    "id": "t9-q-end-forms",
+    "request": "t9-q-end-forms",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img\nalt=\"<img y\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-9\" / / >|<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-9\"\t/>"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\"\nalt=\"<img fetchpriority=\"high\" decoding=\"async\" y\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />|<img decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-9\"\t srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />"
+  },
+  {
+    "id": "t9-q-style-forms",
+    "request": "t9-q-style-forms",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" style=\"width:\t150px;\" class=\"wp-image-9\"><img src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" style=\"width: 0px;\" class=\"wp-image-9 a\"><img src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" style=\"x;width: 07px;\" class=\"wp-image-9 b\">"
+    },
+    "out": "<img decoding=\"async\" width=\"150\" height=\"100\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" style=\"width:\t150px;\" class=\"wp-image-9\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 150px) 100vw, 150px\" /><img fetchpriority=\"high\" decoding=\"async\" width=\"1024\" height=\"683\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" style=\"width: 0px;\" class=\"wp-image-9 a\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 1024px) 100vw, 1024px\" /><img decoding=\"async\" width=\"1024\" height=\"683\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" style=\"x;width: 07px;\" class=\"wp-image-9 b\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 1024px) 100vw, 1024px\" />"
+  },
+  {
+    "id": "t9-q-ids",
+    "request": "t9-q-ids",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" class=\"wp-image-009\"><img src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" class=\"wp-image-99999999999999999999999 wp-image-9\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" width=\"1024\" height=\"683\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" class=\"wp-image-009\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 1024px) 100vw, 1024px\" /><img decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" class=\"wp-image-99999999999999999999999 wp-image-9\">"
+  },
+  {
+    "id": "t9-ai-g217",
+    "request": "t9-ai-g217",
+    "fn": "attachment_image",
+    "in": {
+      "calls": [
+        {
+          "id": 9,
+          "size": "thumbnail",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "medium",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "large",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "full",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 17,
+          "size": "medium",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 17,
+          "size": "medium",
+          "attr": {},
+          "icon": true
+        }
+      ]
+    },
+    "out": [
+      "<img width=\"150\" height=\"150\" src=\"http://example.org/wp-content/uploads/2026/11/photo-150x150.jpg\" class=\"attachment-thumbnail size-thumbnail\" alt=\"Alt text\" decoding=\"async\" />",
+      "<img width=\"300\" height=\"200\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-medium size-medium\" alt=\"Alt text\" decoding=\"async\" fetchpriority=\"high\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />",
+      "<img width=\"1024\" height=\"683\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" class=\"attachment-large size-large\" alt=\"Alt text\" decoding=\"async\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 1024px) 100vw, 1024px\" />",
+      "<img width=\"2560\" height=\"1707\" src=\"http://example.org/wp-content/uploads/2026/11/photo-scaled.jpg\" class=\"attachment-full size-full\" alt=\"Alt text\" decoding=\"async\" loading=\"lazy\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-scaled.jpg 2560w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"auto, (max-width: 2560px) 100vw, 2560px\" />",
+      "",
+      "<img width=\"48\" height=\"64\" src=\"http://example.org/wp-includes/images/media/document.svg\" class=\"attachment-medium size-medium\" alt=\"\" decoding=\"async\" loading=\"lazy\" />"
+    ]
+  },
+  {
+    "id": "t9-ai-g218",
+    "request": "t9-ai-g218",
+    "fn": "attachment_image",
+    "in": {
+      "calls": [
+        {
+          "id": 9,
+          "size": "large",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "medium_large",
+          "attr": {},
+          "icon": false
+        }
+      ],
+      "content_width": 640
+    },
+    "out": [
+      "<img width=\"640\" height=\"427\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" class=\"attachment-large size-large\" alt=\"Alt text\" decoding=\"async\" fetchpriority=\"high\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 640px) 100vw, 640px\" />",
+      "<img width=\"640\" height=\"427\" src=\"http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg\" class=\"attachment-medium_large size-medium_large\" alt=\"Alt text\" decoding=\"async\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 640px) 100vw, 640px\" />"
+    ]
+  },
+  {
+    "id": "t9-ai-g219",
+    "request": "t9-ai-g219",
+    "fn": "attachment_image",
+    "in": {
+      "calls": [
+        {
+          "id": 9,
+          "size": "medium",
+          "attr": {
+            "class": "c",
+            "data-x": "y",
+            "loading": "eager",
+            "alt": "over"
+          },
+          "icon": false
+        }
+      ],
+      "loop": false
+    },
+    "out": [
+      "<img width=\"300\" height=\"200\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"c\" alt=\"over\" data-x=\"y\" loading=\"eager\" decoding=\"async\" fetchpriority=\"high\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />"
+    ]
+  },
+  {
+    "id": "t9-ai-g220",
+    "request": "t9-ai-g220",
+    "fn": "attachment_image",
+    "in": {
+      "calls": [
+        {
+          "id": 9,
+          "size": "medium",
+          "attr": {},
+          "icon": false
+        }
+      ],
+      "loop": false
+    },
+    "out": [
+      "<img width=\"300\" height=\"200\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-medium size-medium\" alt=\"Alt text\" decoding=\"async\" loading=\"lazy\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"auto, (max-width: 300px) 100vw, 300px\" />"
+    ]
+  },
+  {
+    "id": "t9-ai-g221",
+    "request": "t9-ai-g221",
+    "fn": "attachment_image",
+    "in": {
+      "calls": [
+        {
+          "id": 9,
+          "size": [
+            400,
+            400
+          ],
+          "attr": {},
+          "icon": false
+        }
+      ],
+      "loop": false
+    },
+    "out": [
+      "<img width=\"400\" height=\"267\" src=\"http://example.org/wp-content/uploads/2026/11/photo-scaled.jpg\" class=\"attachment-400x400 size-400x400\" alt=\"Alt text\" decoding=\"async\" loading=\"lazy\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-scaled.jpg 2560w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"auto, (max-width: 400px) 100vw, 400px\" />"
+    ]
+  },
+  {
+    "id": "t9-ai-g222",
+    "request": "t9-ai-g222",
+    "fn": "attachment_image",
+    "in": {
+      "calls": [
+        {
+          "id": 9,
+          "size": "medium",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "full",
+          "attr": {},
+          "icon": false
+        }
+      ]
+    },
+    "out": [
+      "<img width=\"300\" height=\"200\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-medium size-medium\" alt=\"Alt text\" decoding=\"async\" fetchpriority=\"high\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />",
+      "<img width=\"2560\" height=\"1707\" src=\"http://example.org/wp-content/uploads/2026/11/photo-scaled.jpg\" class=\"attachment-full size-full\" alt=\"Alt text\" decoding=\"async\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-scaled.jpg 2560w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 2560px) 100vw, 2560px\" />"
+    ]
+  },
+  {
+    "id": "t9-ai-g223",
+    "request": "t9-ai-g223",
+    "fn": "attachment_image",
+    "in": {
+      "calls": [
+        {
+          "id": 9,
+          "size": "medium",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "large",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "thumbnail",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 10,
+          "size": "medium_large",
+          "attr": {},
+          "icon": false
+        }
+      ]
+    },
+    "out": [
+      "<img width=\"300\" height=\"200\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-medium size-medium\" alt=\"Alt text\" decoding=\"async\" fetchpriority=\"high\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />",
+      "<img width=\"1024\" height=\"683\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" class=\"attachment-large size-large\" alt=\"Alt text\" decoding=\"async\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 1024px) 100vw, 1024px\" />",
+      "<img width=\"150\" height=\"150\" src=\"http://example.org/wp-content/uploads/2026/11/photo-150x150.jpg\" class=\"attachment-thumbnail size-thumbnail\" alt=\"Alt text\" decoding=\"async\" />",
+      "<img width=\"768\" height=\"1152\" src=\"http://example.org/wp-content/uploads/2026/11/tall-768x1152.png\" class=\"attachment-medium_large size-medium_large\" alt=\"\" decoding=\"async\" loading=\"lazy\" srcset=\"http://example.org/wp-content/uploads/2026/11/tall-768x1152.png 768w, http://example.org/wp-content/uploads/2026/11/tall-200x300.png 200w, http://example.org/wp-content/uploads/2026/11/tall-683x1024.png 683w, http://example.org/wp-content/uploads/2026/11/tall.png 800w\" sizes=\"auto, (max-width: 768px) 100vw, 768px\" />"
+    ]
+  },
+  {
+    "id": "t9-ai-names",
+    "request": "t9-ai-names",
+    "fn": "attachment_image",
+    "in": {
+      "calls": [
+        {
+          "id": 9,
+          "size": "nope",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 16,
+          "size": "thumbnail",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 19,
+          "size": "thumbnail",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "1536x1536",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": [
+            150,
+            150
+          ],
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": [
+            100,
+            50
+          ],
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": [
+            300,
+            200
+          ],
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": [
+            0,
+            0
+          ],
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": [
+            0,
+            100
+          ],
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": [
+            300,
+            201
+          ],
+          "attr": {},
+          "icon": false
+        }
+      ],
+      "loop": false
+    },
+    "out": [
+      "<img width=\"2560\" height=\"1707\" src=\"http://example.org/wp-content/uploads/2026/11/photo-scaled.jpg\" class=\"attachment-nope size-nope\" alt=\"Alt text\" decoding=\"async\" loading=\"lazy\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-scaled.jpg 2560w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"auto, (max-width: 2560px) 100vw, 2560px\" />",
+      "<img width=\"100\" height=\"80\" src=\"http://example.org/wp-content/uploads/2026/11/tiny.jpg\" class=\"attachment-thumbnail size-thumbnail\" alt=\"\" decoding=\"async\" loading=\"lazy\" />",
+      "<img width=\"150\" height=\"75\" src=\"http://example.org/wp-content/uploads/2026/11/huge.jpg\" class=\"attachment-thumbnail size-thumbnail\" alt=\"\" decoding=\"async\" loading=\"lazy\" srcset=\"http://example.org/wp-content/uploads/2026/11/huge.jpg 4000w, http://example.org/wp-content/uploads/2026/11/huge-300x150.jpg 300w, http://example.org/wp-content/uploads/2026/11/huge-1024x512.jpg 1024w\" sizes=\"auto, (max-width: 150px) 100vw, 150px\" />",
+      "<img width=\"1536\" height=\"1024\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg\" class=\"attachment-1536x1536 size-1536x1536\" alt=\"Alt text\" decoding=\"async\" loading=\"lazy\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"auto, (max-width: 1536px) 100vw, 1536px\" />",
+      "<img width=\"150\" height=\"150\" src=\"http://example.org/wp-content/uploads/2026/11/photo-150x150.jpg\" class=\"attachment-150x150 size-150x150\" alt=\"Alt text\" decoding=\"async\" loading=\"lazy\" />",
+      "<img width=\"50\" height=\"50\" src=\"http://example.org/wp-content/uploads/2026/11/photo-150x150.jpg\" class=\"attachment-100x50 size-100x50\" alt=\"Alt text\" decoding=\"async\" loading=\"lazy\" />",
+      "<img width=\"300\" height=\"200\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-300x200 size-300x200\" alt=\"Alt text\" decoding=\"async\" loading=\"lazy\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"auto, (max-width: 300px) 100vw, 300px\" />",
+      "<img width=\"300\" height=\"200\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-0x0 size-0x0\" alt=\"Alt text\" decoding=\"async\" loading=\"lazy\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"auto, (max-width: 300px) 100vw, 300px\" />",
+      "<img width=\"150\" height=\"100\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-0x100 size-0x100\" alt=\"Alt text\" decoding=\"async\" loading=\"lazy\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"auto, (max-width: 150px) 100vw, 150px\" />",
+      "<img width=\"300\" height=\"201\" src=\"http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg\" class=\"attachment-300x201 size-300x201\" alt=\"Alt text\" decoding=\"async\" loading=\"lazy\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"auto, (max-width: 300px) 100vw, 300px\" />"
+    ]
+  },
+  {
+    "id": "t9-ai-attrs",
+    "request": "t9-ai-attrs",
+    "fn": "attachment_image",
+    "in": {
+      "calls": [
+        {
+          "id": 9,
+          "size": "medium",
+          "attr": {
+            "width": "120",
+            "height": "x"
+          },
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "medium",
+          "attr": {
+            "width": "12.5",
+            "height": " 7"
+          },
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "medium",
+          "attr": {
+            "width": "0",
+            "height": "0"
+          },
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "medium",
+          "attr": {
+            "loading": "bogus",
+            "decoding": "",
+            "fetchpriority": "HIGH"
+          },
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "medium",
+          "attr": {
+            "loading": "lazy",
+            "sizes": "50vw"
+          },
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "medium",
+          "attr": {
+            "srcset": "a 1w",
+            "sizes": "50vw"
+          },
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "medium",
+          "attr": {
+            "srcset": ""
+          },
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "medium",
+          "attr": {
+            "src": "x.jpg",
+            "class": "",
+            "alt": "",
+            "sizes": ""
+          },
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "medium",
+          "attr": {
+            "loading": "lazy",
+            "sizes": "autox"
+          },
+          "icon": false
+        }
+      ],
+      "loop": false
+    },
+    "out": [
+      "<img width=\"120\" height=\"200\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-medium size-medium\" alt=\"Alt text\" decoding=\"async\" loading=\"lazy\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"auto, (max-width: 300px) 100vw, 300px\" />",
+      "<img width=\"12\" height=\"7\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-medium size-medium\" alt=\"Alt text\" decoding=\"async\" loading=\"lazy\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"auto, (max-width: 300px) 100vw, 300px\" />",
+      "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-medium size-medium\" alt=\"Alt text\" decoding=\"async\" loading=\"lazy\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"auto, (max-width: 300px) 100vw, 300px\" />",
+      "<img width=\"300\" height=\"200\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-medium size-medium\" alt=\"Alt text\" loading=\"bogus\" fetchpriority=\"HIGH\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />",
+      "<img width=\"300\" height=\"200\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-medium size-medium\" alt=\"Alt text\" loading=\"lazy\" sizes=\"auto, 50vw\" decoding=\"async\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" />",
+      "<img width=\"300\" height=\"200\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-medium size-medium\" alt=\"Alt text\" srcset=\"a 1w\" sizes=\"auto, 50vw\" decoding=\"async\" loading=\"lazy\" />",
+      "<img width=\"300\" height=\"200\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-medium size-medium\" alt=\"Alt text\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" decoding=\"async\" loading=\"lazy\" sizes=\"auto, (max-width: 300px) 100vw, 300px\" />",
+      "<img width=\"300\" height=\"200\" src=\"x.jpg\" class=\"\" alt=\"\" sizes=\"auto, (max-width: 300px) 100vw, 300px\" decoding=\"async\" loading=\"lazy\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" />",
+      "<img width=\"300\" height=\"200\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-medium size-medium\" alt=\"Alt text\" loading=\"lazy\" sizes=\"auto, autox\" decoding=\"async\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" />"
+    ]
+  },
+  {
+    "id": "t9-ai-icons",
+    "request": "t9-ai-icons",
+    "fn": "attachment_image",
+    "in": {
+      "calls": [
+        {
+          "id": 13,
+          "size": "thumbnail",
+          "attr": {},
+          "icon": true
+        },
+        {
+          "id": 14,
+          "size": "full",
+          "attr": {},
+          "icon": true
+        },
+        {
+          "id": 16,
+          "size": "full",
+          "attr": {},
+          "icon": true
+        },
+        {
+          "id": 7,
+          "size": "medium",
+          "attr": {},
+          "icon": false
+        }
+      ],
+      "loop": false
+    },
+    "out": [
+      "<img width=\"48\" height=\"64\" src=\"http://example.org/wp-includes/images/media/audio.svg\" class=\"attachment-thumbnail size-thumbnail\" alt=\"\" decoding=\"async\" loading=\"lazy\" />",
+      "<img width=\"48\" height=\"64\" src=\"http://example.org/wp-includes/images/media/video.svg\" class=\"attachment-full size-full\" alt=\"\" decoding=\"async\" loading=\"lazy\" />",
+      "<img width=\"100\" height=\"80\" src=\"http://example.org/wp-content/uploads/2026/11/tiny.jpg\" class=\"attachment-full size-full\" alt=\"\" decoding=\"async\" loading=\"lazy\" />",
+      ""
+    ]
+  },
+  {
+    "id": "t9-ai-in-content",
+    "request": "t9-ai-in-content",
+    "fn": "attachment_image",
+    "in": {
+      "calls": [
+        {
+          "id": 9,
+          "size": "medium",
+          "attr": {},
+          "icon": false
+        }
+      ],
+      "in_content": true
+    },
+    "out": [
+      "<img width=\"300\" height=\"200\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-medium size-medium\" alt=\"Alt text\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />"
+    ]
+  },
+  {
+    "id": "t9-ai-dims-override",
+    "request": "t9-ai-dims-override",
+    "fn": "attachment_image",
+    "in": {
+      "calls": [
+        {
+          "id": 9,
+          "size": "medium",
+          "attr": {
+            "width": "10",
+            "height": "10"
+          },
+          "icon": false
+        },
+        {
+          "id": 9,
+          "size": "large",
+          "attr": {},
+          "icon": false
+        }
+      ]
+    },
+    "out": [
+      "<img width=\"10\" height=\"10\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"attachment-medium size-medium\" alt=\"Alt text\" decoding=\"async\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />",
+      "<img width=\"1024\" height=\"683\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" class=\"attachment-large size-large\" alt=\"Alt text\" decoding=\"async\" fetchpriority=\"high\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 1024px) 100vw, 1024px\" />"
+    ]
+  },
+  {
+    "id": "t9-ai-pdf-preview",
+    "request": "t9-ai-pdf-preview",
+    "fn": "attachment_image",
+    "in": {
+      "calls": [
+        {
+          "id": 17,
+          "size": "medium",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 17,
+          "size": "large",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 17,
+          "size": "full",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 17,
+          "size": [
+            100,
+            100
+          ],
+          "attr": {},
+          "icon": false
+        }
+      ],
+      "loop": false,
+      "meta": {
+        "17": {
+          "sizes": {
+            "full": {
+              "file": "doc-pdf.jpg",
+              "width": 1088,
+              "height": 1408,
+              "mime-type": "image/jpeg"
+            },
+            "medium": {
+              "file": "doc-pdf-232x300.jpg",
+              "width": 232,
+              "height": 300,
+              "mime-type": "image/jpeg"
+            },
+            "thumbnail": {
+              "file": "doc-pdf-116x150.jpg",
+              "width": 116,
+              "height": 150,
+              "mime-type": "image/jpeg"
+            }
+          }
+        }
+      }
+    },
+    "out": [
+      "<img width=\"232\" height=\"300\" src=\"http://example.org/wp-content/uploads/2026/11/doc-pdf-232x300.jpg\" class=\"attachment-medium size-medium\" alt=\"\" decoding=\"async\" loading=\"lazy\" />",
+      "<img width=\"791\" height=\"1024\" src=\"http://example.org/wp-content/uploads/2026/11/doc-pdf.jpg\" class=\"attachment-large size-large\" alt=\"\" decoding=\"async\" loading=\"lazy\" />",
+      "<img width=\"1088\" height=\"1408\" src=\"http://example.org/wp-content/uploads/2026/11/doc-pdf.jpg\" class=\"attachment-full size-full\" alt=\"\" decoding=\"async\" loading=\"lazy\" />",
+      "<img width=\"77\" height=\"100\" src=\"http://example.org/wp-content/uploads/2026/11/doc-pdf-116x150.jpg\" class=\"attachment-100x100 size-100x100\" alt=\"\" decoding=\"async\" loading=\"lazy\" />"
+    ]
+  },
+  {
+    "id": "t9-ai-no-meta",
+    "request": "t9-ai-no-meta",
+    "fn": "attachment_image",
+    "in": {
+      "calls": [
+        {
+          "id": 16,
+          "size": "medium",
+          "attr": {},
+          "icon": false
+        },
+        {
+          "id": 16,
+          "size": "full",
+          "attr": {},
+          "icon": false
+        }
+      ],
+      "loop": false,
+      "meta": {
+        "16": null
+      }
+    },
+    "out": [
+      "<img width=\"1\" height=\"1\" src=\"http://example.org/wp-content/uploads/2026/11/tiny.jpg\" class=\"attachment-medium size-medium\" alt=\"\" decoding=\"async\" loading=\"lazy\" />",
+      "<img src=\"http://example.org/wp-content/uploads/2026/11/tiny.jpg\" class=\"attachment-full size-full\" alt=\"\" decoding=\"async\" loading=\"lazy\" />"
+    ]
+  },
+  {
+    "id": "t9-fix-p1-style-flat",
+    "request": "t9-fix-p1-style-flat",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/flat-1000x10.jpg\" class=\"wp-image-9\" style=\"width:1px;\">",
+      "meta": {
+        "9": {
+          "width": 2560,
+          "height": 1707,
+          "file": "2026/11/photo-scaled.jpg",
+          "sizes": {
+            "flat": {
+              "file": "flat-1000x10.jpg",
+              "width": 1000,
+              "height": 10,
+              "mime-type": "image/jpeg"
+            },
+            "medium": {
+              "file": "photo-300x200.jpg",
+              "width": 300,
+              "height": 200,
+              "mime-type": "image/jpeg"
+            }
+          }
+        }
+      }
+    },
+    "out": "<img decoding=\"async\" width=\"1\" src=\"http://example.org/wp-content/uploads/2026/11/flat-1000x10.jpg\" class=\"wp-image-9\" style=\"width:1px;\">"
+  },
+  {
+    "id": "t9-fix-p2-width0",
+    "request": "t9-fix-p2-width0",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"wp-image-9\" width=\"0\" height=\"200\">"
+    },
+    "out": "<img decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"wp-image-9\" width=\"0\" height=\"200\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />"
+  },
+  {
+    "id": "t9-fix-p3-hugedims",
+    "request": "t9-fix-p3-hugedims",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" class=\"wp-image-9\" width=\"99999999999\" height=\"66666666666\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" class=\"wp-image-9\" width=\"99999999999\" height=\"66666666666\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 99999999999px) 100vw, 99999999999px\" />"
+  },
+  {
+    "id": "t9-fix-p4-hugestyle",
+    "request": "t9-fix-p4-hugestyle",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"wp-image-9\" style=\"width: 99999999999px;\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" width=\"99999999999\" height=\"66666666666\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"wp-image-9\" style=\"width: 99999999999px;\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 99999999999px) 100vw, 99999999999px\" />"
+  },
+  {
+    "id": "t9-fix-p6-height0",
+    "request": "t9-fix-p6-height0",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"wp-image-9\" width=\"300\" height=\"0\">"
+    },
+    "out": "<img decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" class=\"wp-image-9\" width=\"300\" height=\"0\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" />"
+  },
+  {
+    "id": "t9-fix-p7-huge3billion",
+    "request": "t9-fix-p7-huge3billion",
+    "fn": "content_tags",
+    "in": {
+      "content": "<img src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" class=\"wp-image-9\" width=\"3000000000\" height=\"2000000000\">"
+    },
+    "out": "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg\" class=\"wp-image-9\" width=\"3000000000\" height=\"2000000000\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 3000000000px) 100vw, 3000000000px\" />"
   }
 ]

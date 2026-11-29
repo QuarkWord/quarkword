@@ -59,6 +59,8 @@ class BlocksRenderParityTest {
             }
         }
         cases.addAll(NoteMarkerCases.load());
+        // E3 Task 5: the layout support and the classic group and image fix-ups
+        cases.addAll(LayoutCases.load());
 
         // one oracle process per theme, the request groups forked inside it
         Map<String, List<PhpOracle.Case>> byTheme = new LinkedHashMap<>();

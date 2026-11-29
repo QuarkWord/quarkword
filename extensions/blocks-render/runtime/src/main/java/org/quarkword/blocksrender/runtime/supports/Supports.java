@@ -36,7 +36,19 @@ public final class Supports {
         if (type.isEmpty()) {
             return dflt;
         }
-        JsonNode node = type.get().supports();
+        return hasSupport(type.get().supports(), path, dflt);
+    }
+
+    /**
+     * {@link #hasSupport(Optional, List, boolean)} on a registered type's {@code supports} object, for a caller that
+     * reads several features of one type ({@code BlockType.supports()} copies the tree on every call).
+     */
+    public static boolean hasSupport(JsonNode supports, List<String> path, boolean dflt) {
+        Objects.requireNonNull(supports, "supports");
+        if (path.isEmpty()) {
+            throw new IllegalArgumentException("block_has_support needs a feature path");
+        }
+        JsonNode node = supports;
         for (String step : path) {
             if (node == null) {
                 return dflt;
@@ -88,10 +100,19 @@ public final class Supports {
      */
     public static boolean skipSerialization(Optional<BlockType> type, String featureSet, String feature) {
         Objects.requireNonNull(type, "type");
-        if (type.isEmpty() || featureSet == null || featureSet.isEmpty() || "0".equals(featureSet)) {
+        if (type.isEmpty()) {
             return false;
         }
-        JsonNode set = type.get().supports().get(featureSet);
+        return skipSerialization(type.get().supports(), featureSet, feature);
+    }
+
+    /** {@link #skipSerialization(Optional, String, String)} on a registered type's {@code supports} object. */
+    public static boolean skipSerialization(JsonNode supports, String featureSet, String feature) {
+        Objects.requireNonNull(supports, "supports");
+        if (featureSet == null || featureSet.isEmpty() || "0".equals(featureSet)) {
+            return false;
+        }
+        JsonNode set = supports.get(featureSet);
         if (set == null || !set.isObject()) {
             return false;
         }

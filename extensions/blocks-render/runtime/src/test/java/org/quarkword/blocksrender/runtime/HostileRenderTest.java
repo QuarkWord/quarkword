@@ -493,4 +493,72 @@ class HostileRenderTest {
                     .isEqualTo(long1);
         }
     }
+
+    // Task 9: wp_filter_content_tags stays linear in the number of tags, their distinct texts and their length
+    @Test
+    void contentTagsAreLinear() {
+        String tag = "<img src=\"x\" width=\"1\" height=\"1\">";
+        String many = tag.repeat(100_000);
+        assertThat(bounded("100,000 copies of one tag", many.length(), () -> tagsInLoop(many)))
+                .isEqualTo("<img decoding=\"async\" src=\"x\" width=\"1\" height=\"1\">".repeat(100_000));
+        String unclosed = "<img ".repeat(100_000);
+        assertThat(bounded("100,000 unclosed tag starts", unclosed.length(), () -> tagsInLoop(unclosed)))
+                .isEqualTo(unclosed);
+        StringBuilder distinct = new StringBuilder();
+        StringBuilder expected = new StringBuilder();
+        String repeated = "<img src=\"r\" width=\"1\" height=\"1\">";
+        for (int i = 0; i < 10_000; i++) {
+            distinct.append(repeated).append("<img src=\"").append(i).append("\" width=\"1\" height=\"1\">");
+            expected.append("<img decoding=\"async\" src=\"r\" width=\"1\" height=\"1\">")
+                    .append(i < 2 ? "<img decoding=\"async\"" : "<img loading=\"lazy\" decoding=\"async\"")
+                    .append(" src=\"")
+                    .append(i)
+                    .append("\" width=\"1\" height=\"1\">");
+        }
+        String content = distinct.toString();
+        assertThat(bounded(
+                        "10,000 distinct tags and one repeated 10,000 times",
+                        content.length(),
+                        () -> tagsInLoop(content)))
+                .isEqualTo(expected.toString());
+        String value = "a".repeat(1_000_000);
+        String big = "<img alt=\"" + value + "\" src=\"x\" width=\"400\" height=\"300\">";
+        assertThat(bounded("a 1 MB attribute value", big.length(), () -> tagsInLoop(big)))
+                .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" alt=\"" + value
+                        + "\" src=\"x\" width=\"400\" height=\"300\">");
+        String open = "<img " + "b".repeat(1_000_000);
+        assertThat(bounded("<img and 1 MB without >", open.length(), () -> tagsInLoop(open)))
+                .isEqualTo(open);
+        String nested = "<img ".repeat(100_000) + "src=\"x\" width=\"1\" height=\"1\">";
+        assertThat(bounded("one tag holding 100,000 tag starts", nested.length(), () -> tagsInLoop(nested)))
+                .isEqualTo("<img decoding=\"async\" ".repeat(100_000) + "src=\"x\" width=\"1\" height=\"1\">");
+        String suffixes =
+                ("<img alt=\"" + tag + "\">").repeat(1) + "<img src=\"y\" a=\"" + "<img alt=\"z".repeat(50_000) + ">";
+        bounded("a tag whose text ends 50,000 others' starts", suffixes.length(), () -> tagsInLoop(suffixes));
+        // every tag ends every earlier one and none has a src, so nothing changes (WordPress: 43 ms for this 1 MB)
+        StringBuilder chain = new StringBuilder();
+        for (int k = 577; k >= 1; k--) {
+            chain.append("<img a".repeat(k)).append(" x>");
+        }
+        String chained = chain.toString();
+        assertThat(bounded("577 tags, each ending the earlier ones", chained.length(), () -> tagsInLoop(chained)))
+                .isEqualTo(chained);
+        // the same chain with a src in every tag: each tag changes once
+        StringBuilder sourced = new StringBuilder();
+        StringBuilder sourcedOut = new StringBuilder();
+        for (int k = 300; k >= 1; k--) {
+            sourced.append("<img a".repeat(k)).append(" src=\"x\">");
+            sourcedOut.append("<img decoding=\"async\" a".repeat(k)).append(" src=\"x\">");
+        }
+        String withSrc = sourced.toString();
+        assertThat(bounded(
+                        "300 tags with a src, each ending the earlier ones",
+                        withSrc.length(),
+                        () -> tagsInLoop(withSrc)))
+                .isEqualTo(sourcedOut.toString());
+    }
+
+    private static String tagsInLoop(String content) {
+        return ContentTagsTest.run(ContentTagsTest.Case.of(content));
+    }
 }
