@@ -82,10 +82,21 @@ public class PriceRenderer implements BlockRenderer {
 }
 ```
 
-`BlockRenderContext` carries the type's name, the block's attributes (the sanitized ones with their declared defaults,
-copied in and out, so a renderer cannot change the caller's node) and the post the block is rendered for as an
-`OptionalLong`. A renderer answering `null` counts as the empty string. The renderer's HTML is served as it is: the
-registered type's supports add no classes or styles to it (rest-wp-v2 D51). Start-up refusals: two renderers for one
+`BlockRenderContext` carries the type's name, the block's attributes (the prepared ones with their declared defaults,
+copied in and out, so a renderer cannot change the caller's node), the post the block is rendered for as an
+`OptionalLong`, the rendered inner content (`content()`, the saved HTML with the inner blocks rendered in place, or
+`""` when the renderer's `skipInnerBlocks()` is true, WordPress's `skip_inner_blocks`), the block context the block
+receives from its ancestors (`blockContext()`) and the block instance (`block()`, WordPress's `WP_Block`, present when a
+render pipeline renders the block). `BlockInstance` is how renderers and block filters read one block while it renders:
+its name and type, the prepared attributes, its context and the available context, the parsed block, its inner blocks
+and content. A renderer answering `null` counts as the empty string. The renderer's HTML is served as it is: the
+registered type's supports add no classes or styles to it (rest-wp-v2 D51).
+
+`BlockRendering` renders one parsed block (`render(parsedBlock, postId)`) as WordPress's `render_block` does. The
+default bean renders directly: a dynamic block through its renderer with the declared non-null defaults it lacks, the
+inner blocks rendered in place as its content, and any other block as its saved HTML with the inner blocks rendered in
+place; no filters, no context, no asset bookkeeping. The `quarkword-blocks-render` module replaces the bean with
+WordPress's full pipeline. Start-up refusals: two renderers for one
 type ("QuarkWord: two block renderers for <name>") and a renderer whose type no provider registers ("QuarkWord: the
 block renderer for <name> names no registered block type").
 

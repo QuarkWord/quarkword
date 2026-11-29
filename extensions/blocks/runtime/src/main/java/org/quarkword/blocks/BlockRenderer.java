@@ -12,4 +12,13 @@ public interface BlockRenderer {
 
     /** The block's HTML; {@code null} counts as the empty string. */
     String render(BlockRenderContext context);
+
+    /**
+     * WordPress's {@code skip_inner_blocks}: when true, the pipeline does not render the block's inner blocks before
+     * calling this renderer, which then receives an empty {@link BlockRenderContext#content()} and renders the inner
+     * blocks itself (through {@link BlockInstance#innerBlocks()}) or not at all.
+     */
+    default boolean skipInnerBlocks() {
+        return false;
+    }
 }

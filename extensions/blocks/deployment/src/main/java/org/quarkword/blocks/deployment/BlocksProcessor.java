@@ -7,6 +7,7 @@ import io.quarkus.deployment.builditem.nativeimage.NativeImageResourceBuildItem;
 import org.quarkword.blocks.BlockPatternCategoryProvider;
 import org.quarkword.blocks.BlockPatternProvider;
 import org.quarkword.blocks.BlockRenderer;
+import org.quarkword.blocks.BlockRendering;
 import org.quarkword.blocks.BlockTypeProvider;
 import org.quarkword.blocks.runtime.BlocksConfig;
 import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
@@ -20,12 +21,16 @@ class BlocksProcessor {
         return new FeatureBuildItem(FEATURE);
     }
 
-    /** The registries look their providers and renderers up at start-up, so none of them may be removed. */
+    /**
+     * The registries look their providers and renderers up at start-up, and the block rendering is called through
+     * its SPI by other modules, so none of them may be removed.
+     */
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
         return UnremovableBeanBuildItem.beanTypes(
                 BlockTypeProvider.class,
                 BlockRenderer.class,
+                BlockRendering.class,
                 BlockPatternProvider.class,
                 BlockPatternCategoryProvider.class);
     }
