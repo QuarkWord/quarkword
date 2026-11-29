@@ -43,10 +43,12 @@ public interface AssetCollector {
 
     /**
      * The markup of the stored styles as WordPress prints them ({@code wp_enqueue_stored_styles} and the inline
-     * style tags): {@code core-block-supports} with the {@code block-supports} store, then
-     * {@code wp-style-engine-{store}} for every other store with CSS in store creation order, then every other
-     * enqueued handle with inline CSS in enqueue order. Each is {@code <style id="{handle}-inline-css">}, the CSS,
-     * a {@code sourceURL} comment and the closing tag. Printing changes nothing.
+     * style tags): the style queue in enqueue order, with {@code core-block-supports} (the {@code block-supports}
+     * store, when it has CSS) and {@code wp-style-engine-{store}} (every other store with CSS, in store creation
+     * order) enqueued at the end, as WordPress enqueues the stores after every block has enqueued; a handle a block
+     * enqueued earlier keeps its place. A handle prints when it has inline CSS, as
+     * {@code <style id="{handle}-inline-css">}, the CSS, a {@code sourceURL} comment and the closing tag. Printing
+     * changes nothing.
      */
     String printStoredStyles();
 

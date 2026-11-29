@@ -454,7 +454,7 @@ class AttributesTest {
         invalid("true", "{\"oneOf\":[{\"type\":\"integer\"},{\"type\":\"string\"}]}");
         invalid("7", "{\"oneOf\":[{\"type\":\"integer\",\"minimum\":5},{\"type\":\"integer\",\"maximum\":9}]}");
         valid("7", "{\"oneOf\":[{\"type\":\"integer\",\"minimum\":5},{\"type\":\"string\"}]}");
-        // --- the review's hostile-schema shapes (a)-(k), each pair recorded with php on reader A's boot (fix round)
+        // --- hostile schema shapes (a)-(k), each pair recorded with php on reader A's boot
         // (a) a type list with a name that is not built in accepts what fits nothing listed; built-in names only refuse
         // it
         valid("\"x\"", "{\"type\":[\"integer\",\"bogus\"]}");

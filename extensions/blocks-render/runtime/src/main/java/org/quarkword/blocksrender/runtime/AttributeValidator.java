@@ -786,7 +786,8 @@ public final class AttributeValidator {
 
     /**
      * Equality for {@code uniqueItems} (WordPress serialises the values with their keys sorted): same kind and value,
-     * lists and maps key by key regardless of order (a list's keys are its indices), a PHP integer never a float\n     * and {@code -0.0} not {@code 0.0}.
+     * lists and maps key by key regardless of order (a list's keys are its indices), a PHP integer never a float
+     * and {@code -0.0} not {@code 0.0}.
      */
     static boolean sameStabilized(JsonNode a, JsonNode b) {
         if (a.isNumber() && b.isNumber()) {

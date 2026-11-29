@@ -105,23 +105,18 @@ final class StoredStyles {
 
     /** {@code css} without the first {@code <style…>} and the closer at {@code lastCloser}, as the regex would cut. */
     private static String withoutStyleTag(String css, int lastCloser) {
-        int from = 0;
-        while (true) {
-            int open = indexIgnoreCase(css, STYLE_OPENER, from);
-            if (open < 0) {
-                return css;
-            }
-            int end = css.indexOf('>', open + STYLE_OPENER.length());
-            if (end < 0) {
-                return css;
-            }
-            if (end < lastCloser) {
-                return css.substring(0, open)
-                        + css.substring(end + 1, lastCloser)
-                        + css.substring(lastCloser + STYLE_CLOSER.length());
-            }
-            from = open + 1;
+        int open = indexIgnoreCase(css, STYLE_OPENER, 0);
+        if (open < 0) {
+            return css;
         }
+        int end = css.indexOf('>', open + STYLE_OPENER.length());
+        if (end < 0 || end >= lastCloser) {
+            // the first '>' after any later opener is this one or later, so no opener can match either
+            return css;
+        }
+        return css.substring(0, open)
+                + css.substring(end + 1, lastCloser)
+                + css.substring(lastCloser + STYLE_CLOSER.length());
     }
 
     private static int indexIgnoreCase(String text, String ascii, int from) {

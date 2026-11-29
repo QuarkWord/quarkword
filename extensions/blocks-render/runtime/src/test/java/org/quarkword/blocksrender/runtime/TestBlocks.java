@@ -569,7 +569,7 @@ final class TestBlocks {
         return new RenderPost(PostId.of(id), type, "publish", Optional.empty(), "", "", "", meta);
     }
 
-    // --- fix round: a provider of a large object attribute and a static consumer of it (HostileRenderTest) -------
+    // --- a provider of a large object attribute and a static consumer of it (HostileRenderTest) -------
 
     /** {@code test/bigprovider}: its {@code big} object attribute is provided as {@code test/big}. */
     static BlockType bigProvider() {

@@ -164,7 +164,7 @@ public final class BlockHooks {
             }
         }
         if (containerDepth(decoded) + 2 > ENCODE_DEPTH) {
-            // wp_json_encode fails on the wrapper's attributes, and the wrapper gets none
+            // the block parser's json_decode (depth 512) refuses the wrapper's attributes, and the wrapper gets none
             return null;
         }
         ObjectNode attributes = JsonNodeFactory.instance.objectNode();

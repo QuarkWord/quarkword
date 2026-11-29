@@ -482,7 +482,7 @@ class PipelineTest {
         assertThat(doBlocks("x<!-- wp:paragraph /-->0")).isEqualTo("x0");
     }
 
-    // --- fix round: the pre-render chain and the named output filters' names ------------------------------------
+    // --- the pre-render chain and the named output filters' names ------------------------------------
 
     /**
      * {@code pre_render_block} is a filter chain: the later callback sees the earlier answer and may replace it, so

@@ -397,7 +397,7 @@ class BlockHooksTest {
         String unsuppressed =
                 "<!-- wp:test/first /--><!-- wp:test/separator-hook /-->" + HEADING_A + "<!-- wp:test/before /-->";
         assertThat(apply(types, HEADING_A, withMeta(11, "post", ""), QWCLASSIC)).isEqualTo(unsuppressed);
-        // blank text is not PHP-empty, and json_decode of it is null: nothing is ignored (review finding 1)
+        // blank text is not PHP-empty, and json_decode of it is null: nothing is ignored
         assertThat(apply(types, HEADING_A, withMeta(11, "post", "  "), QWCLASSIC))
                 .isEqualTo(unsuppressed);
         assertThat(apply(types, HEADING_A, withMeta(11, "post", "\t\n"), QWCLASSIC))

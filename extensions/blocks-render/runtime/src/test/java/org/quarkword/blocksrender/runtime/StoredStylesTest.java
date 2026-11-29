@@ -147,7 +147,7 @@ class StoredStylesTest {
                 .isEqualTo(CORE_OPEN + "/**\n * Core styles: block-supports\n */\n" + CORE_CLOSE);
     }
 
-    /** php: an inline-only handle prints after the stores, in enqueue order, when it is enqueued. */
+    /** php: an enqueued inline-only handle prints in enqueue order, before the stores enqueued last. */
     @Test
     void inlineOnlyHandlesPrintInEnqueueOrder() {
         RequestRenderScope scope = new RequestRenderScope();
@@ -163,9 +163,10 @@ class StoredStylesTest {
         store(scope, "block-supports", List.of(rule(".s", "color", "red")));
         assertThat(assets.styles()).containsExactly("wp-block-paragraph", "qw-a", "qw-b");
         assertThat(assets.printStoredStyles())
-                .isEqualTo(CORE_OPEN + ".s{color:red;}" + CORE_CLOSE
-                        + "<style id=\"qw-a-inline-css\">\n.a{color:red}\n.a2{}\n/*# sourceURL=qw-a-inline-css */\n</style>\n"
-                        + "<style id=\"qw-b-inline-css\">\n.b{}\n/*# sourceURL=qw-b-inline-css */\n</style>\n");
+                .isEqualTo(
+                        "<style id=\"qw-a-inline-css\">\n.a{color:red}\n.a2{}\n/*# sourceURL=qw-a-inline-css */\n</style>\n"
+                                + "<style id=\"qw-b-inline-css\">\n.b{}\n/*# sourceURL=qw-b-inline-css */\n</style>\n"
+                                + CORE_OPEN + ".s{color:red;}" + CORE_CLOSE);
     }
 
     /** php: wp_add_inline_style refuses PHP-empty data ("" and "0"); the store css follows earlier inline css. */
@@ -186,12 +187,38 @@ class StoredStylesTest {
         assets.enqueueStyle("z2");
         assertThat(assets.printStoredStyles())
                 .endsWith("<style id=\"z2-inline-css\">\na</\nstyle>b\n/*# sourceURL=z2-inline-css */\n</style>\n");
-        // inline css added to the core handle comes before the store's css, as WordPress appends the store
+        // inline css added to the core handle comes before the store's css, as WordPress appends the store; the
+        // core handle, not enqueued by a block, prints after the enqueued handles
         assets.addInlineStyle("core-block-supports", ".mine{}");
         store(scope, "block-supports", List.of(rule(".s", "color", "red")));
-        assertThat(assets.printStoredStyles()).startsWith(CORE_OPEN + ".mine{}\n.s{color:red;}" + CORE_CLOSE);
+        assertThat(assets.printStoredStyles()).endsWith(CORE_OPEN + ".mine{}\n.s{color:red;}" + CORE_CLOSE);
+        assertThat(assets.printStoredStyles()).startsWith("<style id=\"z0-inline-css\">");
         assertThatThrownBy(() -> assets.addInlineStyle(null, "x")).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> assets.addInlineStyle("h", null)).isInstanceOf(NullPointerException.class);
+    }
+
+    /** php: a block that enqueued core-block-supports itself keeps its place in the queue; the stores follow the queue. */
+    @Test
+    void anEnqueuedStoreHandleKeepsItsPlace() {
+        RequestRenderScope scope = new RequestRenderScope();
+        AssetCollector assets = scope.assets();
+        assets.addInlineStyle("qw-a", ".a{}");
+        assets.enqueueStyle("qw-a");
+        assets.enqueueStyle("core-block-supports");
+        assets.addInlineStyle("qw-b", ".b{}");
+        assets.enqueueStyle("qw-b");
+        store(scope, "my-store", List.of(rule(".m", "color", "blue")));
+        store(scope, "block-supports", List.of(rule(".s", "color", "red")));
+        assertThat(assets.printStoredStyles())
+                .isEqualTo("<style id=\"qw-a-inline-css\">\n.a{}\n/*# sourceURL=qw-a-inline-css */\n</style>\n"
+                        + CORE_OPEN + ".s{color:red;}" + CORE_CLOSE
+                        + "<style id=\"qw-b-inline-css\">\n.b{}\n/*# sourceURL=qw-b-inline-css */\n</style>\n"
+                        + "<style id=\"wp-style-engine-my-store-inline-css\">\n.m{color:blue;}\n"
+                        + "/*# sourceURL=wp-style-engine-my-store-inline-css */\n</style>\n");
+        // an enqueued core handle without store css prints nothing of its own
+        RequestRenderScope empty = new RequestRenderScope();
+        empty.assets().enqueueStyle("core-block-supports");
+        assertThat(empty.assets().printStoredStyles()).isEmpty();
     }
 
     /** php: wp_add_inline_style cuts a wrapping style tag out of data that holds {@code </style>} and trims it. */

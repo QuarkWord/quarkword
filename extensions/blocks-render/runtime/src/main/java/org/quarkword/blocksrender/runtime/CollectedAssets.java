@@ -6,7 +6,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import org.jboss.logging.Logger;
 import org.quarkword.blocksrender.AssetCollector;
@@ -86,36 +85,23 @@ final class CollectedAssets implements AssetCollector {
 
     @Override
     public String printStoredStyles() {
+        // the stores are enqueued last, as wp_enqueue_stored_styles runs after every block has enqueued; a handle a
+        // block enqueued earlier keeps its place in the queue
+        Map<String, String> storeCss = new LinkedHashMap<>();
+        StoredStyles.coreCss(stores, prettify).ifPresent(css -> storeCss.put(StoredStyles.CORE_HANDLE, css));
+        storeCss.putAll(StoredStyles.otherStores(stores, prettify));
+        Set<String> queue = new LinkedHashSet<>(styles);
+        queue.addAll(storeCss.keySet());
         StringBuilder out = new StringBuilder();
-        Set<String> printed = new LinkedHashSet<>();
-        Optional<String> core = StoredStyles.coreCss(stores, prettify);
-        if (core.isPresent()) {
-            out.append(StoredStyles.inlineStyleTag(
-                    StoredStyles.CORE_HANDLE, withInline(StoredStyles.CORE_HANDLE, core.get())));
-            printed.add(StoredStyles.CORE_HANDLE);
-        }
-        for (Map.Entry<String, String> store :
-                StoredStyles.otherStores(stores, prettify).entrySet()) {
-            out.append(StoredStyles.inlineStyleTag(store.getKey(), withInline(store.getKey(), store.getValue())));
-            printed.add(store.getKey());
-        }
-        for (String handle : styles) {
-            List<String> css = inline.get(handle);
-            if (css != null && !printed.contains(handle)) {
-                out.append(StoredStyles.inlineStyleTag(handle, css));
+        for (String handle : queue) {
+            List<String> css = new ArrayList<>(inline.getOrDefault(handle, List.of()));
+            String stored = storeCss.get(handle);
+            if (stored != null) {
+                StoredStyles.inlineData(stored).ifPresent(css::add);
             }
+            out.append(StoredStyles.inlineStyleTag(handle, css));
         }
         return out.toString();
-    }
-
-    /**
-     * The handle's inline CSS with the store's CSS appended, as WordPress adds the store's CSS to the handle through
-     * {@code wp_add_inline_style}, which may cut and trim it.
-     */
-    private List<String> withInline(String handle, String storeCss) {
-        List<String> css = new ArrayList<>(inline.getOrDefault(handle, List.of()));
-        StoredStyles.inlineData(storeCss).ifPresent(css::add);
-        return css;
     }
 
     @Override
