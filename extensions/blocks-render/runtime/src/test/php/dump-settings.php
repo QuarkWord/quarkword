@@ -7,7 +7,8 @@
  * org/quarkword/blocksrender/classic-global-settings.json expects. Usage:
  *   php dump-settings.php <wordpress-dir> [theme] > classic-global-settings.json
  * The theme defaults to qwclassic (a classic theme without theme.json and without theme supports), which is the
- * case the module's default GlobalSettings bean stands for.
+ * case the module's default GlobalSettings bean stands for. A theme is looked up in wp-content/themes here, then in
+ * the release tree's wp-content/themes (twentytwentyfive).
  */
 if ($argc < 2) {
     fwrite(STDERR, "usage: php dump-settings.php <wordpress-dir> [theme]\n");
@@ -15,6 +16,7 @@ if ($argc < 2) {
 }
 $GLOBALS['QW_ABSPATH'] = $argv[1];
 define('QW_THEME', $argv[2] ?? 'qwclassic');
+$GLOBALS['QW_THEME_ROOTS'] = array(rtrim($argv[1], '/') . '/wp-content/themes');
 $GLOBALS['QW_FIXTURES'] = array();
 require __DIR__ . '/boot-pre.php';
 require __DIR__ . '/boot.php';

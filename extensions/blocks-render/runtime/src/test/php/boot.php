@@ -8,7 +8,10 @@
  * in the posts the caller primes into the object cache (boot-pre.php). Usage: define QW_THEME (a theme under
  * wp-content/themes: 'qwclassic', 'quarkword') and set $GLOBALS['QW_ABSPATH'] to the release tree's wordpress/
  * directory before requiring this file. The site is http://example.org, the uploads base URL
- * http://example.org/wp-content/uploads.
+ * http://example.org/wp-content/uploads. $GLOBALS['QW_THEME_ROOTS'] (optional) lists further theme directories,
+ * such as the release tree's wp-content/themes for Twenty Twenty-Five: they are registered before the theme is set
+ * up, and a QW_THEME found in one of them gets that root in the stylesheet_root and template_root options, as
+ * WordPress stores for a theme outside the default root.
  */
 error_reporting(E_ALL & ~E_DEPRECATED);
 $R = __DIR__;
@@ -25,6 +28,27 @@ $_SERVER['REQUEST_URI'] = '/';
 $_SERVER['REQUEST_METHOD'] = 'GET';
 $_SERVER['SERVER_PROTOCOL'] = 'HTTP/1.1';
 $_SERVER['SERVER_PORT'] = 80;
+$GLOBALS['QW_THEME_ROOTS'] = array_values(array_filter((array) ($GLOBALS['QW_THEME_ROOTS'] ?? array()), 'is_dir'));
+foreach ($GLOBALS['QW_THEME_ROOTS'] as $qwRoot) {
+    if (is_dir($qwRoot . '/' . QW_THEME) && !is_dir($R . '/wp-content/themes/' . QW_THEME)) {
+        $GLOBALS['QW_EXTRA_OPTIONS'] = array_merge(
+            array('template_root' => $qwRoot, 'stylesheet_root' => $qwRoot),
+            $GLOBALS['QW_EXTRA_OPTIONS'] ?? array()
+        );
+        break;
+    }
+}
+if ($GLOBALS['QW_THEME_ROOTS']) {
+    // before plugin.php loads, so the hook is registered the way boot-pre.php registers its own
+    $GLOBALS['wp_filter']['setup_theme'][1][] = array(
+        'function' => static function (): void {
+            foreach ($GLOBALS['QW_THEME_ROOTS'] as $root) {
+                register_theme_directory($root);
+            }
+        },
+        'accepted_args' => 1,
+    );
+}
 $GLOBALS['QW_OPTIONS'] = array_merge(array(
     'siteurl' => 'http://example.org', 'home' => 'http://example.org', 'blogname' => 'Test', 'blogdescription' => '',
     'blog_charset' => 'UTF-8', 'template' => QW_THEME, 'stylesheet' => QW_THEME, 'active_plugins' => array(),

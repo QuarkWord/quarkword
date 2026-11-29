@@ -11,11 +11,11 @@ import org.quarkword.lib.wpblocks.Block;
  * kept. The library keeps every chunk (its README D5), so the pipeline applies the rule to a parsed tree before any
  * filter sees it.
  */
-final class ZeroChunks {
+public final class ZeroChunks {
 
     private ZeroChunks() {}
 
-    static List<Block> normalise(List<Block> blocks) {
+    public static List<Block> normalise(List<Block> blocks) {
         List<Block> out = null;
         for (int i = 0; i < blocks.size(); i++) {
             Block block = blocks.get(i);
