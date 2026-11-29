@@ -131,6 +131,8 @@ group), and `StylesheetOptions.withContext` also adds each rule to a store, as W
 | `StyleEngine.stylesheetFromContext(stores, context, StylesheetOptions)` | `wp_style_engine_get_stylesheet_from_context($context, $options)` |
 | `StyleEngine.stylesheetFromStore(store, StylesheetOptions)` | `WP_Style_Engine::compile_stylesheet_from_css_rules($store->get_all_rules(), $options)` |
 | `StyleEngine.compileCss(CssDeclarations, selector)` | `WP_Style_Engine::compile_css` |
+| `StyleEngine.toKebabCase(text)` | `_wp_to_kebab_case($input_string)` |
+| `StyleEngine.sanitizeKey(key)` | `sanitize_key($key)` |
 | `StyleStores` | the static registry of `WP_Style_Engine_CSS_Rules_Store` |
 | `StyleStores.store(name)` | `WP_Style_Engine_CSS_Rules_Store::get_store($name)` (creates the store) |
 | `StyleStores.find(name)` | none: a lookup that creates nothing |

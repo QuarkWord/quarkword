@@ -31,6 +31,22 @@ public final class StyleEngine {
         return declarations.toCss();
     }
 
+    /**
+     * WordPress's {@code _wp_to_kebab_case}: {@code heavenlyBlue} is {@code heavenly-blue}, {@code accent2Dark} is
+     * {@code accent-2-dark}. Published for the block supports, which name their classes and CSS variables with it.
+     */
+    public static String toKebabCase(String text) {
+        return KebabCase.of(Objects.requireNonNull(text, "text"));
+    }
+
+    /**
+     * WordPress's {@code sanitize_key}: ASCII letters lowercased, then only {@code a-z 0-9 _ -} kept. Published for the
+     * block supports, which sanitise feature and preset names with it.
+     */
+    public static String sanitizeKey(String key) {
+        return Keys.sanitizeKey(Objects.requireNonNull(key, "key"));
+    }
+
     /** {@link #compileCss(CssDeclarations, String)} on raw JSON declarations; anything but a non-empty array gives "". */
     static String compileCss(JsonNode rawDeclarations, String selector) {
         if (!Php.isArray(rawDeclarations) || Php.isEmpty(rawDeclarations)) {
