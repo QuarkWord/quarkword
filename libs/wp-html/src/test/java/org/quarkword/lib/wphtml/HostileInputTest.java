@@ -35,7 +35,7 @@ class HostileInputTest {
     }
 
     // Task 1: lib-wp-kses's esc_url and decoder, which the processor uses; also the kses parity cases
-    // m3e-escurl-amps-1mb, m3e-escurl-breaks-1mb, m3e-decode-text-amps-5mb and m3e-decode-attribute-notin-1mb
+    // m3e-escurl-amps-1mb, m3e-escurl-breaks-1mb, m3e-decode-text-amps-5mb and m3e-decode-attribute-notin-360kb
     @Test
     void escUrlAndDecoderAreLinear() {
         Kses kses = Kses.wordPress();
