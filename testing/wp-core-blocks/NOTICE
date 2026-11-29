@@ -1,0 +1,25 @@
+QuarkWord :: testing :: WordPress core block types
+
+The files under src/main/resources/org/quarkword/testing/wpcoreblocks/ (group.json,
+columns.json, column.json, buttons.json, button.json, cover.json, paragraph.json,
+heading.json, image.json, quote.json, navigation-link.json, site-title.json) are the
+block.json files of the WordPress 7.1.3 release, taken unchanged from
+wp-includes/blocks/<name>/block.json. They are test data only: this module is never
+published and no application ships them.
+
+WordPress - Web publishing software
+Copyright 2011-2026 by the contributors
+
+WordPress is free software; you can redistribute it and/or modify it under the terms
+of the GNU General Public License as published by the Free Software Foundation; either
+version 2 of the License, or (at your option) any later version.
+
+WordPress is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
+PURPOSE. See the GNU General Public License for more details.
+
+The full licence text is at https://www.gnu.org/licenses/old-licenses/gpl-2.0.html and
+in the license.txt file of every WordPress release.
+
+The Java code of this module (CoreBlockFixtures, TestHeadingRenderer and its tests) is
+QuarkWord's own and carries the project licence.
