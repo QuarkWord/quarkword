@@ -35,7 +35,18 @@ class WrapperSupportsTest {
     void beansRunInRegistryOrder() {
         List<WrapperSupport> beans = SupportsHarness.coreWrapperSupports();
         assertThat(beans.stream().map(WrapperSupport::name))
-                .containsExactly("align", "custom-classname", "generated-classname", "shadow", "aria-label", "anchor");
+                .containsExactly(
+                        "align",
+                        "custom-classname",
+                        "generated-classname",
+                        "colors",
+                        "typography",
+                        "border",
+                        "spacing",
+                        "dimensions",
+                        "shadow",
+                        "aria-label",
+                        "anchor");
         for (WrapperSupport bean : beans) {
             assertThat(SupportsHarness.priority(bean))
                     .as(bean.name())

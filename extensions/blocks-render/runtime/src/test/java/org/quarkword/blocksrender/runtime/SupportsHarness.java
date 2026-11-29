@@ -7,17 +7,27 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockSupports;
 import org.quarkword.blocks.BlockType;
 import org.quarkword.blocksrender.runtime.supports.DefaultBlockWrapper;
+import org.quarkword.blocksrender.runtime.supports.DefaultFluidTypography;
 import org.quarkword.blocksrender.runtime.supports.SupportTestBlocks;
+import org.quarkword.blocksrender.runtime.supports.ThemeFixture;
 import org.quarkword.blocksrender.runtime.supports.wrapper.AlignSupport;
 import org.quarkword.blocksrender.runtime.supports.wrapper.AnchorSupport;
 import org.quarkword.blocksrender.runtime.supports.wrapper.AriaLabelSupport;
+import org.quarkword.blocksrender.runtime.supports.wrapper.BorderSupport;
+import org.quarkword.blocksrender.runtime.supports.wrapper.ColorsSupport;
 import org.quarkword.blocksrender.runtime.supports.wrapper.CustomClassNameSupport;
+import org.quarkword.blocksrender.runtime.supports.wrapper.DimensionsSupport;
 import org.quarkword.blocksrender.runtime.supports.wrapper.GeneratedClassNameSupport;
 import org.quarkword.blocksrender.runtime.supports.wrapper.ShadowSupport;
+import org.quarkword.blocksrender.runtime.supports.wrapper.SpacingSupport;
+import org.quarkword.blocksrender.runtime.supports.wrapper.TypographySupport;
+import org.quarkword.blocksrender.supports.FluidTypography;
 import org.quarkword.blocksrender.supports.WrapperSupport;
 import org.quarkword.core.RenderContext;
 
@@ -25,7 +35,8 @@ import org.quarkword.core.RenderContext;
  * The block-supports pipeline without a container, for the supports tests of the sub-package: the parity type set
  * ({@link RenderFunctions#supportsTypes}), the module's wrapper beans in their priority order behind a
  * {@link DefaultBlockWrapper}, and the readers' probe renderers wired to it. Loading this class installs the wrapper
- * on {@link SupportTestBlocks#wrapper}.
+ * on {@link SupportTestBlocks#wrapper}. The wrapper's typography support reads fluid typography from WordPress's
+ * classic stub, or, inside {@link #inTheme}, from that theme fixture's settings (one wrapper per theme).
  */
 public final class SupportsHarness {
 
@@ -41,8 +52,45 @@ public final class SupportsHarness {
     /** A render context without a post. */
     public static final RenderContext NO_POST = TestBlocks.Context.NONE;
 
+    /** Task 4: the theme whose wrapper the probe renderers use on this thread, {@code null} for {@link #WRAPPER}. */
+    private static final ThreadLocal<String> THEME = new ThreadLocal<>();
+
+    private static final Map<String, DefaultBlockWrapper> THEME_WRAPPERS = new ConcurrentHashMap<>();
+
     static {
-        SupportTestBlocks.wrapper = (context, extra) -> WRAPPER.attributes(SupportTestBlocks.extras(extra));
+        SupportTestBlocks.wrapper = (context, extra) -> current().attributes(SupportTestBlocks.extras(extra));
+    }
+
+    /** The wrapper of the thread's theme ({@link #inTheme}), else {@link #WRAPPER}. */
+    public static DefaultBlockWrapper current() {
+        String theme = THEME.get();
+        return theme == null ? WRAPPER : wrapper(theme);
+    }
+
+    /** The wrapper over the parity type set whose typography support reads the theme fixture's settings. */
+    public static DefaultBlockWrapper wrapper(String theme) {
+        return THEME_WRAPPERS.computeIfAbsent(
+                theme,
+                t -> new DefaultBlockWrapper(
+                        TYPES::find,
+                        TYPES::attributes,
+                        coreWrapperSupports(
+                                new DefaultFluidTypography(ThemeFixture.load(t).globalSettings()))));
+    }
+
+    /** Runs {@code work} with the probe renderers on the wrapper of {@code theme}. */
+    public static <T> T inTheme(String theme, Supplier<T> work) {
+        String previous = THEME.get();
+        THEME.set(theme);
+        try {
+            return work.get();
+        } finally {
+            if (previous == null) {
+                THEME.remove();
+            } else {
+                THEME.set(previous);
+            }
+        }
     }
 
     private SupportsHarness() {}
@@ -52,12 +100,25 @@ public final class SupportsHarness {
         // the static initializer did the work
     }
 
-    /** The module's wrapper support beans, ordered as {@code Filters.ordered} orders them: higher priority first. */
+    /**
+     * The module's wrapper support beans, ordered as {@code Filters.ordered} orders them: higher priority first; the
+     * typography support reads WordPress's classic stub settings.
+     */
     public static List<WrapperSupport> coreWrapperSupports() {
+        return coreWrapperSupports(new DefaultFluidTypography(new ClassicGlobalSettings()));
+    }
+
+    /** {@link #coreWrapperSupports()} with the typography support on {@code fluid}. */
+    public static List<WrapperSupport> coreWrapperSupports(FluidTypography fluid) {
         List<WrapperSupport> beans = new ArrayList<>(List.of(
                 new AnchorSupport(),
                 new AriaLabelSupport(),
                 new ShadowSupport(),
+                new DimensionsSupport(),
+                new SpacingSupport(),
+                new BorderSupport(),
+                new TypographySupport(fluid),
+                new ColorsSupport(),
                 new GeneratedClassNameSupport(),
                 new CustomClassNameSupport(),
                 new AlignSupport()));

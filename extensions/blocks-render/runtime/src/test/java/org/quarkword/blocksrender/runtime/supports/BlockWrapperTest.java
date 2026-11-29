@@ -15,7 +15,6 @@ import org.quarkword.blocks.BlockType;
 import org.quarkword.blocksrender.runtime.Pipeline;
 import org.quarkword.blocksrender.runtime.ScopeAccess;
 import org.quarkword.blocksrender.runtime.SupportsHarness;
-import org.quarkword.blocksrender.supports.WrapperSupport;
 
 /**
  * {@code get_block_wrapper_attributes} and {@code apply_block_supports} on the readers' probe types: the merge of the
@@ -237,44 +236,28 @@ class BlockWrapperTest {
 
     @Test
     void mergeWithTheOtherSupportsOutput() {
-        // BS-G163 (reader C, qw/extra): the merge over the colour and spacing output the later task's beans give,
-        // here stood in for by two supports returning what WordPress's colors and spacing return for that block
-        WrapperSupport colors = support("colors", Map.of("class", "has-text-color has-a-color"));
-        WrapperSupport spacing = support("spacing", Map.of("style", "padding:1px;"));
-        List<WrapperSupport> supports = new ArrayList<>(SupportsHarness.coreWrapperSupports());
-        supports.add(3, colors);
-        supports.add(4, spacing);
-        DefaultBlockWrapper wrapper = SupportsHarness.wrapperOver(SupportTestBlocks.types(), supports);
+        // BS-G163 (reader C, qw/extra): the merge over the colour and spacing output
+        assertThat(SupportsHarness.doBlocks(
+                        "<!-- wp:qw/extra {\"textColor\":\"a\",\"style\":{\"spacing\":{\"padding\":\"1px\"}}} /-->"))
+                .isEqualTo(
+                        "<div style=\"padding:1px;color: blue\" class=\"extra qw-x wp-block-qw-extra has-text-color has-a-color\" id=\"given\" data-x=\"5\"></div>");
+        // BS-G162 (qw/all): the raw pieces join with single spaces before the merge tidies them (php, supports_render
+        // and the wp_apply_*_support calls for the same attributes)
         SupportTestBlocks.Wrapper previous = SupportTestBlocks.wrapper;
-        SupportTestBlocks.wrapper = (context, extra) -> wrapper.attributes(SupportTestBlocks.extras(extra));
         try {
+            SupportTestBlocks.wrapper = (context, extra) -> {
+                Map<String, String> pieces = SupportsHarness.WRAPPER.applyBlockSupports();
+                assertThat(pieces)
+                        .containsExactly(
+                                Map.entry("class", "wp-block-qw-all has-text-color has-a-color has-c-font-size"),
+                                Map.entry("style", "line-height:2; padding:1px;"));
+                return SupportsHarness.WRAPPER.attributes(SupportTestBlocks.extras(extra));
+            };
             assertThat(
                             SupportsHarness.doBlocks(
-                                    "<!-- wp:qw/extra {\"textColor\":\"a\",\"style\":{\"spacing\":{\"padding\":\"1px\"}}} /-->"))
+                                    "<!-- wp:qw/all {\"textColor\":\"a\",\"fontSize\":\"c\",\"style\":{\"typography\":{\"lineHeight\":\"2\"},\"spacing\":{\"padding\":\"1px\"}}} /-->"))
                     .isEqualTo(
-                            "<div style=\"padding:1px;color: blue\" class=\"extra qw-x wp-block-qw-extra has-text-color has-a-color\" id=\"given\" data-x=\"5\"></div>");
-            // BS-G162 (qw/all): the raw pieces join with single spaces before the merge tidies them
-            ScopeAccess.run(() -> {
-                WrapperSupport typography =
-                        support("typography", Map.of("class", "has-c-font-size", "style", "line-height:2;"));
-                List<WrapperSupport> all = new ArrayList<>(SupportsHarness.coreWrapperSupports());
-                all.add(3, colors);
-                all.add(4, typography);
-                all.add(5, spacing);
-                DefaultBlockWrapper raw = SupportsHarness.wrapperOver(SupportTestBlocks.types(), all);
-                SupportTestBlocks.wrapper = (context, extra) -> {
-                    Map<String, String> pieces = raw.applyBlockSupports();
-                    assertThat(pieces)
-                            .containsExactly(
-                                    Map.entry("class", "wp-block-qw-all has-text-color has-a-color has-c-font-size"),
-                                    Map.entry("style", "line-height:2; padding:1px;"));
-                    return raw.attributes(SupportTestBlocks.extras(extra));
-                };
-                assertThat(SupportsHarness.PIPELINE.doBlocks("<!-- wp:qw/all /-->", SupportsHarness.NO_POST))
-                        .isEqualTo(
-                                "<div style=\"line-height:2;padding:1px\" class=\"wp-block-qw-all has-text-color has-a-color has-c-font-size\"></div>");
-                return null;
-            });
+                            "<div style=\"line-height:2;padding:1px\" class=\"wp-block-qw-all has-text-color has-a-color has-c-font-size\"></div>");
         } finally {
             SupportTestBlocks.wrapper = previous;
         }
@@ -314,20 +297,6 @@ class BlockWrapperTest {
             assertThat(SupportsHarness.WRAPPER.attributes(Map.of("id", 0))).isEqualTo("id=\"0\"");
             return null;
         });
-    }
-
-    private static WrapperSupport support(String name, Map<String, String> output) {
-        return new WrapperSupport() {
-            @Override
-            public String name() {
-                return name;
-            }
-
-            @Override
-            public Map<String, String> apply(BlockType type, ObjectNode preparedAttributes) {
-                return new LinkedHashMap<>(output);
-            }
-        };
     }
 
     /** A renderer writing the wrapper with fixed extras. */
