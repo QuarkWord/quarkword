@@ -31,14 +31,20 @@ class DeepNestingTest {
         String expected = "a:1:{i:0;".repeat(DEPTH) + "i:1;" + "}".repeat(DEPTH);
         PhpValue value = deep;
 
-        byte[] written = onSmallStack("serialize depth " + DEPTH, expected.length(), () -> PhpSerialize.serialize(value));
+        byte[] written =
+                onSmallStack("serialize depth " + DEPTH, expected.length(), () -> PhpSerialize.serialize(value));
         assertThat(new String(written, ISO_8859_1)).isEqualTo(expected);
-        assertThat(onSmallStack("serializeToString depth " + DEPTH, expected.length(), () -> PhpSerialize.serializeToString(value)))
+        assertThat(onSmallStack(
+                        "serializeToString depth " + DEPTH,
+                        expected.length(),
+                        () -> PhpSerialize.serializeToString(value)))
                 .isEqualTo(expected);
 
         ParseOptions opts = ParseOptions.DEFAULTS.withMaxDepth(DEPTH);
-        PhpValue read = onSmallStack("parse depth " + DEPTH, expected.length(), () -> PhpSerialize.parse(written, opts));
-        assertThat(onSmallStack("reserialize depth " + DEPTH, expected.length(), () -> PhpSerialize.serializeToString(read)))
+        PhpValue read =
+                onSmallStack("parse depth " + DEPTH, expected.length(), () -> PhpSerialize.parse(written, opts));
+        assertThat(onSmallStack(
+                        "reserialize depth " + DEPTH, expected.length(), () -> PhpSerialize.serializeToString(read)))
                 .isEqualTo(expected);
         PhpValue cursor = read;
         for (int i = 0; i < DEPTH; i++) {
@@ -60,9 +66,11 @@ class DeepNestingTest {
         expected.append('}');
         PhpValue value = builder.build();
 
-        byte[] written = onSmallStack("serialize " + SIBLINGS + " siblings", expected.length(), () -> PhpSerialize.serialize(value));
+        byte[] written = onSmallStack(
+                "serialize " + SIBLINGS + " siblings", expected.length(), () -> PhpSerialize.serialize(value));
         assertThat(new String(written, ISO_8859_1)).isEqualTo(expected.toString());
-        PhpValue read = onSmallStack("parse " + SIBLINGS + " siblings", expected.length(), () -> PhpSerialize.parse(written));
+        PhpValue read =
+                onSmallStack("parse " + SIBLINGS + " siblings", expected.length(), () -> PhpSerialize.parse(written));
         assertThat(read).isEqualTo(value);
     }
 
