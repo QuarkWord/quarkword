@@ -16,6 +16,20 @@ public interface BlocksRenderConfig {
     @WithDefault("false")
     boolean scriptDebug();
 
+    /**
+     * How many images and iframes of the main loop load eagerly in one request before the rest get
+     * {@code loading="lazy"}, WordPress's {@code wp_omit_loading_attr_threshold}.
+     */
+    @WithDefault("3")
+    int omitLoadingThreshold();
+
+    /**
+     * Whether content images and iframes get {@code loading="lazy"} at all, WordPress's
+     * {@code wp_lazy_loading_enabled}.
+     */
+    @WithDefault("true")
+    boolean lazyLoading();
+
     /** What the active theme declares, for the default {@link ThemeSupports} bean. */
     Theme theme();
 

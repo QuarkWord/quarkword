@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.Set;
 import org.jboss.logging.Logger;
 import org.quarkword.blocksrender.RenderScope;
+import org.quarkword.blocksrender.runtime.chain.ContentTagsFilter;
 import org.quarkword.blocksrender.runtime.chain.DoBlocksFilter;
 import org.quarkword.core.ContentFilter;
 import org.quarkword.core.Filters;
@@ -45,7 +46,7 @@ public class TrimExcerptFilter implements GetExcerptFilter {
 
     /** The {@code the_content} beans WordPress removes for the excerpt: {@code do_blocks} and the content tags. */
     private static final Set<String> SKIPPED =
-            Set.of(DoBlocksFilter.class.getName(), "org.quarkword.blocksrender.runtime.chain.ContentTagsFilter");
+            Set.of(DoBlocksFilter.class.getName(), ContentTagsFilter.class.getName());
 
     private final List<ContentFilter> content;
     private final ExcerptBlocks blocks;

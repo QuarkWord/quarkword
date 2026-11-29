@@ -7,8 +7,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import org.quarkword.blocksrender.runtime.chain.ContentTagsFilter;
 import org.quarkword.blocksrender.runtime.chain.DoBlocksFilter;
 import org.quarkword.blocksrender.runtime.chain.ExcerptAutopFilter;
+import org.quarkword.blocksrender.runtime.chain.ExcerptContentTagsFilter;
 import org.quarkword.blocksrender.runtime.chain.ExcerptConvertCharsFilter;
 import org.quarkword.blocksrender.runtime.chain.ExcerptSmiliesFilter;
 import org.quarkword.blocksrender.runtime.chain.ExcerptTexturizeFilter;
@@ -43,20 +45,24 @@ final class TestExcerpts {
     private final List<ExcerptFilter> theExcerpt;
     private final List<TitleFilter> theTitle;
 
-    private TestExcerpts(TestChain chain) {
+    private TestExcerpts(TestChain chain, ContentTags contentTags) {
         this.chain = chain;
         this.blocks = new ExcerptBlocks(chain.pipeline());
         TexturizeFilter texturize = bean(chain, TexturizeFilter.class);
         SmiliesFilter smilies = bean(chain, SmiliesFilter.class);
         List<ContentFilter> inner = new ArrayList<>(chain.beans());
-        inner.removeIf(bean -> bean instanceof DoBlocksFilter);
+        inner.removeIf(bean -> bean instanceof DoBlocksFilter || bean instanceof ContentTagsFilter);
         this.getExcerpt = List.of(new TrimExcerptFilter(blocks, chain.shortcodes(), inner));
-        this.theExcerpt = ordered(List.of(
+        List<ExcerptFilter> excerptBeans = new ArrayList<>(List.of(
                 new ExcerptTexturizeFilter(texturize),
                 new ExcerptSmiliesFilter(smilies),
                 new ExcerptConvertCharsFilter(),
                 new ExcerptAutopFilter(),
                 new ExcerptUnautopFilter(chain.shortcodes())));
+        if (contentTags != null) {
+            excerptBeans.add(new ExcerptContentTagsFilter(contentTags));
+        }
+        this.theExcerpt = ordered(excerptBeans);
         this.theTitle = ordered(List.of(
                 new TitleTexturizeFilter(texturize),
                 new TitleConvertCharsFilter(),
@@ -69,7 +75,12 @@ final class TestExcerpts {
     }
 
     static TestExcerpts of(TestChain chain) {
-        return new TestExcerpts(chain);
+        return new TestExcerpts(chain, null);
+    }
+
+    /** Task 9: with {@code wp_filter_content_tags} on {@code the_excerpt} (priority 12) through {@code tags}. */
+    static TestExcerpts of(TestChain chain, ContentTags tags) {
+        return new TestExcerpts(chain, tags);
     }
 
     TestChain chain() {

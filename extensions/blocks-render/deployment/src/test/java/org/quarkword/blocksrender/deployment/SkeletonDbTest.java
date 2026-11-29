@@ -57,7 +57,12 @@ class SkeletonDbTest {
         assertThat(theme.contentWidth()).isEqualTo(OptionalInt.empty());
         assertThat(theme.stylesheet()).isEqualTo("quarkword");
         assertThat(theme.blockTheme()).isFalse();
-        assertThat(media.present()).isFalse();
+    }
+
+    @Test
+    void mediaIsPresentWhenTheModuleIs() throws Exception {
+        // the media module is on this application's class path (WithoutMediaDbTest leaves it out)
+        assertThat(inRequest(() -> media.present())).isTrue();
     }
 
     @Test

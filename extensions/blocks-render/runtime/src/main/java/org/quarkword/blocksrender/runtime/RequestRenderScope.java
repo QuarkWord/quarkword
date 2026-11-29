@@ -24,7 +24,7 @@ import org.quarkword.lib.wpstyleengine.StyleStores;
 public class RequestRenderScope implements RenderScope {
 
     private final StyleStores styleStores = new StyleStores();
-    private final ContentMedia contentMedia = new ContentMedia() {};
+    private final ScopeContentMedia contentMedia;
     private final Ids ids = new Ids();
     private final CollectedAssets assets;
     private final ContentPass contentPass = new ContentPass(true);
@@ -40,12 +40,17 @@ public class RequestRenderScope implements RenderScope {
 
     @Inject
     RequestRenderScope(BlocksRenderConfig config) {
-        this(config.scriptDebug());
+        this(config.scriptDebug(), config.omitLoadingThreshold());
     }
 
     RequestRenderScope(boolean scriptDebug) {
+        this(scriptDebug, ScopeContentMedia.DEFAULT_THRESHOLD);
+    }
+
+    RequestRenderScope(boolean scriptDebug, int omitLoadingThreshold) {
         this.scriptDebug = scriptDebug;
         this.assets = new CollectedAssets(styleStores, scriptDebug);
+        this.contentMedia = new ScopeContentMedia(omitLoadingThreshold);
     }
 
     @Override

@@ -69,6 +69,7 @@ class ContentChainDbTest {
                         "RestoredAutopFilter",
                         "CapitalPDangitFilter",
                         "DoShortcodeFilter",
+                        "ContentTagsFilter",
                         "SmiliesFilter");
     }
 

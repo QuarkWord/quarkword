@@ -90,7 +90,8 @@ class ExcerptChainDbTest {
                         "ExcerptSmiliesFilter",
                         "ExcerptConvertCharsFilter",
                         "ExcerptAutopFilter",
-                        "ExcerptUnautopFilter");
+                        "ExcerptUnautopFilter",
+                        "ExcerptContentTagsFilter");
         assertThat(Filters.ordered(getExcerpt).stream().map(ExcerptChainDbTest::beanName))
                 .containsExactly("TrimExcerptFilter");
     }

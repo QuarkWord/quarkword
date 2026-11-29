@@ -1,0 +1,175 @@
+package org.quarkword.blocksrender.runtime;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import org.jboss.logging.Logger;
+import org.quarkword.blocksrender.BlocksRenderConfig;
+import org.quarkword.blocksrender.ContentMedia;
+
+/**
+ * WordPress's {@code wp_get_loading_optimization_attributes}: the {@code decoding}, {@code loading} and
+ * {@code fetchpriority} attributes an image or an iframe should get, from its attributes, the context it is filtered
+ * in and the request's content-media count. In the loop of the main query, the first media of the request (as many
+ * as {@link ContentMedia#omitThreshold()}) are taken as in the viewport and the rest lazy; the first in-viewport image
+ * of at least {@link ContentMedia#minPriorityPixels()} pixels gets {@code fetchpriority="high"}, once per request.
+ * Outside the loop every medium is lazy. An existing {@code loading} or {@code fetchpriority} decides instead and is
+ * not counted. The header-template contexts of block themes are not handled yet.
+ */
+@ApplicationScoped
+public class LoadingOptimization {
+
+    private static final Logger LOG = Logger.getLogger(LoadingOptimization.class);
+
+    private final boolean lazyLoading;
+
+    @Inject
+    public LoadingOptimization(BlocksRenderConfig config) {
+        this(config.lazyLoading());
+    }
+
+    /** With {@code lazyLoading} as WordPress's {@code wp_lazy_loading_enabled} for images and iframes. */
+    public LoadingOptimization(boolean lazyLoading) {
+        this.lazyLoading = lazyLoading;
+    }
+
+    /** {@code wp_lazy_loading_enabled(tag, context)}: true for {@code img} and {@code iframe} unless switched off. */
+    public boolean lazyLoadingEnabled(String tag, String context) {
+        Objects.requireNonNull(context, "context");
+        return lazyLoading && ("img".equals(tag) || "iframe".equals(tag));
+    }
+
+    /** {@link #attributes(ContentMedia, String, Map, String, boolean, boolean)} on the current scope's count. */
+    public Map<String, String> attributes(
+            String tag,
+            Map<String, String> attr,
+            String context,
+            boolean inTheContentOfAnotherContext,
+            boolean mainLoop) {
+        return attributes(
+                ScopeAccess.current().contentMedia(), tag, attr, context, inTheContentOfAnotherContext, mainLoop);
+    }
+
+    /**
+     * The loading attributes of a {@code tag} ({@code img} or {@code iframe}) with the attributes {@code attr} (a
+     * missing key is an absent attribute, an empty value a present one; {@code width} and {@code height} are decimal
+     * digits) filtered in
+     * {@code context}, in WordPress's order: {@code decoding} for an image (its own value, else {@code async}), then
+     * {@code fetchpriority} or {@code loading}. Empty for the {@code template} context, for another tag, and when
+     * {@code inTheContentOfAnotherContext} (the content filter is running and this is not its own pass: WordPress
+     * decides those media when the content filter reaches them). Without both dimensions an image gets only its
+     * {@code decoding} and nothing is counted. {@code mainLoop} is whether the rendering is in the loop of the main
+     * query.
+     */
+    public Map<String, String> attributes(
+            ContentMedia media,
+            String tag,
+            Map<String, String> attr,
+            String context,
+            boolean inTheContentOfAnotherContext,
+            boolean mainLoop) {
+        Objects.requireNonNull(media, "media");
+        Objects.requireNonNull(attr, "attr");
+        Objects.requireNonNull(context, "context");
+        Map<String, String> out = new LinkedHashMap<>();
+        if ("template".equals(context)) {
+            return out;
+        }
+        boolean img = "img".equals(tag);
+        if (!img && !"iframe".equals(tag)) {
+            return out;
+        }
+        if (inTheContentOfAnotherContext) {
+            return out;
+        }
+        if (img) {
+            String decoding = attr.get("decoding");
+            out.put("decoding", decoding == null || decoding.isEmpty() ? "async" : decoding);
+        }
+        String width = attr.get("width");
+        String height = attr.get("height");
+        if (width == null || height == null) {
+            return out;
+        }
+        String loading = attr.get("loading");
+        String fetchpriority = attr.get("fetchpriority");
+        boolean priorityGiven = fetchpriority != null;
+        Boolean inViewport = null;
+        boolean counted = false;
+        if (loading != null) {
+            inViewport = !"lazy".equals(loading);
+        }
+        if (priorityGiven) {
+            switch (fetchpriority) {
+                case "high" -> {
+                    if ("lazy".equals(loading)) {
+                        LOG.debugf(
+                                "an image should not be lazy-loaded and marked as high priority at the same time"
+                                        + " (%s)",
+                                context);
+                        out.put("fetchpriority", "high");
+                    } else {
+                        inViewport = true;
+                    }
+                }
+                case "low" -> {
+                    inViewport = false;
+                    out.put("fetchpriority", "low");
+                }
+                case "auto" -> out.put("fetchpriority", "auto");
+                default -> {}
+            }
+        }
+        if (inViewport == null && mainLoop) {
+            inViewport = media.count() < media.omitThreshold();
+            counted = true;
+        }
+        if (Boolean.TRUE.equals(inViewport)) {
+            if (img) {
+                highPriority(media, out, width, height, priorityGiven ? fetchpriority : null);
+            }
+        } else if (!"low".equals(fetchpriority) && lazyLoadingEnabled(tag, context)) {
+            out.put("loading", "lazy");
+        }
+        if (!"auto".equals(fetchpriority) && counted) {
+            media.increment();
+        }
+        return out;
+    }
+
+    /** {@code wp_maybe_add_fetchpriority_high_attr}: the one high-priority slot of the request. */
+    private static void highPriority(
+            ContentMedia media, Map<String, String> out, String width, String height, String existing) {
+        if (existing != null && !"auto".equals(existing)) {
+            if ("high".equals(existing)) {
+                out.put("fetchpriority", "high");
+                media.usePrioritySlot();
+            }
+            return;
+        }
+        if ("lazy".equals(out.get("loading")) || media.prioritySlotUsed()) {
+            return;
+        }
+        if (pixels(width, height) >= media.minPriorityPixels()) {
+            if (!"auto".equals(existing)) {
+                out.put("fetchpriority", "high");
+            }
+            media.usePrioritySlot();
+        }
+    }
+
+    /** {@code width * height} as PHP multiplies two numeric strings. */
+    private static double pixels(String width, String height) {
+        return number(width) * number(height);
+    }
+
+    private static double number(String digits) {
+        try {
+            return Double.parseDouble(digits);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+}

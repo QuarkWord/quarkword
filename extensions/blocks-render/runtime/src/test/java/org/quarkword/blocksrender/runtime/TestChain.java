@@ -18,6 +18,7 @@ import java.util.Set;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockSupports;
 import org.quarkword.blocks.BlockType;
+import org.quarkword.blocksrender.RenderMedia;
 import org.quarkword.blocksrender.ShortcodeProvider;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.runtime.chain.AutoEmbedFilter;
@@ -25,6 +26,7 @@ import org.quarkword.blocksrender.runtime.chain.AutopFilter;
 import org.quarkword.blocksrender.runtime.chain.BlockHooksFilter;
 import org.quarkword.blocksrender.runtime.chain.CapitalPDangitFilter;
 import org.quarkword.blocksrender.runtime.chain.ContentPassStart;
+import org.quarkword.blocksrender.runtime.chain.ContentTagsFilter;
 import org.quarkword.blocksrender.runtime.chain.DoBlocksFilter;
 import org.quarkword.blocksrender.runtime.chain.DoShortcodeFilter;
 import org.quarkword.blocksrender.runtime.chain.RestoredAutopFilter;
@@ -69,7 +71,8 @@ final class TestChain {
             OptionStore options,
             AutopOptions autop,
             Set<Class<?>> without,
-            String theme) {
+            String theme,
+            ContentTags contentTags) {
         this.shortcodes = new CoreShortcodes(providers);
         this.pipeline = new Pipeline(types(), TestBlocks.filters(List.of(), List.of()));
         List<ContentFilter> beans = new ArrayList<>(List.of(
@@ -85,6 +88,9 @@ final class TestChain {
                 new CapitalPDangitFilter(),
                 new DoShortcodeFilter(shortcodes),
                 new SmiliesFilter(options)));
+        if (contentTags != null) {
+            beans.add(new ContentTagsFilter(contentTags));
+        }
         beans.removeIf(bean -> without.contains(bean.getClass()));
         beans.sort(Comparator.<ContentFilter>comparingInt(TestChain::priority)
                 .reversed()
@@ -249,6 +255,7 @@ final class TestChain {
         private AutopOptions autop = AutopOptions.defaults();
         private final Set<Class<?>> without = new HashSet<>();
         private String theme = RenderFunctions.THEME;
+        private ContentTags contentTags;
 
         Builder provider(ShortcodeProvider provider) {
             providers.add(provider);
@@ -281,8 +288,22 @@ final class TestChain {
             return this;
         }
 
+        /**
+         * Task 9: adds {@code wp_filter_content_tags} (priority 12) over {@code media}; the chain has none unless
+         * asked, as the earlier tasks' expectations were written without it.
+         */
+        Builder contentTags(RenderMedia media) {
+            this.contentTags = new ContentTags(media, new LoadingOptimization(true));
+            return this;
+        }
+
+        Builder contentTags(ContentTags tags) {
+            this.contentTags = tags;
+            return this;
+        }
+
         TestChain build() {
-            return new TestChain(providers, options, autop, without, theme);
+            return new TestChain(providers, options, autop, without, theme, contentTags);
         }
     }
 }
