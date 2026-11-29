@@ -70,6 +70,7 @@
     <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
     <maven-enforcer-plugin.version>3.6.3</maven-enforcer-plugin.version>
     <spotless.version>3.10.4</spotless.version>
+    <jandex-maven-plugin.version>3.6.0</jandex-maven-plugin.version>
     <palantir-java-format.version>2.102.0</palantir-java-format.version>
 
     <!-- Extra JVM flags for test forks. They are here because the maintainers' build host faults
@@ -171,6 +172,12 @@
               <removeUnusedImports/>
             </java>
           </configuration>
+        </plugin>
+        <!-- Indexes CDI beans in a jar; the extensions and the testing modules with beans use it. -->
+        <plugin>
+          <groupId>io.smallrye</groupId>
+          <artifactId>jandex-maven-plugin</artifactId>
+          <version>${jandex-maven-plugin.version}</version>
         </plugin>
       </plugins>
     </pluginManagement>

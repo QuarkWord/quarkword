@@ -15,8 +15,6 @@
 
   <properties>
     <automatic.module.name>org.quarkword.testing.wpcoreblocks</automatic.module.name>
-    <!-- The same version the extensions use (extensions/pom.xml). -->
-    <jandex-maven-plugin.version>3.6.0</jandex-maven-plugin.version>
   </properties>
 
   <dependencies>
@@ -38,11 +36,10 @@
 
   <build>
     <plugins>
-      <!-- Indexes the beans so an application that has this jar on its class path discovers them. -->
+      <!-- Indexes the beans so an application that has this jar on its class path discovers them (version: root pom). -->
       <plugin>
         <groupId>io.smallrye</groupId>
         <artifactId>jandex-maven-plugin</artifactId>
-        <version>${jandex-maven-plugin.version}</version>
         <executions>
           <execution>
             <id>make-index</id>
