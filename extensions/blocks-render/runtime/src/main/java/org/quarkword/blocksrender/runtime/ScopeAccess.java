@@ -5,6 +5,7 @@ import io.quarkus.arc.ArcContainer;
 import io.quarkus.arc.InstanceHandle;
 import java.util.Objects;
 import java.util.function.Supplier;
+import org.quarkword.blocksrender.RenderScope;
 
 /**
  * Finds the render scope of the running request. Inside an active request context it is the request-scoped
@@ -22,7 +23,12 @@ public final class ScopeAccess {
      *
      * @throws IllegalStateException outside a request context and outside {@link #run}
      */
-    public static RequestRenderScope current() {
+    public static RenderScope current() {
+        return currentImpl();
+    }
+
+    /** The current scope as the pipeline uses it (it sets the block to render). */
+    static RequestRenderScope currentImpl() {
         RequestRenderScope requestScope = fromRequestContext();
         if (requestScope != null) {
             return requestScope;
@@ -36,14 +42,30 @@ public final class ScopeAccess {
 
     /**
      * Runs {@code work} with a render scope: the request's scope when a request context is active, else the scope of
-     * the enclosing {@code run} call, else a fresh scope that lives until {@code work} returns.
+     * the enclosing {@code run} call, else a fresh scope that lives until {@code work} returns. The standalone scope
+     * is held on the calling thread, so {@code work} must do its rendering on that same thread: a part of it that
+     * hops to another thread finds no scope there.
      */
     public static <T> T run(Supplier<T> work) {
         Objects.requireNonNull(work, "work");
         if (fromRequestContext() != null || STANDALONE.get() != null) {
             return work.get();
         }
-        STANDALONE.set(new RequestRenderScope());
+        return runIn(new RequestRenderScope(), work);
+    }
+
+    /**
+     * Runs {@code work} with {@code scope} as the standalone scope of this thread, for callers that keep one scope
+     * across several top-level calls outside a request context (tests mirroring one WordPress request). An active
+     * request context or an enclosing {@link #run} is left alone.
+     */
+    static <T> T runIn(RequestRenderScope scope, Supplier<T> work) {
+        Objects.requireNonNull(scope, "scope");
+        Objects.requireNonNull(work, "work");
+        if (fromRequestContext() != null || STANDALONE.get() != null) {
+            return work.get();
+        }
+        STANDALONE.set(scope);
         try {
             return work.get();
         } finally {

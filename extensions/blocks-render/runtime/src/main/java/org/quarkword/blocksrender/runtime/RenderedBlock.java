@@ -1,0 +1,252 @@
+package org.quarkword.blocksrender.runtime;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalLong;
+import org.quarkword.blocks.BlockInstance;
+import org.quarkword.blocks.BlockRenderContext;
+import org.quarkword.blocks.BlockRenderer;
+import org.quarkword.blocks.BlockType;
+import org.quarkword.blocksrender.AssetCollector;
+import org.quarkword.blocksrender.BlockAttributes;
+import org.quarkword.lib.wpblocks.Block;
+import org.quarkword.lib.wpformatting.Formatting;
+
+/**
+ * One block while the pipeline renders it, WordPress's {@code WP_Block}. The pipeline changes its parsed block and
+ * context through the data and context filters and refreshes what depends on them; the attributes are prepared once,
+ * the first time they are read, and kept.
+ */
+final class RenderedBlock implements BlockInstance {
+
+    private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
+
+    private final Pipeline pipeline;
+    private final BlockTypes types;
+    private final String name;
+    private final BlockType type;
+    private Block parsed;
+    private ObjectNode availableContext;
+    private ObjectNode context = NODES.objectNode();
+    private ObjectNode attributes;
+    private String innerHtml = "";
+    private List<String> innerContent = List.of();
+    private ObjectNode childContext;
+    private List<RenderedBlock> children = List.of();
+    private boolean childrenStale;
+
+    RenderedBlock(Block parsed, ObjectNode availableContext, BlockTypes types, Pipeline pipeline) {
+        this.pipeline = Objects.requireNonNull(pipeline, "pipeline");
+        this.types = Objects.requireNonNull(types, "types");
+        this.parsed = Objects.requireNonNull(parsed, "parsed");
+        this.name = parsed.name();
+        this.type = name == null ? null : types.find(name).orElse(null);
+        this.availableContext = Objects.requireNonNull(availableContext, "availableContext");
+        refreshContextDependents();
+    }
+
+    /** Merges the context into the available context, picks the keys the type uses, then refreshes the rest. */
+    void refreshContextDependents() {
+        ObjectNode merged = availableContext.deepCopy();
+        merged.setAll(context);
+        availableContext = merged;
+        if (type != null) {
+            for (String key : type.usesContext()) {
+                if (availableContext.has(key)) {
+                    context.set(key, availableContext.get(key).deepCopy());
+                }
+            }
+        }
+        refreshParsedBlockDependents();
+    }
+
+    /** Rebuilds the inner HTML, the inner content and the children's context from the parsed block. */
+    void refreshParsedBlockDependents() {
+        if (!parsed.innerBlocks().isEmpty()) {
+            childContext = availableContext.deepCopy();
+            if (type != null) {
+                ObjectNode provides = type.providesContext();
+                if (!provides.isEmpty()) {
+                    ObjectNode prepared = preparedAttributes();
+                    for (Map.Entry<String, JsonNode> provided : provides.properties()) {
+                        String attribute = provided.getValue().asText();
+                        if (prepared.has(attribute)) {
+                            childContext.set(
+                                    provided.getKey(), prepared.get(attribute).deepCopy());
+                        }
+                    }
+                }
+            }
+            childrenStale = true;
+        }
+        String html = parsed.innerHtml();
+        if (!html.isEmpty() && !html.equals("0")) {
+            innerHtml = html;
+        }
+        if (!parsed.innerContent().isEmpty()) {
+            innerContent = parsed.innerContent();
+        }
+    }
+
+    /** The inner block instances, built from the parsed block the first time they are needed after a refresh. */
+    List<RenderedBlock> children() {
+        if (childrenStale) {
+            List<RenderedBlock> built = new ArrayList<>(parsed.innerBlocks().size());
+            for (Block inner : parsed.innerBlocks()) {
+                built.add(new RenderedBlock(inner, childContext, types, pipeline));
+            }
+            children = built;
+            childrenStale = false;
+        }
+        return children;
+    }
+
+    private ObjectNode preparedAttributes() {
+        if (attributes == null) {
+            ObjectNode given = parsed.attributes();
+            attributes = type == null ? given : BlockAttributes.prepare(type, given, types.attributes(type));
+        }
+        return attributes;
+    }
+
+    @Override
+    public Optional<String> name() {
+        return Optional.ofNullable(name);
+    }
+
+    @Override
+    public Optional<BlockType> type() {
+        return Optional.ofNullable(type);
+    }
+
+    @Override
+    public ObjectNode attributes() {
+        return preparedAttributes().deepCopy();
+    }
+
+    @Override
+    public ObjectNode context() {
+        return context.deepCopy();
+    }
+
+    @Override
+    public ObjectNode availableContext() {
+        return availableContext.deepCopy();
+    }
+
+    @Override
+    public Block parsedBlock() {
+        return parsed;
+    }
+
+    @Override
+    public List<BlockInstance> innerBlocks() {
+        return List.copyOf(children());
+    }
+
+    @Override
+    public String innerHtml() {
+        return innerHtml;
+    }
+
+    @Override
+    public List<String> innerContent() {
+        return innerContent;
+    }
+
+    /** The context as a filter left it; refreshing is the pipeline's call. */
+    void context(ObjectNode context) {
+        this.context = Objects.requireNonNull(context, "context");
+    }
+
+    /** The parsed block as a filter left it; refreshing is the pipeline's call. */
+    void parsedBlock(Block parsed) {
+        this.parsed = Objects.requireNonNull(parsed, "parsed");
+    }
+
+    /**
+     * Renders the block: the inner content with the inner blocks rendered in place (unless a dynamic renderer skips
+     * them), the renderer when the block is dynamic, the type's assets enqueued, the output filters, and the assets
+     * taken back when the result is white space only.
+     */
+    String render(boolean dynamic) {
+        RequestRenderScope scope = pipeline.scope();
+        CollectedAssets assets = scope.assets();
+        AssetCollector.Snapshot snapshot = assets.snapshot();
+        BlockRenderer renderer =
+                dynamic && name != null && type != null ? types.renderer(name).orElse(null) : null;
+        String content = "";
+        if (renderer == null || !renderer.skipInnerBlocks()) {
+            content = renderInnerContent();
+        }
+        if (renderer != null) {
+            content = callRenderer(renderer, content, scope);
+        }
+        if (type != null) {
+            for (String handle : type.scriptHandles()) {
+                assets.enqueueScript(handle);
+            }
+            for (String handle : type.viewScriptHandles()) {
+                assets.enqueueScript(handle);
+            }
+            for (String id : type.viewScriptModuleIds()) {
+                assets.enqueueScriptModule(id);
+            }
+            for (String handle : type.styleHandles()) {
+                assets.enqueueStyle(handle);
+            }
+            for (String handle : type.viewStyleHandles()) {
+                assets.enqueueStyle(handle);
+            }
+        }
+        content = pipeline.filterOutput(content, parsed, this);
+        if (assets.changedSince(snapshot) && Formatting.phpTrim(content).isEmpty()) {
+            assets.rollbackTo(snapshot);
+        }
+        return content;
+    }
+
+    private String renderInnerContent() {
+        if (innerContent.isEmpty()) {
+            return "";
+        }
+        if (innerContent.size() == 1 && innerContent.get(0) != null) {
+            return innerContent.get(0);
+        }
+        StringBuilder out = new StringBuilder();
+        int index = 0;
+        List<RenderedBlock> inner = children();
+        for (String chunk : innerContent) {
+            if (chunk != null) {
+                out.append(chunk);
+            } else if (index < inner.size()) {
+                out.append(pipeline.renderInner(this, inner.get(index++)));
+            }
+        }
+        return out.toString();
+    }
+
+    private String callRenderer(BlockRenderer renderer, String content, RequestRenderScope scope) {
+        OptionalLong postId = scope.currentPost()
+                .map(post -> OptionalLong.of(post.id().value()))
+                .orElse(OptionalLong.empty());
+        BlockRenderContext call =
+                new BlockRenderContext(name, preparedAttributes(), postId, content, context, Optional.of(this));
+        return scope.withPost(scope.currentPost(), () -> {
+            Optional<Block> previous = scope.blockToRender();
+            scope.blockToRender(Optional.of(parsed));
+            try {
+                String html = renderer.render(call);
+                return html == null ? "" : html;
+            } finally {
+                scope.blockToRender(previous);
+            }
+        });
+    }
+}

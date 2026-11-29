@@ -40,3 +40,142 @@ register_block_type('test/skip', array(
     },
 ));
 register_block_type('test/static', array('attributes' => array('a' => array('type' => 'string', 'default' => 'A'))));
+
+// The attribute, context, asset and callback-shape types of the reader's g-attrs.php, g-misc.php and g-pipeline.php.
+register_block_type('test/attrs', array(
+    'attributes' => array(
+        's' => array('type' => 'string', 'default' => 'S'),
+        's_nodef' => array('type' => 'string'),
+        'b' => array('type' => 'boolean', 'default' => false),
+        'i' => array('type' => 'integer', 'default' => 3),
+        'n' => array('type' => 'number', 'default' => 1.5),
+        'e' => array('type' => 'string', 'enum' => array('a', 'b'), 'default' => 'a'),
+        'e_nodef' => array('enum' => array('x', 1, true)),
+        'o' => array('type' => 'object', 'default' => array('k' => 'v')),
+        'arr' => array('type' => 'array', 'default' => array()),
+        'nul' => array('type' => 'null'),
+        'multi' => array('type' => array('string', 'null')),
+        'nulldef' => array('type' => 'string', 'default' => null),
+        'rt' => array('type' => 'rich-text', 'source' => 'rich-text', 'selector' => 'p'),
+        'src' => array('type' => 'string', 'source' => 'attribute', 'selector' => 'a', 'attribute' => 'href', 'default' => 'D'),
+        'notype' => array('default' => 'NT'),
+        'objstrict' => array('type' => 'object', 'properties' => array('a' => array('type' => 'integer')), 'additionalProperties' => false),
+        'strlen' => array('type' => 'string', 'minLength' => 2, 'default' => 'xx'),
+    ),
+    'render_callback' => static function ($a) {
+        return j($a);
+    },
+));
+register_block_type('test/provider2', array(
+    'attributes' => array('x' => array('type' => 'string', 'default' => 'dx')),
+    'provides_context' => array('test/x' => 'x'),
+    'render_callback' => static function ($a, $c) {
+        return '<p2 x="' . $a['x'] . '">' . $c . '</p2>';
+    },
+));
+wp_register_style('qw-a', false);
+register_block_type('test/enq', array(
+    'style_handles' => array('qw-a'),
+    'attributes' => array('out' => array('type' => 'string')),
+    'render_callback' => static function ($a) {
+        return $a['out'] ?? '';
+    },
+));
+register_block_type('test/int', array('render_callback' => static function () {
+    return 42;
+}));
+register_block_type('test/null', array('render_callback' => static function () {
+    return null;
+}));
+register_block_type('test/false', array('render_callback' => static function () {
+    return false;
+}));
+register_block_type('test/postswap', array('render_callback' => static function ($a, $c, $blk) {
+    global $post;
+    $was = WP_Block_Supports::$block_to_render['blockName'];
+    $post = null;
+    return '<u>btr=' . $was . '</u>';
+}));
+
+/*
+ * The reader's test filters (g-pipeline.php, g-context.php, g-attrs.php), each added by qw_add_test_filters() for
+ * the names a case lists and removed again by qw_remove_test_filters(). The pipeline mirrors them in Java.
+ */
+$GLOBALS['QW_TEST_FILTERS'] = array(
+    // pre_render_block returns [PRE] for a paragraph whose saved HTML mentions "skip"
+    'pre' => array('pre_render_block', static function ($pre, $pb) {
+        return ('core/paragraph' === $pb['blockName'] && str_contains($pb['innerHTML'], 'skip')) ? '[PRE]' : $pre;
+    }, 10, 2),
+    // pre_render_block returns "" for every paragraph
+    'pre-empty' => array('pre_render_block', static function ($pre, $pb) {
+        return 'core/paragraph' === $pb['blockName'] ? '' : $pre;
+    }, 10, 2),
+    // render_block_data sets label=FROM-FILTER on test/dyn
+    'data' => array('render_block_data', static function ($pb) {
+        if ('test/dyn' === $pb['blockName']) {
+            $pb['attrs']['label'] = 'FROM-FILTER';
+        }
+        return $pb;
+    }, 10, 1),
+    // render_block_data replaces a paragraph's inner content
+    'data-inner' => array('render_block_data', static function ($pb) {
+        if ('core/paragraph' === $pb['blockName']) {
+            $pb['innerContent'] = array('<p>REPLACED</p>');
+        }
+        return $pb;
+    }, 10, 1),
+    // render_block_data sets x=via-data on the providers
+    'data-provider' => array('render_block_data', static function ($pb) {
+        if ('test/provider' === $pb['blockName'] || 'test/provider2' === $pb['blockName']) {
+            $pb['attrs']['x'] = 'via-data';
+        }
+        return $pb;
+    }, 10, 1),
+    // render_block_context on an inner consumer adds extra=E and sets test/x=filtered
+    'context' => array('render_block_context', static function ($ctx, $pb, $parent) {
+        if ('test/consumer' === $pb['blockName'] && $parent) {
+            $ctx['extra'] = 'E';
+            $ctx['test/x'] = 'filtered';
+        }
+        return $ctx;
+    }, 10, 3),
+    // render_block_context at the top level sets test/x=top and other=O
+    'context-top' => array('render_block_context', static function ($ctx, $pb, $parent) {
+        if (!$parent) {
+            $ctx['test/x'] = 'top';
+            $ctx['other'] = 'O';
+        }
+        return $ctx;
+    }, 10, 3),
+    // render_block (priority 5) prefixes [rb:name:inst]
+    'output' => array('render_block', static function ($c, $pb, $inst) {
+        return '[rb:' . $pb['blockName'] . ':' . (is_a($inst, 'WP_Block') ? 'inst' : '-') . ']' . $c;
+    }, 5, 3),
+    // render_block_test/dyn (priority 5) appends [rbn]
+    'output-dyn' => array('render_block_test/dyn', static function ($c, $pb) {
+        return $c . '[rbn]';
+    }, 5, 2),
+    // render_block_test/dyn shows the raw attrs and the prepared label
+    'named' => array('render_block_test/dyn', static function ($c, $pb, $inst) {
+        return $c . ' | pb.attrs=' . j($pb['attrs']) . ' inst.attributes.label=' . $inst->attributes['label'];
+    }, 10, 3),
+);
+
+function qw_add_test_filters(array $names): void
+{
+    foreach ($names as $name) {
+        if (!isset($GLOBALS['QW_TEST_FILTERS'][$name])) {
+            throw new InvalidArgumentException("unknown test filter $name");
+        }
+        list($hook, $fn, $priority, $args) = $GLOBALS['QW_TEST_FILTERS'][$name];
+        add_filter($hook, $fn, $priority, $args);
+    }
+}
+
+function qw_remove_test_filters(array $names): void
+{
+    foreach ($names as $name) {
+        list($hook, $fn, $priority) = $GLOBALS['QW_TEST_FILTERS'][$name];
+        remove_filter($hook, $fn, $priority);
+    }
+}

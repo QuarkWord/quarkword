@@ -60,9 +60,40 @@ ThemeSupports theme;       // current_theme_supports: theme.has("html5", "captio
   `settings.spacing.blockGap`, `position`, `layout` or `viewport`. A theme module replaces the bean.
 - `ThemeSupports` answers `current_theme_supports` for QuarkWord's synthetic theme, from
   `quarkword.blocks-render.theme.*`: `html5` (default `comment-form,comment-list,search-form,gallery,caption,style,script`),
-  `responsive-embeds` and `align-wide` (true), `appearance-tools` and `disable-layout-styles` (false),
-  `content-width` (unset), `stylesheet` (`quarkword`), `block-theme` (false).
+  `responsive-embeds` and `align-wide` (true), `disable-layout-styles` (false),
+  `content-width` (unset), `stylesheet` (`quarkword`), `block-theme` (false). `appearance-tools` is not configurable
+  and answers false: the global settings bean would not follow it, so it waits for a theme-backed bean.
 - `quarkword.blocks-render.script-debug` (default false) is WordPress's `SCRIPT_DEBUG`.
+
+### The block pipeline
+
+`Pipeline` (`org.quarkword.blocksrender.runtime`, `@ApplicationScoped`) is WordPress's `do_blocks` and `render_block`:
+`doBlocks(content, renderContext)` parses the content and renders every top-level block, free text between blocks
+included, joined without trimming; `renderBlock(parsedBlock)` renders one block. The blocks module's `BlockRendering`
+SPI is served by `PipelineBlockRendering`, so `/wp/v2/block-renderer` renders through the pipeline once rest-wp-v2
+calls it. For each block, in WordPress's order: the pre-render filters (a present answer, `""` included, is the whole
+output and nothing else runs), the data filters (they may replace the parsed block), the block instance with its
+context (the top level starts from the current post's `postId` and `postType`; a block keeps the keys its type uses,
+its children receive everything it provides from its prepared attributes), the context filters, the inner content with
+the inner blocks rendered in place (unless the renderer skips them), the `BlockRenderer` for a dynamic block (the
+current post and `RenderScope.blockToRender()` are restored afterwards, whatever happens), the type's script, module
+and style handles enqueued on `RenderScope.assets()`, then the output filters; a block whose output is white space only
+gives its handles back.
+
+Attributes follow `prepare_attributes_for_render`: each saved attribute is kept when valid for its schema and dropped
+otherwise, never converted (`"7"` stays a string for an `integer`, `"false"` a string for a `boolean`), unknown keys
+are kept, and the non-null defaults of the missing attributes follow in schema order (`BlockAttributes.prepare`).
+They are prepared once per block instance and never recomputed: a data filter that changes the attributes of a nested
+block that has inner blocks and provides context changes nothing for that block, as in WordPress. The context filter
+is asymmetric as in WordPress: at the top level it filters the available context and only the used keys reach the
+block; on an inner block it filters the reduced context and added keys stay.
+
+Filter beans implement `BlockPreRender`, `BlockDataFilter`, `BlockContextFilter` or `BlockOutputFilter`, ordered by
+`@Priority` (higher first; `WordPressPriority.BASE - WordPressPriority.SUB_ORDERS * p - sub` for WordPress's priority
+`p`). A `BlockOutputFilter` with `@ForBlock("core/paragraph")` is `render_block_core/paragraph` and runs after every
+plain output filter; `@ForBlock("")` names the free text. The module ships WordPress's own callbacks:
+`ParagraphClassFilter` (`wp-block-paragraph` on a paragraph's first `<p>`) and `TemplateContextFilter` (no post
+context for a `wp_template` post).
 
 ## Source policy
 
@@ -74,4 +105,7 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 
 ## Differences from WordPress
 
-None yet; each rendering task adds its rows here as `D1`, `D2`, ... in landing order.
+| # | Difference |
+|---|---|
+| D1 | Block supports are not applied yet: no layout, colour, typography, border, spacing or other support classes and styles, no `wp-container-*` ids, no block-supports CSS, and no classic-theme `wp-block-group__inner-container`. E3 adds them on this module's filter SPIs; until then a block that WordPress decorates renders as its saved HTML plus the pipeline's own filters. |
+| D2 | The attribute validator does not evaluate the regular-expression keywords of a block attribute schema: a `pattern` is not checked (the value is accepted) and `patternProperties` match no key (such a key is accepted without validation). No core block declares either; the module's main code uses no regular expressions. |

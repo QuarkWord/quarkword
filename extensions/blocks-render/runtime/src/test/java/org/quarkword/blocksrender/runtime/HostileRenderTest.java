@@ -6,10 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import com.sun.management.ThreadMXBean;
 import java.lang.management.ManagementFactory;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.quarkword.blocksrender.GlobalSettings;
+import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.core.RenderPost;
 
 /**
@@ -86,5 +88,74 @@ class HostileRenderTest {
             return n;
         });
         assertThat(found).isEqualTo(calls);
+    }
+
+    // Task 4: the pipeline on deep, wide and heavy block trees; the size unit is one input character
+
+    /** The parser bounds nesting at 1024 levels (the paragraph is the last), and that many render on the default stack. */
+    @Test
+    void deepNestingRenders() {
+        int depth = 1023;
+        StringBuilder in = new StringBuilder();
+        for (int i = 0; i < depth; i++) {
+            in.append("<!-- wp:group --><div>");
+        }
+        in.append("<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->");
+        for (int i = 0; i < depth; i++) {
+            in.append("</div><!-- /wp:group -->");
+        }
+        String content = in.toString();
+        // each level's output filters see that level's whole HTML, so the work is the sum of the nested outputs
+        long copied = (long) content.length() * depth / 2;
+        String out = bounded("deep nesting", copied, () -> PipelineTest.doBlocks(content));
+        assertThat(out)
+                .startsWith("<div>".repeat(depth) + "<p class=\"wp-block-paragraph\">x</p>")
+                .endsWith("</div>".repeat(depth));
+        assertThat(out).hasSize(depth * 11 + "<p class=\"wp-block-paragraph\">x</p>".length());
+    }
+
+    @Test
+    void tenThousandSiblingsRender() {
+        int count = 10_000;
+        String content = "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->\n".repeat(count);
+        List<String> queued = new java.util.ArrayList<>();
+        String out = bounded(
+                "10k paragraphs",
+                content.length(),
+                () -> ScopeAccess.run(() -> {
+                    String html = TestBlocks.pipeline().doBlocks(content, TestBlocks.Context.NONE);
+                    queued.addAll(ScopeAccess.current().assets().styles());
+                    return html;
+                }));
+        assertThat(out).isEqualTo("<p class=\"wp-block-paragraph\">a</p>\n".repeat(count));
+        assertThat(queued).containsExactly("wp-block-paragraph");
+    }
+
+    @Test
+    void aMegabyteAttributeRenders() {
+        String label = "L".repeat(1_000_000);
+        String content = "<!-- wp:test/dyn {\"label\":\"" + label + "\"} /-->";
+        String out = bounded("1 MB attribute", content.length(), () -> PipelineTest.doBlocks(content));
+        assertThat(out)
+                .isEqualTo("<div class=\"dyn\" data-attrs=\"{&quot;label&quot;:&quot;" + label + "&quot;}\"></div>");
+    }
+
+    /** Free text and empty paragraphs by turns: each paragraph rolls its style back again. */
+    @Test
+    void nullChunkAlternationsRender() {
+        int count = 100_000;
+        String content = "x<!-- wp:paragraph /-->".repeat(count);
+        List<String> queued = new java.util.ArrayList<>();
+        String out = bounded(
+                "100k alternations",
+                content.length(),
+                () -> ScopeAccess.run(() -> {
+                    String html = TestBlocks.pipeline().doBlocks(content, TestBlocks.Context.NONE);
+                    RenderScope scope = ScopeAccess.current();
+                    queued.addAll(scope.assets().styles());
+                    return html;
+                }));
+        assertThat(out).isEqualTo("x".repeat(count));
+        assertThat(queued).isEmpty();
     }
 }

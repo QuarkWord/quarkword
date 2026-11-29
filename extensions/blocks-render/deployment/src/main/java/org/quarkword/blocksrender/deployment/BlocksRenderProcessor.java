@@ -8,6 +8,11 @@ import io.quarkus.deployment.annotations.BuildStep;
 import io.quarkus.deployment.builditem.FeatureBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.NativeImageResourceBuildItem;
 import java.util.List;
+import org.quarkword.blocks.BlockRendering;
+import org.quarkword.blocksrender.BlockContextFilter;
+import org.quarkword.blocksrender.BlockDataFilter;
+import org.quarkword.blocksrender.BlockOutputFilter;
+import org.quarkword.blocksrender.BlockPreRender;
 import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.core.ContentFilter;
@@ -45,13 +50,22 @@ class BlocksRenderProcessor {
     }
 
     /**
-     * The chain beans are looked up as {@code @All} lists and the render scope through the container, so none of
-     * them may be removed as unused.
+     * The chain beans and the block filter beans are looked up as {@code @All} lists, the render scope through the
+     * container and the block rendering by the callers of the blocks SPI, so none of them may be removed as unused.
      */
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
         return UnremovableBeanBuildItem.beanTypes(
-                ContentFilter.class, TitleFilter.class, ExcerptFilter.class, GetExcerptFilter.class, RenderScope.class);
+                ContentFilter.class,
+                TitleFilter.class,
+                ExcerptFilter.class,
+                GetExcerptFilter.class,
+                RenderScope.class,
+                BlockPreRender.class,
+                BlockDataFilter.class,
+                BlockContextFilter.class,
+                BlockOutputFilter.class,
+                BlockRendering.class);
     }
 
     /** Without the media module, the beans typed on it are left out of the application. */

@@ -15,8 +15,11 @@
  * died gives an error row for each of its unanswered cases.
  *
  * Functions (each task adds its own):
- *   do_blocks  in {"content": "...", "post": <fixture post id, optional>} → do_blocks(content), with the global
- *              $post set to the fixture when given
+ *   do_blocks     in {"content": "...", "post": <see below>, "filters": [<test filter names>, optional]} →
+ *                 do_blocks(content), with the test filters of test-blocks.php added for the call
+ *   render_block  in {"content": "...", "post": ..., "filters": [...]} → render_block(parse_blocks(content)[0])
+ *   The optional "post" is a fixture post id, or {"ID": n, "post_type": "..."} for an ad-hoc post; it becomes the
+ *   global $post for the call (null clears it).
  *   settings   in {} → {"theme_has_theme_json": bool, "settings": wp_get_global_settings(),
  *              "styles": wp_get_global_styles()}
  */
@@ -45,14 +48,18 @@ function qw_stored_styles(): string
     return (string) wp_style_engine_get_stylesheet_from_context('block-supports', array('prettify' => false));
 }
 
-/** Sets WordPress's global $post from a fixture id, as the loop would; null clears it. */
-function qw_set_post(?int $id): void
+/** Sets WordPress's global $post from a fixture id or an ad-hoc {ID, post_type} row, as the loop would; null clears it. */
+function qw_set_post($id): void
 {
     if (null === $id) {
         $GLOBALS['post'] = null;
         return;
     }
-    $post = get_post($id);
+    if (is_array($id)) {
+        $GLOBALS['post'] = new WP_Post((object) array('ID' => (int) $id['ID'], 'post_type' => (string) ($id['post_type'] ?? 'post')));
+        return;
+    }
+    $post = get_post((int) $id);
     if (!$post) {
         throw new RuntimeException("no fixture post $id");
     }
@@ -64,8 +71,19 @@ function qw_render_case(string $fn, array $in): mixed
 {
     switch ($fn) {
         case 'do_blocks':
-            qw_set_post(isset($in['post']) ? (int) $in['post'] : null);
-            return do_blocks((string) ($in['content'] ?? ''));
+        case 'render_block':
+            qw_set_post($in['post'] ?? null);
+            $filters = (array) ($in['filters'] ?? array());
+            qw_add_test_filters($filters);
+            try {
+                if ('render_block' === $fn) {
+                    $blocks = parse_blocks((string) ($in['content'] ?? ''));
+                    return render_block($blocks[0]);
+                }
+                return do_blocks((string) ($in['content'] ?? ''));
+            } finally {
+                qw_remove_test_filters($filters);
+            }
         case 'settings':
             return array(
                 'theme_has_theme_json' => wp_theme_has_theme_json(),

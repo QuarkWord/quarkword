@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
-import org.quarkword.blocksrender.AssetCollector;
 import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.ContentMedia;
 import org.quarkword.blocksrender.RenderScope;
@@ -26,7 +25,7 @@ public class RequestRenderScope implements RenderScope {
 
     private final StyleStores styleStores = new StyleStores();
     private final ContentMedia contentMedia = new ContentMedia() {};
-    private final AssetCollector assets = new AssetCollector() {};
+    private final CollectedAssets assets = new CollectedAssets();
     private final Deque<Optional<RenderPost>> posts = new ArrayDeque<>();
     private final Map<String, Long> prefixedCounters = new HashMap<>();
     private final boolean scriptDebug;
@@ -79,7 +78,7 @@ public class RequestRenderScope implements RenderScope {
     }
 
     @Override
-    public AssetCollector assets() {
+    public CollectedAssets assets() {
         return assets;
     }
 

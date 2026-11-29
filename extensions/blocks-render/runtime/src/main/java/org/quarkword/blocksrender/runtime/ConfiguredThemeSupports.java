@@ -12,8 +12,9 @@ import org.quarkword.blocksrender.ThemeSupports;
 /**
  * The theme supports of QuarkWord's synthetic theme, read from {@code quarkword.blocks-render.theme.*}: by default
  * the html5 markup kinds a current classic theme declares (comment form and list, search form, gallery, caption,
- * style and script), responsive embeds and wide alignments, no appearance tools, layout styles on, no content
- * width, the stylesheet {@code quarkword}, not a block theme.
+ * style and script), responsive embeds and wide alignments, layout styles on, no content width, the stylesheet
+ * {@code quarkword}, not a block theme. Appearance tools are not configurable here: the global settings bean would
+ * not follow them, so they wait for a theme-backed bean.
  */
 @ApplicationScoped
 @DefaultBean
@@ -22,7 +23,6 @@ public class ConfiguredThemeSupports implements ThemeSupports {
     private final List<String> html5;
     private final boolean responsiveEmbeds;
     private final boolean alignWide;
-    private final boolean appearanceTools;
     private final boolean disableLayoutStyles;
     private final OptionalInt contentWidth;
     private final String stylesheet;
@@ -34,7 +34,6 @@ public class ConfiguredThemeSupports implements ThemeSupports {
         this.html5 = List.copyOf(theme.html5());
         this.responsiveEmbeds = theme.responsiveEmbeds();
         this.alignWide = theme.alignWide();
-        this.appearanceTools = theme.appearanceTools();
         this.disableLayoutStyles = theme.disableLayoutStyles();
         this.contentWidth = theme.contentWidth();
         this.stylesheet = theme.stylesheet();
@@ -48,7 +47,6 @@ public class ConfiguredThemeSupports implements ThemeSupports {
             case "html5" -> !html5.isEmpty();
             case "responsive-embeds" -> responsiveEmbeds;
             case "align-wide" -> alignWide;
-            case "appearance-tools" -> appearanceTools;
             case "disable-layout-styles" -> disableLayoutStyles;
             default -> false;
         };

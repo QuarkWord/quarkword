@@ -30,8 +30,8 @@ class BlocksRenderParityTest {
     static final Path DRIVER = Path.of("src/test/php/render-driver.php");
     static final Path SKIPS = Path.of("src/test/resources/render-parity-skip.txt");
     static final Path FAILURES = Path.of("target/wp-parity-failures.json");
-    /** Task 3 compares the three parts of the settings; later tasks raise this with their functions. */
-    static final int MIN_COMPARISONS = 3;
+    /** Task 3 compares the three parts of the settings; Task 4 adds the block functions. */
+    static final int MIN_COMPARISONS = 300;
 
     @Test
     void settingsMatchWordPress() throws Exception {
@@ -67,7 +67,7 @@ class BlocksRenderParityTest {
             assertThat(wp.path("queued").isArray())
                     .as("the driver's result for %s has 'queued'", c.id())
                     .isTrue();
-            Optional<JsonNode> ours = functions.ours(c.fn(), c.in());
+            Optional<JsonNode> ours = functions.ours(c);
             if (ours.isEmpty()) {
                 unanswered++;
             } else if ("settings".equals(c.fn())) {
@@ -78,6 +78,23 @@ class BlocksRenderParityTest {
                             wp.get("out").path(part).toString(),
                             ours.get().path(part).toString());
                 }
+            } else if (ours.get().has("queued")) {
+                // Task 4: the block functions answer the HTML, the queued handles and the stored CSS
+                run.compare(
+                        c.id(),
+                        c.fn(),
+                        wp.get("out").toString(),
+                        ours.get().get("out").toString());
+                run.compare(
+                        c.id(),
+                        "queued",
+                        wp.get("queued").toString(),
+                        ours.get().get("queued").toString());
+                run.compare(
+                        c.id(),
+                        "styles",
+                        wp.get("styles").toString(),
+                        ours.get().get("styles").toString());
             } else {
                 run.compare(c.id(), c.fn(), wp.get("out").toString(), ours.get().toString());
             }

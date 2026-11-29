@@ -37,10 +37,6 @@ public interface BlocksRenderConfig {
         @WithDefault("true")
         boolean alignWide();
 
-        /** The appearance tools of a classic theme ({@code appearance-tools}). */
-        @WithDefault("false")
-        boolean appearanceTools();
-
         /** No generated layout styles ({@code disable-layout-styles}). */
         @WithDefault("false")
         boolean disableLayoutStyles();

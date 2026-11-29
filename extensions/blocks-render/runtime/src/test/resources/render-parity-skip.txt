@@ -2,3 +2,25 @@
 # Format: <case-id-or-glob> <aspect-or-glob> <item> <reason>. A case of "none" documents a difference no oracle
 # case can show. An entry whose comparisons all match WordPress fails the run: delete it.
 # Task 3: none
+# Task 4: the block supports (layout classes, the classic theme's group inner container, typography styles and the
+# block-supports CSS) are E3's; until they land, every case whose WordPress output carries them differs (README D1).
+t3-rp-g2 do_blocks D1 core/group renders its layout classes and the classic inner container
+t3-rp-g20 do_blocks D1 core/group renders its layout classes and the classic inner container
+t3-rp-g21 do_blocks D1 core/group renders its layout classes and the classic inner container
+t3-bs-g1 do_blocks D1 core/group renders its layout classes and the classic inner container
+t3-bs-g11 do_blocks D1 core/columns renders its layout classes and stores layout CSS
+t3-bs-g12 do_blocks D1 core/buttons renders its layout classes
+t4-rp-g14 do_blocks D1 core/group renders its layout classes and the classic inner container
+t4-rp-g16 do_blocks D1 core/group renders its layout classes and the classic inner container
+t4-rp-g17 do_blocks D1 core/group renders its layout classes and the classic inner container
+t4-rp-g27 do_blocks D1 core/group renders its layout classes and the classic inner container
+t4-rp-g31-nested do_blocks D1 core/group renders its layout classes and the classic inner container
+t4-rp-g34-nested do_blocks D1 core/group renders its layout classes and the classic inner container
+t4-rp-g35 do_blocks D1 core/group renders its layout classes and the classic inner container
+t4-rp-g60 do_blocks D1 core/group renders its layout classes and the classic inner container
+t3-bs-g11 styles D1 the layout support stores the columns' flex-wrap rule
+t3-bs-g12 styles D1 the stored CSS of the request's earlier columns case
+t3-bs-g13 styles D1 the stored CSS of the request's earlier columns case
+t3-bs-g11 queued D1 the harness registers no core/columns and core/column types (no core types ship before M3f), so their style handles are not queued
+t3-bs-g12 queued D1 the harness registers no core/buttons and core/button types, so their style handles are not queued
+t3-bs-g13 queued D1 the handles of the request's earlier columns and buttons cases
