@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
@@ -12,6 +14,8 @@ import org.quarkword.blocksrender.BlockContextFilter;
 import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.core.RenderPost;
+import org.quarkword.lib.wpformatting.AutopOptions;
+import org.quarkword.lib.wpshortcode.ShortcodeHandler;
 
 /**
  * Hostile inputs (R14): each piece of the module stays linear in time and allocation. Each task adds its own
@@ -362,7 +366,7 @@ class HostileRenderTest {
      */
     @Test
     void nestedShortcodesAtDepthSixtyFourAndSixtyFive() {
-        java.util.Map<String, org.quarkword.lib.wpshortcode.ShortcodeHandler> deep = new java.util.LinkedHashMap<>();
+        Map<String, ShortcodeHandler> deep = new LinkedHashMap<>();
         for (int i = 1; i <= 70; i++) {
             String tag = "d" + i;
             deep.put(tag, (sc, ctx) -> "<" + tag + ">" + ctx.expand(sc.content()) + "</" + tag + ">");
@@ -414,9 +418,7 @@ class HostileRenderTest {
     @Test
     void autopLimitReturnsTheInput() {
         TestChain chain = TestChain.builder()
-                .autop(org.quarkword.lib.wpformatting.AutopOptions.builder()
-                        .maxOutputLength(1_000)
-                        .build())
+                .autop(AutopOptions.builder().maxOutputLength(1_000).build())
                 .build();
         String content = "\"line\"\n".repeat(300) + "[u]";
         String out = bounded("autop over its limit", content.length(), () -> chain.run(content));
@@ -433,5 +435,62 @@ class HostileRenderTest {
         TestChain chain = TestChain.standard();
         assertThat(bounded("1025-deep post through the chain", content.length(), () -> chain.run(content)))
                 .isEqualTo(content);
+    }
+
+    // Task 8: the excerpt generated from large block content
+
+    /** A generated excerpt of 1 MB of content in 10,000 blocks: every block renders and the words are trimmed. */
+    @Test
+    void anExcerptOfAMegabyteInTenThousandBlocks() {
+        StringBuilder text = new StringBuilder(1_100_000);
+        for (int i = 1; i <= 10_000; i++) {
+            text.append("<!-- wp:paragraph --><p>Paragraph ")
+                    .append(i)
+                    .append(" says \"hello\" -- it's text that fills the line up to a hundred chars.</p>")
+                    .append("<!-- /wp:paragraph -->\n");
+        }
+        String content = text.toString();
+        TestExcerpts excerpts = TestExcerpts.standard();
+        TestExcerpts.Ctx ctx = TestExcerpts.Ctx.of(content, "");
+        String out = bounded("1 MB excerpt in 10k blocks", content.length(), () -> excerpts.rendered("", ctx));
+        assertThat(out)
+                .startsWith(
+                        "<p>Paragraph 1 says &#8220;hello&#8221; &#8212; it&#8217;s text that fills the line up to a"
+                                + " hundred chars. Paragraph 2 says")
+                .endsWith(" [&hellip;]</p>\n");
+        assertThat(out.split(" ")).hasSize(56);
+    }
+
+    /**
+     * Unclosed more-block delimiters followed by a long line: the delimiter scan stays linear and removes nothing.
+     * WordPress's expression gives up at PHP's {@code pcre.backtrack_limit} (about 1,000,000 bytes on one line with no
+     * line feed and no {@code " -->"}) and its teaser comes out empty (README D18): 66,666 openers agree, 66,667 differ,
+     * as does one opener or a void {@code <!-- wp:more /-->} followed by 1,000,100 bytes.
+     */
+    @Test
+    void manyUnclosedMoreDelimitersAreLinear() {
+        String near = "a<!-- wp:more x".repeat(66_666) + "<!--more-->b";
+        assertThat(bounded("66,666 open more delimiters", near.length(), () -> PostTeaser.of(near)))
+                .isEqualTo("a<!-- wp:more x".repeat(66_666));
+        String over = "a<!-- wp:more x".repeat(66_667) + "<!--more-->b";
+        assertThat(bounded("66,667 open more delimiters", over.length(), () -> PostTeaser.of(over)))
+                .isEqualTo("a<!-- wp:more x".repeat(66_667));
+        String content = "a<!-- wp:more x".repeat(100_000) + "<!--more-->b";
+        assertThat(bounded("100k open more delimiters", content.length(), () -> PostTeaser.of(content)))
+                .isEqualTo("a<!-- wp:more x".repeat(100_000));
+        for (String opener : List.of("a<!-- wp:more ", "a<!-- wp:more /-->")) {
+            String under = opener + "y".repeat(999_900);
+            assertThat(bounded(
+                            "one opener and 999,900 bytes",
+                            under.length(),
+                            () -> PostTeaser.of(under + "<!--more-->b")))
+                    .isEqualTo(under);
+            String long1 = opener + "y".repeat(1_000_100);
+            assertThat(bounded(
+                            "one opener and 1,000,100 bytes",
+                            long1.length(),
+                            () -> PostTeaser.of(long1 + "<!--more-->b")))
+                    .isEqualTo(long1);
+        }
     }
 }

@@ -1,7 +1,16 @@
 # Deliberate differences between blocks-render and WordPress 7.1.3 (README "Differences from WordPress").
 # Format: <case-id-or-glob> <aspect-or-glob> <item> <reason>. A case of "none" documents a difference no oracle
 # case can show. An entry whose comparisons all match WordPress fails the run: delete it.
-# Task 3: none
+# Task 3: WordPress's own output above about a thousand inline note marker removals in one block (README D17), and the
+# notes items whose other supports land later.
+t3-notes-s1002 result D17 WordPress leaves the 1,002nd marker pair in place above 1,001 sibling notes; every marker is unwrapped here
+t3-notes-s1500 result D17 WordPress leaves the 1,002nd marker pair in place above 1,001 sibling notes; every marker is unwrapped here
+t3-notes-s2001 result D17 WordPress leaves the 1,002nd marker pair in place above 1,001 sibling notes; every marker is unwrapped here
+t3-notes-n999 result D17 WordPress leaves one </mark> behind on 999 nested notes; every marker is unwrapped here
+t3-notes-n1000 result D17 WordPress leaves one </mark> behind on 1,000 nested notes; every marker is unwrapped here
+t3-notes-n1500 result D17 WordPress leaves one whole marker behind on 1,500 nested notes; every marker is unwrapped here
+t3-notes-g202 html D1 pending Task 5: the layout classes of the group whose first tag was the note marker
+t3-notes-g206 html D1 pending Task 10: a hidden block with a note renders as nothing
 # Task 4: the block supports (layout classes, the classic theme's group inner container, typography styles and the
 # block-supports CSS) are E3's; until they land, every case whose WordPress output carries them differs (README D1).
 t3-rp-g2 do_blocks D1 core/group renders its layout classes and the classic inner container
@@ -227,7 +236,6 @@ bs-block-84 css D1 pending Task 5: two identical groups get the same container c
 bs-block-85 html D1 pending Task 5: custom namespace block: wp-block-acme-box-is-layout-flow and wp-container-acme-box-...
 bs-block-85 css D1 pending Task 5: custom namespace block: wp-block-acme-box-is-layout-flow and wp-container-acme-box-...
 bs-block-86 html D1 pending Task 5: __experimentalLayout support (legacy key) with default flex
-bs-block-87 html D1 pending Task 5: block without layout support and no style attr: untouched
 bs-block-88 html D1 pending Task 5: layout block with __experimentalSkipSerialization blockGap: no gap CSS
 bs-block-89 html D1 pending Task 5: layout block with plain skipSerialization blockGap: IGNORED, gap emitted
 bs-block-89 css D1 pending Task 5: layout block with plain skipSerialization blockGap: IGNORED, gap emitted
@@ -251,12 +259,6 @@ bs-block-100 html D1 pending Task 7: group sticky without top: just position + z
 bs-block-100 css D1 pending Task 7: group sticky without top: just position + z-index
 bs-block-101 html D1 pending Task 7: group position type empty string: nothing but counter still advances
 bs-block-101 css D1 pending Task 7: group position type empty string: nothing but counter still advances
-bs-block-102 html D1 pending Task 3: paragraph custom fontSize 48px, fluid theme: inline style replaced by clamp
-bs-block-103 html D1 pending Task 3: heading custom fontSize 3rem with other styles: only font-size replaced
-bs-block-105 html D1 pending Task 3: paragraph custom fontSize spaced in markup "font-size: 2rem ;"
-bs-block-106 html D1 pending Task 3: paragraph custom fontSize, inner text also contains font-size string: first occurrence only
-bs-block-108 html D1 pending Task 3: paragraph fitText: interactivity directives
-bs-block-109 html D1 pending Task 3: paragraph fontSize number 32 (attribute is not a string)
 bs-block-111 html D1 pending Task 4: apply: presets for text, background, gradient, font size, font family, border color
 bs-block-112 html D1 pending Task 4: apply: custom colors
 bs-block-113 html D1 pending Task 4: apply: custom gradient
@@ -266,9 +268,8 @@ bs-block-116 html D1 pending Task 4: apply: background.gradient set suppresses c
 bs-block-117 html D1 pending Task 4: apply: spacing padding/margin objects + presets
 bs-block-118 html D1 pending Task 4: apply: typography all custom features
 bs-block-119 html D1 pending Task 4: apply: typography legacy preset values
-bs-block-120 html D1 pending Task 3: apply: custom fontSize goes through fluid (3rem)
+bs-block-120 html D1 pending Task 4: apply: custom fontSize goes through fluid (3rem)
 bs-block-121 html D1 pending Task 4: apply: preset fontSize camelCase slug
-bs-block-122 html D1 pending Task 4: apply: fontSize attribute wrong type (number) dropped by schema
 bs-block-123 html D1 pending Task 4: apply: border shorthand numeric radius/width
 bs-block-124 html D1 pending Task 4: apply: border per-corner radius and per-side
 bs-block-125 html D1 pending Task 4: apply: dimensions minHeight/width/height/minWidth
@@ -277,28 +278,20 @@ bs-block-127 html D1 pending Task 4: apply: everything at once (order of classes
 bs-block-128 html D1 pending Task 4: apply: extra attributes merged (class order, style join, id kept)
 bs-block-129 html D1 pending Task 4: apply: color:true support
 bs-block-130 html D1 pending Task 4: apply: color.background false
-bs-block-131 html D1 pending Task 4: skip: color __experimentalSkipSerialization true
 bs-block-132 html D1 pending Task 4: skip: color __experimentalSkipSerialization ["text"]
 bs-block-133 html D1 pending Task 4: skip: color plain skipSerialization true is IGNORED
 bs-block-134 html D1 pending Task 4: skip: spacing ["padding"]
 bs-block-135 html D1 pending Task 4: spacing: margin sides ["top","bottom"] are not enforced, padding:false drops padding
-bs-block-136 html D1 pending Task 4: skip: spacing true
 bs-block-137 html D1 pending Task 4: skip: typography ["fontSize","textAlign"]
-bs-block-138 html D1 pending Task 4: skip: typography true
 bs-block-139 html D1 pending Task 4: skip: __experimentalBorder ["radius","color"]
-bs-block-140 html D1 pending Task 4: skip: __experimentalBorder true
-bs-block-141 html D1 pending Task 4: skip: supports.border.__experimentalSkipSerialization (whole-feature key is "border")
 bs-block-142 html D1 pending Task 4: border: __experimentalBorder true enables every feature
-bs-block-143 html D1 pending Task 4: border: plain "border" support key is not recognised
 bs-block-144 html D1 pending Task 4: skip: dimensions ["minHeight","aspectRatio"]
 bs-block-145 html D1 pending Task 4: apply: textAlign only gives a class, no inline style
 bs-block-146 html D1 pending Task 4: apply: dynamic block with style.position sticky
 bs-block-146 css D1 pending Task 4: apply: dynamic block with style.position sticky
 bs-block-147 html D1 pending Task 6: apply: dynamic block with layout child (inside flex group)
 bs-block-147 css D1 pending Task 6: apply: dynamic block with layout child (inside flex group)
-bs-fluid2-14 html D1 pending Task 3: heading custom fontSize 40px under this theme
 bs-fluid2-15 html D1 pending Task 5: group constrained (no attrs) with theme layout sizes: still no container CSS
-bs-fluidwide-14 html D1 pending Task 3: heading custom fontSize 40px under this theme
 bs-fluidwide-15 html D1 pending Task 5: group constrained (no attrs) with theme layout sizes: still no container CSS
 bs-viewport-1 html D1 pending Task 6: flex row with @mobile orientation vertical
 bs-viewport-1 css D1 pending Task 6: flex row with @mobile orientation vertical
@@ -327,39 +320,12 @@ bs-viewport-12 css D1 pending Task 6: child grid columnSpan 2 with @mobile colum
 bs-viewport-13 html D1 pending Task 6: unknown breakpoint key @desktop ignored
 bs-viewport-14 html D1 pending Task 6: flex vertical base, @mobile orientation horizontal
 bs-viewport-14 css D1 pending Task 6: flex vertical base, @mobile orientation horizontal
-bt-1 html D1 pending Task 2: Dynamic block, no attributes: only the generated class
 bt-2 html D1 pending Task 4: Dynamic block, every wrapper support at once: class order follows support registration order (align, custom class, generated, colours, …, spacing style, shadow style, aria-label, anchor id)
-bt-3 html D1 pending Task 2: Extra attributes merge: extra classes come first, extra style after support style, extra id and aria-label win, other extras appended in given order
-bt-4 html D1 pending Task 2: Extra id of empty string falls back to the anchor id
-bt-5 html D1 pending Task 2: Extra style is joined with ";" after trimming and stripping trailing semicolons, then the whole string goes through safecss_filter_attr
-bt-6 html D1 pending Task 2: Extra style only (no support style)
-bt-7 html D1 pending Task 2: Extra class with runs of whitespace and duplicates of support classes: split on whitespace, de-duplicated (first wins)
-bt-8 html D1 pending Task 2: Extra values of non-string types: integers are cast, booleans, null and arrays are dropped
-bt-9 html D1 pending Task 2: Values are escaped with esc_attr; attribute names are not escaped or validated
-bt-10 html D1 pending Task 2: esc_attr keeps already-encoded entities
-bt-12 html D1 pending Task 2: Block with no supports still gets the generated class and className (both default true); anchor/ariaLabel/align ignored
-bt-13 html D1 pending Task 2: align listed as ["wide"] still accepts any value of the fixed enum, e.g. left
-bt-14 html D1 pending Task 2: align value outside the enum is dropped by attribute validation before apply
-bt-15 html D1 pending Task 2: align registered by the block itself without enum: any string becomes "align{value}"
-bt-16 html D1 pending Task 2: align "" is in the enum and produces the bare class "align"
-bt-17 html D1 pending Task 2: align "center" and "right"
-bt-18 html D1 pending Task 2: anchor "" produces no id
-bt-19 html D1 pending Task 2: anchor that is not a string is dropped by validation
-bt-20 html D1 pending Task 2: anchor with spaces and unicode is used verbatim (escaped only)
-bt-21 html D1 pending Task 2: ariaLabel "" gives no aria-label attribute
-bt-22 html D1 pending Task 2: ariaLabel and shadow with __experimentalSkipSerialization:true are not output
-bt-23 html D1 pending Task 2: className from attributes is passed through verbatim (no splitting except the final dedupe)
-bt-28 html D1 pending Task 2: Extra style that safecss rejects entirely: the merged style is "" but the attribute is still printed as style=""
-bt-29 html D1 pending Task 2: Nested dynamic blocks: each wrapper sees its own block; the parent is restored after the child renders
 bt-30 html D1 pending Task 8: Elements colour on a dynamic block: the wp-elements class reaches the wrapper through className, then render_block adds it again (no duplicate)
 bt-30 css D1 pending Task 8: Elements colour on a dynamic block: the wp-elements class reaches the wrapper through className, then render_block adds it again (no duplicate)
-bt-32 html D1 pending Task 2: Static core/group with shadow attribute but no shadow in saved markup: shadow is not re-applied (shadow is wrapper-only)
+bt-32 html D1 pending Task 5: Static core/group with shadow attribute but no shadow in saved markup: shadow is not re-applied (shadow is wrapper-only); the layout classes of the group are Task 5's
 bt-33 html D1 core/site-title has no renderer before M3f (M3f core renderers); Dynamic core block (core/site-title) uses the wrapper: align, className, anchor
-bt-40 html D1 pending Task 2: block_default_classname filter can change or empty the generated class
-bt-41 html D1 pending Task 2: Shadow preset on a dynamic block
-bt-42 html D1 pending Task 2: Shadow raw value containing rgba(): safecss rejects it, so no style at all
-bt-43 html D1 pending Task 2: Shadow empty string and shadow array give no style
-bt-44 html D1 pending Task 2: Shadow on a block without shadow support is ignored
+bt-40 html D13 no block_default_classname filter: WordPress's filter renames the generated class of qw/dyn and empties qw/dyn-plain's; QuarkWord prints the generated class names (block_default_classname filter can change or empty the generated class)
 bt-47 html D1 pending Task 7: core/group background image: style appended, has-background added, size defaults to cover
 bt-48 html D1 pending Task 7: Background image with existing inline style not ending in ";"
 bt-49 html D1 pending Task 7: Background image with existing inline style ending in ";"
@@ -480,3 +446,22 @@ bt-171 html D1 core/site-title has no renderer before M3f (M3f core renderers); 
 bt-171 css D1 pending Task 8: Group with a wp-elements class: dynamic blocks like core/site-title nested inside are unaffected
 bt-172 html D1 pending Task 11: Button :active background with an anchor id already in saved markup: states class added, id untouched
 bt-172 css D1 pending Task 11: Button :active background with an anchor id already in saved markup: states class added, id untouched
+# Task 8: the excerpt cases render the core fixture types, whose style handles (README D9) and layout classes (README D1) are M3f's and E3's.
+t8-rp-g105 queued D9 the core/heading fixture type carries no style handle
+t8-ex-g105-get queued D9 the core/heading fixture type carries no style handle
+t8-ex-g105 queued D9 the core/heading fixture type carries no style handle
+t8-rp-g106 excerpt_remove_blocks D1 core/quote renders its layout classes
+t8-rp-g106 queued D9 the core/quote fixture type carries no style handle
+t8-ex-g106-get queued D9 the core/quote fixture type carries no style handle
+t8-ex-g106 queued D9 the core/quote fixture type carries no style handle
+t8-rp-g112 excerpt_remove_blocks D1 an empty core/group renders its layout classes and the classic inner container
+t8-rp-g113 queued D9 the core/heading, html, preformatted and verse types carry no style handles (html, preformatted and verse are not registered at all)
+t8-ex-g113-get queued D9 the core/heading, html, preformatted and verse types carry no style handles
+t8-ex-g113 queued D9 the core/heading, html, preformatted and verse types carry no style handles
+t8-rp-pullquote-table queued D9 the core/pullquote, table and media-text types are not registered, so their style handles are not queued
+t8-ex-pullquote-table-get queued D9 the core/pullquote, table and media-text types are not registered, so their style handles are not queued
+t8-ex-pullquote-table queued D9 the core/pullquote, table and media-text types are not registered, so their style handles are not queued
+none excerpt_remove_blocks D14 no excerpt_allowed_blocks and excerpt_allowed_wrapper_blocks filters: the allowed lists are WordPress's constants
+none the_content D15 a shortcode handler re-entering the_content inside a block post: WordPress leaves wpautop at priority -1 and corrupts later posts; QuarkWord keeps the request's order
+none the_content D16 the playlist shortcode is registered but not rendered (M3f)
+none get_the_excerpt D18 an unclosed <!-- wp:more (or a void <!-- wp:more /-->) followed by about 1,000,000 bytes with no line feed and no " -->" makes WordPress's delimiter regex hit pcre.backtrack_limit and empty the teaser; QuarkWord keeps the text (66,666 openers agree, 66,667 differ; hostile test)

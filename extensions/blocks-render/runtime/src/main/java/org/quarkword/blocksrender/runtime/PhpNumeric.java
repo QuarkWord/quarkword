@@ -3,13 +3,14 @@ package org.quarkword.blocksrender.runtime;
 /**
  * PHP's numeric strings: optional white space ({@code space, \t, \n, \r, \v, \f}) around an optional sign, digits with
  * an optional fraction (or a fraction alone) and an optional exponent. Nothing else ({@code 0x1A}, {@code inf},
- * {@code 1_000}, the empty string) is numeric.
+ * {@code 1_000}, the empty string) is numeric. Public for the block supports, which read sizes the way PHP does;
+ * no compatibility promise.
  */
-final class PhpNumeric {
+public final class PhpNumeric {
 
     private PhpNumeric() {}
 
-    static boolean isNumeric(String text) {
+    public static boolean isNumeric(String text) {
         return numberEnd(text) >= 0;
     }
 

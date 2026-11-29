@@ -99,6 +99,38 @@ plain output filter; `@ForBlock("")` names the free text. The module ships WordP
 `ParagraphClassFilter` (`wp-block-paragraph` on a paragraph's first `<p>`) and `TemplateContextFilter` (no post
 context for a `wp_template` post).
 
+### Block supports: the wrapper path
+
+A dynamic block's renderer writes WordPress's `get_block_wrapper_attributes` through the `BlockWrapper` bean
+(`org.quarkword.blocksrender.supports`):
+
+```java
+@Inject
+BlockWrapper wrapper;
+
+public String render(BlockRenderContext context) {
+    return "<div " + wrapper.attributes(Map.of("data-x", "1")) + ">" + context.content() + "</div>";
+}
+```
+
+`attributes()` and `attributes(extra)` read the block the pipeline is rendering (`RenderScope.blockToRender()`), look
+its type up in the registry, prepare its attributes against the registry's schema (the supports' attributes
+included, so an `align` outside the enum or a numeric `anchor` is dropped before any support sees it) and ask every
+`WrapperSupport` bean in `@Priority` order, higher first, which is WordPress's registry order: align (1100),
+custom-classname (1000), generated-classname (900), colors (800), typography (700), border (600), spacing (500),
+dimensions (400), shadow (300), aria-label (200), anchor (100). `applyBlockSupports()` is the raw result, the
+values of one name joined by single spaces. The merge with the caller's extras follows WordPress: `style`, `class`,
+`id` and `aria-label` first (a non-scalar or boolean value counts as `""`, numbers print as PHP casts them; styles
+are trimmed, lose trailing semicolons, join on `;` with the support CSS first and pass through
+`safecss_filter_attr`, so `style=""` is printed when nothing survives; classes split on runs of ASCII white space
+with the extra classes first and duplicates dropped; `id` and `aria-label` take the extra value unless it is `""`),
+then every other extra in the caller's order, skipping non-scalar and boolean values. Values are attribute-escaped,
+names are printed as given. Outside a dynamic block's render callback, or for an unregistered type, only the extras
+print, and no extras give `""`. A static block's saved markup never takes this path. A third-party `WrapperSupport`
+bean slots between two of the module's by choosing a priority in between; the module's six wrapper-only supports are
+align, anchor, aria-label, custom class name, generated class name and shadow (`supports.shadow` through the style
+engine, so a `box-shadow` the sanitiser rejects gives nothing).
+
 ### The `the_content` chain
 
 The module's `ContentFilter` beans (`org.quarkword.blocksrender.runtime.chain`) are WordPress 7.1.3's `the_content`
@@ -127,8 +159,39 @@ Shortcodes come from `CoreShortcodes`: WordPress's own names first (`wp_caption`
 registered names that keep their text until their renderers land), then every `ShortcodeProvider` bean's map in bean
 order (a clash with an earlier name is logged and dropped). The registry drives `wptexturize` (registered tags are
 not texturized), `shortcode_unautop` and `do_shortcode`. `SmiliesFilter` reads the site's `use_smilies` (missing:
-on) and `siteurl` through `OptionStore`; the image base is `siteurl` without trailing slashes plus
-`/wp-includes/images/smilies/`.
+on) and `siteurl` through `OptionStore`; the image base is `siteurl` plus `/wp-includes/images/smilies/`, as
+`includes_url` builds it (a stored trailing slash doubles).
+
+### The `the_title`, `get_the_excerpt` and `the_excerpt` chains
+
+The same package holds WordPress's callbacks of the other three hooks, one `TitleFilter`, `GetExcerptFilter` or
+`ExcerptFilter` bean each, at WordPress's priority and position. `the_title`: `TitleTexturizeFilter` (10.0),
+`TitleConvertCharsFilter` (10.1), `TitleTrimFilter` (10.2, PHP's `trim`) and `TitleCapitalPFilter` (11.0, every
+`Wordpress`, inside words too). `the_excerpt`: `ExcerptTexturizeFilter` (10.0), `ExcerptSmiliesFilter` (10.1),
+`ExcerptConvertCharsFilter` (10.2), `ExcerptAutopFilter` (10.3, never removed: the `do_blocks` guard is
+`the_content`'s) and `ExcerptUnautopFilter` (10.4); `wp_replace_insecure_home_url` (10.5) and
+`wp_filter_content_tags` (12.0) take their places as they land. `the_excerpt` has no `do_shortcode`, so a shortcode in
+an excerpt prints as text. The texturize and smilies beans delegate to the content chain's, so the registered
+shortcodes and the site's options are read once. A caller such as the REST API renders an excerpt as WordPress does:
+`get_the_excerpt` on the stored excerpt, then `the_excerpt` on the result; the caller adds the `Protected:` and
+`Private:` title prefixes and decides what a password-protected post shows, as WordPress's `get_the_excerpt()` and
+REST controller do before the filters run.
+
+`get_the_excerpt` is `TrimExcerptFilter` (10.0), WordPress's `wp_trim_excerpt`: an excerpt that is not blank after a
+PHP trim is manual and passes unchanged; a blank one is generated from the context's post, else the scope's current
+post (without either it is generated from no content, as in WordPress: empty, or the "more" text alone for a negative
+length). The text is `PostTeaser.of(content)`, what `get_the_content('')` gives outside the post's own singular
+view: page one of a `<!--nextpage-->` post (a line feed right before or after a break dropped, the `core/nextpage`
+delimiters dropped, a leading break dropped once), cut at the first `<!--more-->` (`<!--more`, any text without a
+line feed, `-->`) with the cut text's tags balanced; when that page names the `core/more` block (`<!-- wp:more ` or
+`<!-- wp:core/more `), each `<!-- wp:more` or `<!-- /wp:more` up to the first ` -->` on its line is removed before the
+cut, as WordPress does; a page without a more tag is left as stored. Then, as WordPress:
+the registered shortcodes are stripped, `ExcerptBlocks.remove` (`excerpt_remove_blocks`) keeps the allowed leaf
+blocks and the flattened children of the wrapper blocks, hidden blocks and the rest dropped, each kept block
+rendered through the pipeline (so ids and assets are consumed), the footnote markers go, and the `the_content` beans
+run as a fresh pass without `DoBlocksFilter` and `wp_filter_content_tags`, so block content keeps `wpautop` here and
+the request's hook state is untouched. Every `]]>` becomes `]]&gt;`, and `wp_trim_words` cuts the text to
+`RenderContext.excerptLength()` words (55 when the caller gives none) with ` [&hellip;]`.
 
 ### The block-hooks pass
 
@@ -204,6 +267,13 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D7 | A format check (`hex-color`, `date-time`, `email`, `ip`, `uuid`) on an attribute value that is not a string, which only happens when the schema has no type or a type that is not built in: WordPress's string functions stop with a PHP type error on a list or a map (and `ip` on any value that is not a string), so the page fails; QuarkWord refuses the value, as it refuses every other non-string there (WordPress does too where its functions take the value). The same holds for the enum comparison's format sanitising (`sanitize_hex_color`, `sanitize_url`) of a list or a map. |
 | D8 | `wp_add_inline_style` cuts a wrapping `<style>` tag out of CSS that holds `</style>` with a backtracking regular expression; on about 1.6 MB of `</style>` followed by `<style>x` repeats PCRE gives up (backtrack limit) and WordPress silently drops the whole inline CSS. QuarkWord's linear scan keeps the CSS, cut as the expression would have cut it. A size artefact of PCRE, not a rule; 160 KB of the same shape is kept by both. |
 | D9 | The style handles of the WordPress core block types are registered in M3f: until then the test fixtures of `testing/wp-core-blocks` carry the shipped `block.json` data without asset handles (`BlockType.fromBlockJson` drops them), so where WordPress queues `wp-block-columns`, `wp-block-column`, `wp-block-buttons` and `wp-block-button` the parity harness queues nothing for those types. The handles of `core/paragraph` and `core/group` are the harness test types' own. |
-| D10 | `wpautop` whose output would exceed the configured limit (lib-wp-formatting's `AutopOptions`, 16 MB or 64 × the input by default): WordPress keeps going until PHP runs out of memory and the page fails; QuarkWord's `AutopFilter` passes the step's input on without paragraphs, logs a warning, and the rest of the chain runs. |
-| D11 | A post whose blocks nest more than 1,024 deep, or that holds more than a million blocks (lib-wp-blocks's parse limits; the block-hooks wrapper takes one level, so a post exactly 1,023 deep renders through `do_blocks` but not through the hooks pass): WordPress's parser has no limit; QuarkWord's `BlockHooksFilter` and `DoBlocksFilter` each leave the content as stored, with a warning, and the wpautop guard still applies to it. |
+| D10 | `wpautop` whose output would exceed the configured limit (lib-wp-formatting's `AutopOptions`, 16 MB or 64 × the input by default): WordPress keeps going until PHP runs out of memory and the page fails; QuarkWord's `AutopFilter` (and `ExcerptAutopFilter` on `the_excerpt`) passes the step's input on without paragraphs, logs a warning, and the rest of the chain runs; the same holds for `TrimExcerptFilter` when the excerpt generation hits that limit, which passes the stored excerpt on. |
+| D11 | A post whose blocks nest more than 1,024 deep, or that holds more than a million blocks (lib-wp-blocks's parse limits; the block-hooks wrapper takes one level, so a post exactly 1,024 deep renders through `do_blocks` but not through the hooks pass): WordPress's parser has no limit; QuarkWord's `BlockHooksFilter`, `DoBlocksFilter` and `ExcerptBlocks` each leave the content as stored, with a warning, and the wpautop guard still applies to it. |
 | D12 | Shortcode handlers that expand their content more than 64 levels deep (lib-wp-shortcode's `ShortcodeOptions.maxDepth`): WordPress has no limit; QuarkWord's `DoShortcodeFilter` leaves the content as it arrived at that step, with a warning. |
+| D13 | There is no `block_default_classname` filter: the generated wrapper class of a dynamic block is always `wp-block-` plus the block name (`/` as `-`, a leading `core-` dropped), where a WordPress plugin can rename or remove it through that filter. QuarkWord offers no SPI for that; a type without `supports.className` gets no generated class in both. |
+| D14 | The allowed blocks of a generated excerpt are WordPress's constants: there are no `excerpt_allowed_blocks` and `excerpt_allowed_wrapper_blocks` filters, so a plugin cannot add a block type to excerpts (QuarkWord offers no SPI for that yet). |
+| D15 | A shortcode handler that runs the `the_content` chain while a block post's own pass is between `do_blocks` and the restored `wpautop`: WordPress runs the inner pass with no `wpautop` at all, then its restore hook fires twice and leaves `wpautop` at priority -1 for the rest of the request, which corrupts every later block post of that request. QuarkWord runs the inner pass with the restored `wpautop` and leaves the request's order as it is. No core shortcode does this. |
+| D16 | The `playlist` shortcode is a registered name whose text is kept (so `wptexturize` and `shortcode_unautop` treat it as WordPress does), but it is not rendered: WordPress prints its player markup. M3f ships it with the core blocks. |
+| D17 | More than about a thousand inline note markers (`<mark class="wp-note">`) in one block: WordPress's tag processor flushes its queued removals part-way and leaves one marker pair (from the 1,002nd sibling note on) or one bare `</mark>` or one whole marker (999, 1,000 and 1,500 nested notes) in the rendered output; `InlineNoteMarkersFilter` collects the spans and splices the content once, so every marker is unwrapped and the text kept, as WordPress does up to 1,001 siblings and at exactly 1,001 nested notes. The raw content keeps the markers in both. |
+| D18 | WordPress removes the `core/more` delimiters of an excerpt's teaser with a backtracking regular expression; when an unclosed `<!-- wp:more` or `<!-- /wp:more` (a void `<!-- wp:more /-->` is one) is followed by about 1,000,000 bytes with no line feed and no ` -->` (PHP's `pcre.backtrack_limit`), PCRE gives up and WordPress's teaser, and so the generated excerpt, is empty. QuarkWord's linear scan keeps the text. A size artefact of PCRE, not a rule: 66,666 openers of 15 bytes on one line agree, 66,667 differ, and one opener followed by 999,900 bytes agrees. |
+| D19 | `FluidTypography.fontSizeValue`'s settings argument is typed JSON: an object merged over the theme settings, or a boolean (the deprecated fluid switch). WordPress's `wp_get_typography_font_size_value` passes its settings argument through `wp_parse_args`, which also reads a text as a URL query string (`typography[fluid]=1` turns fluid typography on); QuarkWord treats a text, a number or a list as no override (debug log). No core caller passes text. |

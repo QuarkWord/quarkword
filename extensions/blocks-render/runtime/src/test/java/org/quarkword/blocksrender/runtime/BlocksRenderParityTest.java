@@ -58,6 +58,7 @@ class BlocksRenderParityTest {
                 recordedOnly.add(c);
             }
         }
+        cases.addAll(NoteMarkerCases.load());
 
         // one oracle process per theme, the request groups forked inside it
         Map<String, List<PhpOracle.Case>> byTheme = new LinkedHashMap<>();
@@ -200,7 +201,8 @@ class BlocksRenderParityTest {
 
     /** Generated cases; Task 16 owns the permanent generators, and the fuzz runs of earlier tasks edit this locally. */
     static List<RecordedRenderCase> generatedCases() {
-        return List.of();
+        List<RecordedRenderCase> out = new ArrayList<>();
+        return out;
     }
 
     private static ObjectNode payload(RecordedRenderCase c) {

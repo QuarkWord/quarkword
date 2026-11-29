@@ -2,6 +2,7 @@ package org.quarkword.blocksrender.runtime;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.io.InputStream;
@@ -12,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockSupports;
 import org.quarkword.blocks.BlockType;
@@ -19,9 +21,13 @@ import org.quarkword.blocksrender.AssetCollector;
 import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.blocksrender.PhpJsonEncode;
 import org.quarkword.blocksrender.WpIds;
+import org.quarkword.blocksrender.runtime.supports.DefaultFluidTypography;
 import org.quarkword.blocksrender.runtime.supports.SupportTestBlocks;
 import org.quarkword.blocksrender.runtime.supports.SupportsAccess;
 import org.quarkword.blocksrender.runtime.supports.ThemeFixture;
+import org.quarkword.blocksrender.runtime.supports.wrapper.GeneratedClassNameSupport;
+import org.quarkword.blocksrender.supports.FluidTypography;
+import org.quarkword.core.PostId;
 import org.quarkword.core.RenderPost;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpblocks.WpBlocks;
@@ -61,9 +67,13 @@ final class RenderFunctions {
             case "stored_styles" -> Optional.of(storedStyles(c.in()));
             // Task 7
             case "the_content" -> Optional.of(theContent(c.request(), c.in()));
+            // Task 8
+            case "the_title" -> Optional.of(theTitle(c.request(), c.in()));
+            case "get_the_excerpt", "the_excerpt", "excerpt_remove_blocks" ->
+                Optional.of(excerpt(c.fn(), c.request(), c.in()));
             // E3 Task 1b: the reader-cases family
-            case ReaderCases.RENDER -> Optional.of(supportsRender(c.request(), c.in()));
-            case ReaderCases.CALL -> supportsCall(c.in());
+            case ReaderCases.RENDER -> Optional.of(supportsRender(c.request(), c.theme(), c.in()));
+            case ReaderCases.CALL -> supportsCall(c.theme(), c.in());
             case ReaderCases.DUMP_THEME ->
                 Optional.of(ThemeFixture.load(c.theme()).json());
             default -> throw new IllegalArgumentException("unknown parity fn " + c.fn());
@@ -265,6 +275,81 @@ final class RenderFunctions {
 
     private final Map<List<String>, TestChain> chains = new HashMap<>();
 
+    // --- Task 8: the title and excerpt chains ------------------------------------------------------------------------
+
+    /** The driver's {@code the_title}: the title chain over the request group's chain, for the post the case names. */
+    private ObjectNode theTitle(String request, ObjectNode in) {
+        TestExcerpts excerpts = excerpts(List.of());
+        Optional<RenderPost> post = post(in.get("post"));
+        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
+        return ScopeAccess.runIn(scope, () -> {
+            ObjectNode out = OracleJson.MAPPER.createObjectNode();
+            out.put(
+                    "out",
+                    excerpts.title(in.path("title").asText(""), new TestExcerpts.Ctx(post, OptionalInt.empty())));
+            out.put("styles", "");
+            ArrayNode queued = out.putArray("queued");
+            scope.assets().styles().forEach(queued::add);
+            return out;
+        });
+    }
+
+    /**
+     * The driver's {@code get_the_excerpt}, {@code the_excerpt} and {@code excerpt_remove_blocks}: the excerpt chains
+     * of {@link TestExcerpts} over the chain whose beans the case's {@code remove} list leaves out, for an ad-hoc post
+     * with the case's content and excerpt ({@code null}: no post), with the case's {@code excerpt_length}, on the
+     * request group's scope.
+     */
+    private ObjectNode excerpt(String fn, String request, ObjectNode in) {
+        List<String> remove = new ArrayList<>();
+        for (JsonNode name : in.path("remove")) {
+            remove.add(name.asText());
+        }
+        TestExcerpts excerpts = excerpts(remove);
+        String content = in.path("content").asText("");
+        String excerpt = in.path("excerpt").asText("");
+        JsonNode postNode = in.get("post");
+        Optional<RenderPost> post = postNode == null || postNode.isNull()
+                ? Optional.empty()
+                : Optional.of(new RenderPost(
+                        PostId.of(postNode.path("ID").asLong()),
+                        postNode.path("post_type").asText("post"),
+                        "publish",
+                        Optional.empty(),
+                        content,
+                        excerpt,
+                        "",
+                        Map.of()));
+        JsonNode length = in.get("excerpt_length");
+        TestExcerpts.Ctx ctx = new TestExcerpts.Ctx(
+                post, length == null || length.isNull() ? OptionalInt.empty() : OptionalInt.of(length.asInt()));
+        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
+        return ScopeAccess.runIn(scope, () -> {
+            ObjectNode out = OracleJson.MAPPER.createObjectNode();
+            String answer = switch (fn) {
+                case "get_the_excerpt" -> excerpts.getTheExcerpt(excerpt, ctx);
+                case "the_excerpt" -> excerpts.rendered(excerpt, ctx);
+                default ->
+                    post.isPresent()
+                            ? scope.withPost(post, () -> excerpts.blocks().remove(content))
+                            : excerpts.blocks().remove(content);
+            };
+            out.put("out", answer);
+            out.put("styles", "");
+            ArrayNode queued = out.putArray("queued");
+            scope.assets().styles().forEach(queued::add);
+            return out;
+        });
+    }
+
+    private TestExcerpts excerpts(List<String> remove) {
+        TestChain chain = chains.computeIfAbsent(
+                remove, k -> TestChain.builder().remove(k).build());
+        return excerptChains.computeIfAbsent(chain, TestExcerpts::of);
+    }
+
+    private final Map<TestChain, TestExcerpts> excerptChains = new HashMap<>();
+
     // --- E3 Task 1b: the reader-cases family ----------------------------------------------------------------------
 
     /**
@@ -296,8 +381,11 @@ final class RenderFunctions {
     }
 
     private static final BlockTypes SUPPORTS_TYPES = supportsTypes();
-    private static final Pipeline SUPPORTS_PIPELINE =
-            new Pipeline(SUPPORTS_TYPES, TestBlocks.filters(List.of(), List.of()));
+
+    static {
+        // E3 Task 2: the probe renderers write the wrapper attributes through the module's wrapper beans
+        SupportsHarness.install();
+    }
 
     /**
      * The driver's {@code supports_render}: {@code do_blocks(markup)} on the request group's scope with a fresh
@@ -305,7 +393,7 @@ final class RenderFunctions {
      * in place, then the store's CSS. The inline styles, the duotone collections and the "after" probes are the
      * later tasks' fields.
      */
-    private ObjectNode supportsRender(String request, ObjectNode in) {
+    private ObjectNode supportsRender(String request, String theme, ObjectNode in) {
         RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
         JsonNode extra = in.get("extra");
         SupportTestBlocks.extra = extra instanceof ObjectNode o ? o.deepCopy() : OracleJson.MAPPER.createObjectNode();
@@ -313,7 +401,8 @@ final class RenderFunctions {
         return ScopeAccess.runIn(scope, () -> {
             scope.styleStores().clear();
             ObjectNode out = OracleJson.MAPPER.createObjectNode();
-            out.put("html", SUPPORTS_PIPELINE.doBlocks(markup, TestBlocks.Context.NONE));
+            // Task 3: the theme's pipeline carries the support filters on the theme's settings
+            out.put("html", SupportsPipelines.pipeline(theme).doBlocks(markup, TestBlocks.Context.NONE));
             out.put(
                     "css",
                     StyleEngine.stylesheetFromContext(
@@ -328,13 +417,19 @@ final class RenderFunctions {
      * The driver's {@code supports_call}: the WordPress functions this module answers so far, as {@code {"result"}};
      * empty for every other function. Arguments: {@code {"$block_type": name}} is a type of {@link #supportsTypes}
      * (empty when unregistered), {@code {"$block_type_args": {...}}} an unregistered type built from the arguments,
-     * {@code {"$parse_block": markup}} the first parsed block of the markup, normalised as the pipeline does.
+     * {@code {"$parse_block": markup}} the first parsed block of the markup, normalised as the pipeline does. The
+     * fluid typography functions (Task 3) answer on the theme's settings, inside a fresh scope.
      */
-    private static Optional<JsonNode> supportsCall(ObjectNode in) {
+    private static Optional<JsonNode> supportsCall(String theme, ObjectNode in) {
         String fn = in.path("fn").asText();
         JsonNode args = in.path("args");
         Object result;
         switch (fn) {
+            case "wp_get_typography_font_size_value",
+                    "wp_get_typography_value_and_unit",
+                    "wp_get_computed_fluid_typography_value" -> result = fluidTypography(theme, fn, args);
+            case "wp_strip_inline_note_markers" ->
+                result = SupportsAccess.stripNotes(args.path(0).asText());
             case "block_has_support" -> {
                 List<String> path = new ArrayList<>();
                 JsonNode feature = args.path(1);
@@ -374,6 +469,15 @@ final class RenderFunctions {
                     result = Boolean.FALSE;
                 }
             }
+            // E3 Task 2: the wrapper path outside a block render, and the generated class name
+            case "get_block_wrapper_attributes" -> {
+                JsonNode extra = args.path(0);
+                Map<String, Object> extras =
+                        extra instanceof ObjectNode o ? SupportTestBlocks.extras(o) : new LinkedHashMap<>();
+                result = ScopeAccess.run(() -> SupportsHarness.WRAPPER.attributes(extras));
+            }
+            case "wp_get_block_default_classname" ->
+                result = GeneratedClassNameSupport.defaultClassName(args.path(0).asText());
             default -> {
                 return Optional.empty();
             }
@@ -381,6 +485,74 @@ final class RenderFunctions {
         ObjectNode out = OracleJson.MAPPER.createObjectNode();
         out.set("result", OracleJson.MAPPER.valueToTree(result));
         return Optional.of(out);
+    }
+
+    /**
+     * Task 3: the three fluid typography functions on the theme fixture's settings. An unchanged size comes back as
+     * the size's own node (PHP returns the argument), an integer beyond 64 bits as the float PHP decodes it to;
+     * missing arguments are PHP's defaults ({@code wp_get_typography_value_and_unit} options; a missing or non-numeric
+     * scale factor multiplies as PHP's null does, to zero).
+     */
+    private static Object fluidTypography(String theme, String fn, JsonNode args) {
+        FluidTypography fluid =
+                new DefaultFluidTypography(ThemeFixture.load(theme).globalSettings());
+        return ScopeAccess.run(() -> switch (fn) {
+            case "wp_get_typography_font_size_value" -> {
+                JsonNode preset = args.path(0);
+                JsonNode size = preset.path("size");
+                Optional<String> value =
+                        fluid.fontSizeValue(preset, args.size() > 1 ? args.get(1) : NullNode.getInstance());
+                if (value.isEmpty()) {
+                    yield null;
+                }
+                String sizeText = SupportsAccess.phpText(size);
+                if (value.get().equals(sizeText)) {
+                    // PHP decodes {} to an empty array, which it encodes as []
+                    if (size.isObject() && size.isEmpty()) {
+                        yield OracleJson.MAPPER.createArrayNode();
+                    }
+                    yield size.isBigInteger() ? (Object) size.doubleValue() : size;
+                }
+                yield value.get();
+            }
+            case "wp_get_typography_value_and_unit" -> {
+                JsonNode options = args.path(1);
+                List<String> units = new ArrayList<>();
+                if (options.path("acceptable_units").isArray()) {
+                    options.path("acceptable_units").forEach(u -> units.add(u.asText()));
+                } else {
+                    units.addAll(FluidTypography.DEFAULT_UNITS);
+                }
+                Optional<FluidTypography.ValueAndUnit> parsed = fluid.valueAndUnit(
+                        args.path(0),
+                        options.path("coerce_to").asText(""),
+                        options.path("root_size_value").asDouble(FluidTypography.DEFAULT_ROOT_SIZE),
+                        units);
+                if (parsed.isEmpty()) {
+                    yield null;
+                }
+                ObjectNode out = OracleJson.MAPPER.createObjectNode();
+                out.put("value", parsed.get().value());
+                out.put("unit", parsed.get().unit());
+                yield out;
+            }
+            default -> {
+                JsonNode a = args.path(0);
+                JsonNode scale = a.path("scale_factor");
+                yield fluid.computedFluidValue(new FluidTypography.FluidArgs(
+                                sizeArgument(a.get("minimum_viewport_width")),
+                                sizeArgument(a.get("maximum_viewport_width")),
+                                sizeArgument(a.get("minimum_font_size")),
+                                sizeArgument(a.get("maximum_font_size")),
+                                scale.isNumber() ? scale.doubleValue() : 0))
+                        .orElse(null);
+            }
+        });
+    }
+
+    /** A size argument as PHP receives it: text or a number's text; anything else fails the size parser. */
+    private static String sizeArgument(JsonNode node) {
+        return node != null && (node.isTextual() || node.isNumber()) ? SupportsAccess.phpText(node) : null;
     }
 
     private static Optional<BlockType> blockType(JsonNode arg) {

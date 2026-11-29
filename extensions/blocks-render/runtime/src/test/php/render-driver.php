@@ -51,6 +51,19 @@
  *              (at the end of their priority). What a block post does to the hook table (wpautop re-added after
  *              shortcode_unautop by _restore_wpautop_hook) is WordPress's request state and is left as it is, so the
  *              cases of one request group see it as one WordPress request would.
+ *   the_title  in {"title": "...", "post": <fixture id | {ID, post_type} | null>} → apply_filters('the_title', title,
+ *              post id) with the test shortcodes registered (wptexturize leaves registered tags alone)
+ *   get_the_excerpt  in {"excerpt": "...", "content": "...", "post": {"ID": n, "post_type": "..."} | null,
+ *              "excerpt_length": n | null, "remove": [<the_content callback names, as for the_content>],
+ *              "remove_excerpt": [<the_excerpt callback names: wp_replace_insecure_home_url, wp_filter_content_tags>]}
+ *              → apply_filters('get_the_excerpt', excerpt, post) as the REST API calls it: an ad-hoc post with the
+ *              content and the excerpt is put in the object cache, made the global $post and set up with
+ *              setup_postdata (outside the loop: the more flag is 0, the page 1), the excerpt_length filter added for
+ *              the call when given, the test shortcodes registered; null gives no post
+ *   the_excerpt  the same input → apply_filters('the_excerpt', apply_filters('get_the_excerpt', excerpt, post)), the
+ *              REST API's rendered excerpt
+ *   excerpt_remove_blocks  in {"content": "...", "post": ...} → excerpt_remove_blocks(content) with the post as the
+ *              global $post
  */
 if (4 !== $argc) {
     fwrite(STDERR, "usage: php render-driver.php <wordpress-dir> <input.jsonl> <output.jsonl>\n");
@@ -171,6 +184,23 @@ function qw_render_case(string $fn, array $in): mixed
                 qw_remove_test_shortcodes();
                 qw_restore_content_callbacks($removed);
             }
+        case 'the_title':
+            // Task 8
+            qw_set_post($in['post'] ?? null);
+            qw_add_test_shortcodes();
+            try {
+                return apply_filters('the_title', (string) ($in['title'] ?? ''), $GLOBALS['post'] ? $GLOBALS['post']->ID : 0);
+            } finally {
+                qw_remove_test_shortcodes();
+            }
+        case 'get_the_excerpt':
+        case 'the_excerpt':
+            // Task 8
+            return qw_excerpt_case($fn, $in);
+        case 'excerpt_remove_blocks':
+            // Task 8
+            qw_set_post($in['post'] ?? null);
+            return excerpt_remove_blocks((string) ($in['content'] ?? ''));
         default:
             // the block-supports functions (supports-driver.php), which throws for a name nobody knows
             return qw_supports_case($fn, $in);
@@ -348,6 +378,94 @@ function qw_restore_content_callbacks(array $removed): void
 {
     foreach ($removed as $r) {
         add_filter('the_content', $r[0], $r[1]);
+    }
+}
+
+/**
+ * Task 8: sets up an ad-hoc post with the case's content and excerpt as the REST API's response preparation would:
+ * in the object cache, the global $post, setup_postdata; null clears the global post. Returns the post or null.
+ */
+function qw_set_excerpt_post($id, string $content, string $excerpt): ?WP_Post
+{
+    if (null === $id) {
+        $GLOBALS['post'] = null;
+        return null;
+    }
+    $post = new WP_Post((object) array(
+        'ID' => (int) $id['ID'],
+        'post_type' => (string) ($id['post_type'] ?? 'post'),
+        'post_status' => 'publish',
+        'post_content' => $content,
+        'post_excerpt' => $excerpt,
+        'post_password' => '',
+        'post_title' => 'T',
+    ));
+    wp_cache_set($post->ID, $post, 'posts');
+    $GLOBALS['post'] = $post;
+    setup_postdata($post);
+    return $post;
+}
+
+/** Task 8: the the_excerpt callbacks a case may name under "remove_excerpt", with their callable and priority. */
+function qw_excerpt_callbacks(): array
+{
+    return array(
+        'wp_replace_insecure_home_url' => array('wp_replace_insecure_home_url', 10),
+        'wp_filter_content_tags' => array('wp_filter_content_tags', 12),
+    );
+}
+
+/** Task 8: removes the named callbacks from the_excerpt and returns those that were hooked. */
+function qw_remove_excerpt_callbacks(array $names): array
+{
+    $removed = array();
+    $known = qw_excerpt_callbacks();
+    foreach ($names as $name) {
+        if (!isset($known[$name])) {
+            throw new InvalidArgumentException("unknown the_excerpt callback $name");
+        }
+        list($fn, $priority) = $known[$name];
+        if (remove_filter('the_excerpt', $fn, $priority)) {
+            $removed[] = array($fn, $priority);
+        }
+    }
+    return $removed;
+}
+
+function qw_restore_excerpt_callbacks(array $removed): void
+{
+    foreach ($removed as $r) {
+        add_filter('the_excerpt', $r[0], $r[1]);
+    }
+}
+
+/** Task 8: one get_the_excerpt or the_excerpt case (see the header). */
+function qw_excerpt_case(string $fn, array $in): string
+{
+    $excerpt = (string) ($in['excerpt'] ?? '');
+    $post = qw_set_excerpt_post($in['post'] ?? null, (string) ($in['content'] ?? ''), $excerpt);
+    $removed = qw_remove_content_callbacks((array) ($in['remove'] ?? array()));
+    $removedExcerpt = qw_remove_excerpt_callbacks((array) ($in['remove_excerpt'] ?? array()));
+    $length = null;
+    if (array_key_exists('excerpt_length', $in) && null !== $in['excerpt_length']) {
+        $n = (int) $in['excerpt_length'];
+        $length = static fn() => $n;
+        add_filter('excerpt_length', $length, PHP_INT_MAX);
+    }
+    qw_add_test_shortcodes();
+    try {
+        $out = apply_filters('get_the_excerpt', $excerpt, $post);
+        if ('the_excerpt' === $fn) {
+            $out = apply_filters('the_excerpt', $out);
+        }
+        return (string) $out;
+    } finally {
+        if (null !== $length) {
+            remove_filter('excerpt_length', $length, PHP_INT_MAX);
+        }
+        qw_remove_test_shortcodes();
+        qw_restore_excerpt_callbacks($removedExcerpt);
+        qw_restore_content_callbacks($removed);
     }
 }
 
