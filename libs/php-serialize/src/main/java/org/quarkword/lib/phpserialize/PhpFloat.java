@@ -26,6 +26,17 @@ public record PhpFloat(double value, String raw) implements PhpValue {
         this(value, null);
     }
 
+    /**
+     * PHP's {@code (string)} cast of a float: the value rounded to 14 significant digits ({@code precision}), plain
+     * notation up to 1e14 and {@code D.DDDE+N} beyond ({@code 1.0} is {@code "1"}, {@code 1.0 / 3} is
+     * {@code "0.33333333333333"}, {@code 1e15} is {@code "1.0E+15"}, {@code -0.0} is {@code "-0"}); {@code INF},
+     * {@code -INF} and {@code NAN} for the non-finite values. Not what {@code serialize()} writes: see the class
+     * comment.
+     */
+    public static String castToString(double value) {
+        return PhpFloatFormat.castToString(value);
+    }
+
     /** True when {@code s} is a float lexeme PHP would have written. */
     static boolean isLexeme(String s) {
         return LEXEME.matcher(s).matches();

@@ -129,7 +129,7 @@ Floats created in Java are written as PHP's `serialize()` writes the same double
 | `PhpNull` | `N;` | singleton |
 | `PhpBool` | `b:1;` | |
 | `PhpInt` | `i:123;` | 64-bit |
-| `PhpFloat` | `d:0.1;` | `raw()` keeps the lexeme read; written as PHP writes the double; `INF`, `-INF`, `NAN` supported |
+| `PhpFloat` | `d:0.1;` | `raw()` keeps the lexeme read; written as PHP writes the double; `INF`, `-INF`, `NAN` supported; `PhpFloat.castToString(double)` is PHP's `(string)` cast at the default `precision` of 14 (`1.0` → `1`, `1.0 / 3` → `0.33333333333333`, `1e15` → `1.0E+15`) |
 | `PhpString` | `s:5:"hello";` | raw bytes plus a charset hint; equality by bytes |
 | `PhpArray` | `a:2:{...}` | ordered; keys are `Key.Int` or `Key.Str` (integer text is always `Key.Int`) |
 | `PhpObject` | `O:3:"Foo":1:{...}` | class name is data, never looked up |
