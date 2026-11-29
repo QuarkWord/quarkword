@@ -173,7 +173,7 @@ class BlockHooksTest {
                 .isEqualTo("<!-- wp:test/dyn {\"e\":12345678901234567890} /-->");
     }
 
-    // --- the "0" chunks of the parser and the wrapper (controller ruling E2-T4-K, php) -----------------
+    // --- the "0" chunks of the parser and the wrapper (php: WordPress's parser drops them, then the wrapper) ---
 
     @Test
     void zeroChunksFollowTheParserThenTheWrapper() {

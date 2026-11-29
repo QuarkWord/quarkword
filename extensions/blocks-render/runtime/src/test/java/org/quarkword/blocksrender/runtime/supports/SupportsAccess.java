@@ -1,5 +1,6 @@
 package org.quarkword.blocksrender.runtime.supports;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.Optional;
@@ -25,5 +26,16 @@ public final class SupportsAccess {
 
     public static ObjectNode toJson(Block block) {
         return ParsedBlocks.toJson(block);
+    }
+
+    /** {@code wp_strip_inline_note_markers(content)}. */
+    public static String stripNotes(String content) {
+        return InlineNoteMarkersFilter.strip(content);
+    }
+
+    /** PHP's {@code (string)} cast of a decoded JSON scalar; the JSON text of a container. */
+    public static String phpText(JsonNode node) {
+        String scalar = PhpText.scalar(node);
+        return scalar != null ? scalar : node.toString();
     }
 }

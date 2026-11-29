@@ -16,6 +16,7 @@ import org.quarkword.blocksrender.BlockPreRender;
 import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.ShortcodeProvider;
+import org.quarkword.blocksrender.supports.WrapperSupport;
 import org.quarkword.core.ContentFilter;
 import org.quarkword.core.ExcerptFilter;
 import org.quarkword.core.GetExcerptFilter;
@@ -68,7 +69,8 @@ class BlocksRenderProcessor {
                 BlockContextFilter.class,
                 BlockOutputFilter.class,
                 BlockRendering.class,
-                ShortcodeProvider.class);
+                ShortcodeProvider.class,
+                WrapperSupport.class);
     }
 
     /** Without the media module, the beans typed on it are left out of the application. */

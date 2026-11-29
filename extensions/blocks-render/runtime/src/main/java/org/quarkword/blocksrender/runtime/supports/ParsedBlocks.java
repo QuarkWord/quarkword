@@ -24,9 +24,10 @@ import org.quarkword.lib.wpblocks.Block;
  * {@code blockName}, {@code attrs}, {@code innerBlocks}, {@code innerHTML}, {@code innerContent}, then the keys the
  * filters added ({@link Block#extras}), in that order. The supports hash this array: {@code _wp_get_presets_class_name}
  * takes the MD5 of PHP's {@code serialize()} of it, the custom-CSS class the first 8 hex digits of the MD5 of
- * {@code wp_json_encode()} of it ({@link #toJson} through {@code WpIds.fromValues}).
+ * {@code wp_json_encode()} of it ({@link #toJson} through {@code WpIds.fromValues}). Internal to blocks-render, no
+ * compatibility promise.
  */
-final class ParsedBlocks {
+public final class ParsedBlocks {
 
     private static final String PRESETS_PREFIX = "wp-settings-";
     private static final char[] HEX = "0123456789abcdef".toCharArray();
@@ -39,7 +40,7 @@ final class ParsedBlocks {
      * number is an integer when it is one that fits 64 bits and a float otherwise; a {@code null} content chunk
      * (an inner block's place) is PHP {@code null}; text is UTF-8.
      */
-    static PhpArray toPhp(Block block) {
+    public static PhpArray toPhp(Block block) {
         Objects.requireNonNull(block, "block");
         PhpArray.Builder out = PhpArray.builder();
         out.put("blockName", block.name() == null ? PhpNull.INSTANCE : PhpString.of(block.name()));
@@ -62,7 +63,7 @@ final class ParsedBlocks {
     }
 
     /** A decoded JSON value as PHP's {@code json_decode($json, true)} holds it. */
-    static PhpValue toPhp(JsonNode node) {
+    public static PhpValue toPhp(JsonNode node) {
         Objects.requireNonNull(node, "node");
         switch (node.getNodeType()) {
             case NULL, MISSING -> {
@@ -114,7 +115,7 @@ final class ParsedBlocks {
      * empty object that the encoder writes as PHP's empty array), empty attributes as an empty array, an inner block's
      * place in {@code innerContent} as null, then the extras.
      */
-    static ObjectNode toJson(Block block) {
+    public static ObjectNode toJson(Block block) {
         Objects.requireNonNull(block, "block");
         ObjectNode out = JsonNodeFactory.instance.objectNode();
         if (block.name() == null) {
@@ -142,7 +143,7 @@ final class ParsedBlocks {
     }
 
     /** {@code _wp_get_presets_class_name(block)}: {@code wp-settings-} and the MD5 of {@code serialize($block)}. */
-    static String presetsClass(Block block) {
+    public static String presetsClass(Block block) {
         return PRESETS_PREFIX + md5Hex(PhpSerialize.serialize(toPhp(block)));
     }
 

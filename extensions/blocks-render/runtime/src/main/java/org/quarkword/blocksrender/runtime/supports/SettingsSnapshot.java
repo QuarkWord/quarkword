@@ -3,7 +3,6 @@ package org.quarkword.blocksrender.runtime.supports;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.quarkus.arc.Arc;
 import io.quarkus.arc.ArcContainer;
-import io.quarkus.arc.InstanceHandle;
 import java.util.Objects;
 import java.util.Optional;
 import org.quarkword.blocksrender.GlobalSettings;
@@ -21,11 +20,29 @@ public final class SettingsSnapshot {
     private final JsonNode settings;
     private final JsonNode styles;
     private final boolean themeHasThemeJson;
+    /** The held trees behind the {@link GlobalSettings} interface, for its path lookups. */
+    private final GlobalSettings view;
 
     private SettingsSnapshot(GlobalSettings source) {
         this.settings = source.settings();
         this.styles = source.styles();
         this.themeHasThemeJson = source.themeHasThemeJson();
+        this.view = new GlobalSettings() {
+            @Override
+            public JsonNode settings() {
+                return settings;
+            }
+
+            @Override
+            public JsonNode styles() {
+                return styles;
+            }
+
+            @Override
+            public boolean themeHasThemeJson() {
+                return themeHasThemeJson;
+            }
+        };
     }
 
     /**
@@ -54,11 +71,10 @@ public final class SettingsSnapshot {
         if (container == null) {
             throw new IllegalStateException("no GlobalSettings: no CDI container is running; use of(scope, source)");
         }
-        InstanceHandle<GlobalSettings> handle = container.instance(GlobalSettings.class);
-        if (!handle.isAvailable()) {
+        if (container.select(GlobalSettings.class).isUnsatisfied()) {
             throw new IllegalStateException("no GlobalSettings bean in the container");
         }
-        return handle.get();
+        return container.select(GlobalSettings.class).get();
     }
 
     /** The merged settings tree ({@code wp_get_global_settings()}); read only. */
@@ -81,22 +97,11 @@ public final class SettingsSnapshot {
      * setting present but unset), as {@link GlobalSettings#setting}.
      */
     public Optional<JsonNode> setting(String... path) {
-        return at(settings, path);
+        return view.setting(path);
     }
 
     /** The styles node at {@code path}, as {@link #setting}. */
     public Optional<JsonNode> style(String... path) {
-        return at(styles, path);
-    }
-
-    private static Optional<JsonNode> at(JsonNode tree, String... path) {
-        JsonNode node = tree;
-        for (String step : path) {
-            if (node == null || !node.isObject()) {
-                return Optional.empty();
-            }
-            node = node.get(step);
-        }
-        return Optional.ofNullable(node);
+        return view.style(path);
     }
 }

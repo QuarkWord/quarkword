@@ -11,9 +11,10 @@ import org.quarkword.lib.wphtml.HtmlTagProcessor;
 /**
  * The helpers every block support shares: WordPress's {@code block_has_support},
  * {@code wp_should_skip_block_supports_serialization}, PHP's {@code empty()} and truthiness on JSON values, and the
- * first-tag patch the render filters apply through one tag processor per call.
+ * first-tag patch the render filters apply through one tag processor per call. Internal to blocks-render, no
+ * compatibility promise.
  */
-final class Supports {
+public final class Supports {
 
     static final String SKIP_SERIALIZATION = "__experimentalSkipSerialization";
 
@@ -27,7 +28,7 @@ final class Supports {
      * feature is supported only when the value found is exactly {@code true} or any array (a JSON array or object,
      * even empty): {@code 1}, {@code "true"} and {@code false} are not support.
      */
-    static boolean hasSupport(Optional<BlockType> type, List<String> path, boolean dflt) {
+    public static boolean hasSupport(Optional<BlockType> type, List<String> path, boolean dflt) {
         Objects.requireNonNull(type, "type");
         if (path.isEmpty()) {
             throw new IllegalArgumentException("block_has_support needs a feature path");
@@ -85,7 +86,7 @@ final class Supports {
      * equals a null entry), any other value its PHP truthiness. Only the prefixed key counts; {@code skipSerialization}
      * is ignored, as on WordPress's server side.
      */
-    static boolean skipSerialization(Optional<BlockType> type, String featureSet, String feature) {
+    public static boolean skipSerialization(Optional<BlockType> type, String featureSet, String feature) {
         Objects.requireNonNull(type, "type");
         if (type.isEmpty() || featureSet == null || featureSet.isEmpty() || "0".equals(featureSet)) {
             return false;
@@ -122,7 +123,7 @@ final class Supports {
      * PHP's {@code empty()} on a decoded JSON value: a missing node, {@code null}, {@code false}, {@code 0},
      * {@code 0.0}, {@code ""}, {@code "0"} and an empty array or object are empty.
      */
-    static boolean phpEmpty(JsonNode node) {
+    public static boolean phpEmpty(JsonNode node) {
         if (node == null || node.isMissingNode() || node.isNull()) {
             return true;
         }
@@ -143,12 +144,12 @@ final class Supports {
     }
 
     /** PHP's truthiness of a decoded JSON value: the opposite of {@link #phpEmpty}. */
-    static boolean truthy(JsonNode node) {
+    public static boolean truthy(JsonNode node) {
         return !phpEmpty(node);
     }
 
     /** PHP's {@code isset()}: the node is present and not {@code null}. */
-    static boolean isSet(JsonNode node) {
+    public static boolean isSet(JsonNode node) {
         return node != null && !node.isMissingNode() && !node.isNull();
     }
 
@@ -156,7 +157,7 @@ final class Supports {
      * Patches the first tag of {@code html} through one new tag processor and returns the updated HTML; content
      * without a tag comes back as it is, and {@code patch} is not called.
      */
-    static String firstTag(String html, Consumer<HtmlTagProcessor> patch) {
+    public static String firstTag(String html, Consumer<HtmlTagProcessor> patch) {
         Objects.requireNonNull(html, "html");
         Objects.requireNonNull(patch, "patch");
         HtmlTagProcessor processor = new HtmlTagProcessor(html);

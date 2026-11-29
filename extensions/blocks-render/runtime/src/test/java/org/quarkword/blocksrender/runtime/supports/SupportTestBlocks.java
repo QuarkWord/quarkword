@@ -16,7 +16,7 @@ import org.quarkword.blocks.BlockType;
  * The Java side of the probe block types of {@code src/test/php/supports-blocks.php} (the two block-supports readers'
  * test plugins): each type with the supports, attributes and selectors the php registers, and for the dynamic ones a
  * renderer that writes {@code <div } + the wrapper attributes + {@code >} + content + {@code </div>}, as the readers'
- * render callbacks did with {@code get_block_wrapper_attributes}. The wrapper attributes come from {@link #wrapper}:
+ * render callbacks did with {@code get_block_wrapper_attributes} (reader D's with the case's extras, reader C's without). The wrapper attributes come from {@link #wrapper}:
  * until the wrapper path lands, the hook answers {@code ""}, so the output is {@code <div ></div>}.
  */
 public final class SupportTestBlocks {
@@ -219,6 +219,7 @@ public final class SupportTestBlocks {
         return out;
     }
 
+    /** Reader C's callbacks pass no extras ({@code get_block_wrapper_attributes()}), except {@code qw/extra}'s fixed ones. */
     private static void readerC(Map<String, Probe> out, String name, String supports, ObjectNode fixedExtra) {
         out.put(
                 name,
@@ -228,7 +229,7 @@ public final class SupportTestBlocks {
                                 .supports(object(supports))
                                 .build(),
                         true,
-                        fixedExtra));
+                        fixedExtra != null ? fixedExtra : JSON.createObjectNode()));
     }
 
     private static void readerD(
@@ -285,6 +286,34 @@ public final class SupportTestBlocks {
                     fixedExtra != null ? fixedExtra : Objects.requireNonNullElseGet(extra, JSON::createObjectNode);
             return "<div " + wrapper.attributes(context, extras.deepCopy()) + ">" + context.content() + "</div>";
         }
+    }
+
+    /**
+     * Reader D's {@code (array) $in['extra']}: the extra wrapper attributes of a case as Java values, the way a
+     * {@code BlockWrapper} caller passes them: text, {@code Long} (a {@code BigInteger} beyond 64 bits), {@code Double},
+     * {@code Boolean}, {@code null}, and the container nodes themselves for lists and objects.
+     */
+    public static Map<String, Object> extras(ObjectNode extra) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonNode> entry : extra.properties()) {
+            JsonNode value = entry.getValue();
+            Object converted;
+            if (value.isTextual()) {
+                converted = value.textValue();
+            } else if (value.isIntegralNumber()) {
+                converted = value.canConvertToLong() ? (Object) value.longValue() : value.bigIntegerValue();
+            } else if (value.isNumber()) {
+                converted = value.doubleValue();
+            } else if (value.isBoolean()) {
+                converted = value.booleanValue();
+            } else if (value.isNull()) {
+                converted = null;
+            } else {
+                converted = value;
+            }
+            out.put(entry.getKey(), converted);
+        }
+        return out;
     }
 
     /** The probe types' names. */

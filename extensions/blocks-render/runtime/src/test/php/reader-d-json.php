@@ -6,8 +6,8 @@
  * Reader D's run.php as a recorder (harness rule, not WordPress behaviour): runs one probe case of the reader's
  * cases.php in a fresh WordPress process and prints one JSON object, the line of
  * src/test/resources/supports-cases/bt.jsonl that the parity test replays through supports_render / supports_call.
- * The cases file is the reader's local scratch harness (.superpowers/sdd/.../scratch/readerD/cases.php), which is not in the
- * tree: the committed result is bt.jsonl, and this recorder only runs where that harness exists.
+ * The cases file is the reader's local scratch harness, which is not in the tree: the committed result is bt.jsonl,
+ * and this recorder only runs where that harness exists.
  *   php reader-d-json.php <wordpress-dir> <cases.php> <index> [theme]
  * Exit status 3 when the index is past the last case; 4 (printing the theme name) when the case wants another theme,
  * as run.php does, so a shell loop reruns it with that theme. The recording itself (html, result, css, inline styles,

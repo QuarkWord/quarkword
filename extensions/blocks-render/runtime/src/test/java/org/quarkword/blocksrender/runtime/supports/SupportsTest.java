@@ -80,8 +80,8 @@ class SupportsTest {
         assertThat(hasOrDefault("zz")).isTrue();
         assertThat(has("a", "b")).isFalse();
         assertThat(hasOrDefault("a", "b")).isTrue();
-        // php-recorded (review E3-T1b-R): a null at the end of a longer path is never support; a one-step null is
-        // isset()
+        // php-recorded: a null at the end of a longer path is never support (_wp_array_get returns the null); a
+        // one-step null is isset()
         Optional<BlockType> nested = Optional.of(BlockType.builder("qw/n")
                 .supports(SupportTestBlocks.object("{\"g\":{\"n\":null},\"k\":null}"))
                 .build());
