@@ -11,7 +11,7 @@
   <artifactId>quarkword-test-wp-core-blocks</artifactId>
 
   <name>QuarkWord :: testing :: WordPress core block types</name>
-  <description>The block.json files of twelve WordPress core blocks, as test data (GPLv2 or later, see NOTICE), with a block type provider and a heading renderer for tests. Test scope only; the beans are CDI alternatives a test application selects with quarkus.arc.selected-alternatives.</description>
+  <description>The block.json files of twelve WordPress core blocks, as test data (GPLv2 or later, see NOTICE), with a block type provider and a heading renderer for tests. Test scope only; the classes are not CDI beans: a test application declares bean subclasses of them in its own test sources.</description>
 
   <properties>
     <automatic.module.name>org.quarkword.testing.wpcoreblocks</automatic.module.name>
