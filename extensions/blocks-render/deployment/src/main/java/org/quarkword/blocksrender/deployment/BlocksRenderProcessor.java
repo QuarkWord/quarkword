@@ -15,6 +15,7 @@ import org.quarkword.blocksrender.BlockOutputFilter;
 import org.quarkword.blocksrender.BlockPreRender;
 import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.RenderScope;
+import org.quarkword.blocksrender.ShortcodeProvider;
 import org.quarkword.core.ContentFilter;
 import org.quarkword.core.ExcerptFilter;
 import org.quarkword.core.GetExcerptFilter;
@@ -50,8 +51,9 @@ class BlocksRenderProcessor {
     }
 
     /**
-     * The chain beans and the block filter beans are looked up as {@code @All} lists, the render scope through the
-     * container and the block rendering by the callers of the blocks SPI, so none of them may be removed as unused.
+     * The chain beans, the block filter beans and the shortcode providers are looked up as {@code @All} lists, the
+     * render scope through the container and the block rendering by the callers of the blocks SPI, so none of them
+     * may be removed as unused.
      */
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
@@ -65,7 +67,8 @@ class BlocksRenderProcessor {
                 BlockDataFilter.class,
                 BlockContextFilter.class,
                 BlockOutputFilter.class,
-                BlockRendering.class);
+                BlockRendering.class,
+                ShortcodeProvider.class);
     }
 
     /** Without the media module, the beans typed on it are left out of the application. */

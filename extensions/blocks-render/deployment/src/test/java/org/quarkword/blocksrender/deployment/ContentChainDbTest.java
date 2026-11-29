@@ -1,0 +1,129 @@
+package org.quarkword.blocksrender.deployment;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.quarkus.arc.All;
+import io.quarkus.arc.Arc;
+import io.quarkus.arc.InstanceHandle;
+import io.quarkus.arc.ManagedContext;
+import io.quarkus.test.QuarkusExtensionTest;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.blocksrender.ShortcodeProvider;
+import org.quarkword.core.ContentFilter;
+import org.quarkword.core.Filters;
+import org.quarkword.core.RenderContext;
+import org.quarkword.core.SiteId;
+import org.quarkword.lib.wpshortcode.ShortcodeHandler;
+
+/**
+ * The {@code the_content} chain wired by CDI: the beans in WordPress's order, a provider's shortcodes in the
+ * registry, and one block and one classic rendering per request on both databases. No block type is registered here:
+ * the paragraph class comes from the pipeline's named output filter whatever the registry holds.
+ */
+class ContentChainDbTest {
+
+    @RegisterExtension
+    static final QuarkusExtensionTest app = BlocksRenderApp.with(ContentChainDbTest.class, Codes.class);
+
+    @Inject
+    @All
+    List<InstanceHandle<ContentFilter>> handles;
+
+    record Site() implements RenderContext {
+        @Override
+        public SiteId site() {
+            return SiteId.of(1);
+        }
+    }
+
+    @ApplicationScoped
+    public static class Codes implements ShortcodeProvider {
+        @Override
+        public Map<String, ShortcodeHandler> shortcodes() {
+            return Map.of(
+                    "u", (sc, ctx) -> "http://x.org/" + sc.attributes().get("p").orElse(""),
+                    "qt", (sc, ctx) -> "\"" + sc.content() + "\" -- raw");
+        }
+    }
+
+    @Test
+    void beansRunInWordPressOrder() {
+        List<ContentFilter> chain = Filters.ordered(handles);
+        assertThat(chain.stream().map(ContentChainDbTest::beanName))
+                .containsExactly(
+                        "ContentPassStart",
+                        "BlockHooksFilter",
+                        "RunShortcodeFilter",
+                        "AutoEmbedFilter",
+                        "DoBlocksFilter",
+                        "TexturizeFilter",
+                        "AutopFilter",
+                        "ShortcodeUnautopFilter",
+                        "RestoredAutopFilter",
+                        "CapitalPDangitFilter",
+                        "DoShortcodeFilter",
+                        "SmiliesFilter");
+    }
+
+    @Test
+    void rendersBlockAndClassicContent() throws Exception {
+        List<ContentFilter> chain = Filters.ordered(handles);
+        Site site = new Site();
+        String blocks = inRequest(() -> Filters.apply(
+                chain,
+                "<!-- wp:paragraph --><p>\"a\" :) [u p=1]</p><!-- /wp:paragraph -->\n\nloose",
+                (f, v) -> f.apply(v, site)));
+        assertThat(blocks).isEqualTo("<p class=\"wp-block-paragraph\">&#8220;a&#8221; 🙂 http://x.org/1</p>\n\nloose");
+        String classic = inRequest(
+                () -> Filters.apply(chain, "Hello \"x\"\n\nWordpress [qt]y[/qt]", (f, v) -> f.apply(v, site)));
+        assertThat(classic).isEqualTo("<p>Hello &#8220;x&#8221;</p>\n<p>WordPress \"y\" -- raw</p>\n");
+        // a lone shortcode in a fresh request loses its paragraph; after a block post of the same request it keeps it
+        String[] sequence = inRequest(() -> new String[] {
+            Filters.apply(chain, "[qt]a[/qt]", (f, v) -> f.apply(v, site)),
+            Filters.apply(chain, "<!-- wp:paragraph --><p>b</p><!-- /wp:paragraph -->", (f, v) -> f.apply(v, site)),
+            Filters.apply(chain, "[qt]a[/qt]", (f, v) -> f.apply(v, site))
+        });
+        assertThat(sequence)
+                .containsExactly("\"a\" -- raw\n", "<p class=\"wp-block-paragraph\">b</p>", "<p>\"a\" -- raw</p>\n");
+    }
+
+    /** The bean class behind a client proxy. */
+    private static String beanName(ContentFilter bean) {
+        String name = bean.getClass().getSimpleName();
+        int proxy = name.indexOf("_ClientProxy");
+        return proxy > 0 ? name.substring(0, proxy) : name;
+    }
+
+    /** Runs {@code work} on a new thread inside a new request context, as one HTTP request would. */
+    private static <T> T inRequest(Supplier<T> work) throws Exception {
+        AtomicReference<T> result = new AtomicReference<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Thread thread = new Thread(() -> {
+            ManagedContext requestContext = Arc.container().requestContext();
+            requestContext.activate();
+            try {
+                result.set(work.get());
+            } catch (Throwable t) {
+                failure.set(t);
+            } finally {
+                requestContext.terminate();
+            }
+        });
+        thread.start();
+        thread.join();
+        if (failure.get() instanceof Exception e) {
+            throw e;
+        }
+        if (failure.get() != null) {
+            throw new AssertionError(failure.get());
+        }
+        return result.get();
+    }
+}

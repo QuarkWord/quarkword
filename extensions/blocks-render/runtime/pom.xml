@@ -126,6 +126,13 @@
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
+    <!-- The WordPress core block types the block-supports tests render (block.json data, GPL, see the module's NOTICE). -->
+    <dependency>
+      <groupId>org.quarkword.testing</groupId>
+      <artifactId>quarkword-test-wp-core-blocks</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>

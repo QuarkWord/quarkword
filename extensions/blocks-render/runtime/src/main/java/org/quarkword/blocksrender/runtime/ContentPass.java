@@ -1,0 +1,56 @@
+package org.quarkword.blocksrender.runtime;
+
+/**
+ * What WordPress keeps in its hook table while {@code the_content} runs. Per pass: whether {@code do_blocks}
+ * removed {@code wpautop} for the rest of this pass (block content). Per request: whether
+ * {@code _restore_wpautop_hook} has re-added {@code wpautop} since, which WordPress does at the end of priority 10,
+ * after {@code shortcode_unautop}, so that every later pass of the same request runs {@code wpautop} there. The pass
+ * flag is reset when a pass starts, so an aborted pass leaves nothing behind. The state lives in the request's
+ * {@link RenderScope}; a chain run without any scope uses a per-thread stand-in that forgets both flags at the start
+ * of each pass.
+ */
+public final class ContentPass {
+
+    private static final ThreadLocal<ContentPass> WITHOUT_SCOPE = ThreadLocal.withInitial(() -> new ContentPass(false));
+
+    private final boolean requestWide;
+    private boolean skipAutop;
+    private boolean autopMoved;
+
+    ContentPass(boolean requestWide) {
+        this.requestWide = requestWide;
+    }
+
+    /** The pass state of the current scope (request or {@link ScopeAccess#run}), else this thread's stand-in. */
+    public static ContentPass current() {
+        RequestRenderScope scope = ScopeAccess.currentImplOrNull();
+        return scope != null ? scope.contentPass() : WITHOUT_SCOPE.get();
+    }
+
+    /** A new pass of {@code the_content} begins: the per-pass flag is cleared. */
+    public void startPass() {
+        skipAutop = false;
+        if (!requestWide) {
+            autopMoved = false;
+        }
+    }
+
+    /** Whether {@code wpautop} is removed for the rest of this pass. */
+    public boolean skipAutop() {
+        return skipAutop;
+    }
+
+    public void skipAutop(boolean skip) {
+        this.skipAutop = skip;
+    }
+
+    /** Whether {@code wpautop} now runs at the end of priority 10, after {@code shortcode_unautop}. */
+    public boolean autopMoved() {
+        return autopMoved;
+    }
+
+    /** {@code wpautop} has been removed and will be re-added at the end of priority 10 for the rest of the request. */
+    public void moveAutop() {
+        this.autopMoved = true;
+    }
+}

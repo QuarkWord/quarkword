@@ -220,3 +220,14 @@ function qw_unregister_hooked_types(array $names): void
         unregister_block_type($GLOBALS['QW_HOOKED_TYPES'][$name][0]);
     }
 }
+
+/*
+ * Task 7: a dynamic block whose render callback runs the_content on its content attribute, as a block that renders
+ * another post's content does; TestChain mirrors it in Java.
+ */
+register_block_type('test/nested', array(
+    'attributes' => array('content' => array('type' => 'string', 'default' => '')),
+    'render_callback' => static function ($attrs) {
+        return '<nested>' . apply_filters('the_content', (string) ($attrs['content'] ?? '')) . '</nested>';
+    },
+));

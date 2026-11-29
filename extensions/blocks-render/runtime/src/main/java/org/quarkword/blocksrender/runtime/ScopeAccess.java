@@ -29,15 +29,20 @@ public final class ScopeAccess {
 
     /** The current scope as the pipeline uses it (it sets the block to render). */
     static RequestRenderScope currentImpl() {
+        RequestRenderScope scope = currentImplOrNull();
+        if (scope == null) {
+            throw new IllegalStateException("no render scope: no request context is active; use ScopeAccess.run");
+        }
+        return scope;
+    }
+
+    /** The current scope, or null outside a request context and outside {@link #run}. */
+    static RequestRenderScope currentImplOrNull() {
         RequestRenderScope requestScope = fromRequestContext();
         if (requestScope != null) {
             return requestScope;
         }
-        RequestRenderScope standalone = STANDALONE.get();
-        if (standalone == null) {
-            throw new IllegalStateException("no render scope: no request context is active; use ScopeAccess.run");
-        }
-        return standalone;
+        return STANDALONE.get();
     }
 
     /**
