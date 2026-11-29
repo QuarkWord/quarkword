@@ -148,6 +148,14 @@ Floats created in Java are written as PHP's `serialize()` writes the same double
 - **Only one exception type.** Malformed input raises `PhpSerializeException`; property-based
   fuzz tests assert that nothing else escapes.
 
+## Performance
+
+- Parsing and writing run in time linear in the input.
+- Writing is iterative: nesting depth is bounded by memory, not the stack. A 1,024-deep array (the deepest
+  block tree lib-wp-blocks parses) serializes on a 1 MB thread stack, byte for byte as PHP does
+  (`DeepNestingTest`, parity case `write/depth-1024`). The parser is recursive within `maxDepth`; 1,024 levels
+  read back on the same stack.
+
 ## Differences from PHP
 
 Checked by the `wp-parity` profile against PHP 8.4 and WordPress 7.1.3; each is listed in

@@ -2,21 +2,60 @@ package org.quarkword.lib.phpserialize;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.Iterator;
 import java.util.Map;
 
-/** Writes a {@link PhpValue} tree in PHP {@code serialize()} format. */
+/**
+ * Writes a {@link PhpValue} tree in PHP {@code serialize()} format. Nested arrays and objects are written with an
+ * explicit stack of open containers rather than by recursion, so the depth a value may have is bounded by memory,
+ * not by the calling thread's stack; every value and key is visited once.
+ */
 final class PhpWriter {
 
+    /** An array or object whose entries are being written; {@code propertyNames} is true for an object. */
+    private record Open(Iterator<Map.Entry<PhpArray.Key, PhpValue>> remaining, boolean propertyNames) {}
+
     private final ByteArrayOutputStream out = new ByteArrayOutputStream();
+    private final Deque<Open> open = new ArrayDeque<>();
 
     private PhpWriter() {}
 
     static byte[] write(PhpValue value) {
         PhpWriter w = new PhpWriter();
-        w.writeValue(value);
+        w.writeTree(value);
         return w.out.toByteArray();
     }
 
+    /** Writes {@code root}: a value's own text, then the entries of each container opened, innermost first. */
+    private void writeTree(PhpValue root) {
+        PhpValue next = root;
+        while (next != null) {
+            writeValue(next);
+            next = nextEntry();
+        }
+    }
+
+    /**
+     * Writes the key of the next entry of the innermost open container and returns its value, closing containers
+     * whose entries are all written; null once the whole tree is written.
+     */
+    private PhpValue nextEntry() {
+        while (!open.isEmpty()) {
+            Open container = open.peek();
+            if (container.remaining().hasNext()) {
+                Map.Entry<PhpArray.Key, PhpValue> e = container.remaining().next();
+                writeKey(e.getKey(), container.propertyNames());
+                return e.getValue();
+            }
+            open.pop();
+            ascii("}");
+        }
+        return null;
+    }
+
+    /** Writes the value's own text; an array or object writes its header and is left open for {@link #nextEntry()}. */
     private void writeValue(PhpValue value) {
         switch (value) {
             case PhpNull n -> ascii("N;");
@@ -30,13 +69,13 @@ final class PhpWriter {
             }
             case PhpArray a -> {
                 ascii("a:");
-                entries(a, false);
+                openEntries(a, false);
             }
             case PhpObject o -> {
                 ascii("O:");
                 lengthPrefixed(o.className().getBytes(StandardCharsets.UTF_8));
                 ascii(":");
-                entries(o.properties(), true);
+                openEntries(o.properties(), true);
             }
             case PhpCustomObject c -> {
                 byte[] payload = c.payload();
@@ -55,29 +94,30 @@ final class PhpWriter {
         }
     }
 
-    /** Writes {@code COUNT:{key;value;...}}. PHP stores property names as strings, so an integer name is written as text. */
-    private void entries(PhpArray array, boolean propertyNames) {
+    /** Writes {@code COUNT:{} and leaves the container open; its entries and the closing brace follow. */
+    private void openEntries(PhpArray array, boolean propertyNames) {
         ascii(array.size() + ":{");
-        for (Map.Entry<PhpArray.Key, PhpValue> e : array.entries().entrySet()) {
-            switch (e.getKey()) {
-                case PhpArray.Key.Int k -> {
-                    if (propertyNames) {
-                        ascii("s:");
-                        lengthPrefixed(Long.toString(k.value()).getBytes(StandardCharsets.US_ASCII));
-                        ascii(";");
-                    } else {
-                        ascii("i:" + k.value() + ";");
-                    }
-                }
-                case PhpArray.Key.Str k -> {
+        open.push(new Open(array.entries().entrySet().iterator(), propertyNames));
+    }
+
+    /** PHP stores property names as strings, so an integer name is written as text. */
+    private void writeKey(PhpArray.Key key, boolean propertyNames) {
+        switch (key) {
+            case PhpArray.Key.Int k -> {
+                if (propertyNames) {
                     ascii("s:");
-                    lengthPrefixed(k.value().bytes());
+                    lengthPrefixed(Long.toString(k.value()).getBytes(StandardCharsets.US_ASCII));
                     ascii(";");
+                } else {
+                    ascii("i:" + k.value() + ";");
                 }
             }
-            writeValue(e.getValue());
+            case PhpArray.Key.Str k -> {
+                ascii("s:");
+                lengthPrefixed(k.value().bytes());
+                ascii(";");
+            }
         }
-        ascii("}");
     }
 
     /** Writes {@code LEN:"BYTES"}. */

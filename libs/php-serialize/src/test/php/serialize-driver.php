@@ -6,7 +6,9 @@
  * Oracle driver for lib-php-serialize. Read cases ({"kind":"read","b64":…}) run PHP's
  * unserialize()/serialize() and WordPress's maybe_serialize, maybe_unserialize, is_serialized and
  * is_serialized_string on the input bytes. Write cases ({"kind":"write","value":tree}) build a PHP
- * value from a typed tree and return serialize() and maybe_serialize() of it.
+ * value from a typed tree and return serialize() and maybe_serialize() of it. Depth cases
+ * ({"kind":"write-depth","depth":N}) do the same for the integer 1 wrapped in N one-element arrays,
+ * built in a loop because PHP's json_decode() cannot read a tree that deep.
  */
 
 declare(strict_types=1);
@@ -34,8 +36,15 @@ function qw_db_text(mixed $value): string
 }
 
 qw_run(function (array $in): array {
-    if ('write' === $in['kind']) {
-        $value = qw_untree($in['value']);
+    if ('write' === $in['kind'] || 'write-depth' === $in['kind']) {
+        if ('write-depth' === $in['kind']) {
+            $value = 1;
+            for ($i = 0; $i < $in['depth']; $i++) {
+                $value = [$value];
+            }
+        } else {
+            $value = qw_untree($in['value']);
+        }
         return [
             'serialize' => base64_encode(serialize($value)),
             'maybe_serialize' => base64_encode(qw_db_text(maybe_serialize($value))),

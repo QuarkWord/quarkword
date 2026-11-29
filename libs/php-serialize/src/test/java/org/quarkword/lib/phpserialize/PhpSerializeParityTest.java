@@ -55,6 +55,9 @@ class PhpSerializeParityTest {
 
     private record WriteCase(String id, ObjectNode tree) {}
 
+    /** The integer 1 wrapped in {@code depth} one-element arrays, built by a loop on both sides. */
+    private record DepthCase(String id, int depth) {}
+
     @Test
     void matchesPhpAndWordPress() throws Exception {
         Path wordpress = WordPressSources.ensure(WordPressRelease.fromSystemProperty(), "wp-includes/functions.php");
@@ -65,6 +68,7 @@ class PhpSerializeParityTest {
         reads.addAll(corpusCases());
         reads.addAll(generatedCases());
         List<WriteCase> writes = writeCases();
+        List<DepthCase> depths = depthCases();
 
         List<PhpOracle.Case> batch = new ArrayList<>();
         for (ReadCase c : reads) {
@@ -72,6 +76,9 @@ class PhpSerializeParityTest {
         }
         for (WriteCase c : writes) {
             batch.add(new PhpOracle.Case(c.id(), writePayload(c.tree())));
+        }
+        for (DepthCase c : depths) {
+            batch.add(new PhpOracle.Case(c.id(), depthPayload(c.depth())));
         }
         Map<String, JsonNode> results = oracle.run(DRIVER, batch);
 
@@ -87,12 +94,15 @@ class PhpSerializeParityTest {
         for (WriteCase c : writes) {
             compareWrite(run, c.id(), c.tree(), results.get(c.id()));
         }
+        for (DepthCase c : depths) {
+            compareDepth(run, c.id(), c.depth(), results.get(c.id()));
+        }
         for (String id : run.failedGeneratedCases().stream().limit(SHRUNK_CASES).toList()) {
             String input = new String(generatedInputs.get(id), ISO_8859_1);
             run.shrunk(id, DeltaShrinker.shrink(input, candidates -> stillDiffer(oracle, candidates), SHRINK_ROUNDS));
         }
         System.out.println("lib-php-serialize parity: " + reads.size() + " read cases, " + writes.size()
-                + " write cases, " + run.comparisons() + " comparisons, "
+                + " write cases, " + depths.size() + " depth cases, " + run.comparisons() + " comparisons, "
                 + run.mismatches().size() + " differences");
         run.assertParity(MIN_COMPARISONS);
     }
@@ -154,6 +164,23 @@ class PhpSerializeParityTest {
 
     static void compareWrite(ParityRun run, String id, ObjectNode tree, JsonNode wp) {
         PhpValue value = PhpTreeEncoder.decode(tree);
+        run.compare(id, "serialize", bytesText(wp.get("serialize")), text(PhpSerialize.serialize(value)));
+        run.compare(
+                id,
+                "maybe_serialize",
+                bytesText(wp.get("maybe_serialize")),
+                text(WordPressSerialization.maybeSerialize(value)));
+    }
+
+    /**
+     * E3-T1c-K: a 1,024-deep block tree is legitimate input (lib-wp-blocks's parser allows 1,024 levels). PHP
+     * serializes it, and the iterative writer must write the same bytes; DeepNestingTest pins them on a 1 MB stack.
+     */
+    static void compareDepth(ParityRun run, String id, int depth, JsonNode wp) {
+        PhpValue value = new PhpInt(1);
+        for (int i = 0; i < depth; i++) {
+            value = PhpArray.of(value);
+        }
         run.compare(id, "serialize", bytesText(wp.get("serialize")), text(PhpSerialize.serialize(value)));
         run.compare(
                 id,
@@ -342,7 +369,18 @@ class PhpSerializeParityTest {
         return cases;
     }
 
+    private static List<DepthCase> depthCases() {
+        return List.of(new DepthCase("write/depth-1024", DeepNestingTest.DEPTH));
+    }
+
     // ---- helpers ----
+
+    private static ObjectNode depthPayload(int depth) {
+        ObjectNode in = OracleJson.MAPPER.createObjectNode();
+        in.put("kind", "write-depth");
+        in.put("depth", depth);
+        return in;
+    }
 
     private static ObjectNode readPayload(byte[] input) {
         ObjectNode in = OracleJson.MAPPER.createObjectNode();
