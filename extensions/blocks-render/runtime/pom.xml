@@ -136,6 +136,19 @@
   </dependencies>
 
   <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <configuration>
+            <!-- The pipeline and the block parser recurse per nesting level; the tests render posts nested to the
+                 parser's 1,024-level cap, which needs a larger thread stack than the default. -->
+            <argLine>${surefire.argLine.additional} -Xss4m</argLine>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
     <plugins>
       <plugin>
         <groupId>io.quarkus</groupId>

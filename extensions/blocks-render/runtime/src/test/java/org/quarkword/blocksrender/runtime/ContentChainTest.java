@@ -23,9 +23,9 @@ import org.quarkword.core.WordPressPriority;
 import org.quarkword.lib.wpshortcode.ShortcodeHandler;
 
 /**
- * The {@code the_content} chain against WordPress 7.1.3's answers (RP-G96–G100, CC-G105–G112, the M3c carries) from
- * reader A's boot and php probes on the module's boot ({@code the_content} parity cases {@code t7-*} repeat every
- * input here).
+ * The {@code the_content} chain against WordPress 7.1.3's answers (RP-G96–G100, CC-G105–G112, the order of
+ * {@code capital_P_dangit} and {@code do_shortcode}) from php runs on the module's boot ({@code the_content} parity
+ * cases {@code t7-*} repeat every input here).
  */
 class ContentChainTest {
 
@@ -119,7 +119,7 @@ class ContentChainTest {
     }
 
     /**
-     * Review Focus 1: a dynamic block renders classic text through the chain while the outer pass runs; the inner
+     * A dynamic block renders classic text through the chain while the outer pass runs; the inner
      * text gets its paragraphs, the outer block post still skips wpautop, and the request's post is restored.
      */
     @Test
@@ -140,7 +140,7 @@ class ContentChainTest {
     /**
      * WordPress's {@code _restore_wpautop_hook} re-adds {@code wpautop} at the end of priority 10, after
      * {@code shortcode_unautop}: once a block post has passed, a lone shortcode in a later classic post of the same
-     * request keeps its paragraph (php probe on the module's boot, parity {@code t7-moved-*}).
+     * request keeps its paragraph (parity {@code t7-moved-*}).
      */
     @Test
     void laterPassesOfTheRequestRunAutopAfterUnautop() {
@@ -284,6 +284,12 @@ class ContentChainTest {
                         .options(TestChain.options("http://example.org/", "1"))
                         .build()
                         .run(":mrgreen:"))
+                .contains("src=\"http://example.org//wp-includes/images/smilies/mrgreen.png\"");
+        // esc_url drops a stored trailing backslash
+        assertThat(TestChain.builder()
+                        .options(TestChain.options("http://example.org\\", "1"))
+                        .build()
+                        .run(":mrgreen:"))
                 .contains("src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\"");
         assertThat(TestChain.builder()
                         .options(TestChain.options("http://example.org", "0"))
@@ -316,6 +322,9 @@ class ContentChainTest {
             return rendered;
         });
         assertThat(out).isEqualTo(content);
+        // at the parser's depth the hooks pass (whose wrapper takes one level) returns its input and do_blocks renders
+        String limit = "<!-- wp:test/dyn -->".repeat(1024) + "x" + "<!-- /wp:test/dyn -->".repeat(1024);
+        assertThat(chain.run(limit)).startsWith("<div class=\"dyn\"").doesNotContain("<!-- wp:");
         // one level less renders through both passes
         String ok = "<!-- wp:test/dyn -->".repeat(1023) + "x" + "<!-- /wp:test/dyn -->".repeat(1023);
         assertThat(chain.run(ok)).startsWith("<div class=\"dyn\"").doesNotContain("<!-- wp:");

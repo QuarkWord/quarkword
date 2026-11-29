@@ -55,13 +55,12 @@ public class SmiliesFilter implements ContentFilter {
         return smilies.apply(html);
     }
 
-    /** {@code includes_url('images/smilies/')}: the site URL without trailing slashes, the path, escaped as a URL. */
+    /**
+     * {@code includes_url('images/smilies/')}: the site URL as stored, the path appended after a slash (a stored
+     * trailing slash doubles, as in WordPress), escaped as a URL.
+     */
     static String imageBase(String siteurl) {
-        int end = siteurl.length();
-        while (end > 0 && (siteurl.charAt(end - 1) == '/' || siteurl.charAt(end - 1) == '\\')) {
-            end--;
-        }
-        return Kses.wordPress().escUrl(siteurl.substring(0, end) + IMAGES);
+        return Kses.wordPress().escUrl(siteurl + IMAGES);
     }
 
     /** PHP truthiness of an option value: {@code false}, {@code 0}, {@code ""}, {@code "0"} and empty containers are false. */

@@ -6,7 +6,9 @@ import com.fasterxml.jackson.databind.node.TextNode;
 import jakarta.annotation.Priority;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +40,8 @@ import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
 import org.quarkword.lib.wpformatting.AutopOptions;
 import org.quarkword.lib.wpshortcode.ShortcodeHandler;
+import org.quarkword.testing.wpcoreblocks.CoreBlockFixtures;
+import org.quarkword.testing.wpcoreblocks.TestHeadingRenderer;
 
 /**
  * The {@code the_content} chain outside the container: the module's chain beans, ordered as {@code Filters.ordered}
@@ -125,36 +129,44 @@ final class TestChain {
     }
 
     /**
-     * The harness types plus {@code test/nested}, whose renderer runs this chain on the {@code content} attribute, and
-     * {@code core/freeform} (the wrapper the block-hooks pass leaves around classic text with odd-spaced delimiters;
-     * WordPress gives a core block without a {@code style} entry the handle {@code wp-block-{name}}).
+     * The harness types, the WordPress core types of {@code testing/wp-core-blocks} (the harness types win on a
+     * clash) with the heading renderer that adds {@code wp-block-heading}, plus {@code test/nested}, whose renderer
+     * runs this chain on the {@code content} attribute, and {@code core/freeform} (the wrapper the block-hooks pass
+     * leaves around classic text with odd-spaced delimiters; WordPress gives a core block without a {@code style}
+     * entry the handle {@code wp-block-{name}}).
      */
     private BlockTypes types() {
-        BlockTypes base = TestBlocks.types();
-        Map<String, BlockType> added = new LinkedHashMap<>();
-        added.put(
+        Map<String, BlockType> types = new LinkedHashMap<>();
+        for (BlockType type : TestBlocks.all()) {
+            types.put(type.name(), type);
+        }
+        for (BlockType type : CoreBlockFixtures.types()) {
+            types.putIfAbsent(type.name(), type);
+        }
+        types.put(
                 "test/nested",
                 BlockType.builder("test/nested")
                         .attributes(TestBlocks.object("{\"content\":{\"type\":\"string\",\"default\":\"\"}}"))
                         .build());
-        added.put(
+        types.put(
                 "core/freeform",
                 BlockType.builder("core/freeform")
                         .styleHandles(List.of("wp-block-freeform"))
                         .build());
-        Map<String, ObjectNode> schemas = new LinkedHashMap<>();
-        added.forEach((name, type) -> schemas.put(name, BlockSupports.attributes(type)));
-        BlockRenderer nested = new TestBlocks.Renderer("test/nested", false, c -> {
+        Map<String, BlockRenderer> renderers = new LinkedHashMap<>(TestBlocks.renderers());
+        TestHeadingRenderer heading = new TestHeadingRenderer();
+        renderers.put(heading.blockName(), heading);
+        renderers.put("test/nested", new TestBlocks.Renderer("test/nested", false, c -> {
             Optional<RenderPost> post = ScopeAccess.current().currentPost();
             return "<nested>" + run(c.attributes().path("content").asText(), new TestBlocks.Context(post))
                     + "</nested>";
-        });
+        }));
+        Map<String, ObjectNode> schemas = new LinkedHashMap<>();
+        types.forEach((name, type) -> schemas.put(name, BlockSupports.attributes(type)));
         return new BlockTypes(
-                name -> added.containsKey(name) ? Optional.of(added.get(name)) : base.find(name),
-                name -> "test/nested".equals(name) ? Optional.of(nested) : base.renderer(name),
-                type -> schemas.containsKey(type.name())
-                        ? schemas.get(type.name()).deepCopy()
-                        : base.attributes(type));
+                name -> Optional.ofNullable(types.get(name)),
+                name -> Optional.ofNullable(renderers.get(name)),
+                type -> schemas.get(type.name()).deepCopy());
     }
 
     private static Map<String, ShortcodeHandler> testShortcodes() {
@@ -165,7 +177,7 @@ final class TestChain {
         codes.put("blk", (sc, ctx) -> "<div>\n\n" + sc.content() + "\n\n</div>");
         codes.put("wp", (sc, ctx) -> "Wordpress");
         codes.put("n", (sc, ctx) -> "<n>" + ctx.expand(sc.content()) + "</n>");
-        return java.util.Collections.unmodifiableMap(codes);
+        return Collections.unmodifiableMap(codes);
     }
 
     /** A provider of the given handlers. */
@@ -235,7 +247,7 @@ final class TestChain {
         private final List<ShortcodeProvider> providers = new ArrayList<>(List.of(TestChain.provider(TEST_SHORTCODES)));
         private OptionStore options = TestChain.options("http://example.org", "1");
         private AutopOptions autop = AutopOptions.defaults();
-        private final Set<Class<?>> without = new java.util.HashSet<>();
+        private final Set<Class<?>> without = new HashSet<>();
         private String theme = RenderFunctions.THEME;
 
         Builder provider(ShortcodeProvider provider) {

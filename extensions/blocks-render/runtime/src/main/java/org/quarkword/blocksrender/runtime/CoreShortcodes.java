@@ -1,6 +1,7 @@
 package org.quarkword.blocksrender.runtime;
 
 import io.quarkus.arc.All;
+import io.quarkus.arc.ClientProxy;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.LinkedHashMap;
@@ -50,7 +51,7 @@ public class CoreShortcodes {
                 if (handlers.containsKey(name)) {
                     LOG.warnf(
                             "the shortcode [%s] of %s is already registered; the earlier registration stands",
-                            name, provider.getClass().getName());
+                            name, ClientProxy.unwrap(provider).getClass().getName());
                 } else {
                     handlers.put(name, handler);
                 }
