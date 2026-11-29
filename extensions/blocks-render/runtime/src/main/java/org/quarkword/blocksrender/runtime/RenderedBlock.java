@@ -22,6 +22,13 @@ import org.quarkword.lib.wpformatting.Formatting;
  * One block while the pipeline renders it, WordPress's {@code WP_Block}. The pipeline changes its parsed block and
  * context through the data and context filters and refreshes what depends on them; the attributes are prepared once,
  * the first time they are read, and kept.
+ *
+ * <p>The context maps are the block's own, but the values in them are shared: a provided attribute's node is the same
+ * object in the provider's prepared attributes, in every consumer's context and in every child's available context,
+ * as PHP's copy-on-write arrays share it in WordPress. Nothing here changes a value in place after it is built, and
+ * the public hand-outs ({@link #attributes()}, {@link #context()}, {@link #availableContext()}) are deep copies, so
+ * a renderer cannot change them either; the pipeline's hand-out to the context filters is a map of its own over the
+ * shared values ({@link #contextForFilters()}).
  */
 final class RenderedBlock implements BlockInstance {
 
@@ -53,23 +60,30 @@ final class RenderedBlock implements BlockInstance {
 
     /** Merges the context into the available context, picks the keys the type uses, then refreshes the rest. */
     void refreshContextDependents() {
-        ObjectNode merged = availableContext.deepCopy();
+        ObjectNode merged = shallowCopy(availableContext);
         merged.setAll(context);
         availableContext = merged;
         if (type != null) {
             for (String key : type.usesContext()) {
                 if (availableContext.has(key)) {
-                    context.set(key, availableContext.get(key).deepCopy());
+                    context.set(key, availableContext.get(key));
                 }
             }
         }
         refreshParsedBlockDependents();
     }
 
+    /** A new map over the same value nodes. */
+    private static ObjectNode shallowCopy(ObjectNode node) {
+        ObjectNode copy = NODES.objectNode();
+        copy.setAll(node);
+        return copy;
+    }
+
     /** Rebuilds the inner HTML, the inner content and the children's context from the parsed block. */
     void refreshParsedBlockDependents() {
         if (!parsed.innerBlocks().isEmpty()) {
-            childContext = availableContext.deepCopy();
+            childContext = shallowCopy(availableContext);
             if (type != null) {
                 ObjectNode provides = type.providesContext();
                 if (!provides.isEmpty()) {
@@ -77,8 +91,7 @@ final class RenderedBlock implements BlockInstance {
                     for (Map.Entry<String, JsonNode> provided : provides.properties()) {
                         String attribute = provided.getValue().asText();
                         if (prepared.has(attribute)) {
-                            childContext.set(
-                                    provided.getKey(), prepared.get(attribute).deepCopy());
+                            childContext.set(provided.getKey(), prepared.get(attribute));
                         }
                     }
                 }
@@ -158,6 +171,15 @@ final class RenderedBlock implements BlockInstance {
     @Override
     public List<String> innerContent() {
         return innerContent;
+    }
+
+    /**
+     * The context for the context filters: a map of the block's own that a filter may add to, remove from or replace
+     * keys in, over the shared value nodes (a copy of the tree would cost every consumer of a large provided value a
+     * copy of it, which WordPress's copy-on-write arrays never pay).
+     */
+    ObjectNode contextForFilters() {
+        return shallowCopy(context);
     }
 
     /** The context as a filter left it; refreshing is the pipeline's call. */

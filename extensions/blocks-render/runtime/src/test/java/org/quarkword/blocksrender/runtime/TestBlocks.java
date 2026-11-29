@@ -321,13 +321,13 @@ final class TestBlocks {
         for (String name : testFilters) {
             switch (name) {
                 case "pre" ->
-                    pre.add((parsed, parent, scope) -> "core/paragraph".equals(parsed.name())
+                    pre.add((previous, parsed, parent, scope) -> "core/paragraph".equals(parsed.name())
                                     && parsed.innerHtml().contains("skip")
                             ? Optional.of("[PRE]")
-                            : Optional.empty());
+                            : previous);
                 case "pre-empty" ->
-                    pre.add((parsed, parent, scope) ->
-                            "core/paragraph".equals(parsed.name()) ? Optional.of("") : Optional.empty());
+                    pre.add((previous, parsed, parent, scope) ->
+                            "core/paragraph".equals(parsed.name()) ? Optional.of("") : previous);
                 case "data" ->
                     data.add((parsed, source, parent, scope) -> "test/dyn".equals(parsed.name())
                             ? parsed.withAttributes(parsed.attributes().put("label", "FROM-FILTER"))
@@ -412,9 +412,10 @@ final class TestBlocks {
             out.append("null");
         } else if (node.isBoolean()) {
             out.append(node.booleanValue());
-        } else if (node.isIntegralNumber()) {
-            out.append(node.bigIntegerValue());
+        } else if (node.isIntegralNumber() && node.canConvertToLong()) {
+            out.append(node.longValue());
         } else if (node.isNumber()) {
+            // an integer beyond 64 bits is a float in PHP (lib-wp-blocks README D10)
             out.append(phpFloat(node.doubleValue()));
         } else if (node.isTextual()) {
             writeString(node.textValue(), out);
@@ -452,6 +453,9 @@ final class TestBlocks {
     }
 
     static String phpFloat(double d) {
+        if (d == 0 && 1 / d < 0) {
+            return "-0.0";
+        }
         if (d == Math.rint(d) && Math.abs(d) < 1e15) {
             return new BigDecimal(d).toPlainString() + ".0";
         }
@@ -563,5 +567,39 @@ final class TestBlocks {
     /** A post with meta, each value a stored JSON value. */
     static RenderPost post(long id, String type, Map<String, List<JsonNode>> meta) {
         return new RenderPost(PostId.of(id), type, "publish", Optional.empty(), "", "", "", meta);
+    }
+
+    // --- fix round: a provider of a large object attribute and a static consumer of it (HostileRenderTest) -------
+
+    /** {@code test/bigprovider}: its {@code big} object attribute is provided as {@code test/big}. */
+    static BlockType bigProvider() {
+        return BlockType.builder("test/bigprovider")
+                .attributes(object("{\"big\":{\"type\":\"object\"}}"))
+                .providesContext(object("{\"test/big\":\"big\"}"))
+                .build();
+    }
+
+    /** {@code test/bigconsumer}: uses {@code test/big}, has no renderer, so it renders as its (empty) saved HTML. */
+    static BlockType bigConsumer() {
+        return BlockType.builder("test/bigconsumer")
+                .usesContext(List.of("test/big"))
+                .build();
+    }
+
+    /** {@link #types()} plus {@code extra} types without renderers. */
+    static BlockTypes typesWith(List<BlockType> extra) {
+        BlockTypes base = types();
+        Map<String, BlockType> added = new LinkedHashMap<>();
+        Map<String, ObjectNode> attributes = new LinkedHashMap<>();
+        for (BlockType type : extra) {
+            added.put(type.name(), type);
+            attributes.put(type.name(), BlockSupports.attributes(type));
+        }
+        return new BlockTypes(
+                name -> added.containsKey(name) ? Optional.of(added.get(name)) : base.find(name),
+                base::renderer,
+                type -> attributes.containsKey(type.name())
+                        ? attributes.get(type.name()).deepCopy()
+                        : base.attributes(type));
     }
 }

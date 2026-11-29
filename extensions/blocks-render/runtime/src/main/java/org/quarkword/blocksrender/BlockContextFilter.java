@@ -15,7 +15,10 @@ import org.quarkword.lib.wpblocks.Block;
 public interface BlockContextFilter {
 
     /**
-     * @param context the context as the filters before this one left it; a copy the filter may change and return
+     * @param context the context as the filters before this one left it: a map of the filter's own, whose keys it may
+     *     add, replace or remove and which it may return; the value nodes in it are shared with the block tree (the
+     *     provider's attributes, the sibling consumers), so a filter that wants a changed value replaces the key with
+     *     a new node and never changes a value in place
      * @param parsed the block about to be rendered
      * @param parent the block it is nested in; empty at the top level
      * @return the context; never null

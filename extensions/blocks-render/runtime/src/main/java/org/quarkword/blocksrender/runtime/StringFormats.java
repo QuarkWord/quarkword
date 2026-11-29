@@ -3,7 +3,10 @@ package org.quarkword.blocksrender.runtime;
 /**
  * The string formats WordPress's REST validator checks on a block attribute: {@code hex-color}, {@code date-time},
  * {@code uuid}, {@code ip} and {@code email}. {@code uri}, {@code text-field}, {@code textarea-field} and unknown
- * formats accept every string, as the validator does.
+ * formats accept every string, as the validator does. WordPress checks the first four and an email's local part with
+ * regular expressions ending in {@code $}, which also matches before one final line feed, so a hex colour, a UUID, an
+ * IPv4 address, a date-time and an email local part may end in one {@code \n} ({@link #withoutFinalNewline}); an IPv6
+ * address and an email domain may not.
  */
 final class StringFormats {
 
@@ -11,13 +14,27 @@ final class StringFormats {
 
     static boolean accepts(String format, String text) {
         return switch (format) {
-            case "hex-color" -> hexColor(text);
-            case "date-time" -> dateTime(text);
-            case "uuid" -> uuid(text);
-            case "ip" -> ipv4(text) || ipv6(text);
+            case "hex-color" -> hexColor(withoutFinalNewline(text));
+            case "date-time" -> dateTime(withoutFinalNewline(text));
+            case "uuid" -> uuid(withoutFinalNewline(text));
+            case "ip" -> ipv4(withoutFinalNewline(text)) || ipv6(text);
             case "email" -> email(text);
             default -> true;
         };
+    }
+
+    /** Whether {@code format} is one of the five the validator checks. */
+    static boolean isChecked(String format) {
+        return switch (format) {
+            case "hex-color", "date-time", "uuid", "ip", "email" -> true;
+            default -> false;
+        };
+    }
+
+    /** The text without one final {@code \n}, which a {@code $} anchor matches before. */
+    static String withoutFinalNewline(String text) {
+        int n = text.length();
+        return n > 0 && text.charAt(n - 1) == '\n' ? text.substring(0, n - 1) : text;
     }
 
     /** {@code #} and three or six hex digits. */
@@ -32,8 +49,11 @@ final class StringFormats {
     }
 
     /**
-     * {@code YYYY-MM-DD}, {@code T} or a space, {@code hh:mm:ss}, an optional fraction, then nothing, {@code Z} or
-     * {@code ±hh:mm}; the date and time must exist.
+     * WordPress's {@code rest_parse_date}: {@code YYYY-MM-DD}, {@code T}, {@code t} or a space, {@code hh:mm:ss}, an
+     * optional fraction, then nothing, {@code Z}, {@code ±hh} or {@code ±hh:mm}; then what PHP's {@code strtotime}
+     * takes: a month up to 12 and a day up to 31 (0 included; the date rolls over), an hour up to 24, a minute up to
+     * 59, a second up to 60, any two-digit offset hour on its own and, with minutes, an offset hour up to 24 and
+     * minutes up to 59.
      */
     static boolean dateTime(String text) {
         if (text.length() < 19) {
@@ -47,7 +67,7 @@ final class StringFormats {
             return false;
         }
         char separator = text.charAt(10);
-        if (separator != 'T' && separator != ' ') {
+        if (separator != 'T' && separator != 't' && separator != ' ') {
             return false;
         }
         if (!digits(text, 11, 13)
@@ -57,19 +77,12 @@ final class StringFormats {
                 || !digits(text, 17, 19)) {
             return false;
         }
-        int year = number(text, 0, 4);
         int month = number(text, 5, 7);
         int day = number(text, 8, 10);
         int hour = number(text, 11, 13);
         int minute = number(text, 14, 16);
         int second = number(text, 17, 19);
-        if (month < 1
-                || month > 12
-                || day < 1
-                || day > daysIn(year, month)
-                || hour > 23
-                || minute > 59
-                || second > 59) {
+        if (month > 12 || day > 31 || hour > 24 || minute > 59 || second > 60) {
             return false;
         }
         int i = 19;
@@ -88,22 +101,20 @@ final class StringFormats {
         if (text.charAt(i) == 'Z') {
             return i + 1 == text.length();
         }
-        if ((text.charAt(i) == '+' || text.charAt(i) == '-') && i + 6 == text.length()) {
+        if (text.charAt(i) != '+' && text.charAt(i) != '-') {
+            return false;
+        }
+        if (i + 3 == text.length()) {
+            return digits(text, i + 1, i + 3);
+        }
+        if (i + 6 == text.length()) {
             return digits(text, i + 1, i + 3)
                     && text.charAt(i + 3) == ':'
                     && digits(text, i + 4, i + 6)
-                    && number(text, i + 1, i + 3) <= 23
+                    && number(text, i + 1, i + 3) <= 24
                     && number(text, i + 4, i + 6) <= 59;
         }
         return false;
-    }
-
-    private static int daysIn(int year, int month) {
-        return switch (month) {
-            case 2 -> (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 ? 29 : 28;
-            case 4, 6, 9, 11 -> 30;
-            default -> 31;
-        };
     }
 
     /** Lower-case hex in the groups 8-4-4-4-12. */
@@ -213,19 +224,22 @@ final class StringFormats {
 
     /**
      * WordPress's {@code is_email}: at least six characters, one {@code @} after the first character, a local part of
-     * letters, digits and {@code !#$%&'*+/=?^_`{|}~.-}, a domain of at least two labels of letters, digits and
-     * hyphens, no label starting or ending with a hyphen, no empty label.
+     * letters, digits and {@code !#$%&'*+/=?^_`{|}~.-} (one final {@code \n} allowed), a domain of at least two labels
+     * of letters, digits and hyphens, no label starting or ending with a hyphen, no empty label.
      */
     static boolean email(String text) {
         if (text.length() < 6) {
             return false;
         }
         int at = text.indexOf('@', 1);
-        if (at < 0 || text.indexOf('@', at + 1) >= 0) {
+        if (at < 0) {
             return false;
         }
-        String local = text.substring(0, at);
+        String local = withoutFinalNewline(text.substring(0, at));
         String domain = text.substring(at + 1);
+        if (domain.indexOf('@') >= 0) {
+            return false;
+        }
         for (int i = 0; i < local.length(); i++) {
             char c = local.charAt(i);
             boolean ok = (c >= 'a' && c <= 'z')

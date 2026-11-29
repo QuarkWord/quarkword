@@ -45,9 +45,10 @@ class PipelineTest {
         final List<String> lines = new ArrayList<>();
 
         @Override
-        public Optional<String> preRender(Block parsed, Optional<BlockInstance> parent, RenderScope scope) {
+        public Optional<String> preRender(
+                Optional<String> previous, Block parsed, Optional<BlockInstance> parent, RenderScope scope) {
             lines.add("pre_render_block(" + TestBlocks.nm(parsed) + ", parent=" + TestBlocks.nm(parent) + ")");
-            return Optional.empty();
+            return previous;
         }
 
         @Override
@@ -479,5 +480,50 @@ class PipelineTest {
         assertThat(doBlocks("<!-- wp:paragraph --> 0<!-- /wp:paragraph -->")).isEqualTo(" 0");
         assertThat(doBlocks("0")).isEqualTo("0");
         assertThat(doBlocks("x<!-- wp:paragraph /-->0")).isEqualTo("x0");
+    }
+
+    // --- fix round: the pre-render chain and the named output filters' names ------------------------------------
+
+    /**
+     * {@code pre_render_block} is a filter chain: the later callback sees the earlier answer and may replace it, so
+     * {@code ["pre","pre-empty"]} on a "skip" paragraph gives {@code ""} and the reverse order {@code "[PRE]"}
+     * (php on the module's harness, parity cases {@code t4-pre-order-1/2}).
+     */
+    @Test
+    void laterPreRenderBeanOverridesAnEarlierOne() {
+        String content = "<!-- wp:paragraph --><p>skip</p><!-- /wp:paragraph -->";
+        assertThat(doBlocks(List.of("pre", "pre-empty"), content)).isEqualTo("");
+        assertThat(doBlocks(List.of("pre-empty", "pre"), content)).isEqualTo("[PRE]");
+        // nested, the same: the inner paragraph's answer is the chain's last
+        String nested =
+                "<!-- wp:test/dyn --><!-- wp:paragraph --><p>skip</p><!-- /wp:paragraph --><!-- /wp:test/dyn -->";
+        assertThat(doBlocks(List.of("pre", "pre-empty"), nested))
+                .isEqualTo("<div class=\"dyn\" data-attrs=\"{&quot;label&quot;:&quot;L&quot;}\"></div>");
+        assertThat(doBlocks(List.of("pre-empty", "pre"), nested))
+                .isEqualTo("<div class=\"dyn\" data-attrs=\"{&quot;label&quot;:&quot;L&quot;}\">[PRE]</div>");
+    }
+
+    /** A pass-through bean keeps the previous answer; a bean that clears it lets the block render. */
+    @Test
+    void preRenderChainPassesThePreviousAnswerOn() {
+        BlockPreRender answer = (previous, parsed, parent, scope) -> Optional.of("[A]");
+        BlockPreRender clear = (previous, parsed, parent, scope) -> Optional.empty();
+        String content = "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->";
+        Pipeline kept = new Pipeline(TestBlocks.types(), TestBlocks.filters(List.of(), List.of(answer, new Trace())));
+        assertThat(doBlocks(kept, content)).isEqualTo("[A]");
+        Pipeline cleared = new Pipeline(TestBlocks.types(), TestBlocks.filters(List.of(), List.of(answer, clear)));
+        assertThat(doBlocks(cleared, content)).isEqualTo("<p class=\"wp-block-paragraph\">x</p>");
+    }
+
+    /** {@code @ForBlock({})} fails at start-up with a clear message; a name listed twice runs the bean once. */
+    @Test
+    void forBlockNamesAreDistinctAndNeverEmpty() {
+        assertThat(Pipeline.forBlockNames(new String[] {"core/paragraph", "", "core/paragraph"}, "x.Y"))
+                .containsExactly("core/paragraph", "");
+        assertThatThrownBy(() -> Pipeline.forBlockNames(new String[0], "org.example.MyFilter"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("org.example.MyFilter")
+                .hasMessageContaining("@ForBlock({})")
+                .hasMessageContaining("never run");
     }
 }

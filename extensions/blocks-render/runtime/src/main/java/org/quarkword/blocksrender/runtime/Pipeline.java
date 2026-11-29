@@ -8,11 +8,14 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.lang.annotation.Annotation;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 import org.quarkword.blocks.BlockInstance;
 import org.quarkword.blocks.BlockTypeRegistry;
@@ -80,7 +83,11 @@ public class Pipeline {
         this.filters = Objects.requireNonNull(filters, "filters");
     }
 
-    /** The filter beans by priority; an output filter with {@link ForBlock} goes to the names it lists. */
+    /**
+     * The filter beans by priority; an output filter with {@link ForBlock} goes to the names it lists, once per name.
+     *
+     * @throws IllegalStateException for an output filter with {@code @ForBlock({})}, which would never run
+     */
     static FilterSet fromBeans(
             List<InstanceHandle<BlockPreRender>> preRender,
             List<InstanceHandle<BlockDataFilter>> data,
@@ -98,7 +105,8 @@ public class Pipeline {
             if (forBlock == null) {
                 plain.add(handle);
             } else {
-                for (String name : forBlock.value()) {
+                for (String name : forBlockNames(
+                        forBlock.value(), handle.getBean().getBeanClass().getName())) {
                     byName.computeIfAbsent(name, k -> new ArrayList<>()).add(handle);
                 }
             }
@@ -111,6 +119,20 @@ public class Pipeline {
                 Filters.ordered(context),
                 Filters.ordered(plain),
                 named);
+    }
+
+    /**
+     * The block names an output filter bean's {@link ForBlock} lists, each once.
+     *
+     * @throws IllegalStateException for an empty list, which would make the bean never run
+     */
+    static Set<String> forBlockNames(String[] listed, String beanClass) {
+        if (listed.length == 0) {
+            throw new IllegalStateException("the block output filter " + beanClass
+                    + " has @ForBlock({}) and would never run: list the block names it is for, \"\" for the free"
+                    + " text between blocks, or drop the qualifier to run for every block");
+        }
+        return new LinkedHashSet<>(Arrays.asList(listed));
     }
 
     /**
@@ -168,10 +190,10 @@ public class Pipeline {
             return pre.get();
         }
         Block source = inner.parsedBlock();
-        ObjectNode sourceContext = inner.context();
+        ObjectNode sourceContext = inner.contextForFilters();
         Block block = filterData(source, source, parentInstance, scope);
         inner.parsedBlock(block);
-        ObjectNode context = filterContext(inner.context(), block, parentInstance, scope);
+        ObjectNode context = filterContext(inner.contextForFilters(), block, parentInstance, scope);
         inner.context(context);
         if (!context.equals(sourceContext)) {
             inner.refreshContextDependents();
@@ -181,15 +203,12 @@ public class Pipeline {
         return inner.render(true);
     }
 
+    /** {@code pre_render_block}: every bean sees the answer so far; the last answer, when present, is the output. */
     private Optional<String> preRender(Block parsed, Optional<BlockInstance> parent, RequestRenderScope scope) {
-        for (BlockPreRender filter : filters.preRender()) {
-            Optional<String> result = filter.preRender(parsed, parent, scope);
-            if (Objects.requireNonNull(result, () -> filter.getClass().getName() + " returned null")
-                    .isPresent()) {
-                return result;
-            }
-        }
-        return Optional.empty();
+        return Filters.apply(
+                filters.preRender(),
+                Optional.<String>empty(),
+                (filter, current) -> filter.preRender(current, parsed, parent, scope));
     }
 
     private Block filterData(Block parsed, Block source, Optional<BlockInstance> parent, RequestRenderScope scope) {
