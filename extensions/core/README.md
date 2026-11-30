@@ -197,7 +197,9 @@ content when empty; it runs before `ExcerptFilter`). Each takes the value and a 
 and, with defaults for callers that have none, the post being rendered (`post()`, a `RenderPost`: WordPress's global
 `$post` with its id, type, status, parent, content, excerpt, password and meta), whether the rendering is in the loop
 of the main query (`mainLoop()`, a front singular view; REST fields and generated excerpts are not) and an excerpt
-length override (`excerptLength()`, REST's parameter). `RenderedAssets` is what a page prints for the assets its
+length override (`excerptLength()`, REST's parameter), and whether the visitor has given a post's password
+(`passwordGiven(PostId)`, WordPress's password cookie or REST's `password` parameter; false unless the caller knows,
+which hides another post's protected gallery). `RenderedAssets` is what a page prints for the assets its
 rendering collected: `lateHeadMarkup()` before `</head>` and `footerMarkup()` at the end of the body; a page renders
 its content first, then asks, and prints nothing without a bean.
 

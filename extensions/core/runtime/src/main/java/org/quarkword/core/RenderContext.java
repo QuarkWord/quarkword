@@ -25,4 +25,12 @@ public interface RenderContext {
     default OptionalInt excerptLength() {
         return OptionalInt.empty();
     }
+
+    /**
+     * Whether the visitor has given {@code post}'s password, as WordPress reads it from the password cookie (or REST
+     * from its {@code password} parameter): false unless the caller knows. A post without a password needs none.
+     */
+    default boolean passwordGiven(PostId post) {
+        return false;
+    }
 }
