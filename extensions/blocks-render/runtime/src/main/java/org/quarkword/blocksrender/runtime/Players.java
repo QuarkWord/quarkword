@@ -20,7 +20,16 @@ final class Players {
      */
     static MediaPlayers.Env env(RenderMedia media, ThemeSupports theme, PlayerCounters requestCounters) {
         RenderScope scope = ScopeAccess.current();
-        long post = scope.currentPost().map(p -> p.id().value()).orElse(0L);
+        return env(
+                media,
+                theme,
+                requestCounters,
+                scope.currentPost().map(p -> p.id().value()).orElse(0L));
+    }
+
+    /** The player environment of the current render scope for the post {@code post}. */
+    static MediaPlayers.Env env(RenderMedia media, ThemeSupports theme, PlayerCounters requestCounters, long post) {
+        RenderScope scope = ScopeAccess.current();
         PlayerCounters counters = requestActive() && requestCounters != null
                 ? requestCounters
                 : scope.slot(PlayerCounters.class, PlayerCounters::new);

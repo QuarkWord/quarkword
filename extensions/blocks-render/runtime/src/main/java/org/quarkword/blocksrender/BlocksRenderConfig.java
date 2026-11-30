@@ -33,6 +33,19 @@ public interface BlocksRenderConfig {
     /** What the active theme declares, for the default {@link ThemeSupports} bean. */
     Theme theme();
 
+    /** The content's embeds ({@code [embed]} and URLs alone on a line). */
+    Embed embed();
+
+    interface Embed {
+
+        /**
+         * How many oEmbed provider exchanges one request may start; an embed beyond them gets the fallback (a link,
+         * or the URL as written) and nothing is cached for it.
+         */
+        @WithDefault("20")
+        int maxFetches();
+    }
+
     interface Theme {
 
         /**

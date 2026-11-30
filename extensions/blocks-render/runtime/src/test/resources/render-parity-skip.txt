@@ -9,7 +9,6 @@ t3-notes-s2001 result D17 WordPress leaves the 1,002nd marker pair in place abov
 t3-notes-n999 result D17 WordPress leaves one </mark> behind on 999 nested notes; every marker is unwrapped here
 t3-notes-n1000 result D17 WordPress leaves one </mark> behind on 1,000 nested notes; every marker is unwrapped here
 t3-notes-n1500 result D17 WordPress leaves one whole marker behind on 1,500 nested notes; every marker is unwrapped here
-t3-notes-g206 html D1 pending Task 10: a hidden block with a note renders as nothing
 # Task 4: the block supports (layout classes, the classic theme's group inner container, typography styles and the
 # block-supports CSS) are E3's; until they land, every case whose WordPress output carries them differs (README D1).
 t3-rp-g2 do_blocks D1 core/group renders its layout classes and the classic inner container
@@ -46,167 +45,8 @@ none the_content D12 shortcode handlers nesting their expansions beyond 64 level
 # E3 Task 1b: the reader-cases family replays the block-supports readers' items (supports-cases/bs-*.jsonl, bt.jsonl); until the
 # task named implements the support, the item's html or css differs (README D1). Each task deletes its own lines when it lands;
 # a line that stops differing fails the run. The three core/site-title items wait for M3f's core renderers.
-bs-classic-19 html D1 pending Task 7: apply in classic theme: border/spacing/dimensions emitted although theme settings disable those controls
-bs-classicsup-2 html D1 pending Task 7: classic + appearance-tools: sticky position allowed
-bs-classicsup-2 css D1 pending Task 7: classic + appearance-tools: sticky position allowed
-bs-nolayout-2 html D1 pending Task 6: disable-layout-styles: child layout still emitted
-bs-nolayout-2 css D1 pending Task 6: disable-layout-styles: child layout still emitted
-bs-block-53 html D1 pending Task 7: cover aspectRatio 16/9 (dimensions render)
-bs-block-54 html D1 pending Task 7: cover minHeight attribute without aspectRatio: aspect-ratio unset
-bs-block-55 html D1 pending Task 7: cover aspectRatio auto: treated as not explicit
-bs-block-67 html D1 pending Task 6: child selfStretch fill in flex group
-bs-block-67 css D1 pending Task 6: child selfStretch fill in flex group
-bs-block-68 html D1 pending Task 6: child selfStretch fixed + flexSize (no shrink)
-bs-block-68 css D1 pending Task 6: child selfStretch fixed + flexSize (no shrink)
-bs-block-69 html D1 pending Task 6: child selfStretch legacy fixed + flexSize
-bs-block-69 css D1 pending Task 6: child selfStretch legacy fixed + flexSize
-bs-block-72 html D1 pending Task 6: child columnSpan 2 in grid with columnCount only (no container query)
-bs-block-72 css D1 pending Task 6: child columnSpan 2 in grid with columnCount only (no container query)
-bs-block-73 html D1 pending Task 6: child columnSpan 2 in responsive grid (minimumColumnWidth 10rem)
-bs-block-73 css D1 pending Task 6: child columnSpan 2 in responsive grid (minimumColumnWidth 10rem)
-bs-block-74 html D1 pending Task 6: child columnSpan 3 in default grid (no width): 12rem assumed
-bs-block-74 css D1 pending Task 6: child columnSpan 3 in default grid (no width): 12rem assumed
-bs-block-75 html D1 pending Task 6: child columnStart 2 + columnSpan 2, rowStart 1 + rowSpan 2, grid 300px
-bs-block-75 css D1 pending Task 6: child columnStart 2 + columnSpan 2, rowStart 1 + rowSpan 2, grid 300px
-bs-block-76 html D1 pending Task 6: child columnSpan 1 in responsive grid: auto reset
-bs-block-76 css D1 pending Task 6: child columnSpan 1 in responsive grid: auto reset
-bs-block-77 html D1 pending Task 6: child rowSpan only in grid columnCount
-bs-block-77 css D1 pending Task 6: child rowSpan only in grid columnCount
-bs-block-78 html D1 pending Task 6: child columnSpan in grid with %-unit minimumColumnWidth: unit forced to rem
-bs-block-78 css D1 pending Task 6: child columnSpan in grid with %-unit minimumColumnWidth: unit forced to rem
-bs-block-79 html D1 pending Task 6: child columnSpan in grid with unitless minimumColumnWidth: unit becomes rem, number kept
-bs-block-79 css D1 pending Task 6: child columnSpan in grid with unitless minimumColumnWidth: unit becomes rem, number kept
-bs-block-80 html D1 pending Task 6: two identical child layouts share one class (dedupe in store)
-bs-block-80 css D1 pending Task 6: two identical child layouts share one class (dedupe in store)
-bs-block-81 html D1 pending Task 6: child layout on heading inside group (layout child of a support-layout block that is itself a child)
-bs-block-81 css D1 pending Task 6: child layout on heading inside group (layout child of a support-layout block that is itself a child)
-bs-block-82 html D1 pending Task 6: group child of row with selfStretch fill and own constrained layout
-bs-block-82 css D1 pending Task 6: group child of row with selfStretch fill and own constrained layout
-bs-block-83 html D1 pending Task 6: child layout without parent (top level)
-bs-block-83 css D1 pending Task 6: child layout without parent (top level)
-bs-block-92 html D1 pending Task 8: the block style variation class is-style-tight--1 of the registered variation (the layout and its 3px gap are Task 5's and match)
-bs-block-97 html D1 pending Task 7: group sticky top 0 (block theme allows sticky)
-bs-block-97 css D1 pending Task 7: group sticky top 0 (block theme allows sticky)
-bs-block-98 html D1 pending Task 7: group sticky top int-like "0" and other sides
-bs-block-98 css D1 pending Task 7: group sticky top int-like "0" and other sides
-bs-block-100 html D1 pending Task 7: group sticky without top: just position + z-index
-bs-block-100 css D1 pending Task 7: group sticky without top: just position + z-index
-bs-block-101 html D1 pending Task 7: group position type empty string: nothing but counter still advances
-bs-block-101 css D1 pending Task 7: group position type empty string: nothing but counter still advances
-bs-block-125 html D1 pending Task 7: apply: dimensions minHeight/width/height/minWidth
-bs-block-126 html D1 pending Task 7: apply: dimensions aspectRatio on dynamic block: render_block adds it after the callback
-bs-block-127 html D1 pending Task 7: apply: everything at once (order of classes and style pieces)
-bs-block-146 html D1 pending Task 7: apply: dynamic block with style.position sticky
-bs-block-146 css D1 pending Task 7: apply: dynamic block with style.position sticky
-bs-block-147 html D1 pending Task 6: apply: dynamic block with layout child (inside flex group)
-bs-block-147 css D1 pending Task 6: apply: dynamic block with layout child (inside flex group)
-bs-viewport-1 html D1 pending Task 6: flex row with @mobile orientation vertical
-bs-viewport-1 css D1 pending Task 6: flex row with @mobile orientation vertical
-bs-viewport-2 html D1 pending Task 6: flex with @tablet justifyContent right
-bs-viewport-2 css D1 pending Task 6: flex with @tablet justifyContent right
-bs-viewport-3 html D1 pending Task 6: flex with @mobile blockGap
-bs-viewport-3 css D1 pending Task 6: flex with @mobile blockGap
-bs-viewport-4 html D1 pending Task 6: flow with @mobile blockGap only
-bs-viewport-4 css D1 pending Task 6: flow with @mobile blockGap only
-bs-viewport-5 html D1 pending Task 6: grid columnCount 4 with @mobile columnCount 1
-bs-viewport-5 css D1 pending Task 6: grid columnCount 4 with @mobile columnCount 1
-bs-viewport-6 html D1 pending Task 6: grid minimumColumnWidth with @tablet minimumColumnWidth
-bs-viewport-6 css D1 pending Task 6: grid minimumColumnWidth with @tablet minimumColumnWidth
-bs-viewport-7 html D1 pending Task 6: constrained contentSize with @mobile contentSize
-bs-viewport-7 css D1 pending Task 6: constrained contentSize with @mobile contentSize
-bs-viewport-8 html D1 pending Task 6: constrained contentSize cleared (null) at @mobile
-bs-viewport-8 css D1 pending Task 6: constrained contentSize cleared (null) at @mobile
-bs-viewport-9 html D1 pending Task 6: constrained @mobile justifyContent left only
-bs-viewport-9 css D1 pending Task 6: constrained @mobile justifyContent left only
-bs-viewport-10 html D1 pending Task 6: child @mobile selfStretch fill (no base child layout)
-bs-viewport-10 css D1 pending Task 6: child @mobile selfStretch fill (no base child layout)
-bs-viewport-11 html D1 pending Task 6: child base fixedNoShrink 200px, @mobile fill
-bs-viewport-11 css D1 pending Task 6: child base fixedNoShrink 200px, @mobile fill
-bs-viewport-12 html D1 pending Task 6: child grid columnSpan 2 with @mobile columnSpan 1
-bs-viewport-12 css D1 pending Task 6: child grid columnSpan 2 with @mobile columnSpan 1
-bs-viewport-14 html D1 pending Task 6: flex vertical base, @mobile orientation horizontal
-bs-viewport-14 css D1 pending Task 6: flex vertical base, @mobile orientation horizontal
-bt-30 html D1 pending Task 8: Elements colour on a dynamic block: the wp-elements class reaches the wrapper through className, then render_block adds it again (no duplicate)
-bt-30 css D1 pending Task 8: Elements colour on a dynamic block: the wp-elements class reaches the wrapper through className, then render_block adds it again (no duplicate)
 bt-33 html D1 core/site-title has no renderer before M3f (M3f core renderers); Dynamic core block (core/site-title) uses the wrapper: align, className, anchor
 bt-40 html D13 no block_default_classname filter: WordPress's filter renames the generated class of qw/dyn and empties qw/dyn-plain's; QuarkWord prints the generated class names (block_default_classname filter can change or empty the generated class)
-bt-47 html D1 pending Task 7: core/group background image: style appended, has-background added, size defaults to cover
-bt-48 html D1 pending Task 7: Background image with existing inline style not ending in ";"
-bt-49 html D1 pending Task 7: Background image with existing inline style ending in ";"
-bt-50 html D1 pending Task 7: backgroundSize contain and no position: position becomes 50% 50%
-bt-51 html D1 pending Task 7: backgroundSize contain with explicit position keeps it
-bt-52 html D1 pending Task 7: All background image properties
-bt-53 html D1 pending Task 7: Size/position/repeat without an image: no defaults; output only the given properties
-bt-54 html D1 pending Task 7: Background gradient (background.gradient) raw value
-bt-55 html D1 pending Task 7: Background gradient preset reference
-bt-56 html D1 pending Task 7: Background image plus gradient together
-bt-57 html D1 pending Task 7: Background image as a string
-bt-58 html D1 pending Task 7: Background image object with id but no url: image dropped by the style engine, but the cover size default and has-background still apply
-bt-59 html D1 pending Task 7: Background image url with a quote is escaped by the style engine and the tag processor
-bt-61 html D1 pending Task 7: Skip serialization of gradient only: image still applied
-bt-65 html D1 pending Task 7: Background applies to the FIRST tag even if it is not the wrapper (leading comment/inner tag)
-bt-67 html D1 pending Task 7: Background registers style attribute: core/quote with backgroundImage (static block with background support)
-bt-68 html D1 pending Task 9: Duotone preset (var:preset form) on core/image: class on wrapper, scoped filter rule, preset custom property, SVG
-bt-69 html D1 pending Task 9: Duotone preset in var(--wp--preset--duotone--slug) form
-bt-70 html D1 pending Task 9: Duotone custom colours (hex array): unique slug, url(#id) filter, SVG with table values
-bt-71 html D1 pending Task 9: Duotone CSS value "unset": unique slug, filter:unset, no SVG and no custom property
-bt-72 html D1 pending Task 9: Duotone unknown preset slug is treated as a CSS value (sanitize_key of the whole string)
-bt-73 html D1 pending Task 9: Duotone custom colours: 3-digit hex, 8-digit hex with alpha, rgb(), rgba() with %, hsl()
-bt-74 html D1 pending Task 9: Duotone custom colours with an unparseable colour: doing_it_wrong, colour skipped from tables
-bt-75 html D1 pending Task 9: Two images with the same preset: one store rule (dedupe by selector), same class
-bt-76 html D1 pending Task 9: Two images with the same custom colours get different unique ids
-bt-77 html D1 pending Task 9: core/cover duotone uses the cover selector
-bt-78 html D1 pending Task 9: Custom block with filter.duotone selector (selectors.filter.duotone)
-bt-80 html D1 pending Task 9: Duotone from theme.json styles.blocks.core/image.filter.duotone (no attribute)
-bt-81 html D1 pending Task 9: Attribute "unset" overrides a theme.json block duotone
-bt-82 html D1 pending Task 9: Duotone attribute of another type (number): no branch matches but the class line still runs with an undefined filter id
-bt-86 html D1 pending Task 8: Link colour on a paragraph: wp-elements-{n} class, scoped rule stored in block-supports
-bt-86 css D1 pending Task 8: Link colour on a paragraph: wp-elements-{n} class, scoped rule stored in block-supports
-bt-87 html D1 pending Task 8: Link colour with :hover
-bt-87 css D1 pending Task 8: Link colour with :hover
-bt-88 html D1 pending Task 8: Only :hover link colour still triggers the class (path link/:hover/color/text)
-bt-88 css D1 pending Task 8: Only :hover link colour still triggers the class (path link/:hover/color/text)
-bt-89 html D1 pending Task 8: Heading and h2 colours on a group; group has an existing className
-bt-89 css D1 pending Task 8: Heading and h2 colours on a group; group has an existing className
-bt-90 html D1 pending Task 8: Button element colour and gradient
-bt-90 css D1 pending Task 8: Button element colour and gradient
-bt-92 html D1 pending Task 8: Element colour plus typography: typography emitted too once colour triggers it
-bt-92 css D1 pending Task 8: Element colour plus typography: typography emitted too once colour triggers it
-bt-94 html D1 pending Task 8: Link colour skipped by color.__experimentalSkipSerialization ["link"] but heading colour still processed
-bt-94 css D1 pending Task 8: Link colour skipped by color.__experimentalSkipSerialization ["link"] but heading colour still processed
-bt-97 html D1 pending Task 8: Two blocks get wp-elements-1 and wp-elements-2
-bt-97 css D1 pending Task 8: Two blocks get wp-elements-1 and wp-elements-2
-bt-98 html D1 pending Task 8: A className already containing a wp-elements-* token is re-applied at render even without element styles
-bt-101 html D1 pending Task 8: Theme section style is-style-section-1 on core/group: instance class is-style-section-1--{n}, inline CSS under block-style-variation-styles
-bt-104 html D1 pending Task 8: Several is-style classes: the first one with data wins
-bt-105 html D1 pending Task 8: Button outline variation (theme styles.blocks.core/button.variations.outline)
-bt-106 html D1 pending Task 8: Paragraph text-annotation variation
-bt-107 html D1 pending Task 8: A className already holding an instance-like token "is-style-foo--12" gets it re-added at render even with no variation data
-bt-110 html D1 pending Task 8: Variation registered via theme.json block variation with elements and inner blocks
-bt-111 html D1 pending Task 10: core/group with settings.color.palette: wp-settings-{md5} class and scoped preset CSS printed in wp_head (block theme)
-bt-112 html D1 pending Task 10: Settings with spacing sizes and font sizes
-bt-115 html D1 pending Task 10: Settings plus an element link colour: render_block_data changes className before render_block hashes, so the wrapper class differs from the CSS scope
-bt-115 css D1 pending Task 10: Settings plus an element link colour: render_block_data changes className before render_block hashes, so the wrapper class differs from the CSS scope
-bt-116 html D1 pending Task 10: Settings palette with a CSS-breaking colour value is NOT removed by remove_insecure_properties: it is printed and injects a rule
-bt-117 html D1 pending Task 10: Settings group nested in a group that has a layout attribute: parentLayout is added by render_block_data, so the wrapper class and the CSS scope differ
-bt-119 html D1 pending Task 8: Custom CSS root declarations: has-custom-css and wp-custom-css-{hash8} classes, :root :where() rule
-bt-120 html D1 pending Task 8: Custom CSS with nested & rules (descendant, pseudo-class, pseudo-element)
-bt-124 html D1 pending Task 8: Custom CSS with existing className: appended after it; wrapper gets has-custom-css then the hash class
-bt-125 html D1 pending Task 8: Identical blocks share one class and the CSS is added once
-bt-126 html D1 pending Task 8: Same CSS, different content: different classes, two inline entries
-bt-127 html D1 pending Task 8: Custom CSS on an unregistered block: still applied (block_has_support default true for a null type)
-bt-130 html D1 pending Task 10: blockVisibility false hides the block entirely
-bt-131 html D1 pending Task 10: blockVisibility false on a block with visibility:false support still hides it
-bt-132 html D1 pending Task 10: Hidden on mobile: class wp-block-hidden-mobile and a media-query rule with !important
-bt-132 css D1 pending Task 10: Hidden on mobile: class wp-block-hidden-mobile and a media-query rule with !important
-bt-133 html D1 pending Task 10: Hidden on desktop and mobile: sorted class names; desktop uses width > tablet breakpoint
-bt-133 css D1 pending Task 10: Hidden on desktop and mobile: sorted class names; desktop uses width > tablet breakpoint
-bt-134 html D1 pending Task 10: Hidden on tablet
-bt-134 css D1 pending Task 10: Hidden on tablet
-bt-138 html D1 pending Task 10: Hidden image: every IMG in the block gets fetchpriority="auto"
-bt-138 css D1 pending Task 10: Hidden image: every IMG in the block gets fetchpriority="auto"
-bt-141 html D1 pending Task 10: Custom theme viewport breakpoints (settings.viewport mobile 600px, tablet 64em): units kept in the media queries
-bt-141 css D1 pending Task 10: Custom theme viewport breakpoints (settings.viewport mobile 600px, tablet 64em): units kept in the media queries
 bt-143 html D1 pending Task 11: Button :hover text and background colour: wp-states-{hash8} on wrapper; rule targets the link; background-image:unset added; all !important
 bt-143 css D1 pending Task 11: Button :hover text and background colour: wp-states-{hash8} on wrapper; rule targets the link; background-image:unset added; all !important
 bt-144 html D1 pending Task 11: Button :focus border colour: border-style:solid fallback in a second, non-important rule
@@ -229,19 +69,7 @@ bt-154 html D1 pending Task 11: Button :hover with dimensions width (feature sel
 bt-154 css D1 pending Task 11: Button :hover with dimensions width (feature selector differs: .wp-block-button)
 bt-160 html D1 pending Task 12: Group with many render-time supports: class order shows the render_block filter order
 bt-160 css D1 pending Task 12: Group with many render-time supports: class order shows the render_block filter order
-bt-161 html D1 pending Task 12: Image with duotone, visibility, custom CSS and style variation rounded: order of classes on the figure
-bt-161 css D1 pending Task 12: Image with duotone, visibility, custom CSS and style variation rounded: order of classes on the figure
-bt-162 html D1 pending Task 12: Hidden (false) block short-circuits later filters: custom CSS still registered by render_block_data
-bt-165 html D1 pending Task 12: Block theme page: where render-time CSS and SVG are printed (wp_head / wp_footer)
-bt-165 css D1 pending Task 12: Block theme page: where render-time CSS and SVG are printed (wp_head / wp_footer)
-bt-166 html D1 pending Task 12: Classic theme (no theme.json) page: same blocks
-bt-166 css D1 pending Task 12: Classic theme (no theme.json) page: same blocks
-bt-167 html D1 pending Task 10: Classic theme: block-level presets CSS is printed in wp_footer
-bt-168 html D1 pending Task 9: Classic theme: render_block_core/image moves a wp-duotone* class from the first tag inside div.wp-block-image to that div
-bt-170 html D1 pending Task 8: Inner blocks: render_block filters run innermost first; each wrapper gets only its own classes
-bt-170 css D1 pending Task 8: Inner blocks: render_block filters run innermost first; each wrapper gets only its own classes
 bt-171 html D1 core/site-title has no renderer before M3f (M3f core renderers); Group with a wp-elements class: dynamic blocks like core/site-title nested inside are unaffected
-bt-171 css D1 pending Task 8: Group with a wp-elements class: dynamic blocks like core/site-title nested inside are unaffected
 bt-172 html D1 pending Task 11: Button :active background with an anchor id already in saved markup: states class added, id untouched
 bt-172 css D1 pending Task 11: Button :active background with an anchor id already in saved markup: states class added, id untouched
 # Task 8: the excerpt cases render the core fixture types, whose style handles (README D9) and layout classes (README D1) are M3f's and E3's.
@@ -269,9 +97,75 @@ none supports_render D20 a non-empty array in style.typography.fontFamily, fontS
 # 999,997 bytes after an unclosed opener and renders nothing (README D26), its 999,996-byte neighbour is a passing case.
 none supports_render D25 an array where the layout support expects text (layout type, orientation, justifyContent, verticalAlignment, constrained sizes, a group's tagName on any theme) is a PHP type error in WordPress; QuarkWord leaves that value out and renders the rest
 e3t5-unclosed-999997 html D26 WordPress's group wrap expression hits pcre.backtrack_limit and the block renders as an empty string; QuarkWord leaves the group unwrapped
-# E3 Task 5: the variation gap cases of LayoutCases on theme block also get the block style variation class (Task 8).
-e3t5-p8-v2 html D1 pending Task 8: the block style variation class is-style-tight--N of the registered variation
-e3t5-p8-v3 html D1 pending Task 8: the block style variation class is-style-tight--N of the registered variation
-e3t5-p8-v4 html D1 pending Task 8: the block style variation class is-style-tight--N of the registered variation
-e3t5-p8-v5 html D1 pending Task 8: the block style variation class is-style-tight--N of the registered variation
-e3t5-p8-v9 html D1 pending Task 8: the block style variation class is-style-tight--N of the registered variation
+# E3 Task 6: a parent layout WordPress cannot read stops it with a type error (README D27); the unit tests pin QuarkWord.
+none supports_render D27 a child layout (any parent type) under a parent whose layout attribute is a text, a number or a boolean, or a child with a column start or span under a parent whose minimumColumnWidth is a list or a map, is a PHP type error in WordPress; QuarkWord counts the parent layout as empty and leaves the container query out
+# Task 10: the caption and gallery shortcodes.
+none do_shortcode D28 no img_caption_shortcode, img_caption_shortcode_width, post_gallery, use_default_gallery_style or gallery_style filters
+t10-gal-g52 do_shortcode D29 a gallery in a feed is WordPress's linked-image list; QuarkWord has no feeds and writes the page form
+t10-gal-g53 do_shortcode D29 a gallery in a feed is WordPress's linked-image list; QuarkWord has no feeds and writes the page form
+t10-gal-g50 do_shortcode D30 a right-to-left locale floats the items right; QuarkWord has no locales and floats them left
+none do_shortcode D31 rand and RAND(n), comment_count (no comment counts yet) and the title/name collation: orders QuarkWord cannot reproduce
+none do_shortcode D32 another post's password-protected gallery shows only when the render context says the password was given (false until E2 Tasks 14 and 15)
+t10-gal-cur-locked do_shortcode D32 WordPress checks the post being rendered as any parent (no password cookie here); QuarkWord renders a post only once it may be shown and shows its gallery
+t10-gal-cur-private do_shortcode D32 WordPress checks the post being rendered as any parent (an anonymous viewer here); QuarkWord renders a post only once it may be shown and shows its gallery
+# E3 Task 8: block style variations get no instance class and no block-style-variation-styles CSS until M3h (README D33);
+# the instance number is still taken, so the later ids are WordPress's. Reader C's block theme request group keeps the
+# tight variation's inline CSS from bs-block-92 on, which the group's later items report too.
+bs-block-92 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-tight--1
+bt-101 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-section-1--1
+bt-104 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-section-2--1
+bt-105 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the button gets no is-style-outline--1
+bt-106 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the paragraph gets no is-style-text-annotation--1
+bt-110 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-qwv--1
+e3t5-p8-v2 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-tight--N
+e3t5-p8-v3 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-tight--N
+e3t5-p8-v4 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-tight--N
+e3t5-p8-v5 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-tight--N
+e3t5-p8-v9 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-tight--N
+bs-block-92 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+bs-block-93 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+bs-block-94 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+bs-block-95 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+bs-block-96 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+bs-block-97 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+bs-block-98 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+bs-block-99 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+bs-block-1?? inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+bt-101 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+bt-104 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+bt-105 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+bt-106 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+bt-110 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+bt-160 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+e3t5-p8-v2 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+e3t5-p8-v3 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+e3t5-p8-v4 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+e3t5-p8-v5 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+e3t5-p8-v9 inline D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss block-style-variation-styles has no CSS
+none supports_call D34 a block style variation ref that is an array is a PHP TypeError (explode) in WordPress; VariationsTest pins QuarkWord dropping the key
+# Task 11: the audio and video shortcodes. A width that must shrink to the content width while it or the height has no
+# number stops WordPress with a type error (README D35); MediaPlayersTest pins QuarkWord keeping the given dimensions.
+t11-vid-fatal av_players D35 WordPress stops with a PHP TypeError on a non-numeric width or height that it must scale
+t11-fix-div-zero av_players D35 WordPress stops with a PHP DivisionByZeroError on a zero width scaled to a negative content width
+# E3 Task 9: duotone values WordPress stops on with a PHP type error (README D37); no oracle case can run them.
+none duotone D37 an array colour, an array selector or a theme preset that is not an object or has an array slug: WordPress stops with a type error; QuarkWord leaves it out and logs it
+# Task 12: [embed], autoembed and the oEmbed post-meta cache. QuarkWord asks only allow-listed providers and never
+# discovers (README D38), embeds none of this site's own URLs (D39), and asks at most max-fetches providers per request
+# (D41). The embed block's style handle and the content tags' auto-sizes style are D9 and D21.
+t12-g120 the_content D38 WordPress discovers the page's oEmbed endpoint and embeds it; QuarkWord asks no provider and leaves the URL
+t12-g152 the_content D38 WordPress asks again with format=xml after a 501; QuarkWord makes one request and falls back
+none the_content D38 WordPress ships 55 trusted providers; QuarkWord's are the allow-listed ones (oembed D1), filtered unless trusted
+t12-g142 the_content D39 WordPress embeds this site's own post (its embed template, two random secrets); QuarkWord leaves the URL
+none the_content D40 WordPress caches an embed rendered without a post in an oembed_cache post; QuarkWord asks again on every call
+t12-cap the_content D41 the 21st provider exchange of one request gets the fallback in QuarkWord; WordPress asks every provider
+t12-blocks queued D9 the core/embed fixture type carries no style handle
+t12-g137 queued D21 the content tags queue wp-img-auto-sizes-contain where WordPress enqueues it in the page head
+# E3 Task 10: block-level presets and block visibility. A preset value or slug that holds a brace, a semicolon or a
+# CSS escape of one is dropped (README D43): WordPress prints BT-G116's palette colour and its injected rule.
+bt-116 after D43 a preset value holding a semicolon or a brace is dropped; WordPress prints it and its injected body{display:none} rule
+e3t10-ex-hidden-in-quote-get queued D9 the core/quote fixture type carries no style handle
+e3t10-ex-hidden-in-quote queued D9 the core/quote fixture type carries no style handle
+none presets D44 a text preset entry or a list or map slug stops WordPress with a PHP type error; QuarkWord leaves the entry out
+# Task 13: prepend_attachment and wp_replace_insecure_home_url. The content tags of an attachment page queue the
+# auto-sizes style (README D21).
+t13-* queued D21 the content tags queue wp-img-auto-sizes-contain where WordPress enqueues it in the page head

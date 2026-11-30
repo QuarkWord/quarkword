@@ -47,9 +47,22 @@ final class ReaderItems {
         return lines(theme).get(index - 1).path("result");
     }
 
+    /**
+     * Task 8: reader D's verification item {@code G<g>} ({@code /supports-cases/bt.jsonl}): its markup, recorded HTML,
+     * stored CSS, inline styles and, for a call, its result.
+     */
+    static JsonNode readerD(int g) {
+        for (JsonNode rec : lines("bt")) {
+            if (rec.path("g").asInt() == g) {
+                return rec;
+            }
+        }
+        throw new IllegalArgumentException("no reader D item G" + g);
+    }
+
     private static List<JsonNode> lines(String theme) {
         return FILES.computeIfAbsent(theme, t -> {
-            String resource = "/supports-cases/bs-" + t + ".jsonl";
+            String resource = "bt".equals(t) ? "/supports-cases/bt.jsonl" : "/supports-cases/bs-" + t + ".jsonl";
             try (InputStream in = ReaderItems.class.getResourceAsStream(resource)) {
                 if (in == null) {
                     throw new IllegalArgumentException("no reader file " + resource);

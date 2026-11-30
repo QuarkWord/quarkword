@@ -64,6 +64,8 @@ ThemeSupports theme;       // current_theme_supports: theme.has("html5", "captio
   `content-width` (unset), `stylesheet` (`quarkword`), `block-theme` (false). `appearance-tools` is not configurable
   and answers false: the global settings bean would not follow it, so it waits for a theme-backed bean.
 - `quarkword.blocks-render.script-debug` (default false) is WordPress's `SCRIPT_DEBUG`.
+- `quarkword.blocks-render.embed.max-fetches` (default 20) is how many oEmbed provider exchanges one request may start
+  (see "Embeds" below).
 
 ### The block pipeline
 
@@ -161,8 +163,135 @@ class or rules. For a theme without a theme.json, `GroupInnerContainerFilter` (`
 group's content in `wp-block-group__inner-container` and moves its `is-layout-*` classes there (not for flex and grid
 layouts or markup that is already wrapped), following WordPress's two regular expressions as a linear scan, and
 `ImageOuterContainerFilter` (`render_block_core/image`) wraps a left, centre or right aligned image figure in
-`<div class="wp-block-image ...">`. The child layout and the responsive (`@mobile`, `@tablet`) passes are not applied
-yet.
+`<div class="wp-block-image ...">`.
+
+A block inside a layout container gets its child layout first: `ParentLayoutDataFilter` (`render_block_data`) copies
+the parent's raw `layout` attribute (never the type's default) into the parsed block's `parentLayout`, and
+`LayoutFilter` turns the child keys of `style.layout` (`selfStretch`, `flexSize`, `columnStart`, `columnSpan`,
+`rowStart`, `rowSpan`) into the rules of `ChildLayout.rules` (`wp_get_child_layout_style_rules`: flex basis, shrink and
+grow, grid column and row, and a container query that drops a span on a grid too narrow for it) and the class
+`wp-container-content-<hash>` on the first tag, whose hash covers the parent's `minimumColumnWidth` and
+`columnCount`; any block gets it, with or without layout support, and its rules are stored even when the content has no
+tag. The responsive passes read the theme's viewport breakpoints (`ViewportMediaQueries`,
+`WP_Theme_JSON::get_viewport_media_queries`: `settings.viewport` or the default 480px and 782px, on every theme):
+`style["@mobile"]` and `style["@tablet"]` child keys add their rules in the breakpoint's media query, and their
+container keys and `spacing.blockGap` join the container hash and write only what they override, each rule in its own
+`@media` block.
+
+### Block supports: position, aspect ratio and background
+
+Three more `render_block` filters patch the first tag of a block's output, static and dynamic blocks alike, from its
+saved attributes. `PositionFilter` is `wp_render_position_support`: a block whose type supports `position` and whose
+`style.position` is not PHP-empty takes the next `RenderScope.uniqueId("wp-container-")` whatever its type, so a type
+the theme does not allow still uses up a number; `sticky` and `fixed` are allowed only when the theme's
+`settings.position.sticky` or `fixed` is exactly `true`. An allowed type adds `wp-container-N` and
+`is-position-<type>` and stores one `block-supports` rule: the set sides (the top as
+`calc(<value> + var(--wp-admin--admin-bar--position-offset, 0px))`, `"0"` and `0` as `0px`, the value as PHP prints
+it; the other sides when they are text), then `position` and `z-index:10`; a top offset of about 8 KB or more is
+kept, where WordPress's `safecss_filter_attr` drops that declaration (lib-wp-kses difference 3). `AspectRatioFilter` is the aspect-ratio
+part of `wp_render_dimensions_support`: an explicit ratio (text or a number that PHP's `trim` and lower-casing leave
+neither empty nor `auto`) also unsets `min-height` and `height` and adds `has-aspect-ratio`; otherwise a set
+`style.dimensions.minHeight` or top-level `minHeight` unsets the ratio. `BackgroundFilter` is
+`wp_render_background_support`: the image part (with the `cover` size default and the `50% 50%` position of a
+`contain` size) and the gradient part, each unless unsupported or skipped, then `has-background`. Both append their
+inline CSS to the existing `style` after a `;` as WordPress does (the aspect ratio reads a bare `style` attribute as
+`1` and replaces a `"0"`; the background keeps any non-empty text). An image URL reaches `url('...')` as the style
+engine copies it (style engine README, Security notes), encoded only by the tag processor.
+
+### Block supports: elements, block style variations and custom CSS
+
+Three supports change the parsed block in `render_block_data` and copy the class they add to the first tag in
+`render_block`. `ElementsDataFilter` is `wp_render_elements_support_styles`: a registered block whose
+`style.elements` holds a link, heading or button colour other than `null` (in a group whose colour serialization the
+type does not skip) takes the next `RenderScope.uniquePrefixedId("wp-elements-")`, appended to its `className`, and
+stores each of its non-empty button, link, link `:hover`, heading and `h1`–`h6` styles whole in the `block-supports`
+store under WordPress's selectors; other element styles alone give nothing. `VariationDataFilter` is
+`wp_render_block_style_variation_support_styles`: the first `is-style-<name>` of the class string (never one starting
+with `default`) whose `styles.blocks.<block>.variations.<name>` the merged styles hold takes the next
+`RenderScope.uniqueId("<name>--")`, its `ref` values resolved against the merged settings and styles, and the
+`BlockStyleVariationCss` bean renders the instance's stylesheet; non-empty CSS becomes inline CSS of the enqueued
+handle `block-style-variation-styles` and the class `is-style-<name>--<n>`. The shipped `NoVariationCss` answers `""`
+(D33). `CustomCssDataFilter` is `wp_render_custom_css_support_styles`: a block whose type supports `customCSS` (an
+unregistered one does) and whose `style.css` is text that is not blank and holds nothing tag-like gets
+`wp-custom-css-` and 8 hex digits of the MD5 of the parsed block as this filter receives it (`WpIds.fromValues`), and
+`CustomCssProcessor` (`WP_Theme_JSON::process_blocks_custom_css`) scopes the CSS to that class; the result becomes
+inline CSS of the enqueued handle `wp-block-custom-css`, once per request for each distinct text. The class filters
+(`ElementsClassFilter`, `VariationClassFilter`, `CustomCssClassFilter`) copy a hand-written `wp-elements-…`,
+`is-style-…--N` or `wp-custom-css-…` class as well, as WordPress does. WordPress declares both inline handles with
+the dependencies `wp-block-library` and `global-styles` (a classic theme registers no `global-styles`, and WordPress
+reports it); with no style registry yet (D6) the handles print in the order they were queued, before the stored
+block-supports CSS, and their dependencies are neither printed nor checked. Custom CSS is stripped from the content an
+author without `edit_css` saves by the posts module (`SaveFilters.stripCustomCss`, `wp_strip_custom_css_from_blocks`).
+
+### Block supports: duotone
+
+`DuotoneFilter` is `WP_Duotone::render_duotone_support` for every registered block whose type supports
+`filter.duotone` (block.json types get it from the legacy `color.__experimentalDuotone` flag, see the blocks README).
+Its selector is the legacy flag's (text scoped under the root selector, any other truthy value the root selector), else
+`BlockSelectors.of(type, ["filter", "duotone"], true)` (`wp_get_block_css_selector`); a PHP-empty selector leaves the
+block alone. The saved `style.color.duotone` wins over the duotone the theme's styles give the type
+(`styles.blocks.<name>.filter.duotone`, for a type with a legacy flag or a `selectors.filter.duotone` entry): a text that
+names a preset of `settings.color.duotone` (the leftmost `var:preset|duotone|<slug>` or
+`var(--wp--preset--duotone--<slug>)`, ids `wp-duotone-` plus the kebab case of each preset's slug, later origins and
+presets replacing earlier ones in place) gives `wp-duotone-<slug>` and `filter:var(--wp--preset--duotone--<slug>)`; any
+other text gives `wp-duotone-` plus the request's next `RenderScope.uniqueId` of the sanitised text and a dash
+(`wp-duotone-unset-1`) with the text as the filter; an array of colours gives the same of the colours joined by dashes
+(their values as PHP writes them) with `filter:url(#<id>)` and an SVG filter; a number or a boolean adds the empty class
+(a trailing space after the existing classes) and records nothing. The class goes on the first tag; the rule is recorded
+even when there is no tag. `DuotoneState` (one per scope, so the ids and collections of a second post of the request
+continue the first one's) holds the rules, the used presets and the SVG filters in first-use order; `DuotoneSvg` writes
+WordPress's filter markup (minified unless `quarkword.blocks-render.script-debug`) with the tables of `DuotoneColors`
+(hex, `rgb()` and `hsl()` as WordPress parses them; anything else is left out of the tables and logged at debug).
+`DuotonePresets.editorSettings` is WordPress's duotone editor settings. For a theme without a theme.json,
+`DuotoneImageFilter` (`render_block_core/image`, after `ImageOuterContainerFilter`) moves the first `wp-duotone*` class of
+the tag after the first `div.wp-block-image` to that div.
+
+Nothing is printed while rendering: the page renderer calls `DuotoneState.storeBlockRules` (WordPress's
+`wp_enqueue_scripts` 9: the rules into the `block-supports` store, which a block theme prints in its head after the rules
+stored while rendering) and `footerAssets` (`wp_footer` 10: the SVG filters as footer markup and, for a theme without a
+theme.json, the inline-only style `core-block-supports-duotone` with the used presets' `:root` custom properties and the
+rules' stylesheet). WordPress's classic page renders its content after `wp_head`, so its store never gets the rules;
+calling the two steps at their places is the page renderer's (pending the front's page renderer). The `:root` block a
+block theme appends to the `global-styles` inline style (`presetsCss()`) waits for the theme.json stylesheet (M3g/M3h).
+
+### Block supports: block-level presets and visibility
+
+`PresetsPreRender` is `_wp_add_block_level_preset_styles` (`pre_render_block`): a block whose type supports
+`__experimentalSettings` (core/group) and whose `settings` attribute is not PHP-empty adds the stylesheet of its own
+presets with `AssetCollector.addSupportStyle(css, 10)` (a bare `<style>` tag, one per block, which a block theme prints
+in its head and a classic theme in its footer); it passes the answer of the beans before it on unchanged. The scope is
+`.wp-settings-` and the MD5 of PHP's `serialize()` of the block before the data filters (`ParsedBlocks.presetsClass`),
+and `PresetsClassFilter` (`_wp_add_block_level_presets_class`) adds the class of the block after them to the first tag
+of non-empty content, so the two differ when a data filter changed the block (an elements colour, a parent layout,
+custom CSS), as in WordPress. `PresetStylesheet` writes what WordPress 7.1.3 prints: the variables part
+(`.wp-settings-H :root{--wp--preset--<kind>--<slug>: <value>;…}`) and the presets part
+(`:where(.wp-settings-H :root).has-<slug>-<suffix>{<property>: var(…) !important;}`), both scoped as a descendant
+`:root`, so they match no element; the presets of a registered block under `settings.blocks` follow, scoped to
+`.wp-settings-H <block selector>`, except the variables of a kind whose feature has a selector on that block type
+(`selectors.<feature>`, text or a map's `root`, such as core/image's shadow and border or core/button's dimensions):
+those print in a rule of their own with that selector, unscoped, one rule per distinct selector after the block's
+scoped rule (the class rules stay scoped). The kinds print in WordPress's order (aspect ratios, palette, gradients, font sizes,
+font families, spacing sizes, shadows, border radius sizes, dimension sizes; duotone presets print nothing); each
+kind's origins `default`, `blocks`, `theme` and `custom` merge by the kebab-case slug, a later entry replacing an
+earlier one in place (a font-family origin given as a map keeps all its entries only when every key is a PHP integer
+key, and otherwise only its entry at key `0`, as WordPress's schema does). An entry is kept, as `WP_Theme_JSON::remove_insecure_properties` keeps it, when its `name` is
+text HTML escaping leaves unchanged, its `slug` is text of ASCII letters, digits, `_` and `-`, and its value passes
+`safecss_filter_attr` for each property the kind styles; a font size is computed by `FluidTypography` with only the
+preset's own `fluid` (the theme's fluid switch does not reach block-level presets). Security note: WordPress keeps a
+value such as `red;}body{display:none`, whose `}` ends the variables rule and adds a page-wide rule (any
+visitor-facing post an author can save is enough); a bare `;` only adds declarations inside the rule and a lone `{`
+leaves it unbalanced. QuarkWord drops every entry whose value or slug holds `{`, `}` or `;` (D43); it drops a CSS escape
+of one too, as defence in depth: such escapes pass WordPress's sanitiser only inside `var()`, `calc()` or a
+gradient's `url()`, where they are inert, so WordPress does not inject CSS through them.
+
+`VisibilityFilter` is `wp_render_block_visibility_support`: an unregistered block is never touched; a parsed
+`metadata.blockVisibility` of exactly `false` empties the block's output whatever its `visibility` support says (its
+data filters have already run, so custom CSS and variation CSS stay registered); for a type whose `visibility` support
+is not off, the `viewport` sizes set to exactly `false` that the theme's `ViewportMediaQueries` know (`mobile`,
+`tablet`, `desktop`) store `.wp-block-hidden-<size>{display:none !important;}` inside their media query in the
+`block-supports` store (in key order, each rule once per request), and non-empty content gets the classes on its first
+tag and `fetchpriority="auto"` on every `IMG` from that tag on. A hidden block inside a block a generated excerpt keeps
+whole is hidden there too.
 
 ### The `the_content` chain
 
@@ -170,12 +299,13 @@ The module's `ContentFilter` beans (`org.quarkword.blocksrender.runtime.chain`) 
 callbacks, one bean each, at WordPress's priority and position (`WordPressPriority.of(p, sub)`); a caller runs them
 with `Filters.ordered` and `Filters.apply`, inside a request or a `ScopeAccess.run`, and a third-party bean slots
 between two steps by taking a pair WordPress leaves free. In order: `ContentPassStart` (−999: clears the pass
-flags), `BlockHooksFilter` (8.0), `RunShortcodeFilter` and `AutoEmbedFilter` (8.1, 8.2; pass-throughs until the
-embed shortcode lands), `DoBlocksFilter` (9.0, `do_blocks` and the wpautop guard), `TexturizeFilter` (10.0),
+flags), `BlockHooksFilter` (8.0), `RunShortcodeFilter` and `AutoEmbedFilter` (8.1, 8.2; `[embed]` and
+autoembed, see below), `DoBlocksFilter` (9.0, `do_blocks` and the wpautop guard), `TexturizeFilter` (10.0),
 `AutopFilter` (10.1), `ShortcodeUnautopFilter` (10.2), `RestoredAutopFilter` (10.5, see below), `CapitalPDangitFilter`
 (11.0, judicious), `DoShortcodeFilter` (11.1), `ContentTagsFilter` (12.0, `wp_filter_content_tags`, see below) and
-`SmiliesFilter` (20.0). `prepend_attachment` (10.3) and `wp_replace_insecure_home_url` (10.4) take their places as they
-land. The
+`SmiliesFilter` (20.0). `prepend_attachment` (10.3) is the media module's `PrependAttachmentFilter` (media README),
+present when that module is; `InsecureHomeUrlFilter` (10.4) is `wp_replace_insecure_home_url` (see "Insecure home
+URLs" below). The
 `]]>` → `]]&gt;` replacement of the `the_content()` template tag is the front page's, not the chain's.
 
 The wpautop guard follows WordPress: when the input of `do_blocks` holds `<!-- wp:` (a substring test on the text as
@@ -189,12 +319,99 @@ a later classic post keeps its `<p>`, as on WordPress. The flags are `ContentPas
 chain run without any scope uses a per-thread stand-in that forgets both at every pass start.
 
 Shortcodes come from `CoreShortcodes`: WordPress's own names first (`wp_caption`, `caption`, `gallery`, `playlist`,
-`audio`, `video`, `embed`; `embed` renders as nothing at priority 11, as in WordPress, and the media shortcodes are
-registered names that keep their text until their renderers land), then every `ShortcodeProvider` bean's map in bean
-order (a clash with an earlier name is logged and dropped). The registry drives `wptexturize` (registered tags are
+`audio`, `video`, `embed`; `caption`, `wp_caption`, `gallery`, `audio` and `video` render as described below,
+`embed` renders as nothing at priority 11, as in WordPress, and `playlist` is a registered name that keeps its
+text), then every `ShortcodeProvider` bean's map in bean order (a clash with an earlier name is logged and dropped). The registry drives `wptexturize` (registered tags are
 not texturized), `shortcode_unautop` and `do_shortcode`. `SmiliesFilter` reads the site's `use_smilies` (missing:
 on) and `siteurl` through `OptionStore`; the image base is `siteurl` plus `/wp-includes/images/smilies/`, as
 `includes_url` builds it (a stored trailing slash doubles).
+
+### The caption and gallery shortcodes
+
+`CaptionShortcode` is WordPress's `img_caption_shortcode`. Without a `caption` attribute the caption is the text after
+the content's first image part (the leftmost `<img ` tag, with an `<a ` start tag and white space before it and
+white space and `</a>` after it when they are there, matched without regard to case by a linear scan); whatever came
+before that part is dropped. A `caption` attribute holding `<` keeps the post's allowed HTML (KSES `post`). A width
+(PHP's integer cast) below 1 or an empty caption gives the image part alone, its shortcodes unexpanded. The figure id
+is `sanitize_html_class(id)` made unique per request and prefix (`RenderScope.uniquePrefixedId(id + "-")`, the first
+written without its `-1`), the caption id the same for `caption_id`, else `caption-` and the figure id with `_` as
+`-`. With `ThemeSupports.has("html5", "caption")` the markup is a `<figure>` and `<figcaption>` at the given width;
+otherwise a `<div>` 10 pixels wider whose images (after the nested shortcodes ran) point at the caption paragraph.
+
+`GalleryShortcode` is WordPress's `gallery_shortcode`. `RenderScope.nextGalleryInstance()` counts every call, even
+one that shows nothing. The attachments come from `RenderMedia.galleryAttachments(GalleryQuery)`: an `ids` or
+`include` list (`wp_parse_id_list`; a list that names no id at all reads every image of the site, one page of
+`posts_per_page`, as WordPress's query does), else the images attached to `id` (the current post by default, `0` for
+the unattached ones) minus `exclude`, always images of status `inherit`, read whoever asks. A parent other than the
+post being rendered must be readable by the viewer (the posts module's read rules) and have no password, else the
+gallery is empty, unless the render context says the visitor gave that password (`RenderContext.passwordGiven`). The
+order follows WordPress's query: the orderby value URL-decoded and split on spaces into the keys it knows,
+case-sensitive, unknown ones skipped, by date when none is known, every key (`post__in` too) in the one direction,
+ties by id. An id list is read 1,000 ids at a time and ordered in memory, so any length stays below the databases'
+bind limits; `DoShortcodeFilter` hands the step's render context to the handlers (`ShortcodeRendering`). The tags go through
+`tag_escape` and must be elements of the KSES `post` list (else `dl`, `dt`, `dd`); without HTML5 galleries the
+markup carries WordPress's inline style block and row breaks. Each image is `wp_get_attachment_image` without loading
+attributes (the content tags add them at priority 12), linked to the attachment's page (`attachmentPageLink`, the
+site's permalinks), to its file (`link="file"`) or not at all (`link="none"`); a link without an image shows the
+title, else the file's name. Captions go through `wptexturize` with the chain's registry. Without the media module
+`NoRenderMedia` has no attachments, so every gallery renders as nothing, as WordPress renders a gallery without
+images. `DoShortcodeFilter` makes the rendered post the scope's current post while the shortcodes run.
+
+### The audio and video shortcodes
+
+`AudioShortcode` and `VideoShortcode` are WordPress's `wp_audio_shortcode` and `wp_video_shortcode` with the
+mediaelement library, through the media module's `MediaPlayers` (`org.quarkword.media.markup`), which the REST API's
+attachment descriptions share. They exist only with the media module: without it there are no player beans and
+`[audio]`/`[video]` keep their text, as an application without media has no attachments to play (a configuration
+fact, not a difference). Each call takes the next number of its kind for the request (`audio-POST-N`, `video-POST-N`
+and the `?_=N` source argument), whatever it renders; inside a request the numbers are the media module's
+request-scoped `PlayerCounters`, outside one the render scope holds them. The post is the scope's current post (0
+without one). A `src` whose file type (WordPress's MIME list, end-anchored, a final line feed allowed) is not one of
+the player's extensions gives the `wp-embedded-audio`/`wp-embedded-video` link, except YouTube and Vimeo links for
+the video; without a `src` or an extension attribute naming its own type, the post's first attached file of the kind
+(`RenderMedia.firstChildOfType`, by menu order) plays, and with none the shortcode renders as nothing. Booleans follow
+`wp_validate_boolean`, `preload` must be exactly `none`, `metadata` or `auto`, sources are written for `src` then the
+extensions in WordPress's order with their URL's MIME type and `?_=N` added through `add_query_arg` (PHP's
+`parse_str` limits included), and the fallback link is the first source. A video wider than the theme's
+`content-width` is scaled with PHP's arithmetic and rounding, its attributes are written through `absint`, the
+wrapper's width through PHP's integer cast; a YouTube source gets `https` without `feature`, a Vimeo source is
+rebuilt from its host and path with `loop=1` or `loop=0`. A player that renders queues the style `wp-mediaelement`
+and the scripts `wp-mediaelement` (and, for a video, `mediaelement-vimeo`, first when the source is Vimeo).
+
+### Embeds
+
+`RunShortcodeFilter` (8.1) is WordPress's `run_shortcode`: `do_shortcode` with only `[embed]` registered and shortcodes
+inside HTML tags left alone. `AutoEmbedFilter` (8.2) is `autoembed`: line feeds inside markup are hidden behind
+`<!-- wp-line-break -->` (`Formatting.replaceInHtmlTags`), then, when `http://` or `https://` (any case) starts the
+text or follows white space or `>`, a URL alone on its line (white space around it kept, `\r\n` lines too) and then a
+URL alone in a `<p>` or `<p ...>` (any case) is embedded; a URL with other text on its line, after `<br />`, or inside
+`<a>` or `<li>` is not. Every placeholder becomes a line feed again, wherever it came from. Both run with the rendered
+post as the current post, and both go through `EmbedShortcode`, WordPress's `WP_Embed::shortcode`:
+
+- The URL is the shortcode's content, else a non-empty `src`; `&amp;` in it becomes `&`; it is not trimmed. The
+  attributes are the shortcode's (strings) merged over the defaults (integers): the theme's content width, 500 when it
+  has none or 0, and `min(ceil(width × 1.5), 1000)`; autoembed passes none.
+- The embed handlers come first (`EmbedHandlers.matchInContent` of the oembed module): an audio or video file URL
+  gives the `[audio]`/`[video]` shortcode text that `DoShortcodeFilter` renders at 11 (the video's `width` and
+  `height` when the shortcode gave both, through PHP's integer cast); a YouTube `/v/` or `/embed/` URL gives
+  autoembed's answer for its watch URL. Nothing of it is cached.
+- A URL whose host is the host of the site's `home` is not embedded (D39).
+- With a current post the cache is the post's meta (`EmbedCache` over the posts module's `InternalPostMeta`): the key
+  is `md5(URL + PHP serialize(attributes))`, so rows WordPress wrote are found; `_oembed_<key>` holds the HTML and
+  `_oembed_time_<key>` the Unix time of the fetch. A cached value is used whatever its age (nothing refreshes it on
+  render, and an update of the post keeps it); `{{unknown}}` gives the fallback; a value PHP counts as empty (`""`,
+  `"0"`) is no cache. The values a request has read or written are remembered in its render scope.
+- Otherwise `OEmbed.html(url, width, height)` asks the allow-listed provider (width and height through PHP's integer
+  cast), at most `quarkword.blocks-render.embed.max-fetches` exchanges per request (a URL no provider matches costs
+  none); beyond them the URL gets the fallback and nothing is cached (D41). With a post, HTML is stored with its time
+  and a failure stores `{{unknown}}` without one: added only when the key has no value, so a concurrent render's HTML
+  is kept. The post's `_oembed_*` meta is read once per render scope, and a render's writes (of both steps) are
+  collected and stored after autoembed in one transaction of their own under the post lock, so content with thousands
+  of URLs costs one read and one write; a failed write is logged, never failing the render. Without a post nothing is
+  cached (D40).
+- Cached or fetched HTML with a `<blockquote` followed by white space whose tag holds `wp-embedded-content` queues the
+  `wp-embed` script.
+- The fallback: for `[embed]` a link (`esc_url`, `esc_html`), for autoembed the URL as it was.
 
 ### The `the_title`, `get_the_excerpt` and `the_excerpt` chains
 
@@ -204,7 +421,8 @@ The same package holds WordPress's callbacks of the other three hooks, one `Titl
 `Wordpress`, inside words too). `the_excerpt`: `ExcerptTexturizeFilter` (10.0), `ExcerptSmiliesFilter` (10.1),
 `ExcerptConvertCharsFilter` (10.2), `ExcerptAutopFilter` (10.3, never removed: the `do_blocks` guard is
 `the_content`'s), `ExcerptUnautopFilter` (10.4) and `ExcerptContentTagsFilter` (12.0, `wp_filter_content_tags` in the
-`the_excerpt` context); `wp_replace_insecure_home_url` (10.5) takes its place as it lands. `the_excerpt` has no `do_shortcode`, so a shortcode in
+`the_excerpt` context), with `ExcerptInsecureHomeUrlFilter` (10.5, `wp_replace_insecure_home_url`) between the last
+two. `the_excerpt` has no `do_shortcode`, so a shortcode in
 an excerpt prints as text. The texturize and smilies beans delegate to the content chain's, so the registered
 shortcodes and the site's options are read once. A caller such as the REST API renders an excerpt as WordPress does:
 `get_the_excerpt` on the stored excerpt, then `the_excerpt` on the result; the caller adds the `Protected:` and
@@ -226,6 +444,24 @@ rendered through the pipeline (so ids and assets are consumed), the footnote mar
 run as a fresh pass without `DoBlocksFilter` and `wp_filter_content_tags`, so block content keeps `wpautop` here and
 the request's hook state is untouched. Every `]]>` becomes `]]&gt;`, and `wp_trim_words` cuts the text to
 `RenderContext.excerptLength()` words (55 when the caller gives none) with ` [&hellip;]`.
+
+### Insecure home URLs
+
+`InsecureHomeUrl` is WordPress's `wp_replace_insecure_home_url`, run by `InsecureHomeUrlFilter` on `the_content` and
+`ExcerptInsecureHomeUrlFilter` on `the_excerpt`, with its gate `wp_should_replace_insecure_home_url`, read from the
+site's options through `OptionStore`: the option `https_migration_required` is truthy, `home` (with the scheme it
+states) and `siteurl` both read with the scheme `https` (exactly: `HTTPS://` does not count, nor does a value with
+white space before it), and both have the same host (case-sensitive). Then every occurrence of the `http://` form of
+the home URL (`home` trimmed, with `https://` as its scheme, a stored trailing slash or path kept) becomes the
+`https://` form, and in a second pass over that result every occurrence of the same pair with each `/` written `\/`
+(JSON-escaped). The replacement is a plain, case-sensitive substring replacement: there is no boundary check (see
+Security notes). The site is read as on a plain-HTTP request (D46).
+
+`HttpsMigration` observes `OptionChanged` and sets the flag as WordPress's `update_option_home` callback does: when an
+existing `home` changes (adding or deleting it does nothing), both values lose their trailing `/` and `\`, and the new
+one with every `https://` written `http://` equals the old one, the flag is set to `true` (in the transaction that
+changed `home`); any other change of `home` deletes it. A truthy `fresh_site` option writes `false` instead, over an
+existing flag only; QuarkWord keeps no `fresh_site` (D45).
 
 ### Content tags and loading optimisation
 
@@ -313,6 +549,16 @@ and a newline; the id is attribute-escaped and a `</style` inside the CSS (any A
 `printSupportStyles()` prints the bare tags (`<style>` + CSS + `</style>` and a newline, the same escape) by priority
 and then in insertion order. Printing changes nothing, so the front page can print once and REST never prints.
 
+## Security notes
+
+- **The insecure-URL replacement has no boundary check** (WordPress's own behaviour, copied for fidelity). After a
+  site's move to HTTPS, `http://example.org` is replaced wherever it occurs in rendered content, so
+  `http://example.org.evil.com/` becomes `https://example.org.evil.com/` and, with a home of `https://example.org/blog`,
+  `http://example.org/blogger` becomes `https://example.org/blogger`. The replacement only ever upgrades a scheme in
+  front of the site's own home URL text: it adds no markup and cannot turn a safe URL into a script URL, but it can
+  change a link to a look-alike host from `http` to `https`. Content authors who rely on such links keeping their
+  scheme should not; the replacement is off unless `https_migration_required` is set.
+
 ## Source policy
 
 `src/main/resources/org/quarkword/blocksrender/classic-global-settings.json` is WordPress 7.1.3's
@@ -351,3 +597,23 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D24 | A srcset in rendered content keeps the storage's `http` URLs on a secure request: the renderer does not know the request, where WordPress switches the uploads folder's URL to `https` when the request is secure and its host is the uploads folder's. REST's media fields, which know the request, switch it. |
 | D25 | An array where the layout support expects text: a `layout.type`, `layout.orientation`, `layout.justifyContent` or `layout.verticalAlignment` attribute that is a list or a map stops WordPress with a PHP type error (the layout definition lookup, `sanitize_title`, the alignment map lookup) and the page fails, as do a list or map `contentSize` or `wideSize` of a constrained layout (`explode`) and a list or map `tagName` of a group on any theme (`preg_quote`); QuarkWord treats the type as unknown (no layout class, the dangling `wp-block-<name>-`), leaves that orientation, justification or alignment out, treats such a size as unset and leaves such a group's markup as it is (debug log), and renders the block's other classes. |
 | D26 | The classic group inner container (`render_block_core/group` without a theme.json) is wrapped by WordPress with a backtracking regular expression; when the text after the group's opener runs to 999,997 bytes or more without a closing tag that only white space separates from a line end (a group without its closing tag, or one whose last closer is followed by text), PCRE gives up (`pcre.backtrack_limit`) and WordPress renders the block as an empty string. QuarkWord's linear scan leaves the group unwrapped, as WordPress does for the smaller sizes: 999,996 bytes after the opener agree, 999,997 differ (measured with a single-line unclosed group). A size artefact of PCRE, not a rule. |
+| D27 | A child layout whose parent layout WordPress cannot read: any child with child-layout keys (flex or grid, at the base or a breakpoint) under a parent whose `layout` attribute is a text, a number or a boolean stops WordPress with a PHP type error (`array_intersect_key()`), and a child with a column start or span under a parent (of any layout type) whose `minimumColumnWidth` is a non-empty list or map stops it with another (`explode()`); the page fails. QuarkWord counts such a parent layout as empty, leaves the container query out for such a width (debug log), and renders the block's other classes and rules. |
+| D28 | There are no `img_caption_shortcode`, `img_caption_shortcode_width` and `shortcode_atts_caption` filters and no `post_gallery`, `use_default_gallery_style`, `gallery_style` and `shortcode_atts_gallery` filters: a caption is always WordPress's default markup and width, and a gallery always WordPress's default markup, with the style block exactly when the theme does not declare HTML5 galleries. |
+| D29 | A gallery in a feed: WordPress writes a line break and one linked image per line (with `link="none"` the raw shortcode attributes leak onto the `<img>`); QuarkWord has no feeds until M3l and writes the page form. |
+| D30 | A right-to-left locale floats WordPress's old-markup gallery items right (`float: right;`); QuarkWord has no locales yet and always floats them left. |
+| D31 | Gallery orders QuarkWord cannot reproduce: `orderby="rand"` is random in WordPress and in id order here, and `RAND(n)` (seeded, so deterministic on MySQL) is an unknown key here, so the order falls back to date; `comment_count` ties every attachment, because QuarkWord stores no comment counts yet; `title` and `name` compare by the database's collation (WordPress's MySQL one), and for an `ids`/`include` list by their ASCII-lower-cased text in code-point order. |
+| D32 | (a) The post being rendered is not checked again as a gallery's parent: QuarkWord's callers render a post's content only once the viewer may see it (its password given, its status readable), where WordPress checks it again, so its own gallery shows wherever its content shows. (b) Temporary: another post's password-protected gallery shows only when the caller's `RenderContext.passwordGiven(post)` says the visitor gave that password (WordPress reads the password cookie); until the REST and front callers supply it (E2 Tasks 14 and 15) it answers false and such a gallery stays empty. A password of `0` counts as none, as in WordPress. |
+| D33 | Block style variations render no stylesheet: WordPress renders an instance's CSS from theme.json (the variation's styles, elements and inner blocks scoped to `.is-style-<name>--<n>`) and gives the block that class; the theme-styles module (M3h) renders theme.json stylesheets, and until it replaces the shipped `NoVariationCss` a block naming a styled variation (Twenty Twenty-Five's `is-style-section-1`, the core `is-style-outline` button of every theme) gets no instance class and adds no `block-style-variation-styles` CSS. It still takes its instance number, so the request's later `wp_unique_id` numbers (`wp-container-N`, duotone and variation ids) are WordPress's. A block with such a variation and custom CSS gets a different `wp-custom-css-` class (and rule) than WordPress, since that hash covers the `className`, which carries the instance class in WordPress. |
+| D34 | A block style variation `ref` that is an array stops WordPress with a PHP type error (`explode()`) and the page fails; QuarkWord drops that key (debug log), as it drops a `ref` that names nothing. A `ref` path is read in the merged theme.json's `version`, `settings` and `styles`; WordPress's merged data also holds the theme's `templateParts` and `customTemplates`, which QuarkWord's settings do not carry. |
+| D35 | A video WordPress must scale to the content width (or to 640 pixels in the admin) whose numbers PHP cannot divide: a width or height with no number (`width="abc"` while the content width is set, `height=""` or `height="abc"` with a wider width) stops WordPress with a PHP `TypeError`, and a zero width under a negative content width (`width="0"`, content width −5) with a `DivisionByZeroError`; the page fails. QuarkWord keeps the given dimensions (`MediaPlayersTest`). |
+| D36 | There are no `wp_audio_shortcode_override`, `wp_video_shortcode_override`, `shortcode_atts_audio`, `shortcode_atts_video`, `wp_audio_shortcode_library`, `wp_video_shortcode_library`, `wp_audio_shortcode_class`, `wp_video_shortcode_class`, `wp_audio_shortcode`, `wp_video_shortcode` and `wp_mediaelement_fallback` filters, nor the filters of the functions they call (`wp_audio_extensions`, `wp_video_extensions`, `mime_types`, `get_attached_media_args`, `get_attached_media` and `wp_get_attachment_url`): the players are always WordPress's default mediaelement markup (QuarkWord offers no SPI for that yet). The admin's 640-pixel limit applies only to a caller that renders for the admin; the content chain never does. |
+| D37 | Duotone values WordPress stops on with a PHP type error: a colour of `style.color.duotone` that is itself an array (WordPress writes it as `Array` in the class, as here, then fails while building the SVG filters at the end of the page: QuarkWord leaves the colour out of the filter), a duotone selector or a nested `__experimentalSelector` that is an array, and a theme duotone preset that is not an object or whose `slug` is an array (left out). Each is logged at debug. |
+| D38 | Embeds ask only the oembed module's allow-listed providers and never discover (oembed D1 and rest-wp-v2 D55): WordPress asks its 55 built-in providers and, for any other URL, fetches the page and uses the oEmbed endpoint its `<link>` names; QuarkWord leaves such a URL as written (or links it, for `[embed]`) and caches `{{unknown}}`. Providers not named in `quarkword.oembed.trusted-providers` have their HTML filtered as WordPress filters a discovered one (WordPress trusts its 55). A provider's 501 is a failure, where WordPress asks again for XML. |
+| D39 | A URL on this site's own host (`home`) is not embedded: WordPress answers a URL of one of its own posts with the post's embed HTML (the embed template, an iframe of `?embed=true` with two random secrets); QuarkWord has no embed template yet (post-1.0) and gives the fallback, asking and caching nothing, so a later version can embed them; an `_oembed_*` row WordPress already wrote for such a URL (imported content) is ignored. The embed handlers still play the site's own audio and video files. |
+| D40 | An embed rendered without a post is not cached: WordPress keeps it in an `oembed_cache` post (slug the cache key); QuarkWord asks the provider on every such render until that post type lands (M3g). A render inside a transaction that holds the site's post lock (a post write that renders its response) writes no cache either: the next render asks once more and stores the answer, so the output differs only when the provider's availability changes between the two renders. |
+| D41 | At most `quarkword.blocks-render.embed.max-fetches` (default 20) oEmbed provider exchanges per request: an embed beyond them gets the fallback and nothing is cached for it, so the next request asks again; WordPress asks every provider in one request, however many URLs the content holds. |
+| D42 | There are no embed filters or handler registration: `embed_defaults`, `embed_handler_html`, `embed_oembed_html` (the `wp-embed` script is queued as WordPress's own callback does), `embed_maybe_make_link`, `embed_oembed_discover`, `oembed_ttl`, `pre_oembed_result`, `oembed_result`, `oembed_dataparse`, `oembed_fetch_url`, `load_default_embeds`, `wp_audio_extensions`/`wp_video_extensions` for the handlers, and `wp_embed_register_handler`; the classic editor's cache refresh (`usecache` off) is the editor milestone's. |
+| D43 | A block-level preset (the `settings` attribute of a block that supports `__experimentalSettings`) whose value or slug holds `{`, `}` or `;`, or a CSS escape of one (`\7b`, `\7d`, `\3b`, any case, any leading zeros), is dropped with its variable and classes: WordPress prints it as it is, so a palette colour such as `red;}body{display:none` adds a page-wide rule to the page's styles (a deliberate security deviation; every other entry is kept or dropped as WordPress keeps or drops it). Only `}` reaches the top level in WordPress (a `;` adds declarations inside the rule, a lone `{` unbalances it); the escapes are dropped as defence in depth, since WordPress's sanitiser passes them only inside `var()`, `calc()` or `url()`, where they are inert. The block keeps WordPress's `wp-settings-*` class; when every entry is dropped, no style tag is added. |
+| D44 | A block-level preset entry that is text, or whose `slug` is a list or a map, stops WordPress with a PHP type error and the page fails; QuarkWord leaves that entry out (debug log) and prints the others. |
+| D45 | QuarkWord keeps no `fresh_site` option, so a site's first move of `home` to HTTPS always sets `https_migration_required` and enables the insecure-URL replacement; WordPress leaves it off on a site still marked fresh (one with no content edits since installation). A `fresh_site` option written by an application is read as WordPress reads it. |
+| D46 | The insecure-URL gate reads the home URL as on a plain-HTTP request, and there is no `wp_should_replace_insecure_home_url` filter: on an HTTPS request WordPress's `home_url()` always uses `https`, so a site whose stored `home` is `http://` but whose `siteurl` is `https://` with the flag set gets its `http://` home URLs upgraded on secure requests only; QuarkWord never upgrades them for such a site. |

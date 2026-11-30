@@ -33,6 +33,21 @@ public final class SupportsAccess {
         return InlineNoteMarkersFilter.strip(content);
     }
 
+    /** Task 8: {@code wp_get_block_style_variation_name_from_class(className)}; null for a value that is not text. */
+    public static List<String> variationNames(JsonNode className) {
+        return VariationNames.from(className);
+    }
+
+    /** Task 8: {@code wp_resolve_block_style_variation_ref_values(variation, root)}, returning the changed variation. */
+    public static JsonNode resolveRefs(JsonNode variation, JsonNode root) {
+        return VariationDataFilter.resolveRefs(variation.deepCopy(), root);
+    }
+
+    /** Task 8: {@code WP_Theme_JSON::scope_selector(scope, selector)}. */
+    public static String scopeSelector(String scope, String selector) {
+        return CustomCssProcessor.scope(scope, selector);
+    }
+
     /** PHP's {@code (string)} cast of a decoded JSON scalar; the JSON text of a container. */
     public static String phpText(JsonNode node) {
         String scalar = PhpText.scalar(node);

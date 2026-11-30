@@ -3,11 +3,16 @@ package org.quarkword.blocksrender.runtime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.quarkword.blocksrender.BlockContextFilter;
@@ -16,6 +21,8 @@ import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.core.RenderPost;
 import org.quarkword.lib.wpformatting.AutopOptions;
 import org.quarkword.lib.wpshortcode.ShortcodeHandler;
+import org.quarkword.media.markup.MediaPlayers;
+import org.quarkword.media.markup.PlayerCounters;
 
 /**
  * Hostile inputs (R14): each piece of the module stays linear in time and allocation. Each task adds its own
@@ -558,7 +565,260 @@ class HostileRenderTest {
                 .isEqualTo(sourcedOut.toString());
     }
 
+    // --- Task 10: the caption and gallery shortcodes ---------------------------------------------------------------
+
+    /** About 1 MB of {@code <a } before the image: the image match stays linear (WordPress's answer, pinned). */
+    @Test
+    void aCaptionWithAMegabyteOfAnchorStartsBeforeTheImage() {
+        String content = "[caption width=\"5\"]" + "<a ".repeat(350_000) + "<img src=\"x\"> cap[/caption]";
+        assertThat(bounded("1 MB of <a before a caption's image", content.length(), () -> CaptionTest.old(content)))
+                .isEqualTo("<div style=\"width: 15px\" class=\"wp-caption alignnone\"><img src=\"x\">"
+                        + "<p class=\"wp-caption-text\">cap</p></div>");
+        // the unclosed tags hide the closing [/caption] from the shortcode parser, so the opener stands alone
+        String unclosed = "[caption width=\"5\"]" + "<a <img ".repeat(130_000) + "x[/caption]";
+        assertThat(bounded("1 MB of unclosed <a <img", unclosed.length(), () -> CaptionTest.old(unclosed)))
+                .isEqualTo("<a <img ".repeat(130_000) + "x[/caption]");
+        String inside = "[caption width=\"5\"]" + "<a <img ".repeat(130_000) + "[/caption]";
+        assertThat(bounded(
+                        "1 MB of <a <img as caption content",
+                        inside.length(),
+                        () -> CaptionShortcode.imagePart(inside.substring(19, inside.length() - 10))))
+                .isNull();
+    }
+
+    /** A gallery naming 10,000 ids: each id read once, the images in the list's order (WordPress's length and MD5). */
+    @Test
+    void aGalleryOfTenThousandIds() {
+        StringBuilder ids = new StringBuilder();
+        for (int i = 10_000; i >= 1; i--) {
+            ids.append(i).append(i > 1 ? "," : "");
+        }
+        String content = "[gallery ids=\"" + ids + "\"]";
+        String out = bounded(
+                "a gallery of 10,000 ids", content.length(), () -> GalleryTest.render(content, 20, GalleryTest.OLD));
+        assertThat(out.length()).isEqualTo(5210);
+        assertThat(md5(out)).isEqualTo("725f55bcd8d5ec1c03092bd46d53c291");
+    }
+
+    // --- Task 11: the audio and video players ----------------------------------------------------------------------
+
+    /**
+     * Megabyte-sized player inputs: long and many-keyed query strings (PHP's 1,000-variable and 64-level limits),
+     * Vimeo hosts with half a million labels or 90,000 near misses, million-digit dimensions scaled to a content
+     * width, a megabyte of enclosed tracks. Each stays linear and gives WordPress's answer (php: length and MD5 of
+     * {@code wp_audio_shortcode}/{@code wp_video_shortcode}, a fresh request each).
+     */
+    @Test
+    void megabytePlayerInputs() {
+        StringBuilder distinct = new StringBuilder();
+        for (int i = 0; i < 60_000; i++) {
+            distinct.append('k').append(i).append('=').append(i).append('&');
+        }
+        assertPlayer(
+                "an ogg with 60,000 distinct query pairs",
+                14032,
+                "2337bff85e88b57144997be289347088",
+                () -> MediaPlayers.audio(
+                        Map.of("src", "http://x/a.mp3", "ogg", "http://x/b.ogg?" + distinct),
+                        env(OptionalInt.empty())));
+        assertPlayer(
+                "an ogg with 250,000 equal query pairs",
+                261,
+                "650ebf9966c0bd520291fafd535533d9",
+                () -> MediaPlayers.audio(
+                        Map.of("src", "http://x/a.mp3", "ogg", "http://x/b.ogg?" + "a=1&".repeat(250_000)),
+                        env(OptionalInt.empty())));
+        assertPlayer(
+                "a wav query nested 140,000 levels",
+                261,
+                "fddf003d8e6498f608d343fc2384cd16",
+                () -> MediaPlayers.audio(
+                        Map.of(
+                                "src",
+                                "http://x/a.mp3",
+                                "wav",
+                                "http://x/a.wav?a" + "%5Bb%5D".repeat(140_000) + "=1&c=2"),
+                        env(OptionalInt.empty())));
+        assertPlayer(
+                "an audio link with a 1 MB query",
+                1960094,
+                "4bb670174172fae5bb5e93154c17f5fc",
+                () -> MediaPlayers.audio(
+                        Map.of("src", "http://x/a.mp3?a" + "%5Bb%5D".repeat(140_000) + "=1&c=2"),
+                        env(OptionalInt.empty())));
+        assertPlayer(
+                "a Vimeo host of 500,000 labels",
+                3000309,
+                "fb855b1021bb43434b2ad317d450e5a6",
+                () -> MediaPlayers.video(
+                        Map.of("src", "http://" + "a.".repeat(500_000) + "vimeo.com/x"), "", env(OptionalInt.empty())));
+        assertPlayer(
+                "90,000 near-miss Vimeo hosts",
+                1980055,
+                "f34c9fca2d7225691a6e4848d4856c68",
+                () -> MediaPlayers.video(
+                        Map.of("src", "http://" + "xvimeo.com/".repeat(90_000)), "", env(OptionalInt.empty())));
+        assertPlayer(
+                "million-digit dimensions scaled to 500",
+                253,
+                "e1587f7f387e523cc6bf460331dece62",
+                () -> MediaPlayers.video(
+                        Map.of(
+                                "src",
+                                "http://x/a.mp4",
+                                "width",
+                                "9".repeat(1_000_000),
+                                "height",
+                                "8".repeat(1_000_000)),
+                        "",
+                        env(OptionalInt.of(500))));
+        assertPlayer(
+                "1 MB of enclosed tracks",
+                770266,
+                "2473fcc62cb5490a6939e8414e5a28c9",
+                () -> MediaPlayers.video(
+                        Map.of("src", "http://x/a.mp4"), "<track>\n\t".repeat(110_000), env(OptionalInt.empty())));
+    }
+
+    private static MediaPlayers.Env env(OptionalInt contentWidth) {
+        return new MediaPlayers.Env(
+                0, new PlayerCounters(), contentWidth, false, h -> {}, h -> {}, p -> Optional.empty());
+    }
+
+    private static void assertPlayer(String label, int length, String md5, Supplier<String> work) {
+        String out = bounded(label, 1_000_000, work);
+        assertThat(out.length()).as(label).isEqualTo(length);
+        assertThat(md5(out)).as(label).isEqualTo(md5);
+    }
+
+    private static String md5(String text) {
+        try {
+            return HexFormat.of()
+                    .formatHex(MessageDigest.getInstance("MD5").digest(text.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static String tagsInLoop(String content) {
         return ContentTagsTest.run(ContentTagsTest.Case.of(content));
+    }
+
+    // --- embeds --------------------------------------------------------------------------------------------------
+
+    @Test
+    void tenThousandOwnLineUrlsAskTheCapOnly() {
+        StringBuilder content = new StringBuilder();
+        for (int i = 0; i < 10_000; i++) {
+            content.append("https://www.youtube.com/watch?v=h").append(i).append('\n');
+        }
+        TestEmbeds.Canned oembed = new TestEmbeds.Canned(EmbedTest.readerB());
+        TestChain chain = TestChain.builder()
+                .embeds(TestEmbeds.shortcode(
+                        oembed,
+                        new TestEmbeds.MapMeta(),
+                        TestChain.classicSupports(),
+                        TestChain.options("http://example.org", "1"),
+                        20))
+                .build();
+        String out = bounded("10,000 own-line URLs", content.length(), () -> chain.run(content.toString()));
+        assertThat(oembed.requests).hasSize(20);
+        assertThat(out.split("<iframe ", -1)).hasSize(21);
+        assertThat(out).contains("https://www.youtube.com/watch?v=h9999</p>");
+    }
+
+    @Test
+    void tenThousandUnknownUrlsReadOnceAndWriteOnce() {
+        StringBuilder content = new StringBuilder();
+        StringBuilder expected = new StringBuilder("<p>");
+        for (int i = 0; i < 10_000; i++) {
+            content.append("https://noembed.example/n").append(i).append('\n');
+            expected.append(i == 0 ? "" : "<br />\n")
+                    .append("https://noembed.example/n")
+                    .append(i);
+        }
+        expected.append("</p>\n");
+        TestEmbeds.MapMeta meta = new TestEmbeds.MapMeta();
+        TestEmbeds.Canned oembed = new TestEmbeds.Canned(EmbedTest.readerB());
+        TestChain chain = TestChain.builder()
+                .embeds(TestEmbeds.shortcode(
+                        oembed, meta, TestChain.classicSupports(), TestChain.options("http://example.org", "1"), 20))
+                .build();
+        String first = bounded(
+                "10,000 own-line URLs no provider knows", content.length(), () -> chain.run(content.toString()));
+        assertThat(first).isEqualTo(expected.toString());
+        // WordPress's {{unknown}} rows are kept: one read and one write for the whole render
+        assertThat(meta.of(7)).hasSize(10_000);
+        assertThat(meta.prefixReads).isEqualTo(1);
+        assertThat(meta.batches).isEqualTo(1);
+        assertThat(meta.reads).isZero();
+        String second = bounded("the same render again", content.length(), () -> chain.run(content.toString()));
+        assertThat(second).isEqualTo(first);
+        assertThat(meta.prefixReads).isEqualTo(2);
+        assertThat(meta.batches).isEqualTo(1);
+        assertThat(oembed.requests).isEmpty();
+    }
+
+    @Test
+    void megabyteInputsStayLinear() {
+        int n = 1_000_000;
+        String url = "https://" + "a".repeat(n);
+        assertThat(bounded("a 1 MB URL on its line", n, () -> AutoEmbed.apply(url, u -> "E")))
+                .isEqualTo("E");
+        assertThat(bounded(
+                        "a 1 MB line without white space",
+                        n,
+                        () -> TestChain.standard().run("x" + url)))
+                .isEqualTo("<p>x" + url + "</p>\n");
+        String openers = "<p ".repeat(n / 3);
+        assertThat(bounded("1 MB of <p openers", n, () -> AutoEmbed.apply(openers + "https://x", u -> "E")))
+                .isEqualTo(openers + "https://x");
+        String unclosed = "<p ".repeat(n / 3) + ">https://x " + "<p>https://y".repeat(n / 12);
+        assertThat(bounded("<p openers sharing one '>'", n, () -> AutoEmbed.apply(unclosed, u -> "E")))
+                .isEqualTo(unclosed);
+        String lines = " \n".repeat(n / 2) + "https://x";
+        assertThat(bounded("1 MB of blank lines before a URL", n, () -> AutoEmbed.apply(lines, u -> "E")))
+                .isEqualTo(" \n".repeat(n / 2) + "E");
+        String spaced = ("\n" + " ".repeat(1000) + "https://u x").repeat(n / 1012);
+        assertThat(bounded("lines whose URL has company", n, () -> AutoEmbed.apply(spaced, u -> "E")))
+                .isEqualTo(spaced);
+        String https = "http".repeat(n / 4);
+        assertThat(bounded("1 MB of http without ://", n, () -> AutoEmbed.hasCandidate(https)))
+                .isFalse();
+        String quotes = "<blockquote ".repeat(n / 12);
+        assertThat(bounded(
+                        "1 MB of <blockquote without the marker", n, () -> EmbedShortcode.embeddedContentQuote(quotes)))
+                .isFalse();
+        String youtube = "https://youtube.com/".repeat(n / 20);
+        assertThat(bounded(
+                        "1 MB of YouTube URLs without a path",
+                        n,
+                        () -> TestChain.standard().run("[embed]" + youtube + "[/embed]")))
+                .startsWith("<p><a href=\"https://youtube.com/");
+    }
+
+    // --- Task 13: prepend_attachment and wp_replace_insecure_home_url -----------------------------------------------
+
+    @Test
+    void aMegabyteOfInsecureHomeUrls() {
+        int n = 1_000_000;
+        String plain = "http://example.org".repeat(n / 18);
+        assertThat(bounded(
+                        "1 MB of http://example.org",
+                        n,
+                        () -> InsecureHomeUrl.replace(plain, "https://example.org", "https://example.org", true)))
+                .isEqualTo("https://example.org".repeat(n / 18));
+        String escaped = "http:\\/\\/example.org\\/".repeat(n / 24);
+        assertThat(bounded(
+                        "1 MB of escaped http:\\/\\/example.org",
+                        n,
+                        () -> InsecureHomeUrl.replace(escaped, "https://example.org", "https://example.org", true)))
+                .isEqualTo("https:\\/\\/example.org\\/".repeat(n / 24));
+        String prefixes = "http://example.or".repeat(n / 17);
+        assertThat(bounded(
+                        "1 MB of near misses",
+                        n,
+                        () -> InsecureHomeUrl.replace(prefixes, "https://example.org", "https://example.org", true)))
+                .isEqualTo(prefixes);
     }
 }

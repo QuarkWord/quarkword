@@ -164,4 +164,9 @@ final class CollectedAssets implements AssetCollector {
     public List<String> scriptModules() {
         return List.copyOf(modules);
     }
+
+    /** The inline CSS added to {@code handle}, in order (for the module's tests). */
+    List<String> inlineStyles(String handle) {
+        return List.copyOf(inline.getOrDefault(handle, List.of()));
+    }
 }

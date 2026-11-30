@@ -13,6 +13,7 @@ import org.quarkword.blocksrender.runtime.chain.CapitalPDangitFilter;
 import org.quarkword.blocksrender.runtime.chain.ContentPassStart;
 import org.quarkword.blocksrender.runtime.chain.DoBlocksFilter;
 import org.quarkword.blocksrender.runtime.chain.DoShortcodeFilter;
+import org.quarkword.blocksrender.runtime.chain.InsecureHomeUrlFilter;
 import org.quarkword.blocksrender.runtime.chain.RestoredAutopFilter;
 import org.quarkword.blocksrender.runtime.chain.RunShortcodeFilter;
 import org.quarkword.blocksrender.runtime.chain.ShortcodeUnautopFilter;
@@ -24,6 +25,7 @@ import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.WordPressPriority;
 import org.quarkword.lib.wpshortcode.ShortcodeHandler;
+import org.quarkword.media.runtime.PrependAttachmentFilter;
 
 /**
  * The {@code the_content} chain against WordPress 7.1.3's answers (RP-G96–G100, CC-G105–G112, the order of
@@ -47,6 +49,9 @@ class ContentChainTest {
                         "TexturizeFilter",
                         "AutopFilter",
                         "ShortcodeUnautopFilter",
+                        // Task 13: prepend_attachment (the media module's bean) and the insecure home URLs
+                        "PrependAttachmentFilter",
+                        "InsecureHomeUrlFilter",
                         "RestoredAutopFilter",
                         "CapitalPDangitFilter",
                         "DoShortcodeFilter",
@@ -60,6 +65,8 @@ class ContentChainTest {
                 Map.entry(TexturizeFilter.class, new int[] {10, 0}),
                 Map.entry(AutopFilter.class, new int[] {10, 1}),
                 Map.entry(ShortcodeUnautopFilter.class, new int[] {10, 2}),
+                Map.entry(PrependAttachmentFilter.class, new int[] {10, 3}),
+                Map.entry(InsecureHomeUrlFilter.class, new int[] {10, 4}),
                 Map.entry(RestoredAutopFilter.class, new int[] {10, 5}),
                 Map.entry(CapitalPDangitFilter.class, new int[] {11, 0}),
                 Map.entry(DoShortcodeFilter.class, new int[] {11, 1}),
@@ -189,9 +196,9 @@ class ContentChainTest {
         // CC-G107
         assertThat(TestChain.standard().shortcodes().shortcodes().apply("[embed]http://x[/embed]"))
                 .isEmpty();
-        // CC-G108, and an [embed] in text
+        // CC-G108, and an [embed] in text, which run_shortcode turns into a link to the unknown URL
         assertThat(TestChain.standard().run("a [embed]http://x[/embed] b <a title=\"[embed]URL[/embed]\">t</a>"))
-                .isEqualTo("<p>a  b <a title=\"\">t</a></p>\n");
+                .isEqualTo("<p>a <a href=\"http://x\">http://x</a> b <a title=\"\">t</a></p>\n");
     }
 
     @Test

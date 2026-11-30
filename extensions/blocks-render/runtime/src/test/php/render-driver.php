@@ -76,6 +76,28 @@
  *              "content_width": n | null, "threshold": n | null, "lazy": bool} → the list of
  *              wp_get_attachment_image(id, size, icon, attr) results, in the loop of P4 unless loop is false, inside a
  *              running the_content when in_content, with the size options and $content_width set for the call
+ *   do_shortcode  in {"content": "...", "post": <fixture id | null>, "loop": bool (default true), "permalink":
+ *              "<structure>" | null, "chain": bool (default false), "remove": [...]} → do_shortcode(content) as the
+ *              content chain runs it: inside a running the_content whose only callback is do_shortcode (priority 11),
+ *              in the loop of the post unless loop is false (then the post is only the global $post; null clears it),
+ *              with the permalink structure set for the call and the media inputs of attachment_image ("meta",
+ *              "options", "content_width", "threshold", "lazy") and the test shortcodes registered; with chain, the whole the_content filter instead (the
+ *              named callbacks removed, as for the_content); "feed": true runs it as a feed's loop, "rtl": true in a
+ *              right-to-left locale, "postpass": "<password>" sets the post-password cookie to that password. The
+ *              theme's html5 supports come from the case's theme.
+ *   the_content with "http" (Task 12)  in {"content": ..., "post": ..., "remove": [...], "http": {"<needle>": [code,
+ *              "<body>"]}, "meta": {"<key>": ["<value>", ...]}, "content_width": n | null} → {"html": the_content's
+ *              answer, "requests": [[url, maxwidth, maxheight] of each oEmbed exchange, in order], "meta": {the post's
+ *              _oembed_* keys: their values, a time as "<time>"}, "scripts": [the queued script handles]}: each HTTP
+ *              request is answered by the first needle its URL holds, none is a failed request; the post's meta is
+ *              primed with "meta" and its writes are kept in its post-meta cache (the fake database keeps nothing);
+ *              $content_width is set for the call
+ *   with_options (Task 13)  in {"options": {"<name>": "<value>"}, "fn": "...", "in": {...}} → fn's answer with the
+ *              named options answering the given texts for the call
+ *   attachment_page (Task 13)  in {"content": ..., "attachment": <fixture id | an attachment row>, "loop": bool,
+ *              "remove": [...], "content_width": n | null} → the_content on the attachment's page (see the function)
+ *   insecure_home_url (Task 13)  in {"content": ...} → {"should": wp_should_replace_insecure_home_url(), "out":
+ *              wp_replace_insecure_home_url(content)}
  */
 if (4 !== $argc) {
     fwrite(STDERR, "usage: php render-driver.php <wordpress-dir> <input.jsonl> <output.jsonl>\n");
@@ -186,6 +208,10 @@ function qw_render_case(string $fn, array $in): mixed
             // Task 6
             return qw_stored_styles_case($in);
         case 'the_content':
+            if (array_key_exists('http', $in)) {
+                // Task 12
+                return qw_embed_content_case($in);
+            }
             // Task 7
             qw_set_post($in['post'] ?? null);
             $removed = qw_remove_content_callbacks((array) ($in['remove'] ?? array()));
@@ -219,6 +245,24 @@ function qw_render_case(string $fn, array $in): mixed
         case 'attachment_image':
             // Task 9
             return qw_attachment_image_case($in);
+        case 'do_shortcode':
+            // Task 10
+            return qw_do_shortcode_case($in);
+        case 'av_players':
+            // Task 11
+            return qw_av_players_case($in);
+        case 'with_options':
+            // Task 13
+            return qw_with_options_case($in);
+        case 'attachment_page':
+            // Task 13
+            return qw_attachment_page_case($in);
+        case 'insecure_home_url':
+            // Task 13
+            return array(
+                'should' => wp_should_replace_insecure_home_url(),
+                'out' => wp_replace_insecure_home_url((string) ($in['content'] ?? '')),
+            );
         default:
             // the block-supports functions (supports-driver.php), which throws for a name nobody knows
             return qw_supports_case($fn, $in);
@@ -628,6 +672,278 @@ function qw_attachment_image_case(array $in): array
         return (array) (false === ($in['loop'] ?? true) ? $body() : qw_in_loop(7, $body));
     } finally {
         $undo();
+    }
+}
+
+/** Task 10: one do_shortcode case (see the header). */
+function qw_do_shortcode_case(array $in): string
+{
+    global $wp_rewrite;
+    $content = (string) ($in['content'] ?? '');
+    $structure = $in['permalink'] ?? null;
+    $permalink = null === $structure ? null : static fn() => (string) $structure;
+    if (null !== $permalink) {
+        add_filter('pre_option_permalink_structure', $permalink);
+        $wp_rewrite->init();
+    }
+    $undo = qw_media_filters($in);
+    qw_add_test_shortcodes();
+    $cookie = 'wp-postpass_' . COOKIEHASH;
+    if (array_key_exists('postpass', $in)) {
+        require_once ABSPATH . WPINC . '/class-phpass.php';
+        $hasher = new PasswordHash(8, true);
+        $_COOKIE[$cookie] = $hasher->HashPassword((string) $in['postpass']);
+    }
+    $removed = true === ($in['chain'] ?? false) ? qw_remove_content_callbacks((array) ($in['remove'] ?? array())) : array();
+    $run = static function () use ($content, $in) {
+        // the feed form and right-to-left locales, which QuarkWord does not build (skipped cases)
+        if (true === ($in['feed'] ?? false)) {
+            $GLOBALS['wp_query']->is_feed = true;
+        }
+        if (true === ($in['rtl'] ?? false)) {
+            $GLOBALS['wp_locale']->text_direction = 'rtl';
+        }
+        if (true === ($in['chain'] ?? false)) {
+            return apply_filters('the_content', $content);
+        }
+        global $wp_filter;
+        $saved = $wp_filter['the_content'] ?? null;
+        $wp_filter['the_content'] = new WP_Hook();
+        add_filter('the_content', 'do_shortcode', 11);
+        try {
+            return apply_filters('the_content', $content);
+        } finally {
+            $wp_filter['the_content'] = $saved;
+        }
+    };
+    try {
+        $post = $in['post'] ?? null;
+        if (null !== $post && false !== ($in['loop'] ?? true)) {
+            return (string) qw_in_loop((int) $post, $run);
+        }
+        qw_set_post($post);
+        return (string) $run();
+    } finally {
+        qw_restore_content_callbacks($removed);
+        qw_remove_test_shortcodes();
+        unset($_COOKIE[$cookie]);
+        $undo();
+        if (null !== $permalink) {
+            remove_filter('pre_option_permalink_structure', $permalink);
+            $wp_rewrite->init();
+        }
+    }
+}
+
+/**
+ * Task 11: av_players  in {"calls": [{"kind": "audio" | "video", "attrs": {<name>: <string>}, "content": "..."}],
+ * "post": <fixture id | {ID, post_type} | null>, "content_width": n | null, "admin": bool} → {"out": [<each call's
+ * wp_audio_shortcode or wp_video_shortcode result, null as "", "PHP <error class>" where PHP stops>], "scripts": <the script queue>, "styles": <the style
+ * queue>}: the functions called directly, in order, with the post as the global $post, $content_width set for the
+ * call and, with admin, a current screen that answers is_admin() true. The queues and the player counters are the
+ * request group's.
+ */
+function qw_av_players_case(array $in): array
+{
+    qw_set_post($in['post'] ?? null);
+    $savedWidth = $GLOBALS['content_width'] ?? null;
+    if (array_key_exists('content_width', $in) && null !== $in['content_width']) {
+        $GLOBALS['content_width'] = (int) $in['content_width'];
+    }
+    $admin = true === ($in['admin'] ?? false);
+    if ($admin) {
+        $GLOBALS['current_screen'] = new class {
+            public function in_admin($admin = null): bool
+            {
+                return true;
+            }
+        };
+    }
+    try {
+        $out = array();
+        foreach ((array) ($in['calls'] ?? array()) as $call) {
+            $attrs = array();
+            foreach ((array) ($call['attrs'] ?? array()) as $name => $value) {
+                $attrs[(string) $name] = (string) $value;
+            }
+            $content = (string) ($call['content'] ?? '');
+            try {
+                $result = 'video' === ($call['kind'] ?? '') ? wp_video_shortcode($attrs, $content) : wp_audio_shortcode($attrs, $content);
+                $out[] = (string) $result;
+            } catch (Throwable $e) {
+                // a PHP error stops WordPress's page; QuarkWord does not copy it (skipped cases)
+                $out[] = 'PHP ' . get_class($e);
+            }
+        }
+        return array('out' => $out, 'scripts' => array_values(wp_scripts()->queue), 'styles' => array_values(wp_styles()->queue));
+    } finally {
+        unset($GLOBALS['current_screen']);
+        $GLOBALS['content_width'] = $savedWidth;
+    }
+}
+
+/** Task 12: the post-meta cache rows of a post, read from the (empty) fake database when not cached yet. */
+function qw_embed_meta_rows(int $id): array
+{
+    $rows = wp_cache_get($id, 'post_meta');
+    if (false === $rows) {
+        update_meta_cache('post', array($id));
+        $rows = wp_cache_get($id, 'post_meta');
+    }
+    return is_array($rows) ? $rows : array();
+}
+
+/** Task 12: add_post_meta (with unique) or update_post_meta on the post-meta cache; false when unique refuses. */
+function qw_embed_meta_write(int $id, string $key, $value, bool $add, bool $unique = false): bool
+{
+    $rows = qw_embed_meta_rows($id);
+    if ($add) {
+        if ($unique && !empty($rows[$key])) {
+            return false;
+        }
+        $rows[$key][] = maybe_serialize($value);
+    } else {
+        $rows[$key] = array(maybe_serialize($value));
+    }
+    wp_cache_set($id, $rows, 'post_meta');
+    return true;
+}
+
+/** Task 12: the_content with canned HTTP answers and the oEmbed post-meta cache (see the header). */
+function qw_embed_content_case(array $in): array
+{
+    $answers = (array) $in['http'];
+    $log = array();
+    $http = static function ($pre, $args, $url) use ($answers, &$log) {
+        $log[] = (string) $url;
+        foreach ($answers as $needle => $answer) {
+            if (str_contains((string) $url, (string) $needle)) {
+                return array('headers' => array(), 'body' => (string) $answer[1], 'response' => array('code' => (int) $answer[0], 'message' => 'x'), 'cookies' => array(), 'filename' => null);
+            }
+        }
+        return new WP_Error('offline', 'offline');
+    };
+    $update = static fn($check, $id, $key, $value) => qw_embed_meta_write((int) $id, (string) $key, $value, false);
+    $add = static fn($check, $id, $key, $value, $unique) => qw_embed_meta_write((int) $id, (string) $key, $value, true, (bool) $unique) ? 1 : false;
+    $hadWidth = array_key_exists('content_width', $GLOBALS);
+    $savedWidth = $GLOBALS['content_width'] ?? null;
+    if (array_key_exists('content_width', $in)) {
+        $GLOBALS['content_width'] = $in['content_width'];
+    }
+    qw_set_post($in['post'] ?? null);
+    $id = $GLOBALS['post'] ? (int) $GLOBALS['post']->ID : 0;
+    if ($id && !empty($in['meta'])) {
+        $rows = qw_embed_meta_rows($id);
+        foreach ((array) $in['meta'] as $key => $values) {
+            $rows[(string) $key] = array_map('strval', (array) $values);
+        }
+        wp_cache_set($id, $rows, 'post_meta');
+    }
+    add_filter('pre_http_request', $http, 10, 3);
+    add_filter('update_post_metadata', $update, 10, 4);
+    add_filter('add_post_metadata', $add, 10, 5);
+    $removed = qw_remove_content_callbacks((array) ($in['remove'] ?? array()));
+    qw_add_test_shortcodes();
+    try {
+        $html = apply_filters('the_content', (string) ($in['content'] ?? ''));
+    } finally {
+        qw_remove_test_shortcodes();
+        qw_restore_content_callbacks($removed);
+        remove_filter('pre_http_request', $http, 10);
+        remove_filter('update_post_metadata', $update, 10);
+        remove_filter('add_post_metadata', $add, 10);
+        if ($hadWidth) {
+            $GLOBALS['content_width'] = $savedWidth;
+        } else {
+            unset($GLOBALS['content_width']);
+        }
+    }
+    $requests = array();
+    foreach ($log as $url) {
+        $query = array();
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        if (isset($query['url'], $query['maxwidth'])) {
+            $requests[] = array((string) $query['url'], (int) $query['maxwidth'], (int) ($query['maxheight'] ?? 0));
+        }
+    }
+    $meta = array();
+    if ($id) {
+        foreach (qw_embed_meta_rows($id) as $key => $values) {
+            if (str_starts_with((string) $key, '_oembed_')) {
+                $meta[$key] = str_starts_with((string) $key, '_oembed_time_') ? array_fill(0, count($values), '<time>') : array_values(array_map('strval', $values));
+            }
+        }
+    }
+    return array('html' => $html, 'requests' => $requests, 'meta' => (object) $meta, 'scripts' => array_values(wp_scripts()->queue));
+}
+
+/**
+ * Task 13: with_options  in {"options": {"<name>": "<value>", ...}, "fn": "...", "in": {...}} → the answer of the
+ * function fn on in, with each named option answering the given text for the call (a pre_option filter; options
+ * not named keep the boot's values, and an option the boot does not store, such as https_migration_required, stays
+ * absent unless named).
+ */
+function qw_with_options_case(array $in)
+{
+    $added = array();
+    foreach ((array) ($in['options'] ?? array()) as $name => $value) {
+        $text = (string) $value;
+        $fn = static fn() => $text;
+        add_filter('pre_option_' . $name, $fn);
+        $added[] = array('pre_option_' . $name, $fn);
+    }
+    try {
+        return qw_render_case((string) $in['fn'], (array) ($in['in'] ?? array()));
+    } finally {
+        foreach ($added as $a) {
+            remove_filter($a[0], $a[1]);
+        }
+    }
+}
+
+/**
+ * Task 13: attachment_page  in {"content": "...", "attachment": <fixture id | an attachment row shaped as the
+ * fixtures' rows, with its "meta">, "loop": bool (default true), "remove": [<the_content callback names>],
+ * "content_width": n | null} → apply_filters('the_content', content) with the attachment as the global $post, in a
+ * one-post main loop unless loop is false, the test shortcodes registered, the size options of qw_media_filters
+ * (WordPress's defaults) and the content width set; an ad-hoc row and its meta are in the
+ * object cache for the call only.
+ */
+function qw_attachment_page_case(array $in): string
+{
+    $attachment = $in['attachment'] ?? null;
+    $adhoc = is_array($attachment) ? (int) $attachment['ID'] : null;
+    if (null !== $adhoc) {
+        wp_cache_set($adhoc, qw_fixture_post($attachment), 'posts');
+        $meta = array();
+        foreach ((array) ($attachment['meta'] ?? array()) as $key => $values) {
+            foreach ((array) $values as $value) {
+                $meta[$key][] = maybe_serialize($value);
+            }
+        }
+        wp_cache_set($adhoc, $meta, 'post_meta');
+    }
+    $id = null !== $adhoc ? $adhoc : (int) $attachment;
+    // the size options (WordPress's defaults unless the case gives "options") and the content width
+    $undo = qw_media_filters($in);
+    $removed = qw_remove_content_callbacks((array) ($in['remove'] ?? array()));
+    qw_add_test_shortcodes();
+    $content = (string) ($in['content'] ?? '');
+    $run = static fn() => apply_filters('the_content', $content);
+    try {
+        if (false !== ($in['loop'] ?? true)) {
+            return (string) qw_in_loop($id, $run);
+        }
+        $GLOBALS['post'] = get_post($id);
+        return (string) $run();
+    } finally {
+        qw_remove_test_shortcodes();
+        qw_restore_content_callbacks($removed);
+        $undo();
+        if (null !== $adhoc) {
+            wp_cache_delete($adhoc, 'posts');
+            wp_cache_delete($adhoc, 'post_meta');
+        }
     }
 }
 

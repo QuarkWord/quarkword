@@ -34,8 +34,8 @@ class BlocksRenderParityTest {
     static final Path DRIVER = Path.of("src/test/php/render-driver.php");
     static final Path SKIPS = Path.of("src/test/resources/render-parity-skip.txt");
     static final Path FAILURES = Path.of("target/wp-parity-failures.json");
-    /** The reader-cases family alone makes about 1,850 comparisons on eleven themes; Task 13 re-pins the floor. */
-    static final int MIN_COMPARISONS = 1500;
+    /** Re-pinned in Task 13: 8,959 comparisons on twelve themes then (E2 Tasks 3–13, E3 Tasks 1a–10 in progress). */
+    static final int MIN_COMPARISONS = 8900;
 
     @Test
     void settingsMatchWordPress() throws Exception {
@@ -61,6 +61,10 @@ class BlocksRenderParityTest {
         cases.addAll(NoteMarkerCases.load());
         // E3 Task 5: the layout support and the classic group and image fix-ups
         cases.addAll(LayoutCases.load());
+        // E3 Task 6: the child layout, the parent layout and the responsive layouts
+        cases.addAll(ChildLayoutCases.load());
+        // E3 Task 9: the duotone support, its selectors, colours, presets and the classic image fix-up
+        cases.addAll(DuotoneCases.load());
 
         // one oracle process per theme, the request groups forked inside it
         Map<String, List<PhpOracle.Case>> byTheme = new LinkedHashMap<>();

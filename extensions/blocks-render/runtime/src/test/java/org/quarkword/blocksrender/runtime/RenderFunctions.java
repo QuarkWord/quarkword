@@ -22,10 +22,16 @@ import org.quarkword.blocksrender.AssetCollector;
 import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.blocksrender.PhpJsonEncode;
 import org.quarkword.blocksrender.RenderMedia;
+import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.WpIds;
+import org.quarkword.blocksrender.runtime.supports.ChildLayout;
+import org.quarkword.blocksrender.runtime.supports.CustomCssProcessor;
 import org.quarkword.blocksrender.runtime.supports.DefaultFluidTypography;
+import org.quarkword.blocksrender.runtime.supports.DefaultViewportMediaQueries;
+import org.quarkword.blocksrender.runtime.supports.FixedGlobalSettings;
 import org.quarkword.blocksrender.runtime.supports.GapValues;
 import org.quarkword.blocksrender.runtime.supports.LayoutStyle;
+import org.quarkword.blocksrender.runtime.supports.SettingsSnapshot;
 import org.quarkword.blocksrender.runtime.supports.SupportTestBlocks;
 import org.quarkword.blocksrender.runtime.supports.Supports;
 import org.quarkword.blocksrender.runtime.supports.SupportsAccess;
@@ -38,6 +44,7 @@ import org.quarkword.blocksrender.runtime.supports.wrapper.SpacingSupport;
 import org.quarkword.blocksrender.runtime.supports.wrapper.TypographySupport;
 import org.quarkword.blocksrender.supports.FluidTypography;
 import org.quarkword.blocksrender.supports.WrapperSupport;
+import org.quarkword.core.OptionStore;
 import org.quarkword.core.PostId;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
@@ -49,7 +56,11 @@ import org.quarkword.lib.wpstyleengine.StyleEngine;
 import org.quarkword.lib.wpstyleengine.StyleStores;
 import org.quarkword.lib.wpstyleengine.StylesheetOptions;
 import org.quarkword.media.ImageSizeDefinition;
+import org.quarkword.media.markup.AttachmentData;
 import org.quarkword.media.markup.AttachmentImage;
+import org.quarkword.media.markup.MediaPlayers;
+import org.quarkword.media.markup.PlayerCounters;
+import org.quarkword.posts.InternalPostMeta;
 import org.quarkword.testing.wpcoreblocks.CoreBlockFixtures;
 import org.quarkword.testing.wpcoreblocks.TestHeadingRenderer;
 import org.quarkword.testing.wporacle.OracleJson;
@@ -90,6 +101,14 @@ final class RenderFunctions {
             // Task 9
             case "content_tags" -> Optional.of(TextNode.valueOf(contentTags(c.request(), c.in())));
             case "attachment_image" -> Optional.of(attachmentImage(c.request(), c.in()));
+            // Task 10
+            case "do_shortcode" -> Optional.of(TextNode.valueOf(doShortcode(c.request(), c.theme(), c.in())));
+            // Task 11
+            case "av_players" -> Optional.of(avPlayers(c.request(), c.in()));
+            // Task 13
+            case "with_options" -> withOptions(c);
+            case "attachment_page" -> Optional.of(attachmentPage(c.request(), c.in()));
+            case "insecure_home_url" -> Optional.of(insecureHomeUrl(c.in()));
             // E3 Task 1b: the reader-cases family
             case ReaderCases.RENDER -> Optional.of(supportsRender(c.request(), c.theme(), c.in()));
             case ReaderCases.CALL -> supportsCall(c.theme(), c.in());
@@ -273,6 +292,10 @@ final class RenderFunctions {
      * {@code remove} list names are left out where QuarkWord has them.
      */
     private ObjectNode theContent(String request, ObjectNode in) {
+        if (in.has("http")) {
+            // embeds: canned oEmbed answers
+            return embedContent(request, in);
+        }
         List<String> remove = new ArrayList<>();
         for (JsonNode name : in.path("remove")) {
             remove.add(name.asText());
@@ -357,7 +380,13 @@ final class RenderFunctions {
                             : excerpts.blocks().remove(content);
             };
             out.put("out", answer);
-            out.put("styles", "");
+            // E3 Task 10: the block-supports store's CSS (block visibility inside a kept block stores its rules)
+            out.put(
+                    "styles",
+                    StyleEngine.stylesheetFromContext(
+                            scope.styleStores(),
+                            "block-supports",
+                            StylesheetOptions.defaults().withPrettify(false)));
             ArrayNode queued = out.putArray("queued");
             scope.assets().styles().forEach(queued::add);
             return out;
@@ -382,7 +411,8 @@ final class RenderFunctions {
 
     /** Task 9: the chain without the beans {@code remove} names; {@code wp_filter_content_tags} unless named. */
     private static TestChain chain(List<String> remove) {
-        TestChain.Builder builder = TestChain.builder().remove(remove);
+        // Task 13: the options of a with_options case
+        TestChain.Builder builder = TestChain.builder().remove(remove).options(CASE_OPTIONS);
         if (!remove.contains("wp_filter_content_tags")) {
             builder.contentTags(FixtureRenderMedia.standard());
         }
@@ -441,6 +471,22 @@ final class RenderFunctions {
         String markup = in.path("markup").asText("");
         return ScopeAccess.runIn(scope, () -> {
             scope.styleStores().clear();
+            // Task 10: the case's theme.json viewport breakpoints (reader D's G141), for the request group
+            JsonNode viewport = in.path("themeJson").path("settings").path("viewport");
+            if (viewport.isObject()) {
+                FixedGlobalSettings fixture = ThemeFixture.load(theme).globalSettings();
+                ObjectNode settings = fixture.settings().deepCopy();
+                // merged into the theme's map, as WordPress's update_with merges it
+                ObjectNode merged = settings.get("viewport") instanceof ObjectNode existing
+                        ? existing
+                        : settings.putObject("viewport");
+                viewport.properties()
+                        .forEach(e -> merged.set(e.getKey(), e.getValue().deepCopy()));
+                SettingsSnapshot.of(
+                        scope, new FixedGlobalSettings(settings, fixture.styles(), fixture.themeHasThemeJson()));
+            }
+            // Task 9: the case's theme.json block duotone and duotone presets
+            DuotoneHarness.installThemeJson(scope, theme, in);
             ObjectNode out = OracleJson.MAPPER.createObjectNode();
             // Task 3: the theme's pipeline carries the support filters on the theme's settings
             // Task 4: the probe renderers on the theme's wrapper (its typography support reads the theme's settings)
@@ -454,8 +500,56 @@ final class RenderFunctions {
                             scope.styleStores(),
                             "block-supports",
                             StylesheetOptions.defaults().withPrettify(false)));
+            // Task 8: the inline CSS of the variation and custom CSS handles, accumulated over the request group
+            ObjectNode inline = out.putObject("inline");
+            SupportsPipelines.inlineStyles(scope).forEach(inline::put);
+            // Task 9: what the duotone support collected over the request group
+            out.set("duotone", DuotoneHarness.collected(scope));
+            // Task 10: the bare support style tags (block-level presets) where the page prints them
+            JsonNode after = in.get("after");
+            String probe =
+                    after != null && after.isTextual() ? supportStylesAfter(theme, after.textValue(), scope) : null;
+            if (probe != null) {
+                out.put("after", probe);
+            }
             return out;
         });
+    }
+
+    /**
+     * Task 10: the driver's "after" probes on the support style tags of the request group: {@code head_styles} (the
+     * inner text of every bare style tag in the head, joined by line feeds), {@code presets_placement} (whether the
+     * {@code brand} preset variable reached the head or the footer) and {@code support_styles} (each tag's text after
+     * {@code head } or {@code footer }); a block theme prints them in the head, a classic theme in the footer. Null for
+     * the other probes, which this harness does not answer.
+     */
+    private static String supportStylesAfter(String theme, String probe, RequestRenderScope scope) {
+        List<String> tags = new ArrayList<>();
+        String printed = scope.assets().printSupportStyles();
+        int at = 0;
+        while ((at = printed.indexOf("<style>", at)) >= 0) {
+            int end = printed.indexOf("</style>", at);
+            tags.add(printed.substring(at + 7, end));
+            at = end + 8;
+        }
+        boolean head = ThemeFixture.load(theme).themeSupports().blockTheme();
+        switch (probe) {
+            case "head_styles" -> {
+                return head ? String.join("\n", tags) : "";
+            }
+            case "presets_placement" -> {
+                boolean brand = tags.stream().anyMatch(css -> css.contains("--wp--preset--color--brand"));
+                return "head has it: " + (head && brand ? 1 : 0) + "; footer has it: " + (!head && brand ? 1 : 0);
+            }
+            case "support_styles" -> {
+                List<String> lines = new ArrayList<>();
+                tags.forEach(css -> lines.add((head ? "head " : "footer ") + css));
+                return String.join("\n", lines);
+            }
+            default -> {
+                return null;
+            }
+        }
     }
 
     /**
@@ -554,8 +648,45 @@ final class RenderFunctions {
                 result = TypographySupport.presetInlineValue(
                         args.path(0).textValue(), args.path(1).textValue());
             }
+            // E3 Task 6: the child layout rules and the viewport media queries, called directly
+            case "wp_get_child_layout_style_rules" ->
+                result = phpDecoded(ChildLayout.toJson(ChildLayout.rules(
+                        args.path(0).asText(),
+                        args.get(1),
+                        args.size() > 2 ? args.get(2) : OracleJson.MAPPER.createObjectNode(),
+                        args.size() > 3 && !args.get(3).isNull() ? args.get(3) : null)));
+            case "WP_Theme_JSON::get_viewport_media_queries" ->
+                result = DefaultViewportMediaQueries.queries(
+                        args.size() > 0 ? args.get(0) : null,
+                        Supports.truthy(args.path(1).get("include_desktop")));
+            // E3 Task 8: the variation names, the ref resolution and the custom CSS scoping, called directly
+            case "wp_get_block_style_variation_name_from_class" -> {
+                List<String> names = SupportsAccess.variationNames(args.path(0));
+                result = names == null ? NullNode.getInstance() : names;
+            }
+            case "qw_supports_resolve_refs" ->
+                result = phpDecoded(SupportsAccess.resolveRefs(args.path(0), args.path(1)));
+            case "WP_Theme_JSON::process_blocks_custom_css" -> {
+                if (!args.path(0).isTextual() || !args.path(1).isTextual()) {
+                    return Optional.empty();
+                }
+                result = CustomCssProcessor.process(
+                        args.path(0).textValue(), args.path(1).textValue());
+            }
+            case "WP_Theme_JSON::scope_selector" -> {
+                if (!args.path(0).isTextual() || !args.path(1).isTextual()) {
+                    return Optional.empty();
+                }
+                result = SupportsAccess.scopeSelector(
+                        args.path(0).textValue(), args.path(1).textValue());
+            }
             default -> {
-                return Optional.empty();
+                // Task 9: the duotone functions
+                Optional<Object> duotone = DuotoneHarness.call(theme, fn, args, RenderFunctions::blockType);
+                if (duotone.isEmpty()) {
+                    return Optional.empty();
+                }
+                result = duotone.get();
             }
         }
         ObjectNode out = OracleJson.MAPPER.createObjectNode();
@@ -594,6 +725,30 @@ final class RenderFunctions {
                 StyleEngine.stylesheetFromContext(
                         stores, "block-supports", StylesheetOptions.defaults().withPrettify(false)));
         return out;
+    }
+
+    /**
+     * Task 6: a value as PHP's json_decode holds it and json_encode writes it back: an integer beyond 64 bits is a
+     * float, and an empty map is an empty array.
+     */
+    private static JsonNode phpDecoded(JsonNode node) {
+        if (node.isBigInteger()) {
+            return OracleJson.MAPPER.getNodeFactory().numberNode(node.doubleValue());
+        }
+        if (node.isObject()) {
+            if (node.isEmpty()) {
+                return OracleJson.MAPPER.createArrayNode();
+            }
+            ObjectNode out = OracleJson.MAPPER.createObjectNode();
+            node.properties().forEach(e -> out.set(e.getKey(), phpDecoded(e.getValue())));
+            return out;
+        }
+        if (node.isArray()) {
+            ArrayNode out = OracleJson.MAPPER.createArrayNode();
+            node.forEach(e -> out.add(phpDecoded(e)));
+            return out;
+        }
+        return node;
     }
 
     /** Task 4: the wrapper support bean behind a {@code wp_apply_*_support} function, on the theme's settings. */
@@ -687,6 +842,10 @@ final class RenderFunctions {
             BlockType.Builder builder = BlockType.builder("qw/unregistered");
             if (supports.isObject()) {
                 builder.supports((ObjectNode) supports);
+            }
+            // Task 9: the selectors of the type
+            if (arg.get("$block_type_args").path("selectors") instanceof ObjectNode selectors) {
+                builder.selectors(selectors);
             }
             return Optional.of(builder.build());
         }
@@ -816,9 +975,450 @@ final class RenderFunctions {
         });
     }
 
+    // --- Task 10: the caption and gallery shortcodes ---------------------------------------------------------------
+
+    private final Map<String, TestChain> shortcodeChains = new HashMap<>();
+
+    /**
+     * The driver's {@code do_shortcode}: the shortcodes of the content chain (the core ones and the test ones) on the
+     * case's content, with the case's post as the current post, the fixtures with the case's media inputs and
+     * permalinks, and the theme supports of the case's theme ({@code quarkword} declares the HTML5 caption and
+     * gallery, the others none); with {@code chain}, the whole {@code the_content} chain with the content tags, in
+     * the loop of the post unless {@code loop} is false.
+     */
+    private String doShortcode(String request, String theme, ObjectNode in) {
+        FixtureRenderMedia media = fixtureMedia(in);
+        JsonNode permalink = in.get("permalink");
+        if (permalink != null && permalink.isTextual()) {
+            media = media.withPermalinks(permalink.asText());
+        }
+        ThemeSupports themeSupports = "quarkword".equals(theme) ? TestChain.theme(theme) : TestChain.classicSupports();
+        // Task 11: the players read the theme's content width
+        JsonNode width = in.get("content_width");
+        ThemeSupports supports = width != null && width.isNumber()
+                ? TestChain.withContentWidth(themeSupports, OptionalInt.of(width.asInt()))
+                : themeSupports;
+        List<String> remove = new ArrayList<>();
+        for (JsonNode name : in.path("remove")) {
+            remove.add(name.asText());
+        }
+        boolean chain = in.path("chain").asBoolean(false);
+        String key = theme + "|" + remove + "|" + in.path("permalink") + "|" + in.path("meta") + "|"
+                + in.path("options") + "|" + in.path("content_width") + "|" + in.path("lazy") + "|" + chain;
+        FixtureRenderMedia caseMedia = media;
+        TestChain shortcodeChain = shortcodeChains.computeIfAbsent(key, k -> {
+            TestChain.Builder builder =
+                    TestChain.builder().remove(remove).media(caseMedia).supports(supports);
+            if (chain && !remove.contains("wp_filter_content_tags")) {
+                builder.contentTags(contentTags(caseMedia, in.path("lazy").asBoolean(true)));
+            }
+            return builder.build();
+        });
+        Optional<RenderPost> post = post(in.get("post"));
+        boolean loop = post.isPresent() && in.path("loop").asBoolean(true);
+        String content = in.path("content").asText("");
+        RequestRenderScope scope = mediaScope(request, in);
+        JsonNode postpass = in.get("postpass");
+        PostContext ctx = new PostContext(post, loop, postpass == null ? null : postpass.asText());
+        return ScopeAccess.runIn(
+                scope,
+                () -> chain
+                        ? shortcodeChain.run(content, ctx)
+                        : ShortcodeRendering.with(
+                                ctx,
+                                () -> scope.withPost(
+                                        post,
+                                        () -> shortcodeChain
+                                                .shortcodes()
+                                                .shortcodes()
+                                                .apply(content))));
+    }
+
+    /**
+     * A render context for a post, in the loop of the main query or not; a post's password counts as given when it
+     * equals the case's {@code postpass} (the driver's password cookie).
+     */
+    private record PostContext(Optional<RenderPost> post, boolean mainLoop, String postpass) implements RenderContext {
+
+        @Override
+        public SiteId site() {
+            return SiteId.of(1);
+        }
+
+        @Override
+        public boolean passwordGiven(PostId id) {
+            return postpass != null && postpass.equals(FIXTURE_PASSWORDS.get(id.value()));
+        }
+    }
+
+    private static final Map<Long, String> FIXTURE_PASSWORDS = fixturePasswords();
+
+    private static Map<Long, String> fixturePasswords() {
+        try (InputStream stream = RenderFunctions.class.getResourceAsStream("/render-fixtures.json")) {
+            Map<Long, String> passwords = new HashMap<>();
+            for (JsonNode row : OracleJson.MAPPER.readTree(stream).path("posts")) {
+                passwords.put(row.get("ID").asLong(), row.path("post_password").asText(""));
+            }
+            return passwords;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     /** A render context in the loop of the main query, or not. */
     private record LoopContext(boolean mainLoop) implements RenderContext {
 
+        @Override
+        public SiteId site() {
+            return SiteId.of(1);
+        }
+    }
+
+    // --- Task 11: the audio and video players ----------------------------------------------------------------------
+
+    /**
+     * The driver's {@code av_players}: {@code MediaPlayers.audio} or {@code video} for each call, in order, with the
+     * case's post, content width and admin flag, the fixture attachments as the post's files, and the request
+     * group's counters and queues; a call PHP cannot finish keeps WordPress's marker out of the comparison.
+     */
+    private ObjectNode avPlayers(String request, ObjectNode in) {
+        RequestRenderScope scope = mediaScope(request, in);
+        return ScopeAccess.runIn(scope, () -> {
+            Optional<RenderPost> post = post(in.get("post"));
+            long postId = post.map(p -> p.id().value()).orElse(0L);
+            JsonNode width = in.get("content_width");
+            OptionalInt contentWidth =
+                    width != null && width.isNumber() ? OptionalInt.of(width.asInt()) : OptionalInt.empty();
+            FixtureRenderMedia media = FixtureRenderMedia.standard();
+            MediaPlayers.Env env = new MediaPlayers.Env(
+                    postId,
+                    scope.slot(PlayerCounters.class, PlayerCounters::new),
+                    contentWidth,
+                    in.path("admin").asBoolean(false),
+                    scope.assets()::enqueueStyle,
+                    scope.assets()::enqueueScript,
+                    prefix -> media.firstChildOfType(postId, prefix));
+            ObjectNode out = OracleJson.MAPPER.createObjectNode();
+            ArrayNode results = out.putArray("out");
+            for (JsonNode call : in.path("calls")) {
+                Map<String, String> attrs = new LinkedHashMap<>();
+                call.path("attrs")
+                        .properties()
+                        .forEach(e -> attrs.put(e.getKey(), e.getValue().asText()));
+                results.add(
+                        "video".equals(call.path("kind").asText())
+                                ? MediaPlayers.video(attrs, call.path("content").asText(""), env)
+                                : MediaPlayers.audio(attrs, env));
+            }
+            ArrayNode scripts = out.putArray("scripts");
+            scope.assets().scripts().forEach(scripts::add);
+            ArrayNode styles = out.putArray("styles");
+            scope.assets().styles().forEach(styles::add);
+            return out;
+        });
+    }
+
+    // --- the_content with canned oEmbed answers and the post-meta cache ---------
+    // --------------------------------------
+
+    private final TestEmbeds.Canned cannedOEmbed = new TestEmbeds.Canned();
+    private final Map<String, TestEmbeds.MapMeta> embedMeta = new HashMap<>();
+    private final GroupMeta groupMeta = new GroupMeta();
+    private final WidthTheme widthTheme = new WidthTheme();
+    private final Map<List<String>, TestChain> embedChains = new HashMap<>();
+
+    /**
+     * The driver's {@code the_content} with {@code http}: the chain whose embeds ask {@link TestEmbeds.Canned} with
+     * the case's answers, over post meta kept per request group (as each group's WordPress child keeps its post-meta
+     * cache), the case's {@code meta} primed on the post and {@code content_width} as the theme's content width.
+     */
+    private ObjectNode embedContent(String request, ObjectNode in) {
+        List<String> remove = new ArrayList<>();
+        for (JsonNode name : in.path("remove")) {
+            remove.add(name.asText());
+        }
+        Map<String, TestEmbeds.Answer> answers = new LinkedHashMap<>();
+        in.path("http")
+                .properties()
+                .forEach(e -> answers.put(
+                        e.getKey(),
+                        new TestEmbeds.Answer(
+                                e.getValue().path(0).asInt(),
+                                e.getValue().path(1).asText(""))));
+        cannedOEmbed.answers(answers);
+        cannedOEmbed.requests.clear();
+        JsonNode width = in.get("content_width");
+        widthTheme.width = width != null && width.isNumber() ? OptionalInt.of(width.asInt()) : OptionalInt.empty();
+        TestEmbeds.MapMeta meta = embedMeta.computeIfAbsent(request, k -> new TestEmbeds.MapMeta());
+        groupMeta.current = meta;
+        Optional<RenderPost> post = post(in.get("post"));
+        if (post.isPresent() && in.path("meta").isObject()) {
+            in.get("meta").properties().forEach(e -> {
+                for (JsonNode value : e.getValue()) {
+                    meta.update(post.get().id(), e.getKey(), TextNode.valueOf(value.asText()));
+                }
+            });
+        }
+        TestChain chain = embedChains.computeIfAbsent(remove, r -> {
+            TestChain.Builder builder = TestChain.builder()
+                    .remove(r)
+                    .supports(widthTheme)
+                    .embeds(TestEmbeds.shortcode(
+                            cannedOEmbed, groupMeta, widthTheme, TestChain.options("http://example.org", "1"), 20));
+            if (!r.contains("wp_filter_content_tags")) {
+                builder.contentTags(FixtureRenderMedia.standard());
+            }
+            return builder.build();
+        });
+        String content = in.path("content").asText("");
+        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
+        return ScopeAccess.runIn(scope, () -> {
+            String html = chain.run(content, new TestBlocks.Context(post));
+            ObjectNode answer = OracleJson.MAPPER.createObjectNode();
+            answer.put("html", html);
+            ArrayNode requests = answer.putArray("requests");
+            for (TestEmbeds.Request r : cannedOEmbed.requests) {
+                requests.addArray().add(r.url()).add(r.maxwidth()).add(r.maxheight());
+            }
+            ObjectNode metaOut = answer.putObject("meta");
+            if (post.isPresent()) {
+                meta.of(post.get().id().value()).forEach((key, values) -> {
+                    if (key.startsWith("_oembed_")) {
+                        ArrayNode list = metaOut.putArray(key);
+                        values.forEach(v -> list.add(key.startsWith("_oembed_time_") ? "<time>" : v.asText()));
+                    }
+                });
+            }
+            ArrayNode scripts = answer.putArray("scripts");
+            scope.assets().scripts().forEach(scripts::add);
+            ObjectNode out = OracleJson.MAPPER.createObjectNode();
+            out.set("out", answer);
+            out.put("styles", "");
+            ArrayNode queued = out.putArray("queued");
+            scope.assets().styles().forEach(queued::add);
+            return out;
+        });
+    }
+
+    /** The internal meta of the request group running. */
+    private static final class GroupMeta implements InternalPostMeta {
+        TestEmbeds.MapMeta current = new TestEmbeds.MapMeta();
+
+        @Override
+        public List<JsonNode> get(PostId post, String key) {
+            return current.get(post, key);
+        }
+
+        @Override
+        public boolean addUnique(PostId post, String key, JsonNode value) {
+            return current.addUnique(post, key, value);
+        }
+
+        @Override
+        public void update(PostId post, String key, JsonNode value) {
+            current.update(post, key, value);
+        }
+
+        @Override
+        public Map<String, List<JsonNode>> withPrefix(PostId post, String prefix) {
+            return current.withPrefix(post, prefix);
+        }
+
+        @Override
+        public void apply(PostId post, List<Change> changes) {
+            current.apply(post, changes);
+        }
+    }
+
+    /** The driver's classic theme with the case's {@code $content_width}. */
+    private static final class WidthTheme implements ThemeSupports {
+        private final ThemeSupports classic = TestChain.classicSupports();
+        OptionalInt width = OptionalInt.empty();
+
+        @Override
+        public boolean has(String feature) {
+            return classic.has(feature);
+        }
+
+        @Override
+        public boolean has(String feature, String argument) {
+            return classic.has(feature, argument);
+        }
+
+        @Override
+        public OptionalInt contentWidth() {
+            return width;
+        }
+
+        @Override
+        public String stylesheet() {
+            return classic.stylesheet();
+        }
+
+        @Override
+        public boolean blockTheme() {
+            return classic.blockTheme();
+        }
+    }
+
+    // --- Task 13: prepend_attachment and wp_replace_insecure_home_url ----------------------------------------------
+
+    /** The option values a {@code with_options} case gives for its call; empty outside one. */
+    private static final Map<String, String> CASE_OPTION_VALUES = new HashMap<>();
+
+    /**
+     * The option store of the chains: a {@code with_options} case's values over the boot's {@code home} and
+     * {@code siteurl} ({@code http://example.org}) and {@code use_smilies} ({@code 1}); other options are absent.
+     */
+    private static final OptionStore CASE_OPTIONS = new OptionStore() {
+        @Override
+        public Optional<JsonNode> find(SiteId site, String name) {
+            String value = CASE_OPTION_VALUES.get(name);
+            if (value == null) {
+                value = switch (name) {
+                    case "home", "siteurl" -> "http://example.org";
+                    case "use_smilies" -> "1";
+                    default -> null;
+                };
+            }
+            return Optional.ofNullable(value).map(TextNode::valueOf);
+        }
+
+        @Override
+        public Map<String, JsonNode> autoloaded(SiteId site) {
+            return Map.of();
+        }
+    };
+
+    /** The driver's {@code with_options}: the inner function's answer with the case's options. */
+    private Optional<JsonNode> withOptions(RecordedRenderCase c) {
+        ObjectNode in = c.in();
+        Map<String, String> values = new LinkedHashMap<>();
+        in.path("options")
+                .properties()
+                .forEach(e -> values.put(e.getKey(), e.getValue().asText()));
+        JsonNode inner = in.get("in");
+        RecordedRenderCase call = new RecordedRenderCase(
+                c.id(),
+                c.request(),
+                in.path("fn").asText(),
+                inner instanceof ObjectNode o ? o : OracleJson.MAPPER.createObjectNode(),
+                null,
+                true,
+                c.theme());
+        CASE_OPTION_VALUES.putAll(values);
+        try {
+            return ours(call);
+        } finally {
+            CASE_OPTION_VALUES.clear();
+        }
+    }
+
+    /** The driver's {@code insecure_home_url}: the gate and the replacement over the case's options. */
+    private static ObjectNode insecureHomeUrl(ObjectNode in) {
+        SiteId site = SiteId.of(1);
+        String home = CASE_OPTIONS.find(site, "home").map(JsonNode::asText).orElse("");
+        String siteurl =
+                CASE_OPTIONS.find(site, "siteurl").map(JsonNode::asText).orElse("");
+        boolean flag = CASE_OPTIONS
+                .find(site, InsecureHomeUrl.MIGRATION_REQUIRED)
+                .map(Supports::truthy)
+                .orElse(false);
+        ObjectNode out = OracleJson.MAPPER.createObjectNode();
+        out.put("should", InsecureHomeUrl.shouldReplace(home, siteurl, flag));
+        out.put(
+                "out",
+                new InsecureHomeUrl(CASE_OPTIONS).replace(in.path("content").asText(""), site));
+        return out;
+    }
+
+    /** The ad-hoc attachment rows of the current {@code attachment_page} case, by id. */
+    private final Map<Long, JsonNode> adhocAttachments = new HashMap<>();
+
+    /** The {@code attachment_page} chains by their removed callbacks and content width. */
+    private final Map<List<Object>, TestChain> attachmentChains = new HashMap<>();
+
+    /**
+     * The driver's {@code attachment_page}: the chain on the attachment's page (an attachment of the fixtures or the
+     * case's ad-hoc row), in the main loop unless {@code loop} is false, with the case's content width, on the
+     * request group's scope.
+     */
+    private ObjectNode attachmentPage(String request, ObjectNode in) {
+        List<String> remove = new ArrayList<>();
+        for (JsonNode name : in.path("remove")) {
+            remove.add(name.asText());
+        }
+        JsonNode width = in.get("content_width");
+        OptionalInt contentWidth = width != null && width.isInt() ? OptionalInt.of(width.asInt()) : OptionalInt.empty();
+        TestChain chain = attachmentChains.computeIfAbsent(List.of(remove, contentWidth), k -> {
+            TestChain.Builder builder = TestChain.builder()
+                    .remove(remove)
+                    .options(CASE_OPTIONS)
+                    .supports(TestChain.withContentWidth(TestChain.classicSupports(), contentWidth))
+                    .attachments(
+                            this::attachmentData, FixtureRenderMedia.standard().sizeOptions());
+            if (!remove.contains("wp_filter_content_tags")) {
+                builder.contentTags(FixtureRenderMedia.standard());
+            }
+            return builder.build();
+        });
+        JsonNode attachment = in.path("attachment");
+        long id = attachment.isObject() ? attachment.path("ID").asLong() : attachment.asLong();
+        adhocAttachments.clear();
+        if (attachment.isObject()) {
+            adhocAttachments.put(id, attachment);
+        }
+        boolean loop = in.path("loop").asBoolean(true);
+        RenderContext ctx = new AttachmentContext(Optional.of(TestBlocks.post(id, "attachment")), loop);
+        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
+        return ScopeAccess.runIn(scope, () -> {
+            ObjectNode out = OracleJson.MAPPER.createObjectNode();
+            out.put("out", chain.run(in.path("content").asText(""), ctx));
+            out.put("styles", "");
+            ArrayNode queued = out.putArray("queued");
+            scope.assets().styles().forEach(queued::add);
+            return out;
+        });
+    }
+
+    /**
+     * An attachment's markup data as the media module's filter reads it: the case's ad-hoc row or a fixture, with a
+     * video's featured image ({@code _thumbnail_id}, cast as PHP casts it) as the poster when that is an attachment.
+     */
+    private Optional<AttachmentData> attachmentData(long id) {
+        Optional<AttachmentData> found = rowData(id);
+        if (found.isEmpty()
+                || !(found.get().mimeType().startsWith("video/")
+                        || found.get().mimeType().equals("import"))) {
+            return found;
+        }
+        JsonNode row = adhocAttachments.get(id);
+        long cover = row == null
+                ? 0
+                : leadingInteger(row.path("meta").path("_thumbnail_id").path(0).asText(""));
+        if (cover <= 0) {
+            return found;
+        }
+        return Optional.of(found.get()
+                .withPoster(rowData(cover).map(AttachmentData::fileUrl).orElse("")));
+    }
+
+    private Optional<AttachmentData> rowData(long id) {
+        JsonNode row = adhocAttachments.get(id);
+        return row == null ? FixtureRenderMedia.standard().data(id) : Optional.of(TestAttachments.data(row));
+    }
+
+    /** PHP's {@code (int)} of a stored meta value made of digits (the fuzz writes no other form); else 0. */
+    private static long leadingInteger(String text) {
+        int end = 0;
+        while (end < text.length() && end < 18 && text.charAt(end) >= '0' && text.charAt(end) <= '9') {
+            end++;
+        }
+        return end == 0 ? 0 : Long.parseLong(text.substring(0, end));
+    }
+
+    /** A render context for an attachment's page, in the loop of the main query or not. */
+    private record AttachmentContext(Optional<RenderPost> post, boolean mainLoop) implements RenderContext {
         @Override
         public SiteId site() {
             return SiteId.of(1);

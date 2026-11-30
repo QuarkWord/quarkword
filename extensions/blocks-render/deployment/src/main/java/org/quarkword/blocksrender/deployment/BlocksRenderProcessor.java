@@ -33,7 +33,11 @@ class BlocksRenderProcessor {
      * The beans typed on the media module, named here as texts so that this processor loads without that module;
      * the list grows with the media-backed render beans.
      */
-    static final List<String> MEDIA_BEANS = List.of("org.quarkword.blocksrender.runtime.MediaRenderMedia");
+    static final List<String> MEDIA_BEANS = List.of(
+            "org.quarkword.blocksrender.runtime.MediaRenderMedia",
+            "org.quarkword.blocksrender.runtime.AudioShortcode",
+            "org.quarkword.blocksrender.runtime.VideoShortcode",
+            "org.quarkword.blocksrender.runtime.ScopeContentPlayers");
 
     @BuildStep
     FeatureBuildItem feature() {

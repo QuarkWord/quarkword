@@ -66,6 +66,9 @@ class ContentChainDbTest {
                         "TexturizeFilter",
                         "AutopFilter",
                         "ShortcodeUnautopFilter",
+                        // Task 13: the media module's prepend_attachment (media is on the test class path)
+                        "PrependAttachmentFilter",
+                        "InsecureHomeUrlFilter",
                         "RestoredAutopFilter",
                         "CapitalPDangitFilter",
                         "DoShortcodeFilter",

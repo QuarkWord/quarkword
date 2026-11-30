@@ -194,6 +194,47 @@ public final class SupportTestBlocks {
                 true,
                 null,
                 "{\"filter\":{\"duotone\":\".wp-block-qw-duo img, .wp-block-qw-duo .placeholder\"}}");
+        // E3 Task 9: the duotone probes of supports-driver.php (registered there on "duotoneProbes")
+        readerD(out, "qw/duo-bare", "{\"filter\":{\"duotone\":true}}", true, null, null);
+        readerD(
+                out,
+                "qw/duo-legacy",
+                "{\"filter\":{\"duotone\":true},\"color\":{\"__experimentalDuotone\":\"img, .x , figure\"}}",
+                true,
+                null,
+                null);
+        readerD(
+                out,
+                "qw/duo-legtrue",
+                "{\"filter\":{\"duotone\":true},\"color\":{\"__experimentalDuotone\":true}}",
+                true,
+                null,
+                "{\"root\":\".duo-root, .r2\"}");
+        readerD(out, "qw/duo-legonly", "{\"color\":{\"__experimentalDuotone\":\"img\"}}", true, null, null);
+        readerD(
+                out,
+                "qw/duo-exp",
+                "{\"filter\":{\"duotone\":true},\"__experimentalSelector\":\"figure.duo-exp,img\"}",
+                true,
+                null,
+                null);
+        readerD(
+                out,
+                "qw/duo-root",
+                "{\"filter\":{\"duotone\":true}}",
+                true,
+                null,
+                "{\"root\":\" .a ,b, ,\",\"filter\":{\"duotone\":\"\"}}");
+        readerD(out, "qw/duo-feature", "{\"filter\":{\"duotone\":[]}}", true, null, "{\"filter\":\".feat > img\"}");
+        readerD(out, "qw/duo-off", "{\"filter\":{\"duotone\":false}}", true, null, "{\"filter\":{\"duotone\":\".x\"}}");
+        readerD(out, "qw/duo-static", "{\"filter\":{\"duotone\":true}}", false, null, null);
+        readerD(
+                out,
+                "qw/duo-commas",
+                "{\"filter\":{\"duotone\":true}}",
+                true,
+                null,
+                "{\"filter\":{\"duotone\":\"" + ",".repeat(100_000) + "\"}}");
         // qw/auto and qw/noauto keep WordPress's default api_version (1)
         out.put(
                 "qw/auto",

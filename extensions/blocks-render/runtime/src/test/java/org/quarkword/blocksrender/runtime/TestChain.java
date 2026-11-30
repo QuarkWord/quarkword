@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.LongFunction;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockSupports;
 import org.quarkword.blocks.BlockType;
@@ -29,11 +30,13 @@ import org.quarkword.blocksrender.runtime.chain.ContentPassStart;
 import org.quarkword.blocksrender.runtime.chain.ContentTagsFilter;
 import org.quarkword.blocksrender.runtime.chain.DoBlocksFilter;
 import org.quarkword.blocksrender.runtime.chain.DoShortcodeFilter;
+import org.quarkword.blocksrender.runtime.chain.InsecureHomeUrlFilter;
 import org.quarkword.blocksrender.runtime.chain.RestoredAutopFilter;
 import org.quarkword.blocksrender.runtime.chain.RunShortcodeFilter;
 import org.quarkword.blocksrender.runtime.chain.ShortcodeUnautopFilter;
 import org.quarkword.blocksrender.runtime.chain.SmiliesFilter;
 import org.quarkword.blocksrender.runtime.chain.TexturizeFilter;
+import org.quarkword.blocksrender.runtime.supports.VisibilityFilter;
 import org.quarkword.core.ContentFilter;
 import org.quarkword.core.Filters;
 import org.quarkword.core.OptionStore;
@@ -42,6 +45,9 @@ import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
 import org.quarkword.lib.wpformatting.AutopOptions;
 import org.quarkword.lib.wpshortcode.ShortcodeHandler;
+import org.quarkword.media.markup.AttachmentData;
+import org.quarkword.media.markup.AttachmentImage;
+import org.quarkword.media.runtime.PrependAttachmentFilter;
 import org.quarkword.testing.wpcoreblocks.CoreBlockFixtures;
 import org.quarkword.testing.wpcoreblocks.TestHeadingRenderer;
 
@@ -60,11 +66,15 @@ final class TestChain {
     /** WordPress callback names a case lists under {@code remove}, and the chain bean each stands for. */
     static final Map<String, Class<?>> REMOVABLE = Map.of(
             "run_shortcode", RunShortcodeFilter.class,
-            "autoembed", AutoEmbedFilter.class);
+            "autoembed", AutoEmbedFilter.class,
+            // Task 13
+            "prepend_attachment", PrependAttachmentFilter.class,
+            "wp_replace_insecure_home_url", InsecureHomeUrlFilter.class);
 
     private final List<ContentFilter> chain;
     private final Pipeline pipeline;
     private final CoreShortcodes shortcodes;
+    private final InsecureHomeUrl insecure;
 
     private TestChain(
             List<ShortcodeProvider> providers,
@@ -74,18 +84,23 @@ final class TestChain {
             String theme,
             ContentTags contentTags,
             RenderMedia media,
-            ThemeSupports supports) {
+            ThemeSupports supports,
+            EmbedShortcode embeds,
+            LongFunction<Optional<AttachmentData>> attachments,
+            AttachmentImage.SizeOptions sizes) {
         this.shortcodes = new CoreShortcodes(
                 providers,
                 new CaptionShortcode(supports),
                 new GalleryShortcode(media, supports),
                 List.of(new AudioShortcode(media, supports, null), new VideoShortcode(media, supports, null)));
-        this.pipeline = new Pipeline(types(), TestBlocks.filters(List.of(), List.of()));
+        // E3 Task 10: block visibility, so a hidden block inside one an excerpt keeps whole is hidden as in WordPress
+        this.pipeline = new Pipeline(
+                types(), TestBlocks.filters(List.of(), List.of(new VisibilityFilter(new ClassicGlobalSettings()))));
         List<ContentFilter> beans = new ArrayList<>(List.of(
                 new ContentPassStart(),
                 new BlockHooksFilter(TestBlocks.blockHooks(List.of()), theme(theme)),
-                new RunShortcodeFilter(),
-                new AutoEmbedFilter(),
+                new RunShortcodeFilter(embeds),
+                new AutoEmbedFilter(embeds),
                 new DoBlocksFilter(pipeline),
                 new TexturizeFilter(shortcodes),
                 new AutopFilter(autop),
@@ -97,6 +112,11 @@ final class TestChain {
         if (contentTags != null) {
             beans.add(new ContentTagsFilter(contentTags));
         }
+        // Task 13: prepend_attachment (media's bean, over the attachments the builder names) and the insecure URLs
+        beans.add(
+                new PrependAttachmentFilter(attachments, () -> sizes, new ScopeContentPlayers(media, supports, null)));
+        this.insecure = new InsecureHomeUrl(options);
+        beans.add(new InsecureHomeUrlFilter(insecure));
         beans.removeIf(bean -> without.contains(bean.getClass()));
         beans.sort(Comparator.<ContentFilter>comparingInt(TestChain::priority)
                 .reversed()
@@ -124,6 +144,11 @@ final class TestChain {
 
     CoreShortcodes shortcodes() {
         return shortcodes;
+    }
+
+    /** Task 13: the insecure-URL replacement over this chain's options, for the excerpt chain. */
+    InsecureHomeUrl insecureHomeUrl() {
+        return insecure;
     }
 
     /** {@code apply_filters('the_content', html)} for {@code ctx}, inside the current scope or a fresh one. */
@@ -324,6 +349,10 @@ final class TestChain {
         private ContentTags contentTags;
         private RenderMedia media = FixtureRenderMedia.standard();
         private ThemeSupports supports = TestChain.classicSupports();
+        private EmbedShortcode embeds;
+        private LongFunction<Optional<AttachmentData>> attachments = FixtureRenderMedia.standard()::data;
+        private AttachmentImage.SizeOptions sizes =
+                FixtureRenderMedia.standard().sizeOptions();
 
         Builder provider(ShortcodeProvider provider) {
             providers.add(provider);
@@ -385,8 +414,32 @@ final class TestChain {
             return this;
         }
 
+        /**
+         * The embed shortcode of run_shortcode and autoembed (by default one whose oEmbed service knows no
+         * provider, over meta in memory).
+         */
+        Builder embeds(EmbedShortcode embeds) {
+            this.embeds = embeds;
+            return this;
+        }
+
+        /**
+         * Task 13: the attachments {@code prepend_attachment} reads (by default the fixtures of
+         * {@link FixtureRenderMedia}, with WordPress's default sizes).
+         */
+        Builder attachments(LongFunction<Optional<AttachmentData>> attachments, AttachmentImage.SizeOptions sizes) {
+            this.attachments = attachments;
+            this.sizes = sizes;
+            return this;
+        }
+
         TestChain build() {
-            return new TestChain(providers, options, autop, without, theme, contentTags, media, supports);
+            EmbedShortcode embed = embeds != null
+                    ? embeds
+                    : TestEmbeds.shortcode(
+                            TestEmbeds.Canned.noProviders(), new TestEmbeds.MapMeta(), supports, options, 20);
+            return new TestChain(
+                    providers, options, autop, without, theme, contentTags, media, supports, embed, attachments, sizes);
         }
     }
 }

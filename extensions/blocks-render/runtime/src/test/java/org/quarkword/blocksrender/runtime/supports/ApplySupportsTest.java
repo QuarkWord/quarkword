@@ -159,23 +159,23 @@ class ApplySupportsTest {
 
     @Test
     void dimensions() {
-        // BS-G160: WordPress's page also carries the aspect-ratio filter's "aspect-ratio:unset;" (Task 7); the wrapper
-        // part is wp_apply_dimensions_support's answer for the same attributes (php, supports_call)
+        // BS-G160: the wrapper part is wp_apply_dimensions_support's answer for the same attributes (php,
+        // supports_call); the aspect-ratio filter (Task 7) then appends "aspect-ratio:unset;" for the min height
         assertThat(
                         qwAll(
                                 "{\"style\":{\"dimensions\":{\"minHeight\":\"50vh\",\"minWidth\":\"10rem\",\"height\":\"200px\",\"width\":\"var:preset|dimension|half\"}}}"))
                 .isEqualTo(
-                        "<div style=\"height:200px;min-height:50vh;min-width:10rem;width:var(--wp--preset--dimension--half)\" class=\"wp-block-qw-all\"></div>");
+                        "<div style=\"height:200px;min-height:50vh;min-width:10rem;width:var(--wp--preset--dimension--half);aspect-ratio:unset;\" class=\"wp-block-qw-all\"></div>");
     }
 
     @Test
     void everythingAtOnce() {
-        // BS-G162, without the aspect-ratio filter's "aspect-ratio:unset;" (Task 7); every piece is php's
+        // BS-G162, the aspect-ratio filter's "aspect-ratio:unset;" (Task 7) last; every piece is php's
         assertThat(
                         qwAll(
                                 "{\"textColor\":\"a\",\"backgroundColor\":\"b\",\"fontSize\":\"c\",\"borderColor\":\"d\",\"style\":{\"color\":{\"gradient\":\"var:preset|gradient|e\"},\"typography\":{\"lineHeight\":\"2\",\"textAlign\":\"right\"},\"border\":{\"width\":\"1px\"},\"spacing\":{\"padding\":\"1px\",\"margin\":{\"top\":\"2px\"}},\"dimensions\":{\"minHeight\":\"3px\"}}}"))
                 .isEqualTo(
-                        "<div style=\"line-height:2;border-width:1px;padding:1px;margin-top:2px;min-height:3px\" class=\"wp-block-qw-all has-text-color has-a-color has-background has-b-background-color has-e-gradient-background has-c-font-size has-text-align-right has-border-color has-d-border-color\"></div>");
+                        "<div style=\"line-height:2;border-width:1px;padding:1px;margin-top:2px;min-height:3px;aspect-ratio:unset;\" class=\"wp-block-qw-all has-text-color has-a-color has-background has-b-background-color has-e-gradient-background has-c-font-size has-text-align-right has-border-color has-d-border-color\"></div>");
     }
 
     @Test
@@ -328,13 +328,13 @@ class ApplySupportsTest {
 
     @Test
     void classicThemeAppliesWhatTheSettingsDisable() {
-        // BS-G19, without the aspect-ratio filter's "aspect-ratio:unset;" (Task 7); no fluid typography in classic
+        // BS-G19, the aspect-ratio filter's "aspect-ratio:unset;" (Task 7) last; no fluid typography in classic
         assertThat(
                         SupportsPipelines.doBlocks(
                                 "classic",
                                 "<!-- wp:qw/all {\"borderColor\":\"x\",\"style\":{\"border\":{\"radius\":\"3px\"},\"spacing\":{\"padding\":\"1rem\"},\"dimensions\":{\"minHeight\":\"10px\"},\"typography\":{\"fontSize\":\"48px\"}}} /-->"))
                 .isEqualTo(
-                        "<div style=\"font-size:48px;border-radius:3px;padding:1rem;min-height:10px\" class=\"wp-block-qw-all has-border-color has-x-border-color\"></div>");
+                        "<div style=\"font-size:48px;border-radius:3px;padding:1rem;min-height:10px;aspect-ratio:unset;\" class=\"wp-block-qw-all has-border-color has-x-border-color\"></div>");
     }
 
     @Test

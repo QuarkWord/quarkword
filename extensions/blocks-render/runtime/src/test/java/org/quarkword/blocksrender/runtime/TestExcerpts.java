@@ -12,6 +12,7 @@ import org.quarkword.blocksrender.runtime.chain.DoBlocksFilter;
 import org.quarkword.blocksrender.runtime.chain.ExcerptAutopFilter;
 import org.quarkword.blocksrender.runtime.chain.ExcerptContentTagsFilter;
 import org.quarkword.blocksrender.runtime.chain.ExcerptConvertCharsFilter;
+import org.quarkword.blocksrender.runtime.chain.ExcerptInsecureHomeUrlFilter;
 import org.quarkword.blocksrender.runtime.chain.ExcerptSmiliesFilter;
 import org.quarkword.blocksrender.runtime.chain.ExcerptTexturizeFilter;
 import org.quarkword.blocksrender.runtime.chain.ExcerptUnautopFilter;
@@ -62,6 +63,8 @@ final class TestExcerpts {
         if (contentTags != null) {
             excerptBeans.add(new ExcerptContentTagsFilter(contentTags));
         }
+        // Task 13: wp_replace_insecure_home_url (10, last) over the chain's options
+        excerptBeans.add(new ExcerptInsecureHomeUrlFilter(chain.insecureHomeUrl()));
         this.theExcerpt = ordered(excerptBeans);
         this.theTitle = ordered(List.of(
                 new TitleTexturizeFilter(texturize),

@@ -44,8 +44,7 @@ class CustomCssTest {
 
     @Test
     void aHiddenBlockStillAddsItsCss() {
-        // BT-G162: the custom CSS is added by render_block_data before the visibility filter (Task 10) empties the
-        // block; the class reaches the first tag until then
+        // BT-G162: the custom CSS is added by render_block_data before the visibility filter empties the block
         SupportsPipelines.Page page = SupportsPipelines.page(
                 THEME, ReaderItems.readerD(162).path("markup").asText());
         assertThat(page.inline())
@@ -56,7 +55,8 @@ class CustomCssTest {
                                 .path("wp-block-custom-css")
                                 .asText()));
         assertThat(page.html())
-                .isEqualTo("<p class=\"has-custom-css wp-custom-css-2bf50a2f wp-block-paragraph\">a</p>");
+                .isEqualTo(ReaderItems.readerD(162).path("html").asText())
+                .isEmpty();
     }
 
     @Test

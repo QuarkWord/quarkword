@@ -12,7 +12,9 @@
  *                    "themeJson": {<theme.json data merged into the theme's>, optional},
  *                    "blockStyles": {"<block>": [{"name": ..., "label": ...}], optional},
  *                    "defaultClassnameFilter": true (reader D's block_default_classname filter, optional),
- *                    "after": "head_styles" | "page_styles" | "presets_placement" (optional)}
+ *                    "duotoneProbes": true (E3 Task 9: the duotone probe types, optional; a "qwDuotoneSettings" key
+ *                    is read by the Java side only),
+ *                    "after": "head_styles" | "page_styles" | "presets_placement" | "support_styles" (optional)}
  *                    → {"html": do_blocks(markup) on a fresh store, "css": the block-supports store's CSS,
  *                    "inline": {"<handle>": "<the inline CSS of block-style-variation-styles and wp-block-custom-css,
  *                    only the handles that have some>"}, "duotone": {"css": ..., "presets": ..., "svg": ...} (only the
@@ -110,6 +112,31 @@ function qw_supports_presets_placement(): string
     return 'head has it: ' . (int) str_contains($h, '--wp--preset--color--brand') . '; footer has it: ' . (int) str_contains($f, '--wp--preset--color--brand');
 }
 
+/**
+ * E3 Task 10: the inner text of every bare <style> tag wp_head and wp_footer print (wp_enqueue_block_support_styles),
+ * each after "head " or "footer ", joined with newlines.
+ */
+function qw_supports_support_styles(): string
+{
+    $o = array();
+    foreach (array('head' => 'wp_head', 'footer' => 'wp_footer') as $where => $hook) {
+        ob_start();
+        do_action($hook);
+        $html = ob_get_clean();
+        // a scan, not a regular expression: PCRE's backtrack limit gives up on megabytes of CSS
+        $at = 0;
+        while (false !== ($start = strpos($html, '<style>', $at))) {
+            $end = strpos($html, '</style>', $start);
+            if (false === $end) {
+                break;
+            }
+            $o[] = "$where " . substr($html, $start + 7, $end - $start - 7);
+            $at = $end + 8;
+        }
+    }
+    return implode("\n", $o);
+}
+
 /** The named "after" probe of a reader D case. */
 function qw_supports_after(string $name): string
 {
@@ -120,6 +147,8 @@ function qw_supports_after(string $name): string
             return qw_supports_page_styles();
         case 'presets_placement':
             return qw_supports_presets_placement();
+        case 'support_styles':
+            return qw_supports_support_styles();
         default:
             throw new InvalidArgumentException("unknown after probe $name");
     }
@@ -188,6 +217,10 @@ function qw_supports_setup(array $in): void
         $GLOBALS['qw_extra'] = (array) $in['extra'];
     } else {
         unset($GLOBALS['qw_extra']);
+    }
+    // E3 Task 9: the duotone probe types, registered before the theme.json merge so its metadata sees them
+    if (!empty($in['duotoneProbes'])) {
+        qw_supports_register_duotone_probes();
     }
     if (isset($in['themeJson'])) {
         qw_supports_theme_json((array) $in['themeJson']);
@@ -295,4 +328,72 @@ function qw_supports_dump_theme(): array
         'settings' => wp_get_global_settings(),
         'styles' => wp_get_global_styles(),
     );
+}
+
+/**
+ * E3 Task 8: wp_resolve_block_style_variation_ref_values(variation, theme_json) through supports_call: the function
+ * changes its first argument by reference, which call_user_func_array cannot hand back, so this returns it.
+ */
+function qw_supports_resolve_refs(array $variation, array $theme_json): array
+{
+    wp_resolve_block_style_variation_ref_values($variation, $theme_json);
+    return $variation;
+}
+
+/**
+ * E3 Task 9: WP_Duotone::get_filter_svg(id, colors) through supports_call (the method is private, so it is reached
+ * by reflection); the PHP warnings and _doing_it_wrong notices of unparseable colours are dropped.
+ */
+function qw_supports_duotone_svg(string $id, array $colors): string
+{
+    $method = new ReflectionMethod('WP_Duotone', 'get_filter_svg');
+    set_error_handler(function () {
+        return true;
+    });
+    try {
+        return $method->invoke(null, $id, $colors);
+    } finally {
+        restore_error_handler();
+    }
+}
+
+/**
+ * E3 Task 9: the duotone probe types (harness rule, not WordPress behaviour) for the selector forms of the duotone
+ * support: the root fallback, the legacy color.__experimentalDuotone selector (text and true), a legacy flag without
+ * filter.duotone, __experimentalSelector, an odd root list, a feature-level selector, the support switched off, a
+ * static block and a selector of 100,000 commas. Registered once per process when a supports_render case asks for
+ * them ("duotoneProbes": true); the Java side's SupportTestBlocks declares the same types.
+ */
+function qw_supports_register_duotone_probes(): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    $defs = array(
+        'qw/duo-bare' => array(array('filter' => array('duotone' => true)), null, true),
+        'qw/duo-legacy' => array(array('filter' => array('duotone' => true), 'color' => array('__experimentalDuotone' => 'img, .x , figure')), null, true),
+        'qw/duo-legtrue' => array(array('filter' => array('duotone' => true), 'color' => array('__experimentalDuotone' => true)), array('root' => '.duo-root, .r2'), true),
+        'qw/duo-legonly' => array(array('color' => array('__experimentalDuotone' => 'img')), null, true),
+        'qw/duo-exp' => array(array('filter' => array('duotone' => true), '__experimentalSelector' => 'figure.duo-exp,img'), null, true),
+        'qw/duo-root' => array(array('filter' => array('duotone' => true)), array('root' => ' .a ,b, ,', 'filter' => array('duotone' => '')), true),
+        'qw/duo-feature' => array(array('filter' => array('duotone' => array())), array('filter' => '.feat > img'), true),
+        'qw/duo-off' => array(array('filter' => array('duotone' => false)), array('filter' => array('duotone' => '.x')), true),
+        'qw/duo-static' => array(array('filter' => array('duotone' => true)), null, false),
+        'qw/duo-commas' => array(array('filter' => array('duotone' => true)), array('filter' => array('duotone' => str_repeat(',', 100000))), true),
+    );
+    foreach ($defs as $name => $def) {
+        $args = array('supports' => $def[0], 'api_version' => 3);
+        if (null !== $def[1]) {
+            $args['selectors'] = $def[1];
+        }
+        if ($def[2]) {
+            $args['render_callback'] = 'qw_probe_wrapper';
+        }
+        register_block_type($name, $args);
+    }
+    WP_Block_Supports::init();
+    WP_Theme_JSON_Resolver::clean_cached_data();
+    wp_clean_theme_json_cache();
 }

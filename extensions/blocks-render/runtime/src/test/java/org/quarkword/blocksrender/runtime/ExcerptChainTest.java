@@ -10,6 +10,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.quarkword.blocksrender.runtime.chain.ExcerptAutopFilter;
 import org.quarkword.blocksrender.runtime.chain.ExcerptConvertCharsFilter;
+import org.quarkword.blocksrender.runtime.chain.ExcerptInsecureHomeUrlFilter;
 import org.quarkword.blocksrender.runtime.chain.ExcerptSmiliesFilter;
 import org.quarkword.blocksrender.runtime.chain.ExcerptTexturizeFilter;
 import org.quarkword.blocksrender.runtime.chain.ExcerptUnautopFilter;
@@ -39,7 +40,9 @@ class ExcerptChainTest {
                         "ExcerptSmiliesFilter",
                         "ExcerptConvertCharsFilter",
                         "ExcerptAutopFilter",
-                        "ExcerptUnautopFilter");
+                        "ExcerptUnautopFilter",
+                        // Task 13
+                        "ExcerptInsecureHomeUrlFilter");
         assertThat(excerpts.getExcerptBeans().stream().map(b -> b.getClass().getSimpleName()))
                 .containsExactly("TrimExcerptFilter");
         Map<Class<?>, int[]> wordPress = Map.ofEntries(
@@ -52,6 +55,7 @@ class ExcerptChainTest {
                 Map.entry(ExcerptConvertCharsFilter.class, new int[] {10, 2}),
                 Map.entry(ExcerptAutopFilter.class, new int[] {10, 3}),
                 Map.entry(ExcerptUnautopFilter.class, new int[] {10, 4}),
+                Map.entry(ExcerptInsecureHomeUrlFilter.class, new int[] {10, 5}),
                 Map.entry(TrimExcerptFilter.class, new int[] {10, 0}));
         wordPress.forEach((type, p) -> {
             Object bean =

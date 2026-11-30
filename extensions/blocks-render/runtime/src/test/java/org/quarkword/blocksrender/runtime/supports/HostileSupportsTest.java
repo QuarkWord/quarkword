@@ -10,6 +10,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.quarkword.blocksrender.PhpJsonEncode;
@@ -34,8 +35,9 @@ class HostileSupportsTest {
     /**
      * A tree 1,024 blocks deep (the parser's limit): PHP's array, its JSON and the id WordPress gives it ({@code
      * json_encode} fails past 512 nested containers and {@code wp_unique_id_from_values} hashes {@code false} as the
-     * empty string); the presets class is pinned at 256 blocks deep, where the tree also sits exactly at the JSON
-     * depth limit. Every expected value is WordPress's (recorded through the parity driver's {@code supports_call}).
+     * empty string); the presets class (PHP's {@code serialize()}) at 1,024, 512 and 256 blocks deep, where the
+     * 256-deep tree also sits exactly at the JSON depth limit. Every expected value is WordPress's (recorded through the
+     * parity driver's {@code supports_call}).
      */
     @Test
     void deepTreeHashes() {
@@ -48,14 +50,15 @@ class HostileSupportsTest {
         assertThat(json.get("innerBlocks")).hasSize(1);
         assertThat(bounded("1024-deep id", markup.length(), () -> WpIds.fromValues(json, "p-")))
                 .isEqualTo("p-d41d8cd9");
+        assertThat(bounded("1024-deep presets class", markup.length(), () -> ParsedBlocks.presetsClass(block)))
+                .isEqualTo("wp-settings-93fbe6cc17fc848209f87d0bd1993ff7");
 
         String half = deepMarkup(511);
         Block halfBlock = ParsedBlockHashTest.parsed(half);
-        // the presets class of a tree this deep is WordPress's wp-settings-a94e64b4a1f0bac2525e699f9b1c165c (and
-        // wp-settings-93fbe6cc17fc848209f87d0bd1993ff7 at 1,024); PHP's serialize() of it overflows a 1 MB thread
-        // stack in lib-php-serialize's writer, so the class is pinned at 256 blocks deep below
         assertThat(bounded("512-deep id", half.length(), () -> WpIds.fromValues(ParsedBlocks.toJson(halfBlock), "p-")))
                 .isEqualTo("p-d41d8cd9");
+        assertThat(bounded("512-deep presets class", half.length(), () -> ParsedBlocks.presetsClass(halfBlock)))
+                .isEqualTo("wp-settings-a94e64b4a1f0bac2525e699f9b1c165c");
 
         String quarter = deepMarkup(255);
         Block quarterBlock = ParsedBlockHashTest.parsed(quarter);
@@ -489,6 +492,422 @@ class HostileSupportsTest {
                 .isEqualTo("<div class=\"wp-block-group\">" + ("x".repeat(1023) + "\n").repeat(1024) + "</div>x");
     }
 
+    // Task 7: position, aspect ratio and background on many blocks and megabyte values. The exact outputs are
+    // WordPress's, recorded through the parity driver's supports_render.
+
+    /**
+     * 10,000 sibling sticky groups with distinct top offsets: one {@code wp-container-N} and one stored rule each on
+     * theme {@code block}, the counter and the store growing linearly; on {@code classic} (no sticky) every group still
+     * takes a number and nothing is stored. One small render on each theme runs before its bound: it loads the theme
+     * fixture and its pipeline and lets the JIT compile the render path, whose allocation differs before and after
+     * compilation; the bound measures the steady per-block work.
+     */
+    @Test
+    void tenThousandStickyGroups() {
+        StringBuilder in = new StringBuilder();
+        for (int i = 0; i < 10_000; i++) {
+            in.append("<!-- wp:group {\"style\":{\"position\":{\"type\":\"sticky\",\"top\":\"")
+                    .append(i)
+                    .append("px\"}}} --><div class=\"wp-block-group\">")
+                    .append("<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->")
+                    .append("</div><!-- /wp:group -->");
+        }
+        String markup = in.toString();
+        String warmUp = "<!-- wp:group {\"style\":{\"position\":{\"type\":\"sticky\",\"top\":\"1px\"}}} -->"
+                + "<div class=\"wp-block-group\"><!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --></div><!-- /wp:group -->";
+        SupportsPipelines.render("block", warmUp);
+        SupportsPipelines.Rendered block =
+                bounded("10,000 sticky groups", markup.length(), () -> SupportsPipelines.render("block", markup));
+        assertThat(block.css().chars().filter(ch -> ch == '{').count()).isEqualTo(10_000);
+        assertThat(block.html()).hasSize(1_528_894);
+        assertThat(md5(block.html())).isEqualTo("e1a36a3872de91d77b01cf7725b87e3f");
+        assertThat(block.css()).hasSize(1_147_784);
+        assertThat(md5(block.css())).isEqualTo("71c031487831b6440b3b59b482cd44d9");
+        assertThat(block.html())
+                .endsWith("wp-container-10000 is-position-sticky\"><p class=\"wp-block-paragraph\">One</p></div>");
+        SupportsPipelines.render("classic", "<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->");
+        SupportsPipelines.Rendered classic = bounded(
+                "10,000 classic sticky groups", markup.length(), () -> SupportsPipelines.render("classic", markup));
+        assertThat(classic.html()).hasSize(1_670_000);
+        assertThat(md5(classic.html())).isEqualTo("9d88f906175552c235468441014c7c44");
+        assertThat(classic.css()).isEmpty();
+    }
+
+    /**
+     * A background image URL of about 1 MB made of quotes, {@code )} and {@code ;}: the style engine copies it into
+     * {@code url('...')} and the tag processor encodes the attribute (style engine README, Security notes), as
+     * WordPress does; its 1 KB neighbour too.
+     */
+    @Test
+    void megabyteBackgroundUrlWithQuotes() {
+        String piece = "a'b\\\"c)d;e";
+        for (Object[] c : new Object[][] {
+            {110_000, 2_090_161, "b8a7b1c439080e248ec253f9a75aace1"}, {100, 2_061, "b5b413d4fb0b9e5f26b5f1a14278c657"}
+        }) {
+            String markup = "<!-- wp:group {\"style\":{\"background\":{\"backgroundImage\":{\"url\":\""
+                    + piece.repeat((Integer) c[0])
+                    + "\"}}}} --><div class=\"wp-block-group\">x</div><!-- /wp:group -->";
+            SupportsPipelines.Rendered out = bounded(
+                    "background URL x" + c[0], markup.length(), () -> SupportsPipelines.render("block", markup));
+            assertThat(out.html()).hasSize((Integer) c[1]);
+            assertThat(md5(out.html())).isEqualTo(c[2]);
+            assertThat(out.html()).startsWith("<div style=\"background-image:url(&apos;a&apos;b&quot;c)d;ea&apos;");
+            assertThat(out.css()).isEmpty();
+        }
+    }
+
+    /**
+     * A saved {@code style} attribute of 1 MB that does not end in {@code ;}: the background and the aspect ratio
+     * append a {@code ;} and their CSS once, without rescanning the value.
+     */
+    @Test
+    void megabyteStyleAttributeWithoutSemicolon() {
+        String style = "color:red;".repeat(99_999) + "color:blue";
+        String background = "<!-- wp:group {\"style\":{\"background\":{\"backgroundImage\":{\"url\":\"u\"}}}} -->"
+                + "<div class=\"wp-block-group\" style=\"" + style + "\">x</div><!-- /wp:group -->";
+        String html = bounded(
+                "1 MB style, background", background.length(), () -> SupportsPipelines.doBlocks("block", background));
+        assertThat(html).hasSize(1_000_163);
+        assertThat(md5(html)).isEqualTo("007e2d4bd6a704b9db740e32c0ed9682");
+        assertThat(html).endsWith("color:blue;background-image:url(&apos;u&apos;);background-size:cover;\">x</div>");
+        String ratio = "<!-- wp:cover {\"style\":{\"dimensions\":{\"aspectRatio\":\"16/9\"}}} -->"
+                + "<div class=\"wp-block-cover\" style=\"" + style + "\">x</div><!-- /wp:cover -->";
+        html = bounded("1 MB style, aspect ratio", ratio.length(), () -> SupportsPipelines.doBlocks("block", ratio));
+        assertThat(html).hasSize(1_000_155);
+        assertThat(md5(html)).isEqualTo("8820036b85bb61cf8188e1445fd3a79a");
+        assertThat(html).endsWith("color:blue;aspect-ratio:16/9;height:unset;min-height:unset;\">x</div>");
+    }
+
+    // Task 6: child layouts and breakpoints. The exact outputs are WordPress's, recorded through the parity driver's
+    // supports_render on theme block.
+
+    private static final String CLOSE_STYLE = "</style><script>x</script>";
+
+    /**
+     * Review Focus 3: a {@code flexSize}, a {@code minimumColumnWidth} and a {@code columnSpan} that try to close the
+     * style element, at the base and in a breakpoint. The stored rules are WordPress's (its sanitiser drops or cuts
+     * them), and the printed {@code core-block-supports} style never holds a {@code </style} but its own closer.
+     */
+    @Test
+    void layoutValuesCannotCloseTheStyleTag() {
+        String child = "<!-- wp:paragraph {\"style\":%s} --><p>A</p><!-- /wp:paragraph -->";
+        Map<String, String[]> cases = new LinkedHashMap<>();
+        cases.put(
+                layoutGroup(
+                        "{\"type\":\"flex\"}",
+                        child.formatted(
+                                layoutStyle("{\"selfStretch\":\"fixed\",\"flexSize\":\"" + CLOSE_STYLE + "\"}"))),
+                new String[] {
+                    "<div class=\"wp-block-group is-layout-flex wp-block-group-is-layout-flex\"><p class=\"wp-block-paragraph\">A</p></div>",
+                    ""
+                });
+        cases.put(
+                layoutGroup(
+                        "{\"type\":\"grid\",\"minimumColumnWidth\":\"" + CLOSE_STYLE + "\"}",
+                        child.formatted(layoutStyle("{\"columnSpan\":2}"))),
+                new String[] {
+                    "<div class=\"wp-block-group is-layout-grid wp-container-core-group-is-layout-6818719b wp-block-group-is-layout-grid\"><p class=\"wp-container-content-78a29a49 wp-block-paragraph\">A</p></div>",
+                    ".wp-container-content-78a29a49{grid-column:span 2;}@container (max-width: 25.5rem ){.wp-container-content-78a29a49{grid-column:1/-1;grid-row:auto;}}.wp-container-core-group-is-layout-6818719b{grid-template-columns:repeat(auto-fill, minmax(min(, 100%), 1fr));container-type:inline-size;}"
+                });
+        cases.put(
+                layoutGroup(
+                        "{\"type\":\"grid\"}",
+                        child.formatted(layoutStyle("{\"columnSpan\":\"" + CLOSE_STYLE + "\"}"))),
+                new String[] {
+                    "<div class=\"wp-block-group is-layout-grid wp-container-core-group-is-layout-5a23bf8e wp-block-group-is-layout-grid\"><p class=\"wp-container-content-a2eb8947 wp-block-paragraph\">A</p></div>",
+                    ".wp-container-content-a2eb8947{grid-column:span;}@container (max-width: 24.5rem ){.wp-container-content-a2eb8947{grid-column:1/-1;grid-row:auto;}}.wp-container-core-group-is-layout-5a23bf8e{grid-template-columns:repeat(auto-fill, minmax(min(12rem, 100%), 1fr));container-type:inline-size;}"
+                });
+        cases.put(
+                layoutGroup(
+                        "{\"type\":\"grid\"}",
+                        child.formatted(layoutStyle("{\"columnSpan\":\"2" + CLOSE_STYLE + "\"}"))),
+                new String[] {
+                    "<div class=\"wp-block-group is-layout-grid wp-container-core-group-is-layout-5a23bf8e wp-block-group-is-layout-grid\"><p class=\"wp-container-content-189f40a6 wp-block-paragraph\">A</p></div>",
+                    ".wp-container-content-189f40a6{grid-column:span 2;}@container (max-width: 25.5rem ){.wp-container-content-189f40a6{grid-column:1/-1;grid-row:auto;}}.wp-container-core-group-is-layout-5a23bf8e{grid-template-columns:repeat(auto-fill, minmax(min(12rem, 100%), 1fr));container-type:inline-size;}"
+                });
+        cases.put(
+                layoutGroup(
+                        "{\"type\":\"flex\"}",
+                        child.formatted(
+                                "{\"@mobile\":{\"layout\":{\"selfStretch\":\"fixed\",\"flexSize\":\"" + CLOSE_STYLE
+                                        + "\"}},\"@tablet\":{\"layout\":{\"columnSpan\":\"" + CLOSE_STYLE + "\"}}}")),
+                new String[] {
+                    "<div class=\"wp-block-group is-layout-flex wp-block-group-is-layout-flex\"><p class=\"wp-container-content-c5a341c6 wp-block-paragraph\">A</p></div>",
+                    "@media (480px < width <= 782px){.wp-container-content-c5a341c6{grid-column:span;}}"
+                });
+        cases.put(
+                layoutGroup(
+                        "{\"type\":\"grid\",\"minimumColumnWidth\":\"8rem\"}",
+                        child.formatted(layoutStyle(
+                                "{\"columnSpan\":2,\"flexSize\":\"1px;}</style>\",\"selfStretch\":\"fixed\"}"))),
+                new String[] {
+                    "<div class=\"wp-block-group is-layout-grid wp-container-core-group-is-layout-afcc4047 wp-block-group-is-layout-grid\"><p class=\"wp-container-content-f27d3432 wp-block-paragraph\">A</p></div>",
+                    ".wp-container-content-f27d3432{flex-basis:1px;grid-column:span 2;}@container (max-width: 17.5rem ){.wp-container-content-f27d3432{grid-column:1/-1;grid-row:auto;}}.wp-container-core-group-is-layout-afcc4047{grid-template-columns:repeat(auto-fill, minmax(min(8rem, 100%), 1fr));container-type:inline-size;}"
+                });
+        cases.forEach((markup, expected) -> {
+            String[] out = bounded(
+                    "style closer " + markup.length(),
+                    markup.length(),
+                    () -> ScopeAccess.run(() -> {
+                        String html = SupportsPipelines.doBlocks("block", markup);
+                        return new String[] {
+                            html, ScopeAccess.current().assets().printStoredStyles()
+                        };
+                    }));
+            assertThat(out[0]).isEqualTo(expected[0]);
+            String printed = expected[1].isEmpty()
+                    ? ""
+                    : "<style id=\"core-block-supports-inline-css\">\n" + expected[1]
+                            + "\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n";
+            assertThat(out[1]).isEqualTo(printed);
+            assertThat(out[1].indexOf("</style")).isEqualTo(out[1].lastIndexOf("</style"));
+        });
+    }
+
+    /** 10,000 breakpoint-like keys next to {@code @mobile} in a child's style: only the theme's breakpoints count. */
+    @Test
+    void tenThousandBreakpointLikeKeys() {
+        StringBuilder style = new StringBuilder("{");
+        for (int i = 0; i < 10_000; i++) {
+            style.append("\"@m").append(i).append("\":{\"layout\":{\"selfStretch\":\"fill\"}},");
+        }
+        style.append("\"@mobile\":{\"layout\":{\"selfStretch\":\"fill\"}}}");
+        String markup = layoutGroup(
+                "{\"type\":\"flex\"}", "<!-- wp:paragraph {\"style\":" + style + "} --><p>A</p><!-- /wp:paragraph -->");
+        SupportsPipelines.Rendered out =
+                bounded("10,000 breakpoint keys", markup.length(), () -> SupportsPipelines.render("block", markup));
+        assertThat(out)
+                .isEqualTo(new SupportsPipelines.Rendered(
+                        "<div class=\"wp-block-group is-layout-flex wp-block-group-is-layout-flex\"><p class=\"wp-container-content-308c0611 wp-block-paragraph\">A</p></div>",
+                        "@media (width <= 480px){.wp-container-content-308c0611{flex-grow:1;}}"));
+    }
+
+    /**
+     * A {@code columnSpan} of 10,000 digits as text (it goes into the CSS as it is, and PHP's float of it is
+     * infinite), and long JSON numbers. WordPress's lengths, MD5s and bytes.
+     */
+    @Test
+    void columnSpanOfTenThousandDigits() {
+        String digits = "9".repeat(10_000);
+        String text = layoutGroup(
+                "{\"type\":\"grid\"}",
+                "<!-- wp:paragraph {\"style\":{\"layout\":{\"columnSpan\":\"" + digits
+                        + "\"}}} --><p>A</p><!-- /wp:paragraph -->");
+        SupportsPipelines.Rendered asText =
+                bounded("10,000-digit span text", text.length(), () -> SupportsPipelines.render("block", text));
+        assertThat(asText.html()).hasSize(187);
+        assertThat(md5(asText.html())).isEqualTo("659eacd1437d473f1a0c5a84a5fb1c8b");
+        assertThat(asText.css()).hasSize(10_289);
+        assertThat(md5(asText.css())).isEqualTo("c84dd4817d8f2079dd41afb258684573");
+        // as a JSON number of 1,000 digits (the parser's longest number): PHP's float of it is infinite, and
+        // wp_json_encode fails on it, so the content hash is that of the empty string
+        String number = layoutGroup(
+                "{\"type\":\"grid\"}",
+                "<!-- wp:paragraph {\"style\":{\"layout\":{\"columnSpan\":" + "9".repeat(1_000)
+                        + "}}} --><p>A</p><!-- /wp:paragraph -->");
+        SupportsPipelines.Rendered asNumber =
+                bounded("1,000-digit span number", number.length(), () -> SupportsPipelines.render("block", number));
+        assertThat(asNumber)
+                .isEqualTo(
+                        new SupportsPipelines.Rendered(
+                                "<div class=\"wp-block-group is-layout-grid wp-container-core-group-is-layout-5a23bf8e wp-block-group-is-layout-grid\"><p class=\"wp-container-content-d41d8cd9 wp-block-paragraph\">A</p></div>",
+                                ".wp-container-content-d41d8cd9{grid-column:span INF;}@container (max-width: INFrem ){.wp-container-content-d41d8cd9{grid-column:1/-1;grid-row:auto;}}.wp-container-core-group-is-layout-5a23bf8e{grid-template-columns:repeat(auto-fill, minmax(min(12rem, 100%), 1fr));container-type:inline-size;}"));
+        // a 10,000-digit JSON number is beyond the block parser's number length: the attributes are unreadable and the
+        // paragraph gets no child layout (WordPress reads it as the same infinite float); bounded all the same
+        String longer = layoutGroup(
+                "{\"type\":\"grid\"}",
+                "<!-- wp:paragraph {\"style\":{\"layout\":{\"columnSpan\":" + digits
+                        + "}}} --><p>A</p><!-- /wp:paragraph -->");
+        SupportsPipelines.Rendered asLonger =
+                bounded("10,000-digit span number", longer.length(), () -> SupportsPipelines.render("block", longer));
+        assertThat(asLonger.html()).doesNotContain("wp-container-content-");
+    }
+
+    private static String layoutGroup(String layout, String inner) {
+        return "<!-- wp:group {\"layout\":" + layout + "} --><div class=\"wp-block-group\">" + inner
+                + "</div><!-- /wp:group -->";
+    }
+
+    private static String layoutStyle(String layout) {
+        return "{\"layout\":" + layout + "}";
+    }
+
+    // Task 8: elements, custom CSS and block style variations on many blocks and megabyte values. The exact outputs
+    // are WordPress's, recorded through the parity driver's supports_render on theme twentytwentyfive.
+
+    /**
+     * 10,000 paragraphs with distinct link colours: {@code wp-elements-1} … {@code wp-elements-10000}, one stored rule
+     * each, the counter and the store growing linearly. A small render first warms the pipeline (see
+     * {@link #tenThousandStickyGroups}).
+     */
+    @Test
+    void tenThousandElementColours() {
+        StringBuilder in = new StringBuilder();
+        for (int i = 0; i < 10_000; i++) {
+            in.append("<!-- wp:paragraph {\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"")
+                    .append(String.format("#%06x", i))
+                    .append("\"}}}}} --><p>x</p><!-- /wp:paragraph -->");
+        }
+        String markup = in.toString();
+        SupportsPipelines.render(
+                "twentytwentyfive", markup.substring(0, markup.indexOf("<!-- /wp:paragraph -->") + 22));
+        SupportsPipelines.Rendered out = bounded(
+                "10,000 element colours", markup.length(), () -> SupportsPipelines.render("twentytwentyfive", markup));
+        assertThat(out.html()).hasSize(518_894);
+        assertThat(md5(out.html())).isEqualTo("6908cb840b8d010e7ebb8d9b1c8ebebe");
+        assertThat(out.css()).hasSize(668_894);
+        assertThat(md5(out.css())).isEqualTo("aca421e9286f1d8fc48e2155e7760fe6");
+        assertThat(out.html()).endsWith("<p class=\"wp-elements-10000 wp-block-paragraph\">x</p>");
+    }
+
+    /**
+     * About 1 MB of custom CSS in 10,000 {@code &} parts, root declarations and nested rules in turn: one scoped rule
+     * per part, scanned once.
+     */
+    @Test
+    void megabyteCustomCssOfTenThousandParts() {
+        StringBuilder css = new StringBuilder();
+        for (int i = 0; i < 10_000; i++) {
+            css.append(i == 0 ? "" : "&")
+                    .append(i % 2 == 1 ? " .c" + i + "{width:" + "1".repeat(90) + "}" : "margin:" + "2".repeat(95));
+        }
+        String markup = "<!-- wp:paragraph {\"style\":{\"css\":\"" + css + "\"}} --><p>a</p><!-- /wp:paragraph -->";
+        SupportsPipelines.Page out =
+                bounded("1 MB custom CSS", markup.length(), () -> SupportsPipelines.page("twentytwentyfive", markup));
+        assertThat(out.html()).isEqualTo("<p class=\"has-custom-css wp-custom-css-80d3348f wp-block-paragraph\">a</p>");
+        String inline = out.inline().get("wp-block-custom-css");
+        assertThat(inline).hasSize(1_414_445);
+        assertThat(md5(inline)).isEqualTo("889ec6d96b38c18026364baa16bac5b7");
+    }
+
+    /**
+     * A className of 100,000 {@code is-style-} classes that name no styled variation, then an instance class: the
+     * variation names are read once and the instance class is found after them.
+     */
+    @Test
+    void hundredThousandStyleClasses() {
+        StringBuilder classes = new StringBuilder();
+        for (int i = 0; i < 100_000; i++) {
+            classes.append("is-style-t").append(i).append(' ');
+        }
+        classes.append("is-style-z--7");
+        String markup = "<!-- wp:paragraph {\"className\":\"" + classes + "\"} --><p>a</p><!-- /wp:paragraph -->";
+        SupportsPipelines.Page out = bounded(
+                "100,000 is-style- classes", markup.length(), () -> SupportsPipelines.page("twentytwentyfive", markup));
+        assertThat(out.html()).isEqualTo("<p class=\"is-style-z--7 wp-block-paragraph\">a</p>");
+        assertThat(out.inline()).isEmpty();
+    }
+
+    /**
+     * A className of 100,000 {@code is-style-} without white space: the instance class is looked for once per run of
+     * non-space characters (no class); with {@code is-style-a--1} after it, the whole run is the one class added.
+     */
+    @Test
+    void hundredThousandStylePrefixesWithoutSpace() {
+        String prefixes = "is-style-".repeat(100_000);
+        String markup = "<!-- wp:paragraph {\"className\":\"" + prefixes + "\"} --><p>x</p><!-- /wp:paragraph -->";
+        String html = bounded(
+                "100,000 is-style- without space",
+                markup.length(),
+                () -> SupportsPipelines.doBlocks("twentytwentyfive", markup));
+        assertThat(html).isEqualTo("<p class=\"wp-block-paragraph\">x</p>");
+        String instance =
+                "<!-- wp:paragraph {\"className\":\"" + prefixes + "is-style-a--1\"} --><p>x</p><!-- /wp:paragraph -->";
+        html = bounded(
+                "100,000 is-style- then an instance",
+                instance.length(),
+                () -> SupportsPipelines.doBlocks("twentytwentyfive", instance));
+        assertThat(html).hasSize(900_049);
+        assertThat(md5(html)).isEqualTo("abcdbd7fe01eeeb8728d0bd4d6fe5a3f");
+        assertThat(html).isEqualTo("<p class=\"" + prefixes + "is-style-a--1 wp-block-paragraph\">x</p>");
+    }
+
+    // Task 9: the duotone support on many images, a long colour list and a long selector. The exact outputs are
+    // WordPress's, recorded through the parity driver's supports_render (do_blocks and WP_Duotone's collections) on
+    // theme twentytwentyfive.
+
+    /**
+     * 10,000 images with custom colours: ids {@code -1} … {@code -10000}, one rule and one SVG filter each, the
+     * collections and the printed SVG growing linearly. A small render first warms the pipeline (see
+     * {@link #tenThousandStickyGroups}).
+     */
+    @Test
+    void tenThousandDuotoneImages() {
+        StringBuilder in = new StringBuilder();
+        for (int i = 0; i < 10_000; i++) {
+            in.append("<!-- wp:image {\"style\":{\"color\":{\"duotone\":[\"")
+                    .append(String.format("#%06x", i))
+                    .append(
+                            "\",\"#ffffff\"]}}} --><figure class=\"wp-block-image\"><img src=\"a.jpg\" alt=\"\"/></figure>")
+                    .append("<!-- /wp:image -->");
+        }
+        String markup = in.toString();
+        duotoneRender(markup.substring(0, markup.indexOf("<!-- /wp:image -->") + 18));
+        String[] out = bounded("10,000 duotone images", markup.length(), () -> duotoneRender(markup));
+        assertThat(out[0]).hasSize(948_894);
+        assertThat(md5(out[0])).isEqualTo("48ec0a930059177d7aad85ca8e4c4610");
+        assertThat(out[0])
+                .endsWith("<figure class=\"wp-block-image wp-duotone-00270f-ffffff-10000\"><img src=\"a.jpg\""
+                        + " alt=\"\"/></figure>");
+        assertThat(out[1]).hasSize(1_646_682);
+        assertThat(md5(out[1])).isEqualTo("93dd5d9c2ac9977334aa05c218cd102d");
+        assertThat(out[2]).hasSize(7_407_938);
+        assertThat(md5(out[2])).isEqualTo("7d2bea426a4347fe03d70e3d537cdcfb");
+    }
+
+    /**
+     * One image with a list of 10,000 colours: one id of all of them, four tables of 10,000 values each. A small
+     * render first warms the pipeline.
+     */
+    @Test
+    void tenThousandColourList() {
+        StringBuilder colors = new StringBuilder();
+        for (int i = 0; i < 10_000; i++) {
+            colors.append(i == 0 ? "" : ",")
+                    .append('"')
+                    .append(String.format("#%06x", i * 1677))
+                    .append('"');
+        }
+        String markup = "<!-- wp:image {\"style\":{\"color\":{\"duotone\":[" + colors
+                + "]}}} --><figure class=\"wp-block-image\"><img src=\"a.jpg\" alt=\"\"/></figure><!-- /wp:image -->";
+        duotoneRender(markup.substring(0, markup.indexOf(','))
+                + "]}}} --><figure class=\"wp-block-image\"></figure><!-- /wp:image -->");
+        String[] out = bounded("10,000 colours", markup.length(), () -> duotoneRender(markup));
+        assertThat(out[0]).hasSize(70_078);
+        assertThat(md5(out[0])).isEqualTo("280270f2da007d1b6346478e89b119de");
+        assertThat(out[1]).hasSize(210_114);
+        assertThat(md5(out[1])).isEqualTo("02e0bba6dd759d6afed3fef5063713ed");
+        assertThat(out[2]).hasSize(591_699);
+        assertThat(md5(out[2])).isEqualTo("f875c1282ebaac00503e1d7177bdd786");
+    }
+
+    /**
+     * A duotone selector of 100,000 commas ({@code qw/duo-commas}): 100,001 empty parts, each the bare id, split
+     * once. The size unit is one character of the selector; a render of another duotone block first warms the
+     * pipeline.
+     */
+    @Test
+    void hundredThousandCommaSelector() {
+        String markup = "<!-- wp:qw/duo-commas {\"style\":{\"color\":{\"duotone\":\"unset\"}}} /-->";
+        duotoneRender("<!-- wp:qw/duo {\"style\":{\"color\":{\"duotone\":\"unset\"}}} /-->");
+        String[] out = bounded("100,000 commas", 100_000, () -> duotoneRender(markup));
+        assertThat(out[0]).isEqualTo("<div class=\"wp-block-qw-duo-commas wp-duotone-unset-1\"></div>");
+        assertThat(out[1]).hasSize(2_100_034);
+        assertThat(md5(out[1])).isEqualTo("5eb5155387f15cf170cf76409b401f62");
+        assertThat(out[1])
+                .startsWith(".wp-duotone-unset-1, .wp-duotone-unset-1,")
+                .endsWith(".wp-duotone-unset-1{filter:unset;}");
+    }
+
+    /** The HTML, the rules' stylesheet and the SVG markup of one render in a fresh scope. */
+    private static String[] duotoneRender(String markup) {
+        return ScopeAccess.run(() -> {
+            String html = SupportsPipelines.doBlocks("twentytwentyfive", markup);
+            DuotoneState state = DuotoneState.of(ScopeAccess.current());
+            return new String[] {html, state.rulesCss(false), state.svgMarkup(false)};
+        });
+    }
+
     private static String md5(String text) {
         try {
             return HexFormat.of()
@@ -497,4 +916,83 @@ class HostileSupportsTest {
             throw new IllegalStateException(e);
         }
     }
+
+    // Task 10: block-level presets and block visibility on a long palette, megabyte preset values and a hidden block
+    // of many images. The exact outputs are WordPress's, recorded through the parity driver's supports_render (with
+    // the support_styles probe) on theme twentytwentyfive.
+
+    /**
+     * A palette of 10,000 entries: one style tag of every variable and 30,000 class rules. A small render first warms
+     * the pipeline (see {@link #tenThousandStickyGroups}).
+     */
+    @Test
+    void tenThousandPaletteEntries() {
+        StringBuilder palette = new StringBuilder();
+        for (int i = 0; i < 10_000; i++) {
+            palette.append(i == 0 ? "" : ",")
+                    .append("{\"slug\":\"c")
+                    .append(i)
+                    .append("\",\"color\":\"")
+                    .append(String.format("#%06x", i))
+                    .append("\",\"name\":\"C")
+                    .append(i)
+                    .append("\"}");
+        }
+        String markup = PresetsTest.group("{\"color\":{\"palette\":{\"custom\":[" + palette + "]}}}");
+        // a small render first warms the pipeline (see tenThousandStickyGroups): the bound means steady state
+        SupportsPipelines.styled(
+                THEME_10,
+                PresetsTest.group("{\"color\":{\"palette\":{\"custom\":[{\"slug\":\"w\",\"color\":\"#000\","
+                        + "\"name\":\"W\"}]}}}"));
+        SupportsPipelines.Styled styled =
+                bounded("10,000 palette entries", markup.length(), () -> SupportsPipelines.styled(THEME_10, markup));
+        assertThat(styled.html())
+                .isEqualTo("<div class=\"wp-block-group wp-settings-9f49507d99982a6d1bb40a64554b6b1b is-layout-flow"
+                        + " wp-block-group-is-layout-flow\"></div>");
+        List<String> tags = PresetsTest.tags(styled.supportStyles());
+        assertThat(tags).hasSize(1);
+        assertThat(tags.get(0)).hasSize(4_592_283);
+        assertThat(md5(tags.get(0))).isEqualTo("f51604da9f78353fe3643d24509c9632");
+    }
+
+    /**
+     * A one-megabyte palette value is printed as WordPress prints it; the same value with a semicolon in the middle
+     * is dropped (README D43; WordPress prints its 1,000,486 bytes, MD5 303065d16183f106f2412840c1e34464).
+     */
+    @Test
+    void megabytePresetValues() {
+        String plain = PresetsTest.group("{\"color\":{\"palette\":{\"custom\":[{\"slug\":\"big\",\"color\":\""
+                + "a".repeat(1_000_000) + "\",\"name\":\"n\"}]}}}");
+        SupportsPipelines.Styled styled =
+                bounded("1 MB preset value", plain.length(), () -> SupportsPipelines.styled(THEME_10, plain));
+        assertThat(styled.html()).contains("wp-settings-50b4dd0615853d99bb7b7bd4c43f14fd");
+        List<String> tags = PresetsTest.tags(styled.supportStyles());
+        assertThat(tags).hasSize(1);
+        assertThat(tags.get(0)).hasSize(1_000_485);
+        assertThat(md5(tags.get(0))).isEqualTo("0139d59fa9682af742c8616b7a864551");
+
+        String split = PresetsTest.group("{\"color\":{\"palette\":{\"custom\":[{\"slug\":\"big\",\"color\":\""
+                + "a".repeat(500_000) + ";" + "b".repeat(500_000) + "\",\"name\":\"n\"}]}}}");
+        SupportsPipelines.Styled dropped = bounded(
+                "1 MB preset value with a semicolon", split.length(), () -> SupportsPipelines.styled(THEME_10, split));
+        assertThat(dropped.html()).contains("wp-settings-31b7eaad49b5f89784cf0ffe044547a2");
+        assertThat(dropped.supportStyles()).isEmpty();
+    }
+
+    /** A viewport-hidden group of 10,000 images: every one gets fetchpriority="auto", one rule is stored. */
+    @Test
+    void hiddenBlockOfTenThousandImages() {
+        String markup = "<!-- wp:group {\"metadata\":{\"blockVisibility\":{\"viewport\":{\"mobile\":false}}}} --><div"
+                + " class=\"wp-block-group\">" + "<img src=\"x.jpg\" fetchpriority=\"high\">".repeat(10_000)
+                + "</div><!-- /wp:group -->";
+        SupportsPipelines.Rendered rendered = bounded(
+                "hidden block of 10,000 images", markup.length(), () -> SupportsPipelines.render(THEME_10, markup));
+        assertThat(rendered.html()).hasSize(380_102);
+        assertThat(md5(rendered.html())).isEqualTo("799a3b360e67af5c113a22fede04b312");
+        assertThat(rendered.html()).doesNotContain("\"high\"");
+        assertThat(rendered.css())
+                .isEqualTo("@media (width <= 480px){.wp-block-hidden-mobile{display:none !important;}}");
+    }
+
+    private static final String THEME_10 = "twentytwentyfive";
 }

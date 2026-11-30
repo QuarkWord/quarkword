@@ -5,11 +5,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.agroal.api.AgroalDataSource;
+import io.quarkus.agroal.DataSource;
 import io.quarkus.arc.All;
 import io.quarkus.arc.Arc;
 import io.quarkus.arc.InstanceHandle;
 import io.quarkus.arc.ManagedContext;
 import io.quarkus.security.identity.CurrentIdentityAssociation;
+import io.quarkus.security.identity.SecurityIdentity;
+import io.quarkus.security.runtime.QuarkusPrincipal;
+import io.quarkus.security.runtime.QuarkusSecurityIdentity;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -17,10 +22,15 @@ import jakarta.inject.Inject;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
@@ -35,6 +45,7 @@ import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.runtime.ClassicGlobalSettings;
 import org.quarkword.blocksrender.runtime.ScopeAccess;
+import org.quarkword.blocksrender.runtime.supports.DuotoneState;
 import org.quarkword.blocksrender.supports.BlockWrapper;
 import org.quarkword.blocksrender.supports.RegisteredBlockStyles;
 import org.quarkword.blocksrender.supports.WrapperSupport;
@@ -43,12 +54,15 @@ import org.quarkword.core.Filters;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
+import org.quarkword.core.UserId;
 import org.quarkword.lib.wpstyleengine.StyleEngine;
 import org.quarkword.lib.wpstyleengine.StylesheetOptions;
 import org.quarkword.persistence.SiteScope;
+import org.quarkword.persistence.SiteScopedNativeSql;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
+import org.quarkword.security.QuarkWordPrincipal;
 import org.quarkword.security.SystemIdentity;
 import org.quarkword.testing.wpcoreblocks.CoreBlockFixtures;
 import org.quarkword.testing.wpcoreblocks.TestHeadingRenderer;
@@ -72,7 +86,8 @@ class BlockSupportsDbTest {
             SlotSupport.class,
             SwitchedSettings.class,
             AllTypes.class,
-            AllRenderer.class);
+            AllRenderer.class,
+            Members.class);
 
     /** WordPress's core block types of {@code testing/wp-core-blocks}, as a bean of this application. */
     @ApplicationScoped
@@ -564,6 +579,467 @@ class BlockSupportsDbTest {
         } finally {
             SwitchedSettings.theme = null;
         }
+    }
+
+    // Task 7: position counters, aspect ratio and background on stored posts (Review Focus 1)
+
+    /**
+     * Two stored posts of sticky and fixed groups, a background image and a cover with an aspect ratio, on theme
+     * {@code block} (sticky allowed, fixed not): one post per request starts the {@code wp-container-N} counter at 1;
+     * two posts in one request continue it (the fixed group of the first post takes a number and prints nothing) and
+     * the store keeps both rules. The classic stub allows no sticky position but applies the background and the aspect
+     * ratio. Expected HTML and stored CSS are WordPress 7.1.3's (the parity driver's supports_render on themes block
+     * and classic, the two posts' markup rendered one after the other).
+     */
+    @Test
+    void positionCountersAcrossTwoPosts() throws Exception {
+        PostSnapshot first = asSystem(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("publish")
+                .title("Sticky")
+                .content(
+                        "<!-- wp:group {\"style\":{\"position\":{\"type\":\"sticky\",\"top\":\"0px\"}}} --><div class=\"wp-block-group\"><!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --></div><!-- /wp:group --><!-- wp:group {\"style\":{\"position\":{\"type\":\"fixed\",\"top\":\"0\"}}} --><div class=\"wp-block-group\"><!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --></div><!-- /wp:group -->")
+                .build()));
+        PostSnapshot second = asSystem(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("publish")
+                .title("Backgrounds")
+                .content(
+                        "<!-- wp:group {\"style\":{\"position\":{\"type\":\"sticky\",\"top\":\"2rem\"},\"background\":{\"backgroundImage\":{\"url\":\"https://example.org/bg.jpg\"}}}} --><div class=\"wp-block-group\"><!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --></div><!-- /wp:group --><!-- wp:cover {\"style\":{\"dimensions\":{\"aspectRatio\":\"16/9\"}}} --><div class=\"wp-block-cover\"><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --></div></div><!-- /wp:cover -->")
+                .build()));
+        List<ContentFilter> chain = Filters.ordered(contentFilters);
+        String blockFirst =
+                "<div class=\"wp-block-group is-layout-flow wp-block-group-is-layout-flow wp-container-1 is-position-sticky\"><p class=\"wp-block-paragraph\">One</p></div><div class=\"wp-block-group is-layout-flow wp-block-group-is-layout-flow\"><p class=\"wp-block-paragraph\">One</p></div>";
+        String blockFirstCss =
+                ".wp-container-1{top:calc(0px + var(--wp-admin--admin-bar--position-offset, 0px));position:sticky;z-index:10;}";
+        String blockSecondAlone =
+                "<div style=\"background-image:url(&apos;https://example.org/bg.jpg&apos;);background-size:cover;\" class=\"wp-block-group is-layout-flow wp-block-group-is-layout-flow wp-container-1 is-position-sticky has-background\"><p class=\"wp-block-paragraph\">One</p></div><div style=\"aspect-ratio:16/9;height:unset;min-height:unset;\" class=\"wp-block-cover has-aspect-ratio\"><div class=\"wp-block-cover__inner-container is-layout-flow wp-block-cover-is-layout-flow\"><p class=\"wp-block-paragraph\">One</p></div></div>";
+        String blockSecondAloneCss =
+                ".wp-container-1{top:calc(2rem + var(--wp-admin--admin-bar--position-offset, 0px));position:sticky;z-index:10;}";
+        String blockBoth =
+                "<div class=\"wp-block-group is-layout-flow wp-block-group-is-layout-flow wp-container-1 is-position-sticky\"><p class=\"wp-block-paragraph\">One</p></div><div class=\"wp-block-group is-layout-flow wp-block-group-is-layout-flow\"><p class=\"wp-block-paragraph\">One</p></div><div style=\"background-image:url(&apos;https://example.org/bg.jpg&apos;);background-size:cover;\" class=\"wp-block-group is-layout-flow wp-block-group-is-layout-flow wp-container-3 is-position-sticky has-background\"><p class=\"wp-block-paragraph\">One</p></div><div style=\"aspect-ratio:16/9;height:unset;min-height:unset;\" class=\"wp-block-cover has-aspect-ratio\"><div class=\"wp-block-cover__inner-container is-layout-flow wp-block-cover-is-layout-flow\"><p class=\"wp-block-paragraph\">One</p></div></div>";
+        String blockBothCss =
+                ".wp-container-1{top:calc(0px + var(--wp-admin--admin-bar--position-offset, 0px));position:sticky;z-index:10;}.wp-container-3{top:calc(2rem + var(--wp-admin--admin-bar--position-offset, 0px));position:sticky;z-index:10;}";
+        String classicSecond =
+                "<div style=\"background-image:url(&apos;https://example.org/bg.jpg&apos;);background-size:cover;\" class=\"wp-block-group has-background\"><div class=\"wp-block-group__inner-container is-layout-flow wp-block-group-is-layout-flow\"><p class=\"wp-block-paragraph\">One</p></div></div><div style=\"aspect-ratio:16/9;height:unset;min-height:unset;\" class=\"wp-block-cover has-aspect-ratio\"><div class=\"wp-block-cover__inner-container is-layout-flow wp-block-cover-is-layout-flow\"><p class=\"wp-block-paragraph\">One</p></div></div>";
+        SwitchedSettings.theme = SwitchedSettings.load("block");
+        try {
+            // one post per request: each starts at wp-container-1
+            assertThat(inRequest(() -> new String[] {renderPost(chain, first), storedCss()}))
+                    .containsExactly(blockFirst, blockFirstCss);
+            assertThat(inRequest(() -> new String[] {renderPost(chain, second), storedCss()}))
+                    .containsExactly(blockSecondAlone, blockSecondAloneCss);
+            // two posts in one request: the counter and the store continue
+            assertThat(inRequest(() -> renderPost(chain, first) + renderPost(chain, second)))
+                    .isEqualTo(blockBoth);
+            assertThat(inRequest(() -> {
+                        renderPost(chain, first);
+                        renderPost(chain, second);
+                        return storedCss();
+                    }))
+                    .isEqualTo(blockBothCss);
+        } finally {
+            SwitchedSettings.theme = null;
+        }
+        assertThat(inRequest(() -> new String[] {renderPost(chain, second), storedCss()}))
+                .containsExactly(classicSecond, "");
+    }
+
+    // Task 6: child layouts in a stored grid
+
+    /**
+     * Two stored posts whose grid and flex children carry child layouts, one with a {@code @mobile} span: equal child
+     * layouts in the same parent layout share one {@code wp-container-content-*} class across the posts of a request,
+     * the store holds each rule once (children before their parents, the container query and the breakpoint rule after
+     * the child's rule), and a request of its own starts with an empty store. Expected HTML and stored CSS are WordPress
+     * 7.1.3's (the parity driver's supports_render on themes classic and block, the posts rendered one after the other).
+     */
+    @Test
+    void childLayoutInAStoredGrid() throws Exception {
+        PostSnapshot first = asSystem(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("publish")
+                .title("Grid")
+                .content(
+                        "<!-- wp:group {\"layout\":{\"type\":\"grid\",\"minimumColumnWidth\":\"10rem\"}} --><div class=\"wp-block-group\"><!-- wp:paragraph {\"style\":{\"layout\":{\"columnSpan\":2}}} --><p>One</p><!-- /wp:paragraph --><!-- wp:paragraph {\"style\":{\"layout\":{\"columnSpan\":2,\"rowSpan\":2},\"@mobile\":{\"layout\":{\"columnSpan\":1}}}} --><p>Two</p><!-- /wp:paragraph --></div><!-- /wp:group -->")
+                .build()));
+        PostSnapshot second = asSystem(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("publish")
+                .title("Row and grid")
+                .content(
+                        "<!-- wp:group {\"layout\":{\"type\":\"flex\"}} --><div class=\"wp-block-group\"><!-- wp:paragraph {\"style\":{\"layout\":{\"selfStretch\":\"fill\"}}} --><p>Three</p><!-- /wp:paragraph --></div><!-- /wp:group --><!-- wp:group {\"layout\":{\"type\":\"grid\",\"minimumColumnWidth\":\"10rem\"}} --><div class=\"wp-block-group\"><!-- wp:paragraph {\"style\":{\"layout\":{\"columnSpan\":2}}} --><p>Four</p><!-- /wp:paragraph --></div><!-- /wp:group -->")
+                .build()));
+        List<ContentFilter> chain = Filters.ordered(contentFilters);
+        String classicFirst =
+                "<div class=\"wp-block-group is-layout-grid wp-container-core-group-is-layout-282bf56d wp-block-group-is-layout-grid\"><p class=\"wp-container-content-7250665b wp-block-paragraph\">One</p><p class=\"wp-container-content-e3d74ab5 wp-block-paragraph\">Two</p></div>";
+        String classicFirstCss =
+                ".wp-container-content-7250665b{grid-column:span 2;}@container (max-width: 21.5rem ){.wp-container-content-7250665b{grid-column:1/-1;grid-row:auto;}}.wp-container-content-e3d74ab5{grid-column:span 2;grid-row:span 2;}@container (max-width: 21.5rem ){.wp-container-content-e3d74ab5{grid-column:1/-1;grid-row:auto;}}@media (width <= 480px){.wp-container-content-e3d74ab5{grid-column:span 1;}}.wp-container-core-group-is-layout-282bf56d{grid-template-columns:repeat(auto-fill, minmax(min(10rem, 100%), 1fr));container-type:inline-size;}";
+        String classicSecond =
+                "<div class=\"wp-block-group is-layout-flex wp-block-group-is-layout-flex\"><p class=\"wp-container-content-ceb7f5b3 wp-block-paragraph\">Three</p></div><div class=\"wp-block-group is-layout-grid wp-container-core-group-is-layout-282bf56d wp-block-group-is-layout-grid\"><p class=\"wp-container-content-7250665b wp-block-paragraph\">Four</p></div>";
+        String classicBothCss =
+                ".wp-container-content-7250665b{grid-column:span 2;}@container (max-width: 21.5rem ){.wp-container-content-7250665b{grid-column:1/-1;grid-row:auto;}}.wp-container-content-e3d74ab5{grid-column:span 2;grid-row:span 2;}@container (max-width: 21.5rem ){.wp-container-content-e3d74ab5{grid-column:1/-1;grid-row:auto;}}@media (width <= 480px){.wp-container-content-e3d74ab5{grid-column:span 1;}}.wp-container-core-group-is-layout-282bf56d{grid-template-columns:repeat(auto-fill, minmax(min(10rem, 100%), 1fr));container-type:inline-size;}.wp-container-content-ceb7f5b3{flex-grow:1;}";
+        String blockFirst =
+                "<div class=\"wp-block-group is-layout-grid wp-container-core-group-is-layout-997574d8 wp-block-group-is-layout-grid\"><p class=\"wp-container-content-7250665b wp-block-paragraph\">One</p><p class=\"wp-container-content-e3d74ab5 wp-block-paragraph\">Two</p></div>";
+        String blockSecond =
+                "<div class=\"wp-block-group is-layout-flex wp-block-group-is-layout-flex\"><p class=\"wp-container-content-ceb7f5b3 wp-block-paragraph\">Three</p></div><div class=\"wp-block-group is-layout-grid wp-container-core-group-is-layout-997574d8 wp-block-group-is-layout-grid\"><p class=\"wp-container-content-7250665b wp-block-paragraph\">Four</p></div>";
+        String blockBothCss =
+                ".wp-container-content-7250665b{grid-column:span 2;}@container (max-width: 21.5rem ){.wp-container-content-7250665b{grid-column:1/-1;grid-row:auto;}}.wp-container-content-e3d74ab5{grid-column:span 2;grid-row:span 2;}@container (max-width: 21.5rem ){.wp-container-content-e3d74ab5{grid-column:1/-1;grid-row:auto;}}@media (width <= 480px){.wp-container-content-e3d74ab5{grid-column:span 1;}}.wp-container-core-group-is-layout-997574d8{grid-template-columns:repeat(auto-fill, minmax(min(10rem, 100%), 1fr));container-type:inline-size;}.wp-container-content-ceb7f5b3{flex-grow:1;}";
+        // one post per request
+        assertThat(inRequest(() -> new String[] {renderPost(chain, first), storedCss()}))
+                .containsExactly(classicFirst, classicFirstCss);
+        // two posts in one request: the grid child's class and rules are shared, the store holds each rule once
+        assertThat(inRequest(() -> new String[] {renderPost(chain, first), renderPost(chain, second), storedCss()}))
+                .containsExactly(classicFirst, classicSecond, classicBothCss);
+        SwitchedSettings.theme = SwitchedSettings.load("block");
+        try {
+            assertThat(inRequest(() -> new String[] {renderPost(chain, first), renderPost(chain, second), storedCss()}))
+                    .containsExactly(blockFirst, blockSecond, blockBothCss);
+        } finally {
+            SwitchedSettings.theme = null;
+        }
+    }
+
+    // Task 8: custom CSS stripped on save, elements and custom CSS across posts
+
+    @Inject
+    @DataSource("quarkword")
+    AgroalDataSource dataSource;
+
+    /** Main-site members written with plain JDBC, and their identities. */
+    @SiteScopedNativeSql
+    static final class Members {
+
+        private Members() {}
+
+        /** A new profile that is a member of the main site with {@code role}. */
+        static UserId create(AgroalDataSource dataSource, String role) throws SQLException {
+            String subject = role + "-" + UUID.randomUUID();
+            String json = TestDb.kind().equals("postgresql") ? "cast(? as json)" : "?";
+            try (Connection connection = dataSource.getConnection()) {
+                try (PreparedStatement insert = connection.prepareStatement(
+                        "insert into qw_user_profile (subject, display_name, nicename) values (?, ?, ?)")) {
+                    insert.setString(1, subject);
+                    insert.setString(2, role);
+                    insert.setString(
+                            3,
+                            "n-" + UUID.randomUUID().toString().replace("-", "").substring(0, 30));
+                    insert.executeUpdate();
+                }
+                long id;
+                try (PreparedStatement select =
+                        connection.prepareStatement("select id from qw_user_profile where subject = ?")) {
+                    select.setString(1, subject);
+                    try (ResultSet rows = select.executeQuery()) {
+                        rows.next();
+                        id = rows.getLong(1);
+                    }
+                }
+                try (PreparedStatement member = connection.prepareStatement(
+                        "insert into qw_site_membership (site_id, user_id, roles, capabilities) values (1, ?, " + json
+                                + ", '{}')")) {
+                    member.setLong(1, id);
+                    member.setString(2, "[\"" + role + "\"]");
+                    member.executeUpdate();
+                }
+                return UserId.of(id);
+            }
+        }
+
+        /** The user's identity as the augmentor leaves it. */
+        static SecurityIdentity identity(UserId user) {
+            String subject = "user-" + user.value();
+            return QuarkusSecurityIdentity.builder()
+                    .setPrincipal(new QuarkusPrincipal(subject))
+                    .addAttribute(QuarkWordPrincipal.ATTRIBUTE, new QuarkWordPrincipal(user, subject))
+                    .build();
+        }
+    }
+
+    /**
+     * The printed stored styles without the {@code wp-img-auto-sizes-contain} tag the content chain's content tags queue
+     * (README D21; WordPress prints it at the start of every head, content or not).
+     */
+    private static String withoutImageSizes(String printed) {
+        int start = printed.indexOf("<style id=\"wp-img-auto-sizes-contain-inline-css\">");
+        if (start < 0) {
+            return printed;
+        }
+        int end = printed.indexOf("</style>\n", start) + "</style>\n".length();
+        return printed.substring(0, start) + printed.substring(end);
+    }
+
+    /** Runs {@code work} on the main site as {@code user}, inside a site scope of its own. */
+    private static <T> T asUser(UserId user, Callable<T> work) throws Exception {
+        SiteScope siteScope = Arc.container().instance(SiteScope.class).get();
+        return siteScope.call(SiteId.of(1), () -> {
+            Arc.container().instance(CurrentIdentityAssociation.class).get().setIdentity(Members.identity(user));
+            return work.call();
+        });
+    }
+
+    /**
+     * An author without {@code edit_css} saves a paragraph and a group with {@code style.css}: the CSS is gone from the
+     * stored content (and the group's emptied part of {@code style} with it), as WordPress's
+     * {@code wp_strip_custom_css_from_blocks} leaves it. An administrator keeps it, and the front render gets the
+     * elements and custom CSS classes, the stored rule and the inline style; a second post in the same request takes
+     * the next {@code wp-elements-N}, so its custom CSS class (a hash of the block after the elements filter) and rule
+     * differ and are added too. Expected content, HTML, stored CSS and printed styles are WordPress 7.1.3's
+     * ({@code wp_strip_custom_css_from_blocks} on the slashed content, the parity driver's supports_render and
+     * stored_styles on theme qwclassic).
+     */
+    @Test
+    void customCssStrippedOnSaveWithoutEditCss() throws Exception {
+        String paragraph = "<!-- wp:paragraph {\"style\":{\"css\":\"color:red\",\"elements\":{\"link\":{\"color\":"
+                + "{\"text\":\"#f00\"}}}}} --><p>a <a href=\"#\">b</a></p><!-- /wp:paragraph -->";
+        String group =
+                "<!-- wp:group {\"style\":{\"color\":{\"text\":\"#000\"},\"css\":\"x\"},\"tagName\":\"main\"} -->"
+                        + "<main class=\"wp-block-group\"></main><!-- /wp:group -->";
+        UserId author = Members.create(dataSource, "author");
+        UserId administrator = Members.create(dataSource, "administrator");
+        PostSnapshot byAuthor = asUser(
+                author,
+                () -> posts.create(PostChanges.builder()
+                        .type("post")
+                        .status("publish")
+                        .title("Author")
+                        .content(paragraph + group)
+                        .build()));
+        PostSnapshot byAdministrator = asUser(
+                administrator,
+                () -> posts.create(PostChanges.builder()
+                        .type("post")
+                        .status("publish")
+                        .title("Administrator")
+                        .content(paragraph)
+                        .build()));
+        assertThat(byAuthor.content())
+                .isEqualTo(
+                        "<!-- wp:paragraph {\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}}}} -->"
+                                + "<p>a <a href=\"#\">b</a></p><!-- /wp:paragraph --><!-- wp:group {\"style\":{\"color\":"
+                                + "{\"text\":\"#000\"}},\"tagName\":\"main\"} --><main class=\"wp-block-group\"></main><!-- /wp:group -->");
+        assertThat(byAdministrator.content()).isEqualTo(paragraph);
+
+        List<ContentFilter> chain = Filters.ordered(contentFilters);
+        String first =
+                "<p class=\"wp-elements-1 has-custom-css wp-custom-css-44ba44ea wp-block-paragraph\">a <a href=\"#\">b</a></p>";
+        String rule1 = ".wp-elements-1 a:where(:not(.wp-element-button)){color:#f00;}";
+        String rule2 = ".wp-elements-2 a:where(:not(.wp-element-button)){color:#f00;}";
+        String css1 = ":root :where(.wp-custom-css-44ba44ea){color:red}";
+        String css2 = ":root :where(.wp-custom-css-c461bfd8){color:red}";
+        String main = "<main class=\"wp-block-group\"><div class=\"wp-block-group__inner-container is-layout-flow"
+                + " wp-block-group-is-layout-flow\"></div></main>";
+        // one post per request: the counter starts at 1
+        assertThat(inRequest(() -> new String[] {
+                    renderPost(chain, byAdministrator),
+                    storedCss(),
+                    withoutImageSizes(scope.assets().printStoredStyles())
+                }))
+                .containsExactly(
+                        first,
+                        rule1,
+                        "<style id=\"wp-block-custom-css-inline-css\">\n" + css1
+                                + "\n/*# sourceURL=wp-block-custom-css-inline-css */\n</style>\n"
+                                + "<style id=\"core-block-supports-inline-css\">\n" + rule1
+                                + "\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n");
+        assertThat(inRequest(() -> new String[] {renderPost(chain, byAuthor), storedCss()}))
+                .containsExactly(
+                        "<p class=\"wp-elements-1 wp-block-paragraph\">a <a href=\"#\">b</a></p>" + main, rule1);
+        // two posts in one request: the elements counter and the store continue, the custom CSS of the second
+        // administrator post differs and is added too; the author's post adds none
+        assertThat(inRequest(() -> new String[] {
+                    renderPost(chain, byAdministrator),
+                    renderPost(chain, byAdministrator),
+                    storedCss(),
+                    withoutImageSizes(scope.assets().printStoredStyles())
+                }))
+                .containsExactly(
+                        first,
+                        "<p class=\"wp-elements-2 has-custom-css wp-custom-css-c461bfd8 wp-block-paragraph\">a <a href=\"#\">b</a></p>",
+                        rule1 + rule2,
+                        "<style id=\"wp-block-custom-css-inline-css\">\n" + css1 + "\n" + css2
+                                + "\n/*# sourceURL=wp-block-custom-css-inline-css */\n</style>\n"
+                                + "<style id=\"core-block-supports-inline-css\">\n" + rule1 + rule2
+                                + "\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n");
+        assertThat(inRequest(() ->
+                        new String[] {renderPost(chain, byAdministrator), renderPost(chain, byAuthor), storedCss()}))
+                .containsExactly(
+                        first,
+                        "<p class=\"wp-elements-2 wp-block-paragraph\">a <a href=\"#\">b</a></p>" + main,
+                        rule1 + rule2);
+    }
+
+    // Task 9: duotone ids and collections across posts of one request (Review Focus 1)
+
+    /**
+     * Two stored posts of images with a custom colour pair, a preset and a CSS value: one post per request starts the
+     * unique ids at 1; two posts in one request continue them ({@code -2}, {@code -3}), and the collections grow over
+     * both, so the classic page footer's {@code core-block-supports-duotone} holds every rule and the used preset, and
+     * three SVG filters print. Expected classes and printed CSS are WordPress 7.1.3's (the parity driver's
+     * supports_render on theme qwclassic with {@code page_styles}, the two posts' markup rendered one after the other).
+     */
+    @Test
+    void duotoneIdsContinueAcrossPosts() throws Exception {
+        String image = "<figure class=\"wp-block-image\"><img src=\"https://example.org/a.jpg\" alt=\"\"/></figure>";
+        PostSnapshot first = asSystem(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("publish")
+                .title("Duotone")
+                .content("<!-- wp:image {\"style\":{\"color\":{\"duotone\":[\"#000\",\"#fff\"]}}} -->" + image
+                        + "<!-- /wp:image --><!-- wp:image {\"style\":{\"color\":{\"duotone\":"
+                        + "\"var:preset|duotone|grayscale\"}}} -->" + image + "<!-- /wp:image -->")
+                .build()));
+        PostSnapshot second = asSystem(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("publish")
+                .title("More duotone")
+                .content("<!-- wp:image {\"style\":{\"color\":{\"duotone\":[\"#000\",\"#fff\"]}}} -->" + image
+                        + "<!-- /wp:image --><!-- wp:image {\"style\":{\"color\":{\"duotone\":\"unset\"}}} -->"
+                        + image + "<!-- /wp:image -->")
+                .build()));
+        List<ContentFilter> chain = Filters.ordered(contentFilters);
+        String custom1 = ".wp-duotone-000-fff-1.wp-block-image img, .wp-duotone-000-fff-1.wp-block-image"
+                + " .components-placeholder{filter:url(#wp-duotone-000-fff-1);}";
+        String grayscale = ".wp-duotone-grayscale.wp-block-image img, .wp-duotone-grayscale.wp-block-image"
+                + " .components-placeholder{filter:var(--wp--preset--duotone--grayscale);}";
+        String custom2 = ".wp-duotone-000-fff-2.wp-block-image img, .wp-duotone-000-fff-2.wp-block-image"
+                + " .components-placeholder{filter:url(#wp-duotone-000-fff-2);}";
+        String unset3 = ".wp-duotone-unset-3.wp-block-image img, .wp-duotone-unset-3.wp-block-image"
+                + " .components-placeholder{filter:unset;}";
+        String root = ":root{--wp--preset--duotone--grayscale:url(#wp-duotone-grayscale);}";
+        // one post per request
+        String[] one = inRequest(() -> duotonePage(chain, List.of(first)));
+        assertThat(one[0])
+                .contains("<figure class=\"wp-block-image wp-duotone-000-fff-1\">")
+                .contains("<figure class=\"wp-block-image wp-duotone-grayscale\">");
+        assertThat(one[1]).isEqualTo(duotoneHandle(root + "\n" + custom1 + grayscale));
+        assertThat(one[2]).isEqualTo("wp-duotone-000-fff-1 wp-duotone-grayscale");
+        String[] alone = inRequest(() -> duotonePage(chain, List.of(second)));
+        assertThat(alone[0])
+                .contains("<figure class=\"wp-block-image wp-duotone-000-fff-1\">")
+                .contains("<figure class=\"wp-block-image wp-duotone-unset-2\">");
+        // two posts in one request: the ids continue and the collections hold both posts'
+        String[] two = inRequest(() -> duotonePage(chain, List.of(first, second)));
+        assertThat(two[0])
+                .contains("<figure class=\"wp-block-image wp-duotone-000-fff-2\">")
+                .contains("<figure class=\"wp-block-image wp-duotone-unset-3\">");
+        assertThat(two[1]).isEqualTo(duotoneHandle(root + "\n" + custom1 + grayscale + custom2 + unset3));
+        assertThat(two[2]).isEqualTo("wp-duotone-000-fff-1 wp-duotone-grayscale wp-duotone-000-fff-2");
+    }
+
+    /**
+     * The posts rendered in the current request, then WordPress's end-of-page duotone step on the request's assets:
+     * the last post's HTML, the printed {@code core-block-supports-duotone} tag, and the ids of the footer SVG filters.
+     */
+    private String[] duotonePage(List<ContentFilter> chain, List<PostSnapshot> posts) {
+        String html = "";
+        for (PostSnapshot post : posts) {
+            html = renderPost(chain, post);
+        }
+        DuotoneState.of(scope).footerAssets(scope.assets(), settings.themeHasThemeJson(), false);
+        String printed = scope.assets().printStoredStyles();
+        int start = printed.indexOf("<style id=\"core-block-supports-duotone-inline-css\">");
+        String handle = start < 0 ? "" : printed.substring(start, printed.indexOf("</style>\n", start) + 9);
+        List<String> ids = new ArrayList<>();
+        for (String svg : scope.assets().footerMarkup()) {
+            int at = svg.indexOf("<filter id=\"") + 12;
+            ids.add(svg.substring(at, svg.indexOf('"', at)));
+        }
+        return new String[] {html, handle, String.join(" ", ids)};
+    }
+
+    private static String duotoneHandle(String css) {
+        return "<style id=\"core-block-supports-duotone-inline-css\">\n" + css
+                + "\n/*# sourceURL=core-block-supports-duotone-inline-css */\n</style>\n";
+    }
+
+    // Task 10: block visibility and block-level presets on stored posts (Review Focus 1)
+
+    /**
+     * Two stored posts with hidden blocks: a block hidden everywhere disappears (inside a group too), viewport sizes
+     * add their classes, and their rules are stored once per request, the store keeping first-added order across the
+     * posts. Expected HTML and stored CSS are WordPress 7.1.3's (the parity driver's the_content and supports_render on
+     * theme classic, the two posts' markup rendered one after the other).
+     */
+    @Test
+    void hiddenBlockOnAStoredPost() throws Exception {
+        PostSnapshot first = asSystem(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("publish")
+                .title("Hidden")
+                .content("<!-- wp:paragraph {\"metadata\":{\"blockVisibility\":false}} --><p>Gone</p><!-- /wp:paragraph"
+                        + " --><!-- wp:paragraph {\"metadata\":{\"blockVisibility\":{\"viewport\":{\"mobile\":false}}}}"
+                        + " --><p>Wide only</p><!-- /wp:paragraph --><!-- wp:group {\"metadata\":{\"blockVisibility\":"
+                        + "{\"viewport\":{\"tablet\":false,\"desktop\":false}}}} --><div class=\"wp-block-group\"><!--"
+                        + " wp:paragraph {\"metadata\":{\"blockVisibility\":false}} --><p>Gone too</p><!--"
+                        + " /wp:paragraph --><!-- wp:paragraph --><p>Phones</p><!-- /wp:paragraph --></div><!--"
+                        + " /wp:group -->")
+                .build()));
+        PostSnapshot second = asSystem(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("publish")
+                .title("Tablets")
+                .content("<!-- wp:paragraph {\"metadata\":{\"blockVisibility\":{\"viewport\":{\"mobile\":false,"
+                        + "\"desktop\":false}}}} --><p>Tablets</p><!-- /wp:paragraph -->")
+                .build()));
+        List<ContentFilter> chain = Filters.ordered(contentFilters);
+        String firstHtml = "<p class=\"wp-block-hidden-mobile wp-block-paragraph\">Wide only</p><div"
+                + " class=\"wp-block-group wp-block-hidden-desktop wp-block-hidden-tablet\"><div"
+                + " class=\"wp-block-group__inner-container is-layout-flow wp-block-group-is-layout-flow\"><p"
+                + " class=\"wp-block-paragraph\">Phones</p></div></div>";
+        String secondHtml =
+                "<p class=\"wp-block-hidden-desktop wp-block-hidden-mobile wp-block-paragraph\">Tablets</p>";
+        String mobile = "@media (width <= 480px){.wp-block-hidden-mobile{display:none !important;}}";
+        String desktop = "@media (width > 782px){.wp-block-hidden-desktop{display:none !important;}}";
+        String tablet = "@media (480px < width <= 782px){.wp-block-hidden-tablet{display:none !important;}}";
+        // one post per request
+        assertThat(inRequest(() -> new String[] {renderPost(chain, first), storedCss()}))
+                .containsExactly(firstHtml, mobile + desktop + tablet);
+        assertThat(inRequest(() -> new String[] {renderPost(chain, second), storedCss()}))
+                .containsExactly(secondHtml, desktop + mobile);
+        // two posts in one request: each rule is stored once, in first-added order
+        assertThat(inRequest(() -> new String[] {renderPost(chain, first), renderPost(chain, second), storedCss()}))
+                .containsExactly(firstHtml, secondHtml, mobile + desktop + tablet);
+    }
+
+    /**
+     * A stored post of a group with its own palette: the group gets WordPress's {@code wp-settings-*} class, and the
+     * page's support styles ({@code printSupportStyles}, a classic theme's footer) hold the presets stylesheet, one tag
+     * per rendered block, so two renders in one request print two. The palette's injecting entry is dropped (README
+     * D43): WordPress prints the stylesheet below with {@code --wp--preset--color--bad: red;}body{display:none;} and the
+     * {@code bad} classes as well. Expected HTML and CSS are WordPress 7.1.3's (the parity driver's the_content and the
+     * support_styles probe on theme classic).
+     */
+    @Test
+    void presetsStyleOnTheFrontPage() throws Exception {
+        PostSnapshot post = asSystem(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("publish")
+                .title("Brand")
+                .content("<!-- wp:group {\"settings\":{\"color\":{\"palette\":{\"custom\":[{\"slug\":\"brand\","
+                        + "\"color\":\"#123456\",\"name\":\"Brand\"},{\"slug\":\"bad\",\"color\":"
+                        + "\"red;}body{display:none\",\"name\":\"Bad\"}]}}}} --><div class=\"wp-block-group\"><!--"
+                        + " wp:paragraph --><p>Brand</p><!-- /wp:paragraph --></div><!-- /wp:group -->")
+                .build()));
+        List<ContentFilter> chain = Filters.ordered(contentFilters);
+        String h = ".wp-settings-86875496c5670690268cc8e541998329";
+        String html = "<div class=\"wp-block-group wp-settings-86875496c5670690268cc8e541998329\"><div"
+                + " class=\"wp-block-group__inner-container is-layout-flow wp-block-group-is-layout-flow\"><p"
+                + " class=\"wp-block-paragraph\">Brand</p></div></div>";
+        String tag = "<style>" + h + " :root{--wp--preset--color--brand: #123456;}:where(" + h
+                + " :root).has-brand-color{color: var(--wp--preset--color--brand) !important;}:where(" + h
+                + " :root).has-brand-background-color{background-color: var(--wp--preset--color--brand)"
+                + " !important;}:where(" + h + " :root).has-brand-border-color{border-color:"
+                + " var(--wp--preset--color--brand) !important;}</style>\n";
+        assertThat(inRequest(() ->
+                        new String[] {renderPost(chain, post), scope.assets().printSupportStyles()}))
+                .containsExactly(html, tag);
+        assertThat(inRequest(() -> {
+                    renderPost(chain, post);
+                    renderPost(chain, post);
+                    return scope.assets().printSupportStyles();
+                }))
+                .isEqualTo(tag + tag);
     }
 
     /** The CSS of the request's {@code block-supports} store. */
