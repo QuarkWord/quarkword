@@ -10,6 +10,7 @@ import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,6 +25,7 @@ import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.WpIds;
 import org.quarkword.blocksrender.supports.RegisteredBlockStyles;
+import org.quarkword.blocksrender.supports.ViewportMediaQueries;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wphtml.HtmlTagProcessor;
 import org.quarkword.posts.SanitizeTitle;
@@ -44,6 +46,10 @@ import org.quarkword.posts.SanitizeTitle;
  * the inner wrapper ({@link InnerWrapper}): the first tag from the first one on whose class the wrapper's class is a
  * substring; on the first tag when there is no wrapper. A block without layout support and without a style attribute
  * is returned before the settings are read.
+ *
+ * <p>Before them, any block whose {@code style.layout} (or a breakpoint's {@code layout}) holds child keys gets its child
+ * layout class on the first tag ({@link ChildLayout}), and the theme's {@code @mobile} and {@code @tablet} breakpoints
+ * add their container overrides and gaps to the hash and the store ({@link ResponsiveLayout}).
  */
 @ApplicationScoped
 @Priority(SupportOrder.LAYOUT)
@@ -64,12 +70,23 @@ public class LayoutFilter implements BlockOutputFilter {
     private final GlobalSettings settings;
     private final ThemeSupports theme;
     private final RegisteredBlockStyles blockStyles;
+    private final ViewportMediaQueries viewports;
 
     @Inject
-    public LayoutFilter(GlobalSettings settings, ThemeSupports theme, RegisteredBlockStyles blockStyles) {
+    public LayoutFilter(
+            GlobalSettings settings,
+            ThemeSupports theme,
+            RegisteredBlockStyles blockStyles,
+            ViewportMediaQueries viewports) {
         this.settings = Objects.requireNonNull(settings, "settings");
         this.theme = Objects.requireNonNull(theme, "theme");
         this.blockStyles = Objects.requireNonNull(blockStyles, "blockStyles");
+        this.viewports = Objects.requireNonNull(viewports, "viewports");
+    }
+
+    /** The filter with WordPress's own viewport media queries ({@link DefaultViewportMediaQueries}). */
+    public LayoutFilter(GlobalSettings settings, ThemeSupports theme, RegisteredBlockStyles blockStyles) {
+        this(settings, theme, blockStyles, new DefaultViewportMediaQueries());
     }
 
     @Override
@@ -85,11 +102,12 @@ public class LayoutFilter implements BlockOutputFilter {
             return content;
         }
         SettingsSnapshot snapshot = SettingsSnapshot.of(scope, settings);
+        Map<String, String> queries = viewportQueries(scope, snapshot);
         JsonNode child = LayoutStyle.at(style, "layout");
-        if (!supportsLayout && Supports.phpEmpty(child) && !ResponsiveLayout.hasViewportChild(style, snapshot)) {
+        if (!supportsLayout && Supports.phpEmpty(child) && !ResponsiveLayout.hasViewportChild(style, queries)) {
             return content;
         }
-        List<String> outerClasses = ChildLayout.outerClasses(parsed, style, snapshot, scope);
+        List<String> outerClasses = ChildLayout.outerClasses(parsed, style, queries, scope.styleStores());
         HtmlTagProcessor processor = new HtmlTagProcessor(content);
         if (!processor.nextTag()) {
             return content;
@@ -98,7 +116,7 @@ public class LayoutFilter implements BlockOutputFilter {
         if (!supportsLayout) {
             return processor.getUpdatedHtml();
         }
-        List<String> classes = layoutClasses(parsed, supports, attributes, style, snapshot, scope);
+        List<String> classes = layoutClasses(parsed, supports, attributes, style, snapshot, queries, scope);
         Optional<String> wrapper = InnerWrapper.find(parsed);
         if (wrapper.isPresent()) {
             boolean found;
@@ -117,6 +135,7 @@ public class LayoutFilter implements BlockOutputFilter {
             ObjectNode attributes,
             JsonNode style,
             SettingsSnapshot snapshot,
+            Map<String, String> queries,
             RenderScope scope) {
         String name = parsed.name();
         JsonNode fallbackLayout = LayoutStyle.at(LayoutStyle.at(supports, "layout"), "default");
@@ -181,7 +200,7 @@ public class LayoutFilter implements BlockOutputFilter {
             input.add(skipGap);
             input.add(fallback);
             input.add(spacing == null ? NullNode.getInstance() : spacing);
-            ResponsiveLayout.appendHashInput(input, style, snapshot);
+            ResponsiveLayout.appendHashInput(input, style, queries);
             String containerClass = WpIds.fromValues(input, "wp-container-" + sanitized(name) + "-is-layout-");
             String css = LayoutStyle.of(
                     "." + containerClass,
@@ -202,7 +221,7 @@ public class LayoutFilter implements BlockOutputFilter {
                     skipGap,
                     fallback,
                     spacing,
-                    snapshot,
+                    queries,
                     scope.styleStores());
             if (!css.isEmpty() || responsive) {
                 classes.add(containerClass);
@@ -299,6 +318,21 @@ public class LayoutFilter implements BlockOutputFilter {
         }
         return value;
     }
+
+    /**
+     * The theme's viewport media queries (no desktop entry), read once per request from {@code settings.viewport}: the
+     * responsive passes and the child layout use them.
+     */
+    private Map<String, String> viewportQueries(RenderScope scope, SettingsSnapshot snapshot) {
+        return scope.slot(
+                        ViewportQueries.class,
+                        () -> new ViewportQueries(Collections.unmodifiableMap(
+                                viewports.of(snapshot.setting("viewport").orElse(null), false))))
+                .queries();
+    }
+
+    /** The request's viewport media queries, as a scope slot. */
+    private record ViewportQueries(Map<String, String> queries) {}
 
     private static JsonNode set(Optional<JsonNode> value) {
         return value.filter(Supports::isSet).orElse(null);
