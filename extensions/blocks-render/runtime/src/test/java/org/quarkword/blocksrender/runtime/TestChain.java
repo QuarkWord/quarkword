@@ -72,8 +72,14 @@ final class TestChain {
             AutopOptions autop,
             Set<Class<?>> without,
             String theme,
-            ContentTags contentTags) {
-        this.shortcodes = new CoreShortcodes(providers);
+            ContentTags contentTags,
+            RenderMedia media,
+            ThemeSupports supports) {
+        this.shortcodes = new CoreShortcodes(
+                providers,
+                new CaptionShortcode(supports),
+                new GalleryShortcode(media, supports),
+                List.of(new AudioShortcode(media, supports, null), new VideoShortcode(media, supports, null)));
         this.pipeline = new Pipeline(types(), TestBlocks.filters(List.of(), List.of()));
         List<ContentFilter> beans = new ArrayList<>(List.of(
                 new ContentPassStart(),
@@ -249,6 +255,66 @@ final class TestChain {
         };
     }
 
+    /** Task 10: a classic theme that declares no supports, as the driver's {@code qwclassic}. */
+    static ThemeSupports classicSupports() {
+        return new ThemeSupports() {
+            @Override
+            public boolean has(String feature) {
+                return false;
+            }
+
+            @Override
+            public boolean has(String feature, String argument) {
+                return false;
+            }
+
+            @Override
+            public OptionalInt contentWidth() {
+                return OptionalInt.empty();
+            }
+
+            @Override
+            public String stylesheet() {
+                return "qwclassic";
+            }
+
+            @Override
+            public boolean blockTheme() {
+                return false;
+            }
+        };
+    }
+
+    /** Task 11: {@code supports} with the given content width. */
+    static ThemeSupports withContentWidth(ThemeSupports supports, OptionalInt width) {
+        return new ThemeSupports() {
+            @Override
+            public boolean has(String feature) {
+                return supports.has(feature);
+            }
+
+            @Override
+            public boolean has(String feature, String argument) {
+                return supports.has(feature, argument);
+            }
+
+            @Override
+            public OptionalInt contentWidth() {
+                return width;
+            }
+
+            @Override
+            public String stylesheet() {
+                return supports.stylesheet();
+            }
+
+            @Override
+            public boolean blockTheme() {
+                return supports.blockTheme();
+            }
+        };
+    }
+
     static final class Builder {
         private final List<ShortcodeProvider> providers = new ArrayList<>(List.of(TestChain.provider(TEST_SHORTCODES)));
         private OptionStore options = TestChain.options("http://example.org", "1");
@@ -256,6 +322,8 @@ final class TestChain {
         private final Set<Class<?>> without = new HashSet<>();
         private String theme = RenderFunctions.THEME;
         private ContentTags contentTags;
+        private RenderMedia media = FixtureRenderMedia.standard();
+        private ThemeSupports supports = TestChain.classicSupports();
 
         Builder provider(ShortcodeProvider provider) {
             providers.add(provider);
@@ -302,8 +370,23 @@ final class TestChain {
             return this;
         }
 
+        /** Task 10: the attachments the gallery reads (by default the fixtures of {@link FixtureRenderMedia}). */
+        Builder media(RenderMedia media) {
+            this.media = media;
+            return this;
+        }
+
+        /**
+         * Task 10: the theme supports of the caption and gallery markup (by default none, as the driver's classic
+         * theme {@code qwclassic} declares none).
+         */
+        Builder supports(ThemeSupports supports) {
+            this.supports = supports;
+            return this;
+        }
+
         TestChain build() {
-            return new TestChain(providers, options, autop, without, theme, contentTags);
+            return new TestChain(providers, options, autop, without, theme, contentTags, media, supports);
         }
     }
 }

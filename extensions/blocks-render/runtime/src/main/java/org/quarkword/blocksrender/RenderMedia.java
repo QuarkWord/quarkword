@@ -1,9 +1,12 @@
 package org.quarkword.blocksrender;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
+import org.quarkword.posts.PostOrder;
 
 /**
  * How the renderer reaches attachments. The default bean has no media and answers "no attachment" everywhere; with
@@ -28,6 +31,91 @@ public interface RenderMedia {
      * no image at that size.
      */
     String attachmentImage(long id, ImageSize size, Map<String, String> attr, Map<String, String> loading);
+
+    /**
+     * The image attachments a gallery shows, WordPress's gallery query: attachments of status {@code inherit} whose
+     * type is an image, as stored, whoever asks (the query checks no capability, as WordPress's checks none), in
+     * {@code query}'s order. Empty when {@code query} names a parent that must be visible and the current viewer may
+     * not see it. The default bean has none.
+     */
+    List<GalleryAttachment> galleryAttachments(GalleryQuery query);
+
+    /**
+     * WordPress's {@code get_attachment_link}: the page of the attachment with this id, as the site's permalinks
+     * write it; empty for any other id.
+     */
+    Optional<String> attachmentPageLink(long id);
+
+    /**
+     * The file URL ({@code wp_get_attachment_url}) of the first attachment of {@code post} whose type starts with
+     * {@code mimePrefix} and {@code /} ({@code audio}, {@code video}), as WordPress's {@code get_attached_media}
+     * reads them: any status but trash, whoever asks, by menu order (ties by id); empty when there is none. The
+     * default bean has none.
+     */
+    Optional<String> firstChildOfType(long post, String mimePrefix);
+
+    /**
+     * A gallery query.
+     *
+     * @param include the attachments to show, by id (each read once, in this order for a {@link
+     *     org.quarkword.posts.OrderKey#POST_IN} order); present with no id, it is every image attachment of the site,
+     *     one page of the site's {@code posts_per_page}, as WordPress's query without an id list reads it; empty for
+     *     the children of {@code parent}
+     * @param parent the post whose attached images are shown when {@code include} is empty; 0 for the unattached ones
+     * @param exclude the ids left out of the children
+     * @param order the order, applied in turn
+     * @param parentMustBeVisible whether the parent must be one the current viewer may read and whose password, if it
+     *     has one, the visitor gave, else the gallery shows nothing
+     * @param parentPasswordGiven whether the visitor gave the parent's password
+     */
+    record GalleryQuery(
+            Optional<List<Long>> include,
+            long parent,
+            List<Long> exclude,
+            List<PostOrder> order,
+            boolean parentMustBeVisible,
+            boolean parentPasswordGiven) {
+
+        public GalleryQuery {
+            include = Objects.requireNonNull(include, "include").map(List::copyOf);
+            exclude = List.copyOf(exclude);
+            order = List.copyOf(order);
+        }
+    }
+
+    /** One image of a gallery. */
+    interface GalleryAttachment {
+
+        /** The attachment post's id. */
+        long id();
+
+        /** Its raw title. */
+        String title();
+
+        /** Its raw caption (the post excerpt). */
+        String caption();
+
+        /** The width its metadata stores; empty when it stores none. */
+        OptionalInt width();
+
+        /** The height its metadata stores; empty when it stores none. */
+        OptionalInt height();
+
+        /** Its file's URL ({@code wp_get_attachment_url}). */
+        String fileUrl();
+
+        /** The base name of its stored file without the last extension ({@code pathinfo(..., PATHINFO_FILENAME)}). */
+        String fileName();
+
+        /** Its page's link ({@code get_attachment_link}). */
+        String pageLink();
+
+        /**
+         * Its {@code <img>} tag at {@code size} with the caller's attributes and no loading attributes, as
+         * {@code wp_get_attachment_image} writes it inside {@code the_content}; {@code ""} when it has no image there.
+         */
+        String image(ImageSize size, Map<String, String> attr);
+    }
 
     /** An attachment as the content filters read it. */
     interface AttachmentView {

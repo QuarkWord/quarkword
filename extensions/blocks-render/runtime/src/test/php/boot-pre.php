@@ -71,17 +71,28 @@ function qw_prime_fixtures(): void
     }
 }
 
-/** The fixture posts a WP_Query for attachments (or an explicit id list) would select, in the query's order. */
+/**
+ * The fixture posts a WP_Query for attachments (or an explicit id list) would select, in the order WordPress's
+ * database gives them (checked against WordPress on MySQL): the type, status and MIME type conditions apply to an id
+ * list too; orderby is split on spaces into WordPress's orderby keys (case-sensitive, with the post_ forms), unknown
+ * keys skipped (WP_Query has already url-decoded the value it leaves in the query vars); "none" alone orders nothing, "post__in" (without an id list), "post_parent__in" or "post_name__in"
+ * alone orders by date ascending (WordPress blanks the order for them), no known
+ * key orders by date in the given direction; rows that tie keep the database's order (by id); rand keeps it too.
+ * A positive posts_per_page keeps that many rows (0 reads the option). An include list that names no id restricts
+ * nothing.
+ */
 function qw_fixture_query(WP_Query $q): ?array
 {
     $vars = $q->query_vars;
-    $ids = array_filter(array_map('intval', (array) ($vars['post__in'] ?? array())));
+    $ids = array_values(array_unique(array_map('intval', (array) ($vars['post__in'] ?? array()))));
     if (array() === $ids && !empty($vars['include'])) {
         $ids = wp_parse_id_list($vars['include']);
     }
     $parent = isset($vars['post_parent']) && '' !== $vars['post_parent'] ? (int) $vars['post_parent'] : null;
     $type = $vars['post_type'] ?? '';
-    if (array() === $ids && (null === $parent || 'attachment' !== $type)) {
+    // an include list that names no id at all restricts nothing: every row of the type
+    $everything = array() === $ids && !empty($vars['include']) && 'attachment' === $type;
+    if (array() === $ids && !$everything && (null === $parent || 'attachment' !== $type)) {
         return null;
     }
     $rows = array();
@@ -89,45 +100,75 @@ function qw_fixture_query(WP_Query $q): ?array
         if (array() !== $ids && !in_array($id, $ids, true)) {
             continue;
         }
-        if (array() === $ids) {
-            if ((int) ($row['post_parent'] ?? 0) !== $parent || 'attachment' !== ($row['post_type'] ?? 'post')) {
-                continue;
-            }
-            $status = $vars['post_status'] ?? '';
-            if ('' !== $status && 'any' !== $status && ($row['post_status'] ?? 'publish') !== $status) {
-                continue;
-            }
-            $mime = $vars['post_mime_type'] ?? '';
-            if ('' !== $mime && !wp_match_mime_types($mime, $row['post_mime_type'] ?? '')) {
-                continue;
-            }
+        if (array() === $ids && !$everything && (int) ($row['post_parent'] ?? 0) !== $parent) {
+            continue;
+        }
+        if ('' !== $type && 'any' !== $type && ($row['post_type'] ?? 'post') !== $type) {
+            continue;
+        }
+        $status = $vars['post_status'] ?? '';
+        if ('' !== $status && 'any' !== $status && ($row['post_status'] ?? 'publish') !== $status) {
+            continue;
+        }
+        $mime = $vars['post_mime_type'] ?? '';
+        if ('' !== $mime && !wp_match_mime_types($mime, $row['post_mime_type'] ?? '')) {
+            continue;
         }
         if (!empty($vars['post__not_in']) && in_array($id, array_map('intval', (array) $vars['post__not_in']), true)) {
             continue;
         }
         $rows[] = qw_fixture_post($row);
     }
-    $orderby = is_string($vars['orderby'] ?? '') ? trim((string) ($vars['orderby'] ?? '')) : '';
-    $order = strtoupper((string) ($vars['order'] ?? 'DESC')) === 'ASC' ? 1 : -1;
-    if ('post__in' === $orderby && array() !== $ids) {
-        $rank = array_flip(array_values($ids));
-        usort($rows, static fn($a, $b) => $rank[$a->ID] <=> $rank[$b->ID]);
-    } elseif ('rand' === $orderby || 'none' === $orderby) {
-        // keep file order: the harness has no random order
+    $orderby = is_string($vars['orderby'] ?? '') ? (string) ($vars['orderby'] ?? '') : '';
+    $desc = 'ASC' !== strtoupper((string) ($vars['order'] ?? 'DESC'));
+    $fields = array('ID' => 'ID', 'menu_order' => 'menu_order', 'comment_count' => 'comment_count', 'rand' => null);
+    foreach (array('author', 'title', 'name', 'type', 'date', 'modified', 'parent') as $key) {
+        $fields[$key] = 'post_' . $key;
+        $fields['post_' . $key] = 'post_' . $key;
+    }
+    $keys = array();
+    if ('none' === $orderby) {
+        // no order: the database's
+    } elseif (in_array($orderby, array('post__in', 'post_parent__in', 'post_name__in'), true)) {
+        $keys = 'post__in' === $orderby && array() !== $ids
+            ? array(array('post__in', false))
+            : array(array('post_date', false));
     } else {
-        $keys = '' === $orderby ? array('post_date') : preg_split('/\s+/', $orderby);
-        usort($rows, static function ($a, $b) use ($keys, $order) {
-            foreach ($keys as $key) {
-                $field = 'ID' === $key ? 'ID' : (str_starts_with($key, 'post_') || 'menu_order' === $key ? $key : 'post_' . $key);
-                $c = property_exists($a, $field) ? ($a->$field <=> $b->$field) : 0;
-                if (0 !== $c) {
-                    return $order * $c;
+        foreach (explode(' ', $orderby) as $token) {
+            if ('post__in' === $token && array() !== $ids) {
+                $keys[] = array('post__in', $desc);
+            } elseif (array_key_exists($token, $fields)) {
+                if (null !== $fields[$token]) {
+                    $keys[] = array($fields[$token], $desc);
+                } else {
+                    $keys[] = null;
                 }
             }
-            return $order * ($a->ID <=> $b->ID);
-        });
+        }
+        if (array() === $keys) {
+            $keys = array(array('post_date', $desc));
+        }
+        $keys = array_values(array_filter($keys));
     }
-    return $rows;
+    $rank = array_flip($ids);
+    usort($rows, static function ($a, $b) use ($keys, $rank) {
+        foreach ($keys as list($field, $desc)) {
+            $c = 'post__in' === $field
+                ? ($rank[$a->ID] <=> $rank[$b->ID])
+                : ('post_title' === $field || 'post_name' === $field
+                    ? strcasecmp((string) $a->$field, (string) $b->$field)
+                    : ($a->$field <=> $b->$field));
+            if (0 !== $c) {
+                return $desc ? -$c : $c;
+            }
+        }
+        return $a->ID <=> $b->ID;
+    });
+    $perPage = (int) ($vars['posts_per_page'] ?? -1);
+    if (0 === $perPage) {
+        $perPage = (int) get_option('posts_per_page');
+    }
+    return $perPage > 0 ? array_slice($rows, 0, $perPage) : $rows;
 }
 
 $GLOBALS['wp_filter']['posts_pre_query'][10][] = array(

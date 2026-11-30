@@ -88,6 +88,38 @@ class WithoutMediaDbTest {
                                 + " width=\"400\" height=\"300\"></p>\n");
     }
 
+    /**
+     * Without media a gallery has no attachments, so it renders as nothing; a caption needs none (Task 10). The value
+     * is WordPress's for the same content in the loop of a post without images, with HTML5 captions.
+     */
+    @Test
+    void galleriesRenderAsNothingAndCaptionsRender() throws Exception {
+        List<ContentFilter> chain = Filters.ordered(handles);
+        String html = inRequest(() -> Filters.apply(
+                chain,
+                "[gallery]\n\n[gallery ids=\"9\"]\n\n[caption id=\"attachment_9\" width=\"300\"]<img src=\"x.jpg\"> Cap[/caption]",
+                (filter, value) -> filter.apply(value, new InTheLoop())));
+        assertThat(html)
+                .isEqualTo(
+                        "\n\n<figure id=\"attachment_9\" aria-describedby=\"caption-attachment-9\" style=\"width: 300px\""
+                                + " class=\"wp-caption alignnone\"><img decoding=\"async\" src=\"x.jpg\">"
+                                + "<figcaption id=\"caption-attachment-9\" class=\"wp-caption-text\">Cap</figcaption></figure>\n");
+    }
+
+    /**
+     * Without media there are no player beans: {@code [audio]} and {@code [video]} keep their text through
+     * {@code do_shortcode} (Task 11; an application without media has no attachments to play).
+     */
+    @Test
+    void playersKeepTheirText() throws Exception {
+        ContentFilter doShortcode = Filters.ordered(handles).stream()
+                .filter(filter -> filter.getClass().getSimpleName().startsWith("DoShortcodeFilter"))
+                .findFirst()
+                .orElseThrow();
+        String content = "[audio src=\"http://example.org/a.mp3\"] [video]x[/video]";
+        assertThat(inRequest(() -> doShortcode.apply(content, new InTheLoop()))).isEqualTo(content);
+    }
+
     /** Runs {@code work} on a new thread inside a new request context, as one HTTP request would. */
     private static <T> T inRequest(Callable<T> work) throws Exception {
         AtomicReference<T> result = new AtomicReference<>();

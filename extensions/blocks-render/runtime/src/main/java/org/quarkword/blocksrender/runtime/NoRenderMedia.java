@@ -3,6 +3,7 @@ package org.quarkword.blocksrender.runtime;
 import io.quarkus.arc.DefaultBean;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -35,5 +36,21 @@ public class NoRenderMedia implements RenderMedia {
         Objects.requireNonNull(attr, "attr");
         Objects.requireNonNull(loading, "loading");
         return "";
+    }
+
+    @Override
+    public List<GalleryAttachment> galleryAttachments(GalleryQuery query) {
+        Objects.requireNonNull(query, "query");
+        return List.of();
+    }
+
+    @Override
+    public Optional<String> attachmentPageLink(long id) {
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<String> firstChildOfType(long post, String mimePrefix) {
+        return Optional.empty();
     }
 }

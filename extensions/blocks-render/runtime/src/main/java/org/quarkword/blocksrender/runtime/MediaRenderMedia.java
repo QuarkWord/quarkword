@@ -2,44 +2,68 @@ package org.quarkword.blocksrender.runtime;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
 import org.quarkword.blocksrender.RenderMedia;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteContext;
+import org.quarkword.core.UserId;
 import org.quarkword.media.ImageSizes;
 import org.quarkword.media.Media;
 import org.quarkword.media.MediaFeature;
+import org.quarkword.media.MediaQuery;
 import org.quarkword.media.MediaSnapshot;
 import org.quarkword.media.markup.AttachmentData;
 import org.quarkword.media.markup.AttachmentImage;
 import org.quarkword.media.markup.ImageDimensions;
 import org.quarkword.media.markup.ImageSrcset;
+import org.quarkword.posts.LinkBuilder;
+import org.quarkword.posts.OrderKey;
+import org.quarkword.posts.PostOrder;
+import org.quarkword.posts.PostPasswords;
+import org.quarkword.posts.PostSnapshot;
+import org.quarkword.posts.Posts;
 
 /**
  * The renderer's media access with the media module: the current site's attachments as stored (no capability is
- * checked, as WordPress's own lookups check none), their markup from the media module's markup API. A site whose
+ * checked, as WordPress's own lookups check none), their markup from the media module's markup API. A gallery's
+ * parent, when it must be visible, is read with the posts module's read rules for the current viewer. A site whose
  * media feature is off has no attachment here. Left out of an application without the media module.
  */
 @ApplicationScoped
 public class MediaRenderMedia implements RenderMedia {
 
+    /** How many listed ids one query reads: far below every database's bind limit. */
+    static final int ID_CHUNK = 1000;
+
     private final Media media;
     private final ImageSizes sizes;
     private final ThemeSupports theme;
     private final SiteContext site;
+    private final Posts posts;
+    private final LinkBuilder links;
 
     @Inject
-    public MediaRenderMedia(Media media, ImageSizes sizes, ThemeSupports theme, SiteContext site) {
+    public MediaRenderMedia(
+            Media media, ImageSizes sizes, ThemeSupports theme, SiteContext site, Posts posts, LinkBuilder links) {
         this.media = Objects.requireNonNull(media, "media");
         this.sizes = Objects.requireNonNull(sizes, "sizes");
         this.theme = Objects.requireNonNull(theme, "theme");
         this.site = Objects.requireNonNull(site, "site");
+        this.posts = Objects.requireNonNull(posts, "posts");
+        this.links = Objects.requireNonNull(links, "links");
     }
 
     /** Attachments can be read unless the current site's media feature is off. */
@@ -77,6 +101,201 @@ public class MediaRenderMedia implements RenderMedia {
                         loading,
                         AttachmentImage.SizeOptions.of(sizes.registered(), theme.contentWidth(), "")))
                 .orElse("");
+    }
+
+    @Override
+    public List<GalleryAttachment> galleryAttachments(GalleryQuery query) {
+        Objects.requireNonNull(query, "query");
+        if (!present()) {
+            return List.of();
+        }
+        if (query.parentMustBeVisible()) {
+            Optional<PostSnapshot> parent =
+                    query.parent() > 0 ? posts.find(PostId.of(query.parent())) : Optional.empty();
+            if (parent.isEmpty() || (PostPasswords.required(parent.get()) && !query.parentPasswordGiven())) {
+                return List.of();
+            }
+        }
+        List<MediaSnapshot> rows;
+        if (query.include().isPresent() && !query.include().get().isEmpty()) {
+            rows = listed(query.include().get(), query.order());
+        } else if (query.include().isPresent()) {
+            // an id list naming no id: every image, one page of the site's posts_per_page
+            MediaQuery.Builder builder = images();
+            query.order().forEach(order -> builder.orderBy(order.key(), order.ascending()));
+            rows = media.query(builder.build()).items();
+        } else {
+            MediaQuery.Builder builder = images().parent(query.parent()).perPage(-1);
+            query.order().forEach(order -> builder.orderBy(order.key(), order.ascending()));
+            Set<Long> excluded = new HashSet<>(query.exclude());
+            rows = new ArrayList<>();
+            for (MediaSnapshot snapshot : media.query(builder.build()).items()) {
+                if (!excluded.contains(snapshot.post().id().value())) {
+                    rows.add(snapshot);
+                }
+            }
+        }
+        List<GalleryAttachment> out = new ArrayList<>(rows.size());
+        rows.forEach(snapshot -> out.add(galleryAttachment(snapshot)));
+        return out;
+    }
+
+    /** The image attachments of status {@code inherit}, as stored, whoever asks. */
+    private static MediaQuery.Builder images() {
+        return MediaQuery.builder()
+                .unfiltered(true)
+                .statuses(List.of("inherit"))
+                .mimeTypes(List.of("image"));
+    }
+
+    /**
+     * The listed attachments, read {@value #ID_CHUNK} ids at a time (so a long list stays below every database's
+     * bind limit) and ordered here: each key in turn, the list position for {@code POST_IN} (reversed when
+     * descending), titles by their ASCII-lower-cased text.
+     */
+    private List<MediaSnapshot> listed(List<Long> ids, List<PostOrder> order) {
+        List<MediaSnapshot> rows = new ArrayList<>();
+        for (int from = 0; from < ids.size(); from += ID_CHUNK) {
+            List<PostId> chunk = new ArrayList<>();
+            for (long id : ids.subList(from, Math.min(ids.size(), from + ID_CHUNK))) {
+                chunk.add(PostId.of(id));
+            }
+            rows.addAll(media.query(images().include(chunk).perPage(-1).build()).items());
+        }
+        Map<Long, Integer> position = new HashMap<>();
+        for (int i = 0; i < ids.size(); i++) {
+            position.putIfAbsent(ids.get(i), i);
+        }
+        Comparator<MediaSnapshot> comparator = (x, y) -> 0;
+        for (PostOrder key : order) {
+            Comparator<MediaSnapshot> by = by(key.key(), position);
+            comparator = comparator.thenComparing(key.ascending() ? by : by.reversed());
+        }
+        rows.sort(comparator);
+        return rows;
+    }
+
+    private static Comparator<MediaSnapshot> by(OrderKey key, Map<Long, Integer> position) {
+        return switch (key) {
+            case ID -> Comparator.comparingLong(s -> s.post().id().value());
+            case MENU_ORDER -> Comparator.comparingInt(s -> s.post().menuOrder());
+            case DATE ->
+                Comparator.comparing(s -> s.post().publishedAt().orElse(s.post().modifiedAt()));
+            case MODIFIED -> Comparator.comparing(s -> s.post().modifiedAt());
+            case TITLE -> Comparator.comparing(s -> asciiLower(s.post().title()));
+            case NAME -> Comparator.comparing(s -> s.post().slug());
+            case AUTHOR ->
+                Comparator.comparingLong(
+                        s -> s.post().author().map(UserId::value).orElse(0L));
+            case PARENT ->
+                Comparator.comparingLong(
+                        s -> s.post().parent().map(PostId::value).orElse(0L));
+            case TYPE -> Comparator.comparing(s -> s.post().type());
+            case POST_IN ->
+                Comparator.comparingInt(s -> position.getOrDefault(s.post().id().value(), Integer.MAX_VALUE));
+            default -> (x, y) -> 0;
+        };
+    }
+
+    private static String asciiLower(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            out.append(c >= 'A' && c <= 'Z' ? (char) (c + ('a' - 'A')) : c);
+        }
+        return out.toString();
+    }
+
+    @Override
+    public Optional<String> attachmentPageLink(long id) {
+        if (id <= 0 || !present()) {
+            return Optional.empty();
+        }
+        return media.read(PostId.of(id)).map(snapshot -> links.post(snapshot.post()));
+    }
+
+    /** The statuses WordPress's {@code get_children} reads: every status not excluded from searches. */
+    private static final List<String> CHILD_STATUSES =
+            List.of("inherit", "private", "publish", "future", "draft", "pending");
+
+    @Override
+    public Optional<String> firstChildOfType(long post, String mimePrefix) {
+        Objects.requireNonNull(mimePrefix, "mimePrefix");
+        if (post <= 0 || !present()) {
+            return Optional.empty();
+        }
+        MediaQuery query = MediaQuery.builder()
+                .unfiltered(true)
+                .statuses(CHILD_STATUSES)
+                .mimeTypes(List.of(mimePrefix))
+                .parent(post)
+                .orderBy(OrderKey.MENU_ORDER, true)
+                .orderBy(OrderKey.ID, true)
+                .perPage(1)
+                .build();
+        // an attachment without a file URL is none, as WordPress answers null for it
+        return media.query(query).items().stream()
+                .findFirst()
+                .map(snapshot -> data(snapshot).fileUrl())
+                .filter(url -> !url.isEmpty());
+    }
+
+    private GalleryAttachment galleryAttachment(MediaSnapshot snapshot) {
+        AttachmentData data = data(snapshot);
+        AttachmentImage.SizeOptions options =
+                AttachmentImage.SizeOptions.of(sizes.registered(), theme.contentWidth(), "");
+        return new GalleryAttachment() {
+            @Override
+            public long id() {
+                return data.id();
+            }
+
+            @Override
+            public String title() {
+                return snapshot.post().title();
+            }
+
+            @Override
+            public String caption() {
+                return snapshot.post().excerpt();
+            }
+
+            @Override
+            public OptionalInt width() {
+                return data.width();
+            }
+
+            @Override
+            public OptionalInt height() {
+                return data.height();
+            }
+
+            @Override
+            public String fileUrl() {
+                return data.fileUrl() == null ? "" : data.fileUrl();
+            }
+
+            @Override
+            public String fileName() {
+                return withoutExtension(data.fileName());
+            }
+
+            @Override
+            public String pageLink() {
+                return links.post(snapshot.post());
+            }
+
+            @Override
+            public String image(ImageSize size, Map<String, String> attr) {
+                return AttachmentImage.tag(data, size(size), attr, Map.of(), options);
+            }
+        };
+    }
+
+    /** PHP's {@code pathinfo(name, PATHINFO_FILENAME)} of a base name: the part before its last dot. */
+    static String withoutExtension(String name) {
+        int dot = name.lastIndexOf('.');
+        return dot < 0 ? name : name.substring(0, dot);
     }
 
     private Optional<AttachmentData> data(long id) {

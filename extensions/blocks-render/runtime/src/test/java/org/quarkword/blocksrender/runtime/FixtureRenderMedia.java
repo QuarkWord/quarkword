@@ -7,9 +7,11 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -18,6 +20,7 @@ import org.quarkword.media.Crop;
 import org.quarkword.media.ImageSizeDefinition;
 import org.quarkword.media.markup.AttachmentData;
 import org.quarkword.media.markup.AttachmentImage;
+import org.quarkword.posts.PostOrder;
 import org.quarkword.testing.wporacle.OracleJson;
 
 /**
@@ -26,7 +29,10 @@ import org.quarkword.testing.wporacle.OracleJson;
  * the alternative text from {@code _wp_attachment_image_alt}. A case may replace an attachment's metadata. The size
  * options are WordPress's defaults (thumbnail 150x150, medium 300x300, medium_large 768x0, large 1024x1024, the
  * registered 1536x1536 and 2048x2048), with an optional content width. The markup goes through the media module's
- * API, as {@link MediaRenderMedia} sends it.
+ * API, as {@link MediaRenderMedia} sends it. Galleries read the fixture rows as the driver's query stand-in does
+ * (Task 10): the viewer is anonymous, a parent is visible when it is published without a password (or the query
+ * says it was given), slugs are the
+ * titles made into slugs, and attachment pages are plain links unless a permalink structure is set.
  */
 final class FixtureRenderMedia implements RenderMedia {
 
@@ -39,33 +45,46 @@ final class FixtureRenderMedia implements RenderMedia {
     private final Map<Long, JsonNode> metadata;
     private final OptionalInt contentWidth;
     private final Map<String, ImageSizeDefinition> registered;
+    private final String permalinks;
 
     private FixtureRenderMedia(
-            Map<Long, JsonNode> metadata, OptionalInt contentWidth, Map<String, ImageSizeDefinition> registered) {
+            Map<Long, JsonNode> metadata,
+            OptionalInt contentWidth,
+            Map<String, ImageSizeDefinition> registered,
+            String permalinks) {
         this.metadata = metadata;
         this.contentWidth = contentWidth;
         this.registered = registered;
+        this.permalinks = permalinks;
     }
 
     /** The fixtures as stored, WordPress's default sizes, no content width. */
     static FixtureRenderMedia standard() {
-        return new FixtureRenderMedia(Map.of(), OptionalInt.empty(), defaultSizes());
+        return new FixtureRenderMedia(Map.of(), OptionalInt.empty(), defaultSizes(), "");
     }
 
     /** These attachments' metadata replaced (a {@code null} or missing node: no metadata). */
     FixtureRenderMedia withMetadata(Map<Long, JsonNode> replaced) {
         Map<Long, JsonNode> all = new HashMap<>(metadata);
         all.putAll(replaced);
-        return new FixtureRenderMedia(all, contentWidth, registered);
+        return new FixtureRenderMedia(all, contentWidth, registered, permalinks);
     }
 
     FixtureRenderMedia withContentWidth(OptionalInt width) {
-        return new FixtureRenderMedia(metadata, width, registered);
+        return new FixtureRenderMedia(metadata, width, registered, permalinks);
     }
 
     /** The registered sizes replaced (the four built-in names stand for the site's size options). */
     FixtureRenderMedia withSizes(Map<String, ImageSizeDefinition> sizes) {
-        return new FixtureRenderMedia(metadata, contentWidth, sizes);
+        return new FixtureRenderMedia(metadata, contentWidth, sizes, permalinks);
+    }
+
+    /** Task 10: the permalink structure of attachment pages; only {@code ""} and {@code /%postname%/} are known. */
+    FixtureRenderMedia withPermalinks(String structure) {
+        if (!structure.isEmpty() && !structure.equals("/%postname%/")) {
+            throw new IllegalArgumentException("no fixture permalinks for " + structure);
+        }
+        return new FixtureRenderMedia(metadata, contentWidth, registered, structure);
     }
 
     static Map<String, ImageSizeDefinition> defaultSizes() {
@@ -106,6 +125,152 @@ final class FixtureRenderMedia implements RenderMedia {
     public String attachmentImage(long id, ImageSize size, Map<String, String> attr, Map<String, String> loading) {
         return data(id).map(a -> AttachmentImage.tag(a, MediaRenderMedia.size(size), attr, loading, sizeOptions()))
                 .orElse("");
+    }
+
+    @Override
+    public List<GalleryAttachment> galleryAttachments(GalleryQuery query) {
+        if (query.parentMustBeVisible()) {
+            JsonNode parent = ROWS.get(query.parent());
+            if (parent == null
+                    || !"publish".equals(parent.path("post_status").asText("publish"))
+                    || (!ShortcodeValues.phpEmpty(parent.path("post_password").asText(""))
+                            && !query.parentPasswordGiven())) {
+                return List.of();
+            }
+        }
+        List<JsonNode> rows = new ArrayList<>();
+        List<Long> include = query.include().orElse(List.of());
+        for (JsonNode row : ROWS.values()) {
+            long id = row.get("ID").asLong();
+            if (query.include().isPresent()) {
+                if (!include.isEmpty() && !include.contains(id)) {
+                    continue;
+                }
+            } else if (row.path("post_parent").asLong(0) != query.parent()
+                    || query.exclude().contains(id)) {
+                continue;
+            }
+            if ("attachment".equals(row.path("post_type").asText())
+                    && "inherit".equals(row.path("post_status").asText())
+                    && row.path("post_mime_type").asText("").startsWith("image/")) {
+                rows.add(row);
+            }
+        }
+        Comparator<JsonNode> order = (a, b) -> 0;
+        for (PostOrder key : query.order()) {
+            Comparator<JsonNode> by = switch (key.key()) {
+                case ID -> Comparator.comparingLong(r -> r.get("ID").asLong());
+                case MENU_ORDER ->
+                    Comparator.comparingLong(r -> r.path("menu_order").asLong(0));
+                case DATE, MODIFIED ->
+                    Comparator.comparing(r -> r.path("post_date").asText(""));
+                case TITLE ->
+                    Comparator.comparing(r -> r.path("post_title").asText("").toLowerCase(Locale.ROOT));
+                case NAME -> Comparator.comparing(FixtureRenderMedia::slug);
+                case PARENT ->
+                    Comparator.comparingLong(r -> r.path("post_parent").asLong(0));
+                case AUTHOR, TYPE -> (a, b) -> 0;
+                case POST_IN ->
+                    Comparator.comparingInt(r -> include.indexOf(r.get("ID").asLong()));
+                default -> throw new IllegalArgumentException("no fixture order " + key);
+            };
+            order = order.thenComparing(key.ascending() ? by : by.reversed());
+        }
+        rows.sort(order);
+        if (query.include().isPresent() && include.isEmpty() && rows.size() > 10) {
+            rows = rows.subList(0, 10);
+        }
+        List<GalleryAttachment> out = new ArrayList<>();
+        for (JsonNode row : rows) {
+            AttachmentData a = data(row.get("ID").asLong()).orElseThrow();
+            out.add(new GalleryAttachment() {
+                @Override
+                public long id() {
+                    return a.id();
+                }
+
+                @Override
+                public String title() {
+                    return row.path("post_title").asText("");
+                }
+
+                @Override
+                public String caption() {
+                    return row.path("post_excerpt").asText("");
+                }
+
+                @Override
+                public OptionalInt width() {
+                    return a.width();
+                }
+
+                @Override
+                public OptionalInt height() {
+                    return a.height();
+                }
+
+                @Override
+                public String fileUrl() {
+                    return a.fileUrl();
+                }
+
+                @Override
+                public String fileName() {
+                    return MediaRenderMedia.withoutExtension(a.fileName());
+                }
+
+                @Override
+                public String pageLink() {
+                    return attachmentPageLink(a.id()).orElseThrow();
+                }
+
+                @Override
+                public String image(ImageSize size, Map<String, String> attr) {
+                    return attachmentImage(a.id(), size, attr, Map.of());
+                }
+            });
+        }
+        return out;
+    }
+
+    @Override
+    public Optional<String> attachmentPageLink(long id) {
+        JsonNode row = ROWS.get(id);
+        if (row == null || !"attachment".equals(row.path("post_type").asText())) {
+            return Optional.empty();
+        }
+        JsonNode parent = ROWS.get(row.path("post_parent").asLong(0));
+        // an attachment takes its parent's status: a private parent's attachment has a plain link
+        if (permalinks.isEmpty()
+                || (parent != null
+                        && !"publish".equals(parent.path("post_status").asText("publish")))) {
+            return Optional.of("http://example.org/?attachment_id=" + id);
+        }
+        String base = parent == null ? "http://example.org/" : "http://example.org/" + slug(parent) + "/";
+        return Optional.of(base + slug(row) + "/");
+    }
+
+    /** Task 11: the fixture attachments of {@code post} whose type starts with the prefix, by menu order then id. */
+    @Override
+    public Optional<String> firstChildOfType(long post, String mimePrefix) {
+        return ROWS.values().stream()
+                .filter(row -> "attachment".equals(row.path("post_type").asText()))
+                .filter(row -> row.path("post_parent").asLong(0) == post && post > 0)
+                .filter(row -> row.path("post_mime_type").asText("").startsWith(mimePrefix + "/"))
+                .sorted(Comparator.comparingInt(
+                                (JsonNode row) -> row.path("menu_order").asInt(0))
+                        .thenComparingLong(row -> row.get("ID").asLong()))
+                .findFirst()
+                .flatMap(row -> data(row.get("ID").asLong()))
+                .map(AttachmentData::fileUrl);
+    }
+
+    /** The fixture's slug: its {@code post_name}, else its title made into a slug (lower case, spaces to hyphens). */
+    private static String slug(JsonNode row) {
+        String name = row.path("post_name").asText("");
+        return name.isEmpty()
+                ? row.path("post_title").asText("").toLowerCase(Locale.ROOT).replace(' ', '-')
+                : name;
     }
 
     /** The fixture attachment {@code id} as the markup reads it. */
