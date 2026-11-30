@@ -50,7 +50,10 @@ public class ShopBlocks implements BlockTypeProvider {
   `usesContext`, `selectors`, `supports`, `styles`, `example`, `variations` and `blockHooks`; other keys (the asset
   files among them) are ignored, as is a key whose value has another JSON type than the key takes. Script and style
   handles (`editorScriptHandles`, `scriptHandles`, `viewScriptHandles`, `viewScriptModuleIds`, `editorStyleHandles`,
-  `styleHandles`, `viewStyleHandles`) are set on the builder; they are empty by default.
+  `styleHandles`, `viewStyleHandles`) are set on the builder; they are empty by default. As WordPress's
+  `block_type_metadata_settings` filter does, a set (not null) legacy `supports.color.__experimentalDuotone` gives
+  `supports.filter.duotone` its PHP truthiness when that is not set yet (a `filter` that is not an object becomes one);
+  a type built with the builder is not migrated.
 - The getters give WordPress's defaults for what is not set (`title` and `description` `""`, `apiVersion` 1, empty
   lists and objects; `icon`, `category`, `parent`, `ancestor`, `allowedBlocks`, `textdomain` and `example` as
   `Optional`). Every JSON node handed out is a copy.

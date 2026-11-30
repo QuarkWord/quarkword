@@ -128,4 +128,97 @@ class BlockTypeTest {
                             + " and dashes: " + name);
         }
     }
+
+    /**
+     * WordPress's {@code migrate_experimental_duotone_support_flag} on a {@code block.json}: a set legacy
+     * {@code color.__experimentalDuotone} gives {@code filter.duotone} its PHP truthiness unless that is already set
+     * (not null); a missing or non-object {@code filter} is replaced. Expected supports are php's answers on the
+     * WordPress 7.1.3 tree (input supports, then the migrated supports).
+     */
+    @Test
+    void migratesTheExperimentalDuotoneFlag() throws Exception {
+        String[][] rows = {
+            {
+                "{\"color\":{\"__experimentalDuotone\":\"> img\"}}",
+                "{\"color\":{\"__experimentalDuotone\":\"> img\"},\"filter\":{\"duotone\":true}}"
+            },
+            {
+                "{\"color\":{\"__experimentalDuotone\":\"0\"}}",
+                "{\"color\":{\"__experimentalDuotone\":\"0\"},\"filter\":{\"duotone\":false}}"
+            },
+            {"{\"color\":{\"__experimentalDuotone\":null}}", "{\"color\":{\"__experimentalDuotone\":null}}"},
+            {
+                "{\"filter\":{\"duotone\":false},\"color\":{\"__experimentalDuotone\":true}}",
+                "{\"filter\":{\"duotone\":false},\"color\":{\"__experimentalDuotone\":true}}"
+            },
+            {
+                "{\"filter\":{\"duotone\":null},\"color\":{\"__experimentalDuotone\":true}}",
+                "{\"filter\":{\"duotone\":true},\"color\":{\"__experimentalDuotone\":true}}"
+            },
+            {
+                "{\"filter\":\"x\",\"color\":{\"__experimentalDuotone\":true}}",
+                "{\"filter\":{\"duotone\":true},\"color\":{\"__experimentalDuotone\":true}}"
+            },
+            {"{\"color\":\"abc\"}", "{\"color\":\"abc\"}"},
+            {
+                "{\"color\":{\"__experimentalDuotone\":[]}}",
+                "{\"color\":{\"__experimentalDuotone\":[]},\"filter\":{\"duotone\":false}}"
+            },
+            {
+                "{\"filter\":[],\"color\":{\"__experimentalDuotone\":{\"a\":1}}}",
+                "{\"filter\":{\"duotone\":true},\"color\":{\"__experimentalDuotone\":{\"a\":1}}}"
+            },
+            {
+                "{\"color\":{\"__experimentalDuotone\":0.0}}",
+                "{\"color\":{\"__experimentalDuotone\":0.0},\"filter\":{\"duotone\":false}}"
+            },
+            {
+                "{\"filter\":{\"duotone\":\"x\"},\"color\":{\"__experimentalDuotone\":true}}",
+                "{\"filter\":{\"duotone\":\"x\"},\"color\":{\"__experimentalDuotone\":true}}"
+            },
+            {
+                "{\"filter\":[5],\"color\":{\"__experimentalDuotone\":\"x\"}}",
+                "{\"filter\":{\"0\":5,\"duotone\":true},\"color\":{\"__experimentalDuotone\":\"x\"}}"
+            },
+            {
+                "{\"color\":{\"__experimentalDuotone\":\"\"}}",
+                "{\"color\":{\"__experimentalDuotone\":\"\"},\"filter\":{\"duotone\":false}}"
+            },
+            {
+                "{\"color\":{\"__experimentalDuotone\":{}}}",
+                "{\"color\":{\"__experimentalDuotone\":{}},\"filter\":{\"duotone\":false}}"
+            },
+            {
+                "{\"color\":{\"__experimentalDuotone\":false}}",
+                "{\"color\":{\"__experimentalDuotone\":false},\"filter\":{\"duotone\":false}}"
+            },
+            {"{\"color\":[1],\"x\":2}", "{\"color\":[1],\"x\":2}"},
+            {
+                "{\"filter\":{\"a\":1,\"duotone\":null,\"b\":2},\"color\":{\"__experimentalDuotone\":1}}",
+                "{\"filter\":{\"a\":1,\"duotone\":true,\"b\":2},\"color\":{\"__experimentalDuotone\":1}}"
+            },
+            {
+                "{\"filter\":{\"a\":1},\"color\":{\"__experimentalDuotone\":\"0.0\"}}",
+                "{\"filter\":{\"a\":1,\"duotone\":true},\"color\":{\"__experimentalDuotone\":\"0.0\"}}"
+            },
+            {
+                "{\"filter\":5,\"color\":{\"__experimentalDuotone\":\" \"}}",
+                "{\"filter\":{\"duotone\":true},\"color\":{\"__experimentalDuotone\":\" \"}}"
+            },
+            {
+                "{\"filter\":true,\"color\":{\"__experimentalDuotone\":1}}",
+                "{\"filter\":{\"duotone\":true},\"color\":{\"__experimentalDuotone\":1}}"
+            },
+        };
+        for (String[] row : rows) {
+            BlockType type = BlockType.fromBlockJson(json("{\"name\":\"acme/duo\",\"supports\":" + row[0] + "}"));
+            assertThat(type.supports().toString())
+                    .as(row[0])
+                    .isEqualTo(json(row[1]).toString());
+        }
+        // only block.json types are migrated: a built type keeps its supports
+        ObjectNode legacy = (ObjectNode) json("{\"color\":{\"__experimentalDuotone\":\"> img\"}}");
+        assertThat(BlockType.builder("acme/duo").supports(legacy).build().supports())
+                .isEqualTo(legacy);
+    }
 }

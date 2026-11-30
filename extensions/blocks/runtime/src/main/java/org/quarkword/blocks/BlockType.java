@@ -119,7 +119,7 @@ public final class BlockType {
         object(blockJson, "providesContext").ifPresent(builder::providesContext);
         strings(blockJson, "usesContext").ifPresent(builder::usesContext);
         object(blockJson, "selectors").ifPresent(builder::selectors);
-        object(blockJson, "supports").ifPresent(builder::supports);
+        object(blockJson, "supports").map(BlockType::migrateDuotone).ifPresent(builder::supports);
         value = blockJson.get("styles");
         if (value instanceof ArrayNode array) {
             builder.styles(array);
@@ -134,6 +134,57 @@ public final class BlockType {
         }
         object(blockJson, "blockHooks").ifPresent(builder::blockHooks);
         return builder.build();
+    }
+
+    /**
+     * WordPress's {@code migrate_experimental_duotone_support_flag}: a legacy {@code color.__experimentalDuotone}
+     * that is set (not null) gives {@code filter.duotone} its PHP truthiness when {@code filter.duotone} is not set
+     * yet; a {@code filter} that is not an object becomes one in its place (a list keeps its entries under their
+     * index keys), and a missing one is added at the end.
+     */
+    private static ObjectNode migrateDuotone(ObjectNode supports) {
+        JsonNode color = supports.get("color");
+        JsonNode legacy = color instanceof ObjectNode ? color.get("__experimentalDuotone") : null;
+        if (legacy == null || legacy.isNull()) {
+            return supports;
+        }
+        JsonNode filter = supports.get("filter");
+        JsonNode current = filter instanceof ObjectNode ? filter.get("duotone") : null;
+        if (current != null && !current.isNull()) {
+            return supports;
+        }
+        ObjectNode migrated = supports.deepCopy();
+        ObjectNode target;
+        if (filter instanceof ObjectNode) {
+            target = (ObjectNode) migrated.get("filter");
+        } else {
+            target = NODES.objectNode();
+            if (filter instanceof ArrayNode list) {
+                for (int i = 0; i < list.size(); i++) {
+                    target.set(Integer.toString(i), list.get(i).deepCopy());
+                }
+            }
+            migrated.set("filter", target);
+        }
+        target.put("duotone", phpTruthy(legacy));
+        return migrated;
+    }
+
+    /** PHP's {@code (bool)} cast of a decoded JSON value. */
+    private static boolean phpTruthy(JsonNode node) {
+        if (node.isBoolean()) {
+            return node.booleanValue();
+        }
+        if (node.isNumber()) {
+            return node.isIntegralNumber() ? node.bigIntegerValue().signum() != 0 : node.doubleValue() != 0.0;
+        }
+        if (node.isTextual()) {
+            return !node.textValue().isEmpty() && !"0".equals(node.textValue());
+        }
+        if (node.isContainerNode()) {
+            return !node.isEmpty();
+        }
+        return false;
     }
 
     private static Optional<String> text(JsonNode json, String key) {
