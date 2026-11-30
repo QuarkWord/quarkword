@@ -124,6 +124,27 @@ public final class StyleEngine {
         return new StyleProcessor().addRules(built).css(options.optimize(), options.prettify());
     }
 
+    /**
+     * The store part of {@link #getStyles(JsonNode, StyleOptions)} alone, for a caller that discards the CSS: the
+     * declarations of the block style object are added, unsanitised, to the rule for {@code selector} in the store
+     * {@code context} of {@code stores}, as {@code getStyles} with that selector and context adds them, without
+     * compiling the CSS. Nothing is stored (and the store is not created) when there are no declarations or the
+     * selector is {@code null}, {@code ""} or {@code "0"}.
+     *
+     * @throws IllegalArgumentException when {@code context} is {@code ""} or {@code "0"}, or the selector is empty
+     *     after trimming
+     */
+    public static void storeStyles(JsonNode blockStyles, String selector, StyleStores stores, String context) {
+        StyleOptions options = StyleOptions.defaults().withSelector(selector).withContext(stores, context);
+        BlockStyles.Parsed parsed = BlockStyles.parse(blockStyles, options.convertVarsToClassnames());
+        if (parsed.declarations().isEmpty()) {
+            return;
+        }
+        ObjectNode raw = JsonNodeFactory.instance.objectNode();
+        parsed.declarations().forEach(raw::set);
+        storeCssRule(options::resolveContext, options.selector(), raw, null, null);
+    }
+
     /** {@link #getStyles(JsonNode, StyleOptions)} with the default options. */
     public static StyleResult getStyles(JsonNode blockStyles) {
         return getStyles(blockStyles, StyleOptions.defaults());

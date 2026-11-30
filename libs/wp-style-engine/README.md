@@ -115,6 +115,7 @@ group), and `StylesheetOptions.withContext` also adds each rule to a store, as W
 | QuarkWord | WordPress |
 |---|---|
 | `StyleEngine.getStyles(styles)`, `getStyles(styles, StyleOptions)` | `wp_style_engine_get_styles($block_styles, $options)` |
+| `StyleEngine.storeStyles(styles, selector, stores, context)` | the store side of `wp_style_engine_get_styles` with `selector` and `context`, for a caller that discards the result (the CSS is not compiled) |
 | `StyleOptions.selector`, `withSelector` | the `selector` option |
 | `StyleOptions.context`, `withContext(StyleStore)` | the `context` option, a store name; here the store itself |
 | `StyleOptions.withContext(StyleStores, name)`, `contextStores`, `contextName` | the `context` option as a store name, fetched when a rule is first stored |
