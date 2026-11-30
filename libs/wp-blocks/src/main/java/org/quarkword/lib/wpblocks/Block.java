@@ -173,6 +173,25 @@ public final class Block {
                 : this.innerContent;
     }
 
+    /**
+     * A copy of {@code from} with {@code attributes} (already copied and normalised, shared with no caller) and the
+     * rest shared: the copy {@link #withAttribute} makes.
+     */
+    private Block(Block from, ObjectNode attributes) {
+        this.name = from.name;
+        this.attributes = attributes;
+        this.attributesValid = true;
+        this.rawAttributes = null;
+        this.rawOpener = null;
+        this.rawCloser = null;
+        this.recoveredCopy = false;
+        this.innerBlocks = from.innerBlocks;
+        this.innerContent = from.innerContent;
+        this.innerHtml = from.innerHtml;
+        this.extras = from.extras;
+        this.comparableContent = from.comparableContent;
+    }
+
     private static final BigInteger INT_MIN = BigInteger.valueOf(Integer.MIN_VALUE);
     private static final BigInteger INT_MAX = BigInteger.valueOf(Integer.MAX_VALUE);
     private static final BigInteger LONG_MIN = BigInteger.valueOf(Long.MIN_VALUE);
@@ -311,6 +330,28 @@ public final class Block {
     }
 
     /**
+     * A deep copy of one attribute, {@code null} when the block has no attribute {@code name}: for a reader that needs
+     * one value, without copying the others (a text, number, boolean or null value is not copied at all).
+     */
+    public JsonNode attribute(String name) {
+        Objects.requireNonNull(name, "name");
+        JsonNode value = attributes.get(name);
+        return value == null ? null : value.deepCopy();
+    }
+
+    /**
+     * A deep copy of the key {@code key} of the object attribute {@code name} ({@code attribute("style", "css")}),
+     * {@code null} when the attribute is missing or not an object, or has no such key.
+     */
+    public JsonNode attribute(String name, String key) {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(key, "key");
+        JsonNode value = attributes.get(name);
+        JsonNode inner = value != null && value.isObject() ? value.get(key) : null;
+        return inner == null ? null : inner.deepCopy();
+    }
+
+    /**
      * False when the source attribute text is not JSON that PHP's {@code json_decode} accepts (malformed text,
      * an unpaired surrogate escape, nesting deeper than 511); WordPress then has {@code null} attributes, and
      * {@link #attributes()} is empty. True for API-built blocks and after {@link #withAttributes}.
@@ -379,6 +420,31 @@ public final class Block {
      * {@code null} per block. Attributes and raw attribute text are kept; raw delimiter text is dropped
      * because the closing form may change. Not allowed on freeform blocks.
      */
+    /**
+     * A copy with the attribute {@code name} set to a copy of {@code value} (added last when new, in place otherwise),
+     * the same as {@link #withAttributes} given the attributes with that change, without copying the other
+     * attributes, the inner blocks, the inner content or the extras.
+     *
+     * @throws IllegalArgumentException for a freeform block, or when {@code value} is not a JSON value
+     */
+    public Block withAttribute(String name, JsonNode value) {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(value, "value");
+        if (isFreeform()) {
+            throw new IllegalArgumentException("freeform blocks have no attributes");
+        }
+        JsonNode copied;
+        try {
+            copied = copyJsonValue(value);
+        } catch (NonJsonValue e) {
+            throw new IllegalArgumentException("attributes must contain only JSON values: ." + name + e.path());
+        }
+        ObjectNode updated = JsonNodeFactory.instance.objectNode();
+        updated.setAll(attributes);
+        updated.set(name, copied);
+        return new Block(this, updated);
+    }
+
     public Block withInnerBlocks(List<Block> innerBlocks) {
         if (isFreeform()) {
             throw new IllegalArgumentException("freeform blocks have no inner blocks");

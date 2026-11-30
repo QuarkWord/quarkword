@@ -74,6 +74,7 @@ Block fresh = Block.builder("acme/hero")
 |---|---|
 | `name()` | Qualified name (`core/paragraph`); bare names in the source get `core/`. `null` for freeform. |
 | `attributes()` | Deep copy of the JSON object; empty when absent or invalid. |
+| `attribute(name)`, `attribute(name, key)` | Deep copy of one attribute, or of one key of an object attribute; `null` when missing. Cheaper than `attributes()` for one value. |
 | `attributesValid()` | False when the attribute text is not JSON that PHP's `json_decode` accepts; WordPress then has `null` attributes. |
 | `rawAttributes()` | Exact JSON text from the source, present on parsed, unmodified blocks. |
 | `innerBlocks()` | Nested blocks. |
@@ -87,7 +88,8 @@ Invariants: `null` count equals `innerBlocks().size()`; non-null chunks concaten
 `3.0`), inner blocks, content (empty chunks ignored) and extras, not the raw attribute text.
 
 `attributes()` returns a fresh deep copy on every call; renderers walking large trees should
-read it once per block and keep it.
+read it once per block and keep it. `withAttribute(name, value)` changes one attribute without copying the others, the inner blocks,
+the inner content or the extras; the result equals `withAttributes` given the changed map.
 
 Attributes must be JSON values only (objects, arrays, strings, numbers, booleans, null); a POJO
 or binary node is rejected with `IllegalArgumentException`. Number nodes are normalised when a
