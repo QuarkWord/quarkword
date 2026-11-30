@@ -34,6 +34,10 @@ public final class AttachmentImage {
 
     private static final Set<String> DECODING = Set.of("async", "sync", "auto");
 
+    /** The image file extensions {@code wp_attachment_is} accepts for an {@code import} attachment, compared as stored. */
+    private static final Set<String> IMAGE_EXTENSIONS =
+            Set.of("jpg", "jpeg", "jpe", "gif", "png", "webp", "avif", "heic");
+
     /** The icon types WordPress has an icon file for, with the file extensions of each (WordPress's own table). */
     private static final Map<String, List<String>> ICON_TYPES = iconTypes();
 
@@ -253,8 +257,12 @@ public final class AttachmentImage {
             return Optional.empty();
         }
         String mainUrl = image ? a.fileUrl() : full.get().url();
-        int mainWidth = image ? a.width().orElse(0) : full.get().width();
-        int mainHeight = image ? a.height().orElse(0) : full.get().height();
+        // the stored dimensions count only when both are stored
+        boolean dimensions = a.width().isPresent() && a.height().isPresent();
+        int mainWidth =
+                image ? (dimensions ? a.width().getAsInt() : 0) : full.get().width();
+        int mainHeight =
+                image ? (dimensions ? a.height().getAsInt() : 0) : full.get().height();
         Optional<Size> intermediate = intermediate(a, size, mainWidth, mainHeight);
         String url = intermediate.map(Size::url).orElse(mainUrl);
         int width = intermediate.map(Size::width).orElse(mainWidth);
@@ -339,11 +347,22 @@ public final class AttachmentImage {
     }
 
     /**
-     * {@code wp_attachment_is_image}: the attachment's type is an image type and its file has an extension.
-     * WordPress also requires the extension to be one it knows; QuarkWord stores only files of allowed types.
+     * {@code wp_attachment_is_image}: the attachment has a stored file and its type starts with {@code image/}, or is
+     * {@code import} with an image file extension, compared in its stored case ({@code x.JPG} is none).
      */
     static boolean isImage(AttachmentData a) {
-        return a.mimeType().startsWith("image") && !extension(a.fileName()).isEmpty();
+        if (a.fileName().isEmpty()) {
+            return false;
+        }
+        return a.mimeType().startsWith("image/")
+                || (a.mimeType().equals("import") && IMAGE_EXTENSIONS.contains(storedExtension(a.fileName())));
+    }
+
+    /** The extension of a file name as stored (no case folding); empty without one. */
+    static String storedExtension(String fileName) {
+        String name = ImageSrcset.baseName(fileName);
+        int dot = name.lastIndexOf('.');
+        return dot < 0 ? "" : name.substring(dot + 1);
     }
 
     /** The icon WordPress picks: by the file's extension, else by the top-level type, else {@code default}. */

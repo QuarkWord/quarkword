@@ -332,9 +332,14 @@ fields:
   imageSizes.registered(), contentWidth, iconBaseUrl)` carries the site's size options (`thumbnail`, `medium`,
   `medium_large`, `large`; `content_width` caps the last two), the other registered sizes and the folder of
   WordPress's file-type icons (48x64, chosen by the file's extension, then by its top-level type).
-- `PrependAttachment.markup(attachment, mediumWidth, mediumHeight, counters)`: the markup WordPress puts in front of
-  an attachment's content (prepend_attachment): the linked medium image, the linked title or file name, or the audio
-  or video player.
+- `PrependAttachment.markup(attachment, sizeOptions, env)`: the markup WordPress's `prepend_attachment` puts in front
+  of an attachment's content: for a stored file whose type starts with `video/` or `audio/` (case-sensitive), the
+  player of its kind (a video with its stored dimensions when both are set and not zero, and its featured image as the
+  poster); otherwise a paragraph holding a single-quoted link to the file URL around the `medium` image (no loading
+  attributes, as inside the content filters), else the raw title, else, when that is blank, the escaped file name
+  without its last extension; `Missing Attachment` without a file URL. The older form
+  `PrependAttachment.markup(attachment, mediumWidth, mediumHeight, counters)` is the REST API's description markup
+  until rest-wp-v2 renders through the content filters.
 - `PlayerCounters` (`@RequestScoped`): the audio and video player numbers of one request, shared by every attachment
   rendered in it, as WordPress's counters live for one PHP request.
 - `MediaPlayers.audio(attributes, env)` and `MediaPlayers.video(attributes, content, env)`: WordPress's `[audio]` and
@@ -345,6 +350,20 @@ fields:
 
 A srcset's URLs are the uploads folder's URL, the main file's folder and each file name, as WordPress builds them,
 when the storage's URLs have that form; otherwise each size's own URL (D24).
+
+### The `prepend_attachment` content filter
+
+`PrependAttachmentFilter` (`org.quarkword.media.runtime`) is a core `ContentFilter` at WordPress's priority 10, after
+`shortcode_unautop` (`WordPressPriority.of(10, 3)`): when the rendered post (`RenderContext.post()`) is an
+attachment of the current site with a media row, and the site's media feature is on, the attachment's markup and a
+line feed go in front of the content; any other post, or none, is left alone. The attachment is read as stored
+(`Media.read`, no capability), its file URL is the storage's (its guid without a stored file). Without the
+blocks-render module, a chain of this filter gives `markup + "\n" + content`; with it, the filter takes its place in
+WordPress's `the_content` order, so the restored `wpautop` of a request that rendered a block post wraps the markup,
+as in WordPress. The players number from the `ContentPlayers` bean: the media module's default uses the request's
+`PlayerCounters` (a fresh set outside a request), no content width and no collected assets; blocks-render replaces it
+with its render scope (the same numbers as its `[audio]`/`[video]` shortcodes, the theme's content width, the
+mediaelement handles collected). There is no `prepend_attachment` filter on the markup (D25).
 
 ## Limits
 
@@ -412,6 +431,7 @@ filesystem storage, ImageIO and libvips modules together.
 | D22 | Attachments without a media row (created through `Posts.create`, or before the media module was installed) are left out of `Media.query`'s items and counts, since a library item needs its file data; WordPress lists every attachment. |
 | D23 | PDF previews behave as WordPress with GD as its image editor: a PDF gets no preview image, where WordPress with Imagick renders its first page as its preview sizes. HEIC conversion does too without the libvips module (ImageIO alone, `quarkword.media.image-processor=imageio`, or libvips not available at run time) or when libvips cannot read HEIC (no HEVC decoder, or its HEIF loader blocked, as libvips 8.18.6 and later do when built against a libheif older than 1.23.2): a HEIC or HEIF upload keeps its file size only. With it, HEIC behaves as WordPress with Imagick: a JPEG main file, JPEG sizes (as `output-formats` maps HEIC and HEIF to JPEG), the type `image/heic` kept, and WordPress's default `image_meta`. No image processor module renders PDFs. |
 | D24 | A srcset is built from the uploads folder's URL, the folder and each file name when the storage's URLs have that form, as WordPress builds it. A storage whose URLs do not (a signed S3 URL is valid for its own file only, so it cannot be made from the uploads folder's URL and a name) gets each size's own stored URL in the srcset, and the displayed file is also found by its URL. A main file whose folder is named `0` (directly under the uploads folder): WordPress, which tests the folder name for PHP truthiness, drops its slash (`…/uploads/0photo.jpg`), so it never finds the displayed file and writes no srcset; QuarkWord keeps the slash. |
+| D25 | There is no `prepend_attachment` filter: the markup put in front of an attachment's content cannot be changed by a plugin bean, where WordPress passes it through that filter. |
 
 Labels D12, D15, D17 and D18 are not used: the differences they were kept for turned out not to exist once WordPress's
 answers were recorded (WordPress keeps an AVIF's header dimensions, refuses a real JPEG named `.webp` when WebP is not

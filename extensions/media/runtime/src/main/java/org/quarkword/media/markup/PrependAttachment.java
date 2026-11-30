@@ -2,14 +2,19 @@ package org.quarkword.media.markup;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.quarkword.lib.wpkses.Kses;
 import org.quarkword.media.markup.AttachmentData.Size;
 
 /**
  * The markup WordPress puts in front of an attachment's content (its rendered description): a linked medium-size
  * image for images (with a srcset when the stored sizes allow one), a link carrying the title for other files, and
- * the audio or video player for media files.
+ * the audio or video player for media files. {@link #markup(AttachmentData, AttachmentImage.SizeOptions,
+ * MediaPlayers.Env)} is WordPress's {@code prepend_attachment} as the content filter runs it; the older form
+ * {@link #markup(AttachmentData, int, int, PlayerCounters)} is the REST API's description until it renders through
+ * the content filters.
  */
 public final class PrependAttachment {
 
@@ -18,7 +23,29 @@ public final class PrependAttachment {
 
     private static final Kses KSES = Kses.wordPress();
 
+    /** The player file extensions WordPress lists ({@code wp_get_audio_extensions}, {@code wp_get_video_extensions}). */
+    private static final Set<String> AUDIO_EXTENSIONS = Set.of("mp3", "ogg", "flac", "m4a", "wav");
+
+    private static final Set<String> VIDEO_EXTENSIONS = Set.of("mp4", "m4v", "webm", "ogv", "flv");
+
     private PrependAttachment() {}
+
+    /**
+     * {@code wp_attachment_is}: the attachment has a stored file and its type starts with {@code prefix}, or is
+     * {@code import} with one of {@code extensions} in its stored case ({@code X.MP3} is none).
+     */
+    private static boolean is(AttachmentData a, String prefix, Set<String> extensions) {
+        if (a.fileName().isEmpty()) {
+            return false;
+        }
+        if (a.mimeType().startsWith(prefix)) {
+            return true;
+        }
+        if (!a.mimeType().equals("import")) {
+            return false;
+        }
+        return extensions.contains(AttachmentImage.storedExtension(a.fileName()));
+    }
 
     /**
      * The image shown for an attachment at the medium size.
@@ -31,17 +58,51 @@ public final class PrependAttachment {
     public record MediumImage(String url, int width, int height, String alt, String srcset, String sizes) {}
 
     /**
-     * The markup put in front of the content, followed by a line feed: the audio or video player for media files
+     * WordPress's {@code prepend_attachment} markup, without the line feed that joins it to the content. An
+     * attachment with a stored file whose type starts with {@code video/} or {@code audio/} (case-sensitive; or is
+     * {@code import} with a player file extension of that kind) gets the
+     * player of its kind for its file URL, a video with its stored dimensions when both are set and not zero and with
+     * its cover image as the poster. Anything else gets a paragraph holding a link to its file URL around the
+     * {@code medium} image ({@link AttachmentImage#tag} with no attributes and no loading attributes, as inside the
+     * content filters), else its raw title, else (a title of white space only included) its escaped file name
+     * without its last extension; an attachment without a file URL gets the missing-attachment text instead of the
+     * link.
+     */
+    public static String markup(AttachmentData a, AttachmentImage.SizeOptions options, MediaPlayers.Env players) {
+        Objects.requireNonNull(a, "a");
+        Objects.requireNonNull(options, "options");
+        Objects.requireNonNull(players, "players");
+        if (is(a, "video/", VIDEO_EXTENSIONS)) {
+            return video(a, players);
+        }
+        if (is(a, "audio/", AUDIO_EXTENSIONS)) {
+            return audio(a, players);
+        }
+        if (!a.hasUrl()) {
+            return "<p class=\"attachment\">" + MISSING + "</p>";
+        }
+        String text = AttachmentImage.tag(a, new AttachmentImage.Named("medium"), Map.of(), Map.of(), options);
+        if (text.isEmpty()) {
+            text = a.title();
+        }
+        if (phpTrim(text).isEmpty()) {
+            text = Kses.escAttr(stem(a.fileName()));
+        }
+        return "<p class=\"attachment\"><a href='" + KSES.escUrl(a.fileUrl()) + "'>" + text + "</a></p>";
+    }
+
+    /**
+     * The REST API's form of the markup put in front of the content, followed by a line feed: the audio or video player for media files
      * (numbered from {@code counters}), otherwise a paragraph holding a link to the file around the medium image, the
      * raw title or the escaped file name without its extension (or the missing-attachment text when there is no file
      * URL). {@code mediumWidth}x{@code mediumHeight} is the registered medium size.
      */
     public static String markup(AttachmentData a, int mediumWidth, int mediumHeight, PlayerCounters counters) {
         if (a.hasUrl() && startsWithAsciiIgnoreCase(a.mimeType(), "audio/")) {
-            return audio(a, counters) + "\n";
+            return audio(a, MediaPlayers.Env.plain(a.id(), counters)) + "\n";
         }
         if (a.hasUrl() && startsWithAsciiIgnoreCase(a.mimeType(), "video/")) {
-            return video(a, counters) + "\n";
+            return video(a, MediaPlayers.Env.plain(a.id(), counters)) + "\n";
         }
         if (!a.hasUrl()) {
             return "<p class=\"attachment\">" + MISSING + "</p>\n";
@@ -117,16 +178,16 @@ public final class PrependAttachment {
         return tag.append(" />").toString();
     }
 
-    /** WordPress calls the {@code [audio]} shortcode function with the file URL, for the attachment's own post. */
-    private static String audio(AttachmentData a, PlayerCounters counters) {
-        return MediaPlayers.audio(Map.of("src", a.fileUrl()), MediaPlayers.Env.plain(a.id(), counters));
+    /** WordPress calls the {@code [audio]} shortcode function with the file URL, in {@code players}. */
+    private static String audio(AttachmentData a, MediaPlayers.Env players) {
+        return MediaPlayers.audio(Map.of("src", a.fileUrl()), players);
     }
 
     /**
      * WordPress calls the {@code [video]} shortcode function with the file URL, the stored dimensions when both are
-     * set and not zero, and the cover image's URL as the poster, for the attachment's own post.
+     * set and not zero, and the cover image's URL as the poster, in {@code players}.
      */
-    private static String video(AttachmentData a, PlayerCounters counters) {
+    private static String video(AttachmentData a, MediaPlayers.Env players) {
         Map<String, String> attributes = new LinkedHashMap<>();
         attributes.put("src", a.fileUrl());
         int width = a.width().orElse(0);
@@ -138,7 +199,7 @@ public final class PrependAttachment {
         if (!a.poster().isEmpty()) {
             attributes.put("poster", a.poster());
         }
-        return MediaPlayers.video(attributes, "", MediaPlayers.Env.plain(a.id(), counters));
+        return MediaPlayers.video(attributes, "", players);
     }
 
     /** The file name without its folder and its last extension. */

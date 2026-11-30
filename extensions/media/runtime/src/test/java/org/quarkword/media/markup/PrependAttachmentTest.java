@@ -3,10 +3,13 @@ package org.quarkword.media.markup;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 import org.quarkword.lib.wpkses.Kses;
+import org.quarkword.media.Crop;
+import org.quarkword.media.ImageSizeDefinition;
 import org.quarkword.media.markup.AttachmentData.Size;
 
 /**
@@ -356,5 +359,30 @@ class PrependAttachmentTest {
         // only the thumbnail crop beside the displayed main file: the medium box shows the main file, no srcset
         List<Size> sizes = List.of(size("thumbnail", "a-150x150.jpg", 150, 150));
         assertThat(prepended(image("a.jpg", 200, 150, sizes))).contains(medium(UPLOADS + "a.jpg", 200, 150));
+    }
+
+    /**
+     * The content filter's form for an {@code import} attachment: the extension is compared in its stored case, and
+     * the image extensions are WordPress's eight (recorded with php on WordPress 7.1.3).
+     */
+    @Test
+    void importedFilesPlayOrShowOnlyForWordPressExtensionsInTheirStoredCase() {
+        AttachmentImage.SizeOptions options = AttachmentImage.SizeOptions.of(
+                Map.of("medium", new ImageSizeDefinition("medium", 300, 300, Crop.none())), OptionalInt.empty(), "");
+        for (String name : List.of("x.bmp", "x.JPG", "x.tif", "x.heif", "X.MP3", "x.M4V", "x.Mp4")) {
+            AttachmentData a = attachment(
+                    9, "import", UPLOADS + name, "T", name, "", OptionalInt.of(640), OptionalInt.of(360), List.of());
+            assertThat(PrependAttachment.markup(a, options, MediaPlayers.Env.plain(9, new PlayerCounters())))
+                    .as(name)
+                    .isEqualTo("<p class=\"attachment\"><a href='" + UPLOADS + name + "'>T</a></p>");
+        }
+        AttachmentData jpe = attachment(
+                9, "import", UPLOADS + "x.jpe", "T", "x.jpe", "", OptionalInt.of(640), OptionalInt.of(360), List.of());
+        assertThat(PrependAttachment.markup(jpe, options, MediaPlayers.Env.plain(9, new PlayerCounters())))
+                .startsWith("<p class=\"attachment\"><a href='" + UPLOADS + "x.jpe'><img ");
+        AttachmentData m4v = attachment(
+                9, "import", UPLOADS + "x.m4v", "T", "x.m4v", "", OptionalInt.of(640), OptionalInt.of(360), List.of());
+        assertThat(PrependAttachment.markup(m4v, options, MediaPlayers.Env.plain(9, new PlayerCounters())))
+                .startsWith("<div style=\"width: 640px;\" class=\"wp-video\">");
     }
 }

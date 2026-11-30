@@ -36,6 +36,7 @@ import org.quarkword.media.runtime.DefaultMimeTypes;
 import org.quarkword.media.runtime.MediaBuildTimeConfig;
 import org.quarkword.media.runtime.MediaConfig;
 import org.quarkword.media.runtime.MediaRecorder;
+import org.quarkword.media.runtime.PrependAttachmentFilter;
 
 class MediaProcessor {
 
@@ -68,6 +69,12 @@ class MediaProcessor {
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
         return UnremovableBeanBuildItem.beanTypes(ActiveStorage.class, MediaStorage.class);
+    }
+
+    /** The content filter is looked up by the callers of the core filter SPI as part of an {@code @All} list. */
+    @BuildStep
+    UnremovableBeanBuildItem contentFilter() {
+        return UnremovableBeanBuildItem.beanTypes(PrependAttachmentFilter.class);
     }
 
     @BuildStep
