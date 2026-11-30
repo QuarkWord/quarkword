@@ -55,6 +55,11 @@ Optional<String> html = oembed.html("https://www.youtube.com/watch?v=x", 600, 75
 - `EmbedHandlers.match(url, width, height)` is WordPress's embed handlers, for a caller to try when no provider
   answered: a YouTube `/v/` or `/embed/` URL gives its watch URL (`YouTube`), an audio or video file URL the shortcode
   text the handlers answer with (`Shortcode`).
+- `boolean hasProvider(String url)` is whether a provider's scheme matches `url`, so that `data` would ask it.
+- `EmbedHandlers.matchInContent(url, width, height)` is the same handlers as the content's `[embed]` shortcode runs
+  them, before any provider: the leftmost YouTube `/v/` or `/embed/` URL anywhere in the text gives its watch URL with
+  the id URL-encoded (PHP's `urlencode`); an audio or video file URL (one final line feed allowed) gives the shortcode
+  text with the URL escaped for display (`esc_url`), the video's `width` and `height` when both are given.
 - `OEmbedProviders` (`find(url)`, `trusted(name)`, `of(...)` for a registry outside the container), `OEmbedFetch`
   (`fetch(endpoint, url, maxwidth, maxheight)`), `OEmbedHtml` (`build`, `titled`, `untrusted`, `stripNewlines`),
   `OEmbedSecrets` (`next()`, ten characters `a-zA-Z0-9`) and `WildcardScheme` are the steps, public for callers that

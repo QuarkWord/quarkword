@@ -3,6 +3,7 @@ package org.quarkword.oembed;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.Optional;
+import org.quarkword.lib.wphtml.HtmlTagProcessor;
 import org.quarkword.lib.wpkses.Allowlist;
 import org.quarkword.lib.wpkses.Kses;
 
@@ -82,43 +83,79 @@ public final class OEmbedHtml {
     }
 
     /**
-     * The HTML with a title in every {@code <iframe }: the first iframe's own {@code title} attribute when it has a
-     * non-empty one (PHP's test, so {@code "0"} does not count), else {@code title}; an empty title leaves the HTML
-     * as it is. The old attribute is removed from the first iframe only, and {@code title="..."} is inserted right
-     * after the tag name of every iframe, as WordPress does.
+     * The HTML with a title in every {@code <iframe } (any case), as WordPress's iframe title filter puts it. The
+     * first {@code <iframe} (any case) up to the next {@code >} is read for its attributes the way WordPress reads
+     * them (the text after {@code <iframe}, decoded, names lower-cased, the first of a name kept): its own
+     * {@code title} when non-empty (PHP's test, so {@code "0"} does not count) is the title, else {@code title}; an
+     * empty title leaves the HTML as it is. When that iframe has a {@code title} attribute at all, every copy of its
+     * tag is rebuilt without it: {@code <iframe }, the other attributes in order separated by single spaces
+     * (each as wp_kses_hair writes it back: a URL attribute without disallowed protocols, {@code & < > ' "} always
+     * encoded; a boolean one as its name; the own title taken in that form), {@code >}. Then every {@code <iframe } becomes
+     * {@code <iframe title="..." } in lower case.
      */
     public static String titled(String html, String title) {
-        int first = indexOfIgnoreCase(html, "<iframe ", 0);
-        if (first < 0) {
+        String text = title == null ? "" : title;
+        int open = indexOfIgnoreCase(html, "<iframe", 0);
+        int close = open < 0 ? -1 : html.indexOf('>', open);
+        String rebuilt = null;
+        String original = null;
+        if (close >= 0) {
+            // the attributes after "<iframe" up to the first '>', read as WordPress reads them (wp_kses_hair)
+            // (closed, as the processor reads an iframe's raw text up to its closer)
+            HtmlTagProcessor tag = new HtmlTagProcessor("<iframe " + html.substring(open + 7, close) + "></iframe>");
+            if (tag.nextTag()) {
+                String own = tag.getAttribute("title");
+                if (own != null && !own.isEmpty() && !own.equals("0")) {
+                    text = recoded("title", own);
+                }
+                if (tag.hasAttribute("title")) {
+                    StringBuilder out = new StringBuilder("<iframe ");
+                    boolean first = true;
+                    for (String name : tag.getAttributeNamesWithPrefix("")) {
+                        if (name.equals("title")) {
+                            continue;
+                        }
+                        if (!first) {
+                            out.append(' ');
+                        }
+                        first = false;
+                        String value = tag.getAttribute(name);
+                        out.append(name);
+                        if (value != null) {
+                            out.append("=\"").append(recoded(name, value)).append('"');
+                        }
+                    }
+                    rebuilt = out.append('>').toString();
+                    original = html.substring(open, close + 1);
+                }
+            }
+        }
+        if (text.isEmpty()) {
             return html;
         }
-        String own = attribute(html, first, "title");
-        String text = own != null && !own.isEmpty() && !own.equals("0") ? own : title;
-        if (text == null || text.isEmpty()) {
-            return html;
-        }
-        String escaped = escapeHtml(text);
-        StringBuilder out = new StringBuilder(html.length() + 32);
-        int at = 0;
-        int open;
-        while ((open = indexOfIgnoreCase(html, "<iframe ", at)) >= 0) {
-            int close = html.indexOf('>', open);
-            if (close < 0) {
-                break;
+        String result = rebuilt == null ? html : html.replace(original, rebuilt);
+        return replaceTag(result, "<iframe ", "<iframe title=\"" + escapeHtml(text) + "\" ");
+    }
+
+    /**
+     * An attribute value as wp_kses_hair writes it back: the decoded value, without disallowed protocols for a URL
+     * attribute, with {@code & < > ' "} always encoded ({@code &amp; &lt; &gt; &apos; &quot;}, a reference already
+     * there encoded again).
+     */
+    private static String recoded(String name, String value) {
+        String clean = KSES.uriAttributes().contains(name) ? KSES.badProtocol(value) : value;
+        StringBuilder out = new StringBuilder(clean.length() + 16);
+        for (int i = 0; i < clean.length(); i++) {
+            char c = clean.charAt(i);
+            switch (c) {
+                case '&' -> out.append("&amp;");
+                case '<' -> out.append("&lt;");
+                case '>' -> out.append("&gt;");
+                case '\'' -> out.append("&apos;");
+                case '"' -> out.append("&quot;");
+                default -> out.append(c);
             }
-            String tag = html.substring(open, close);
-            if (open == first) {
-                tag = removeAttribute(tag, "title");
-            }
-            out.append(html, at, open);
-            out.append(tag, 0, 7)
-                    .append(" title=\"")
-                    .append(escaped)
-                    .append('"')
-                    .append(tag, 7, tag.length());
-            at = close;
         }
-        out.append(html, at, html.length());
         return out.toString();
     }
 
@@ -217,79 +254,6 @@ public final class OEmbedHtml {
         }
         int next = at + 4;
         return next >= html.length() || html.charAt(next) == '>' || space(html.charAt(next));
-    }
-
-    /** The tag text with every {@code name} attribute (any case, quoted or bare) and the space before it removed. */
-    private static String removeAttribute(String tag, String name) {
-        StringBuilder out = new StringBuilder(tag.length());
-        int i = 0;
-        while (i < tag.length()) {
-            if (space(tag.charAt(i)) && attributeAt(tag, i + 1, name)) {
-                int end = attributeEnd(tag, i + 1 + name.length());
-                i = end;
-                continue;
-            }
-            out.append(tag.charAt(i));
-            i++;
-        }
-        return out.toString();
-    }
-
-    /** Whether {@code name=} starts at {@code at} (any case, spaces around the equals sign allowed). */
-    private static boolean attributeAt(String tag, int at, String name) {
-        if (!regionMatchesIgnoreCase(tag, at, name)) {
-            return false;
-        }
-        int i = at + name.length();
-        while (i < tag.length() && space(tag.charAt(i))) {
-            i++;
-        }
-        return i < tag.length() && tag.charAt(i) == '=';
-    }
-
-    /** The index after an attribute's value, {@code from} being just after its name. */
-    private static int attributeEnd(String tag, int from) {
-        int i = from;
-        while (i < tag.length() && tag.charAt(i) != '=') {
-            i++;
-        }
-        i++;
-        while (i < tag.length() && space(tag.charAt(i))) {
-            i++;
-        }
-        if (i < tag.length() && (tag.charAt(i) == '"' || tag.charAt(i) == '\'')) {
-            int close = tag.indexOf(tag.charAt(i), i + 1);
-            return close < 0 ? tag.length() : close + 1;
-        }
-        while (i < tag.length() && !space(tag.charAt(i))) {
-            i++;
-        }
-        return i;
-    }
-
-    /** The value of the attribute {@code name} of the tag starting at {@code open}, or null when it has none. */
-    private static String attribute(String html, int open, String name) {
-        int close = html.indexOf('>', open);
-        String tag = html.substring(open, close < 0 ? html.length() : close);
-        for (int i = 0; i < tag.length(); i++) {
-            if (space(tag.charAt(i)) && attributeAt(tag, i + 1, name)) {
-                int eq = tag.indexOf('=', i + 1);
-                int start = eq + 1;
-                while (start < tag.length() && space(tag.charAt(start))) {
-                    start++;
-                }
-                if (start < tag.length() && (tag.charAt(start) == '"' || tag.charAt(start) == '\'')) {
-                    int end = tag.indexOf(tag.charAt(start), start + 1);
-                    return tag.substring(start + 1, end < 0 ? tag.length() : end);
-                }
-                int end = start;
-                while (end < tag.length() && !space(tag.charAt(end))) {
-                    end++;
-                }
-                return tag.substring(start, end);
-            }
-        }
-        return null;
     }
 
     /** Every occurrence of {@code tag} (any case) replaced by {@code replacement}. */

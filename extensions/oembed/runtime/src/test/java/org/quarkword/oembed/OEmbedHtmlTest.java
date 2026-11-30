@@ -122,9 +122,131 @@ class OEmbedHtmlTest {
         // nothing to say: unchanged
         assertThat(OEmbedHtml.titled("<iframe src=\"a\"></iframe>", "")).isEqualTo("<iframe src=\"a\"></iframe>");
         assertThat(OEmbedHtml.titled("<p>no frame</p>", "T")).isEqualTo("<p>no frame</p>");
-        // an iframe written in capitals counts too
+        // an iframe written in capitals counts too, and gets WordPress's lower-case insertion (php run)
         assertThat(OEmbedHtml.titled("<IFRAME src=\"a\"></IFRAME>", "T"))
-                .isEqualTo("<IFRAME title=\"T\" src=\"a\"></IFRAME>");
+                .isEqualTo("<iframe title=\"T\" src=\"a\"></IFRAME>");
+    }
+
+    /**
+     * CC-G143 and WordPress's iframe title filter (wp_filter_oembed_iframe_title_attribute), php on WordPress 7.1.3: the
+     * first iframe that has a title attribute is rebuilt from its attributes, single spaces, double quotes.
+     */
+    @Test
+    void titledRebuildsATitledFirstIframeAsWordPress() {
+        assertThat(OEmbedHtml.titled(
+                        "<iframe src=\"https://player.vimeo.com/video/1\" width=\"500\" height=\"281\""
+                                + " title=\"Already titled\"\nframeborder=\"0\"></iframe>",
+                        "Vim"))
+                .isEqualTo("<iframe title=\"Already titled\" src=\"https://player.vimeo.com/video/1\" width=\"500\""
+                        + " height=\"281\" frameborder=\"0\"></iframe>");
+        // without a title attribute nothing is rebuilt: the white space stays
+        assertThat(OEmbedHtml.titled("<iframe src=\"a\"\nwidth=\"1\"\nframeborder=\"0\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"T\" src=\"a\"\nwidth=\"1\"\nframeborder=\"0\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe  src=\"a\"   width=1 allowfullscreen></iframe>", "T"))
+                .isEqualTo("<iframe title=\"T\"  src=\"a\"   width=1 allowfullscreen></iframe>");
+        // an empty, "0" or boolean title attribute is dropped and the tag rebuilt; the provider's title goes in
+        assertThat(OEmbedHtml.titled("<iframe src=\"a\" title=\"\"\tx=\"1\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"T\" src=\"a\" x=\"1\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe src=\"a\" title=\"\"\tx=\"1\"></iframe>", ""))
+                .isEqualTo("<iframe src=\"a\" title=\"\"\tx=\"1\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe title src=\"s\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"T\" src=\"s\"></iframe>");
+        // names lower-cased, the first of a name kept, values decoded and escaped again, booleans bare
+        assertThat(OEmbedHtml.titled(
+                        "<iframe title=\"x\" src=a width=1 allowfullscreen ALLOW=\"y\" src=\"dup\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"x\" src=\"a\" width=\"1\" allowfullscreen allow=\"y\"></iframe>");
+        assertThat(OEmbedHtml.titled(
+                        "<iframe title=\"x\" data-q='a\"b' data-e=\"a&amp;b<c\" Data-Up=\"U\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"x\" data-q=\"a&quot;b\" data-e=\"a&amp;b&lt;c\" data-up=\"U\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe title='a&quot;b' src=\"s\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"a&quot;b\" src=\"s\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe title=\"x\"/></iframe>", "T"))
+                .isEqualTo("<iframe title=\"x\" ></iframe>");
+        assertThat(OEmbedHtml.titled("<iFrame title=\"x\"  src=\"a\"></iFrame>", "T"))
+                .isEqualTo("<iframe title=\"x\" src=\"a\"></iFrame>");
+        // every copy of the first tag is rebuilt; the first "<iframe" counts even in a comment or as "<iframex"
+        assertThat(OEmbedHtml.titled(
+                        "<iframe title=\"x\"\nsrc=\"s\"></iframe><iframe title=\"x\"\nsrc=\"s\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"x\" src=\"s\"></iframe><iframe title=\"x\" src=\"s\"></iframe>");
+        assertThat(OEmbedHtml.titled("<!-- <iframe title=\"c\"> --><iframe title=\"x\"\nsrc=\"s\"></iframe>", "T"))
+                .isEqualTo("<!-- <iframe title=\"c\" > --><iframe title=\"c\" title=\"x\"\nsrc=\"s\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframex title=\"x\" src=\"s\"></iframex><iframe src=\"s\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"x\" x src=\"s\"></iframex><iframe title=\"x\" src=\"s\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe>a</iframe><iframe title=\"x\" src=\"s\"></iframe>", "T"))
+                .isEqualTo("<iframe>a</iframe><iframe title=\"T\" title=\"x\" src=\"s\"></iframe>");
+        // no '>' after the first "<iframe": nothing read, the provider's title inserted
+        assertThat(OEmbedHtml.titled("<iframe title=\"x\" src=\"s\"", "T"))
+                .isEqualTo("<iframe title=\"T\" title=\"x\" src=\"s\"");
+        assertThat(OEmbedHtml.titled("<iframe/title=\"x\" src=\"s\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"x\" src=\"s\"></iframe>");
+    }
+
+    /**
+     * The rebuilt attributes as wp_kses_hair writes them back (php, WordPress 7.1.3): URL attributes without disallowed
+     * protocols, {@code & < > ' "} always encoded, the own title taken in that form and then escaped.
+     */
+    @Test
+    void titledRecodesTheRebuiltAttributesAsWordPress() {
+        assertThat(OEmbedHtml.titled("<iframe src=\"https://a/x\" title=\"a&amp;b\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"a&amp;b\" src=\"https://a/x\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe src=\"https://a/x\" title=\"it's\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"it&amp;apos;s\" src=\"https://a/x\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe src=\"https://a/x?a=1&amp;b=2\" title=\"x\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"x\" src=\"https://a/x?a=1&amp;b=2\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe src=\"https://a/x?a=1&b=2\" title=\"x\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"x\" src=\"https://a/x?a=1&amp;b=2\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe src=\"javascript:alert(1)\" title=\"x\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"x\" src=\"alert(1)\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe data-x=\"&amp;amp;\" title=\"x\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"x\" data-x=\"&amp;amp;\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe data-x=\"a'b\" title=\"x\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"x\" data-x=\"a&apos;b\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe src=\"https://a/x\"></iframe>", "Tom & Jerry's"))
+                .isEqualTo("<iframe title=\"Tom &amp; Jerry&#039;s\" src=\"https://a/x\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe src=\"https://a/x\"></iframe>", "a &amp; b"))
+                .isEqualTo("<iframe title=\"a &amp; b\" src=\"https://a/x\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe src=\"https://a/x\" title=\"&lt;b&gt;\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"&lt;b&gt;\" src=\"https://a/x\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe src=\"https://a/x\" title=\"café &copy;\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"café ©\" src=\"https://a/x\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe src=\"https://a/x\" TITLE=\"Up\" Title=\"two\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"Up\" src=\"https://a/x\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe src=x title=y allowfullscreen></iframe>", "T"))
+                .isEqualTo("<iframe title=\"y\" src=\"x\" allowfullscreen></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe src=\"https://a/x\" data-u=\"&#39;\" title=\"x\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"x\" src=\"https://a/x\" data-u=\"&apos;\"></iframe>");
+        // the hazards: every URL attribute WordPress lists, protocol spellings, references and quotes in values
+        assertThat(OEmbedHtml.titled(
+                        "<iframe title=\"x\" href=\"javascript:a\" longdesc=\"vbscript:b\" data=\"data:x\" src=\" JaVaScRiPt:c\"></iframe>",
+                        "T"))
+                .isEqualTo("<iframe title=\"x\" href=\"a\" longdesc=\"b\" data=\"x\" src=\"c\"></iframe>");
+        assertThat(OEmbedHtml.titled(
+                        "<iframe title=\"x\" src=\"https://a/&#x26;&amp;&lt;\" data-a=\"&quot;&apos;&#39;\"></iframe>",
+                        "T"))
+                .isEqualTo(
+                        "<iframe title=\"x\" src=\"https://a/&amp;&amp;&lt;\" data-a=\"&quot;&apos;&apos;\"></iframe>");
+        assertThat(OEmbedHtml.titled(
+                        "<iframe title=\"x\" cite=\"http://ok/a?b=1&c=2\" background=\"javascript&#58;x\"></iframe>",
+                        "T"))
+                .isEqualTo("<iframe title=\"x\" cite=\"http://ok/a?b=1&amp;c=2\" background=\"x\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe title=\"&amp;amp;\" src=\"s\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"&amp;amp;\" src=\"s\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe title=\"<script>\" src=\"s\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"T\" title=\"<script>\" src=\"s\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe title='\"q\"' src=\"s\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"&quot;q&quot;\" src=\"s\"></iframe>");
+        assertThat(OEmbedHtml.titled(
+                        "<iframe title=\"x\" src=\"mailto:a@b\" action=\"ftp://f\" formaction=\"irc://i\"></iframe>",
+                        "T"))
+                .isEqualTo(
+                        "<iframe title=\"x\" src=\"mailto:a@b\" action=\"ftp://f\" formaction=\"irc://i\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe title=\"x\" src=\"//proto-relative/x\" usemap=\"#m\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"x\" src=\"//proto-relative/x\" usemap=\"#m\"></iframe>");
+        assertThat(OEmbedHtml.titled("<iframe title=\"0\" data-x=\"0\" src=\"s\"></iframe>", "T&amp;"))
+                .isEqualTo("<iframe title=\"T&amp;\" data-x=\"0\" src=\"s\"></iframe>");
+        assertThat(OEmbedHtml.titled(
+                        "<iframe title=\"x\" xmlns=\"javascript:z\" poster=\"java\tscript:y\"></iframe>", "T"))
+                .isEqualTo("<iframe title=\"x\" xmlns=\"z\" poster=\"y\"></iframe>");
     }
 
     @Test
@@ -205,7 +327,7 @@ class OEmbedHtmlTest {
     @Test
     void photoUrlsKeepTheirCharacterReferences() {
         // esc_url normalizes character references (&lt; &#123; &quot; stay) and writes a bare & as &#038;; the old
-        // copy wrote every & as &#038;. WordPress's data2html answer, from a php run of reader A's boot
+        // copy wrote every & as &#038;. WordPress's data2html answer, from a php run on WordPress 7.1.3
         // (task-2-logs/oembed-photo.php).
         ObjectNode photo = JsonNodeFactory.instance
                 .objectNode()

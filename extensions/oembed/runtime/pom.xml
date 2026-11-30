@@ -37,6 +37,12 @@
       <artifactId>quarkword-lib-wp-kses</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- The iframe title filter reads the first iframe's attributes as WordPress's tag processor does. -->
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-wp-html</artifactId>
+      <version>${project.version}</version>
+    </dependency>
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-jackson</artifactId>

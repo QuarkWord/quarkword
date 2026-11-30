@@ -61,6 +61,11 @@ public class OEmbed {
         return Optional.of(object);
     }
 
+    /** Whether an allow-listed provider's scheme matches {@code url}, so that {@link #data} would ask it. */
+    public boolean hasProvider(String url) {
+        return providers.find(url).isPresent();
+    }
+
     /** The HTML of {@link #data}: its {@code html} when that is a non-empty string, else empty. */
     public Optional<String> html(String url, long width, long height) {
         return data(url, width, height)

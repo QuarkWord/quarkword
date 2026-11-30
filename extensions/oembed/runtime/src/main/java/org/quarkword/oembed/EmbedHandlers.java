@@ -3,6 +3,7 @@ package org.quarkword.oembed;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 import org.quarkword.lib.wpkses.Kses;
 
 /**
@@ -53,6 +54,81 @@ public final class EmbedHandlers {
                     ? "width=\"" + width + "\" height=\"" + height.getAsInt() + "\" "
                     : "";
             return Optional.of(new Shortcode("[video " + dimensions + " src=\"" + KSES.escUrlRaw(url) + "\" /]"));
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * The first handler matching {@code url} as the content's {@code [embed]} shortcode runs them (WordPress's
+     * {@code WP_Embed::shortcode}): YouTube, then audio, then video.
+     *
+     * <ul>
+     *   <li>YouTube: the leftmost {@code http(s)://} + optional {@code www.} + {@code youtube.com/} + {@code v/} or
+     *       {@code embed/} + an id running to the next {@code /}, anywhere in the URL and without regard to ASCII
+     *       case; the watch URL carries the id URL-encoded as PHP's {@code urlencode} does.
+     *   <li>Audio and video: the whole URL is {@code http(s)://}, at least one character and the extension, a final
+     *       line feed allowed and no other line feed; the shortcode text carries the URL escaped for display
+     *       ({@code esc_url}).
+     *   <li>The video shortcode carries {@code width} and {@code height} when both are given, as given.
+     * </ul>
+     */
+    public static Optional<Handled> matchInContent(String url, OptionalLong width, OptionalLong height) {
+        Optional<String> watch = leftmostYouTube(url);
+        if (watch.isPresent()) {
+            return Optional.of(new YouTube(watch.get()));
+        }
+        String line = url.endsWith("\n") ? url.substring(0, url.length() - 1) : url;
+        int scheme = schemeLength(line);
+        if (scheme == 0 || line.indexOf('\n') >= 0) {
+            return Optional.empty();
+        }
+        if (endsWithOneOf(line, scheme, AUDIO)) {
+            return Optional.of(new Shortcode("[audio src=\"" + KSES.escUrl(url) + "\" /]"));
+        }
+        if (endsWithOneOf(line, scheme, VIDEO)) {
+            String dimensions = width.isPresent() && height.isPresent()
+                    ? "width=\"" + width.getAsLong() + "\" height=\"" + height.getAsLong() + "\" "
+                    : "";
+            return Optional.of(new Shortcode("[video " + dimensions + " src=\"" + KSES.escUrl(url) + "\" /]"));
+        }
+        return Optional.empty();
+    }
+
+    /** The watch URL of the leftmost YouTube {@code /v/} or {@code /embed/} URL in {@code text}, its id URL-encoded. */
+    private static Optional<String> leftmostYouTube(String text) {
+        int from = 0;
+        int at;
+        while ((at = OEmbedHtml.indexOfIgnoreCase(text, "http", from)) >= 0) {
+            from = at + 1;
+            int i = at + 4;
+            if (OEmbedHtml.regionMatchesIgnoreCase(text, i, "s")) {
+                i++;
+            }
+            if (!text.startsWith("://", i)) {
+                continue;
+            }
+            i += 3;
+            if (OEmbedHtml.regionMatchesIgnoreCase(text, i, "www.")) {
+                i += 4;
+            }
+            if (!OEmbedHtml.regionMatchesIgnoreCase(text, i, "youtube.com/")) {
+                continue;
+            }
+            i += 12;
+            if (OEmbedHtml.regionMatchesIgnoreCase(text, i, "v/")) {
+                i += 2;
+            } else if (OEmbedHtml.regionMatchesIgnoreCase(text, i, "embed/")) {
+                i += 6;
+            } else {
+                continue;
+            }
+            int end = text.indexOf('/', i);
+            if (end < 0) {
+                end = text.length();
+            }
+            if (end > i) {
+                return Optional.of("https://youtube.com/watch?v=" + OEmbedFetch.urlencode(text.substring(i, end)));
+            }
         }
         return Optional.empty();
     }

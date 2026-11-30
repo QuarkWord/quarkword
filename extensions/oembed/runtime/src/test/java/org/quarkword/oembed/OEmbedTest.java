@@ -22,7 +22,7 @@ class OEmbedTest {
 
     private static final String SECRET = "6bDP81Jv51";
 
-    /** CC-G144's provider answer (reader B's HTTP mock for {@code unknown.example/oembed}). */
+    /** CC-G144's provider answer (the probe harness's canned answer for {@code unknown.example/oembed}). */
     private static final String G144 =
             "{\"type\":\"rich\",\"title\":\"Untrusted\",\"html\":\"<blockquote class=\\\"x\\\""
                     + " onclick=\\\"evil()\\\"><p>Quote</p><a href=\\\"https://unknown.example/p\\\">link</a></blockquote>\\n"
