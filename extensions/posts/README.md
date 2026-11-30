@@ -36,6 +36,12 @@ postMeta.add(post.id(), "rating", IntNode.valueOf(5), true);
   and trashed ones included, and checks no capability, so it is for callers who may already edit the post, as
   WordPress's sample permalink is). `PostMeta`: `get`, `all`, `add`, `update` and `delete` (a key, or the values of a
   key equal to a value).
+- `InternalPostMeta`: post meta for QuarkWord's own services that keep data on a post (the content renderer's oEmbed
+  cache, `_oembed_*`): `get`, `withPrefix`, `addUnique`, `update` and `apply` (several changes as one write), with no
+  capability and no protected-key check, never exposed to REST; a post of another site has no values and takes no
+  write. Each write runs in a transaction of its own under the site's post lock and the row lock; a failed write is
+  logged (a lock refused inside a post write at DEBUG) and answers as if nothing changed, so it never fails the caller
+  (a render).
 - `RegisteredMeta`: the registered meta keys (WordPress's `register_post_meta`) and the writes WordPress makes through
   them below its REST layer. `keys(type)`, `restKeys(type)` and `revisionedKeys(type)` list the definitions
   (`MetaKeyDefinition`: key, subtype, JSON schema, single, REST name, sanitizer, revisions, auth); `updateSingle`,
