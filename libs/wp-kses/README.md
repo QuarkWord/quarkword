@@ -41,6 +41,8 @@ String txt  = HtmlDecoder.decodeText(raw);       // WP_HTML_Decoder::decode_text
 String one  = TextFields.textField(input);       // sanitize_text_field
 String many = TextFields.textareaField(input);   // sanitize_textarea_field
 boolean mail  = Emails.isEmail(address);         // is_email
+Optional<UrlParts> parts = UrlParts.parse(url);  // parse_url's scheme, user, pass, host, port (empty = false)
+Optional<UrlParts> wp = UrlParts.wordPress(url); // wp_parse_url's, for // and / URLs too
 
 // lib-wp-shortcode: HtmlAttributeSanitizer sanitizer = kses::oneAttr;
 ```
