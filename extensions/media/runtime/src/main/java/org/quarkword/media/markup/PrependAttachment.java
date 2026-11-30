@@ -1,5 +1,6 @@
 package org.quarkword.media.markup;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import org.quarkword.lib.wpkses.Kses;
@@ -16,25 +17,6 @@ public final class PrependAttachment {
     public static final String MISSING = "Missing Attachment";
 
     private static final Kses KSES = Kses.wordPress();
-
-    private static final int DEFAULT_VIDEO_WIDTH = 640;
-    private static final int DEFAULT_VIDEO_HEIGHT = 360;
-
-    /** Extensions that get the audio player, with the type its source announces. */
-    private static final Map<String, String> AUDIO_TYPES = Map.of(
-            "mp3", "audio/mpeg",
-            "m4a", "audio/mpeg",
-            "ogg", "audio/ogg",
-            "flac", "audio/flac",
-            "wav", "audio/wav");
-
-    /** Extensions that get the video player, with the type its source announces. */
-    private static final Map<String, String> VIDEO_TYPES = Map.of(
-            "mp4", "video/mp4",
-            "m4v", "video/mp4",
-            "webm", "video/webm",
-            "ogv", "video/ogg",
-            "flv", "video/x-flv");
 
     private PrependAttachment() {}
 
@@ -135,54 +117,28 @@ public final class PrependAttachment {
         return tag.append(" />").toString();
     }
 
+    /** WordPress calls the {@code [audio]} shortcode function with the file URL, for the attachment's own post. */
     private static String audio(AttachmentData a, PlayerCounters counters) {
-        int n = counters.nextAudio();
-        String url = a.fileUrl();
-        String type = AUDIO_TYPES.get(extension(url));
-        if (type == null) {
-            return "<a class=\"wp-embedded-audio\" href=\"" + KSES.escUrl(url) + "\">" + Kses.escAttr(url) + "</a>";
-        }
-        String escaped = KSES.escUrl(url);
-        return "<audio class=\"wp-audio-shortcode\" id=\"audio-" + a.id() + "-" + n
-                + "\" preload=\"none\" style=\"width: 100%;\" controls=\"controls\"><source type=\"" + type
-                + "\" src=\"" + KSES.escUrl(url + "?_=" + n) + "\" /><a href=\"" + escaped + "\">" + escaped
-                + "</a></audio>";
+        return MediaPlayers.audio(Map.of("src", a.fileUrl()), MediaPlayers.Env.plain(a.id(), counters));
     }
 
+    /**
+     * WordPress calls the {@code [video]} shortcode function with the file URL, the stored dimensions when both are
+     * set and not zero, and the cover image's URL as the poster, for the attachment's own post.
+     */
     private static String video(AttachmentData a, PlayerCounters counters) {
-        int n = counters.nextVideo();
-        String url = a.fileUrl();
-        String type = VIDEO_TYPES.get(extension(url));
-        if (type == null) {
-            return "<a class=\"wp-embedded-video\" href=\"" + KSES.escUrl(url) + "\">" + Kses.escAttr(url) + "</a>";
-        }
+        Map<String, String> attributes = new LinkedHashMap<>();
+        attributes.put("src", a.fileUrl());
         int width = a.width().orElse(0);
         int height = a.height().orElse(0);
-        if (width <= 0 || height <= 0) {
-            width = DEFAULT_VIDEO_WIDTH;
-            height = DEFAULT_VIDEO_HEIGHT;
+        if (width != 0 && height != 0) {
+            attributes.put("width", Integer.toString(width));
+            attributes.put("height", Integer.toString(height));
         }
-        String escaped = KSES.escUrl(url);
-        return "<div style=\"width: " + width
-                + "px;\" class=\"wp-video\"><video class=\"wp-video-shortcode\" id=\"video-"
-                + a.id() + "-" + n + "\" width=\"" + width + "\" height=\"" + height + "\""
-                + (a.poster().isEmpty() ? "" : " poster=\"" + KSES.escUrl(a.poster()) + "\"")
-                + " preload=\"metadata\" controls=\"controls\"><source type=\"" + type + "\" src=\""
-                + KSES.escUrl(url + "?_=" + n) + "\" /><a href=\"" + escaped + "\">" + escaped + "</a></video></div>";
-    }
-
-    /** The extension at the very end of the URL in ASCII lower case, or empty. */
-    private static String extension(String url) {
-        int dot = url.lastIndexOf('.');
-        if (dot < 0 || url.indexOf('/', dot) >= 0) {
-            return "";
+        if (!a.poster().isEmpty()) {
+            attributes.put("poster", a.poster());
         }
-        StringBuilder out = new StringBuilder(url.length() - dot - 1);
-        for (int i = dot + 1; i < url.length(); i++) {
-            char c = url.charAt(i);
-            out.append(c >= 'A' && c <= 'Z' ? (char) (c + ('a' - 'A')) : c);
-        }
-        return out.toString();
+        return MediaPlayers.video(attributes, "", MediaPlayers.Env.plain(a.id(), counters));
     }
 
     /** The file name without its folder and its last extension. */

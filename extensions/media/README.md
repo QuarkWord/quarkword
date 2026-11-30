@@ -337,6 +337,11 @@ fields:
   or video player.
 - `PlayerCounters` (`@RequestScoped`): the audio and video player numbers of one request, shared by every attachment
   rendered in it, as WordPress's counters live for one PHP request.
+- `MediaPlayers.audio(attributes, env)` and `MediaPlayers.video(attributes, content, env)`: WordPress's `[audio]` and
+  `[video]` shortcodes with the mediaelement library (the players `PrependAttachment` writes, and blocks-render's
+  shortcodes). `MediaPlayers.Env` carries the current post, the `PlayerCounters`, the theme's content width, the
+  admin flag, where the style and script handles go and the post's first attached file of a kind;
+  `Env.plain(postId, counters)` has none of the rest. `wordPressBoolean` is `wp_validate_boolean`.
 
 A srcset's URLs are the uploads folder's URL, the main file's folder and each file name, as WordPress builds them,
 when the storage's URLs have that form; otherwise each size's own URL (D24).
