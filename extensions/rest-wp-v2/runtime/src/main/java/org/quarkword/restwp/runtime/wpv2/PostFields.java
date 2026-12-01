@@ -7,7 +7,6 @@ import io.quarkus.arc.All;
 import io.quarkus.arc.InstanceHandle;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
@@ -45,15 +44,12 @@ import org.quarkword.lib.wpkses.Kses;
 import org.quarkword.posts.FeaturedImages;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PageTemplates;
-import org.quarkword.posts.PostPassCookie;
 import org.quarkword.posts.PostPasswords;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
 import org.quarkword.posts.SlugContext;
 import org.quarkword.posts.SlugSanitizer;
 import org.quarkword.posts.runtime.BuiltInMetaKeys;
-import org.quarkword.posts.runtime.PostEntity;
-import org.quarkword.posts.runtime.PostRepository;
 import org.quarkword.restwp.Fields;
 import org.quarkword.restwp.RestRequest;
 import org.quarkword.restwp.RestResponse;
@@ -97,16 +93,18 @@ class PostFields {
 
     private static final String BLOCK_DELIMITER = "<!-- wp:";
 
-    /** The types whose edit answers WordPress renders again with their hooked blocks. */
-    private static final Set<String> REHOOKED_TYPES = Set.of("post", "page");
-
     /**
      * The rendering of one post for a REST field: the post as WordPress's global post, outside the loop of the main
      * query, with the request's excerpt length and scheme; a post's password counts as given when {@code given} says
      * so.
      */
     record Rendering(
-            SiteId site, Optional<RenderPost> post, OptionalInt excerptLength, boolean secure, Predicate<PostId> given)
+            SiteId site,
+            Optional<RenderPost> post,
+            OptionalInt excerptLength,
+            boolean secure,
+            Optional<String> requestHost,
+            Predicate<PostId> given)
             implements RenderContext {
 
         @Override
@@ -143,10 +141,7 @@ class PostFields {
     PostLinks links;
 
     @Inject
-    PostRepository rows;
-
-    @Inject
-    Instance<PostPassCookie> passCookies;
+    RequestPassCookies passCookies;
 
     @Inject
     @All
@@ -200,6 +195,9 @@ class PostFields {
             boolean lifted) {
         ObjectNode data = fields(routes, post, fields, context, request, lifted);
         JsonNode filtered = ContextFilter.apply(data, routes.schema(), context);
+        if (filtered instanceof ObjectNode answer) {
+            applyBlockHooks(routes, post, answer, request, lifted);
+        }
         if (routes.blocks() && filtered instanceof ObjectNode block) {
             liftSyncStatus(block);
         }
@@ -269,7 +267,8 @@ class PostFields {
             data.put("link", link(post));
         }
         boolean protectedPost = PostPasswords.required(post);
-        boolean hidden = protectedPost && !lifted;
+        // WordPress's post_password_required: the request's password cookie unlocks the post too
+        boolean hidden = protectedPost && !lifted && !passCookies.unlocks(post.id(), request);
         Rendering rendering = rendering(post, request, lifted);
         if (routes.has("title") && fields.includes("title")) {
             ObjectNode title = data.putObject("title");
@@ -376,32 +375,37 @@ class PostFields {
                             publicTerms(post))
                     .forEach(classes::add);
         }
-        rerenderForBlockHooks(routes, post, data, context, rendering);
         return data;
     }
 
     /**
-     * WordPress's {@code rest_prepare_post} and {@code rest_prepare_page} callback that puts the hooked blocks into an
-     * edit answer: for a post or a page whose answer carries a non-empty raw and rendered content, the rendered content
-     * is rendered again from the raw one, after every other field (so a request's counters, such as the players',
-     * advance once more, as in WordPress). No block type declares hooks here, so the raw content stays as stored.
+     * WordPress's {@code rest_prepare_<type>} callback that puts the hooked blocks into an answer of a post, page,
+     * synced pattern or navigation menu: an answer carrying a non-empty raw content gets it with every block delimiter
+     * written again by the block serializer (no block type declares hooks here, so nothing is inserted), and, when its
+     * rendered content is not empty either, the rendered content rendered again from it, after every other field (so a
+     * request's counters, such as the players', advance once more, as in WordPress).
      */
-    private void rerenderForBlockHooks(
-            PostRoutes routes, PostSnapshot post, ObjectNode data, String context, Rendering rendering) {
-        if (!context.equals("edit") || !REHOOKED_TYPES.contains(routes.key())) {
+    private void applyBlockHooks(
+            PostRoutes routes, PostSnapshot post, ObjectNode answer, RestRequest request, boolean lifted) {
+        if (!PostRequest.BLOCK_HOOK_TYPES.contains(routes.key())) {
             return;
         }
-        if (!(data.get("content") instanceof ObjectNode content)) {
+        if (!(answer.get("content") instanceof ObjectNode content)) {
             return;
         }
         JsonNode raw = content.get("raw");
-        JsonNode rendered = content.get("rendered");
-        if (raw == null || rendered == null || PhpValues.isEmpty(raw) || PhpValues.isEmpty(rendered)) {
+        if (raw == null || PhpValues.isEmpty(raw)) {
             return;
         }
+        String hooked = PostRequest.reserialized(raw.asText());
+        content.put("raw", hooked);
+        JsonNode rendered = content.get("rendered");
+        if (rendered == null || PhpValues.isEmpty(rendered)) {
+            return;
+        }
+        Rendering rendering = rendering(post, request, lifted);
         content.put(
-                "rendered",
-                Filters.apply(contentFilters, post.content(), (filter, value) -> filter.apply(value, rendering)));
+                "rendered", Filters.apply(contentFilters, hooked, (filter, value) -> filter.apply(value, rendering)));
     }
 
     /**
@@ -432,6 +436,11 @@ class PostFields {
         return renderedExcerpt(post.excerpt(), rendering(post, request, false));
     }
 
+    /** The request's {@code Host} header as PHP's {@code $_SERVER['HTTP_HOST']} holds it; empty without one. */
+    static Optional<String> requestHost(RestRequest request) {
+        return request.headerValues("Host").stream().findFirst();
+    }
+
     /**
      * The rendering of {@code post} for {@code request}: the post as the post rendered, the request's
      * {@code excerpt_length} (any source), and a password counted as given for the post itself when the request
@@ -448,26 +457,8 @@ class PostFields {
                 Optional.of(post.renderPost()),
                 length,
                 request.secure(),
-                id -> (lifted && id.equals(post.id())) || cookieUnlocks(id, request));
-    }
-
-    /**
-     * Whether the request's password cookie holds the password of the post {@code id} of the current site (read
-     * whoever asks); false for a post without a password, and without the front module, which sets the cookie.
-     */
-    private boolean cookieUnlocks(PostId id, RestRequest request) {
-        if (!passCookies.isResolvable()) {
-            return false;
-        }
-        List<String> cookies = request.headerValues("Cookie");
-        if (cookies.isEmpty()) {
-            return false;
-        }
-        return rows.findPost(site.siteId(), id)
-                .map(PostEntity::toSnapshot)
-                .filter(PostPasswords::required)
-                .map(found -> passCookies.get().unlocks(found, cookies))
-                .orElse(false);
+                requestHost(request),
+                id -> (lifted && id.equals(post.id())) || passCookies.unlocks(id, request));
     }
 
     /**

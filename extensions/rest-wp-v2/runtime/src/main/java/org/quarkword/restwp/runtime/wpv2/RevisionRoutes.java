@@ -216,7 +216,7 @@ class RevisionRoutes implements TypeRouteExtension {
             Fields.Selection selection = Fields.forResponse(request, schema);
             for (RevisionSnapshot revision : revisions.ofPost(parent.id(), query.build())) {
                 items.add(CollectionItems.inline(
-                        fields.prepare(routes, revision, selection, request.context()), request));
+                        fields.prepare(routes, revision, selection, request.context(), request), request));
             }
         }
         return RestResponse.pagedAt(items, total, totalPages, page, request);
@@ -232,7 +232,7 @@ class RevisionRoutes implements TypeRouteExtension {
                             + parent.id().value() + "\"",
                     404));
         }
-        return fields.prepare(routes, revision, Fields.forResponse(request, schema), request.context());
+        return fields.prepare(routes, revision, Fields.forResponse(request, schema), request.context(), request);
     }
 
     // ---- lookups

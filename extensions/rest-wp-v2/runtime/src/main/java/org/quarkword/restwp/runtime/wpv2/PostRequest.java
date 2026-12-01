@@ -64,7 +64,7 @@ record PostRequest(
         boolean datesCleared) {
 
     /** The types whose content WordPress runs through its block hooks, which write every block delimiter again. */
-    private static final Set<String> BLOCK_HOOK_TYPES = Set.of("post", "page", "wp_block", "wp_navigation");
+    static final Set<String> BLOCK_HOOK_TYPES = Set.of("post", "page", "wp_block", "wp_navigation");
 
     PostRequest {
         terms = Collections.unmodifiableMap(new LinkedHashMap<>(terms));
@@ -340,7 +340,7 @@ record PostRequest(
     }
 
     /** The block markup written again as WordPress's serializer writes every delimiter; as it is if unparseable. */
-    private static String reserialized(String content) {
+    static String reserialized(String content) {
         try {
             return WpBlocks.serializeCanonical(WpBlocks.parse(content));
         } catch (BlockParseException beyondLimits) {

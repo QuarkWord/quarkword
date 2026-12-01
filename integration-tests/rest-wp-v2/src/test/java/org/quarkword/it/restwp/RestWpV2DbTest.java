@@ -1687,6 +1687,83 @@ class RestWpV2DbTest {
     }
 
     @Test
+    void aSecureRequestWritesHttpsUrls() {
+        // main site of the network: over HTTPS WordPress writes the smilies of a revision and the attachment URLs of a
+        // gallery with https (php: a revision's :mrgreen: gives src="https://<site>/wp-includes/images/smilies/
+        // mrgreen.png"; the gallery's link and image, a player's attached file and a srcset switch to https, while a
+        // URL written in the content keeps its scheme)
+        long id = published("Secure", "p14 first :)");
+        created(upload(
+                "alice", "/", "p14-secure.jpg", "image/jpeg", MediaFixtures.jpeg(64, 48), "post", Long.toString(id)));
+        as("alice")
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "content",
+                        "p14 hi :mrgreen: again\n\n[gallery link=\"file\"]\n\n<img src=\"http://localhost/p.jpg\" />"))
+                .post("/wp-json/wp/v2/posts/" + id)
+                .then()
+                .statusCode(200);
+        List<String> revisions = as("alice")
+                .header("X-Forwarded-Proto", "https")
+                .get("/wp-json/wp/v2/posts/" + id + "/revisions?_fields=content")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getList("content.rendered");
+        assertThat(revisions.get(0))
+                .contains("src=\"https://localhost/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\"");
+        String post = as(null).header("X-Forwarded-Proto", "https")
+                .get("/wp-json/wp/v2/posts/" + id + "?_fields=content")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getString("content.rendered");
+        assertThat(post)
+                .contains(
+                        "<a href='https://localhost/wp-content/uploads/", "src=\"https://localhost/wp-content/uploads/")
+                .contains("src=\"http://localhost/p.jpg\"")
+                .doesNotContain("http://localhost/wp-content/uploads/");
+        assertThat(as(null).get("/wp-json/wp/v2/posts/" + id + "?_fields=content")
+                        .then()
+                        .extract()
+                        .jsonPath()
+                        .getString("content.rendered"))
+                .contains("<a href='http://localhost/wp-content/uploads/");
+    }
+
+    @Test
+    void anEditAnswerWritesTheBlockDelimitersAgain() {
+        // main site of the network: content written past the REST API comes back in an edit answer with every block
+        // delimiter written by the block serializer and rendered from that (php: <!-- wp:core/paragraph
+        // {"className":"a<b"} --> answers <!-- wp:paragraph {"className":"a\u003cb"} --> as raw); a view answer has no
+        // raw content
+        String stored = "<!-- wp:core/paragraph {\"className\":\"a<b\"} -->\n<p class=\"a<b\">x</p>\n"
+                + "<!-- /wp:core/paragraph -->";
+        long id = as("alice")
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "type", "post", "status", "publish", "title", token(), "fields", Map.of("content", stored)))
+                .post("/it/posts")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getLong("id");
+        JsonPath edit = as("alice")
+                .get("/wp-json/wp/v2/posts/" + id + "?context=edit&_fields=content")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath();
+        assertThat(edit.getString("content.raw"))
+                .isEqualTo("<!-- wp:paragraph {\"className\":\"a\\u003cb\"} -->\n<p class=\"a<b\">x</p>\n"
+                        + "<!-- /wp:paragraph -->");
+        assertThat(edit.getString("content.rendered")).isEqualTo("\n<p class=\"a&lt;b wp-block-paragraph\">x</p>\n");
+    }
+
+    @Test
     void aPasswordCookieUnlocksAnotherPostsGallery() {
         // main site of the network: a gallery of another post's images shows only once the visitor's password cookie
         // (set by the front module's postpass action) holds that post's password, as WordPress reads it
@@ -1729,6 +1806,24 @@ class RestWpV2DbTest {
                 .jsonPath()
                 .getString("content.rendered");
         assertThat(unlocked).contains("class='gallery galleryid-" + locked + " ", "p14-gallery");
+        // the cookie unlocks the protected post itself too, as WordPress's post_password_required reads it (php: the
+        // anonymous answer with a valid cookie renders the content and the excerpt, still marked protected)
+        JsonPath own = as(null).header("Cookie", cookie.substring(0, cookie.indexOf(';')))
+                .get("/wp-json/wp/v2/posts/" + locked + "?_fields=content,excerpt")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath();
+        assertThat(own.getString("content.rendered")).isEqualTo("<p>p14 locked</p>\n");
+        assertThat(own.getString("excerpt.rendered")).isEqualTo("<p>p14 locked</p>\n");
+        assertThat(own.getBoolean("content.protected")).isTrue();
+        assertThat(as(null).get("/wp-json/wp/v2/posts/" + locked + "?_fields=content")
+                        .then()
+                        .statusCode(200)
+                        .extract()
+                        .jsonPath()
+                        .getString("content.rendered"))
+                .isEmpty();
         // a cookie holding another password unlocks nothing
         assertThat(as(null).header("Cookie", "wp-postpass_x=1")
                         .get(path)

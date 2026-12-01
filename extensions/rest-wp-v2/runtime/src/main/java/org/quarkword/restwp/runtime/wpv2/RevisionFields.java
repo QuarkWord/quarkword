@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import org.quarkword.core.ContentFilter;
 import org.quarkword.core.ExcerptFilter;
 import org.quarkword.core.Filters;
@@ -31,6 +32,7 @@ import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.restwp.Fields;
 import org.quarkword.restwp.Links;
+import org.quarkword.restwp.RestRequest;
 import org.quarkword.restwp.RestResponse;
 import org.quarkword.restwp.RestUrls;
 import org.quarkword.restwp.runtime.ContextFilter;
@@ -60,7 +62,23 @@ class RevisionFields {
     private static final List<String> VIEW_EDIT = List.of("view", "edit");
     private static final List<String> EDIT = List.of("edit");
 
-    private record Rendering(SiteId site, Optional<RenderPost> post) implements RenderContext {}
+    /**
+     * A revision's rendering: the revision as the post rendered, with the request's scheme; another post's password
+     * counts as given when the request's password cookie holds it.
+     */
+    private record Rendering(
+            SiteId site,
+            Optional<RenderPost> post,
+            boolean secure,
+            Optional<String> requestHost,
+            Predicate<PostId> given)
+            implements RenderContext {
+
+        @Override
+        public boolean passwordGiven(PostId id) {
+            return given.test(id);
+        }
+    }
 
     /** A type's revision schema and the routes it was built for. */
     private record Cached(PostRoutes routes, ObjectNode schema) {}
@@ -99,6 +117,9 @@ class RevisionFields {
     MetaFields meta;
 
     @Inject
+    RequestPassCookies passCookies;
+
+    @Inject
     @All
     List<InstanceHandle<TitleFilter>> titleHandles;
 
@@ -127,7 +148,12 @@ class RevisionFields {
      * The revision's selected fields in WordPress's order, filtered by {@code context}, with its parent link when
      * {@code parent} is selected (whether or not {@code _links} is).
      */
-    RestResponse prepare(PostRoutes routes, RevisionSnapshot revision, Fields.Selection fields, String context) {
+    RestResponse prepare(
+            PostRoutes routes,
+            RevisionSnapshot revision,
+            Fields.Selection fields,
+            String context,
+            RestRequest request) {
         ZoneId zone = site.zone();
         String local = DATE.format(LocalDateTime.ofInstant(revision.createdAt(), zone));
         String gmt = gmt(revision.createdAt());
@@ -156,7 +182,7 @@ class RevisionFields {
                         revision.excerpt(),
                         "",
                         revision.meta()));
-        return prepare(routes, values, fields, context, Optional.of(revision.post()));
+        return prepare(routes, values, fields, context, Optional.of(revision.post()), request);
     }
 
     /**
@@ -165,7 +191,8 @@ class RevisionFields {
      * {@code date_gmt} null while its date floats), id, parent, slug and guid, its texts and meta, and a parent link
      * when it has a parent.
      */
-    RestResponse prepareOwnDraft(PostRoutes routes, PostSnapshot post, Fields.Selection fields, String context) {
+    RestResponse prepareOwnDraft(
+            PostRoutes routes, PostSnapshot post, Fields.Selection fields, String context, RestRequest request) {
         ZoneId zone = site.zone();
         Optional<Instant> dateGmt = post.publishedAt();
         Values values = new Values(
@@ -185,11 +212,16 @@ class RevisionFields {
                 meta.read(post.type(), post),
                 post.site(),
                 post.renderPost());
-        return prepare(routes, values, fields, context, post.parent());
+        return prepare(routes, values, fields, context, post.parent(), request);
     }
 
     private RestResponse prepare(
-            PostRoutes routes, Values values, Fields.Selection fields, String context, Optional<PostId> parent) {
+            PostRoutes routes,
+            Values values,
+            Fields.Selection fields,
+            String context,
+            Optional<PostId> parent,
+            RestRequest request) {
         ObjectNode data = RestJson.NODES.objectNode();
         if (fields.includes("author")) {
             data.put("author", values.author());
@@ -224,7 +256,12 @@ class RevisionFields {
                 guid.put("raw", values.guid());
             }
         }
-        Rendering rendering = new Rendering(values.site(), Optional.of(values.rendered()));
+        Rendering rendering = new Rendering(
+                values.site(),
+                Optional.of(values.rendered()),
+                request.secure(),
+                PostFields.requestHost(request),
+                id -> passCookies.unlocks(id, request));
         if (routes.has("title") && fields.includes("title")) {
             ObjectNode title = data.putObject("title");
             if (fields.includes("title.raw")) {

@@ -185,7 +185,9 @@ class AutosaveRoutes implements TypeRouteExtension.Autosaves {
             for (RevisionSnapshot autosave : revisions.autosavesOf(parent.id())) {
                 items.add(CollectionItems.inline(
                         withPreviewLink(
-                                fields.prepare(routes, autosave, selection, request.context()), selection, link),
+                                fields.prepare(routes, autosave, selection, request.context(), request),
+                                selection,
+                                link),
                         request));
             }
         }
@@ -202,7 +204,7 @@ class AutosaveRoutes implements TypeRouteExtension.Autosaves {
                         RestError.of("rest_post_no_autosave", "There is no autosave revision for this post.", 404)));
         Fields.Selection selection = Fields.forResponse(request, schema);
         return withPreviewLink(
-                fields.prepare(routes, autosave, selection, request.context()),
+                fields.prepare(routes, autosave, selection, request.context(), request),
                 selection,
                 previewLink(routes, parent, request));
     }
@@ -238,13 +240,13 @@ class AutosaveRoutes implements TypeRouteExtension.Autosaves {
                 // the request's later reads of the post (its Allow) see the post as updated
                 reads.remember(routes, draft.post());
                 yield withPreviewLink(
-                        fields.prepareOwnDraft(routes, draft.post(), selection, "edit"),
+                        fields.prepareOwnDraft(routes, draft.post(), selection, "edit", request),
                         selection,
                         () -> PreviewLinks.of(routes, draft.post(), postFields.link(draft.post()), Optional.empty()));
             }
             case AutosaveResult.Stored autosave ->
                 withPreviewLink(
-                        fields.prepare(routes, autosave.autosave(), selection, "edit"),
+                        fields.prepare(routes, autosave.autosave(), selection, "edit", request),
                         selection,
                         previewLink(routes, stored, request));
         };

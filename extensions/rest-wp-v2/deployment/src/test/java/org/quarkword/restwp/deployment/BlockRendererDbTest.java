@@ -22,6 +22,7 @@ import org.quarkword.blocks.BlockType;
 import org.quarkword.blocks.BlockTypeProvider;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.UserId;
+import org.quarkword.lib.wpblocks.WpBlocks;
 import org.quarkword.restwp.runtime.RestJson;
 
 /**
@@ -42,6 +43,7 @@ class BlockRendererDbTest {
             RendererTypes.class,
             EchoRenderer.class,
             BoomRenderer.class,
+            DeepRenderer.class,
             NullRenderer.class);
 
     private static final String ROUTE = "/wp-json/wp/v2/block-renderer";
@@ -337,6 +339,18 @@ class BlockRendererDbTest {
     }
 
     @Test
+    void contentBeyondTheParserLimitsIs500WithoutItsMessage() {
+        // a renderer that parses content nested deeper than the block parser reads: the same 500, nothing of the
+        // parser's message in the answer
+        as(alice)
+                .get(ROUTE + "/acme/deep?context=edit")
+                .then()
+                .statusCode(500)
+                .body(equalTo("{\"code\":\"internal_server_error\",\"message\":\"There has been a critical error on"
+                        + " this website.\",\"data\":{\"status\":500}}"));
+    }
+
+    @Test
     void deepAttributesAreValidatedNotCrashed() {
         StringBuilder deep = new StringBuilder("attributes[style]");
         for (int i = 0; i < 40; i++) {
@@ -395,7 +409,8 @@ class BlockRendererDbTest {
     /**
      * The block types of the renderer tests: {@code acme/echo} (a string {@code message} and a boolean
      * {@code showLabel}, both with defaults, and a string {@code nothing} whose default is null) rendered as its attributes and post, {@code acme/boom} whose renderer
-     * throws and {@code acme/null} whose renderer answers null.
+     * throws, {@code acme/deep} whose renderer parses content nested too deep and {@code acme/null} whose renderer
+     * answers null.
      */
     @ApplicationScoped
     public static class RendererTypes implements BlockTypeProvider {
@@ -412,6 +427,7 @@ class BlockRendererDbTest {
                                     ObjectNode.class))
                             .build(),
                     BlockType.builder("acme/boom").title("Boom").build(),
+                    BlockType.builder("acme/deep").title("Deep").build(),
                     BlockType.builder("acme/null").title("Null").build());
         }
     }
@@ -446,6 +462,22 @@ class BlockRendererDbTest {
         @Override
         public String render(BlockRenderContext context) {
             throw new IllegalStateException("boom");
+        }
+    }
+
+    /** Parses content nested 1,100 blocks deep while rendering {@code acme/deep}, beyond the parser's 1,024. */
+    @ApplicationScoped
+    public static class DeepRenderer implements BlockRenderer {
+
+        @Override
+        public String blockName() {
+            return "acme/deep";
+        }
+
+        @Override
+        public String render(BlockRenderContext context) {
+            String nested = "<!-- wp:acme/x -->".repeat(1100) + "<!-- /wp:acme/x -->".repeat(1100);
+            return WpBlocks.serialize(WpBlocks.parse(nested));
         }
     }
 
