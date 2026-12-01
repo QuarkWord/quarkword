@@ -73,6 +73,10 @@ final class TestBlocks {
                                         + "\"__experimentalFontWeight\":true,\"__experimentalLetterSpacing\":true,\"__experimentalTextTransform\":true,"
                                         + "\"__experimentalWritingMode\":true,\"fitText\":true,\"__experimentalDefaultControls\":{\"fontSize\":true}},"
                                         + "\"__experimentalSelector\":\"p\",\"__unstablePasteTextInline\":true,\"interactivity\":{\"clientNavigation\":true}}"))
+                // E3 Task 11: the selectors of the core block.json (the states support scopes by them)
+                .selectors(
+                        object(
+                                "{\"root\":\"p\",\"typography\":{\"textIndent\":\".wp-block-paragraph + .wp-block-paragraph\"}}"))
                 .styleHandles(List.of("wp-block-paragraph"))
                 .build();
     }
