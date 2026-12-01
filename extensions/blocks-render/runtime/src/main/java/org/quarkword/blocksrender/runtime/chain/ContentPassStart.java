@@ -4,6 +4,7 @@ import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.Objects;
 import org.quarkword.blocksrender.runtime.ContentPass;
+import org.quarkword.blocksrender.runtime.SecureRendering;
 import org.quarkword.core.ContentFilter;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.WordPressPriority;
@@ -20,6 +21,7 @@ public class ContentPassStart implements ContentFilter {
     public String apply(String html, RenderContext ctx) {
         Objects.requireNonNull(html, "html");
         ContentPass.current().startPass();
+        SecureRendering.note(ctx);
         return html;
     }
 }

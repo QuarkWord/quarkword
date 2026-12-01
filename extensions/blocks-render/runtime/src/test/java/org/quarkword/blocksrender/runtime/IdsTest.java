@@ -17,7 +17,7 @@ import org.quarkword.blocksrender.WpIds;
 /**
  * WordPress's generated ids (RP18): the request-wide counters (RP-G81, RP-G88), the content hashes of
  * {@code wp_unique_id_from_values} (RP-G85) and the {@code wp_json_encode} text they hash. Values not in the reader
- * document come from php runs on reader A's boot.
+ * document were recorded with php on WordPress 7.1.3.
  */
 class IdsTest {
 

@@ -81,6 +81,7 @@ public class TrimExcerptFilter implements GetExcerptFilter {
         Objects.requireNonNull(ctx, "ctx");
         return ScopeAccess.run(() -> {
             RenderScope scope = ScopeAccess.current();
+            SecureRendering.note(ctx);
             Optional<RenderPost> post = ctx.post().isPresent() ? ctx.post() : scope.currentPost();
             String content = post.map(p -> PostTeaser.of(p.content())).orElse("");
             return scope.withPost(post, () -> {

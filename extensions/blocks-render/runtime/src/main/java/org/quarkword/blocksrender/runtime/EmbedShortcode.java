@@ -269,7 +269,8 @@ public class EmbedShortcode {
         }
         Optional<String> home = options.find(ctx.get().site(), "home")
                 .filter(JsonNode::isTextual)
-                .map(JsonNode::textValue);
+                .map(JsonNode::textValue)
+                .map(UrlOptions::untrailingslashit);
         if (home.isEmpty()) {
             return false;
         }

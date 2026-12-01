@@ -882,7 +882,8 @@ function qw_embed_content_case(array $in): array
 
 /**
  * Task 13: with_options  in {"options": {"<name>": "<value>", ...}, "fn": "...", "in": {...}} → the answer of the
- * function fn on in, with each named option answering the given text for the call (a pre_option filter; options
+ * function fn on in, with each named option answering the given text for the call, home and siteurl without their
+ * trailing slashes and backslashes as get_option gives them (Task 15) (a pre_option filter; options
  * not named keep the boot's values, and an option the boot does not store, such as https_migration_required, stays
  * absent unless named).
  */
@@ -891,6 +892,10 @@ function qw_with_options_case(array $in)
     $added = array();
     foreach ((array) ($in['options'] ?? array()) as $name => $value) {
         $text = (string) $value;
+        if ('home' === $name || 'siteurl' === $name) {
+            // Task 15: what get_option gives for a stored home or siteurl (a pre_option answer skips that step)
+            $text = untrailingslashit($text);
+        }
         $fn = static fn() => $text;
         add_filter('pre_option_' . $name, $fn);
         $added[] = array('pre_option_' . $name, $fn);

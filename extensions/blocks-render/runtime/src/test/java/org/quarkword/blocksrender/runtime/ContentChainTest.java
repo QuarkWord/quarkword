@@ -294,12 +294,13 @@ class ContentChainTest {
         assertThat(TestChain.standard().run("x :?: :) :mrgreen: 8-O"))
                 .isEqualTo("<p>x ❓ 🙂 <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\""
                         + " alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> 😯</p>\n");
+        // get_option('siteurl') drops a stored trailing slash, so the URL has one slash
         assertThat(TestChain.builder()
                         .options(TestChain.options("http://example.org/", "1"))
                         .build()
                         .run(":mrgreen:"))
-                .contains("src=\"http://example.org//wp-includes/images/smilies/mrgreen.png\"");
-        // esc_url drops a stored trailing backslash
+                .contains("src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\"");
+        // a stored trailing backslash is dropped too
         assertThat(TestChain.builder()
                         .options(TestChain.options("http://example.org\\", "1"))
                         .build()

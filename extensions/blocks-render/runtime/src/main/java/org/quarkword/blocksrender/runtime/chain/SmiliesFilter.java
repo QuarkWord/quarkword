@@ -7,13 +7,13 @@ import jakarta.inject.Inject;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import org.quarkword.blocksrender.runtime.UrlOptions;
 import org.quarkword.core.ContentFilter;
 import org.quarkword.core.OptionStore;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.WordPressPriority;
 import org.quarkword.lib.wpformatting.Smilies;
-import org.quarkword.lib.wpkses.Kses;
 
 /**
  * WordPress's {@code convert_smilies} on {@code the_content}, priority 20, last: smiley codes become their emoji or
@@ -52,17 +52,19 @@ public class SmiliesFilter implements ContentFilter {
             if (byBase.size() >= CACHED_BASES) {
                 byBase.clear();
             }
-            smilies = byBase.computeIfAbsent(base, Smilies::wordPress);
+            smilies = byBase.computeIfAbsent(
+                    base, raw -> Smilies.builder().rawImageBaseUrl(raw).build());
         }
         return smilies.apply(html);
     }
 
     /**
-     * {@code includes_url('images/smilies/')}: the site URL with its scheme set (see {@link #withScheme}), the path
-     * appended after a slash (a stored trailing slash doubles, as in WordPress), escaped as a URL.
+     * {@code includes_url('images/smilies/')}, unescaped: the stored site URL without its trailing slashes and
+     * backslashes (as {@code get_option} gives it), with its scheme set (see {@link #withScheme}), the path appended
+     * after a slash. Each smiley image's whole URL is escaped with {@code esc_url}, as WordPress escapes it.
      */
     static String imageBase(String siteurl, boolean secure) {
-        return Kses.wordPress().escUrl(withScheme(siteurl, secure) + IMAGES);
+        return withScheme(UrlOptions.untrailingslashit(siteurl), secure) + IMAGES;
     }
 
     /**

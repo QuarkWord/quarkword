@@ -305,10 +305,14 @@ public class MediaRenderMedia implements RenderMedia {
         return media.read(PostId.of(id)).map(MediaRenderMedia::data);
     }
 
-    /** The attachment with its stored file's URL, else its guid, as WordPress's attachment URL falls back. */
+    /**
+     * The attachment with its stored file's URL, else its guid, as WordPress's attachment URL falls back; with
+     * {@code https} in place of {@code http} when the request being rendered is secure.
+     */
     static AttachmentData data(MediaSnapshot snapshot) {
         String fileUrl = snapshot.attachedFile().isEmpty() ? snapshot.post().guid() : snapshot.url();
-        return AttachmentData.of(snapshot, fileUrl, false);
+        AttachmentData data = AttachmentData.of(snapshot, fileUrl, false);
+        return SecureRendering.secure() ? data.withHttps(SecureRendering.requestHost()) : data;
     }
 
     /** The content filters' view of an attachment's markup data. */

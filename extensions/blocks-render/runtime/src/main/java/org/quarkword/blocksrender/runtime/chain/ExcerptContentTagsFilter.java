@@ -5,6 +5,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.Objects;
 import org.quarkword.blocksrender.runtime.ContentTags;
+import org.quarkword.blocksrender.runtime.SecureRendering;
 import org.quarkword.core.ExcerptFilter;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.WordPressPriority;
@@ -27,6 +28,7 @@ public class ExcerptContentTagsFilter implements ExcerptFilter {
 
     @Override
     public String apply(String excerpt, RenderContext ctx) {
+        SecureRendering.note(ctx);
         return tags.filter(excerpt, "the_excerpt", ctx);
     }
 }

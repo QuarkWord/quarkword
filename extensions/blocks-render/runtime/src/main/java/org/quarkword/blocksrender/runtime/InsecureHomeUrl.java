@@ -122,8 +122,10 @@ public class InsecureHomeUrl {
         return UrlParts.wordPress(url).map(UrlParts::host);
     }
 
+    /** The option as {@code get_option} gives it: {@code home} and {@code siteurl} without trailing slashes. */
     private String text(SiteId site, String name) {
-        return options.find(site, name).map(InsecureHomeUrl::text).orElse("");
+        return UrlOptions.untrailingslashit(
+                options.find(site, name).map(InsecureHomeUrl::text).orElse(""));
     }
 
     private static String text(JsonNode value) {

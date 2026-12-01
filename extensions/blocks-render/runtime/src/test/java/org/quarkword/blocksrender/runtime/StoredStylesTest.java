@@ -15,7 +15,7 @@ import org.quarkword.lib.wpstyleengine.StylesheetOptions;
 
 /**
  * Printing the stored block-support styles (RP20–RP23; RP-G92–RP-G94, RP-G117, RP-G118) and the asset collector's
- * inline styles. Values not in the reader document come from php runs on reader A's boot.
+ * inline styles. Values not in the behaviour document were recorded with php on WordPress 7.1.3.
  */
 class StoredStylesTest {
 

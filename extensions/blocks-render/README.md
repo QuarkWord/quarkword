@@ -345,9 +345,12 @@ Shortcodes come from `CoreShortcodes`: WordPress's own names first (`wp_caption`
 text), then every `ShortcodeProvider` bean's map in bean order (a clash with an earlier name is logged and dropped). The registry drives `wptexturize` (registered tags are
 not texturized), `shortcode_unautop` and `do_shortcode`. `SmiliesFilter` reads the site's `use_smilies` (missing:
 on) and `siteurl` through `OptionStore`; the image base is `siteurl` plus `/wp-includes/images/smilies/`, as
-`includes_url` builds it (a stored trailing slash doubles), with the scheme `set_url_scheme` gives it: the stored text
+`includes_url` builds it: the stored `siteurl` without its trailing slashes and backslashes, as `get_option` gives it
+(a trailing space protects them, and the slash then doubles), with the scheme `set_url_scheme` gives it: the text
 trimmed, `http:` before a leading `//`, and a leading `<letters, digits, _>://` replaced by `https` when the render
 context says the page or answer is served over HTTPS (`RenderContext.secure()`), else by `http`, whatever was stored.
+Each smiley image's whole URL is escaped as WordPress's `esc_url` escapes it, so a site URL whose protocol it refuses
+(`ftp+x://…`, `javascript:…`) gives `src=""`.
 
 ### The caption and gallery shortcodes
 
@@ -402,6 +405,11 @@ extensions in WordPress's order with their URL's MIME type and `?_=N` added thro
 wrapper's width through PHP's integer cast; a YouTube source gets `https` without `feature`, a Vimeo source is
 rebuilt from its host and path with `loop=1` or `loop=0`. A player that renders queues the style `wp-mediaelement`
 and the scripts `wp-mediaelement` (and, for a video, `mediaelement-vimeo`, first when the source is Vimeo).
+
+Attachment URLs written while rendering (galleries, the players' attached files, srcsets and attachment images)
+use `https` in place of `http` once a chain step's render context says the request is secure
+(`RenderContext.secure()`, WordPress's `is_ssl()` for `wp_get_attachment_url`); URLs written in the content are left as
+they are.
 
 ### Embeds
 
@@ -474,10 +482,11 @@ the request's hook state is untouched. Every `]]>` becomes `]]&gt;`, and `wp_tri
 
 `InsecureHomeUrl` is WordPress's `wp_replace_insecure_home_url`, run by `InsecureHomeUrlFilter` on `the_content` and
 `ExcerptInsecureHomeUrlFilter` on `the_excerpt`, with its gate `wp_should_replace_insecure_home_url`, read from the
-site's options through `OptionStore`: the option `https_migration_required` is truthy, `home` (with the scheme it
+site's options through `OptionStore` (`home` and `siteurl` without their trailing slashes and backslashes, as
+`get_option` gives them): the option `https_migration_required` is truthy, `home` (with the scheme it
 states) and `siteurl` both read with the scheme `https` (exactly: `HTTPS://` does not count, nor does a value with
 white space before it), and both have the same host (case-sensitive). Then every occurrence of the `http://` form of
-the home URL (`home` trimmed, with `https://` as its scheme, a stored trailing slash or path kept) becomes the
+the home URL (`home` trimmed, with `https://` as its scheme, a path kept) becomes the
 `https://` form, and in a second pass over that result every occurrence of the same pair with each `/` written `\/`
 (JSON-escaped). The replacement is a plain, case-sensitive substring replacement: there is no boundary check (see
 Security notes). The site is read as on a plain-HTTP request (D46).
@@ -654,4 +663,3 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D44 | A block-level preset entry that is text, or whose `slug` is a list or a map, stops WordPress with a PHP type error and the page fails; QuarkWord leaves that entry out (debug log) and prints the others. |
 | D45 | QuarkWord keeps no `fresh_site` option, so a site's first move of `home` to HTTPS always sets `https_migration_required` and enables the insecure-URL replacement; WordPress leaves it off on a site still marked fresh (one with no content edits since installation). A `fresh_site` option written by an application is read as WordPress reads it. |
 | D46 | The insecure-URL gate reads the home URL as on a plain-HTTP request, and there is no `wp_should_replace_insecure_home_url` filter: on an HTTPS request WordPress's `home_url()` always uses `https`, so a site whose stored `home` is `http://` but whose `siteurl` is `https://` with the flag set gets its `http://` home URLs upgraded on secure requests only; QuarkWord never upgrades them for such a site. |
-| D47 | A site URL whose scheme `esc_url` refuses (one that is not `<letters, digits, _>://` and not an allowed protocol, such as `ftp+x://example.org`) gives smiley images the bare file name (`src="mrgreen.png"`): QuarkWord escapes the image base once and appends each file name, where WordPress escapes each image's whole URL and prints `src=""`. Such a site URL breaks every other URL of the site too. |

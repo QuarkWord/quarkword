@@ -147,7 +147,3 @@ none presets D44 a text preset entry or a list or map slug stops WordPress with 
 # Task 13: prepend_attachment and wp_replace_insecure_home_url. The content tags of an attachment page queue the
 # auto-sizes style (README D21).
 t13-* queued D21 the content tags queue wp-img-auto-sizes-contain where WordPress enqueues it in the page head
-# Task 15: the smilies' site URL scheme. The content tags of the smiley images queue the auto-sizes style (README D21),
-# and a site URL whose scheme esc_url refuses empties WordPress's whole smiley src (README D47).
-t15-smilies-scheme-* queued D21 the content tags queue wp-img-auto-sizes-contain where WordPress enqueues it in the page head
-t15-smilies-scheme-5 with_options D47 WordPress escapes each smiley's whole image URL, so a refused scheme empties the src; QuarkWord escapes the base and appends the file name

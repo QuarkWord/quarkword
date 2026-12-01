@@ -18365,7 +18365,7 @@
     },
     "out": {
       "should": true,
-      "out": "https://example.org/x https:\\/\\/example.org\\/y http://example.org.evil.com/ http://EXAMPLE.org/z //example.org/p https://example.org/ok https://example.org/blogger https://example.org/blog/a https:\\/\\/example.org\\/blog\\/q"
+      "out": "https://example.org/x https:\\/\\/example.org\\/y https://example.org.evil.com/ http://EXAMPLE.org/z //example.org/p https://example.org/ok https://example.org/blogger https://example.org/blog/a https:\\/\\/example.org\\/blog\\/q"
     }
   },
   {
@@ -18385,7 +18385,7 @@
     },
     "out": {
       "should": true,
-      "out": "http://example.org/x http:\\/\\/example.org\\/y http://example.org.evil.com/ http://EXAMPLE.org/z //example.org/p https://example.org/ok http://example.org/blogger https://example.org/blog/a https:\\/\\/example.org\\/blog\\/q"
+      "out": "http://example.org/x http:\\/\\/example.org\\/y http://example.org.evil.com/ http://EXAMPLE.org/z //example.org/p https://example.org/ok https://example.org/blogger https://example.org/blog/a https:\\/\\/example.org\\/blog\\/q"
     }
   },
   {
@@ -19303,10 +19303,13 @@
       "fn": "the_content",
       "in": {
         "content": "a :mrgreen: b",
-        "post": null
+        "post": null,
+        "remove": [
+          "wp_filter_content_tags"
+        ]
       }
     },
-    "out": "<p>a <img src=\"http://example.org//wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
+    "out": "<p>a <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
   },
   {
     "id": "t15-smilies-scheme-2",
@@ -19319,7 +19322,10 @@
       "fn": "the_content",
       "in": {
         "content": "a :mrgreen: b",
-        "post": null
+        "post": null,
+        "remove": [
+          "wp_filter_content_tags"
+        ]
       }
     },
     "out": "<p>a <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
@@ -19335,7 +19341,10 @@
       "fn": "the_content",
       "in": {
         "content": "a :mrgreen: b",
-        "post": null
+        "post": null,
+        "remove": [
+          "wp_filter_content_tags"
+        ]
       }
     },
     "out": "<p>a <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
@@ -19351,7 +19360,10 @@
       "fn": "the_content",
       "in": {
         "content": "a :mrgreen: b",
-        "post": null
+        "post": null,
+        "remove": [
+          "wp_filter_content_tags"
+        ]
       }
     },
     "out": "<p>a <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
@@ -19367,7 +19379,10 @@
       "fn": "the_content",
       "in": {
         "content": "a :mrgreen: b",
-        "post": null
+        "post": null,
+        "remove": [
+          "wp_filter_content_tags"
+        ]
       }
     },
     "out": "<p>a <img src=\"\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
@@ -19383,7 +19398,10 @@
       "fn": "the_content",
       "in": {
         "content": "a :mrgreen: b",
-        "post": null
+        "post": null,
+        "remove": [
+          "wp_filter_content_tags"
+        ]
       }
     },
     "out": "<p>a <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
@@ -19399,7 +19417,10 @@
       "fn": "the_content",
       "in": {
         "content": "a :mrgreen: b",
-        "post": null
+        "post": null,
+        "remove": [
+          "wp_filter_content_tags"
+        ]
       }
     },
     "out": "<p>a <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
@@ -19424,5 +19445,62 @@
     },
     "theme": "quarkword",
     "out": "<!DOCTYPE html><html><head><style id=\"wp-img-auto-sizes-contain-inline-css\">\nimg:is([sizes=auto i],[sizes^=\"auto,\" i]){contain-intrinsic-size:3000px 1500px}\n/*# sourceURL=wp-img-auto-sizes-contain-inline-css */\n</style>\n</head><body><article><p>a <img src=\"https://example.org//wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n</article></body></html>"
+  },
+  {
+    "id": "t15-smilies-scheme-8",
+    "request": "t15-smilies-scheme-8",
+    "fn": "with_options",
+    "in": {
+      "options": {
+        "siteurl": "javascript:alert(1)"
+      },
+      "fn": "the_content",
+      "in": {
+        "content": "a :mrgreen: b",
+        "post": null,
+        "remove": [
+          "wp_filter_content_tags"
+        ]
+      }
+    },
+    "out": "<p>a <img src=\"\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
+  },
+  {
+    "id": "t15-smilies-scheme-9",
+    "request": "t15-smilies-scheme-9",
+    "fn": "with_options",
+    "in": {
+      "options": {
+        "siteurl": "https://example.org/\\"
+      },
+      "fn": "the_content",
+      "in": {
+        "content": "a :mrgreen: b",
+        "post": null,
+        "remove": [
+          "wp_filter_content_tags"
+        ]
+      }
+    },
+    "out": "<p>a <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
+  },
+  {
+    "id": "t15-smilies-scheme-10",
+    "request": "t15-smilies-scheme-10",
+    "fn": "with_options",
+    "in": {
+      "options": {
+        "siteurl": "http://example.org//"
+      },
+      "fn": "the_content",
+      "in": {
+        "content": "a :mrgreen: b",
+        "post": null,
+        "remove": [
+          "wp_filter_content_tags"
+        ]
+      }
+    },
+    "out": "<p>a <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
   }
 ]
