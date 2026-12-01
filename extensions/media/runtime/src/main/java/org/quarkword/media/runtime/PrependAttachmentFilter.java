@@ -87,7 +87,7 @@ public class PrependAttachmentFilter implements ContentFilter {
         if (attachment.isEmpty()) {
             return html;
         }
-        AttachmentData data = ctx.secure() ? attachment.get().withHttps() : attachment.get();
+        AttachmentData data = ctx.secure() ? attachment.get().withHttps(ctx.requestHost()) : attachment.get();
         return PrependAttachment.markup(data, sizes.get(), players.env(id)) + "\n" + html;
     }
 

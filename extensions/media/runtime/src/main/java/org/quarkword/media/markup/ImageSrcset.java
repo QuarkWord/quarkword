@@ -67,7 +67,8 @@ public final class ImageSrcset {
         String base = trimTrailingSlashes(a.uploadBaseUrl()) + "/" + dirname;
         boolean baseForm = !a.uploadBaseUrl().isEmpty();
         for (Candidate candidate : candidates) {
-            if (baseForm && !candidate.url().equals(base + candidate.file())) {
+            // a secure request may have switched the file URLs to https and kept the folder's scheme
+            if (baseForm && !sameButScheme(candidate.url(), base + candidate.file())) {
                 baseForm = false;
             }
         }
@@ -265,5 +266,14 @@ public final class ImageSrcset {
             end--;
         }
         return text.substring(0, end);
+    }
+
+    /** Whether two URLs are equal once an {@code https://} start is read as {@code http://}. */
+    private static boolean sameButScheme(String a, String b) {
+        return withoutHttps(a).equals(withoutHttps(b));
+    }
+
+    private static String withoutHttps(String url) {
+        return url.startsWith("https://") ? "http://" + url.substring("https://".length()) : url;
     }
 }

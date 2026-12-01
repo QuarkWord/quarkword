@@ -148,10 +148,16 @@ public record AttachmentData(
     }
 
     /**
-     * This attachment as a secure request shows it: its file URL, its sizes' URLs, the uploads folder's URL and the
-     * poster with {@code https} in place of {@code http}.
+     * This attachment as a secure request shows it: its file URL, its sizes' URLs and the poster with {@code https} in
+     * place of {@code http}, as WordPress's attachment URL is; the uploads folder's URL, which a srcset is written
+     * from, only when its host is exactly {@code requestHost} (the request's {@code Host} header, port included), as
+     * WordPress's srcset checks it.
      */
-    public AttachmentData withHttps() {
+    public AttachmentData withHttps(Optional<String> requestHost) {
+        Objects.requireNonNull(requestHost, "requestHost");
+        boolean sameHost = requestHost.isPresent()
+                && !requestHost.get().isEmpty()
+                && requestHost.get().equals(host(uploadBaseUrl));
         List<Size> secureSizes = new ArrayList<>(sizes.size());
         for (Size size : sizes) {
             secureSizes.add(new Size(
@@ -168,9 +174,28 @@ public record AttachmentData(
                 height,
                 secureSizes,
                 file,
-                scheme(uploadBaseUrl, true),
+                sameHost ? scheme(uploadBaseUrl, true) : uploadBaseUrl,
                 originalImage,
                 scheme(poster, true));
+    }
+
+    /** The host of an {@code http://} or {@code https://} URL as PHP's {@code parse_url} reads it; "" otherwise. */
+    static String host(String url) {
+        int start = url.startsWith("https://") ? 8 : url.startsWith("http://") ? 7 : -1;
+        if (start < 0) {
+            return "";
+        }
+        int end = start;
+        while (end < url.length() && "/?#".indexOf(url.charAt(end)) < 0) {
+            end++;
+        }
+        String authority = url.substring(start, end);
+        int at = authority.lastIndexOf('@');
+        if (at >= 0) {
+            authority = authority.substring(at + 1);
+        }
+        int colon = authority.lastIndexOf(':');
+        return colon >= 0 && authority.indexOf(']') < colon ? authority.substring(0, colon) : authority;
     }
 
     /** Whether the attachment has a file URL. */
