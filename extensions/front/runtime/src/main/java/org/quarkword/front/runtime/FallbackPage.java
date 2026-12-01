@@ -202,14 +202,13 @@ public class FallbackPage implements FrontRenderer {
         Rendering rendering = rendering(post, true);
         String title = Filters.apply(titleFilters, post.title(), (filter, value) -> filter.apply(value, rendering));
         String entryTitle = filteredEntryTitle(post, rendering);
-        Optional<String> content = password == PasswordState.NOT_REQUIRED
-                ? Optional.of(Filters.apply(
-                                contentFilters,
-                                SingularContent.of(post.content(), post.id().value(), request.page()),
-                                (filter, value) -> filter.apply(value, rendering))
-                        .replace("]]>", "]]&gt;"))
-                : Optional.of(PasswordForm.html(
-                        post, urls.login(), permalinks.post(post), password == PasswordState.INVALID));
+        // the_content() filters what get_the_content() gives: the shown text, or the password form while it is required
+        String shown = password == PasswordState.NOT_REQUIRED
+                ? SingularContent.of(post.content(), post.id().value(), request.page())
+                : PasswordForm.html(post, urls.login(), permalinks.post(post), password == PasswordState.INVALID);
+        Optional<String> content =
+                Optional.of(Filters.apply(contentFilters, shown, (filter, value) -> filter.apply(value, rendering))
+                        .replace("]]>", "]]&gt;"));
         String format =
                 post.metaText("post_format").filter(value -> !value.isEmpty()).orElseGet(() -> formats.of(post.id()));
         return new Singular(

@@ -26,13 +26,14 @@ import org.quarkword.security.SystemIdentity;
 
 /**
  * The fallback page with the blocks-render module over HTTP: a singular post renders through WordPress's title and
- * content chains as the main loop's post (CC-G233), with the requested content page and the more span of the
- * single view (F14's strings, recorded with php on the classic theme), {@code ]]>} escaped (CC3, CC-G118), the
- * collected styles where WordPress's classic-theme template buffer prints them (RP25, RP-G116, RP-G119: the stored
- * styles right before {@code </head>}, the bare support tags at the end of the body), the post-password cookie
- * unlocking another post's gallery, the smilies under the site URL and a protected post's content never
- * shown. A single site with plain permalinks whose {@code home} and {@code siteurl} carry the test port; on both
- * databases. The other front tests run without blocks-render and keep their pages as they were.
+ * content chains as the main loop's post (lazy loading from the fourth image), with the requested content page and
+ * the single view's more span (WordPress's strings, recorded with php on a classic theme), {@code ]]>} escaped as
+ * {@code the_content()} escapes it, the collected styles where WordPress's classic-theme template buffer prints them
+ * (the stored styles right before {@code </head>}, the bare support tags at the end of the body), the post-password
+ * cookie unlocking another post's gallery, the smilies under the site URL and a protected post's content never
+ * shown, its form passed through the chain. A single site with plain permalinks whose {@code home} and
+ * {@code siteurl} carry the test port; on both databases. The other front tests run without blocks-render and keep
+ * their pages as they were.
  */
 class FallbackRenderDbTest {
 
@@ -191,6 +192,15 @@ class FallbackRenderDbTest {
         assertThat(content(page("p=" + blocks.value()))).isEqualTo("\n<p class=\"wp-block-paragraph\">x</p>\n\n\n");
         assertThat(content(page("p=" + blocks.value() + "&page=2")))
                 .isEqualTo("\n\n\n<p class=\"wp-block-paragraph\">y</p>\n");
+        // a line feed run on both sides of a break loses one line feed on each side first (WordPress's answer)
+        PostId runs = post(
+                "line-feed-runs",
+                "Line feed runs",
+                "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->\n\n\n<!--nextpage-->\n\n\n\n"
+                        + "<!-- wp:paragraph --><p>b</p><!-- /wp:paragraph -->");
+        assertThat(content(page("p=" + runs.value()))).isEqualTo("<p class=\"wp-block-paragraph\">a</p>\n");
+        assertThat(content(page("p=" + runs.value() + "&page=2")))
+                .isEqualTo("\n\n<p class=\"wp-block-paragraph\">b</p>");
     }
 
     @Test
@@ -263,6 +273,17 @@ class FallbackRenderDbTest {
                 .contains("<h1 class=\"entry-title\">Protected: Secret &#8220;recipe&#8221;</h1>")
                 .contains("class=\"post-password-form\"")
                 .doesNotContain("SECRET CONTENT", "EXCERPT OF protected", "s3");
+        // the form goes through the content filters as WordPress's the_content() passes it (WordPress's answer on a
+        // classic theme)
+        assertThat(content(locked))
+                .isEqualTo("<form action=\"" + home + "/wp-login.php?action=postpass\" class=\"post-password-form\""
+                        + " method=\"post\"><input type=\"hidden\" name=\"redirect_to\" value=\"" + home + "/?p="
+                        + id.value() + "\" /></p>\n<p>This content is password-protected. To view it, please enter the"
+                        + " password below.</p>\n<p><label for=\"pwbox-" + id.value() + "\">Password: <input"
+                        + " name=\"post_password\" id=\"pwbox-" + id.value()
+                        + "\" type=\"password\" spellcheck=\"false\""
+                        + " required size=\"20\" /></label> <input type=\"submit\" name=\"Submit\" value=\"Enter\""
+                        + " /></p>\n</form>\n");
         assertThat(http().get("/").then().statusCode(200).extract().asString())
                 .doesNotContain("SECRET CONTENT", "EXCERPT OF protected");
         String unlocked = http().header("Cookie", cookie("s3"))

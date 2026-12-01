@@ -61,7 +61,8 @@ public final class ContentPages {
 
     /** The content with its markers processed and a leading marker dropped, ready to be split on the markers. */
     private static String split(String content) {
-        String text = content.replace("\n" + MARKER, MARKER)
+        String text = content.replace("\n" + MARKER + "\n", MARKER)
+                .replace("\n" + MARKER, MARKER)
                 .replace(MARKER + "\n", MARKER)
                 .replace("<!-- wp:nextpage -->", "")
                 .replace("<!-- /wp:nextpage -->", "");

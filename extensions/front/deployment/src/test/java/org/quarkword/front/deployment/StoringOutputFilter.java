@@ -12,9 +12,9 @@ import org.quarkword.lib.wpstyleengine.StyleEngine;
 import org.quarkword.lib.wpstyleengine.StylesheetOptions;
 
 /**
- * A {@code render_block} filter of the render test (RP-G119's {@code mu-extra.php} in Java): a block whose output
- * holds {@code store-me} stores {@code .wp-elements-1 a{color:#f00}} in the {@code block-supports} store and
- * {@code .my-x{color:blue}} in the {@code my-store} store, and adds the bare support style
+ * A {@code render_block} filter of the render test, standing in for a plugin that stores block-support CSS: a block
+ * whose output holds {@code store-me} stores {@code .wp-elements-1 a{color:#f00}} in the {@code block-supports} store
+ * and {@code .my-x{color:blue}} in the {@code my-store} store, and adds the bare support style
  * {@code .direct{color:green}} at priority 10.
  */
 @ApplicationScoped
