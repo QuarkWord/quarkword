@@ -3,6 +3,7 @@ package org.quarkword.lib.wpformatting;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import org.quarkword.lib.wpkses.Kses;
 
 /**
  * {@code convert_smilies}: replaces WordPress's 43 default smiley codes in the text outside tags with raw emoji, or
@@ -22,14 +23,14 @@ public final class Smilies {
             this.replacements = List.of();
             return;
         }
-        if (builder.imageBaseUrl == null) {
+        if (builder.imageBaseUrl == null && builder.rawImageBaseUrl == null) {
             throw new IllegalStateException("imageBaseUrl is required when smilies are enabled");
         }
         List<String> built = new ArrayList<>();
         for (SmileyTable.Smiley smiley : SmileyTable.MATCH_ORDER) {
             built.add(
                     SmileyTable.isImageFile(smiley.replacement())
-                            ? image(builder.imageBaseUrl, smiley.replacement(), smiley.code())
+                            ? image(src(builder, smiley.replacement()), smiley.code())
                             : smiley.replacement());
         }
         this.replacements = List.copyOf(built);
@@ -62,8 +63,15 @@ public final class Smilies {
         return SmileyTable.CODES;
     }
 
-    private static String image(String base, String file, String code) {
-        return "<img src=\"" + base + file + "\" alt=\"" + code
+    /** The image's {@code src}: the escaped base and the file, or the whole raw URL escaped as WordPress escapes it. */
+    private static String src(Builder builder, String file) {
+        return builder.rawImageBaseUrl != null
+                ? Kses.wordPress().escUrl(builder.rawImageBaseUrl + file)
+                : builder.imageBaseUrl + file;
+    }
+
+    private static String image(String src, String code) {
+        return "<img src=\"" + src + "\" alt=\"" + code
                 + "\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" />";
     }
 
@@ -72,6 +80,7 @@ public final class Smilies {
 
         private boolean enabled = true;
         private String imageBaseUrl;
+        private String rawImageBaseUrl;
 
         private Builder() {}
 
@@ -87,6 +96,19 @@ public final class Smilies {
          */
         public Builder imageBaseUrl(String url) {
             this.imageBaseUrl = Objects.requireNonNull(url, "url");
+            this.rawImageBaseUrl = null;
+            return this;
+        }
+
+        /**
+         * The URL the image file name is appended to, unescaped, as WordPress's {@code includes_url} gives it: each
+         * image's whole URL ({@code url} and the file name) is escaped with {@code esc_url}, so a URL whose protocol
+         * {@code esc_url} refuses gives {@code src=""}. Replaces {@link #imageBaseUrl}; one of them is required when
+         * enabled.
+         */
+        public Builder rawImageBaseUrl(String url) {
+            this.rawImageBaseUrl = Objects.requireNonNull(url, "url");
+            this.imageBaseUrl = null;
             return this;
         }
 

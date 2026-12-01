@@ -116,4 +116,25 @@ class SmiliesTest {
                 .isThrownBy(() -> Smilies.wordPress(BASE).apply(null));
         assertThatIllegalStateException().isThrownBy(() -> Smilies.builder().build());
     }
+
+    @Test
+    void aRawBaseEscapesEachWholeImageUrlAsWordPressDoes() {
+        String tail = "\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" />";
+        assertThat(Smilies.builder()
+                        .rawImageBaseUrl("http://example.org/wp-includes/images/smilies/")
+                        .build()
+                        .apply("a :mrgreen: b"))
+                .isEqualTo("a <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png" + tail + " b");
+        // a protocol esc_url refuses empties the whole src (WordPress's answer for these site URLs)
+        assertThat(Smilies.builder()
+                        .rawImageBaseUrl("ftp+x://example.org/wp-includes/images/smilies/")
+                        .build()
+                        .apply("a :mrgreen: b"))
+                .isEqualTo("a <img src=\"" + tail + " b");
+        assertThat(Smilies.builder()
+                        .rawImageBaseUrl("javascript:alert(1)/wp-includes/images/smilies/")
+                        .build()
+                        .apply("a :mrgreen: b"))
+                .isEqualTo("a <img src=\"" + tail + " b");
+    }
 }
