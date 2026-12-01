@@ -20,7 +20,9 @@ path, and a per-site switch turns it off.
 The extension brings `quarkword-core`, `quarkword-persistence`, `quarkword-security`, `quarkword-posts`,
 `quarkword-taxonomy`, `quarkword-lib-wp-password` (the portable phpass hash of the post-password cookie) and Quarkus
 REST. It uses, when the application has them, the multisite module (a network's sites), the media module (an
-attachment's file, see D12) and the revisions module (the autosave a preview shows). The REST module
+attachment's file, see D12), the revisions module (the autosave a preview shows) and, through the core rendering SPIs
+only, the blocks-render module (`quarkword-blocks-render`: WordPress's block, content and title rendering and the
+styles it collects, see [Rendering](#rendering)). The REST module
 (`quarkword-rest-wp-v2`) opens the preview sessions that name a preview's viewer and, with this module installed, writes
 its front-end links (`link`, `permalink_template`, `preview_link`, ...) in the site's permalink structure.
 
@@ -92,6 +94,29 @@ bean of its own. Without one, the module's fallback page renders a minimal HTML 
 date and content through the registered title and content filters (WordPress's password form in place of the content
 while the post's password is required), a list's linked titles with links to its previous and next page, or
 "Page not found".
+
+The fallback page's content is what WordPress's `the_content()` prints on the post's own page: the requested content
+page of a `<!--nextpage-->` post (`?page=2`, `/2/`; the last page for a page beyond it, which is a 404 anyway), on which
+the first more tag (`<!--more-->`, `<!--more Read on-->`: its text is dropped) becomes `<span id="more-{id}"></span>`,
+the `core/more` block's delimiters removed first, and the text before it goes with `<!--noteaser-->` on a post of one
+page or on page 1. That text goes through the content filters as the main loop's post (WordPress's global post is the
+post, the request's scheme is the page's, and a post's password counts as given when the request's post-password
+cookie unlocks that post, so another post's protected gallery shows to a visitor who entered its password), then every
+`]]>` is written `]]&gt;`. With the blocks-render module in the application these filters are WordPress's
+`the_content` and `the_title` chains, so blocks, shortcodes, embeds, `wpautop`, `wptexturize`, smilies and the image
+loading attributes of the main loop (`fetchpriority="high"` on the first large image, `loading="lazy"` from the fourth)
+render as WordPress renders them; without it the registered filters alone apply, and the page is the one it was. Once
+the content is rendered, the page prints what the application's `org.quarkword.core.RenderedAssets` bean gives
+(blocks-render's collected styles, see its README): its head markup right before `</head>` (the stored block-support
+styles, `core-block-supports-inline-css` and `wp-style-engine-*-inline-css` with WordPress's exact tags and ids, where
+WordPress 7.1.3's classic-theme template buffer hoists them) and its footer markup (the bare support style tags and the
+duotone SVG filters) right before `</body>`.
+
+The post-password cookie is read for any post through the posts module's `org.quarkword.posts.PostPassCookie`
+(`unlocks(post, cookieHeaders)`, served by `PostPassCookies`; a post without a password, or with `0`, always is
+unlocked), as WordPress's `post_password_required` answers for every post a theme shows: a theme renderer asks it
+before it shows a list's excerpts or content (the fallback page's lists show titles only), and the REST API reads the
+same cookie.
 
 ### Previews
 

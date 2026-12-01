@@ -22,6 +22,7 @@ import org.quarkword.core.SiteId;
 import org.quarkword.lib.wppassword.WpPasswords;
 import org.quarkword.persistence.SiteScope;
 import org.quarkword.persistence.runtime.QuarkWordRuntimeConfig;
+import org.quarkword.posts.PostPassCookie;
 import org.quarkword.posts.PostPasswords;
 import org.quarkword.posts.PostSnapshot;
 
@@ -37,10 +38,10 @@ import org.quarkword.posts.PostSnapshot;
  * hashes. The cookie lives ten days, on the {@code home} path of a single site and on the network's path (the main
  * site's) on a multisite, and is
  * neither {@code HttpOnly} nor {@code SameSite}, as WordPress sets it. Cookie values never reach a log or an
- * exception.
+ * exception. It serves the posts module's {@link PostPassCookie}, so the REST API reads the same cookie.
  */
 @ApplicationScoped
-public class PostPassCookies {
+public class PostPassCookies implements PostPassCookie {
 
     /** The start of the cookie's name. */
     public static final String PREFIX = "wp-postpass_";
@@ -108,6 +109,11 @@ public class PostPassCookies {
     /** The decoded value of the current site's cookie in {@code cookieHeaders}, as PHP's {@code $_COOKIE} holds it. */
     public Optional<String> value(List<String> cookieHeaders) {
         return value(cookieHeaders, cookieName());
+    }
+
+    @Override
+    public boolean unlocks(PostSnapshot post, List<String> cookieHeaders) {
+        return unlocked(post, cookieHeaders);
     }
 
     /** Whether {@code post} needs no password, or the request's cookie holds the hash of its password. */

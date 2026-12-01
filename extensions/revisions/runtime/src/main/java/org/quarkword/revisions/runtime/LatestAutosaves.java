@@ -21,7 +21,7 @@ class LatestAutosaves implements AutosaveOverlay {
     public Optional<Autosave> latest(PostId post) {
         return revisions
                 .autosaveOf(post, Optional.empty())
-                .map(autosave -> new Autosave(autosave.title(), autosave.content()));
+                .map(autosave -> new Autosave(autosave.title(), autosave.content(), autosave.excerpt()));
     }
 
     @Override

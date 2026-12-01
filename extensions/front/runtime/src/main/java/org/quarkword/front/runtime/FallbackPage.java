@@ -7,6 +7,7 @@ import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import java.nio.charset.StandardCharsets;
 import java.time.ZonedDateTime;
@@ -17,9 +18,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 import org.quarkword.core.ContentFilter;
 import org.quarkword.core.Filters;
+import org.quarkword.core.PostId;
 import org.quarkword.core.RenderContext;
+import org.quarkword.core.RenderPost;
+import org.quarkword.core.RenderedAssets;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TitleFilter;
@@ -31,7 +36,11 @@ import org.quarkword.front.FrontUrls;
 import org.quarkword.front.Permalinks;
 import org.quarkword.front.Viewer;
 import org.quarkword.posts.FeaturedImages;
+import org.quarkword.posts.PostPassCookie;
+import org.quarkword.posts.PostPasswords;
 import org.quarkword.posts.PostSnapshot;
+import org.quarkword.posts.runtime.PostEntity;
+import org.quarkword.posts.runtime.PostRepository;
 import org.quarkword.taxonomy.PostFormats;
 
 /**
@@ -39,12 +48,17 @@ import org.quarkword.taxonomy.PostFormats;
  * name, the post's title (with WordPress's {@code Protected: } or {@code Private: } prefix in the heading, not in the
  * document's title), its date and its content through the registered title and content filters (WordPress's
  * password form in its place, with the invalid-password notice when the state says so, when the post's password is
- * required); a list (the home, an archive, a search) the titles of
+ * required). The content is what WordPress's {@code the_content()} prints on the post's own page: the requested
+ * content page with its more tag as a {@code more-{id}} span ({@link SingularContent}), rendered as the main loop's
+ * post (the post as WordPress's global post, the request's scheme, a post's password given when the request's cookie
+ * unlocks it), then {@code ]]>} written {@code ]]&gt;}; a list (the home, an archive, a search) the titles of
  * its posts (prefixed as the heading) linked to their permalinks, with links to the previous and next page of the list when they exist; a request
  * that was not found (its flags say so, or its status is 404) {@value #NOT_FOUND}. Texts are HTML-escaped (an entity
  * already written is kept); the content is HTML as the filters leave it. The body's classes name the page as
  * WordPress's do ({@code single single-<type> postid-<id>}, {@code home blog}, {@code archive}, {@code search},
- * {@code error404}).
+ * {@code error404}). Once the page's content is rendered, the {@link RenderedAssets} bean, when the application has one,
+ * gives the markup printed right before {@code </head>} (the collected styles WordPress hoists into the head) and at
+ * the end of the body.
  */
 @DefaultBean
 @ApplicationScoped
@@ -87,7 +101,30 @@ public class FallbackPage implements FrontRenderer {
     /** A list item: the post's link and its filtered entry title. */
     record Item(String link, String title) {}
 
-    private record Rendering(SiteId site) implements RenderContext {}
+    /** The markup the collected assets add: before {@code </head>} and at the end of the body. */
+    record Assets(String head, String footer) {
+
+        static final Assets NONE = new Assets("", "");
+
+        Assets {
+            Objects.requireNonNull(head, "head");
+            Objects.requireNonNull(footer, "footer");
+        }
+    }
+
+    /**
+     * The rendering of one post: the post as WordPress's global post, in the main loop for the shown post of a
+     * singular page, the request's scheme, and whose password the request's cookie gives.
+     */
+    private record Rendering(
+            SiteId site, Optional<RenderPost> post, boolean mainLoop, boolean secure, Predicate<PostId> given)
+            implements RenderContext {
+
+        @Override
+        public boolean passwordGiven(PostId id) {
+            return given.test(id);
+        }
+    }
 
     @Inject
     SiteContext site;
@@ -103,6 +140,15 @@ public class FallbackPage implements FrontRenderer {
 
     @Inject
     FrontUrls urls;
+
+    @Inject
+    PostPassCookie passCookies;
+
+    @Inject
+    PostRepository posts;
+
+    @Inject
+    Instance<RenderedAssets> renderedAssets;
 
     @Inject
     @All
@@ -132,22 +178,36 @@ public class FallbackPage implements FrontRenderer {
         if (flags.is404()
                 || request.status() == 404
                 || (flags.singular() && request.shownPost().isEmpty())) {
-            html = notFound(siteName);
+            html = notFound(siteName, assets());
         } else if (flags.singular()) {
-            html = singular(singularOf(request.shownPost().get(), request, siteName, password));
+            Singular shown = singularOf(request.shownPost().get(), request, siteName, password);
+            html = singular(shown, assets());
         } else {
-            html = list(siteName, bodyClass(flags), items(request), pageLink(request, -1), pageLink(request, 1));
+            List<Item> items = items(request);
+            html = list(siteName, bodyClass(flags), items, pageLink(request, -1), pageLink(request, 1), assets());
         }
         return new FrontAnswer(request.status(), Map.of(), html.getBytes(StandardCharsets.UTF_8));
     }
 
+    /** What the page prints for the assets its rendering collected; nothing without a {@link RenderedAssets} bean. */
+    private Assets assets() {
+        if (!renderedAssets.isResolvable()) {
+            return Assets.NONE;
+        }
+        RenderedAssets assets = renderedAssets.get();
+        return new Assets(assets.lateHeadMarkup(), assets.footerMarkup());
+    }
+
     private Singular singularOf(PostSnapshot post, FrontRequest request, String siteName, PasswordState password) {
-        Rendering rendering = new Rendering(post.site());
+        Rendering rendering = rendering(post, true);
         String title = Filters.apply(titleFilters, post.title(), (filter, value) -> filter.apply(value, rendering));
         String entryTitle = filteredEntryTitle(post, rendering);
         Optional<String> content = password == PasswordState.NOT_REQUIRED
                 ? Optional.of(Filters.apply(
-                        contentFilters, post.content(), (filter, value) -> filter.apply(value, rendering)))
+                                contentFilters,
+                                SingularContent.of(post.content(), post.id().value(), request.page()),
+                                (filter, value) -> filter.apply(value, rendering))
+                        .replace("]]>", "]]&gt;"))
                 : Optional.of(PasswordForm.html(
                         post, urls.login(), permalinks.post(post), password == PasswordState.INVALID));
         String format =
@@ -167,7 +227,7 @@ public class FallbackPage implements FrontRenderer {
     private List<Item> items(FrontRequest request) {
         List<Item> items = new ArrayList<>();
         for (PostSnapshot post : request.posts().posts()) {
-            items.add(new Item(permalinks.post(post), filteredEntryTitle(post, new Rendering(post.site()))));
+            items.add(new Item(permalinks.post(post), filteredEntryTitle(post, rendering(post, false))));
         }
         return items;
     }
@@ -189,6 +249,29 @@ public class FallbackPage implements FrontRenderer {
             return entry.target();
         }
         return "/";
+    }
+
+    /** The rendering of {@code post}, as the main loop's post or not. */
+    private Rendering rendering(PostSnapshot post, boolean mainLoop) {
+        return new Rendering(post.site(), Optional.of(post.renderPost()), mainLoop, urls.isSsl(), this::passwordGiven);
+    }
+
+    /**
+     * Whether the request's post-password cookie holds the password of the post {@code id} of the current site, read
+     * whoever asks; false for a post without a password, and without a front-end request.
+     */
+    private boolean passwordGiven(PostId id) {
+        RoutingContext context = current.getCurrent();
+        List<String> cookies =
+                context == null ? List.of() : context.request().headers().getAll("Cookie");
+        if (cookies.isEmpty()) {
+            return false;
+        }
+        return posts.findPost(site.siteId(), id)
+                .map(PostEntity::toSnapshot)
+                .filter(PostPasswords::required)
+                .map(post -> passCookies.unlocks(post, cookies))
+                .orElse(false);
     }
 
     /** The post's entry title, prefixed as {@link #entryTitle} says, through the title filters. */
@@ -226,10 +309,15 @@ public class FallbackPage implements FrontRenderer {
 
     // ---- the HTML -------------------------------------------------------------------------------------------------
 
-    /** The page of one post. */
+    /** The page of one post, without collected assets. */
     static String singular(Singular post) {
+        return singular(post, Assets.NONE);
+    }
+
+    /** The page of one post. */
+    static String singular(Singular post, Assets assets) {
         StringBuilder html = new StringBuilder();
-        head(html, post.title(), post.siteName());
+        head(html, post.title(), post.siteName(), assets);
         html.append("<body class=\"single single-")
                 .append(escape(post.type()))
                 .append(" postid-")
@@ -255,15 +343,27 @@ public class FallbackPage implements FrontRenderer {
         html.append("<div class=\"entry-content\">")
                 .append(post.content().orElse(""))
                 .append("</div>\n");
-        html.append("</article>\n</main>\n</body>\n</html>\n");
+        html.append("</article>\n</main>\n");
+        end(html, assets);
         return html.toString();
+    }
+
+    /** A list of posts with the links to its previous and next page, without collected assets. */
+    static String list(
+            String siteName, String bodyClass, List<Item> items, Optional<String> previous, Optional<String> next) {
+        return list(siteName, bodyClass, items, previous, next, Assets.NONE);
     }
 
     /** A list of posts with the links to its previous and next page. */
     static String list(
-            String siteName, String bodyClass, List<Item> items, Optional<String> previous, Optional<String> next) {
+            String siteName,
+            String bodyClass,
+            List<Item> items,
+            Optional<String> previous,
+            Optional<String> next,
+            Assets assets) {
         StringBuilder html = new StringBuilder();
-        head(html, "", siteName);
+        head(html, "", siteName, assets);
         html.append("<body class=\"").append(bodyClass).append("\">\n");
         header(html, siteName);
         html.append("<main>\n<ul class=\"posts\">\n");
@@ -285,30 +385,43 @@ public class FallbackPage implements FrontRenderer {
                     .append("\">Next page</a>"));
             html.append("</nav>\n");
         }
-        html.append("</main>\n</body>\n</html>\n");
+        html.append("</main>\n");
+        end(html, assets);
         return html.toString();
+    }
+
+    /** The page of a request that was not found, without collected assets. */
+    static String notFound(String siteName) {
+        return notFound(siteName, Assets.NONE);
     }
 
     /** The page of a request that was not found. */
-    static String notFound(String siteName) {
+    static String notFound(String siteName, Assets assets) {
         StringBuilder html = new StringBuilder();
-        head(html, NOT_FOUND, siteName);
+        head(html, NOT_FOUND, siteName, assets);
         html.append("<body class=\"error404\">\n");
         header(html, siteName);
-        html.append("<main>\n<h1 class=\"entry-title\">")
-                .append(NOT_FOUND)
-                .append("</h1>\n</main>\n</body>\n</html>\n");
+        html.append("<main>\n<h1 class=\"entry-title\">").append(NOT_FOUND).append("</h1>\n</main>\n");
+        end(html, assets);
         return html.toString();
     }
 
-    /** The document's head: the title (the site's name alone when the title is empty) and the charset. */
-    private static void head(StringBuilder html, String title, String siteName) {
+    /**
+     * The document's head: the title (the site's name alone when the title is empty), the charset, then the assets'
+     * head markup right before {@code </head>}.
+     */
+    private static void head(StringBuilder html, String title, String siteName, Assets assets) {
         html.append("<!DOCTYPE html>\n<html lang=\"en-US\">\n<head>\n<meta charset=\"UTF-8\">\n<title>");
         String plain = title.strip();
         if (!plain.isEmpty()) {
             html.append(escape(plain)).append(" &#8211; ");
         }
-        html.append(escape(siteName)).append("</title>\n</head>\n");
+        html.append(escape(siteName)).append("</title>\n").append(assets.head()).append("</head>\n");
+    }
+
+    /** The assets' footer markup, then the end of the body and the document. */
+    private static void end(StringBuilder html, Assets assets) {
+        html.append(assets.footer()).append("</body>\n</html>\n");
     }
 
     private static void header(StringBuilder html, String siteName) {

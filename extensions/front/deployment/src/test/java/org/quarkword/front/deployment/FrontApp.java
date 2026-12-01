@@ -1,6 +1,8 @@
 package org.quarkword.front.deployment;
 
+import io.quarkus.maven.dependency.ArtifactKey;
 import io.quarkus.test.QuarkusExtensionTest;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.jboss.shrinkwrap.api.spec.JavaArchive;
@@ -10,10 +12,29 @@ import org.jboss.shrinkwrap.api.spec.JavaArchive;
  * QuarkWord's datasource; Dev Services starts the database. No Keycloak: requests are anonymous. The multisite module
  * is on the test class path and turns itself on, so {@link #with} turns it off for a single site and
  * {@link #multisite} keeps it on. The HTTP layer trusts {@code X-Forwarded-Proto}, so a test can make an https request.
+ * The blocks-render module (with the blocks, oembed and outbound modules it brings) is on the test class path for
+ * {@link #withBlocksRender} alone: every other application is built without it, as an application without that module
+ * is.
  */
 public final class FrontApp {
 
+    /** The blocks-render module and the modules only it brings to the test class path. */
+    private static final Set<ArtifactKey> BLOCKS_RENDER = Set.of(
+            ArtifactKey.of("org.quarkword", "quarkword-blocks-render", "", "jar"),
+            ArtifactKey.of("org.quarkword", "quarkword-blocks-render-deployment", "", "jar"),
+            ArtifactKey.of("org.quarkword", "quarkword-blocks", "", "jar"),
+            ArtifactKey.of("org.quarkword", "quarkword-blocks-deployment", "", "jar"),
+            ArtifactKey.of("org.quarkword", "quarkword-oembed", "", "jar"),
+            ArtifactKey.of("org.quarkword", "quarkword-oembed-deployment", "", "jar"),
+            ArtifactKey.of("org.quarkword", "quarkword-outbound", "", "jar"),
+            ArtifactKey.of("org.quarkword", "quarkword-outbound-deployment", "", "jar"));
+
     private FrontApp() {}
+
+    /** A single-site install with the blocks-render module: pages render through WordPress's chains. */
+    public static QuarkusExtensionTest withBlocksRender(Class<?>... classes) {
+        return app(jar -> {}, true, classes).overrideConfigKey("quarkword.multisite.enabled", "false");
+    }
 
     /** A single-site install: every request belongs to the main site. */
     public static QuarkusExtensionTest with(Class<?>... classes) {
@@ -40,7 +61,12 @@ public final class FrontApp {
     }
 
     private static QuarkusExtensionTest app(Consumer<JavaArchive> more, Class<?>... classes) {
+        return app(more, false, classes);
+    }
+
+    private static QuarkusExtensionTest app(Consumer<JavaArchive> more, boolean blocksRender, Class<?>... classes) {
         return new QuarkusExtensionTest()
+                .setExcludedDependencies(blocksRender ? Set.of() : BLOCKS_RENDER)
                 .withApplicationRoot(jar -> more.accept(jar.addClasses(classes)
                         .addClasses(
                                 TestDb.class,

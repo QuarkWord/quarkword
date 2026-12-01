@@ -108,15 +108,19 @@ public class SingularGate {
         return post.publishedAt().orElse(post.modifiedAt());
     }
 
-    /** The post with the latest autosave's title and content, and the request's previewed format and image. */
+    /**
+     * The post with the latest autosave's title, content and excerpt, and the request's previewed format and image.
+     */
     private PostSnapshot overlaid(PostSnapshot post, Map<String, List<String>> query) {
         String title = post.title();
         String content = post.content();
+        String excerpt = post.excerpt();
         if (autosaves.isResolvable()) {
             Optional<AutosaveOverlay.Autosave> autosave = autosaves.get().latest(post.id());
             if (autosave.isPresent()) {
                 title = autosave.get().title();
                 content = autosave.get().content();
+                excerpt = autosave.get().excerpt();
             }
         }
         Map<String, List<JsonNode>> meta = new LinkedHashMap<>(post.meta());
@@ -149,7 +153,7 @@ public class SingularGate {
                 post.slug(),
                 title,
                 content,
-                post.excerpt(),
+                excerpt,
                 post.author(),
                 post.parent(),
                 post.menuOrder(),

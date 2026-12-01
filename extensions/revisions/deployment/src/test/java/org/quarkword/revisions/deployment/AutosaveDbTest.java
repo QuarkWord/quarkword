@@ -16,6 +16,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.UserId;
+import org.quarkword.posts.AutosaveOverlay;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostException;
 import org.quarkword.posts.PostMeta;
@@ -62,6 +63,9 @@ class AutosaveDbTest {
 
     @Inject
     TestClock clock;
+
+    @Inject
+    AutosaveOverlay overlay;
 
     private SiteId site;
     private UserId author;
@@ -367,5 +371,23 @@ class AutosaveDbTest {
                         AutosaveChanges.builder().content("Body").meta("footnotes", TextNode.valueOf("[2]"))))
                 .autosave();
         assertThat(first.meta("footnotes")).containsExactly(TextNode.valueOf("[2]"));
+    }
+
+    @Test
+    void theOverlayCarriesTheAutosavesExcerpt() throws Exception {
+        PostSnapshot published = create(
+                editor,
+                PostChanges.builder()
+                        .author(author)
+                        .title("T")
+                        .content("Body")
+                        .excerpt("Stored excerpt")
+                        .status("publish"));
+        autosave(
+                author,
+                published.id(),
+                AutosaveChanges.builder().title("T2").content("Body 2").excerpt("Autosaved excerpt"));
+        assertThat(Identities.onSite(site, Identities.user(author), () -> overlay.latest(published.id())))
+                .contains(new AutosaveOverlay.Autosave("T2", "Body 2", "Autosaved excerpt"));
     }
 }

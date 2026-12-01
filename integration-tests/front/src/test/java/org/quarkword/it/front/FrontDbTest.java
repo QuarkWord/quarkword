@@ -287,4 +287,26 @@ class FrontDbTest {
         calls.visitor().get(path).then().statusCode(200);
         calls.visitor().get("/b" + path.substring(1)).then().statusCode(404).header("Cache-Control", NO_CACHE);
     }
+
+    @Test
+    void aBlockPostRendersThroughWordPresssChains() {
+        String slug = "blocks-" + FrontCalls.token();
+        String token = FrontCalls.token();
+        published(
+                slug,
+                "\"Rendered\" -- " + token,
+                Map.of(
+                        "content",
+                        "<!-- wp:paragraph -->\n<p>Hello -- world ]]> :mrgreen:</p>\n<!-- /wp:paragraph -->\n\n"
+                                + "<!-- wp:paragraph -->\n<p>a<!--more-->b</p>\n<!-- /wp:paragraph -->"));
+        Response page = calls.visitor().get("/2026/03/04/" + slug + "/");
+        page.then().statusCode(200).header("Content-Type", HTML);
+        String body = page.asString();
+        assertThat(body)
+                .contains("<h1 class=\"entry-title\">&#8220;Rendered&#8221; &#8212; " + token + "</h1>")
+                .contains("<p class=\"wp-block-paragraph\">Hello &#8212; world ]]&gt; <img src=\"" + HOME
+                        + "/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\""
+                        + " style=\"height: 1em; max-height: 1em;\" /></p>")
+                .containsPattern("<p class=\"wp-block-paragraph\">a<span id=\"more-\\d+\"></span>b</p>");
+    }
 }

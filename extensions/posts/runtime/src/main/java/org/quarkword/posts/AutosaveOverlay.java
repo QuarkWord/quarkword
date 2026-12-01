@@ -10,8 +10,8 @@ import org.quarkword.core.PostId;
  */
 public interface AutosaveOverlay {
 
-    /** The title and content an autosave holds. */
-    record Autosave(String title, String content) {}
+    /** The title, content and excerpt an autosave holds. */
+    record Autosave(String title, String content, String excerpt) {}
 
     /** When an autosave was last written, and its id. */
     record Stamp(long id, Instant writtenAt) {}

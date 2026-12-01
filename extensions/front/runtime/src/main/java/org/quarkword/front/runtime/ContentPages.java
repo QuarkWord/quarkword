@@ -1,5 +1,7 @@
 package org.quarkword.front.runtime;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -21,13 +23,7 @@ public final class ContentPages {
         if (!content.contains(MARKER)) {
             return 1;
         }
-        String text = content.replace("\n" + MARKER, MARKER)
-                .replace(MARKER + "\n", MARKER)
-                .replace("<!-- wp:nextpage -->", "")
-                .replace("<!-- /wp:nextpage -->", "");
-        if (text.startsWith(MARKER)) {
-            text = text.substring(MARKER.length());
-        }
+        String text = split(content);
         int pages = 1;
         int from = 0;
         while (true) {
@@ -38,6 +34,41 @@ public final class ContentPages {
             pages++;
             from = at + MARKER.length();
         }
+    }
+
+    /**
+     * The content pages of {@code content}, in order: the text between the markers once they are processed as
+     * {@link ContentPages} says (a page may be empty); content without a marker is one page, as stored.
+     */
+    public static List<String> pages(String content) {
+        Objects.requireNonNull(content, "content");
+        if (!content.contains(MARKER)) {
+            return List.of(content);
+        }
+        String text = split(content);
+        List<String> pages = new ArrayList<>();
+        int from = 0;
+        while (true) {
+            int at = text.indexOf(MARKER, from);
+            if (at < 0) {
+                pages.add(text.substring(from));
+                return pages;
+            }
+            pages.add(text.substring(from, at));
+            from = at + MARKER.length();
+        }
+    }
+
+    /** The content with its markers processed and a leading marker dropped, ready to be split on the markers. */
+    private static String split(String content) {
+        String text = content.replace("\n" + MARKER, MARKER)
+                .replace(MARKER + "\n", MARKER)
+                .replace("<!-- wp:nextpage -->", "")
+                .replace("<!-- /wp:nextpage -->", "");
+        if (text.startsWith(MARKER)) {
+            text = text.substring(MARKER.length());
+        }
+        return text;
     }
 
     /** The number of markers in {@code content}, as WordPress's 404 decision counts them (no other processing). */
