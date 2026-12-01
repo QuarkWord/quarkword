@@ -147,6 +147,32 @@ public record AttachmentData(
                 poster);
     }
 
+    /**
+     * This attachment as a secure request shows it: its file URL, its sizes' URLs, the uploads folder's URL and the
+     * poster with {@code https} in place of {@code http}.
+     */
+    public AttachmentData withHttps() {
+        List<Size> secureSizes = new ArrayList<>(sizes.size());
+        for (Size size : sizes) {
+            secureSizes.add(new Size(
+                    size.name(), size.file(), size.width(), size.height(), size.mimeType(), scheme(size.url(), true)));
+        }
+        return new AttachmentData(
+                id,
+                mimeType,
+                fileUrl == null ? null : scheme(fileUrl, true),
+                title,
+                fileName,
+                alt,
+                width,
+                height,
+                secureSizes,
+                file,
+                scheme(uploadBaseUrl, true),
+                originalImage,
+                scheme(poster, true));
+    }
+
     /** Whether the attachment has a file URL. */
     public boolean hasUrl() {
         return fileUrl != null && !fileUrl.isEmpty();

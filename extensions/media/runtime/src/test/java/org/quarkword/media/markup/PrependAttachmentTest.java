@@ -79,12 +79,19 @@ class PrependAttachmentTest {
         return attachment(id, mimeType, url, title, name, "", OptionalInt.empty(), OptionalInt.empty(), List.of());
     }
 
+    /** A site whose medium size is 300 by 300, without a content width. */
+    private static final AttachmentImage.SizeOptions MEDIUM = AttachmentImage.SizeOptions.of(
+            Map.of("medium", new ImageSizeDefinition("medium", 300, 300, Crop.none())), OptionalInt.empty(), "");
+
+    /** The markup followed by the line feed that joins it to the content, as the content filter writes it. */
     private static String prepended(AttachmentData attachment) {
-        return PrependAttachment.markup(attachment, 300, 300, new PlayerCounters());
+        return PrependAttachment.markup(
+                        attachment, MEDIUM, MediaPlayers.Env.plain(attachment.id(), new PlayerCounters()))
+                + "\n";
     }
 
     private static String medium(String src, int width, int height) {
-        return "<img loading=\"lazy\" decoding=\"async\" width=\"" + width + "\" height=\"" + height + "\" src=\"" + src
+        return "<img width=\"" + width + "\" height=\"" + height + "\" src=\"" + src
                 + "\" class=\"attachment-medium size-medium\" alt=\"\" />";
     }
 
@@ -92,7 +99,7 @@ class PrependAttachmentTest {
     void anImageWithoutSizesShowsTheMainFileInTheMediumBox() {
         assertThat(prepended(image("a.jpg", 4000, 3000, List.of())))
                 .isEqualTo("<p class=\"attachment\"><a href='http://wp.test/wp-content/uploads/2026/11/a.jpg'><img"
-                        + " loading=\"lazy\" decoding=\"async\" width=\"300\" height=\"225\""
+                        + " width=\"300\" height=\"225\""
                         + " src=\"http://wp.test/wp-content/uploads/2026/11/a.jpg\""
                         + " class=\"attachment-medium size-medium\" alt=\"\" /></a></p>\n");
         assertThat(prepended(image("b.jpg", 1200, 800, List.of()))).contains(medium(UPLOADS + "b.jpg", 300, 200));
@@ -151,15 +158,15 @@ class PrependAttachmentTest {
                 size("2048x2048", "a-2048x1536.jpg", 2048, 1536));
         AttachmentData scaled = image("a-scaled.jpg", 2560, 1920, sizes);
         assertThat(prepended(scaled))
-                .isEqualTo("<p class=\"attachment\"><a href='" + UPLOADS + "a-scaled.jpg'><img loading=\"lazy\""
-                        + " decoding=\"async\" width=\"300\" height=\"225\" src=\"" + UPLOADS + "a-300x225.jpg\""
+                .isEqualTo("<p class=\"attachment\"><a href='" + UPLOADS + "a-scaled.jpg'><img"
+                        + " width=\"300\" height=\"225\" src=\"" + UPLOADS + "a-300x225.jpg\""
                         + " class=\"attachment-medium size-medium\" alt=\"\" srcset=\""
                         + UPLOADS + "a-300x225.jpg 300w, "
                         + UPLOADS + "a-768x576.jpg 768w, "
                         + UPLOADS + "a-1024x768.jpg 1024w, "
                         + UPLOADS + "a-1536x1152.jpg 1536w, "
                         + UPLOADS + "a-2048x1536.jpg 2048w\""
-                        + " sizes=\"auto, (max-width: 300px) 100vw, 300px\" /></a></p>\n");
+                        + " sizes=\"(max-width: 300px) 100vw, 300px\" /></a></p>\n");
     }
 
     @Test
@@ -168,13 +175,13 @@ class PrependAttachmentTest {
         List<Size> sizes =
                 List.of(size("medium", "a&b-300x225.jpg", 300, 225), size("medium_large", "a&b-768x576.jpg", 768, 576));
         assertThat(prepended(image("a&b.jpg", 1600, 1200, sizes)))
-                .isEqualTo("<p class=\"attachment\"><a href='" + UPLOADS + "a&#038;b.jpg'><img loading=\"lazy\""
-                        + " decoding=\"async\" width=\"300\" height=\"225\" src=\"" + UPLOADS + "a&amp;b-300x225.jpg\""
+                .isEqualTo("<p class=\"attachment\"><a href='" + UPLOADS + "a&#038;b.jpg'><img"
+                        + " width=\"300\" height=\"225\" src=\"" + UPLOADS + "a&amp;b-300x225.jpg\""
                         + " class=\"attachment-medium size-medium\" alt=\"\" srcset=\""
                         + UPLOADS + "a&amp;b-300x225.jpg 300w, "
                         + UPLOADS + "a&amp;b-768x576.jpg 768w, "
                         + UPLOADS + "a&amp;b.jpg 1600w\""
-                        + " sizes=\"auto, (max-width: 300px) 100vw, 300px\" /></a></p>\n");
+                        + " sizes=\"(max-width: 300px) 100vw, 300px\" /></a></p>\n");
     }
 
     @Test
@@ -337,21 +344,14 @@ class PrependAttachmentTest {
             String url = UPLOADS + "s" + id + ".mp3";
             AttachmentData audio = file(id, "audio/mpeg", url, "s");
             long n = 2 * (5 - id) + 1;
-            assertThat(PrependAttachment.markup(audio, 300, 300, counters))
+            assertThat(PrependAttachment.markup(audio, MEDIUM, MediaPlayers.Env.plain(id, counters)))
                     .contains("id=\"audio-" + id + "-" + n + "\"", url + "?_=" + n + "\"");
-            assertThat(PrependAttachment.markup(audio, 300, 300, counters))
+            assertThat(PrependAttachment.markup(audio, MEDIUM, MediaPlayers.Env.plain(id, counters)))
                     .contains("id=\"audio-" + id + "-" + (n + 1));
         }
-        assertThat(PrependAttachment.markup(file(5, "video/mp4", UPLOADS + "v.mp4", "v"), 300, 300, counters))
+        assertThat(PrependAttachment.markup(
+                        file(5, "video/mp4", UPLOADS + "v.mp4", "v"), MEDIUM, MediaPlayers.Env.plain(5, counters)))
                 .contains("id=\"video-5-1\"");
-    }
-
-    @Test
-    void theDescriptionIsTheMarkupThenTheContent() {
-        String image = prepended(image("a.jpg", 64, 48, List.of()));
-        assertThat(PrependAttachment.description(image, "<p>Hello world</p>\n"))
-                .isEqualTo("<p class=\"attachment\"><a href='" + UPLOADS + "a.jpg'>" + medium(UPLOADS + "a.jpg", 64, 48)
-                        + "</a></p>\n<p>Hello world</p>\n");
     }
 
     @Test
@@ -367,8 +367,7 @@ class PrependAttachmentTest {
      */
     @Test
     void importedFilesPlayOrShowOnlyForWordPressExtensionsInTheirStoredCase() {
-        AttachmentImage.SizeOptions options = AttachmentImage.SizeOptions.of(
-                Map.of("medium", new ImageSizeDefinition("medium", 300, 300, Crop.none())), OptionalInt.empty(), "");
+        AttachmentImage.SizeOptions options = MEDIUM;
         for (String name : List.of("x.bmp", "x.JPG", "x.tif", "x.heif", "X.MP3", "x.M4V", "x.Mp4")) {
             AttachmentData a = attachment(
                     9, "import", UPLOADS + name, "T", name, "", OptionalInt.of(640), OptionalInt.of(360), List.of());

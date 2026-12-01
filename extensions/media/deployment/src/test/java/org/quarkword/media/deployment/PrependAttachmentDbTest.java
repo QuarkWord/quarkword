@@ -149,9 +149,15 @@ class PrependAttachmentDbTest {
                         "Plain"))
                 .isEqualTo("Plain");
         assertThat(render(Optional.empty(), "x")).isEqualTo("x");
-        // an attachment post without a media row
+        // an attachment post without a media row shows its title linked to its guid (php: WordPress 7.1.3's
+        // prepend_attachment of such a post gives <p class="attachment"><a href='<guid>'>Rowless</a></p> and a line
+        // feed)
         PostId rowless = TestData.post(dataSource, TestData.MAIN, "attachment", "inherit", "rowless", "Rowless");
-        assertThat(render(rowless, "x")).isEqualTo("x");
+        String guid = Jdbc.strings(dataSource, "select guid from qw_post where id = ?", rowless.value())
+                .get(0);
+        // the test's guid has no scheme: esc_url writes http:// in front of it, as WordPress's does
+        assertThat(render(rowless, "x"))
+                .isEqualTo("<p class=\"attachment\"><a href='http://" + guid + "'>Rowless</a></p>\nx");
     }
 
     @Test

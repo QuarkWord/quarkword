@@ -119,6 +119,10 @@ public class GalleryShortcode {
                 }
             }
             boolean current = post.isPresent() && post.get().id().value() == id;
+            if (current && Players.REVISION.equals(post.get().type())) {
+                // a revision has no attachments; its id is no post's (revisions are numbered apart)
+                return "";
+            }
             boolean check = id != 0 && !current;
             long parent = id;
             boolean given = check

@@ -12,7 +12,6 @@ import jakarta.inject.Inject;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
@@ -45,11 +44,14 @@ import org.quarkword.restwp.runtime.RestJson;
  * {@code edit_posts} asks for a URL's oEmbed data and gets, in this order, the cached answer for these parameters, a
  * refusal for a URL of this site or a sibling site (no local embed yet), the data of the first allow-listed provider
  * whose scheme matches (fetched through the safe fetcher, its {@code html} rebuilt, titled, filtered unless the
- * provider is trusted, and stripped of newlines; cached for a day), an embed handler's answer (audio, video and
- * YouTube embed URLs), or 404 {@code oembed_invalid_url}. The arguments are WordPress's: {@code maxwidth} and
- * {@code maxheight} are declared integers but never type-checked (a non-numeric value reads as 0); a zero or absent
- * size sends the provider the configured defaults. The route exists on a site only while its {@code oembed} feature
- * is on.
+ * provider is trusted, and stripped of newlines; cached for a day), an embed handler's answer as WordPress's
+ * {@code [embed]} shortcode runs the handlers (an audio or video file URL gives the shortcode text with the URL escaped
+ * for display, the video's sizes when both {@code maxwidth} and {@code maxheight} are more than 0; the leftmost YouTube
+ * {@code /v/} or {@code /embed/} URL gives its watch URL, its id URL-encoded, embedded at WordPress's default 500 by
+ * 750, else the watch URL itself), or 404 {@code oembed_invalid_url}. The arguments are WordPress's: {@code maxwidth}
+ * and {@code maxheight} are declared integers but never type-checked (a non-numeric value reads as 0); a zero or absent
+ * size sends the provider the configured defaults. The route exists on a site only while its {@code oembed} feature is
+ * on.
  */
 @ApplicationScoped
 public class OEmbedController implements RestRouteProvider {
@@ -60,6 +62,11 @@ public class OEmbedController implements RestRouteProvider {
     private static final Logger LOG = Logger.getLogger(OEmbedController.class);
 
     private static final String FORBIDDEN = "Sorry, you are not allowed to make proxied oEmbed requests.";
+
+    /** WordPress's embed defaults without a content width: the size a YouTube embed URL's watch URL is asked at. */
+    private static final long EMBED_WIDTH = 500;
+
+    private static final long EMBED_HEIGHT = 750;
 
     @Inject
     SiteContext site;
@@ -187,16 +194,18 @@ public class OEmbedController implements RestRouteProvider {
             caffeine.put(key, CompletableFuture.completedFuture(data.get().deepCopy()));
             return RestResponse.ok(data.get());
         }
-        OptionalInt handlerHeight = maxheight.isPresent() && maxheight.getAsLong() <= Integer.MAX_VALUE
-                ? OptionalInt.of((int) maxheight.getAsLong())
-                : OptionalInt.empty();
-        Optional<EmbedHandlers.Handled> handled =
-                EmbedHandlers.match(url, (int) Math.min(maxwidth, Integer.MAX_VALUE), handlerHeight);
+        // the video handler writes the sizes only when both were sent and are more than 0
+        boolean sized = maxwidth > 0 && maxheight.isPresent() && maxheight.getAsLong() > 0;
+        Optional<EmbedHandlers.Handled> handled = EmbedHandlers.matchInContent(
+                url,
+                sized ? OptionalLong.of(maxwidth) : OptionalLong.empty(),
+                sized ? maxheight : OptionalLong.empty());
         if (handled.isPresent()) {
             String html = switch (handled.get()) {
                 case EmbedHandlers.Shortcode shortcode -> shortcode.html();
+                // WordPress autoembeds the watch URL with the embed defaults; the URL as it was when that fails
                 case EmbedHandlers.YouTube youtube ->
-                    oembed.html(youtube.watchUrl(), width, height).orElse(youtube.watchUrl());
+                    oembed.html(youtube.watchUrl(), EMBED_WIDTH, EMBED_HEIGHT).orElse(youtube.watchUrl());
             };
             ObjectNode answer = RestJson.NODES.objectNode();
             answer.put("provider_name", "Embed Handler");

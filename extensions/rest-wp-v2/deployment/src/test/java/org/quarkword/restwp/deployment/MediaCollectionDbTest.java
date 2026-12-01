@@ -396,10 +396,11 @@ class MediaCollectionDbTest {
 
         JsonNode items = json(site.get(alice, "?media_type=audio"));
         assertThat(items.at("/0/id").asLong()).isEqualTo(newer);
-        // each attachment numbers its visible player, then the hidden one of its generated caption
+        // the players are numbered across the response; without the blocks-render module an empty caption is the
+        // content's text, so only the descriptions render players
         assertThat(items.at("/0/description/rendered").asText()).contains("id=\"audio-" + newer + "-1\"");
         assertThat(items.at("/1/id").asLong()).isEqualTo(older);
-        assertThat(items.at("/1/description/rendered").asText()).contains("id=\"audio-" + older + "-3\"");
+        assertThat(items.at("/1/description/rendered").asText()).contains("id=\"audio-" + older + "-2\"");
     }
 
     @Test

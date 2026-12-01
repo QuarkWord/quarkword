@@ -14,6 +14,7 @@ import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.core.OptionStore;
+import org.quarkword.core.PostId;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
 import org.quarkword.lib.phpserialize.PhpInt;
@@ -148,7 +149,13 @@ public class EmbedShortcode {
         RenderScope scope = ScopeAccess.current();
         Optional<RenderPost> post = scope.currentPost();
         String key = EmbedCache.key(url, attrs);
-        EmbedCache.Cached cached = post.map(p -> cache.lookup(p.id(), key)).orElse(null);
+        // a revision has no cache of its own (its id is no post's: revisions are numbered apart); what it fetches is
+        // stored on its post, as WordPress's update_post_meta stores a revision's meta on its parent
+        boolean revision = post.map(p -> Players.REVISION.equals(p.type())).orElse(false);
+        Optional<PostId> owner = revision ? post.flatMap(RenderPost::parent) : post.map(RenderPost::id);
+        EmbedCache.Cached cached = post.isEmpty()
+                ? null
+                : revision ? EmbedCache.Cached.NONE : cache.lookup(post.get().id(), key);
         if (cached != null && cached.usable()) {
             if (EmbedCache.UNKNOWN.equals(cached.value())) {
                 return fallback(url, linkIfUnknown);
@@ -166,11 +173,11 @@ public class EmbedShortcode {
                     .orElse("");
         }
         boolean got = !ShortcodeValues.phpEmpty(html);
-        if (cached != null) {
+        if (cached != null && owner.isPresent()) {
             if (got) {
-                cache.store(post.get().id(), key, html);
+                cache.store(owner.get(), key, html);
             } else {
-                cache.storeUnknown(post.get().id(), key, cached);
+                cache.storeUnknown(owner.get(), key, cached);
             }
         }
         return got ? found(html, scope) : fallback(url, linkIfUnknown);

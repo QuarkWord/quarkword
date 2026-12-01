@@ -120,7 +120,8 @@ class MediaItemDbTest {
                 .startsWith("{\"width\":64,\"height\":48,\"file\":\"" + jpeg.attachedFile() + "\",\"filesize\":"
                         + jpeg.fileSize() + ",\"sizes\":{},\"image_meta\":{");
         assertThat(viewed.at("/description/rendered").asText())
-                .isEqualTo("<p class=\"attachment\"><a href='" + url + "'><img loading=\"lazy\" decoding=\"async\""
+                // the media module's prepend_attachment filter: no loading attributes without the content tags
+                .isEqualTo("<p class=\"attachment\"><a href='" + url + "'><img"
                         + " width=\"64\" height=\"48\" src=\"" + url + "\" class=\"attachment-medium size-medium\""
                         + " alt=\"\" /></a></p>\n");
         assertThat(viewed.at("/caption/rendered").asText()).isEmpty();
@@ -414,7 +415,8 @@ class MediaItemDbTest {
         String title = pdf.post().title();
         assertThat(item.at("/description/rendered").asText())
                 .isEqualTo("<p class=\"attachment\"><a href='" + pdf.url() + "'>" + title + "</a></p>\n");
-        assertThat(item.at("/caption/rendered").asText()).isEqualTo("<p>" + title + "</p>\n");
+        // without the blocks-render module an empty caption is the empty description's text
+        assertThat(item.at("/caption/rendered").asText()).isEmpty();
     }
 
     @Test
@@ -434,8 +436,8 @@ class MediaItemDbTest {
         JsonNode item = get(bob, id + "?context=edit");
         assertThat(item.at("/description/raw").asText()).isEmpty();
         assertThat(item.at("/description/rendered").asText())
-                .isEqualTo("<p class=\"attachment\"><a href='" + jpeg.url() + "'><img loading=\"lazy\""
-                        + " decoding=\"async\" width=\"1\" height=\"1\" src=\"" + jpeg.url() + "\""
+                .isEqualTo("<p class=\"attachment\"><a href='" + jpeg.url() + "'><img"
+                        + " width=\"1\" height=\"1\" src=\"" + jpeg.url() + "\""
                         + " class=\"attachment-medium size-medium\" alt=\"\" /></a></p>\n");
         assertThat(item.get("media_details").toString()).isEqualTo("{}");
     }
@@ -468,7 +470,7 @@ class MediaItemDbTest {
         assertThat(item.get("post").isNull()).isTrue();
         assertThat(item.at("/description/rendered").asText())
                 .isEqualTo("<p class=\"attachment\"><a href='" + guid + "'>bare</a></p>\n");
-        assertThat(item.at("/caption/rendered").asText()).isEqualTo("<p>bare</p>\n");
+        assertThat(item.at("/caption/rendered").asText()).isEmpty();
         JsonNode edited = get(bob, bare.value() + "?context=edit");
         assertThat(edited.get("missing_image_sizes").toString()).isEqualTo("[]");
         assertThat(edited.has("exif_orientation")).isFalse();

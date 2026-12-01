@@ -21,7 +21,6 @@ import org.quarkword.media.Media;
 import org.quarkword.media.MediaPage;
 import org.quarkword.media.MediaQuery;
 import org.quarkword.media.MediaSnapshot;
-import org.quarkword.media.markup.PlayerCounters;
 import org.quarkword.posts.DateBound;
 import org.quarkword.posts.DateColumn;
 import org.quarkword.posts.DateCondition;
@@ -59,9 +58,6 @@ import org.quarkword.security.Capabilities;
  */
 @ApplicationScoped
 class MediaCollection {
-
-    @Inject
-    PlayerCounters counters;
 
     @Inject
     Media media;
@@ -142,7 +138,7 @@ class MediaCollection {
                 continue;
             }
             items.add(CollectionItems.inline(
-                    fields.prepare(routes, attachment, selection, request.context(), request, counters), request));
+                    fields.prepare(routes, attachment, selection, request.context(), request), request));
         }
         return RestResponse.paged(items, total, links(paging), request);
     }

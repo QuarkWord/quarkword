@@ -7,6 +7,7 @@ import io.quarkus.arc.All;
 import io.quarkus.arc.InstanceHandle;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
@@ -25,12 +26,16 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.Predicate;
 import org.quarkword.core.ContentFilter;
 import org.quarkword.core.ExcerptFilter;
 import org.quarkword.core.Filters;
+import org.quarkword.core.GetExcerptFilter;
 import org.quarkword.core.PostId;
 import org.quarkword.core.RenderContext;
+import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TaxonomyDefinition;
@@ -40,12 +45,15 @@ import org.quarkword.lib.wpkses.Kses;
 import org.quarkword.posts.FeaturedImages;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PageTemplates;
+import org.quarkword.posts.PostPassCookie;
 import org.quarkword.posts.PostPasswords;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
 import org.quarkword.posts.SlugContext;
 import org.quarkword.posts.SlugSanitizer;
 import org.quarkword.posts.runtime.BuiltInMetaKeys;
+import org.quarkword.posts.runtime.PostEntity;
+import org.quarkword.posts.runtime.PostRepository;
 import org.quarkword.restwp.Fields;
 import org.quarkword.restwp.RestRequest;
 import org.quarkword.restwp.RestResponse;
@@ -58,18 +66,22 @@ import org.quarkword.taxonomy.TermSnapshot;
 import org.quarkword.taxonomy.Terms;
 
 /**
- * A post's fields as WordPress's posts controller prepares them: the selected fields of the type in WordPress's
- * order, filtered by the context. Dates are the site's local time and GMT; a floating draft's GMT date is its local
- * date converted with the site's zone. The rendered title, content and excerpt run the registered filter chains (an
- * empty excerpt is the content's text cut to {@code excerpt_length} words, {@value #DEFAULT_EXCERPT_LENGTH} by
- * default, followed by WordPress's ellipsis); a post with a password (a stored {@code 0} or nothing is none, as for
- * WordPress) renders its content and excerpt as empty text unless the request lifted its protection, and says they
- * are protected either way. The link is the post's permalink (the posts module's {@link LinkBuilder}). A stored
- * template {@code default} reads as none. The post's links come with the fields when the request selects them. The
- * derived fields of a viewable public type are the permalink template (the sample permalink, {@code %postname%} or
- * {@code %pagename%} left in it), the slug the title would generate (made unique as for a published post, the post
- * itself never colliding with it) and the front-end class list of the post. Synced patterns have no rendered
- * title or content, and their sync status is moved out of {@code meta} ({@link #liftSyncStatus}).
+ * A post's fields as WordPress's posts controller prepares them: the selected fields of the type in WordPress's order,
+ * filtered by the context. Dates are the site's local time and GMT; a floating draft's GMT date is its local date
+ * converted with the site's zone. The rendered title, content and excerpt run the registered filter chains with the
+ * post as the post being rendered, as WordPress's {@code the_title}, {@code the_content}, {@code get_the_excerpt} and
+ * {@code the_excerpt} run (outside the loop of the main query; the request's {@code excerpt_length} is the length of a
+ * generated excerpt, and a post's password counts as given when the request's password cookie holds it). Without a
+ * {@link GetExcerptFilter} bean an empty excerpt is the content's text cut to {@code excerpt_length} words,
+ * {@value #DEFAULT_EXCERPT_LENGTH} by default, followed by WordPress's ellipsis. A post with a password (a stored
+ * {@code 0} or nothing is none, as for WordPress) renders its content and excerpt as empty text, without running their
+ * filters, unless the request lifted its protection, and says they are protected either way. The link is the post's
+ * permalink (the posts module's {@link LinkBuilder}). A stored template {@code default} reads as none. The post's links
+ * come with the fields when the request selects them. The derived fields of a viewable public type are the permalink
+ * template (the sample permalink, {@code %postname%} or {@code %pagename%} left in it), the slug the title would
+ * generate (made unique as for a published post, the post itself never colliding with it) and the front-end class list
+ * of the post. Synced patterns have no rendered title or content, and their sync status is moved out of {@code meta}
+ * ({@link #liftSyncStatus}).
  */
 @ApplicationScoped
 class PostFields {
@@ -85,7 +97,23 @@ class PostFields {
 
     private static final String BLOCK_DELIMITER = "<!-- wp:";
 
-    private record Rendering(SiteId site) implements RenderContext {}
+    /** The types whose edit answers WordPress renders again with their hooked blocks. */
+    private static final Set<String> REHOOKED_TYPES = Set.of("post", "page");
+
+    /**
+     * The rendering of one post for a REST field: the post as WordPress's global post, outside the loop of the main
+     * query, with the request's excerpt length and scheme; a post's password counts as given when {@code given} says
+     * so.
+     */
+    record Rendering(
+            SiteId site, Optional<RenderPost> post, OptionalInt excerptLength, boolean secure, Predicate<PostId> given)
+            implements RenderContext {
+
+        @Override
+        public boolean passwordGiven(PostId id) {
+            return given.test(id);
+        }
+    }
 
     @Inject
     SiteContext site;
@@ -115,6 +143,12 @@ class PostFields {
     PostLinks links;
 
     @Inject
+    PostRepository rows;
+
+    @Inject
+    Instance<PostPassCookie> passCookies;
+
+    @Inject
     @All
     List<InstanceHandle<TitleFilter>> titleHandles;
 
@@ -126,15 +160,21 @@ class PostFields {
     @All
     List<InstanceHandle<ExcerptFilter>> excerptHandles;
 
+    @Inject
+    @All
+    List<InstanceHandle<GetExcerptFilter>> getExcerptHandles;
+
     private List<TitleFilter> titleFilters;
     private List<ContentFilter> contentFilters;
     private List<ExcerptFilter> excerptFilters;
+    private List<GetExcerptFilter> getExcerptFilters;
 
     @PostConstruct
     void order() {
         titleFilters = Filters.ordered(titleHandles);
         contentFilters = Filters.ordered(contentHandles);
         excerptFilters = Filters.ordered(excerptHandles);
+        getExcerptFilters = Filters.ordered(getExcerptHandles);
     }
 
     /** The post's selected fields in WordPress's order, filtered by {@code context}, with the post's links. */
@@ -230,7 +270,7 @@ class PostFields {
         }
         boolean protectedPost = PostPasswords.required(post);
         boolean hidden = protectedPost && !lifted;
-        Rendering rendering = new Rendering(post.site());
+        Rendering rendering = rendering(post, request, lifted);
         if (routes.has("title") && fields.includes("title")) {
             ObjectNode title = data.putObject("title");
             if (fields.includes("title.raw")) {
@@ -270,7 +310,7 @@ class PostFields {
                 excerpt.put("raw", post.excerpt());
             }
             if (fields.includes("excerpt.rendered")) {
-                excerpt.put("rendered", hidden ? "" : renderedExcerpt(post, rendering, request));
+                excerpt.put("rendered", hidden ? "" : renderedExcerpt(post.excerpt(), rendering));
             }
             if (fields.includes("excerpt.protected")) {
                 excerpt.put("protected", protectedPost);
@@ -336,7 +376,32 @@ class PostFields {
                             publicTerms(post))
                     .forEach(classes::add);
         }
+        rerenderForBlockHooks(routes, post, data, context, rendering);
         return data;
+    }
+
+    /**
+     * WordPress's {@code rest_prepare_post} and {@code rest_prepare_page} callback that puts the hooked blocks into an
+     * edit answer: for a post or a page whose answer carries a non-empty raw and rendered content, the rendered content
+     * is rendered again from the raw one, after every other field (so a request's counters, such as the players',
+     * advance once more, as in WordPress). No block type declares hooks here, so the raw content stays as stored.
+     */
+    private void rerenderForBlockHooks(
+            PostRoutes routes, PostSnapshot post, ObjectNode data, String context, Rendering rendering) {
+        if (!context.equals("edit") || !REHOOKED_TYPES.contains(routes.key())) {
+            return;
+        }
+        if (!(data.get("content") instanceof ObjectNode content)) {
+            return;
+        }
+        JsonNode raw = content.get("raw");
+        JsonNode rendered = content.get("rendered");
+        if (raw == null || rendered == null || PhpValues.isEmpty(raw) || PhpValues.isEmpty(rendered)) {
+            return;
+        }
+        content.put(
+                "rendered",
+                Filters.apply(contentFilters, post.content(), (filter, value) -> filter.apply(value, rendering)));
     }
 
     /**
@@ -352,16 +417,57 @@ class PostFields {
         data.put(BuiltInMetaKeys.PATTERN_SYNC_STATUS, value != null && value.isTextual() ? value.textValue() : "");
     }
 
-    /** {@code text} through the registered content filters, rendered for {@code post}'s site. */
-    String renderContent(PostSnapshot post, String text) {
-        Rendering rendering = new Rendering(post.site());
-        return Filters.apply(contentFilters, text, (filter, value) -> filter.apply(value, rendering));
+    /** The post's content through the registered content filters, {@code post} being the post rendered. */
+    String renderContent(PostSnapshot post, RestRequest request) {
+        Rendering rendering = rendering(post, request, false);
+        return Filters.apply(contentFilters, post.content(), (filter, value) -> filter.apply(value, rendering));
     }
 
-    /** {@code text} through the registered excerpt filters, rendered for {@code post}'s site. */
-    String renderExcerpt(PostSnapshot post, String text) {
-        Rendering rendering = new Rendering(post.site());
-        return Filters.apply(excerptFilters, text, (filter, value) -> filter.apply(value, rendering));
+    /**
+     * The post's excerpt as WordPress's REST controllers render it, {@code post} being the post rendered: the stored
+     * excerpt through {@code get_the_excerpt} (where an empty one is generated from the content), then through
+     * {@code the_excerpt}.
+     */
+    String renderExcerpt(PostSnapshot post, RestRequest request) {
+        return renderedExcerpt(post.excerpt(), rendering(post, request, false));
+    }
+
+    /**
+     * The rendering of {@code post} for {@code request}: the post as the post rendered, the request's
+     * {@code excerpt_length} (any source), and a password counted as given for the post itself when the request
+     * lifted its protection, for any post when the request's password cookie holds it.
+     */
+    Rendering rendering(PostSnapshot post, RestRequest request, boolean lifted) {
+        OptionalInt length = request.param("excerpt_length")
+                .filter(value -> !value.isContainerNode())
+                .map(value -> OptionalInt.of(
+                        (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, PhpValues.toLong(value)))))
+                .orElse(OptionalInt.empty());
+        return new Rendering(
+                post.site(),
+                Optional.of(post.renderPost()),
+                length,
+                request.secure(),
+                id -> (lifted && id.equals(post.id())) || cookieUnlocks(id, request));
+    }
+
+    /**
+     * Whether the request's password cookie holds the password of the post {@code id} of the current site (read
+     * whoever asks); false for a post without a password, and without the front module, which sets the cookie.
+     */
+    private boolean cookieUnlocks(PostId id, RestRequest request) {
+        if (!passCookies.isResolvable()) {
+            return false;
+        }
+        List<String> cookies = request.headerValues("Cookie");
+        if (cookies.isEmpty()) {
+            return false;
+        }
+        return rows.findPost(site.siteId(), id)
+                .map(PostEntity::toSnapshot)
+                .filter(PostPasswords::required)
+                .map(found -> passCookies.get().unlocks(found, cookies))
+                .orElse(false);
     }
 
     /**
@@ -552,18 +658,19 @@ class PostFields {
     }
 
     /**
-     * The excerpt filters over the stored excerpt, or, when it is empty, over the content's text without tags cut
-     * to the request's {@code excerpt_length} words (any source; the default otherwise), followed by the ellipsis
-     * when words were cut.
+     * {@code excerpt} through the {@code get_the_excerpt} filters, then the {@code the_excerpt} filters. Without a
+     * {@code get_the_excerpt} filter, an empty excerpt is the rendered post's content as text without tags, cut to
+     * the rendering's excerpt length ({@value #DEFAULT_EXCERPT_LENGTH} words by default, none below 0) and followed by
+     * the ellipsis when words were cut.
      */
-    private String renderedExcerpt(PostSnapshot post, Rendering rendering, RestRequest request) {
-        String text = post.excerpt();
-        if (text.isEmpty()) {
-            int length = request.param("excerpt_length")
-                    .filter(value -> !value.isContainerNode())
-                    .map(value -> (int) Math.max(0, Math.min(Integer.MAX_VALUE, PhpValues.toLong(value))))
-                    .orElse(DEFAULT_EXCERPT_LENGTH);
-            text = trimWords(Kses.stripAllTags(post.content(), false), length);
+    private String renderedExcerpt(String excerpt, Rendering rendering) {
+        String text = excerpt;
+        if (!getExcerptFilters.isEmpty()) {
+            text = Filters.apply(getExcerptFilters, text, (filter, value) -> filter.apply(value, rendering));
+        } else if (text.isEmpty()) {
+            int length = Math.max(0, rendering.excerptLength().orElse(DEFAULT_EXCERPT_LENGTH));
+            String content = rendering.post().map(RenderPost::content).orElse("");
+            text = trimWords(Kses.stripAllTags(content, false), length);
         }
         return Filters.apply(excerptFilters, text, (filter, value) -> filter.apply(value, rendering));
     }

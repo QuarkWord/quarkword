@@ -12,9 +12,7 @@ import org.quarkword.media.markup.AttachmentData.Size;
  * The markup WordPress puts in front of an attachment's content (its rendered description): a linked medium-size
  * image for images (with a srcset when the stored sizes allow one), a link carrying the title for other files, and
  * the audio or video player for media files. {@link #markup(AttachmentData, AttachmentImage.SizeOptions,
- * MediaPlayers.Env)} is WordPress's {@code prepend_attachment} as the content filter runs it; the older form
- * {@link #markup(AttachmentData, int, int, PlayerCounters)} is the REST API's description until it renders through
- * the content filters.
+ * MediaPlayers.Env)} is WordPress's {@code prepend_attachment} as the content filter runs it.
  */
 public final class PrependAttachment {
 
@@ -92,36 +90,6 @@ public final class PrependAttachment {
     }
 
     /**
-     * The REST API's form of the markup put in front of the content, followed by a line feed: the audio or video player for media files
-     * (numbered from {@code counters}), otherwise a paragraph holding a link to the file around the medium image, the
-     * raw title or the escaped file name without its extension (or the missing-attachment text when there is no file
-     * URL). {@code mediumWidth}x{@code mediumHeight} is the registered medium size.
-     */
-    public static String markup(AttachmentData a, int mediumWidth, int mediumHeight, PlayerCounters counters) {
-        if (a.hasUrl() && startsWithAsciiIgnoreCase(a.mimeType(), "audio/")) {
-            return audio(a, MediaPlayers.Env.plain(a.id(), counters)) + "\n";
-        }
-        if (a.hasUrl() && startsWithAsciiIgnoreCase(a.mimeType(), "video/")) {
-            return video(a, MediaPlayers.Env.plain(a.id(), counters)) + "\n";
-        }
-        if (!a.hasUrl()) {
-            return "<p class=\"attachment\">" + MISSING + "</p>\n";
-        }
-        String text = mediumImage(a, mediumWidth, mediumHeight)
-                .map(PrependAttachment::imageTag)
-                .orElse(a.title());
-        if (text.isEmpty()) {
-            text = Kses.escAttr(stem(a.fileName()));
-        }
-        return "<p class=\"attachment\"><a href='" + KSES.escUrl(a.fileUrl()) + "'>" + text + "</a></p>\n";
-    }
-
-    /** The rendered content: the prepended markup followed by the filtered content. */
-    public static String description(String prepended, String filteredContent) {
-        return prepended + filteredContent;
-    }
-
-    /**
      * The image an attachment shows at the medium size: the {@code medium} size when it is stored, otherwise the main
      * file (or, for a file with a preview, the {@code full} preview) fitted into the medium box without enlarging it.
      * Empty for a file that is not an image and has no preview, or that has no URL.
@@ -156,26 +124,6 @@ public final class PrependAttachment {
         String sizes =
                 srcset.isEmpty() ? "" : "auto, " + ImageSrcset.sizes(width).orElse("");
         return Optional.of(new MediumImage(url, width, height, alt, srcset, sizes));
-    }
-
-    private static String imageTag(MediumImage image) {
-        StringBuilder tag = new StringBuilder("<img loading=\"lazy\" decoding=\"async\" width=\"")
-                .append(image.width())
-                .append("\" height=\"")
-                .append(image.height())
-                .append("\" src=\"")
-                .append(Kses.escAttr(image.url()))
-                .append("\" class=\"attachment-medium size-medium\" alt=\"")
-                .append(Kses.escAttr(image.alt()))
-                .append('"');
-        if (!image.srcset().isEmpty()) {
-            tag.append(" srcset=\"")
-                    .append(Kses.escAttr(image.srcset()))
-                    .append("\" sizes=\"")
-                    .append(Kses.escAttr(image.sizes()))
-                    .append('"');
-        }
-        return tag.append(" />").toString();
     }
 
     /** WordPress calls the {@code [audio]} shortcode function with the file URL, in {@code players}. */

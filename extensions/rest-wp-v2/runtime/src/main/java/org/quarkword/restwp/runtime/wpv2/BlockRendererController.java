@@ -5,14 +5,16 @@ import com.fasterxml.jackson.databind.node.BooleanNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
-import org.quarkword.blocks.BlockRenderContext;
+import org.jboss.logging.Logger;
 import org.quarkword.blocks.BlockRenderer;
+import org.quarkword.blocks.BlockRendering;
 import org.quarkword.blocks.BlockType;
 import org.quarkword.blocks.BlockTypeRegistry;
 import org.quarkword.core.PostId;
+import org.quarkword.lib.wpblocks.Block;
+import org.quarkword.lib.wpblocks.BlockParseException;
 import org.quarkword.posts.PostPermissions;
 import org.quarkword.restwp.Arg;
 import org.quarkword.restwp.Endpoint;
@@ -45,10 +47,15 @@ import org.quarkword.restwp.runtime.SchemaValidator;
  *       (with {@code Allow}, since the permission passed).
  * </ol>
  *
- * The answer is {@code {"rendered": <html>}} from the renderer, given the sanitized attributes with the declared
- * defaults of those missing, and the post above 0; a renderer answering null renders as {@code ""}, and so does a block
- * whose {@code metadata.blockVisibility} is {@code false}. WordPress's other render filters (the classes and styles
- * its block supports add) are not applied. The answer is not reduced by context.
+ * The answer is {@code {"rendered": <html>}}: the block (the name and the sanitized attributes, no inner content)
+ * rendered through the blocks module's {@link BlockRendering} for the post above 0, as WordPress's
+ * {@code render_block} renders it with that post set up. With a render pipeline (the blocks-render module) that is
+ * WordPress's attribute preparation, render filters and block supports; without one the renderer gets the attributes
+ * with the declared defaults of those missing. A renderer answering null renders as {@code ""}, and so does a block
+ * whose {@code metadata.blockVisibility} is {@code false}. The post is set up only once the caller may edit it, which
+ * covers reading it. Content nested deeper than the block parser reads (a renderer that renders such content through
+ * the pipeline) answers 500 {@code internal_server_error}, as an unexpected failure (README D12). The answer is not
+ * reduced by context.
  */
 @ApplicationScoped
 public class BlockRendererController implements RestRouteProvider {
@@ -75,11 +82,16 @@ public class BlockRendererController implements RestRouteProvider {
 
     private static final String AS_THIS_USER = "Sorry, you are not allowed to read blocks as this user.";
 
+    private static final Logger LOG = Logger.getLogger(BlockRendererController.class);
+
     @Inject
     BlockTypeRegistry registry;
 
     @Inject
     PostPermissions permissions;
+
+    @Inject
+    BlockRendering rendering;
 
     /** Right after the search routes and before the block types, where WordPress registers it. */
     @Override
@@ -189,10 +201,19 @@ public class BlockRendererController implements RestRouteProvider {
             throw new RestException(RestError.of("block_invalid", "Invalid block.", 404));
         }
         long post = postId(request);
-        ObjectNode attributes = withDefaults(request.param("attributes"), registry.attributes(type.get()));
-        String html = renderer.get()
-                .render(new BlockRenderContext(
-                        name, attributes.deepCopy(), post > 0 ? OptionalLong.of(post) : OptionalLong.empty()));
+        ObjectNode attributes = request.param("attributes")
+                .filter(JsonNode::isObject)
+                .map(value -> ((ObjectNode) value).deepCopy())
+                .orElseGet(RestJson.NODES::objectNode);
+        String html;
+        try {
+            html = rendering.render(
+                    Block.of(name, attributes.deepCopy()), post > 0 ? OptionalLong.of(post) : OptionalLong.empty());
+        } catch (BlockParseException tooDeep) {
+            LOG.debugf("block %s not rendered: %s", name, tooDeep.getMessage());
+            throw new RestException(
+                    RestError.of("internal_server_error", "There has been a critical error on this website.", 500));
+        }
         ObjectNode body = RestJson.NODES.objectNode();
         // a block hidden through its metadata renders as nothing, whatever its renderer answered
         body.put("rendered", html == null || hidden(attributes) ? "" : html);
@@ -203,23 +224,5 @@ public class BlockRendererController implements RestRouteProvider {
     private static boolean hidden(ObjectNode attributes) {
         JsonNode visibility = attributes.path("metadata").path("blockVisibility");
         return visibility.isBoolean() && !visibility.booleanValue();
-    }
-
-    /**
-     * The sanitized attributes, then each declared default (other than null) of an attribute they lack, in
-     * declaration order.
-     */
-    private static ObjectNode withDefaults(Optional<JsonNode> sanitized, ObjectNode declared) {
-        ObjectNode attributes = sanitized
-                .filter(JsonNode::isObject)
-                .map(value -> ((ObjectNode) value).deepCopy())
-                .orElseGet(RestJson.NODES::objectNode);
-        for (Map.Entry<String, JsonNode> attribute : declared.properties()) {
-            JsonNode fallback = attribute.getValue().get("default");
-            if (fallback != null && !fallback.isNull() && !attributes.has(attribute.getKey())) {
-                attributes.set(attribute.getKey(), fallback.deepCopy());
-            }
-        }
-        return attributes;
     }
 }

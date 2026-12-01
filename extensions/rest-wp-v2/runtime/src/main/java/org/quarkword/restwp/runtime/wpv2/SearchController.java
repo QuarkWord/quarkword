@@ -20,6 +20,7 @@ import java.util.Optional;
 import org.quarkword.core.Filters;
 import org.quarkword.core.PostId;
 import org.quarkword.core.RenderContext;
+import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.core.TermId;
@@ -128,7 +129,8 @@ public class SearchController implements RestRouteProvider {
 
     private volatile ObjectNode schema = RestJson.NODES.objectNode();
 
-    private record Rendering(SiteId site) implements RenderContext {}
+    /** A post's title rendering: the post as the post rendered, outside the loop of the main query. */
+    private record Rendering(SiteId site, Optional<RenderPost> post) implements RenderContext {}
 
     /** One handler's answer: the prepared items of the page and the total the headers report. */
     private record Page(List<RestResponse> items, long total) {}
@@ -261,7 +263,7 @@ public class SearchController implements RestRouteProvider {
             data.put("id", post.id().value());
         }
         if (selection.includesExactly("title")) {
-            Rendering rendering = new Rendering(post.site());
+            Rendering rendering = new Rendering(post.site(), Optional.of(post.renderPost()));
             data.put(
                     "title",
                     routes.supports("title")

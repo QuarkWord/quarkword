@@ -11,16 +11,10 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import org.quarkword.core.PostId;
-import org.quarkword.lib.wpkses.Kses;
-import org.quarkword.media.ImageSizeDefinition;
 import org.quarkword.media.ImageSizes;
 import org.quarkword.media.Media;
 import org.quarkword.media.MediaSnapshot;
 import org.quarkword.media.Processing;
-import org.quarkword.media.markup.AttachmentData;
-import org.quarkword.media.markup.PlayerCounters;
-import org.quarkword.media.markup.PrependAttachment;
-import org.quarkword.posts.FeaturedImages;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.restwp.Fields;
 import org.quarkword.restwp.RestRequest;
@@ -28,18 +22,19 @@ import org.quarkword.restwp.RestResponse;
 import org.quarkword.restwp.runtime.ContextFilter;
 
 /**
- * An attachment's fields as WordPress's attachments controller prepares them: the posts controller's fields, then
- * the attachment's own in WordPress's order, each computed only when its top-level name is selected (a nested
- * selection such as {@code description.raw} computes nothing), all filtered by the context.
+ * An attachment's fields as WordPress's attachments controller prepares them: the posts controller's fields, then the
+ * attachment's own in WordPress's order, each computed only when its top-level name is selected (a nested selection
+ * such as {@code description.raw} computes nothing), all filtered by the context.
  *
  * <p>File URLs (the source URL, the sizes' URLs and those inside the rendered description and caption) follow the
  * request's scheme, switched to {@code https} for a secure request; the stored guid keeps its own. The rendered
- * description is WordPress's attachment markup followed by the stored description through the registered content
- * filters; the rendered caption is the stored caption through the registered excerpt filters or, when it is empty,
- * the text generated from that markup and the description. An attachment whose metadata is still being made or could
- * not be made shows as one without metadata: no dimensions, no sizes. An attachment post without a stored file (one
- * written past the media module) answers with its guid as its file URL and no file details. The attachment's links
- * come with the fields when the links or the embeds are selected.
+ * description is the stored description through the registered content filters, the attachment being the post rendered
+ * (the media module's filter puts WordPress's attachment markup in front of it); the rendered caption is the stored
+ * caption through the {@code get_the_excerpt} filters (an empty one is generated from the content) and then the
+ * {@code the_excerpt} filters, as WordPress's attachments controller renders them. An attachment whose metadata is
+ * still being made or could not be made shows as one without metadata: no dimensions, no sizes. An attachment post
+ * without a stored file (one written past the media module) answers with its guid as its file URL and no file details.
+ * The attachment's links come with the fields when the links or the embeds are selected.
  */
 @ApplicationScoped
 public class MediaFields {
@@ -53,9 +48,6 @@ public class MediaFields {
 
     private static final int DEFAULT_QUALITY = 82;
 
-    /** The number of words a generated caption keeps. */
-    static final int CAPTION_WORDS = 55;
-
     @Inject
     PostFields posts;
 
@@ -66,45 +58,34 @@ public class MediaFields {
     ImageSizes imageSizes;
 
     @Inject
-    MediaReads reads;
-
-    @Inject
     MediaLinks links;
 
     /**
      * The attachment's selected fields in WordPress's order, filtered by {@code context}. The audio and video players
-     * of the rendered description and of a generated caption take their numbers from {@code counters}, the
-     * description's first; the request's one instance serves every attachment the request renders. The links come
-     * with them when {@code _links} or {@code _embedded} is selected.
+     * of the rendered description and of a generated caption take the request's numbers, the description's first.
+     * The links come with them when {@code _links} or {@code _embedded} is selected.
      */
     RestResponse prepare(
             PostRoutes routes,
             MediaSnapshot attachment,
             Fields.Selection selection,
             String context,
-            RestRequest request,
-            PlayerCounters counters) {
+            RestRequest request) {
         PostSnapshot post = attachment.post();
         ObjectNode data = posts.fields(routes, post, selection, context, request, false);
         boolean secure = request.secure();
         boolean stored = !attachment.attachedFile().isEmpty();
         String fileUrl = scheme(stored ? attachment.url() : post.guid(), secure);
         boolean image = stored && attachment.mimeType().startsWith("image/");
-        Markup markup = new Markup(attachment, fileUrl, secure, counters);
         if (selection.includesExactly("description")) {
             ObjectNode description = data.putObject("description");
             description.put("raw", post.content());
-            description.put(
-                    "rendered",
-                    PrependAttachment.description(markup.prepended(), posts.renderContent(post, post.content())));
+            description.put("rendered", posts.renderContent(post, request));
         }
         if (selection.includesExactly("caption")) {
             ObjectNode caption = data.putObject("caption");
             caption.put("raw", post.excerpt());
-            String text = post.excerpt().isEmpty()
-                    ? generatedCaption(markup.prepended(), posts.renderContent(post, post.content()))
-                    : post.excerpt();
-            caption.put("rendered", posts.renderExcerpt(post, text));
+            caption.put("rendered", posts.renderExcerpt(post, request));
         }
         if (selection.includesExactly("alt_text")) {
             data.put("alt_text", attachment.altText());
@@ -269,69 +250,5 @@ public class MediaFields {
     /** {@code url} with {@code https} in place of {@code http} for a secure request. */
     static String scheme(String url, boolean secure) {
         return secure && url.startsWith("http://") ? "https://" + url.substring("http://".length()) : url;
-    }
-
-    /**
-     * The caption generated when the stored one is empty: the text of the prepended markup and the content without
-     * tags, cut to {@value #CAPTION_WORDS} words (with an ellipsis when cut), in one paragraph; empty when no text is
-     * left.
-     */
-    static String generatedCaption(String prepended, String content) {
-        String text = (prepended + content).replace("]]>", "]]&gt;");
-        String trimmed = PostFields.trimWords(Kses.stripAllTags(text, false), CAPTION_WORDS);
-        return trimmed.isEmpty() ? "" : "<p>" + trimmed + "</p>\n";
-    }
-
-    /**
-     * The attachment's prepended markup, built anew for each field that needs it with the next player numbers, as
-     * WordPress builds it for the description and again, hidden, for a generated caption.
-     */
-    private final class Markup {
-
-        private final MediaSnapshot attachment;
-        private final String fileUrl;
-        private final boolean secure;
-        private final PlayerCounters counters;
-        private AttachmentData mapped;
-
-        Markup(MediaSnapshot attachment, String fileUrl, boolean secure, PlayerCounters counters) {
-            this.attachment = attachment;
-            this.fileUrl = fileUrl;
-            this.secure = secure;
-            this.counters = counters;
-        }
-
-        String prepended() {
-            ImageSizeDefinition medium = imageSizes.registered().get("medium");
-            int width = medium == null ? 0 : medium.width();
-            int height = medium == null ? 0 : medium.height();
-            return PrependAttachment.markup(mapped(), width, height, counters);
-        }
-
-        /** The markup's view of the attachment; a video's cover image gives its poster. */
-        private AttachmentData mapped() {
-            if (mapped == null) {
-                mapped = AttachmentData.of(attachment, fileUrl, secure).withPoster(poster(attachment.post()));
-            }
-            return mapped;
-        }
-
-        /**
-         * The file URL of a video's cover image (its guid when the cover has no stored file), empty for anything else
-         * or without one.
-         */
-        private String poster(PostSnapshot post) {
-            if (!attachment.mimeType().startsWith("video/")) {
-                return "";
-            }
-            long cover = FeaturedImages.of(post);
-            if (cover <= 0) {
-                return "";
-            }
-            return reads.attachment(PostId.of(cover))
-                    .map(found ->
-                            scheme(found.attachedFile().isEmpty() ? found.post().guid() : found.url(), secure))
-                    .orElse("");
-        }
     }
 }

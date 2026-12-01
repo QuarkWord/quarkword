@@ -24,7 +24,6 @@ import org.quarkword.media.MediaChanges;
 import org.quarkword.media.MediaException;
 import org.quarkword.media.MediaSnapshot;
 import org.quarkword.media.Upload;
-import org.quarkword.media.markup.PlayerCounters;
 import org.quarkword.posts.FeaturedImages;
 import org.quarkword.posts.PageTemplates;
 import org.quarkword.posts.PostChanges;
@@ -75,9 +74,6 @@ class MediaWriter {
     private static final Logger LOG = Logger.getLogger(MediaWriter.class);
 
     static final String ATTACHMENT_ID_HEADER = "X-WP-Upload-Attachment-ID";
-
-    @Inject
-    PlayerCounters counters;
 
     @Inject
     Media media;
@@ -195,7 +191,7 @@ class MediaWriter {
         Fields.Selection selection =
                 Fields.forResponse(Fields.of(request), routes.schema(), "edit", request.hasParam("_embed"));
         PostId id = uploaded.post().id();
-        return fields.prepare(routes, uploaded, selection, "edit", request, counters)
+        return fields.prepare(routes, uploaded, selection, "edit", request)
                 .withStatus(201)
                 .withHeader("Location", urls.route(routes.item(id)));
     }
@@ -237,7 +233,7 @@ class MediaWriter {
         request.useContext("edit");
         Fields.Selection selection =
                 Fields.forResponse(Fields.of(request), routes.schema(), "edit", request.hasParam("_embed"));
-        return fields.prepare(routes, updated, selection, "edit", request, counters);
+        return fields.prepare(routes, updated, selection, "edit", request);
     }
 
     /**

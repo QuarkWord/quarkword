@@ -299,11 +299,11 @@ class OEmbedProxyDbTest {
         // the extension must end the URL, and something must come before its dot
         assertThat(plain(proxy(bob, "https://media.invalid/a.mp3?x=1"))).isEqualTo(NOT_FOUND);
         assertThat(plain(proxy(bob, "https://.mp3"))).isEqualTo(NOT_FOUND);
-        // the shortcode's URL is the sanitized URL as it is, no display entities
+        // the shortcode's URL is escaped for display, as WordPress's handlers run it through esc_url (php: the
+        // handler gives [audio src="https://media.invalid/a&#038;b.mp3" /] and a%20b for a space)
         assertThat(plain(proxy(bob, "https://media.invalid/a&b.mp3")))
-                .isEqualTo(
-                        "{\"provider_name\":\"Embed Handler\",\"html\":\"[audio src=\\\"https://media.invalid/a&b.mp3\\\""
-                                + " /]\",\"scripts\":[]}");
+                .isEqualTo("{\"provider_name\":\"Embed Handler\",\"html\":\"[audio"
+                        + " src=\\\"https://media.invalid/a&#038;b.mp3\\\" /]\",\"scripts\":[]}");
         // a YouTube embed URL: the watch URL through the provider path; failing, the bare watch URL (fact v12)
         assertThat(plain(proxy(bob, "https://www.youtube.com/embed/x")))
                 .isEqualTo("{\"provider_name\":\"Embed Handler\",\"html\":\"https://youtube.com/watch?v=x\","
@@ -315,6 +315,22 @@ class OEmbedProxyDbTest {
                 .startsWith("<iframe class=\"wp-embedded-content\" sandbox=\"allow-scripts\"")
                 .contains("https://local.invalid/second#?secret=");
         assertThat(PROVIDER.requestsFor("https://youtube.com/watch?v=ok")).hasSize(1);
+        // the leftmost YouTube embed URL anywhere in the URL, any case, its id (up to the next slash) URL-encoded, and
+        // the watch URL asked at WordPress's embed defaults, 500 by 750, whatever the request's sizes (php: the
+        // handler fetches https://youtube.com/watch?v=a%2520b%26v%3Dhttps%3A with width 500 and height 750)
+        String watch = "https://youtube.com/watch?v=a%2520b%26v%3Dhttps%3A";
+        assertThat(json(proxy(
+                                        bob,
+                                        "https://example.invalid/?u=https://YOUTUBE.com/embed/a%20b&v=https://youtube.com/v/zz",
+                                        Map.of("maxwidth", "300", "maxheight", "200"))
+                                .asString())
+                        .get("html")
+                        .textValue())
+                .isEqualTo(watch);
+        assertThat(PROVIDER.requestsFor(watch)).hasSize(1);
+        assertThat(LocalProvider.query(PROVIDER.requestsFor(watch).get(0)))
+                .containsEntry("maxwidth", "500")
+                .containsEntry("maxheight", "750");
         // nothing matched: 404, and nothing left the host
         assertThat(plain(proxy(bob, "https://pages.invalid/page"))).isEqualTo(NOT_FOUND);
         assertThat(PROVIDER.requestsFor("https://pages.invalid/page")).isEmpty();

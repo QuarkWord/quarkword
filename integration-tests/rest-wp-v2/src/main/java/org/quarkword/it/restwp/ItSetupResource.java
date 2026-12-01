@@ -44,6 +44,7 @@ import org.quarkword.multisite.Sites;
 import org.quarkword.persistence.Options;
 import org.quarkword.persistence.SiteScope;
 import org.quarkword.persistence.runtime.TenantIds;
+import org.quarkword.posts.InternalPostMeta;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostMeta;
 import org.quarkword.posts.Posts;
@@ -156,6 +157,9 @@ public class ItSetupResource {
 
     @Inject
     Media media;
+
+    @Inject
+    InternalPostMeta internalMeta;
 
     /** The caller's user id; no {@code user} for an anonymous caller. */
     @GET
@@ -452,6 +456,17 @@ public class ItSetupResource {
     public Map<String, Object> option(@PathParam("name") String name, JsonNode value) {
         requireManageOptions();
         return Map.of("changed", options.set(name, value));
+    }
+
+    /**
+     * The post's meta keys of the bound site starting with {@code prefix}, with their values, as stored (the protected
+     * keys QuarkWord keeps for itself included, such as the oEmbed cache), for a caller with {@code manage_options}.
+     */
+    @GET
+    @Path("/posts/{id}/internal-meta/{prefix}")
+    public Map<String, List<JsonNode>> internalMeta(@PathParam("id") long id, @PathParam("prefix") String prefix) {
+        requireManageOptions();
+        return internalMeta.withPrefix(PostId.of(id), prefix);
     }
 
     /** The calls that write as the system or across sites are for a caller with {@code manage_options} only. */

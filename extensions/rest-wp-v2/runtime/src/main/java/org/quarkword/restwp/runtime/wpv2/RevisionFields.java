@@ -22,6 +22,7 @@ import org.quarkword.core.ExcerptFilter;
 import org.quarkword.core.Filters;
 import org.quarkword.core.PostId;
 import org.quarkword.core.RenderContext;
+import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TitleFilter;
@@ -44,7 +45,9 @@ import org.quarkword.revisions.RevisionSnapshot;
  * them ({@code content} without the protection flags: a revision has no password; an empty excerpt stays empty, it
  * is never cut from the content), {@code meta} (the revisioned keys from the revision, every other key at its
  * default), and a {@code parent} link to the post's own route; filtered by the context. The rendered texts run the
- * registered filter chains. The item schema is the type's revision schema: its own properties, the text fields
+ * registered filter chains with the revision as the post rendered (its type {@code revision}, its status
+ * {@code inherit}), as WordPress sets its global post; the excerpt runs only the {@code the_excerpt} filters, so an
+ * empty one stays empty. The item schema is the type's revision schema: its own properties, the text fields
  * borrowed from the type's posts schema, and the type's {@code meta}. A bean only while the revisions module is
  * present: the build removes it otherwise.
  */
@@ -57,7 +60,7 @@ class RevisionFields {
     private static final List<String> VIEW_EDIT = List.of("view", "edit");
     private static final List<String> EDIT = List.of("edit");
 
-    private record Rendering(SiteId site) implements RenderContext {}
+    private record Rendering(SiteId site, Optional<RenderPost> post) implements RenderContext {}
 
     /** A type's revision schema and the routes it was built for. */
     private record Cached(PostRoutes routes, ObjectNode schema) {}
@@ -80,7 +83,8 @@ class RevisionFields {
             String content,
             String excerpt,
             JsonNode meta,
-            SiteId site) {}
+            SiteId site,
+            RenderPost rendered) {}
 
     @Inject
     SiteContext site;
@@ -142,7 +146,16 @@ class RevisionFields {
                 revision.content(),
                 revision.excerpt(),
                 meta.read(routes.key(), revision::meta),
-                revision.site());
+                revision.site(),
+                new RenderPost(
+                        PostId.of(revision.id().value()),
+                        "revision",
+                        "inherit",
+                        Optional.of(revision.post()),
+                        revision.content(),
+                        revision.excerpt(),
+                        "",
+                        revision.meta()));
         return prepare(routes, values, fields, context, Optional.of(revision.post()));
     }
 
@@ -170,7 +183,8 @@ class RevisionFields {
                 post.content(),
                 post.excerpt(),
                 meta.read(post.type(), post),
-                post.site());
+                post.site(),
+                post.renderPost());
         return prepare(routes, values, fields, context, post.parent());
     }
 
@@ -210,7 +224,7 @@ class RevisionFields {
                 guid.put("raw", values.guid());
             }
         }
-        Rendering rendering = new Rendering(values.site());
+        Rendering rendering = new Rendering(values.site(), Optional.of(values.rendered()));
         if (routes.has("title") && fields.includes("title")) {
             ObjectNode title = data.putObject("title");
             if (fields.includes("title.raw")) {

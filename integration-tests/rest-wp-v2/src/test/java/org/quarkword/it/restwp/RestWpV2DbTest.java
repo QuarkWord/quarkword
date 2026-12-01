@@ -754,7 +754,8 @@ class RestWpV2DbTest {
                 .body("title.rendered", equalTo(title))
                 // the main site has the default structure: the dated permalink of the post's local date
                 .body("link", equalTo(datedLink(created.path("date"), created.path("slug"))))
-                .body("content.rendered", containsString("<p>x</p>"))
+                // WordPress's paragraph class, added while rendering
+                .body("content.rendered", containsString("<p class=\"wp-block-paragraph\">x</p>"))
                 .body("_links.self[0].href", equalTo("http://localhost/wp-json/wp/v2/posts/" + id))
                 .body("_links.about[0].href", equalTo("http://localhost/wp-json/wp/v2/types/post"))
                 .body("_embedded.author[0].slug", equalTo("carol"))
@@ -1523,6 +1524,220 @@ class RestWpV2DbTest {
                 .statusCode(403)
                 .body("code", equalTo("rest_forbidden"))
                 .body("message", equalTo("Sorry, you are not allowed to make proxied oEmbed requests."));
+    }
+
+    /** A published post of the main site created by alice (a network administrator, so no markup is filtered). */
+    private long published(String title, String content, String... fields) {
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("title", title);
+        body.put("content", content);
+        body.put("status", "publish");
+        for (int i = 0; i < fields.length; i += 2) {
+            body.put(fields[i], fields[i + 1]);
+        }
+        return as("alice")
+                .contentType(ContentType.JSON)
+                .body(body)
+                .post("/wp-json/wp/v2/posts")
+                .then()
+                .statusCode(201)
+                .extract()
+                .jsonPath()
+                .getLong("id");
+    }
+
+    @Test
+    void renderedFieldsMatchWordPress() {
+        // main site of the network: a block post with a caption, an image without attachment and an audio shortcode;
+        // the expected strings are WordPress 7.1.3's for the same post (php, a classic theme with HTML5 captions,
+        // the_content as the REST API runs it, outside the loop), its id put in
+        String content = "<!-- wp:paragraph -->\n<p>It's \"quoted\" -- here.</p>\n<!-- /wp:paragraph -->\n"
+                + "[caption id=\"attachment_9\" width=\"300\"]<img src=\"http://localhost/a.jpg\" width=\"300\""
+                + " height=\"200\" class=\"wp-image-9999\" /> A caption[/caption]\n"
+                + "[audio src=\"http://localhost/a.mp3\"]\n";
+        long id = published("It's a \"title\" -- here", content);
+        JsonPath rendered = as(null).get("/wp-json/wp/v2/posts/" + id + "?_fields=title,content,excerpt")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath();
+        assertThat(rendered.getString("title.rendered")).isEqualTo("It&#8217;s a &#8220;title&#8221; &#8212; here");
+        assertThat(rendered.getString("content.rendered"))
+                .isEqualTo("\n<p class=\"wp-block-paragraph\">It&#8217;s &#8220;quoted&#8221; &#8212; here.</p>\n\n"
+                        + "<figure id=\"attachment_9\" aria-describedby=\"caption-attachment-9\" style=\"width: 300px\""
+                        + " class=\"wp-caption alignnone\"><img loading=\"lazy\" decoding=\"async\""
+                        + " src=\"http://localhost/a.jpg\" width=\"300\" height=\"200\" class=\"wp-image-9999\" />"
+                        + "<figcaption id=\"caption-attachment-9\" class=\"wp-caption-text\">A caption</figcaption>"
+                        + "</figure>\n<audio class=\"wp-audio-shortcode\" id=\"audio-" + id + "-1\" preload=\"none\""
+                        + " style=\"width: 100%;\" controls=\"controls\"><source type=\"audio/mpeg\""
+                        + " src=\"http://localhost/a.mp3?_=1\" /><a href=\"http://localhost/a.mp3\">"
+                        + "http://localhost/a.mp3</a></audio>\n");
+        assertThat(rendered.getString("excerpt.rendered"))
+                .isEqualTo("<p>It&#8217;s &#8220;quoted&#8221; &#8212; here.</p>\n");
+    }
+
+    @Test
+    void aProtectedExcerptNeverShowsItsContent() {
+        // main site of the network: neither the stored nor a generated excerpt of a protected post shows, nor its
+        // content, until the request gives the password
+        long generated = published("Locked", "p14 secret words", "password", "s3");
+        long stored = published("Locked too", "p14 more secret words", "password", "s3", "excerpt", "p14 hidden");
+        for (long id : List.of(generated, stored)) {
+            JsonPath locked = as(null).get("/wp-json/wp/v2/posts/" + id + "?_fields=content,excerpt")
+                    .then()
+                    .statusCode(200)
+                    .extract()
+                    .jsonPath();
+            assertThat(locked.getString("content.rendered")).isEmpty();
+            assertThat(locked.getString("excerpt.rendered")).isEmpty();
+            assertThat(locked.getBoolean("excerpt.protected")).isTrue();
+        }
+        as(null).get("/wp-json/wp/v2/posts?include=" + generated + "," + stored + "&_fields=id,excerpt")
+                .then()
+                .statusCode(200)
+                .body("excerpt.rendered", contains("", ""));
+        as(null).get("/wp-json/wp/v2/posts/" + generated + "?password=s3&_fields=excerpt")
+                .then()
+                .statusCode(200)
+                .body("excerpt.rendered", equalTo("<p>p14 secret words</p>\n"));
+        as(null).get("/wp-json/wp/v2/posts/" + stored + "?password=s3&_fields=excerpt")
+                .then()
+                .statusCode(200)
+                .body("excerpt.rendered", equalTo("<p>p14 hidden</p>\n"));
+    }
+
+    @Test
+    void revisionExcerptSkipsGetTheExcerpt() {
+        // main site of the network: a post's empty excerpt is generated from its content; its revision's stays empty,
+        // as WordPress's revisions controller runs only the_excerpt
+        long id = published("Revised", "First words");
+        as("alice")
+                .contentType(ContentType.JSON)
+                .body(Map.of("content", "Second words"))
+                .post("/wp-json/wp/v2/posts/" + id)
+                .then()
+                .statusCode(200)
+                .body("excerpt.rendered", equalTo("<p>Second words</p>\n"));
+        as("alice")
+                .get("/wp-json/wp/v2/posts/" + id + "/revisions?_fields=content,excerpt")
+                .then()
+                .statusCode(200)
+                .body("excerpt.rendered", hasItem(""))
+                .body("excerpt.rendered", not(hasItem("<p>Second words</p>\n")))
+                .body("content.rendered", hasItem("<p>Second words</p>\n"));
+    }
+
+    @Test
+    void aRestWriteFillsTheEmbedCache() {
+        // main site of the network: rendering the answer of a create and of an update writes the oEmbed cache, as
+        // WordPress does; a URL no provider serves is cached as {{unknown}} and stays a bare URL
+        long id = published("Embeds", "https://pages.invalid/p14-one\n");
+        Map<String, Object> cache = as("alice")
+                .get("/it/posts/" + id + "/internal-meta/_oembed_")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getMap("");
+        assertThat(cache).hasSize(1);
+        assertThat(cache.values()).containsExactly(List.of("{{unknown}}"));
+        as("alice")
+                .contentType(ContentType.JSON)
+                .body(Map.of("content", "https://pages.invalid/p14-one\n\nhttps://pages.invalid/p14-two\n"))
+                .post("/wp-json/wp/v2/posts/" + id)
+                .then()
+                .statusCode(200)
+                .body(
+                        "content.rendered",
+                        equalTo("<p>https://pages.invalid/p14-one</p>\n" + "<p>https://pages.invalid/p14-two</p>\n"));
+        assertThat(as("alice")
+                        .get("/it/posts/" + id + "/internal-meta/_oembed_")
+                        .then()
+                        .statusCode(200)
+                        .extract()
+                        .jsonPath()
+                        .getMap(""))
+                .hasSize(2);
+    }
+
+    @Test
+    void aRevisionHasNoAttachmentsOfItsOwn() {
+        // main site of the network: a gallery of the post's own images shows in the post, while its revision, whose id
+        // is no post's, has no attached images (WordPress: a revision has no children), and nothing is cached on it
+        long id = published("Revised gallery", "[gallery link=\"none\"]");
+        created(upload(
+                "alice", "/", "p14-revised.jpg", "image/jpeg", MediaFixtures.jpeg(64, 48), "post", Long.toString(id)));
+        as("alice")
+                .contentType(ContentType.JSON)
+                .body(Map.of("content", "[gallery link=\"none\"]\nhttps://pages.invalid/p14-revision\n"))
+                .post("/wp-json/wp/v2/posts/" + id)
+                .then()
+                .statusCode(200)
+                .body("content.rendered", containsString("p14-revised"));
+        List<String> revisions = as("alice")
+                .get("/wp-json/wp/v2/posts/" + id + "/revisions?_fields=content")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getList("content.rendered");
+        assertThat(revisions)
+                .isNotEmpty()
+                .allSatisfy(content -> assertThat(content).doesNotContain("gallery"));
+    }
+
+    @Test
+    void aPasswordCookieUnlocksAnotherPostsGallery() {
+        // main site of the network: a gallery of another post's images shows only once the visitor's password cookie
+        // (set by the front module's postpass action) holds that post's password, as WordPress reads it
+        long locked = published("Locked gallery", "p14 locked", "password", "g7");
+        Response image = upload(
+                "alice",
+                "/",
+                "p14-gallery.jpg",
+                "image/jpeg",
+                MediaFixtures.jpeg(64, 48),
+                "post",
+                Long.toString(locked));
+        created(image);
+        long open = published("Open", "[gallery id=\"" + locked + "\"]");
+        String path = "/wp-json/wp/v2/posts/" + open + "?_fields=content";
+        assertThat(as(null).get(path)
+                        .then()
+                        .statusCode(200)
+                        .extract()
+                        .jsonPath()
+                        .getString("content.rendered"))
+                .doesNotContain("gallery");
+        Response postpass = given().header("Host", "localhost")
+                .redirects()
+                .follow(false)
+                .contentType(ContentType.URLENC)
+                .formParam("post_password", "g7")
+                .formParam("redirect_to", "http://localhost/")
+                .post("/wp-login.php?action=postpass");
+        postpass.then().statusCode(302);
+        String cookie = postpass.getHeaders().getValues("Set-Cookie").stream()
+                .filter(value -> value.startsWith("wp-postpass_"))
+                .findFirst()
+                .orElseThrow();
+        String unlocked = as(null).header("Cookie", cookie.substring(0, cookie.indexOf(';')))
+                .get(path)
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getString("content.rendered");
+        assertThat(unlocked).contains("class='gallery galleryid-" + locked + " ", "p14-gallery");
+        // a cookie holding another password unlocks nothing
+        assertThat(as(null).header("Cookie", "wp-postpass_x=1")
+                        .get(path)
+                        .then()
+                        .statusCode(200)
+                        .extract()
+                        .jsonPath()
+                        .getString("content.rendered"))
+                .doesNotContain("gallery");
     }
 
     /**

@@ -1,0 +1,217 @@
+{
+  "id": "p20",
+  "rule": "rendered fields with WordPress's chains (blocks-render in the application), on the harness classic theme: a block post (a paragraph texturized and classed, acme/supports with a constrained and a flex layout, the dynamic qw-it/notice, a hidden acme/notice block), a classic post with shortcodes needing no network (caption, audio, video, an unknown one, one inside code) and images without attachments (all lazy outside the loop, no fetchpriority), embeds (a YouTube URL from a canned _oembed_ cache row, the audio handler, a URL no provider serves, [embed] falling back to a link, an inline URL), a <!--more--> teaser excerpt, a long text cut by the default and by excerpt_length (3 and 0, item and collection), a block post with a more block, a password-protected block post without and with the password, a title with quotes, the revisions of an updated block post (their excerpt only through the_excerpt), and an attachment with a stored caption and description and one without",
+  "setup": [
+    {
+      "option": "qw_parity_quarkword_theme",
+      "value": "1"
+    },
+    {
+      "option": "qw_parity_block_types",
+      "value": "1"
+    },
+    {
+      "option": "qw_parity_notice_block",
+      "value": "1"
+    },
+    {
+      "post": "p:blocks",
+      "as": "alice",
+      "type": "post",
+      "status": "publish",
+      "title": "p20 it's a \"title\" -- here",
+      "fields": {
+        "content": "<!-- wp:paragraph -->\n<p>p20 \"blocks\" -- it's rendered.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:acme/supports {\"layout\":{\"type\":\"constrained\"}} -->\n<div class=\"wp-block-acme-supports\"><!-- wp:paragraph -->\n<p>p20 inside</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:acme/supports -->\n\n<!-- wp:acme/supports {\"layout\":{\"type\":\"flex\",\"justifyContent\":\"center\"}} -->\n<div class=\"wp-block-acme-supports\"><!-- wp:paragraph -->\n<p>p20 flex</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:acme/supports -->\n\n<!-- wp:qw-it/notice {\"message\":\"p20 <notice>\"} /-->\n\n<!-- wp:acme/notice {\"metadata\":{\"blockVisibility\":false}} -->\n<p>p20 hidden</p>\n<!-- /wp:acme/notice -->"
+      }
+    },
+    {
+      "post": "p:shortcodes",
+      "as": "alice",
+      "type": "post",
+      "status": "publish",
+      "title": "p20 shortcodes",
+      "fields": {
+        "content": "p20 classic text with \"quotes\" -- and dashes.\n\n[caption id=\"attachment_99999\" align=\"alignleft\" width=\"200\"]<img src=\"http://localhost/p20.jpg\" width=\"200\" height=\"100\" class=\"wp-image-99999\" /> p20 caption[/caption]\n\n[audio src=\"http://localhost/p20.mp3\"]\n\n[video src=\"http://localhost/p20.mp4\" width=\"640\" height=\"360\"]\n\n<img src=\"http://localhost/p20-two.jpg\" width=\"1300\" height=\"900\" class=\"wp-image-99998\" />\n\n[p20unknown x=\"1\"] and <code>[audio]</code> stay."
+      }
+    },
+    {
+      "post": "p:embeds",
+      "as": "alice",
+      "type": "post",
+      "status": "publish",
+      "title": "p20 embeds",
+      "fields": {
+        "content": "p20 embeds\n\nhttps://www.youtube.com/watch?v=p20canned\n\nhttps://media.invalid/p20-song.mp3\n\nhttps://pages.invalid/p20-page\n\n[embed]https://pages.invalid/p20-shortcode[/embed]\n\nInline https://pages.invalid/p20-inline stays.",
+        "meta": {
+          "_oembed_05d9c4920395712011c8ddaccaa49be2": "<iframe title=\"p20 canned\" width=\"500\" height=\"281\" src=\"https://www.youtube.com/embed/p20canned?feature=oembed\" frameborder=\"0\" allowfullscreen></iframe>",
+          "_oembed_time_05d9c4920395712011c8ddaccaa49be2": "1700000000"
+        }
+      }
+    },
+    {
+      "post": "p:more",
+      "as": "alice",
+      "type": "post",
+      "status": "publish",
+      "title": "p20 more",
+      "fields": {
+        "content": "p20 teaser words here <!--more--> p20 after the more tag"
+      }
+    },
+    {
+      "post": "p:long",
+      "as": "alice",
+      "type": "post",
+      "status": "publish",
+      "title": "p20 long",
+      "fields": {
+        "content": "w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44 w45 w46 w47 w48 w49 w50 w51 w52 w53 w54 w55 w56 w57 w58 w59 w60 w61 w62 w63 w64 w65 w66 w67 w68 w69 w70"
+      }
+    },
+    {
+      "post": "p:mixed",
+      "as": "alice",
+      "type": "post",
+      "status": "publish",
+      "title": "p20 mixed",
+      "fields": {
+        "content": "<!-- wp:paragraph -->\n<p>p20 mixed teaser</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:more -->\n<!--more-->\n<!-- /wp:more -->\n\n<!-- wp:paragraph -->\n<p>p20 mixed after</p>\n<!-- /wp:paragraph -->"
+      }
+    },
+    {
+      "post": "p:locked",
+      "as": "alice",
+      "type": "post",
+      "status": "publish",
+      "title": "p20 locked",
+      "fields": {
+        "content": "<!-- wp:paragraph -->\n<p>p20 locked words</p>\n<!-- /wp:paragraph -->",
+        "password": "p20"
+      }
+    },
+    {
+      "media": "m:captioned",
+      "as": "alice",
+      "fixture": {
+        "fixture": "jpeg",
+        "args": [
+          64,
+          48
+        ]
+      },
+      "name": "p20-captioned.jpg",
+      "type": "image/jpeg",
+      "fields": {
+        "caption": "p20 \"stored\" caption -- here",
+        "description": "p20 description with [audio src=\"http://localhost/p20-d.mp3\"]"
+      }
+    },
+    {
+      "media": "m:plain",
+      "as": "alice",
+      "fixture": {
+        "fixture": "jpeg",
+        "args": [
+          40,
+          30
+        ]
+      },
+      "name": "p20-plain.jpg",
+      "type": "image/jpeg"
+    }
+  ],
+  "requests": [
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts/{p:blocks}?_fields=id,title,content,excerpt"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts/{p:shortcodes}?_fields=id,title,content,excerpt"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts/{p:embeds}?_fields=id,title,content,excerpt"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts/{p:more}?_fields=id,title,content,excerpt"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts/{p:long}?_fields=id,title,content,excerpt"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts/{p:long}?excerpt_length=3&_fields=id,excerpt"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts/{p:long}?excerpt_length=0&_fields=id,excerpt"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts?include={p:long},{p:more}&excerpt_length=2&_fields=id,excerpt"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts/{p:mixed}?_fields=id,title,content,excerpt"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts/{p:locked}?_fields=id,title,content,excerpt"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts/{p:locked}?password=p20&_fields=id,title,content,excerpt"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts/{p:locked}?context=edit&_fields=id,title,content,excerpt"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts?include={p:blocks},{p:shortcodes},{p:locked}&_fields=id,title,content,excerpt"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/posts/{p:blocks}?_fields=id,title,content,excerpt",
+      "contentType": "application/json",
+      "body": "{\"content\":\"<!-- wp:paragraph -->\\n<p>p20 updated \\\"text\\\"</p>\\n<!-- /wp:paragraph -->\\n\\nhttps://media.invalid/p20-update.mp3\",\"excerpt\":\"\"}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts/{p:blocks}/revisions?_fields=title,content,excerpt"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/media/{m:captioned}?_fields=id,title,description,caption"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/media/{m:plain}?_fields=id,title,description,caption"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/search?search=p20&_fields=title"
+    }
+  ]
+}

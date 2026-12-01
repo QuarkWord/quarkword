@@ -337,9 +337,9 @@ fields:
   player of its kind (a video with its stored dimensions when both are set and not zero, and its featured image as the
   poster); otherwise a paragraph holding a single-quoted link to the file URL around the `medium` image (no loading
   attributes, as inside the content filters), else the raw title, else, when that is blank, the escaped file name
-  without its last extension; `Missing Attachment` without a file URL. The older form
-  `PrependAttachment.markup(attachment, mediumWidth, mediumHeight, counters)` is the REST API's description markup
-  until rest-wp-v2 renders through the content filters.
+  without its last extension; `Missing Attachment` without a file URL. `PrependAttachment.mediumImage` is the image it
+  shows at the medium size, with its srcset. `AttachmentData.withHttps()` is the attachment as a secure request shows
+  it.
 - `PlayerCounters` (`@RequestScoped`): the audio and video player numbers of one request, shared by every attachment
   rendered in it, as WordPress's counters live for one PHP request.
 - `MediaPlayers.audio(attributes, env)` and `MediaPlayers.video(attributes, content, env)`: WordPress's `[audio]` and
@@ -355,9 +355,12 @@ when the storage's URLs have that form; otherwise each size's own URL (D24).
 
 `PrependAttachmentFilter` (`org.quarkword.media.runtime`) is a core `ContentFilter` at WordPress's priority 10, after
 `shortcode_unautop` (`WordPressPriority.of(10, 3)`): when the rendered post (`RenderContext.post()`) is an
-attachment of the current site with a media row, and the site's media feature is on, the attachment's markup and a
-line feed go in front of the content; any other post, or none, is left alone. The attachment is read as stored
-(`Media.read`, no capability), its file URL is the storage's (its guid without a stored file). Without the
+attachment of the current site, and the site's media feature is on, the attachment's markup and a line feed go in
+front of the content (an attachment post without a media row shows its title linked to its guid); any other post, or
+none, is left alone. The attachment is read as stored
+(`Media.read`, no capability), its file URL is the storage's (its guid without a stored file), its URLs with `https`
+when `RenderContext.secure()` says the request is (WordPress's `is_ssl()`). The REST API's attachment description is
+this filter's output. Without the
 blocks-render module, a chain of this filter gives `markup + "\n" + content`; with it, the filter takes its place in
 WordPress's `the_content` order, so the restored `wpautop` of a request that rendered a block post wraps the markup,
 as in WordPress. The players number from the `ContentPlayers` bean: the media module's default uses the request's
