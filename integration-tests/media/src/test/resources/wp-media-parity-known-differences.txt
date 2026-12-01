@@ -89,3 +89,4 @@ none * D21 the scenarios store no size file name holding a slash and no main-sit
 none * D22 every scenario attachment is uploaded through the media module, so each has its media row
 none * D23 the parity run uses GD as WordPress's only image editor, so WordPress converts no HEIC and renders no PDF either
 none * D24 the file-system storage serves every file under the uploads folder, so a srcset has WordPress's base-URL-plus-file form; only a signing storage (media-s3) gives per-size URLs, and no parity scenario renders a srcset
+none * D25 no parity scenario installs a prepend_attachment filter, so WordPress passes the prepended markup through unchanged
