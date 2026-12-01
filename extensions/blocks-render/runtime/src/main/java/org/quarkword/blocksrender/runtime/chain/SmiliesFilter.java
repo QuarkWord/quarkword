@@ -18,7 +18,9 @@ import org.quarkword.lib.wpkses.Kses;
 /**
  * WordPress's {@code convert_smilies} on {@code the_content}, priority 20, last: smiley codes become their emoji or
  * an image under {@code siteurl/wp-includes/images/smilies/} when the site's {@code use_smilies} option is truthy
- * (a missing option counts as WordPress's default, on). The options are read for the context's site.
+ * (a missing option counts as WordPress's default, on). The site URL takes the rendering's scheme, {@code https} when
+ * the rendering is served over HTTPS and {@code http} otherwise, whatever its stored scheme. The options are read for
+ * the context's site.
  */
 @ApplicationScoped
 @Priority(WordPressPriority.BASE - WordPressPriority.SUB_ORDERS * 20 - 0)
@@ -44,7 +46,7 @@ public class SmiliesFilter implements ContentFilter {
             return html;
         }
         String base =
-                imageBase(options.find(site, "siteurl").map(SmiliesFilter::text).orElse(""));
+                imageBase(options.find(site, "siteurl").map(SmiliesFilter::text).orElse(""), ctx.secure());
         Smilies smilies = byBase.get(base);
         if (smilies == null) {
             if (byBase.size() >= CACHED_BASES) {
@@ -56,11 +58,52 @@ public class SmiliesFilter implements ContentFilter {
     }
 
     /**
-     * {@code includes_url('images/smilies/')}: the site URL as stored, the path appended after a slash (a stored
-     * trailing slash doubles, as in WordPress), escaped as a URL.
+     * {@code includes_url('images/smilies/')}: the site URL with its scheme set (see {@link #withScheme}), the path
+     * appended after a slash (a stored trailing slash doubles, as in WordPress), escaped as a URL.
      */
-    static String imageBase(String siteurl) {
-        return Kses.wordPress().escUrl(siteurl + IMAGES);
+    static String imageBase(String siteurl, boolean secure) {
+        return Kses.wordPress().escUrl(withScheme(siteurl, secure) + IMAGES);
+    }
+
+    /**
+     * WordPress's {@code set_url_scheme} for a site URL: PHP's {@code trim}, {@code http:} before a URL that starts
+     * with {@code //}, then a leading scheme of ASCII letters, digits and underscores followed by {@code ://} replaced
+     * by {@code https} when {@code secure}, else {@code http}; any other text keeps its start.
+     */
+    static String withScheme(String url, boolean secure) {
+        String trimmed = phpTrim(url);
+        if (trimmed.startsWith("//")) {
+            trimmed = "http:" + trimmed;
+        }
+        int end = 0;
+        while (end < trimmed.length() && word(trimmed.charAt(end))) {
+            end++;
+        }
+        if (end == 0 || !trimmed.startsWith("://", end)) {
+            return trimmed;
+        }
+        return (secure ? "https" : "http") + trimmed.substring(end);
+    }
+
+    private static boolean word(char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+    }
+
+    /** PHP's {@code trim}: spaces, tabs, line feeds, carriage returns, NULs and vertical tabs at both ends. */
+    private static String phpTrim(String text) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && trimmed(text.charAt(start))) {
+            start++;
+        }
+        while (end > start && trimmed(text.charAt(end - 1))) {
+            end--;
+        }
+        return text.substring(start, end);
+    }
+
+    private static boolean trimmed(char c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\0' || c == '\u000B';
     }
 
     /** PHP truthiness of an option value: {@code false}, {@code 0}, {@code ""}, {@code "0"} and empty containers are false. */

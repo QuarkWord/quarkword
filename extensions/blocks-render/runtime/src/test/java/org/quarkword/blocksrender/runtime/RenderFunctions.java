@@ -1,5 +1,6 @@
 package org.quarkword.blocksrender.runtime;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.NullNode;
@@ -32,6 +33,8 @@ import org.quarkword.blocksrender.runtime.supports.FixedGlobalSettings;
 import org.quarkword.blocksrender.runtime.supports.GapValues;
 import org.quarkword.blocksrender.runtime.supports.LayoutStyle;
 import org.quarkword.blocksrender.runtime.supports.SettingsSnapshot;
+import org.quarkword.blocksrender.runtime.supports.StateRules;
+import org.quarkword.blocksrender.runtime.supports.StateSelector;
 import org.quarkword.blocksrender.runtime.supports.SupportTestBlocks;
 import org.quarkword.blocksrender.runtime.supports.Supports;
 import org.quarkword.blocksrender.runtime.supports.SupportsAccess;
@@ -109,6 +112,8 @@ final class RenderFunctions {
             case "with_options" -> withOptions(c);
             case "attachment_page" -> Optional.of(attachmentPage(c.request(), c.in()));
             case "insecure_home_url" -> Optional.of(insecureHomeUrl(c.in()));
+            // Task 15
+            case "page" -> Optional.of(TextNode.valueOf(page(c.theme(), c.in())));
             // E3 Task 1b: the reader-cases family
             case ReaderCases.RENDER -> Optional.of(supportsRender(c.request(), c.theme(), c.in()));
             case ReaderCases.CALL -> supportsCall(c.theme(), c.in());
@@ -679,6 +684,23 @@ final class RenderFunctions {
                 }
                 result = SupportsAccess.scopeSelector(
                         args.path(0).textValue(), args.path(1).textValue());
+            }
+            // E3 Task 11: the state selector and the preset normalisation, called directly
+            case "wp_build_state_selector" -> {
+                JsonNode selector = args.path(1);
+                result = StateSelector.build(
+                        args.path(0).asText(),
+                        selector.isTextual() ? selector.textValue() : null,
+                        args.path(2).asText());
+            }
+            case "wp_normalize_state_preset_vars" -> {
+                // as PHP's json_encode writes the array back ({} as [], keys 0..n-1 as a list)
+                try {
+                    result = OracleJson.MAPPER.readTree(
+                            PhpJsonEncode.encode(StateRules.normalizePresetVars(args.path(0))));
+                } catch (JsonProcessingException e) {
+                    throw new IllegalStateException(e);
+                }
             }
             default -> {
                 // Task 9: the duotone functions
@@ -1422,6 +1444,86 @@ final class RenderFunctions {
         @Override
         public SiteId site() {
             return SiteId.of(1);
+        }
+    }
+
+    // --- Task 15: the front page --------------------------------------------------------------------------------
+
+    /** The theme fixture whose settings the page's block supports read: the classic harness theme's. */
+    private static final String PAGE_SUPPORTS_THEME = "qwclassic";
+
+    private final Map<String, TestChain> pageChains = new HashMap<>();
+
+    /**
+     * The driver's {@code page}: the post's content through {@code the_content} as the main loop's post of its single
+     * page, in a request scope of its own (each page case is one WordPress request), over the chain with
+     * {@code wp_filter_content_tags} and every block support (on the classic harness theme's settings; the theme's
+     * html5 supports for captions and galleries), then {@code ]]>} written {@code ]]&gt;}; the page cut as the driver
+     * cuts it, with what {@link CollectedRenderedAssets} prints for a classic theme. The cases carry no
+     * {@code <!--more-->} or {@code <!--nextpage-->}: the front page splits those before the chain.
+     */
+    private String page(String theme, ObjectNode in) {
+        JsonNode row = in.path("post");
+        List<String> remove = new ArrayList<>();
+        for (JsonNode name : in.path("remove")) {
+            remove.add(name.asText());
+        }
+        TestChain chain = pageChains.computeIfAbsent(theme + "|" + remove, k -> {
+            TestChain.Builder builder = TestChain.builder()
+                    .remove(remove)
+                    .options(CASE_OPTIONS)
+                    .supports("quarkword".equals(theme) ? TestChain.theme(theme) : TestChain.classicSupports())
+                    .pipeline(SupportsPipelines.pipeline(PAGE_SUPPORTS_THEME));
+            if (!remove.contains("wp_filter_content_tags")) {
+                builder.contentTags(FixtureRenderMedia.standard());
+            }
+            return builder.build();
+        });
+        RenderPost post = pagePost(row);
+        boolean secure = in.path("secure").asBoolean(false);
+        RequestRenderScope scope = new RequestRenderScope();
+        return ScopeAccess.runIn(scope, () -> {
+            String content = SupportsHarness.inTheme(
+                            PAGE_SUPPORTS_THEME,
+                            () -> chain.run(post.content(), new PageContext(Optional.of(post), secure)))
+                    .replace("]]>", "]]&gt;");
+            CollectedRenderedAssets.Printed printed = CollectedRenderedAssets.print(scope, false, false);
+            return "<!DOCTYPE html><html><head>" + printed.head() + "</head><body><article>" + content + "</article>"
+                    + printed.footer() + "</body></html>";
+        });
+    }
+
+    /** A page case's post row as the render post. */
+    private static RenderPost pagePost(JsonNode row) {
+        Map<String, List<JsonNode>> meta = new LinkedHashMap<>();
+        row.path("meta").properties().forEach(e -> {
+            List<JsonNode> values = new ArrayList<>();
+            e.getValue().forEach(values::add);
+            meta.put(e.getKey(), values);
+        });
+        long parent = row.path("post_parent").asLong(0);
+        return new RenderPost(
+                PostId.of(row.path("ID").asLong()),
+                row.path("post_type").asText("post"),
+                row.path("post_status").asText("publish"),
+                parent > 0 ? Optional.of(PostId.of(parent)) : Optional.empty(),
+                row.path("post_content").asText(""),
+                row.path("post_excerpt").asText(""),
+                row.path("post_password").asText(""),
+                meta);
+    }
+
+    /** The main loop's post of a single page, over https when {@code secure}. */
+    private record PageContext(Optional<RenderPost> post, boolean secure) implements RenderContext {
+
+        @Override
+        public SiteId site() {
+            return SiteId.of(1);
+        }
+
+        @Override
+        public boolean mainLoop() {
+            return true;
         }
     }
 }

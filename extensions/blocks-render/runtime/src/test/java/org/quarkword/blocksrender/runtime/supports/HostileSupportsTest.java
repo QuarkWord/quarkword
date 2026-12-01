@@ -3,6 +3,8 @@ package org.quarkword.blocksrender.runtime.supports;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.quarkword.blocksrender.runtime.Bounded.bounded;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.nio.charset.StandardCharsets;
@@ -995,4 +997,93 @@ class HostileSupportsTest {
     }
 
     private static final String THEME_10 = "twentytwentyfive";
+
+    // --- E3 Task 11: states ---------------------------------------------------------------------------------------
+
+    private static final String STATES_THEME = "twentytwentyfive";
+
+    /**
+     * 10,000 buttons with the same states share one class and store one rule per selector (php: 1,110,000 bytes of
+     * HTML, MD5 d38606e7569a92b0b36a72c83a38704d, and the two rules below).
+     */
+    @Test
+    void tenThousandButtonsWithTheSameStates() {
+        String button = "<!-- wp:button {\"style\":{\":hover\":{\"color\":{\"text\":\"#123123\",\"background\":"
+                + "\"var:preset|color|base\"}},\"@mobile\":{\"border\":{\"top\":{\"width\":\"1px\"}}}}} --><div"
+                + " class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!--"
+                + " /wp:button -->";
+        String markup = button.repeat(10_000);
+        // a small render first warms the pipeline (see tenThousandStickyGroups): the bound means steady state
+        SupportsPipelines.render(STATES_THEME, button);
+        SupportsPipelines.Rendered rendered = bounded(
+                "10,000 buttons with the same states",
+                markup.length(),
+                () -> SupportsPipelines.render(STATES_THEME, markup));
+        assertThat(rendered.html()).hasSize(1_110_000);
+        assertThat(md5(rendered.html())).isEqualTo("d38606e7569a92b0b36a72c83a38704d");
+        assertThat(rendered.css())
+                .isEqualTo(".wp-states-dfe805a1 .wp-block-button__link:hover{color:#123123 !important;background-color:"
+                        + "var(--wp--preset--color--base) !important;background-image:unset !important;}@media (width"
+                        + " <= 480px){.wp-states-dfe805a1 .wp-block-button__link{border-top-width:1px !important;"
+                        + "border-top-style:solid;}}");
+    }
+
+    /**
+     * A state selector of 100,000 top-level parts is built in linear time (php: 2,199,998 bytes, MD5
+     * f3da59f804d769e2fb0c54acbcb8a425); 100,000 open parentheses keep the whole selector one part.
+     */
+    @Test
+    void stateSelectorOfAHundredThousandParts() {
+        String parts = "a b,".repeat(100_000);
+        String built = bounded(
+                "state selector of 100,000 parts",
+                parts.length(),
+                () -> StateSelector.build(".wp-states-x", parts, ":hover"));
+        assertThat(built).hasSize(2_199_998);
+        assertThat(md5(built)).isEqualTo("f3da59f804d769e2fb0c54acbcb8a425");
+        String open = "(".repeat(100_000) + "a,".repeat(100_000);
+        assertThat(bounded(
+                        "state selector inside 100,000 parentheses",
+                        open.length(),
+                        () -> StateSelector.build(".wp-states-x", open, ":hover")))
+                .isEqualTo(".wp-states-x:hover");
+    }
+
+    /**
+     * A state object nested 10,000 levels (and 64 levels) gives nothing, as in WordPress: the deep attributes do not
+     * decode, and a nested pseudo state is not a state.
+     */
+    @Test
+    void deeplyNestedStates() {
+        // a small render first warms the pipeline (see tenThousandStickyGroups): the bound means steady state
+        SupportsPipelines.render(
+                STATES_THEME,
+                "<!-- wp:button {\"style\":{\":hover\":{\"color\":{\"text\":\"red\"}}}} --><div"
+                        + " class=\"wp-block-button\"><a class=\"wp-block-button__link\">Go</a></div><!-- /wp:button -->");
+        for (int depth : new int[] {64, 10_000}) {
+            String style = "{\":hover\":".repeat(depth) + "{\"color\":{\"text\":\"red\"}}" + "}".repeat(depth);
+            String markup = "<!-- wp:button {\"style\":" + style + "} --><div class=\"wp-block-button\"><a"
+                    + " class=\"wp-block-button__link\">Go</a></div><!-- /wp:button -->";
+            SupportsPipelines.Rendered rendered = bounded(
+                    "states nested " + depth + " levels",
+                    markup.length(),
+                    () -> SupportsPipelines.render(STATES_THEME, markup));
+            assertThat(rendered)
+                    .as("%d levels", depth)
+                    .isEqualTo(new SupportsPipelines.Rendered(
+                            "<div class=\"wp-block-button\"><a class=\"wp-block-button__link\">Go</a></div>", ""));
+        }
+        // preset normalisation walks any depth without recursion
+        ObjectNode deep = JsonNodeFactory.instance.objectNode();
+        ObjectNode at = deep;
+        for (int i = 0; i < 100_000; i++) {
+            at = at.putObject("a");
+        }
+        at.put("x", "var:preset|a|b");
+        JsonNode leaf = bounded("normalise 100,000 levels", 100_000, () -> StateRules.normalizePresetVars(deep));
+        for (int i = 0; i < 100_000; i++) {
+            leaf = leaf.get("a");
+        }
+        assertThat(leaf.path("x").asText()).isEqualTo("var(--wp--preset--a--b)");
+    }
 }

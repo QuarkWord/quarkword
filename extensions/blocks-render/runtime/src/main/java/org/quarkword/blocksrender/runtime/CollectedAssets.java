@@ -85,6 +85,11 @@ final class CollectedAssets implements AssetCollector {
 
     @Override
     public String printStoredStyles() {
+        return printStoredStyles(Set.of());
+    }
+
+    /** {@link #printStoredStyles()} without the handles of {@code skipped}, which a page prints elsewhere. */
+    String printStoredStyles(Set<String> skipped) {
         // the stores are enqueued last, as wp_enqueue_stored_styles runs after every block has enqueued; a handle a
         // block enqueued earlier keeps its place in the queue
         Map<String, String> storeCss = new LinkedHashMap<>();
@@ -94,6 +99,9 @@ final class CollectedAssets implements AssetCollector {
         queue.addAll(storeCss.keySet());
         StringBuilder out = new StringBuilder();
         for (String handle : queue) {
+            if (skipped.contains(handle)) {
+                continue;
+            }
             List<String> css = new ArrayList<>(inline.getOrDefault(handle, List.of()));
             String stored = storeCss.get(handle);
             if (stored != null) {
@@ -106,7 +114,20 @@ final class CollectedAssets implements AssetCollector {
 
     @Override
     public String printSupportStyles() {
-        List<SupportStyle> ordered = new ArrayList<>(supportStyles);
+        return printSupportStyles(Integer.MIN_VALUE, Integer.MAX_VALUE);
+    }
+
+    /**
+     * The bare support style tags whose priority is at least {@code from} and below {@code to}, by priority and then
+     * in insertion order, each followed by a newline ({@code to} {@link Integer#MAX_VALUE} takes that priority too).
+     */
+    String printSupportStyles(int from, int to) {
+        List<SupportStyle> ordered = new ArrayList<>();
+        for (SupportStyle style : supportStyles) {
+            if (style.priority() >= from && (style.priority() < to || to == Integer.MAX_VALUE)) {
+                ordered.add(style);
+            }
+        }
         ordered.sort((a, b) -> Integer.compare(a.priority(), b.priority()));
         StringBuilder out = new StringBuilder();
         for (SupportStyle style : ordered) {

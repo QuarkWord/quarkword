@@ -1042,6 +1042,62 @@ class BlockSupportsDbTest {
                 .isEqualTo(tag + tag);
     }
 
+    // Task 11: block states on stored posts (Review Focus 1)
+
+    /**
+     * Two stored posts with block states: equal states share their {@code wp-states-*} class and rule across the posts
+     * of a request, the store keeping first-added order; a breakpoint's padding on a flex group gets its class and
+     * media-query rule next to the responsive layout. Expected HTML and stored CSS are WordPress 7.1.3's (the parity
+     * driver's the_content on theme classic, the two posts rendered one after the other in one request).
+     */
+    @Test
+    void statesOnAStoredButton() throws Exception {
+        String button = "<!-- wp:button {\"style\":{\":hover\":{\"color\":{\"text\":\"#ffffff\",\"background\":"
+                + "\"#000000\"}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link"
+                + " wp-element-button\">%s</a></div><!-- /wp:button -->";
+        PostSnapshot first = asSystem(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("publish")
+                .title("States")
+                .content(button.formatted("Go")
+                        + "<!-- wp:group {\"style\":{\"@mobile\":{\"spacing\":{\"padding\":{\"top\":\"1em\"},"
+                        + "\"blockGap\":\"2px\"}}},\"layout\":{\"type\":\"flex\"}} --><div class=\"wp-block-group\"><!--"
+                        + " wp:paragraph {\"style\":{\"@tablet\":{\"typography\":{\"textAlign\":\"center\"}}}} --><p>Phones"
+                        + "</p><!-- /wp:paragraph --></div><!-- /wp:group -->")
+                .build()));
+        PostSnapshot second = asSystem(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("publish")
+                .title("More states")
+                .content(button.formatted("Again")
+                        + "<!-- wp:button {\"style\":{\":focus\":{\"border\":{\"color\":\"#ff0000\"}}}} --><div"
+                        + " class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\">Focus</a></div>"
+                        + "<!-- /wp:button -->")
+                .build()));
+        List<ContentFilter> chain = Filters.ordered(contentFilters);
+        String firstHtml = "<div class=\"wp-block-button wp-states-7c144459\"><a class=\"wp-block-button__link"
+                + " wp-element-button\">Go</a></div><div class=\"wp-block-group is-layout-flex"
+                + " wp-block-group-is-layout-flex wp-states-2c34406b\"><p class=\"wp-states-3131b124"
+                + " wp-block-paragraph\">Phones</p></div>";
+        String secondHtml = "<div class=\"wp-block-button wp-states-7c144459\"><a class=\"wp-block-button__link"
+                + " wp-element-button\">Again</a></div><div class=\"wp-block-button wp-states-edf09036\"><a"
+                + " class=\"wp-block-button__link wp-element-button\">Focus</a></div>";
+        String hover = ".wp-states-7c144459 .wp-block-button__link:hover{color:#ffffff !important;background-color:"
+                + "#000000 !important;background-image:unset !important;}";
+        String tablet = "@media (480px < width <= 782px){.wp-states-3131b124{text-align:center !important;}}";
+        String mobile = "@media (width <= 480px){.wp-states-2c34406b{padding-top:1em !important;}}";
+        String focus = ".wp-states-edf09036 .wp-block-button__link:focus{border-color:#ff0000 !important;"
+                + "border-style:solid;}";
+        // one post per request
+        assertThat(inRequest(() -> new String[] {renderPost(chain, first), storedCss()}))
+                .containsExactly(firstHtml, hover + tablet + mobile);
+        assertThat(inRequest(() -> new String[] {renderPost(chain, second), storedCss()}))
+                .containsExactly(secondHtml, hover + focus);
+        // two posts in one request: the shared rule is stored once, in first-added order
+        assertThat(inRequest(() -> new String[] {renderPost(chain, first), renderPost(chain, second), storedCss()}))
+                .containsExactly(firstHtml, secondHtml, hover + tablet + mobile + focus);
+    }
+
     /** The CSS of the request's {@code block-supports} store. */
     private String storedCss() {
         return StyleEngine.stylesheetFromContext(

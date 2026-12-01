@@ -65,6 +65,8 @@ class BlocksRenderParityTest {
         cases.addAll(ChildLayoutCases.load());
         // E3 Task 9: the duotone support, its selectors, colours, presets and the classic image fix-up
         cases.addAll(DuotoneCases.load());
+        // E3 Task 11: the states support, its selectors and its preset normalisation
+        cases.addAll(StatesCases.load());
 
         // one oracle process per theme, the request groups forked inside it
         Map<String, List<PhpOracle.Case>> byTheme = new LinkedHashMap<>();

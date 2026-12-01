@@ -19178,5 +19178,251 @@
       "content_width": null
     },
     "out": "<div style=\"width: 640px;\" class=\"wp-video\"><video class=\"wp-video-shortcode\" id=\"video-987-1\" width=\"640\" height=\"360\" preload=\"metadata\" controls=\"controls\"><source type=\"video/mp4\" src=\"http://example.org/wp-content/uploads/2026/11/x.m4v?_=1\" /><a href=\"http://example.org/wp-content/uploads/2026/11/x.m4v\">http://example.org/wp-content/uploads/2026/11/x.m4v</a></video></div>\n"
+  },
+  {
+    "id": "t15-page-duotone",
+    "request": "t15-page-duotone",
+    "fn": "page",
+    "in": {
+      "post": {
+        "ID": 1,
+        "post_title": "Hello",
+        "post_content": "<!-- wp:group {\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#ff0000\"}}}}} --><div class=\"wp-block-group\"><!-- wp:image {\"style\":{\"color\":{\"duotone\":\"var:preset|duotone|grayscale\"}}} --><figure class=\"wp-block-image\"><img src=\"https://example.org/a.jpg\" alt=\"\"/></figure><!-- /wp:image --><!-- wp:image {\"style\":{\"color\":{\"duotone\":[\"#000000\",\"#ff0000\"]}}} --><figure class=\"wp-block-image\"><img src=\"https://example.org/b.jpg\" alt=\"\"/></figure><!-- /wp:image --></div><!-- /wp:group -->"
+      }
+    },
+    "theme": "quarkword",
+    "out": "<!DOCTYPE html><html><head><style id=\"wp-img-auto-sizes-contain-inline-css\">\nimg:is([sizes=auto i],[sizes^=\"auto,\" i]){contain-intrinsic-size:3000px 1500px}\n/*# sourceURL=wp-img-auto-sizes-contain-inline-css */\n</style>\n<style id=\"core-block-supports-inline-css\">\n.wp-elements-1 a:where(:not(.wp-element-button)){color:#ff0000;}\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n<style id=\"core-block-supports-duotone-inline-css\">\n:root{--wp--preset--duotone--grayscale:url(#wp-duotone-grayscale);}\n.wp-duotone-grayscale.wp-block-image img, .wp-duotone-grayscale.wp-block-image .components-placeholder{filter:var(--wp--preset--duotone--grayscale);}.wp-duotone-000000-ff0000-1.wp-block-image img, .wp-duotone-000000-ff0000-1.wp-block-image .components-placeholder{filter:url(#wp-duotone-000000-ff0000-1);}\n/*# sourceURL=core-block-supports-duotone-inline-css */\n</style>\n</head><body><article><div class=\"wp-block-group wp-elements-1\"><div class=\"wp-block-group__inner-container is-layout-flow wp-block-group-is-layout-flow\"><figure class=\"wp-block-image wp-duotone-grayscale\"><img decoding=\"async\" src=\"https://example.org/a.jpg\" alt=\"\"/></figure><figure class=\"wp-block-image wp-duotone-000000-ff0000-1\"><img decoding=\"async\" src=\"https://example.org/b.jpg\" alt=\"\"/></figure></div></div></article><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 0 0\" width=\"0\" height=\"0\" focusable=\"false\" role=\"none\" style=\"visibility: hidden; position: absolute; left: -9999px; overflow: hidden;\" ><defs><filter id=\"wp-duotone-grayscale\"><feColorMatrix color-interpolation-filters=\"sRGB\" type=\"matrix\" values=\" .299 .587 .114 0 0 .299 .587 .114 0 0 .299 .587 .114 0 0 .299 .587 .114 0 0 \" /><feComponentTransfer color-interpolation-filters=\"sRGB\" ><feFuncR type=\"table\" tableValues=\"0 1\" /><feFuncG type=\"table\" tableValues=\"0 1\" /><feFuncB type=\"table\" tableValues=\"0 1\" /><feFuncA type=\"table\" tableValues=\"1 1\" /></feComponentTransfer><feComposite in2=\"SourceGraphic\" operator=\"in\" /></filter></defs></svg><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 0 0\" width=\"0\" height=\"0\" focusable=\"false\" role=\"none\" style=\"visibility: hidden; position: absolute; left: -9999px; overflow: hidden;\" ><defs><filter id=\"wp-duotone-000000-ff0000-1\"><feColorMatrix color-interpolation-filters=\"sRGB\" type=\"matrix\" values=\" .299 .587 .114 0 0 .299 .587 .114 0 0 .299 .587 .114 0 0 .299 .587 .114 0 0 \" /><feComponentTransfer color-interpolation-filters=\"sRGB\" ><feFuncR type=\"table\" tableValues=\"0 1\" /><feFuncG type=\"table\" tableValues=\"0 0\" /><feFuncB type=\"table\" tableValues=\"0 0\" /><feFuncA type=\"table\" tableValues=\"1 1\" /></feComponentTransfer><feComposite in2=\"SourceGraphic\" operator=\"in\" /></filter></defs></svg></body></html>"
+  },
+  {
+    "id": "t15-page-duotone-custom-css",
+    "request": "t15-page-duotone-custom-css",
+    "fn": "page",
+    "in": {
+      "post": {
+        "ID": 1,
+        "post_title": "Hello",
+        "post_content": "<!-- wp:paragraph {\"style\":{\"css\":\"color:blue\"}} --><p>x</p><!-- /wp:paragraph --><!-- wp:image {\"style\":{\"color\":{\"duotone\":\"var:preset|duotone|grayscale\"}}} --><figure class=\"wp-block-image\"><img src=\"https://example.org/a.jpg\" alt=\"\"/></figure><!-- /wp:image -->"
+      }
+    },
+    "theme": "quarkword",
+    "out": "<!DOCTYPE html><html><head><style id=\"wp-img-auto-sizes-contain-inline-css\">\nimg:is([sizes=auto i],[sizes^=\"auto,\" i]){contain-intrinsic-size:3000px 1500px}\n/*# sourceURL=wp-img-auto-sizes-contain-inline-css */\n</style>\n<style id=\"wp-block-custom-css-inline-css\">\n:root :where(.wp-custom-css-492b8517){color:blue}\n/*# sourceURL=wp-block-custom-css-inline-css */\n</style>\n<style id=\"core-block-supports-duotone-inline-css\">\n:root{--wp--preset--duotone--grayscale:url(#wp-duotone-grayscale);}\n.wp-duotone-grayscale.wp-block-image img, .wp-duotone-grayscale.wp-block-image .components-placeholder{filter:var(--wp--preset--duotone--grayscale);}\n/*# sourceURL=core-block-supports-duotone-inline-css */\n</style>\n</head><body><article><p class=\"has-custom-css wp-custom-css-492b8517 wp-block-paragraph\">x</p><figure class=\"wp-block-image wp-duotone-grayscale\"><img decoding=\"async\" src=\"https://example.org/a.jpg\" alt=\"\"/></figure></article><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 0 0\" width=\"0\" height=\"0\" focusable=\"false\" role=\"none\" style=\"visibility: hidden; position: absolute; left: -9999px; overflow: hidden;\" ><defs><filter id=\"wp-duotone-grayscale\"><feColorMatrix color-interpolation-filters=\"sRGB\" type=\"matrix\" values=\" .299 .587 .114 0 0 .299 .587 .114 0 0 .299 .587 .114 0 0 .299 .587 .114 0 0 \" /><feComponentTransfer color-interpolation-filters=\"sRGB\" ><feFuncR type=\"table\" tableValues=\"0 1\" /><feFuncG type=\"table\" tableValues=\"0 1\" /><feFuncB type=\"table\" tableValues=\"0 1\" /><feFuncA type=\"table\" tableValues=\"1 1\" /></feComponentTransfer><feComposite in2=\"SourceGraphic\" operator=\"in\" /></filter></defs></svg></body></html>"
+  },
+  {
+    "id": "t15-page-presets-after-svg",
+    "request": "t15-page-presets-after-svg",
+    "fn": "page",
+    "in": {
+      "post": {
+        "ID": 1,
+        "post_title": "Hello",
+        "post_content": "<!-- wp:group {\"settings\":{\"color\":{\"palette\":{\"custom\":[{\"slug\":\"brand\",\"color\":\"#123456\",\"name\":\"Brand\"}]}}}} --><div class=\"wp-block-group\"></div><!-- /wp:group --><!-- wp:image {\"style\":{\"color\":{\"duotone\":\"var:preset|duotone|grayscale\"}}} --><figure class=\"wp-block-image\"><img src=\"https://example.org/a.jpg\" alt=\"\"/></figure><!-- /wp:image --><!-- wp:group {\"settings\":{\"color\":{\"palette\":{\"custom\":[{\"slug\":\"brand\",\"color\":\"#123456\",\"name\":\"Brand\"}]}}}} --><div class=\"wp-block-group\"></div><!-- /wp:group -->"
+      }
+    },
+    "theme": "quarkword",
+    "out": "<!DOCTYPE html><html><head><style id=\"wp-img-auto-sizes-contain-inline-css\">\nimg:is([sizes=auto i],[sizes^=\"auto,\" i]){contain-intrinsic-size:3000px 1500px}\n/*# sourceURL=wp-img-auto-sizes-contain-inline-css */\n</style>\n<style id=\"core-block-supports-duotone-inline-css\">\n:root{--wp--preset--duotone--grayscale:url(#wp-duotone-grayscale);}\n.wp-duotone-grayscale.wp-block-image img, .wp-duotone-grayscale.wp-block-image .components-placeholder{filter:var(--wp--preset--duotone--grayscale);}\n/*# sourceURL=core-block-supports-duotone-inline-css */\n</style>\n</head><body><article><div class=\"wp-block-group wp-settings-49514daa713857c580982cd737d2f60f\"><div class=\"wp-block-group__inner-container is-layout-flow wp-block-group-is-layout-flow\"></div></div><figure class=\"wp-block-image wp-duotone-grayscale\"><img decoding=\"async\" src=\"https://example.org/a.jpg\" alt=\"\"/></figure><div class=\"wp-block-group wp-settings-49514daa713857c580982cd737d2f60f\"><div class=\"wp-block-group__inner-container is-layout-flow wp-block-group-is-layout-flow\"></div></div></article><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 0 0\" width=\"0\" height=\"0\" focusable=\"false\" role=\"none\" style=\"visibility: hidden; position: absolute; left: -9999px; overflow: hidden;\" ><defs><filter id=\"wp-duotone-grayscale\"><feColorMatrix color-interpolation-filters=\"sRGB\" type=\"matrix\" values=\" .299 .587 .114 0 0 .299 .587 .114 0 0 .299 .587 .114 0 0 .299 .587 .114 0 0 \" /><feComponentTransfer color-interpolation-filters=\"sRGB\" ><feFuncR type=\"table\" tableValues=\"0 1\" /><feFuncG type=\"table\" tableValues=\"0 1\" /><feFuncB type=\"table\" tableValues=\"0 1\" /><feFuncA type=\"table\" tableValues=\"1 1\" /></feComponentTransfer><feComposite in2=\"SourceGraphic\" operator=\"in\" /></filter></defs></svg><style>.wp-settings-49514daa713857c580982cd737d2f60f :root{--wp--preset--color--brand: #123456;}:where(.wp-settings-49514daa713857c580982cd737d2f60f :root).has-brand-color{color: var(--wp--preset--color--brand) !important;}:where(.wp-settings-49514daa713857c580982cd737d2f60f :root).has-brand-background-color{background-color: var(--wp--preset--color--brand) !important;}:where(.wp-settings-49514daa713857c580982cd737d2f60f :root).has-brand-border-color{border-color: var(--wp--preset--color--brand) !important;}</style>\n<style>.wp-settings-49514daa713857c580982cd737d2f60f :root{--wp--preset--color--brand: #123456;}:where(.wp-settings-49514daa713857c580982cd737d2f60f :root).has-brand-color{color: var(--wp--preset--color--brand) !important;}:where(.wp-settings-49514daa713857c580982cd737d2f60f :root).has-brand-background-color{background-color: var(--wp--preset--color--brand) !important;}:where(.wp-settings-49514daa713857c580982cd737d2f60f :root).has-brand-border-color{border-color: var(--wp--preset--color--brand) !important;}</style>\n</body></html>"
+  },
+  {
+    "id": "t15-page-blocks",
+    "request": "t15-page-blocks",
+    "fn": "page",
+    "in": {
+      "post": {
+        "ID": 1,
+        "post_title": "Hello",
+        "post_content": "<!-- wp:paragraph -->\n<p>Hello -- \"world\"</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph {\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#00ff00\"}}}}} -->\n<p><a href=\"https://example.org/\">link</a></p>\n<!-- /wp:paragraph -->"
+      }
+    },
+    "theme": "quarkword",
+    "out": "<!DOCTYPE html><html><head><style id=\"wp-img-auto-sizes-contain-inline-css\">\nimg:is([sizes=auto i],[sizes^=\"auto,\" i]){contain-intrinsic-size:3000px 1500px}\n/*# sourceURL=wp-img-auto-sizes-contain-inline-css */\n</style>\n<style id=\"core-block-supports-inline-css\">\n.wp-elements-1 a:where(:not(.wp-element-button)){color:#00ff00;}\n/*# sourceURL=core-block-supports-inline-css */\n</style>\n</head><body><article>\n<p class=\"wp-block-paragraph\">Hello &#8212; &#8220;world&#8221;</p>\n\n\n\n<p class=\"wp-elements-1 wp-block-paragraph\"><a href=\"https://example.org/\">link</a></p>\n</article></body></html>"
+  },
+  {
+    "id": "t15-page-cdata",
+    "request": "t15-page-cdata",
+    "fn": "page",
+    "in": {
+      "post": {
+        "ID": 1,
+        "post_title": "Hello",
+        "post_content": "a ]]> b <![CDATA[ c ]]>"
+      }
+    },
+    "theme": "quarkword",
+    "out": "<!DOCTYPE html><html><head><style id=\"wp-img-auto-sizes-contain-inline-css\">\nimg:is([sizes=auto i],[sizes^=\"auto,\" i]){contain-intrinsic-size:3000px 1500px}\n/*# sourceURL=wp-img-auto-sizes-contain-inline-css */\n</style>\n</head><body><article><p>a ]]&gt; b <![CDATA[ c ]]&gt;</p>\n</article></body></html>"
+  },
+  {
+    "id": "t15-page-main-loop-images",
+    "request": "t15-page-main-loop-images",
+    "fn": "page",
+    "in": {
+      "post": {
+        "ID": 1,
+        "post_title": "Hello",
+        "post_content": "<p>p1 <img src=\"https://example.org/i1.jpg\" width=\"800\" height=\"600\" alt=\"\"></p>\n\n<p>p2 <img src=\"https://example.org/i2.jpg\" width=\"800\" height=\"600\" alt=\"\"></p>\n\n<p>p3 <img src=\"https://example.org/i3.jpg\" width=\"800\" height=\"600\" alt=\"\"></p>\n\n<p>p4 <img src=\"https://example.org/i4.jpg\" width=\"800\" height=\"600\" alt=\"\"></p>\n\n<p>p5 <img src=\"https://example.org/i5.jpg\" width=\"800\" height=\"600\" alt=\"\"></p>\n\n"
+      }
+    },
+    "theme": "quarkword",
+    "out": "<!DOCTYPE html><html><head><style id=\"wp-img-auto-sizes-contain-inline-css\">\nimg:is([sizes=auto i],[sizes^=\"auto,\" i]){contain-intrinsic-size:3000px 1500px}\n/*# sourceURL=wp-img-auto-sizes-contain-inline-css */\n</style>\n</head><body><article><p>p1 <img fetchpriority=\"high\" decoding=\"async\" src=\"https://example.org/i1.jpg\" width=\"800\" height=\"600\" alt=\"\"></p>\n<p>p2 <img decoding=\"async\" src=\"https://example.org/i2.jpg\" width=\"800\" height=\"600\" alt=\"\"></p>\n<p>p3 <img decoding=\"async\" src=\"https://example.org/i3.jpg\" width=\"800\" height=\"600\" alt=\"\"></p>\n<p>p4 <img loading=\"lazy\" decoding=\"async\" src=\"https://example.org/i4.jpg\" width=\"800\" height=\"600\" alt=\"\"></p>\n<p>p5 <img loading=\"lazy\" decoding=\"async\" src=\"https://example.org/i5.jpg\" width=\"800\" height=\"600\" alt=\"\"></p>\n</article></body></html>"
+  },
+  {
+    "id": "t15-page-secure-smilies",
+    "request": "t15-page-secure-smilies",
+    "fn": "page",
+    "in": {
+      "post": {
+        "ID": 1,
+        "post_title": "Hello",
+        "post_content": "a :mrgreen: b"
+      },
+      "secure": true
+    },
+    "theme": "quarkword",
+    "out": "<!DOCTYPE html><html><head><style id=\"wp-img-auto-sizes-contain-inline-css\">\nimg:is([sizes=auto i],[sizes^=\"auto,\" i]){contain-intrinsic-size:3000px 1500px}\n/*# sourceURL=wp-img-auto-sizes-contain-inline-css */\n</style>\n</head><body><article><p>a <img src=\"https://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n</article></body></html>"
+  },
+  {
+    "id": "t15-page-plain-smilies",
+    "request": "t15-page-plain-smilies",
+    "fn": "page",
+    "in": {
+      "post": {
+        "ID": 1,
+        "post_title": "Hello",
+        "post_content": "a :mrgreen: b"
+      }
+    },
+    "theme": "quarkword",
+    "out": "<!DOCTYPE html><html><head><style id=\"wp-img-auto-sizes-contain-inline-css\">\nimg:is([sizes=auto i],[sizes^=\"auto,\" i]){contain-intrinsic-size:3000px 1500px}\n/*# sourceURL=wp-img-auto-sizes-contain-inline-css */\n</style>\n</head><body><article><p>a <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n</article></body></html>"
+  },
+  {
+    "id": "t15-smilies-scheme-1",
+    "request": "t15-smilies-scheme-1",
+    "fn": "with_options",
+    "in": {
+      "options": {
+        "siteurl": "https://example.org/"
+      },
+      "fn": "the_content",
+      "in": {
+        "content": "a :mrgreen: b",
+        "post": null
+      }
+    },
+    "out": "<p>a <img src=\"http://example.org//wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
+  },
+  {
+    "id": "t15-smilies-scheme-2",
+    "request": "t15-smilies-scheme-2",
+    "fn": "with_options",
+    "in": {
+      "options": {
+        "siteurl": "  HtTp://example.org "
+      },
+      "fn": "the_content",
+      "in": {
+        "content": "a :mrgreen: b",
+        "post": null
+      }
+    },
+    "out": "<p>a <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
+  },
+  {
+    "id": "t15-smilies-scheme-3",
+    "request": "t15-smilies-scheme-3",
+    "fn": "with_options",
+    "in": {
+      "options": {
+        "siteurl": "//example.org"
+      },
+      "fn": "the_content",
+      "in": {
+        "content": "a :mrgreen: b",
+        "post": null
+      }
+    },
+    "out": "<p>a <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
+  },
+  {
+    "id": "t15-smilies-scheme-4",
+    "request": "t15-smilies-scheme-4",
+    "fn": "with_options",
+    "in": {
+      "options": {
+        "siteurl": "example.org"
+      },
+      "fn": "the_content",
+      "in": {
+        "content": "a :mrgreen: b",
+        "post": null
+      }
+    },
+    "out": "<p>a <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
+  },
+  {
+    "id": "t15-smilies-scheme-5",
+    "request": "t15-smilies-scheme-5",
+    "fn": "with_options",
+    "in": {
+      "options": {
+        "siteurl": "ftp+x://example.org"
+      },
+      "fn": "the_content",
+      "in": {
+        "content": "a :mrgreen: b",
+        "post": null
+      }
+    },
+    "out": "<p>a <img src=\"\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
+  },
+  {
+    "id": "t15-smilies-scheme-6",
+    "request": "t15-smilies-scheme-6",
+    "fn": "with_options",
+    "in": {
+      "options": {
+        "siteurl": "a_1://example.org"
+      },
+      "fn": "the_content",
+      "in": {
+        "content": "a :mrgreen: b",
+        "post": null
+      }
+    },
+    "out": "<p>a <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
+  },
+  {
+    "id": "t15-smilies-scheme-7",
+    "request": "t15-smilies-scheme-7",
+    "fn": "with_options",
+    "in": {
+      "options": {
+        "siteurl": "\thttps://example.org\n"
+      },
+      "fn": "the_content",
+      "in": {
+        "content": "a :mrgreen: b",
+        "post": null
+      }
+    },
+    "out": "<p>a <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
+  },
+  {
+    "id": "t15-page-secure-smilies-trailing-slash",
+    "request": "t15-page-secure-smilies-trailing-slash",
+    "fn": "with_options",
+    "in": {
+      "options": {
+        "siteurl": " http://example.org/ "
+      },
+      "fn": "page",
+      "in": {
+        "post": {
+          "ID": 1,
+          "post_title": "Hello",
+          "post_content": "a :mrgreen: b"
+        },
+        "secure": true
+      }
+    },
+    "theme": "quarkword",
+    "out": "<!DOCTYPE html><html><head><style id=\"wp-img-auto-sizes-contain-inline-css\">\nimg:is([sizes=auto i],[sizes^=\"auto,\" i]){contain-intrinsic-size:3000px 1500px}\n/*# sourceURL=wp-img-auto-sizes-contain-inline-css */\n</style>\n</head><body><article><p>a <img src=\"https://example.org//wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n</article></body></html>"
   }
 ]

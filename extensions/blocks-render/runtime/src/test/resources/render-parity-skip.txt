@@ -47,31 +47,10 @@ none the_content D12 shortcode handlers nesting their expansions beyond 64 level
 # a line that stops differing fails the run. The three core/site-title items wait for M3f's core renderers.
 bt-33 html D1 core/site-title has no renderer before M3f (M3f core renderers); Dynamic core block (core/site-title) uses the wrapper: align, className, anchor
 bt-40 html D13 no block_default_classname filter: WordPress's filter renames the generated class of qw/dyn and empties qw/dyn-plain's; QuarkWord prints the generated class names (block_default_classname filter can change or empty the generated class)
-bt-143 html D1 pending Task 11: Button :hover text and background colour: wp-states-{hash8} on wrapper; rule targets the link; background-image:unset added; all !important
-bt-143 css D1 pending Task 11: Button :hover text and background colour: wp-states-{hash8} on wrapper; rule targets the link; background-image:unset added; all !important
-bt-144 html D1 pending Task 11: Button :focus border colour: border-style:solid fallback in a second, non-important rule
-bt-144 css D1 pending Task 11: Button :focus border colour: border-style:solid fallback in a second, non-important rule
-bt-145 html D1 pending Task 11: Button :hover gradient: no background-image reset
-bt-145 css D1 pending Task 11: Button :hover gradient: no background-image reset
-bt-147 html D1 pending Task 11: Paragraph @mobile colour and font size: media-query rule on the instance class
-bt-147 css D1 pending Task 11: Paragraph @mobile colour and font size: media-query rule on the instance class
-bt-148 html D1 pending Task 11: Group @tablet spacing; layout key ignored by states
-bt-148 css D1 pending Task 11: Group @tablet spacing; layout key ignored by states
-bt-149 html D1 pending Task 11: Button @mobile :hover
-bt-149 css D1 pending Task 11: Button @mobile :hover
-bt-150 html D1 pending Task 11: Group @mobile elements link with :hover
-bt-150 css D1 pending Task 11: Group @mobile elements link with :hover
-bt-151 html D1 pending Task 11: Identical state styles on two buttons share one class and one rule
-bt-151 css D1 pending Task 11: Identical state styles on two buttons share one class and one rule
-bt-152 html D1 pending Task 11: Navigation link :hover (selector-less block: root selector falls back to the instance class)
-bt-152 css D1 pending Task 11: Navigation link :hover (selector-less block: root selector falls back to the instance class)
-bt-154 html D1 pending Task 11: Button :hover with dimensions width (feature selector differs: .wp-block-button)
-bt-154 css D1 pending Task 11: Button :hover with dimensions width (feature selector differs: .wp-block-button)
+bt-152 html D1 core/navigation-link has no renderer before M3f (M3f core renderers); Navigation link :hover (selector-less block: root selector falls back to the instance class)
+bt-152 css D1 core/navigation-link has no renderer before M3f (M3f core renderers); Navigation link :hover (selector-less block: root selector falls back to the instance class)
 bt-160 html D1 pending Task 12: Group with many render-time supports: class order shows the render_block filter order
-bt-160 css D1 pending Task 12: Group with many render-time supports: class order shows the render_block filter order
 bt-171 html D1 core/site-title has no renderer before M3f (M3f core renderers); Group with a wp-elements class: dynamic blocks like core/site-title nested inside are unaffected
-bt-172 html D1 pending Task 11: Button :active background with an anchor id already in saved markup: states class added, id untouched
-bt-172 css D1 pending Task 11: Button :active background with an anchor id already in saved markup: states class added, id untouched
 # Task 8: the excerpt cases render the core fixture types, whose style handles (README D9) and layout classes (README D1) are M3f's and E3's.
 t8-rp-g105 queued D9 the core/heading fixture type carries no style handle
 t8-ex-g105-get queued D9 the core/heading fixture type carries no style handle
@@ -105,7 +84,6 @@ t10-gal-g52 do_shortcode D29 a gallery in a feed is WordPress's linked-image lis
 t10-gal-g53 do_shortcode D29 a gallery in a feed is WordPress's linked-image list; QuarkWord has no feeds and writes the page form
 t10-gal-g50 do_shortcode D30 a right-to-left locale floats the items right; QuarkWord has no locales and floats them left
 none do_shortcode D31 rand and RAND(n), comment_count (no comment counts yet) and the title/name collation: orders QuarkWord cannot reproduce
-none do_shortcode D32 another post's password-protected gallery shows only when the render context says the password was given (false until E2 Tasks 14 and 15)
 t10-gal-cur-locked do_shortcode D32 WordPress checks the post being rendered as any parent (no password cookie here); QuarkWord renders a post only once it may be shown and shows its gallery
 t10-gal-cur-private do_shortcode D32 WordPress checks the post being rendered as any parent (an anonymous viewer here); QuarkWord renders a post only once it may be shown and shows its gallery
 # E3 Task 8: block style variations get no instance class and no block-style-variation-styles CSS until M3h (README D33);
@@ -169,3 +147,7 @@ none presets D44 a text preset entry or a list or map slug stops WordPress with 
 # Task 13: prepend_attachment and wp_replace_insecure_home_url. The content tags of an attachment page queue the
 # auto-sizes style (README D21).
 t13-* queued D21 the content tags queue wp-img-auto-sizes-contain where WordPress enqueues it in the page head
+# Task 15: the smilies' site URL scheme. The content tags of the smiley images queue the auto-sizes style (README D21),
+# and a site URL whose scheme esc_url refuses empties WordPress's whole smiley src (README D47).
+t15-smilies-scheme-* queued D21 the content tags queue wp-img-auto-sizes-contain where WordPress enqueues it in the page head
+t15-smilies-scheme-5 with_options D47 WordPress escapes each smiley's whole image URL, so a refused scheme empties the src; QuarkWord escapes the base and appends the file name

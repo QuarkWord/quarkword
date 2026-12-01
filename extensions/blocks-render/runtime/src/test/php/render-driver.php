@@ -263,6 +263,9 @@ function qw_render_case(string $fn, array $in): mixed
                 'should' => wp_should_replace_insecure_home_url(),
                 'out' => wp_replace_insecure_home_url((string) ($in['content'] ?? '')),
             );
+        case 'page':
+            // Task 15
+            return qw_page_case($in);
         default:
             // the block-supports functions (supports-driver.php), which throws for a name nobody knows
             return qw_supports_case($fn, $in);
@@ -945,6 +948,95 @@ function qw_attachment_page_case(array $in): string
             wp_cache_delete($adhoc, 'post_meta');
         }
     }
+}
+
+/**
+ * Task 15: page  in {"post": <a post row shaped as the fixtures' rows, with its "meta">, "page": n | null, "secure":
+ * bool (default false), "preview": bool (default false), "remove": [<the_content callback names>]} → the
+ * single-post front-end request ?p=<ID> (&page=n, &preview=true) through WordPress's own template loader on the case's theme, with the template page-template.php (the
+ * theme's own template is not used, its functions.php is), the post as the main query's only post, the test
+ * shortcodes registered, and the request over https when secure. canonical and old-slug redirects are off for the
+ * call. The answer is the page with what wp_head and wp_footer printed stripped to the styles QuarkWord prints:
+ * "<!DOCTYPE html><html><head>" + the head's kept style elements + "</head><body>" + the loop's articles + the
+ * footer's kept style elements and SVG elements + "</body></html>". A kept style element has no id or the id
+ * wp-img-auto-sizes-contain-inline-css, core-block-supports-inline-css, core-block-supports-duotone-inline-css, wp-block-custom-css-inline-css or
+ * wp-style-engine-*-inline-css; each kept element is followed by the line feed WordPress printed after it, if any.
+ * Run each page case in a request group of its own: wp() runs once per WordPress request.
+ */
+function qw_page_case(array $in): string
+{
+    $row = (array) $in['post'];
+    $id = (int) $row['ID'];
+    wp_cache_set($id, qw_fixture_post($row), 'posts');
+    $meta = array();
+    foreach ((array) ($row['meta'] ?? array()) as $key => $values) {
+        foreach ((array) $values as $value) {
+            $meta[$key][] = maybe_serialize($value);
+        }
+    }
+    wp_cache_set($id, $meta, 'post_meta');
+    add_filter('posts_pre_query', static function ($posts, $q) use ($id) {
+        return $q->is_main_query() ? array(get_post($id)) : $posts;
+    }, 5, 2);
+    $query = array('p' => (string) $id);
+    if (null !== ($in['page'] ?? null)) {
+        $query['page'] = (string) $in['page'];
+    }
+    if (true === ($in['preview'] ?? false)) {
+        $query['preview'] = 'true';
+    }
+    $_GET = $query;
+    $_SERVER['QUERY_STRING'] = http_build_query($query);
+    $_SERVER['REQUEST_URI'] = '/?' . $_SERVER['QUERY_STRING'];
+    if (true === ($in['secure'] ?? false)) {
+        $_SERVER['HTTPS'] = 'on';
+        $_SERVER['SERVER_PORT'] = 443;
+    }
+    remove_action('template_redirect', 'redirect_canonical');
+    remove_action('template_redirect', 'wp_old_slug_redirect');
+    qw_remove_content_callbacks((array) ($in['remove'] ?? array()));
+    qw_add_test_shortcodes();
+    add_filter('template_include', static fn() => __DIR__ . '/page-template.php', PHP_INT_MAX);
+    $level = ob_get_level();
+    ob_start();
+    wp();
+    require ABSPATH . WPINC . '/template-loader.php';
+    while (ob_get_level() > $level + 1) {
+        ob_end_flush();
+    }
+    $html = (string) ob_get_clean();
+    $headStart = strpos($html, '<head>');
+    $headEnd = strpos($html, '</head>');
+    $contentStart = strpos($html, '<!--qw:content-->');
+    $footerStart = strpos($html, '<!--qw:footer-->');
+    $bodyEnd = strrpos($html, '</body>');
+    if (false === $headStart || false === $headEnd || false === $contentStart || false === $footerStart || false === $bodyEnd) {
+        throw new RuntimeException('the page lacks the template markers: ' . substr($html, 0, 200));
+    }
+    $head = substr($html, $headStart + 6, $headEnd - $headStart - 6);
+    $content = substr($html, $contentStart + 17, $footerStart - $contentStart - 17);
+    $footer = substr($html, $footerStart + 16, $bodyEnd - $footerStart - 16);
+    return '<!DOCTYPE html><html><head>' . qw_page_kept($head) . '</head><body>' . $content . qw_page_kept($footer)
+        . '</body></html>';
+}
+
+/** Task 15: the style elements (and SVG elements) of printed markup that QuarkWord prints too, in order. */
+function qw_page_kept(string $markup): string
+{
+    preg_match_all('#<style\b[^>]*>.*?</style>\n?|<svg\b.*?</svg>\n?#s', $markup, $found);
+    $kept = '';
+    foreach ($found[0] as $element) {
+        if (str_starts_with($element, '<style')) {
+            $open = substr($element, 0, strpos($element, '>') + 1);
+            if (preg_match('#\bid=["\']([^"\']*)["\']#', $open, $m)
+                && !in_array($m[1], array('wp-img-auto-sizes-contain-inline-css', 'core-block-supports-inline-css', 'core-block-supports-duotone-inline-css', 'wp-block-custom-css-inline-css'), true)
+                && !preg_match('#^wp-style-engine-.*-inline-css$#', $m[1])) {
+                continue;
+            }
+        }
+        $kept .= $element;
+    }
+    return $kept;
 }
 
 /** Runs the cases of one request group in order and writes their result rows. */

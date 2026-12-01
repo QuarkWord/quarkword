@@ -26,6 +26,7 @@ import org.quarkword.blocksrender.runtime.supports.ParentLayoutDataFilter;
 import org.quarkword.blocksrender.runtime.supports.PositionFilter;
 import org.quarkword.blocksrender.runtime.supports.PresetsClassFilter;
 import org.quarkword.blocksrender.runtime.supports.PresetsPreRender;
+import org.quarkword.blocksrender.runtime.supports.StatesFilter;
 import org.quarkword.blocksrender.runtime.supports.ThemeFixture;
 import org.quarkword.blocksrender.runtime.supports.TypographyFilter;
 import org.quarkword.blocksrender.runtime.supports.VariationClassFilter;
@@ -130,6 +131,8 @@ public final class SupportsPipelines {
                 // Task 10: render_block 10.10
                 new VisibilityFilter(fixture.globalSettings()),
                 new CustomCssClassFilter(),
+                // Task 11: render_block 10.12
+                new StatesFilter(fixture.globalSettings()),
                 new ElementsDataFilter(types::find),
                 // Task 6: render_block_data 10.5
                 new ParentLayoutDataFilter(),
@@ -215,6 +218,23 @@ public final class SupportsPipelines {
     public static Rendered renderVisibility(GlobalSettings settings, String markup) {
         Pipeline pipeline =
                 new Pipeline(RenderFunctions.supportsTypes(), filterSet(List.of(new VisibilityFilter(settings))));
+        return ScopeAccess.run(() -> {
+            String html = pipeline.doBlocks(markup, TestBlocks.Context.NONE);
+            String css = StyleEngine.stylesheetFromContext(
+                    ScopeAccess.current().styleStores(),
+                    "block-supports",
+                    StylesheetOptions.defaults().withPrettify(false));
+            return new Rendered(html, css);
+        });
+    }
+
+    /**
+     * Task 11: a render through a pipeline whose only support filter is the states filter on {@code settings}, on a
+     * fresh scope, with the stored {@code block-supports} CSS.
+     */
+    public static Rendered renderStates(GlobalSettings settings, String markup) {
+        Pipeline pipeline =
+                new Pipeline(RenderFunctions.supportsTypes(), filterSet(List.of(new StatesFilter(settings))));
         return ScopeAccess.run(() -> {
             String html = pipeline.doBlocks(markup, TestBlocks.Context.NONE);
             String css = StyleEngine.stylesheetFromContext(

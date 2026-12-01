@@ -87,21 +87,26 @@ final class TestChain {
             ThemeSupports supports,
             EmbedShortcode embeds,
             LongFunction<Optional<AttachmentData>> attachments,
-            AttachmentImage.SizeOptions sizes) {
+            AttachmentImage.SizeOptions sizes,
+            Pipeline pipeline) {
         this.shortcodes = new CoreShortcodes(
                 providers,
                 new CaptionShortcode(supports),
                 new GalleryShortcode(media, supports),
                 List.of(new AudioShortcode(media, supports, null), new VideoShortcode(media, supports, null)));
         // E3 Task 10: block visibility, so a hidden block inside one an excerpt keeps whole is hidden as in WordPress
-        this.pipeline = new Pipeline(
-                types(), TestBlocks.filters(List.of(), List.of(new VisibilityFilter(new ClassicGlobalSettings()))));
+        // Task 15: a page renders through the pipeline with every block support
+        this.pipeline = pipeline != null
+                ? pipeline
+                : new Pipeline(
+                        types(),
+                        TestBlocks.filters(List.of(), List.of(new VisibilityFilter(new ClassicGlobalSettings()))));
         List<ContentFilter> beans = new ArrayList<>(List.of(
                 new ContentPassStart(),
                 new BlockHooksFilter(TestBlocks.blockHooks(List.of()), theme(theme)),
                 new RunShortcodeFilter(embeds),
                 new AutoEmbedFilter(embeds),
-                new DoBlocksFilter(pipeline),
+                new DoBlocksFilter(this.pipeline),
                 new TexturizeFilter(shortcodes),
                 new AutopFilter(autop),
                 new ShortcodeUnautopFilter(shortcodes),
@@ -353,6 +358,7 @@ final class TestChain {
         private LongFunction<Optional<AttachmentData>> attachments = FixtureRenderMedia.standard()::data;
         private AttachmentImage.SizeOptions sizes =
                 FixtureRenderMedia.standard().sizeOptions();
+        private Pipeline pipeline;
 
         Builder provider(ShortcodeProvider provider) {
             providers.add(provider);
@@ -433,13 +439,30 @@ final class TestChain {
             return this;
         }
 
+        /** Task 15: the pipeline of {@code do_blocks} (by default the harness types with block visibility only). */
+        Builder pipeline(Pipeline pipeline) {
+            this.pipeline = pipeline;
+            return this;
+        }
+
         TestChain build() {
             EmbedShortcode embed = embeds != null
                     ? embeds
                     : TestEmbeds.shortcode(
                             TestEmbeds.Canned.noProviders(), new TestEmbeds.MapMeta(), supports, options, 20);
             return new TestChain(
-                    providers, options, autop, without, theme, contentTags, media, supports, embed, attachments, sizes);
+                    providers,
+                    options,
+                    autop,
+                    without,
+                    theme,
+                    contentTags,
+                    media,
+                    supports,
+                    embed,
+                    attachments,
+                    sizes,
+                    pipeline);
         }
     }
 }

@@ -246,13 +246,16 @@ WordPress's filter markup (minified unless `quarkword.blocks-render.script-debug
 `DuotoneImageFilter` (`render_block_core/image`, after `ImageOuterContainerFilter`) moves the first `wp-duotone*` class of
 the tag after the first `div.wp-block-image` to that div.
 
-Nothing is printed while rendering: the page renderer calls `DuotoneState.storeBlockRules` (WordPress's
-`wp_enqueue_scripts` 9: the rules into the `block-supports` store, which a block theme prints in its head after the rules
-stored while rendering) and `footerAssets` (`wp_footer` 10: the SVG filters as footer markup and, for a theme without a
-theme.json, the inline-only style `core-block-supports-duotone` with the used presets' `:root` custom properties and the
-rules' stylesheet). WordPress's classic page renders its content after `wp_head`, so its store never gets the rules;
-calling the two steps at their places is the page renderer's (pending the front's page renderer). The `:root` block a
-block theme appends to the `global-styles` inline style (`presetsCss()`) waits for the theme.json stylesheet (M3g/M3h).
+Nothing is printed while rendering: the page's `RenderedAssets` bean (`CollectedRenderedAssets`, see "Ids and the
+stored styles") calls `DuotoneState.storeBlockRules` (WordPress's `wp_enqueue_scripts` 9: the rules into the
+`block-supports` store, which a block theme prints in its head after the rules stored while rendering) and
+`footerAssets` (`wp_footer` 10: the SVG filters as footer markup and, for a theme without a theme.json, the inline-only
+style `core-block-supports-duotone` with the used presets' `:root` custom properties and the rules' stylesheet), once
+per request after every post. WordPress's classic page renders its content after `wp_head`, so its store never gets the
+rules: only a block theme's page stores them, and a classic page prints `core-block-supports-duotone`, which
+WordPress's template buffer moves into the head right after `core-block-supports`, while the SVG filters stay at the end
+of the body. The `:root` block a block theme appends to the `global-styles` inline style (`presetsCss()`) waits for the
+theme.json stylesheet (M3g/M3h).
 
 ### Block supports: block-level presets and visibility
 
@@ -293,6 +296,24 @@ is not off, the `viewport` sizes set to exactly `false` that the theme's `Viewpo
 tag and `fetchpriority="auto"` on every `IMG` from that tag on. A hidden block inside a block a generated excerpt keeps
 whole is hidden there too.
 
+### Block supports: states
+
+`StatesFilter` is `wp_render_block_states_support`, the last block support of `render_block`: a registered block with
+content and a `style` attribute gets the rules of its pseudo states (`:hover`, `:focus`, `:focus-visible` and
+`:active`, for `core/button` and `core/navigation-link` only) and of the theme's `@mobile` and `@tablet` breakpoints
+(`ViewportMediaQueries` without the desktop one; `@desktop` is not a state): a breakpoint's own styles, then its
+`elements` (theme.json's element selectors scoped by the block's root selector), then the pseudo states nested under
+it, each in the breakpoint's media query. `StateRules` splits each state object by the type's `selectors` (a feature
+selector as text, an object's sub-feature selectors and its `root`, else the block's `selectors.root`), turns
+`var:preset|…` texts into custom properties, drops `layout`, and takes the style engine's raw declarations plus a
+`typography.textAlign`. The class is `wp-states-` and 8 hex digits of the MD5 of the JSON of the block name and its
+rules (`WpIds.fromValues`), so equal states share a class and their rules across the posts of a request; the rules go
+to the `block-supports` store with every declaration `!important` (a value holding `;` keeps no flag, as in
+WordPress), `background-image: unset` next to a solid background, and the fallback `border-style: solid` (overall and
+per side) as plain declarations of the same rule. `StateSelector.build` is `wp_build_state_selector`: the leading
+simple token of each top-level part (a class, an id, a tag or an attribute selector) becomes the class, and a part
+that starts otherwise (`:is(...) p`, `> a`, `*`) becomes the class alone, as in WordPress.
+
 ### The `the_content` chain
 
 The module's `ContentFilter` beans (`org.quarkword.blocksrender.runtime.chain`) are WordPress 7.1.3's `the_content`
@@ -324,7 +345,9 @@ Shortcodes come from `CoreShortcodes`: WordPress's own names first (`wp_caption`
 text), then every `ShortcodeProvider` bean's map in bean order (a clash with an earlier name is logged and dropped). The registry drives `wptexturize` (registered tags are
 not texturized), `shortcode_unautop` and `do_shortcode`. `SmiliesFilter` reads the site's `use_smilies` (missing:
 on) and `siteurl` through `OptionStore`; the image base is `siteurl` plus `/wp-includes/images/smilies/`, as
-`includes_url` builds it (a stored trailing slash doubles).
+`includes_url` builds it (a stored trailing slash doubles), with the scheme `set_url_scheme` gives it: the stored text
+trimmed, `http:` before a leading `//`, and a leading `<letters, digits, _>://` replaced by `https` when the render
+context says the page or answer is served over HTTPS (`RenderContext.secure()`), else by `http`, whatever was stored.
 
 ### The caption and gallery shortcodes
 
@@ -344,7 +367,9 @@ one that shows nothing. The attachments come from `RenderMedia.galleryAttachment
 `posts_per_page`, as WordPress's query does), else the images attached to `id` (the current post by default, `0` for
 the unattached ones) minus `exclude`, always images of status `inherit`, read whoever asks. A parent other than the
 post being rendered must be readable by the viewer (the posts module's read rules) and have no password, else the
-gallery is empty, unless the render context says the visitor gave that password (`RenderContext.passwordGiven`). The
+gallery is empty, unless the render context says the visitor gave that password (`RenderContext.passwordGiven`: the
+REST API and the front page answer it from the request's `wp-postpass_` cookie, as WordPress reads it; a password of
+`0` is none). The
 order follows WordPress's query: the orderby value URL-decoded and split on spaces into the keys it knows,
 case-sensitive, unknown ones skipped, by date when none is known, every key (`post__in` too) in the one direction,
 ties by id. An id list is read 1,000 ids at a time and ordered in memory, so any length stays below the databases'
@@ -549,6 +574,18 @@ and a newline; the id is attribute-escaped and a `</style` inside the CSS (any A
 `printSupportStyles()` prints the bare tags (`<style>` + CSS + `</style>` and a newline, the same escape) by priority
 and then in insertion order. Printing changes nothing, so the front page can print once and REST never prints.
 
+`CollectedRenderedAssets` is the core `RenderedAssets` bean a page asks once it has rendered its content (the front
+module's fallback page does): `lateHeadMarkup()` is what goes right before `</head>` and `footerMarkup()` what ends the
+body, computed once per request from the request's scope. Every head starts with the `wp-img-auto-sizes-contain`
+inline style, which WordPress prints on every page (README D21). For a classic theme (`quarkword.blocks-render.theme.block-theme`
+false) they are where WordPress 7.1.3's template buffer leaves them: the head gets `printStoredStyles()` and then the
+duotone support's `core-block-supports-duotone` (enqueued at `wp_footer` 10, after the stored styles), the body ends
+with the support tags of priorities below 10, the footer markup (the duotone SVG filters), then the support tags of
+priority 10 and above (a block-level presets tag follows the SVG filters, as WordPress's own `wp_footer` callback runs
+first). For a block theme the duotone rules join the `block-supports` store first and the head gets the stored styles and
+every support tag; the finer placement of a block theme's head (support tags of priority 1 before the title) is the
+theme module's (M3g). Outside a request and outside `ScopeAccess.run` both are empty.
+
 ## Security notes
 
 - **The insecure-URL replacement has no boundary check** (WordPress's own behaviour, copied for fidelity). After a
@@ -591,7 +628,7 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D18 | WordPress removes the `core/more` delimiters of an excerpt's teaser with a backtracking regular expression; when an unclosed `<!-- wp:more` or `<!-- /wp:more` (a void `<!-- wp:more /-->` is one) is followed by about 1,000,000 bytes with no line feed and no ` -->` (PHP's `pcre.backtrack_limit`), PCRE gives up and WordPress's teaser, and so the generated excerpt, is empty. QuarkWord's linear scan keeps the text. A size artefact of PCRE, not a rule: 66,666 openers of 15 bytes on one line agree, 66,667 differ, and one opener followed by 999,900 bytes agrees. |
 | D19 | `FluidTypography.fontSizeValue`'s settings argument is typed JSON: an object merged over the theme settings, or a boolean (the deprecated fluid switch). WordPress's `wp_get_typography_font_size_value` passes its settings argument through `wp_parse_args`, which also reads a text as a URL query string (`typography[fluid]=1` turns fluid typography on); QuarkWord treats a text, a number or a list as no override (debug log). No core caller passes text. |
 | D20 | A non-empty array where the typography support expects a text value (`style.typography.fontFamily`, `fontStyle`, `fontWeight`, `letterSpacing`, `textDecoration` or `textTransform`): WordPress's legacy preset conversion stops with a PHP type error (`str_contains()` on an array) and the page fails; QuarkWord leaves that value out (debug log) and renders the block's other supports. |
-| D21 | The inline style `wp-img-auto-sizes-contain` is queued when the content tags first run in a request, after the handles queued before them; WordPress enqueues it at the start of every page's head (`wp_enqueue_scripts`), content or not. The front page, which prints the head, places it. |
+| D21 | The inline style `wp-img-auto-sizes-contain` is queued when the content tags first run in a request, after the handles queued before them, so `AssetCollector.styles()` lists it there; WordPress enqueues it at the start of every page's head (`wp_enqueue_scripts`), content or not. A page prints it where WordPress does: `CollectedRenderedAssets` starts every head with it, once. |
 | D22 | WordPress decides two cases from the running hooks, which QuarkWord does not track yet: content filtered in another context while `the_content` runs (an excerpt generated and filtered during a block post's pass: WordPress gives its images no loading attributes, QuarkWord gives them theirs), and the header contexts of a block theme (`template_part_header`, `get_header_image_tag`) and the images before the main loop once `get_header` has run, which WordPress counts as in the viewport. Callers of `LoadingOptimization` pass the first case explicitly; the front page adds the others. |
 | D23 | There are no filters on the content tags: `wp_img_tag_add_width_and_height_attr`, `wp_img_tag_add_decoding_attr`, `wp_img_tag_add_loading_attr`, `wp_iframe_tag_add_loading_attr`, `wp_img_tag_add_auto_sizes`, `wp_content_img_tag`, `pre_wp_get_loading_optimization_attributes`, `wp_get_loading_optimization_attributes`, `wp_min_priority_img_pixels`, `max_srcset_image_width`, `wp_calculate_image_srcset(_meta)`, `wp_calculate_image_sizes`, `wp_get_attachment_image_attributes`; WordPress plugins change the result through them. Lazy loading is one switch for every context (`lazy-loading`), and the threshold is a configuration value where WordPress reads its filter at the first use of each request. |
 | D24 | A srcset in rendered content keeps the storage's `http` URLs on a secure request: the renderer does not know the request, where WordPress switches the uploads folder's URL to `https` when the request is secure and its host is the uploads folder's. REST's media fields, which know the request, switch it. |
@@ -602,7 +639,7 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D29 | A gallery in a feed: WordPress writes a line break and one linked image per line (with `link="none"` the raw shortcode attributes leak onto the `<img>`); QuarkWord has no feeds until M3l and writes the page form. |
 | D30 | A right-to-left locale floats WordPress's old-markup gallery items right (`float: right;`); QuarkWord has no locales yet and always floats them left. |
 | D31 | Gallery orders QuarkWord cannot reproduce: `orderby="rand"` is random in WordPress and in id order here, and `RAND(n)` (seeded, so deterministic on MySQL) is an unknown key here, so the order falls back to date; `comment_count` ties every attachment, because QuarkWord stores no comment counts yet; `title` and `name` compare by the database's collation (WordPress's MySQL one), and for an `ids`/`include` list by their ASCII-lower-cased text in code-point order. |
-| D32 | (a) The post being rendered is not checked again as a gallery's parent: QuarkWord's callers render a post's content only once the viewer may see it (its password given, its status readable), where WordPress checks it again, so its own gallery shows wherever its content shows. (b) Temporary: another post's password-protected gallery shows only when the caller's `RenderContext.passwordGiven(post)` says the visitor gave that password (WordPress reads the password cookie); until the REST and front callers supply it (E2 Tasks 14 and 15) it answers false and such a gallery stays empty. A password of `0` counts as none, as in WordPress. |
+| D32 | The post being rendered is not checked again as a gallery's parent: QuarkWord's callers render a post's content only once the viewer may see it (its password given, its status readable), where WordPress checks it again, so its own gallery shows wherever its content shows. |
 | D33 | Block style variations render no stylesheet: WordPress renders an instance's CSS from theme.json (the variation's styles, elements and inner blocks scoped to `.is-style-<name>--<n>`) and gives the block that class; the theme-styles module (M3h) renders theme.json stylesheets, and until it replaces the shipped `NoVariationCss` a block naming a styled variation (Twenty Twenty-Five's `is-style-section-1`, the core `is-style-outline` button of every theme) gets no instance class and adds no `block-style-variation-styles` CSS. It still takes its instance number, so the request's later `wp_unique_id` numbers (`wp-container-N`, duotone and variation ids) are WordPress's. A block with such a variation and custom CSS gets a different `wp-custom-css-` class (and rule) than WordPress, since that hash covers the `className`, which carries the instance class in WordPress. |
 | D34 | A block style variation `ref` that is an array stops WordPress with a PHP type error (`explode()`) and the page fails; QuarkWord drops that key (debug log), as it drops a `ref` that names nothing. A `ref` path is read in the merged theme.json's `version`, `settings` and `styles`; WordPress's merged data also holds the theme's `templateParts` and `customTemplates`, which QuarkWord's settings do not carry. |
 | D35 | A video WordPress must scale to the content width (or to 640 pixels in the admin) whose numbers PHP cannot divide: a width or height with no number (`width="abc"` while the content width is set, `height=""` or `height="abc"` with a wider width) stops WordPress with a PHP `TypeError`, and a zero width under a negative content width (`width="0"`, content width −5) with a `DivisionByZeroError`; the page fails. QuarkWord keeps the given dimensions (`MediaPlayersTest`). |
@@ -610,10 +647,11 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D37 | Duotone values WordPress stops on with a PHP type error: a colour of `style.color.duotone` that is itself an array (WordPress writes it as `Array` in the class, as here, then fails while building the SVG filters at the end of the page: QuarkWord leaves the colour out of the filter), a duotone selector or a nested `__experimentalSelector` that is an array, and a theme duotone preset that is not an object or whose `slug` is an array (left out). Each is logged at debug. |
 | D38 | Embeds ask only the oembed module's allow-listed providers and never discover (oembed D1 and rest-wp-v2 D55): WordPress asks its 55 built-in providers and, for any other URL, fetches the page and uses the oEmbed endpoint its `<link>` names; QuarkWord leaves such a URL as written (or links it, for `[embed]`) and caches `{{unknown}}`. Providers not named in `quarkword.oembed.trusted-providers` have their HTML filtered as WordPress filters a discovered one (WordPress trusts its 55). A provider's 501 is a failure, where WordPress asks again for XML. |
 | D39 | A URL on this site's own host (`home`) is not embedded: WordPress answers a URL of one of its own posts with the post's embed HTML (the embed template, an iframe of `?embed=true` with two random secrets); QuarkWord has no embed template yet (post-1.0) and gives the fallback, asking and caching nothing, so a later version can embed them; an `_oembed_*` row WordPress already wrote for such a URL (imported content) is ignored. The embed handlers still play the site's own audio and video files. |
-| D40 | An embed rendered without a post is not cached: WordPress keeps it in an `oembed_cache` post (slug the cache key); QuarkWord asks the provider on every such render until that post type lands (M3g). A render inside a transaction that holds the site's post lock (a post write that renders its response) writes no cache either: the next render asks once more and stores the answer, so the output differs only when the provider's availability changes between the two renders. |
+| D40 | An embed rendered without a post is not cached: WordPress keeps it in an `oembed_cache` post (slug the cache key); QuarkWord asks the provider on every such render until that post type lands (M3g). |
 | D41 | At most `quarkword.blocks-render.embed.max-fetches` (default 20) oEmbed provider exchanges per request: an embed beyond them gets the fallback and nothing is cached for it, so the next request asks again; WordPress asks every provider in one request, however many URLs the content holds. |
 | D42 | There are no embed filters or handler registration: `embed_defaults`, `embed_handler_html`, `embed_oembed_html` (the `wp-embed` script is queued as WordPress's own callback does), `embed_maybe_make_link`, `embed_oembed_discover`, `oembed_ttl`, `pre_oembed_result`, `oembed_result`, `oembed_dataparse`, `oembed_fetch_url`, `load_default_embeds`, `wp_audio_extensions`/`wp_video_extensions` for the handlers, and `wp_embed_register_handler`; the classic editor's cache refresh (`usecache` off) is the editor milestone's. |
 | D43 | A block-level preset (the `settings` attribute of a block that supports `__experimentalSettings`) whose value or slug holds `{`, `}` or `;`, or a CSS escape of one (`\7b`, `\7d`, `\3b`, any case, any leading zeros), is dropped with its variable and classes: WordPress prints it as it is, so a palette colour such as `red;}body{display:none` adds a page-wide rule to the page's styles (a deliberate security deviation; every other entry is kept or dropped as WordPress keeps or drops it). Only `}` reaches the top level in WordPress (a `;` adds declarations inside the rule, a lone `{` unbalances it); the escapes are dropped as defence in depth, since WordPress's sanitiser passes them only inside `var()`, `calc()` or `url()`, where they are inert. The block keeps WordPress's `wp-settings-*` class; when every entry is dropped, no style tag is added. |
 | D44 | A block-level preset entry that is text, or whose `slug` is a list or a map, stops WordPress with a PHP type error and the page fails; QuarkWord leaves that entry out (debug log) and prints the others. |
 | D45 | QuarkWord keeps no `fresh_site` option, so a site's first move of `home` to HTTPS always sets `https_migration_required` and enables the insecure-URL replacement; WordPress leaves it off on a site still marked fresh (one with no content edits since installation). A `fresh_site` option written by an application is read as WordPress reads it. |
 | D46 | The insecure-URL gate reads the home URL as on a plain-HTTP request, and there is no `wp_should_replace_insecure_home_url` filter: on an HTTPS request WordPress's `home_url()` always uses `https`, so a site whose stored `home` is `http://` but whose `siteurl` is `https://` with the flag set gets its `http://` home URLs upgraded on secure requests only; QuarkWord never upgrades them for such a site. |
+| D47 | A site URL whose scheme `esc_url` refuses (one that is not `<letters, digits, _>://` and not an allowed protocol, such as `ftp+x://example.org`) gives smiley images the bare file name (`src="mrgreen.png"`): QuarkWord escapes the image base once and appends each file name, where WordPress escapes each image's whole URL and prints `src=""`. Such a site URL breaks every other URL of the site too. |
