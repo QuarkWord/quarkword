@@ -41,4 +41,13 @@ public interface RenderContext {
     default boolean secure() {
         return false;
     }
+
+    /**
+     * The host the request named, as PHP's {@code $_SERVER['HTTP_HOST']} holds it (its {@code Host} header, a port
+     * included): on a secure request WordPress writes a srcset's uploads folder with {@code https} only when that
+     * folder's host is this one. Empty unless the caller knows.
+     */
+    default Optional<String> requestHost() {
+        return Optional.empty();
+    }
 }
