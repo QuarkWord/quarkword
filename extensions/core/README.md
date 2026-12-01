@@ -199,7 +199,8 @@ and, with defaults for callers that have none, the post being rendered (`post()`
 of the main query (`mainLoop()`, a front singular view; REST fields and generated excerpts are not) and an excerpt
 length override (`excerptLength()`, REST's parameter), and whether the visitor has given a post's password
 (`passwordGiven(PostId)`, WordPress's password cookie or REST's `password` parameter; false unless the caller knows,
-which hides another post's protected gallery). `RenderedAssets` is what a page prints for the assets its
+which hides another post's protected gallery), and whether the answer is served over HTTPS (`secure()`, WordPress's
+`is_ssl()`: attachment URLs are then written with `https`; false unless the caller knows). `RenderedAssets` is what a page prints for the assets its
 rendering collected: `lateHeadMarkup()` before `</head>` and `footerMarkup()` at the end of the body; a page renders
 its content first, then asks, and prints nothing without a bean.
 

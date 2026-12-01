@@ -33,4 +33,12 @@ public interface RenderContext {
     default boolean passwordGiven(PostId post) {
         return false;
     }
+
+    /**
+     * Whether the page or answer being rendered is served over HTTPS, as WordPress's {@code is_ssl()} answers: the
+     * attachment URLs WordPress writes then use {@code https}. False unless the caller knows.
+     */
+    default boolean secure() {
+        return false;
+    }
 }
