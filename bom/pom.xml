@@ -65,6 +65,11 @@
       </dependency>
       <dependency>
         <groupId>org.quarkword.lib</groupId>
+        <artifactId>quarkword-lib-wp-rest-schema</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.quarkword.lib</groupId>
         <artifactId>quarkword-lib-wp-shortcode</artifactId>
         <version>${project.version}</version>
       </dependency>

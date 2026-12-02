@@ -60,3 +60,12 @@ fed1c9a268cb8d02bc54d0ae7d63149e0132c876a5def2ffc4481a46babb2978  wp-includes/ht
 ae251a92564e60c45aca690c476af9c19fa2dcece0d771e0dfd406f993e5c049  wp-includes/html-api/class-wp-html-stack-event.php
 8f8d500a3a87f4d3f4755cb21e9d48c1e0b2ad3ae0a29e6e797771a4c2399c4f  wp-includes/html-api/class-wp-html-processor-state.php
 a5c63913428050f39f3bed0461f90d13e214495f7e68f17e349c5c52d4084c6e  wp-includes/html-api/class-wp-html-processor.php
+# lib-wp-rest-schema: rest_validate_value_from_schema and what it calls
+3efd0934bd8a454a8d7076fbbd21504ea097a753125a48e64b8a1dad380d357a  wp-includes/load.php
+a9e971548bf6a1d93c821f980f530efba985c25d5d0b13d9b63e63b378a81a94  wp-includes/class-wp-error.php
+90171523d0b89315e0cba603b03dc177998de8f3e9895a956cbeed42955a085b  wp-includes/class-wp-list-util.php
+442a7f6f0c2f8b7b06149dc5f0aeba4eef946f84b7f2ad8907bb621d7d281066  wp-includes/Requests/src/Exception.php
+e07fece0cd8cb70aaacb9f6aea251041cd5706a711122bf947c24242d780da3b  wp-includes/Requests/src/Exception/InvalidArgument.php
+ddbe22b3f5ed77f3dd522cac31404298cee44a61b9acc30d449c1edd0577c4e1  wp-includes/Requests/src/Utility/InputValidator.php
+cd22791b14895b1e9bb2c28953e65c400c6433109bbeeea925cbab650075c582  wp-includes/Requests/src/Ipv6.php
+9c4af1341e37de253323cf7c28da1424f41decc2154904e2b71a4e71c9cdd70c  wp-includes/rest-api.php
