@@ -83,6 +83,25 @@ class PostsDbTest {
         assertThat(byBob.getLong("author")).isEqualTo(userId("bob"));
     }
 
+    /**
+     * An author's content goes through kses with WordPress's tables: the allowed entity names, the HTML5 named
+     * references an attribute is decoded with, and the protocol check on the decoded value. The application has no
+     * blocks-render module, so its native image proves that lib-wp-kses registers its own resources. The expected
+     * text is WordPress 7.1.3's {@code wp_kses_post(convert_invalid_entities(...))} for the same input (php).
+     */
+    @Test
+    void anAuthorsContentGoesThroughWordPresssKsesTables() {
+        role("bob", "author");
+        String text = "<p title=\"&eacute;t&eacute; &notanentity; &AMP; &#x41;\">caf&eacute; &hellip; &bogus; &amp;"
+                + " &Tab;</p><a href=\"java&Tab;script:alert(1)\">x</a><a href=\"https://example.org/?a=1&amp;b=2&copy=3\""
+                + " onclick=\"x()\">y</a><script>x()</script>ok";
+        JsonPath byBob = create("bob", Map.of("title", token(), "content", text, "status", "publish"));
+        assertThat(byBob.getString("content"))
+                .isEqualTo("<p title=\"été &amp;notanentity; &amp;AMP; A\">caf&eacute; &hellip; &amp;bogus;"
+                        + " &amp; &amp;Tab;</p><a href=\"alert(1)\">x</a><a href=\"https://example.org/?a=1&amp;b=2&amp;"
+                        + "copy=3\">y</a>x()ok");
+    }
+
     @Test
     void capabilitiesAreCheckedForEveryCaller() {
         role("bob", "author");

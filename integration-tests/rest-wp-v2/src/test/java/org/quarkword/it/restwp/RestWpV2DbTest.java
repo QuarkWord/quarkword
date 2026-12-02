@@ -1577,6 +1577,25 @@ class RestWpV2DbTest {
     }
 
     @Test
+    void aLayoutContainerRendersWithTheClassicThemesSettings() {
+        // main site of the network: the layout support reads the classic theme's global settings (blocks-render's
+        // settings resource) for the container class; the expected text is WordPress 7.1.3's the_content for the same
+        // block of the same type (php, a classic theme); in the native executable this proves the resource loads
+        long id = published(
+                "Layout",
+                "<!-- wp:acme/supports {\"layout\":{\"type\":\"flex\",\"flexWrap\":\"nowrap\"}} -->"
+                        + "<div class=\"wp-block-acme-supports\">x</div><!-- /wp:acme/supports -->");
+        as(null).get("/wp-json/wp/v2/posts/" + id + "?_fields=content")
+                .then()
+                .statusCode(200)
+                .body(
+                        "content.rendered",
+                        equalTo("<div class=\"wp-block-acme-supports is-nowrap is-layout-flex"
+                                + " wp-container-acme-supports-is-layout-8f761849 wp-block-acme-supports-is-layout-flex\">"
+                                + "x</div>"));
+    }
+
+    @Test
     void aProtectedExcerptNeverShowsItsContent() {
         // main site of the network: neither the stored nor a generated excerpt of a protected post shows, nor its
         // content, until the request gives the password
