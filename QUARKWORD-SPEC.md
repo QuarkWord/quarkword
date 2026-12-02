@@ -188,7 +188,8 @@ artifactIds below omit the `quarkword-` prefix for brevity unless shown.
 | `lib-wp-style-engine` | WordPress's style engine: block style attributes and theme.json style values become CSS declarations, class names and stylesheets, with WordPress's output | 1.0 |
 | `lib-wxr` | Streaming read/write of WordPress eXtended RSS export files | 1.0 |
 | `lib-wp-password` | Verify WordPress password hashes (phpass portable `$P$`, bcrypt, WP 6.8+ `$wp$` format) | 1.0 |
-| `lib-wp-kses` | HTML sanitizing with WordPress kses semantics (allowlists, URL protocols, safe CSS) | 1.0 |
+| `lib-wp-rest-schema` | WordPress's REST schema validator (`rest_validate_value_from_schema`) with WordPress's answers: valid, or the error's code, message and data | 1.0 |
+| `lib-wp-kses` | HTML sanitizing with WordPress kses semantics (allowlists, URL protocols, safe CSS), `esc_url`, `esc_attr` and the HTML5 character-reference decoder | 1.0 |
 
 ### 6.2 Foundation
 
@@ -234,7 +235,8 @@ artifactIds below omit the `quarkword-` prefix for brevity unless shown.
 | Artifact | Purpose | Status |
 |---|---|---|
 | `quarkword-theme-qute` | Theme engine: template hierarchy on Qute, theme config, assets via Web Bundler | 1.0 |
-| `quarkword-blocks-render` | Server-side rendering for dynamic core blocks (latest posts, query loop, etc.) | 1.0 |
+| `quarkword-oembed` | WordPress's oEmbed consumer without discovery: allow-listed providers, the provider exchange, embed HTML and handlers, shared by the REST proxy and the renderer | 1.0 |
+| `quarkword-blocks-render` | WordPress's content rendering: the block pipeline and block supports, the `the_content`/`the_title`/`the_excerpt` chains, the core shortcodes and embeds, content tags; dynamic core blocks (latest posts, query loop, etc.) join it in M3f | 1.0 |
 | `quarkword-roq` | Static export of a site through Roq; QuarkWord works fully without it | Post |
 
 ### 6.6 Migration and WordPress compatibility
@@ -337,6 +339,12 @@ artifactIds below omit the `quarkword-` prefix for brevity unless shown.
 - A mutable cursor owned by one caller (`HtmlTagProcessor`, one per text, not thread-safe), over an input string that is never changed: edits are queued and applied by `getUpdatedHtml()` and `seek`, after which offsets refer to the new text. Offsets and bookmark spans count UTF-16 chars, not bytes. The query, span and token types are immutable values; there is no static mutable state.
 - Fidelity, oddities included (special elements read as one token, `</br>` as a BR, insertion order by text, the class no-change rule, duplicate handling, incomplete input left alone), verified against WordPress by the parity tier (§7.7) on recorded and generated cases. Two escapers, as in WordPress: URI attributes (`wp_kses_uri_attributes`) go through `esc_url`, so a refused URL leaves the attribute unchanged; every other attribute gets exactly the five replacements of `< > & " '`, not `esc_attr`. Not copied: PHP's integer-array-key behaviour for attribute names (silent cross-tag edit loss and a fatal error), the quadratic re-removal of duplicated attributes, and PHP fatals (`setBookmark` before the first token throws `IllegalStateException`: a state error, hence not the `IllegalArgumentException` of §7.9). Each difference is listed in the lib README and its parity skip list. Linear time and no regular expressions, also on the shapes where WordPress is quadratic.
 - Depends only on `lib-wp-kses` (`esc_url`, `wp_kses_uri_attributes`, the HTML API's character-reference decoder).
+
+### 7.11 `lib-wp-rest-schema`
+
+- WordPress's `rest_validate_value_from_schema` with WordPress's answers: valid, or the first error with WordPress's code, English message and data (`rest_invalid_type` with its `param`, the bounds, lengths, counts, uniqueness, required and additional properties, `enum` on the value sanitised by its format, the five checked formats, and the `anyOf`/`oneOf` errors with their positions and titles). One implementation for every caller: `rest-wp-v2` validates request arguments and `blocks-render` block attributes through it, so a 400 of `/wp/v2/block-renderer` and the attributes the pipeline keeps agree.
+- Fidelity, oddities included: PHP's loose comparisons for bound keywords, `%d` and `number_format_i18n` printing, PHP-empty `enum` and `multipleOf: 0`, PHP integer keys, a `$` anchor before a final line feed. Not copied: `pattern` and `patternProperties` (regular expressions on values), and the values and schemas on which WordPress stops with a PHP error, which are refused with a defined error. Each difference is listed in the lib README and its parity skip list (§7.7).
+- Stateless, no regular expressions, linear in the value. Depends on Jackson, `lib-wp-kses` (the format sanitisers) and `lib-php-serialize` (PHP's float printing).
 
 ---
 
@@ -477,7 +485,7 @@ Contributors confirm the policy in the PR template. Get a legal review before 1.
 - `media` + fs/S3 storage, `rest-wp-v2` (§9), `quarkword-admin-gutenberg` repo, `quarkword-keycloak`.
 
 ### M3 — Publishing → **1.0**
-- `theme-qute`, `blocks-render`, `import-wxr`, `lib-wp-formatting`, `lib-wp-style-engine`, `lib-wp-html`, starter theme, migration guide.
+- `theme-qute`, `blocks-render` (with `oembed`), `import-wxr`, `lib-wp-formatting`, `lib-wp-style-engine`, `lib-wp-html`, `lib-wp-rest-schema`, starter theme, migration guide.
 - Legal review of the source policy and licensing setup.
 
 ### Post-1.0 (rough order)
