@@ -360,7 +360,7 @@ class TermsDbTest {
                 .statusCode(400)
                 .body("code", equalTo("rest_invalid_param"))
                 .body("data.details.include.code", equalTo("rest_too_many_items"))
-                .body("data.params.include", equalTo("include must contain at most " + MAX_LIST_ITEMS + " items."));
+                .body("data.params.include", equalTo("include must contain at most 1,000 items."));
     }
 
     @Test

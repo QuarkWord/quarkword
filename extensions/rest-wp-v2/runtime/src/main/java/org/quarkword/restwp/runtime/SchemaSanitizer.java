@@ -9,10 +9,12 @@ import com.fasterxml.jackson.databind.node.LongNode;
 import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.quarkword.lib.wprestschema.RestSchema;
 import org.quarkword.restwp.RestError;
 
 /**
@@ -31,7 +33,12 @@ public final class SchemaSanitizer {
     public static JsonNode sanitize(JsonNode value, ObjectNode schema, String param) {
         JsonNode typeNode = schema.get("type");
         if (typeNode != null && typeNode.isArray()) {
-            String type = SchemaValidator.bestType(value, SchemaValidator.types(typeNode));
+            List<String> types = new ArrayList<>();
+            typeNode.forEach(t -> types.add(t.asText()));
+            // the first listed built-in type the value fits; none gives null
+            String type = RestSchema.matchingType(value, types)
+                    .filter(t -> !t.isEmpty())
+                    .orElse(null);
             return type == null ? NullNode.getInstance() : sanitizeAs(value, schema, type);
         }
         if (typeNode != null && typeNode.isTextual()) {
@@ -49,8 +56,8 @@ public final class SchemaSanitizer {
         if (schema.has("type")
                 && sanitized.isArray()
                 && PhpValues.toBoolean(schema.get("uniqueItems"))
-                && !SchemaValidator.unique(PhpValues.values(sanitized))) {
-            return Optional.of(ValidationMessages.duplicateItems(param));
+                && !RestSchema.hasUniqueItems(PhpValues.values(sanitized))) {
+            return Optional.of(RestError.noStatus("rest_duplicate_items", param + " has duplicate items."));
         }
         return Optional.empty();
     }
@@ -81,7 +88,7 @@ public final class SchemaSanitizer {
         if (value.isNull()) {
             return list;
         }
-        List<JsonNode> items = SchemaValidator.listOf(value);
+        List<JsonNode> items = RestSchema.arrayItems(value);
         JsonNode itemSchema = schema.get("items");
         for (int i = 0; i < items.size(); i++) {
             JsonNode item = items.get(i);

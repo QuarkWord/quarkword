@@ -439,7 +439,7 @@ class PostsCollectionDbTest {
                 .then()
                 .statusCode(400)
                 .body("code", equalTo("rest_invalid_param"))
-                .body("data.params.include", equalTo("include must contain at most 1000 items."));
+                .body("data.params.include", equalTo("include must contain at most 1,000 items."));
         StringBuilder statuses = new StringBuilder();
         for (int i = 1; i <= 1001; i++) {
             statuses.append(i == 1 ? "" : ",").append("\"publish\"");
@@ -452,7 +452,7 @@ class PostsCollectionDbTest {
                 .then()
                 .statusCode(400)
                 .body("code", equalTo("rest_invalid_param"))
-                .body("data.params.status", equalTo("status must contain at most 1000 items."));
+                .body("data.params.status", equalTo("status must contain at most 1,000 items."));
         String u = UUID.randomUUID().toString();
         PostId visible = post("publish", "hostile " + u, "2026-06-02T10:00:00Z");
         // a query string that long is refused by the HTTP server before the REST API: the search goes in a JSON body

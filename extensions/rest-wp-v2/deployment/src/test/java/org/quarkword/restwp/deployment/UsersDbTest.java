@@ -305,7 +305,7 @@ class UsersDbTest {
                     .then()
                     .statusCode(400)
                     .body("code", equalTo("rest_invalid_param"))
-                    .body("data.params." + list, equalTo(list + " must contain at most 1000 items."));
+                    .body("data.params." + list, equalTo(list + " must contain at most 1,000 items."));
         }
     }
 

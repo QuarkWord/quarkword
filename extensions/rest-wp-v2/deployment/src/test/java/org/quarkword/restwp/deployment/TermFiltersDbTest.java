@@ -184,11 +184,11 @@ class TermFiltersDbTest {
         String tooMany = list + ",1";
         for (String body : List.of("{\"categories\":[" + tooMany + "]}", "{\"categories\":\"" + tooMany + "\"}")) {
             refused(withBody(body), "categories")
-                    .body("data.params.categories", equalTo("categories must contain at most 1000 items."))
+                    .body("data.params.categories", equalTo("categories must contain at most 1,000 items."))
                     .body("data.details.categories.code", equalTo("rest_too_many_items"));
         }
         refused(withBody("{\"tags_exclude\":{\"terms\":[" + tooMany + "]}}"), "tags_exclude")
-                .body("data.params.tags_exclude", equalTo("tags_exclude must contain at most 1000 items."));
+                .body("data.params.tags_exclude", equalTo("tags_exclude must contain at most 1,000 items."));
 
         // 5000 categories in a 50-level tree on a site of its own: one root, 49 levels of about 102 terms, each
         // under a term of the level above; the expansion reads one level per query

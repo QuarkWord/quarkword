@@ -13,49 +13,12 @@ import org.junit.jupiter.api.Test;
 /**
  * The block renderer's attribute checks: the REST validator against the pairs of WordPress's
  * {@code rest_validate_value_from_schema} recorded with php for the render pipeline's block attribute validator, so
- * the 400s of {@code /wp/v2/block-renderer} and the attributes the pipeline keeps can be compared. The REST validator
- * agrees on every pair but {@link #NOT_YET_AGREED}: schema shapes the REST routes' own schemas never use (unknown type
- * names, {@code anyOf} inheriting from its parent, non-array {@code enum}, a format without a known type, bound
- * keywords that are not numbers), which a block type's attribute schema may hold; the list fails this test as soon
- * as either side changes on one of them.
+ * the 400s of {@code /wp/v2/block-renderer} and the attributes the pipeline keeps agree. Both validate through
+ * lib-wp-rest-schema, so the REST validator agrees with WordPress on every pair, including the shapes the REST routes'
+ * own schemas never use (unknown type names, {@code anyOf} inheriting from its parent, non-array {@code enum}, a
+ * format without a known type, bound keywords that are not numbers) and a block type's attribute schema may hold.
  */
 class BlockAttributeValidationTest {
-
-    /** The pairs on which the REST validator does not answer as WordPress yet, each as {@link #check} reports it. */
-    static final List<String> NOT_YET_AGREED = List.of(
-            "\"x\" for {\"type\":[\"bogus\",\"integer\"]}: expected valid",
-            "\"y\" for {\"anyOf\":[{\"type\":\"integer\"},{\"type\":\"string\",\"enum\":[\"x\"]}]}: expected invalid",
-            "1 for {\"type\":\"integer\",\"anyOf\":[{\"minimum\":5}]}: expected invalid",
-            "1 for {\"anyOf\":[{\"type\":\"integer\",\"minimum\":5},{\"type\":\"string\"}]}: expected invalid",
-            "\"x\" for {\"type\":[\"integer\",\"bogus\"]}: expected valid",
-            "[1] for {\"type\":[\"integer\",\"bogus\"]}: expected valid",
-            "\"x\" for {\"type\":[\"bogus\"]}: expected valid",
-            "\"x\" for {\"type\":[\"integer\",\"bogus\"],\"enum\":[\"x\"]}: expected valid",
-            "\"#fff\" for {\"type\":[\"integer\",\"bogus\"],\"format\":\"hex-color\"}: expected valid",
-            "\"zzz\" for {\"type\":[\"integer\",\"bogus\"],\"maxLength\":1}: expected valid",
-            "\"123\" for {\"anyOf\":[{\"type\":\"string\"},{\"type\":\"integer\"}],\"maxLength\":2}: expected invalid",
-            "1 for {\"type\":\"integer\",\"anyOf\":[{\"minimum\":5}]}: expected invalid",
-            "\"1\" for {\"anyOf\":[{\"type\":\"integer\"},{\"type\":\"string\"}],\"enum\":[1]}: expected valid",
-            "\"1\" for {\"anyOf\":[{\"type\":\"integer\"},{\"type\":\"string\"}],\"enum\":[\"1\"]}: expected invalid",
-            "\"7\" for {\"anyOf\":[{\"type\":\"integer\"},{\"type\":\"string\"}],\"minimum\":8}: expected invalid",
-            "[\"1\"] for {\"type\":\"array\",\"items\":{\"anyOf\":[{\"type\":\"integer\"},{\"type\":\"string\"}]},\"enum\":[[1]]}: expected valid",
-            "\"x\" for {\"type\":\"string\",\"enum\":[]}: expected valid",
-            "\"x\" for {\"type\":\"string\",\"enum\":\"abc\"}: expected invalid",
-            "\"abc\" for {\"type\":\"string\",\"enum\":\"abc\"}: expected invalid",
-            "\"x\" for {\"enum\":true}: expected invalid",
-            "\"x\" for {\"enum\":1}: expected invalid",
-            "\"x\" for {\"type\":\"rich-text\",\"format\":\"ip\"}: expected invalid",
-            "{\"a\":1} for {\"type\":\"rich-text\",\"format\":\"date-time\"}: expected invalid",
-            "4 for {\"type\":\"number\",\"multipleOf\":false}: expected invalid",
-            "[-0.0,0.0] for {\"type\":\"array\",\"uniqueItems\":true}: expected valid",
-            "\"a\\n@b.co\" for {\"type\":\"string\",\"format\":\"email\"}: expected valid",
-            "[1] for {\"format\":\"text-field\",\"enum\":[\"\"]}: expected valid",
-            "1 for {\"format\":\"text-field\",\"enum\":[\"1\"]}: expected valid",
-            "true for {\"type\":\"rich-text\",\"format\":\"text-field\",\"enum\":[\"1\"]}: expected valid",
-            "{} for {\"type\":\"object\",\"properties\":{\"b\":{\"required\":1}}}: expected valid",
-            "{} for {\"type\":\"object\",\"required\":{\"x\":\"a\"}}: expected invalid",
-            "\"ab\" for {\"type\":\"string\",\"minLength\":\"3\"}: expected invalid",
-            "{\"a\":1} for {\"type\":\"object\",\"properties\":{\"a\":true},\"additionalProperties\":false}: expected valid");
 
     private final List<String> disagreements = new ArrayList<>();
 
@@ -522,7 +485,7 @@ class BlockAttributeValidationTest {
         valid("[\"1\"]", "{\"type\":\"object\",\"properties\":{\"0\":{\"type\":\"integer\"}}}");
         invalid("\"\"", "{\"type\":\"object\",\"required\":[\"a\"]}");
 
-        assertThat(disagreements).containsExactlyElementsOf(NOT_YET_AGREED);
+        assertThat(disagreements).isEmpty();
     }
 
     private void valid(String value, String schema) {

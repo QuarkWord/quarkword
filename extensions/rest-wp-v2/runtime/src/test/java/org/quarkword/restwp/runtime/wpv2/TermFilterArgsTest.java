@@ -210,7 +210,7 @@ class TermFilterArgsTest {
                                 .asText())
                         .isEqualTo("rest_too_many_items");
                 assertThat(refused.error().data().get("params").get(name).asText())
-                        .isEqualTo(name + " must contain at most 1000 items.");
+                        .isEqualTo(name + " must contain at most 1,000 items.");
             });
         }
     }

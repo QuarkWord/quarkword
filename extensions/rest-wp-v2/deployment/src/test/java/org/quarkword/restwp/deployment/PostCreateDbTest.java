@@ -297,7 +297,7 @@ class PostCreateDbTest {
                 .statusCode(400)
                 .body("code", equalTo("rest_invalid_param"))
                 .body("message", equalTo("Invalid parameter(s): tags"))
-                .body("data.params.tags", equalTo("tags must contain at most 1000 items."))
+                .body("data.params.tags", equalTo("tags must contain at most 1,000 items."))
                 .body("data.details.tags.code", equalTo("rest_too_many_items"));
         assertThat(posts("too many " + u)).isZero();
     }
