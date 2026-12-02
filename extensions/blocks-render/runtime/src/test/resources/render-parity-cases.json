@@ -19502,5 +19502,201 @@
       }
     },
     "out": "<p>a <img src=\"http://example.org/wp-includes/images/smilies/mrgreen.png\" alt=\":mrgreen:\" class=\"wp-smiley\" style=\"height: 1em; max-height: 1em;\" /> b</p>\n"
+  },
+  {
+    "id": "t16-own-home-slash",
+    "request": "t16-own-home-slash",
+    "fn": "with_options",
+    "in": {
+      "options": {
+        "home": "http://example.org/"
+      },
+      "fn": "the_content",
+      "in": {
+        "content": "http://example.org/hello/\n\n[embed]http://EXAMPLE.org/x[/embed]",
+        "post": 7,
+        "remove": [
+          "prepend_attachment",
+          "wp_replace_insecure_home_url",
+          "wp_filter_content_tags"
+        ],
+        "http": {
+          "example.org": [
+            200,
+            "<html><head><link rel=\"alternate\" type=\"application/json+oembed\" href=\"http://example.org/oembed?url=x\"></head></html>"
+          ]
+        }
+      }
+    },
+    "out": null
+  },
+  {
+    "id": "t16-own-home-backslash",
+    "request": "t16-own-home-backslash",
+    "fn": "with_options",
+    "in": {
+      "options": {
+        "home": "http://example.org\\"
+      },
+      "fn": "the_content",
+      "in": {
+        "content": "http://example.org/hello/\n\n[embed]http://EXAMPLE.org/x[/embed]",
+        "post": 7,
+        "remove": [
+          "prepend_attachment",
+          "wp_replace_insecure_home_url",
+          "wp_filter_content_tags"
+        ],
+        "http": {
+          "example.org": [
+            200,
+            "<html><head><link rel=\"alternate\" type=\"application/json+oembed\" href=\"http://example.org/oembed?url=x\"></head></html>"
+          ]
+        }
+      }
+    },
+    "out": null
+  },
+  {
+    "id": "t16-own-home-slash-nopost",
+    "request": "t16-own-home-slash-nopost",
+    "fn": "with_options",
+    "in": {
+      "options": {
+        "home": "http://example.org/"
+      },
+      "fn": "the_content",
+      "in": {
+        "content": "http://example.org/hello/\n\n[embed]http://EXAMPLE.org/x[/embed]",
+        "post": null,
+        "remove": [
+          "prepend_attachment",
+          "wp_replace_insecure_home_url",
+          "wp_filter_content_tags"
+        ],
+        "http": {}
+      }
+    },
+    "out": null
+  },
+  {
+    "id": "t16-other-home-slash",
+    "request": "t16-other-home-slash",
+    "fn": "with_options",
+    "in": {
+      "options": {
+        "home": "http://other.example/"
+      },
+      "fn": "the_content",
+      "in": {
+        "content": "http://example.org/hello/\n\n[embed]http://EXAMPLE.org/x[/embed]",
+        "post": 7,
+        "remove": [
+          "prepend_attachment",
+          "wp_replace_insecure_home_url",
+          "wp_filter_content_tags"
+        ],
+        "http": {}
+      }
+    },
+    "out": null
+  },
+  {
+    "id": "t16-page-embeds",
+    "request": "t16-page-embeds",
+    "fn": "page",
+    "in": {
+      "post": {
+        "ID": 1,
+        "post_title": "Hello",
+        "post_content": "Watch:\n\nhttps://www.youtube.com/watch?v=abc123\n\n[embed]https://vimeo.com/1[/embed]\n\n<!-- wp:paragraph -->\n<p>after</p>\n<!-- /wp:paragraph -->\n\nhttps://pages.example/unknown\n"
+      },
+      "http": {
+        "youtube.com/oembed": [
+          200,
+          "{\"type\":\"video\",\"version\":\"1.0\",\"title\":\"My \\\"Video\\\"\",\"provider_name\":\"YouTube\",\"width\":500,\"height\":281,\"html\":\"<iframe width=\\\"500\\\" height=\\\"281\\\" src=\\\"https://www.youtube.com/embed/abc123?feature=oembed\\\" frameborder=\\\"0\\\" allow=\\\"autoplay\\\" allowfullscreen></iframe>\"}"
+        ],
+        "vimeo.com/api/oembed": [
+          200,
+          "{\"type\": \"video\", \"title\": \"Vim\", \"html\": \"<iframe src=\\\"https://player.vimeo.com/video/1\\\" width=\\\"500\\\" height=\\\"281\\\"></iframe>\"}"
+        ]
+      }
+    },
+    "theme": "quarkword",
+    "out": null
+  },
+  {
+    "id": "t16-page-embeds-offline",
+    "request": "t16-page-embeds-offline",
+    "fn": "page",
+    "in": {
+      "post": {
+        "ID": 1,
+        "post_title": "Hello",
+        "post_content": "https://www.youtube.com/watch?v=abc123\n\n[embed]https://www.youtube.com/watch?v=abc123[/embed]"
+      },
+      "http": {}
+    },
+    "out": null
+  },
+  {
+    "id": "t16-page-secure-gallery",
+    "request": "t16-page-secure-gallery",
+    "fn": "page",
+    "in": {
+      "post": {
+        "ID": 1,
+        "post_title": "Hello",
+        "post_content": "[gallery id=\"20\"]\n\n[gallery id=\"20\" link=\"file\" size=\"medium\"]\n\n<p><img src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" /></p>"
+      },
+      "secure": true
+    },
+    "theme": "quarkword",
+    "out": null
+  },
+  {
+    "id": "t16-page-protected-gallery",
+    "request": "t16-page-protected-gallery",
+    "fn": "page",
+    "in": {
+      "post": {
+        "ID": 1,
+        "post_title": "Hello",
+        "post_content": "[gallery id=\"24\"]"
+      },
+      "postpass": "pw"
+    },
+    "theme": "quarkword",
+    "out": null
+  },
+  {
+    "id": "t16-page-protected-gallery-wrong",
+    "request": "t16-page-protected-gallery-wrong",
+    "fn": "page",
+    "in": {
+      "post": {
+        "ID": 1,
+        "post_title": "Hello",
+        "post_content": "[gallery id=\"24\"]"
+      },
+      "postpass": "wrong"
+    },
+    "theme": "quarkword",
+    "out": null
+  },
+  {
+    "id": "t16-page-protected-gallery-secure",
+    "request": "t16-page-protected-gallery-secure",
+    "fn": "page",
+    "in": {
+      "post": {
+        "ID": 1,
+        "post_title": "Hello",
+        "post_content": "[gallery id=\"24\"]\n\n[audio src=\"http://example.org/wp-content/uploads/2026/11/song.mp3\"]"
+      },
+      "postpass": "pw",
+      "secure": true
+    },
+    "out": null
   }
 ]

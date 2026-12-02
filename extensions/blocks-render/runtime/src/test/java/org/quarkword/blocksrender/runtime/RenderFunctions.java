@@ -1185,8 +1185,7 @@ final class RenderFunctions {
             TestChain.Builder builder = TestChain.builder()
                     .remove(r)
                     .supports(widthTheme)
-                    .embeds(TestEmbeds.shortcode(
-                            cannedOEmbed, groupMeta, widthTheme, TestChain.options("http://example.org", "1"), 20));
+                    .embeds(TestEmbeds.shortcode(cannedOEmbed, groupMeta, widthTheme, CASE_OPTIONS, 20));
             if (!r.contains("wp_filter_content_tags")) {
                 builder.contentTags(FixtureRenderMedia.standard());
             }
@@ -1454,13 +1453,20 @@ final class RenderFunctions {
 
     private final Map<String, TestChain> pageChains = new HashMap<>();
 
+    /** Task 16: the embeds of the page cases, answered from the case's {@code http}, cached in the page's own meta. */
+    private final TestEmbeds.Canned pageOEmbed = new TestEmbeds.Canned();
+
+    private final GroupMeta pageMeta = new GroupMeta();
+
     /**
      * The driver's {@code page}: the post's content through {@code the_content} as the main loop's post of its single
      * page, in a request scope of its own (each page case is one WordPress request), over the chain with
      * {@code wp_filter_content_tags} and every block support (on the classic harness theme's settings; the theme's
      * html5 supports for captions and galleries), then {@code ]]>} written {@code ]]&gt;}; the page cut as the driver
      * cuts it, with what {@link CollectedRenderedAssets} prints for a classic theme. The cases carry no
-     * {@code <!--more-->} or {@code <!--nextpage-->}: the front page splits those before the chain.
+     * {@code <!--more-->} or {@code <!--nextpage-->}: the front page splits those before the chain. Task 16: a case's
+     * {@code http} gives the embeds their canned answers (and the page's post its own oEmbed cache), {@code secure}
+     * and {@code postpass} reach the render context, as the front page's request and password cookie do.
      */
     private String page(String theme, ObjectNode in) {
         JsonNode row = in.path("post");
@@ -1468,24 +1474,42 @@ final class RenderFunctions {
         for (JsonNode name : in.path("remove")) {
             remove.add(name.asText());
         }
-        TestChain chain = pageChains.computeIfAbsent(theme + "|" + remove, k -> {
+        boolean embeds = in.has("http");
+        TestChain chain = pageChains.computeIfAbsent(theme + "|" + remove + "|" + embeds, k -> {
+            ThemeSupports supports = "quarkword".equals(theme) ? TestChain.theme(theme) : TestChain.classicSupports();
             TestChain.Builder builder = TestChain.builder()
                     .remove(remove)
                     .options(CASE_OPTIONS)
-                    .supports("quarkword".equals(theme) ? TestChain.theme(theme) : TestChain.classicSupports())
+                    .supports(supports)
                     .pipeline(SupportsPipelines.pipeline(PAGE_SUPPORTS_THEME));
+            if (embeds) {
+                builder.embeds(TestEmbeds.shortcode(pageOEmbed, pageMeta, supports, CASE_OPTIONS, 20));
+            }
             if (!remove.contains("wp_filter_content_tags")) {
                 builder.contentTags(FixtureRenderMedia.standard());
             }
             return builder.build();
         });
+        if (embeds) {
+            Map<String, TestEmbeds.Answer> answers = new LinkedHashMap<>();
+            in.path("http")
+                    .properties()
+                    .forEach(e -> answers.put(
+                            e.getKey(),
+                            new TestEmbeds.Answer(
+                                    e.getValue().path(0).asInt(),
+                                    e.getValue().path(1).asText(""))));
+            pageOEmbed.answers(answers);
+            pageOEmbed.requests.clear();
+            pageMeta.current = new TestEmbeds.MapMeta();
+        }
         RenderPost post = pagePost(row);
         boolean secure = in.path("secure").asBoolean(false);
+        JsonNode postpass = in.get("postpass");
+        PageContext context = new PageContext(Optional.of(post), secure, postpass == null ? null : postpass.asText());
         RequestRenderScope scope = new RequestRenderScope();
         return ScopeAccess.runIn(scope, () -> {
-            String content = SupportsHarness.inTheme(
-                            PAGE_SUPPORTS_THEME,
-                            () -> chain.run(post.content(), new PageContext(Optional.of(post), secure)))
+            String content = SupportsHarness.inTheme(PAGE_SUPPORTS_THEME, () -> chain.run(post.content(), context))
                     .replace("]]>", "]]&gt;");
             CollectedRenderedAssets.Printed printed = CollectedRenderedAssets.print(scope, false, false);
             return "<!DOCTYPE html><html><head>" + printed.head() + "</head><body><article>" + content + "</article>"
@@ -1513,8 +1537,11 @@ final class RenderFunctions {
                 meta);
     }
 
-    /** The main loop's post of a single page, over https when {@code secure}. */
-    private record PageContext(Optional<RenderPost> post, boolean secure) implements RenderContext {
+    /**
+     * The main loop's post of a single page, over https when {@code secure}; a fixture's password counts as given when
+     * it equals {@code postpass} (the driver's password cookie).
+     */
+    private record PageContext(Optional<RenderPost> post, boolean secure, String postpass) implements RenderContext {
 
         @Override
         public SiteId site() {
@@ -1524,6 +1551,17 @@ final class RenderFunctions {
         @Override
         public boolean mainLoop() {
             return true;
+        }
+
+        @Override
+        public boolean passwordGiven(PostId id) {
+            return postpass != null && postpass.equals(FIXTURE_PASSWORDS.get(id.value()));
+        }
+
+        /** The driver's request host, the uploads' host too. */
+        @Override
+        public Optional<String> requestHost() {
+            return Optional.of("example.org");
         }
     }
 }

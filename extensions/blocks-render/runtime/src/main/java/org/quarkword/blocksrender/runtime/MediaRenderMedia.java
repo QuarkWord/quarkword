@@ -211,7 +211,15 @@ public class MediaRenderMedia implements RenderMedia {
         if (id <= 0 || !present()) {
             return Optional.empty();
         }
-        return media.read(PostId.of(id)).map(snapshot -> links.post(snapshot.post()));
+        return media.read(PostId.of(id)).map(snapshot -> pageLink(links.post(snapshot.post())));
+    }
+
+    /**
+     * An attachment page's link as WordPress's {@code get_attachment_link} writes it: built on {@code home_url()},
+     * whose scheme is {@code https} when the request being rendered is secure.
+     */
+    static String pageLink(String link) {
+        return SecureRendering.secure() ? UrlOptions.withScheme(link, true) : link;
     }
 
     /** The statuses WordPress's {@code get_children} reads: every status not excluded from searches. */
@@ -282,7 +290,7 @@ public class MediaRenderMedia implements RenderMedia {
 
             @Override
             public String pageLink() {
-                return links.post(snapshot.post());
+                return MediaRenderMedia.pageLink(links.post(snapshot.post()));
             }
 
             @Override

@@ -244,10 +244,10 @@ final class FixtureRenderMedia implements RenderMedia {
         if (permalinks.isEmpty()
                 || (parent != null
                         && !"publish".equals(parent.path("post_status").asText("publish")))) {
-            return Optional.of("http://example.org/?attachment_id=" + id);
+            return Optional.of(MediaRenderMedia.pageLink("http://example.org/?attachment_id=" + id));
         }
         String base = parent == null ? "http://example.org/" : "http://example.org/" + slug(parent) + "/";
-        return Optional.of(base + slug(row) + "/");
+        return Optional.of(MediaRenderMedia.pageLink(base + slug(row) + "/"));
     }
 
     /** Task 11: the fixture attachments of {@code post} whose type starts with the prefix, by menu order then id. */
@@ -301,7 +301,7 @@ final class FixtureRenderMedia implements RenderMedia {
                     UPLOADS + "/" + folder + file));
         });
         String fileUrl = attached.isEmpty() ? row.path("guid").asText("") : UPLOADS + "/" + attached;
-        return Optional.of(new AttachmentData(
+        return Optional.of(secure(new AttachmentData(
                 id,
                 row.path("post_mime_type").asText(""),
                 fileUrl,
@@ -314,7 +314,12 @@ final class FixtureRenderMedia implements RenderMedia {
                 stored.path("file").isTextual() ? stored.get("file").textValue() : "",
                 UPLOADS,
                 Optional.ofNullable(stored.path("original_image").textValue()),
-                ""));
+                "")));
+    }
+
+    /** As the application's media bean: {@code https} attachment URLs once the render scope is secure. */
+    private static AttachmentData secure(AttachmentData data) {
+        return SecureRendering.secure() ? data.withHttps(SecureRendering.requestHost()) : data;
     }
 
     private static OptionalInt dimension(JsonNode value) {

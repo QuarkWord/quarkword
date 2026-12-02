@@ -338,8 +338,9 @@ fields:
   poster); otherwise a paragraph holding a single-quoted link to the file URL around the `medium` image (no loading
   attributes, as inside the content filters), else the raw title, else, when that is blank, the escaped file name
   without its last extension; `Missing Attachment` without a file URL. `PrependAttachment.mediumImage` is the image it
-  shows at the medium size, with its srcset. `AttachmentData.withHttps()` is the attachment as a secure request shows
-  it.
+  shows at the medium size, with its srcset. `AttachmentData.withHttps(requestHost)` is the attachment as a secure request shows
+  it: its file, size and poster URLs with `https`, and the uploads folder's URL (a srcset's base) with `https` only
+  when the request's host is the folder's, as WordPress switches it.
 - `PlayerCounters` (`@RequestScoped`): the audio and video player numbers of one request, shared by every attachment
   rendered in it, as WordPress's counters live for one PHP request.
 - `MediaPlayers.audio(attributes, env)` and `MediaPlayers.video(attributes, content, env)`: WordPress's `[audio]` and

@@ -19,6 +19,7 @@ import org.quarkword.blocks.BlockType;
 import org.quarkword.blocks.BlockTypeRegistry;
 import org.quarkword.core.RenderPost;
 import org.quarkword.lib.wpblocks.Block;
+import org.quarkword.lib.wpblocks.ParseOptions;
 import org.quarkword.lib.wpblocks.WpBlocks;
 
 /**
@@ -68,6 +69,9 @@ public final class BlockHooks {
     /** The hooked types that may appear once per pass. */
     private final Set<String> singleInstance;
 
+    /** The parser's limits for the content of a pass. */
+    private final ParseOptions parseOptions;
+
     /** The pass over the types as the registry lists them. */
     public BlockHooks(List<BlockType> types) {
         Objects.requireNonNull(types, "types");
@@ -92,10 +96,25 @@ public final class BlockHooks {
         }
         this.hooks = byAnchor;
         this.singleInstance = single;
+        this.parseOptions = ParseOptions.DEFAULTS;
+    }
+
+    private BlockHooks(BlockHooks pass, ParseOptions parseOptions) {
+        this.hooks = pass.hooks;
+        this.singleInstance = pass.singleInstance;
+        this.parseOptions = Objects.requireNonNull(parseOptions, "parseOptions");
     }
 
     public static BlockHooks of(BlockTypeRegistry registry) {
         return new BlockHooks(Objects.requireNonNull(registry, "registry").all());
+    }
+
+    /**
+     * The same pass over content parsed with at most {@code maxDepth} nesting levels (the parser's own cap, 1,024, by
+     * default); deeper content makes {@link #apply} throw the parser's {@code BlockParseException}.
+     */
+    public BlockHooks withMaxDepth(int maxDepth) {
+        return new BlockHooks(this, Pipeline.parseOptions(maxDepth));
     }
 
     /** {@code block_has_support(type, 'multiple', true)}: a missing or null value, {@code true} or any list. */
@@ -274,7 +293,7 @@ public final class BlockHooks {
      * form. {@code suppressedType} is the wrapper's type, whose blocks get nothing before or after them.
      */
     private String reserialise(String content, String stylesheet, String suppressedType) {
-        List<Block> blocks = ZeroChunks.normalise(WpBlocks.parse(content));
+        List<Block> blocks = ZeroChunks.normalise(WpBlocks.parse(content, parseOptions));
         Pass pass = new Pass(stylesheet, suppressedType, presentSingles(content));
         List<Block> out = new ArrayList<>(blocks.size());
         for (List<Block> group : visit(blocks, null, pass)) {

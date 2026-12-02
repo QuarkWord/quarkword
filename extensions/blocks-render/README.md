@@ -35,6 +35,52 @@ in `org.quarkword.blocksrender`, the implementation in `org.quarkword.blocksrend
 
 ## Usage
 
+Add the dependency above to an application that has the REST API (`quarkword-rest-wp-v2`) or the front page
+(`quarkword-front`): their `rendered` fields and pages then run WordPress's chains, with nothing else to configure.
+Without the module they keep their unrendered behaviour. The chains are beans, so an application extends them as a
+WordPress plugin would hook them: a `ShortcodeProvider` is `add_shortcode`, a `BlockOutputFilter` is a `render_block`
+callback (with `@ForBlock`, `render_block_{name}`), and `@Priority` places a bean at a WordPress priority:
+
+```java
+@ApplicationScoped
+public class YearShortcode implements ShortcodeProvider {
+
+    @Override
+    public Map<String, ShortcodeHandler> shortcodes() {
+        return Map.of("year", (shortcode, context) -> shortcode.attributes().get("of").orElse("2026"));
+    }
+}
+
+@ApplicationScoped
+@ForBlock("core/paragraph")
+@Priority(WordPressPriority.BASE - WordPressPriority.SUB_ORDERS * 10 - 50)
+public class LeadParagraph implements BlockOutputFilter {
+
+    @Override
+    public String filter(String content, Block parsed, BlockInstance block, RenderScope scope) {
+        if (!block.attributes().path("lead").asBoolean(false)) {
+            return content;
+        }
+        var tags = new HtmlTagProcessor(content);
+        if (tags.nextTag("p")) {
+            tags.addClass("is-lead");
+        }
+        return tags.getUpdatedHtml();
+    }
+}
+```
+
+`Since [year] -- or [year of="1999"]` then renders as `<p>Since 2026 &#8212; or 1999</p>`, and a paragraph block
+with `"lead":true` gets `class="is-lead"` (`ReadmeExampleTest`). `WordPressPriority.BASE - SUB_ORDERS * p - sub` is
+WordPress's priority `p` (higher `@Priority` runs first; `sub` orders the callbacks of one priority, WordPress's
+registration order, and `WordPressPriority.of(p, sub)` computes it in code). The module's own beans take the
+positions WordPress's callbacks have (see "WordPress mapping"), so a bean at `(10, 50)` runs after every core
+callback of priority 10. The other filter SPIs are `BlockPreRender` (`pre_render_block`), `BlockDataFilter`
+(`render_block_data`) and `BlockContextFilter` (`render_block_context`), described in "The block pipeline". A caller
+of the chains (rest-wp-v2, front, or an application's own page) runs them inside a request, or inside
+`ScopeAccess.run(work)`, as `Filters.apply(Filters.ordered(beans), html, (filter, value) -> filter.apply(value, ctx))`
+with a core `RenderContext` that names the site, the post, whether the page is secure and the visitor's post password.
+
 Inject the scope and the theme views where a renderer or a block support needs them:
 
 ```java
@@ -63,9 +109,7 @@ ThemeSupports theme;       // current_theme_supports: theme.has("html5", "captio
   `responsive-embeds` and `align-wide` (true), `disable-layout-styles` (false),
   `content-width` (unset), `stylesheet` (`quarkword`), `block-theme` (false). `appearance-tools` is not configurable
   and answers false: the global settings bean would not follow it, so it waits for a theme-backed bean.
-- `quarkword.blocks-render.script-debug` (default false) is WordPress's `SCRIPT_DEBUG`.
-- `quarkword.blocks-render.embed.max-fetches` (default 20) is how many oEmbed provider exchanges one request may start
-  (see "Embeds" below).
+- The configuration is described under "Configuration".
 
 ### The block pipeline
 
@@ -595,6 +639,145 @@ first). For a block theme the duotone rules join the `block-supports` store firs
 every support tag; the finer placement of a block theme's head (support tags of priority 1 before the title) is the
 theme module's (M3g). Outside a request and outside `ScopeAccess.run` both are empty.
 
+## Configuration
+
+| Key | Default | Meaning |
+|---|---|---|
+| `quarkword.blocks-render.script-debug` | `false` | WordPress's `SCRIPT_DEBUG`: prettified stored styles, unminified duotone SVG. |
+| `quarkword.blocks-render.omit-loading-threshold` | `3` | `wp_omit_loading_attr_threshold`: how many images and iframes of the main loop load eagerly. |
+| `quarkword.blocks-render.lazy-loading` | `true` | `wp_lazy_loading_enabled`, for every context. |
+| `quarkword.blocks-render.max-depth` | `512` | How deep blocks may nest in parsed content (1 to 1,024). Deeper content is left as stored (D11). |
+| `quarkword.blocks-render.embed.max-fetches` | `20` | oEmbed provider exchanges one request may start (D41). |
+| `quarkword.blocks-render.theme.html5` | `comment-form,comment-list,search-form,gallery,caption,style,script` | The theme's `html5` support. |
+| `quarkword.blocks-render.theme.responsive-embeds` | `true` | `responsive-embeds`. |
+| `quarkword.blocks-render.theme.align-wide` | `true` | `align-wide`. |
+| `quarkword.blocks-render.theme.disable-layout-styles` | `false` | `disable-layout-styles`. |
+| `quarkword.blocks-render.theme.content-width` | unset | The theme's `$content_width` in pixels (embeds, video players). |
+| `quarkword.blocks-render.theme.stylesheet` | `quarkword` | The active stylesheet (template parts, the block-hooks pass). |
+| `quarkword.blocks-render.theme.block-theme` | `false` | Whether the theme is a block theme (where the page prints its styles). |
+
+The oEmbed providers and their HTTP limits are the oembed module's (`quarkword.oembed.*`, its README). Every key is
+read at start-up.
+
+## WordPress mapping
+
+One bean or class per WordPress callback or function (WordPress 7.1.3). Chain beans are in
+`org.quarkword.blocksrender.runtime.chain`, block supports in `org.quarkword.blocksrender.runtime.supports`; the
+priority is WordPress's, the position the order of the callbacks registered at that priority.
+
+| QuarkWord | WordPress | Hook, priority |
+|---|---|---|
+| `ContentPassStart` | (the pass flags of the hook table) | `the_content`, −999 |
+| `BlockHooksFilter`, `BlockHooks` | `apply_block_hooks_to_content_from_post_object` | `the_content`, 8 |
+| `RunShortcodeFilter` | `WP_Embed::run_shortcode` | `the_content`, 8 |
+| `AutoEmbedFilter`, `AutoEmbed` | `WP_Embed::autoembed` | `the_content`, 8 |
+| `DoBlocksFilter`, `Pipeline.doBlocks` | `do_blocks` (and the `_restore_wpautop_hook` guard) | `the_content`, 9 |
+| `TexturizeFilter` | `wptexturize` | `the_content`, 10 |
+| `AutopFilter` | `wpautop` | `the_content`, 10 |
+| `ShortcodeUnautopFilter` | `shortcode_unautop` | `the_content`, 10 |
+| media `PrependAttachmentFilter` | `prepend_attachment` | `the_content`, 10 |
+| `InsecureHomeUrlFilter`, `InsecureHomeUrl` | `wp_replace_insecure_home_url` | `the_content`, 10 |
+| `RestoredAutopFilter` | `wpautop` as `_restore_wpautop_hook` re-adds it | `the_content`, 10 (last) |
+| `CapitalPDangitFilter` | `capital_P_dangit` | `the_content`, 11 |
+| `DoShortcodeFilter`, `CoreShortcodes` | `do_shortcode`, `$shortcode_tags` | `the_content`, 11 |
+| `ContentTagsFilter`, `ContentTags` | `wp_filter_content_tags` | `the_content`, 12 |
+| `SmiliesFilter` | `convert_smilies` | `the_content`, 20 |
+| `TitleTexturizeFilter`, `TitleConvertCharsFilter`, `TitleTrimFilter` | `wptexturize`, `convert_chars`, `trim` | `the_title`, 10 |
+| `TitleCapitalPFilter` | `capital_P_dangit` | `the_title`, 11 |
+| `TrimExcerptFilter`, `PostTeaser`, `ExcerptBlocks` | `wp_trim_excerpt`, `get_the_content('')`, `excerpt_remove_blocks` | `get_the_excerpt`, 10 |
+| `ExcerptTexturizeFilter`, `ExcerptSmiliesFilter`, `ExcerptConvertCharsFilter`, `ExcerptAutopFilter`, `ExcerptUnautopFilter`, `ExcerptInsecureHomeUrlFilter` | `wptexturize`, `convert_smilies`, `convert_chars`, `wpautop`, `shortcode_unautop`, `wp_replace_insecure_home_url` | `the_excerpt`, 10 |
+| `ExcerptContentTagsFilter` | `wp_filter_content_tags` | `the_excerpt`, 12 |
+| `Pipeline.renderBlock`, `RenderedBlock` | `render_block`, `WP_Block` | |
+| `PipelineBlockRendering` | `render_block` for `/wp/v2/block-renderer` | |
+| `BlockAttributes` (validating through `RestSchema` of `quarkword-lib-wp-rest-schema`) | `WP_Block::prepare_attributes_for_render`, `rest_validate_value_from_schema` | |
+| `ZeroChunks` | the parser's `0` chunk rule | |
+| `ParagraphClassFilter` | `block_core_paragraph_add_class` | `render_block_core/paragraph` |
+| `TemplateContextFilter` | `_block_template_render_without_post_block_context` | `render_block_context` |
+| `TypographyFilter` | `wp_render_typography_support` | `render_block`, 10 (first) |
+| `InlineNoteMarkersFilter` | `wp_strip_inline_note_markers` | `render_block`, 10 |
+| `LayoutFilter`, `LayoutStyle`, `ChildLayout` | `wp_render_layout_support_flag`, `wp_get_layout_style`, `wp_get_child_layout_style_rules` | `render_block`, 10 |
+| `ParentLayoutDataFilter` | `wp_add_parent_layout_to_parsed_block` | `render_block_data` |
+| `GroupInnerContainerFilter` | `wp_restore_group_inner_container` | `render_block_core/group` |
+| `ImageOuterContainerFilter` | `wp_restore_image_outer_container` | `render_block_core/image` |
+| `PositionFilter` | `wp_render_position_support` | `render_block`, 10 |
+| `AspectRatioFilter` | `wp_render_dimensions_support` | `render_block`, 10 |
+| `BackgroundFilter` | `wp_render_background_support` | `render_block`, 10 |
+| `ElementsDataFilter`, `ElementsClassFilter` | `wp_render_elements_support_styles`, `wp_render_elements_class_name` | `render_block_data`, `render_block` |
+| `VariationDataFilter`, `VariationClassFilter` | `wp_render_block_style_variation_support_styles`, `wp_render_block_style_variation_class_name` | `render_block_data`, `render_block` |
+| `CustomCssDataFilter`, `CustomCssClassFilter`, `CustomCssProcessor` | `wp_render_custom_css_support_styles`, `wp_render_custom_css_class_name`, `WP_Theme_JSON::process_blocks_custom_css` | `render_block_data`, `render_block` |
+| `DuotoneFilter`, `DuotoneImageFilter` | `WP_Duotone::render_duotone_support`, `WP_Duotone::restore_image_outer_container` | `render_block`, `render_block_core/image` |
+| `PresetsPreRender`, `PresetsClassFilter` | `_wp_add_block_level_preset_styles`, `_wp_add_block_level_presets_class` | `pre_render_block`, `render_block` |
+| `VisibilityFilter` | `wp_render_block_visibility_support` | `render_block` |
+| `StatesFilter` | `wp_render_block_states_support` | `render_block` (last support) |
+| `BlockWrapper` and the `WrapperSupport` beans | `get_block_wrapper_attributes`, `WP_Block_Supports::apply_block_supports` | |
+| `CaptionShortcode` | `img_caption_shortcode` | `[caption]`, `[wp_caption]` |
+| `GalleryShortcode` | `gallery_shortcode` | `[gallery]` |
+| `AudioShortcode`, `VideoShortcode` (media `MediaPlayers`) | `wp_audio_shortcode`, `wp_video_shortcode` | `[audio]`, `[video]` |
+| `EmbedShortcode`, `EmbedCache` | `WP_Embed::shortcode`, the `_oembed_*` post meta | `[embed]` |
+| `HttpsMigration` | `wp_update_https_migration_required` | `update_option_home` |
+| `LoadingOptimization` | `wp_get_loading_optimization_attributes` | |
+| `RequestRenderScope`, `Ids` | the request's globals and statics: `$post`, `wp_unique_id`, `wp_unique_prefixed_id` | |
+| `WpIds`, `PhpJsonEncode` | `wp_unique_id_from_values`, `wp_json_encode` | |
+| `CollectedAssets`, `StoredStyles`, `CollectedRenderedAssets` | `wp_enqueue_style`/`_script`, `wp_add_inline_style`, `wp_enqueue_stored_styles`, `wp_enqueue_block_support_styles` and the inline style printer | `wp_head`, `wp_footer` |
+| `ClassicGlobalSettings` | `wp_get_global_settings`, `wp_get_global_styles` (classic theme) | |
+| `ConfiguredThemeSupports` | `current_theme_supports` | |
+
+## Behavior worth knowing
+
+- **One request is one WordPress request.** Ids (`wp-container-N`, `gallery-N`, `audio-POST-N`), the loading
+  attributes' counters, the stored styles and the restored `wpautop` order are shared by every post rendered in one
+  HTTP request, so a REST collection numbers its second post's ids after the first's, as WordPress does. Outside a
+  request, `ScopeAccess.run` gives the outermost call a fresh scope.
+- **The REST API renders outside the loop.** Its images are all lazy and none gets `fetchpriority`; the front
+  page's main loop counts the first ones as in the viewport.
+- **Block posts lose `wpautop` for their own pass**, then get it back at the end of priority 10 for the rest of the
+  request; a classic post rendered after a block post in the same request therefore keeps a lone shortcode's `<p>`.
+- **The renderer writes, it does not only read**: the first render of a post with an embed stores the `_oembed_*`
+  cache rows WordPress would store, in one transaction of its own at the end of the render.
+- **Without the media module** galleries render as nothing, `[audio]` and `[video]` keep their text and images keep
+  their markup (only the loading attributes are added).
+- **Content the parser refuses** (deeper than `quarkword.blocks-render.max-depth`, more than a million blocks) is
+  left as stored by every block pass, with a warning: WordPress's parser has no limit (D11).
+- **Embeds and HTTPS follow the render context**: a context that says the page is secure turns attachment URLs,
+  attachment page links and the smilies' base to `https`, as `is_ssl()` does in WordPress.
+
+## Performance and safety
+
+- Every scanner in `src/main` is hand-written and linear; the module uses no regular expressions (`NoRegexTest`).
+  Where WordPress's regular expressions give up on large inputs (PCRE's backtrack limit), QuarkWord keeps going and the
+  difference is a D-row (D8, D18, D26).
+- Rendering recurses once per block nesting level. `quarkword.blocks-render.max-depth` (default 512) bounds it so a
+  render fits a 1 MB worker thread (`HostileRenderTest.theDefaultRenderDepthFitsAOneMegabyteThread`); the parser's
+  own cap is 1,024 levels and a million blocks.
+- `wpautop` output is bounded by lib-wp-formatting's limit (D10), shortcode expansion to 64 levels (D12), and embeds to
+  `quarkword.blocks-render.embed.max-fetches` provider exchanges per request (D41); the oEmbed fetch itself has the
+  oembed module's timeouts and size limits. A post's `_oembed_*` meta is read once per render scope and written once.
+- Gallery id lists are read 1,000 ids at a time, so any length stays below the databases' bind limits.
+- The hostile tests (`HostileRenderTest`, `HostileSupportsTest`) render 1 MB posts, 10,000 blocks, 1,023-deep trees,
+  10,000 unmatched URLs and huge attributes within 10 seconds and `200 × size + 10 MB` of allocation.
+
+## Parity testing
+
+`BlocksRenderParityTest` (with `-Pwp-parity`, php 8.4 with `pcntl`) compares the module with WordPress 7.1.3, booted
+without a database by `src/test/php/render-driver.php` over the release tree of `testing/wp-scenario`, with the fixture
+posts and attachments of `render-fixtures.json` and the harness block types of `test-blocks.php`. One php process boots
+per theme; each request group of cases runs in a forked child, so the cases of a group share one WordPress request.
+
+- The hand cases of `render-parity-cases.json` and the block-supports readers' recorded items, each task's G items
+  among them; a recorded output must also equal WordPress's answer.
+- Generated families, 2,000 cases each, seeded `blocks-render-<family>` (`RenderArbitraries`): `do_blocks`,
+  `render_block`, `apply_block_hooks`, `the_content` (with canned oEmbed answers), `the_title`, `get_the_excerpt`,
+  `the_excerpt`, `excerpt_remove_blocks`, `content_tags`, `do_shortcode` (captions, galleries, players over the
+  fixtures), `insecure_home_url` (under the options of a site before and after its move to HTTPS), `page` (a single
+  post's page with every block support, embeds, a password cookie and HTTPS), and `chains`, one text through
+  `the_content`, `the_title` and the generated and the manual `the_excerpt` as WordPress's default filters run them.
+  A generated case that differs is shrunk (`DeltaShrinker`, the first 3, 12 rounds each) and written to
+  `target/wp-parity-failures.json`, whole values in `target/wp-parity-generated-differences.json`.
+- `render-parity-skip.txt` lists every deliberate difference with its D label; an entry that no longer differs fails
+  the run, and a QuarkWord exception fails it whatever the list says.
+- The run prints `blocks-render parity: N cases, M comparisons, 0 differences` and must reach `MIN_COMPARISONS`. CI
+  runs it in the WordPress parity build and checks that its report shows it ran (`require-tests-ran.sh`).
+
 ## Security notes
 
 - **The insecure-URL replacement has no boundary check** (WordPress's own behaviour, copied for fidelity). After a
@@ -604,6 +787,16 @@ theme module's (M3g). Outside a request and outside `ScopeAccess.run` both are e
   front of the site's own home URL text: it adds no markup and cannot turn a safe URL into a script URL, but it can
   change a link to a look-alike host from `http` to `https`. Content authors who rely on such links keeping their
   scheme should not; the replacement is off unless `https_migration_required` is set.
+
+- **Embeds are fetched while rendering, for anonymous visitors too.** The first render of a post with an embed
+  URL asks the provider, whoever views it (WordPress does the same); only the allow-listed providers of the oembed
+  module are asked, never the page a URL names (no discovery, D38), at most `embed.max-fetches` exchanges per request
+  (D41), and the answer is cached in the post's meta, so later views ask nothing. HTML from a provider not named in
+  `quarkword.oembed.trusted-providers` is filtered as WordPress filters a discovered provider's.
+- **Block-level presets that inject CSS are dropped** (D43), a deliberate deviation from WordPress.
+- **Block support styles are the E3 block supports'** (README sections above, R9 of the render-core rulings): their
+  CSS goes through the style engine and `safecss_filter_attr`, whose behaviour the style engine README's Security
+  notes describe (`;` and `url(` in values).
 
 ## Source policy
 
@@ -618,16 +811,16 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | # | Difference |
 |---|---|
 | D1 | Block supports are not applied yet: no layout, colour, typography, border, spacing or other support classes and styles, no `wp-container-*` ids, no block-supports CSS, and no classic-theme `wp-block-group__inner-container`. E3 adds them on this module's filter SPIs; until then a block that WordPress decorates renders as its saved HTML plus the pipeline's own filters. The only core types the parity harness registers are `core/paragraph` and `core/group` until M3f ships the core blocks, so the other core types' style handles (`core/columns`, `core/column`, `core/buttons`, `core/button`) are not queued where WordPress queues them. |
-| D2 | The attribute validator does not evaluate the regular-expression keywords of a block attribute schema: a `pattern` is not checked (the value is accepted) and `patternProperties` match no key (such a key is accepted without validation). No core block declares either; the module's main code uses no regular expressions. |
+| D2 | The attribute validator (lib-wp-rest-schema, its D1) does not evaluate the regular-expression keywords of a block attribute schema: a `pattern` is not checked (the value is accepted) and `patternProperties` match no key (such a key is accepted without validation). No core block declares either; the module's main code uses no regular expressions. |
 | D3 | A `metadata.ignoredHookedBlocks` attribute, or a decoded `_wp_ignored_hooked_blocks` post meta, that is a scalar (a decoded JSON string such as `"x"`, a number, `true`) stops WordPress with a type error (`in_array()` on a non-array) and the page fails; QuarkWord treats it as an empty list and inserts the hooked blocks. A stored container value (a PHP-serialised array in WordPress, which `json_decode()` refuses with a type error) also fails the page there; QuarkWord uses it as the list. A list or a map of names behaves as in WordPress (exact text matches); a textual meta that is not JSON (`abc`, blank text) decodes to nothing in both and ignores nothing. |
 | D4 | No `hooked_block_types`, `hooked_block` and `hooked_block_{type}` filters: WordPress plugins change the hooked blocks through them, and QuarkWord offers no SPI for that yet. The hooked blocks are the registered types' `blockHooks`, and a hooked block is always inserted as its void delimiter with no attributes. |
 | D5 | The block-hooks pass writes attributes through lib-wp-blocks, so that library's documented serialisation differences carry over to the re-serialised content: an integer beyond 64 bits stays exact (WordPress writes a float such as `1.2345678901234567e+19`), a number that overflows is written as `null` (WordPress drops all attributes; the same holds for the post's `_wp_ignored_hooked_blocks` meta on the wrapper, which only shows when a stray closer leaks the wrapper's opener into the output), `{"0":"x","1":"y"}` stays an object (WordPress writes a list) and `{}` stays `{}` (WordPress writes `[]`). The `0` chunk rule (lib-wp-blocks D5) does not carry over: the pass drops the chunks WordPress drops. |
 | D6 | There is no style registry yet (M3f ships the core handles): `AssetCollector.enqueueStyle`/`enqueueScript` queue every handle, where WordPress's `wp_enqueue_style`/`wp_enqueue_script` drop a handle nobody registered, and a `handle?args` is split on its first `?` and the handle queued, where WordPress also keeps `args` as the handle's query string. `addInlineStyle` on an unknown handle registers it as inline-only, where `wp_add_inline_style` on an unregistered handle does nothing. The counters, hashes and printed markup match WordPress. |
-| D7 | A format check (`hex-color`, `date-time`, `email`, `ip`, `uuid`) on an attribute value that is not a string, which only happens when the schema has no type or a type that is not built in: WordPress's string functions stop with a PHP type error on a list or a map (and `ip` on any value that is not a string), so the page fails; QuarkWord refuses the value, as it refuses every other non-string there (WordPress does too where its functions take the value). The same holds for the enum comparison's format sanitising (`sanitize_hex_color`, `sanitize_url`) of a list or a map. |
+| D7 | A format check (`hex-color`, `date-time`, `email`, `ip`, `uuid`) on an attribute value that is not a string, which only happens when the schema has no type or a type that is not built in: WordPress's string functions stop with a PHP type error on a list or a map (and `ip` on any value that is not a string), so the page fails; QuarkWord refuses the value, as it refuses every other non-string there (WordPress does too where its functions take the value). The same holds for the enum comparison's format sanitising (`sanitize_hex_color`, `sanitize_url`) of a list or a map, and for the other values and schemas WordPress's validator stops on (lib-wp-rest-schema, its D2: the attribute is dropped). |
 | D8 | `wp_add_inline_style` cuts a wrapping `<style>` tag out of CSS that holds `</style>` with a backtracking regular expression; on about 1.6 MB of `</style>` followed by `<style>x` repeats PCRE gives up (backtrack limit) and WordPress silently drops the whole inline CSS. QuarkWord's linear scan keeps the CSS, cut as the expression would have cut it. A size artefact of PCRE, not a rule; 160 KB of the same shape is kept by both. |
 | D9 | The style handles of the WordPress core block types are registered in M3f: until then the test fixtures of `testing/wp-core-blocks` carry the shipped `block.json` data without asset handles (`BlockType.fromBlockJson` drops them), so where WordPress queues `wp-block-columns`, `wp-block-column`, `wp-block-buttons` and `wp-block-button` the parity harness queues nothing for those types. The handles of `core/paragraph` and `core/group` are the harness test types' own. |
 | D10 | `wpautop` whose output would exceed the configured limit (lib-wp-formatting's `AutopOptions`, 16 MB or 64 × the input by default): WordPress keeps going until PHP runs out of memory and the page fails; QuarkWord's `AutopFilter` (and `ExcerptAutopFilter` on `the_excerpt`) passes the step's input on without paragraphs, logs a warning, and the rest of the chain runs; the same holds for `TrimExcerptFilter` when the excerpt generation hits that limit, which passes the stored excerpt on. |
-| D11 | A post whose blocks nest more than 1,024 deep, or that holds more than a million blocks (lib-wp-blocks's parse limits; the block-hooks wrapper takes one level, so a post exactly 1,024 deep renders through `do_blocks` but not through the hooks pass): WordPress's parser has no limit; QuarkWord's `BlockHooksFilter`, `DoBlocksFilter` and `ExcerptBlocks` each leave the content as stored, with a warning, and the wpautop guard still applies to it. |
+| D11 | A post whose blocks nest more than `quarkword.blocks-render.max-depth` levels deep (default 512, at most lib-wp-blocks's parse cap of 1,024), or that holds more than a million blocks (the parser's other limit); the block-hooks wrapper takes one level, so a post exactly that deep renders through `do_blocks` but not through the hooks pass: WordPress's parser has no limit; QuarkWord's `BlockHooksFilter`, `DoBlocksFilter` and `ExcerptBlocks` each leave the content as stored, with a warning, and the wpautop guard still applies to it. The default keeps a render within a 1 MB thread stack; the parity harness parses to 1,024 levels. |
 | D12 | Shortcode handlers that expand their content more than 64 levels deep (lib-wp-shortcode's `ShortcodeOptions.maxDepth`): WordPress has no limit; QuarkWord's `DoShortcodeFilter` leaves the content as it arrived at that step, with a warning. |
 | D13 | There is no `block_default_classname` filter: the generated wrapper class of a dynamic block is always `wp-block-` plus the block name (`/` as `-`, a leading `core-` dropped), where a WordPress plugin can rename or remove it through that filter. QuarkWord offers no SPI for that; a type without `supports.className` gets no generated class in both. |
 | D14 | The allowed blocks of a generated excerpt are WordPress's constants: there are no `excerpt_allowed_blocks` and `excerpt_allowed_wrapper_blocks` filters, so a plugin cannot add a block type to excerpts (QuarkWord offers no SPI for that yet). |

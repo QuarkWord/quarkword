@@ -79,7 +79,7 @@ public class ExcerptBlocks {
         }
         List<Block> blocks;
         try {
-            blocks = ZeroChunks.normalise(WpBlocks.parse(content));
+            blocks = ZeroChunks.normalise(WpBlocks.parse(content, pipeline.parseOptions()));
         } catch (BlockParseException e) {
             LOG.warnf(
                     "the block parser stopped in excerpt_remove_blocks (%s); the content is left as stored",

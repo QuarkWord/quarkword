@@ -98,6 +98,12 @@
  *              "remove": [...], "content_width": n | null} → the_content on the attachment's page (see the function)
  *   insecure_home_url (Task 13)  in {"content": ...} → {"should": wp_should_replace_insecure_home_url(), "out":
  *              wp_replace_insecure_home_url(content)}
+ *   page (Task 15)  in {"post": {a post row}, "page": n | null, "preview": bool, "secure": bool, "remove": [...],
+ *              "postpass": "<password>" (Task 16), "http": {"<needle>": [code, "<body>"]} (Task 16)} → the post's single
+ *              page through the theme's template loader, cut to the kept style and SVG elements of the head and the
+ *              footer around the content (see qw_page_case); "postpass" sets the post-password cookie, "http" answers
+ *              the embeds' HTTP requests as the_content with "http" does (no needle: a failed request) and keeps the
+ *              oEmbed cache in the post-meta cache
  */
 if (4 !== $argc) {
     fwrite(STDERR, "usage: php render-driver.php <wordpress-dir> <input.jsonl> <output.jsonl>\n");
@@ -996,6 +1002,28 @@ function qw_page_case(array $in): string
     if (true === ($in['secure'] ?? false)) {
         $_SERVER['HTTPS'] = 'on';
         $_SERVER['SERVER_PORT'] = 443;
+    }
+    // Task 16: the attachment fixtures' image sizes (WordPress's default size options), as the media cases have them
+    qw_media_filters(array());
+    if (array_key_exists('postpass', $in)) {
+        // Task 16: the post-password cookie, so a protected post's content and its galleries show
+        require_once ABSPATH . WPINC . '/class-phpass.php';
+        $hasher = new PasswordHash(8, true);
+        $_COOKIE['wp-postpass_' . COOKIEHASH] = $hasher->HashPassword((string) $in['postpass']);
+    }
+    if (array_key_exists('http', $in)) {
+        // Task 16: embeds with canned HTTP answers, their oEmbed cache in the post-meta cache (as the_content's)
+        $answers = (array) $in['http'];
+        add_filter('pre_http_request', static function ($pre, $args, $url) use ($answers) {
+            foreach ($answers as $needle => $answer) {
+                if (str_contains((string) $url, (string) $needle)) {
+                    return array('headers' => array(), 'body' => (string) $answer[1], 'response' => array('code' => (int) $answer[0], 'message' => 'x'), 'cookies' => array(), 'filename' => null);
+                }
+            }
+            return new WP_Error('offline', 'offline');
+        }, 10, 3);
+        add_filter('update_post_metadata', static fn($check, $id, $key, $value) => qw_embed_meta_write((int) $id, (string) $key, $value, false), 10, 4);
+        add_filter('add_post_metadata', static fn($check, $id, $key, $value, $unique) => qw_embed_meta_write((int) $id, (string) $key, $value, true, (bool) $unique) ? 1 : false, 10, 5);
     }
     remove_action('template_redirect', 'redirect_canonical');
     remove_action('template_redirect', 'wp_old_slug_redirect');

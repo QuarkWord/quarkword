@@ -12,7 +12,9 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.quarkword.blocksrender.RenderMedia;
 import org.quarkword.blocksrender.ThemeSupports;
+import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
+import org.quarkword.core.SiteId;
 import org.quarkword.posts.OrderKey;
 import org.quarkword.posts.PostOrder;
 
@@ -734,5 +736,31 @@ class GalleryTest {
             seen++;
         }
         assertThat(seen).isGreaterThan(190);
+    }
+
+    @Test
+    void attachmentPageLinksFollowASecureRequest() {
+        // php (render parity t16-page-secure-gallery): on a secure page the gallery's attachment page links are
+        // https, as get_attachment_link builds them on home_url()
+        RenderContext secure = new RenderContext() {
+            @Override
+            public SiteId site() {
+                return SiteId.of(1);
+            }
+
+            @Override
+            public boolean secure() {
+                return true;
+            }
+        };
+        assertThat(ScopeAccess.runIn(new RequestRenderScope(), () -> {
+                    SecureRendering.note(secure);
+                    return MediaRenderMedia.pageLink("http://example.org/?attachment_id=9");
+                }))
+                .isEqualTo("https://example.org/?attachment_id=9");
+        assertThat(ScopeAccess.runIn(
+                        new RequestRenderScope(),
+                        () -> MediaRenderMedia.pageLink("http://example.org/?attachment_id=9")))
+                .isEqualTo("http://example.org/?attachment_id=9");
     }
 }

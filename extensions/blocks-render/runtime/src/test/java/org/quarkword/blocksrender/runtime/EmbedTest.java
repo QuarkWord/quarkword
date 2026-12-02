@@ -388,6 +388,42 @@ class EmbedTest {
     }
 
     @Test
+    void aHomeStoredWithTrailingSlashesIsStillThisSite() {
+        // get_option drops a stored home's trailing slashes and backslashes (render parity t16-own-home-slash,
+        // t16-own-home-backslash pin the D39 difference through the HTTP mock); another host's URL is embedded as usual
+        for (String home : List.of("http://example.org/", "http://example.org\\", "http://example.org/\\//")) {
+            meta.clear();
+            int writes = meta.writes;
+            TestChain chain = chain(TestChain.classicSupports(), homeOptions(home), 20);
+            assertThat(chain.run("http://example.org/hello/")).isEqualTo("<p>http://example.org/hello/</p>\n");
+            assertThat(meta.writes - writes)
+                    .as("writes under the home %s", home)
+                    .isZero();
+        }
+        meta.clear();
+        int writes = meta.writes;
+        TestChain other = chain(TestChain.classicSupports(), homeOptions("http://other.example/"), 20);
+        assertThat(other.run("http://example.org/hello/")).isEqualTo("<p>http://example.org/hello/</p>\n");
+        assertThat(meta.writes - writes)
+                .as("the {{unknown}} row of another site's URL")
+                .isEqualTo(1);
+    }
+
+    private static OptionStore homeOptions(String home) {
+        return new OptionStore() {
+            @Override
+            public Optional<JsonNode> find(SiteId site, String name) {
+                return "home".equals(name) ? Optional.of(TextNode.valueOf(home)) : Optional.empty();
+            }
+
+            @Override
+            public Map<String, JsonNode> autoloaded(SiteId site) {
+                return Map.of();
+            }
+        };
+    }
+
+    @Test
     void fetchesPerRequestAreCapped() {
         // D-row: beyond max-fetches the fallback, nothing cached; the next request asks again
         TestChain chain = chain(TestChain.classicSupports(), TestChain.options("h", "1"), 2);

@@ -82,6 +82,30 @@ The registry is built while the application starts, so a misconfiguration refuse
 
 The `quarkword.oembed.*` keys are checked at start-up with the other `quarkword.*` keys: an unknown key fails the start.
 
+## Native image
+
+`OEmbedProcessor` registers `providers.json` and `providers.LICENSE` as native-image resources; the registry reads the
+snapshot while the application starts. The REST integration tests (`integration-tests/rest-wp-v2`, the oEmbed proxy
+and the embed cache) run in the native job of CI.
+
+## Security notes
+
+- Every exchange goes through the outbound module's safe fetcher: public addresses only, the connection pinned to the
+  checked address, every redirect checked again, `max-response-size` and `timeout` enforced.
+- Only allow-listed providers are asked (D1); the page a URL names is never fetched, so content cannot make the server
+  request an arbitrary page (WordPress's discovery does). blocks-render asks while rendering, for anonymous visitors
+  too, at most `quarkword.blocks-render.embed.max-fetches` exchanges per request, and caches each answer in the post's
+  meta (blocks-render README, "Embeds" and Security notes).
+- HTML of a provider not named in `trusted-providers` is reduced to one sandboxed iframe (or a blockquote) by
+  WordPress's filter for untrusted providers, with fresh secrets.
+
+## Testing
+
+`OEmbedTest`, `OEmbedHtmlTest`, `OEmbedProvidersTest`, `EmbedHandlersTest` and `WildcardSchemeTest` pin WordPress's
+values (recorded with php on WordPress 7.1.3). The REST proxy is compared with WordPress in rest-wp-v2's parity tier,
+and the content's `[embed]` and autoembed in blocks-render's (`render-parity-cases.json`, canned provider answers, and
+the generated `the_content` and `page` families).
+
 ## Differences
 
 | # | Difference |

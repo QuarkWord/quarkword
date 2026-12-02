@@ -43,6 +43,7 @@ import org.quarkword.core.OptionStore;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
+import org.quarkword.lib.wpblocks.ParseOptions;
 import org.quarkword.lib.wpformatting.AutopOptions;
 import org.quarkword.lib.wpshortcode.ShortcodeHandler;
 import org.quarkword.media.markup.AttachmentData;
@@ -88,7 +89,8 @@ final class TestChain {
             EmbedShortcode embeds,
             LongFunction<Optional<AttachmentData>> attachments,
             AttachmentImage.SizeOptions sizes,
-            Pipeline pipeline) {
+            Pipeline pipeline,
+            int maxDepth) {
         this.shortcodes = new CoreShortcodes(
                 providers,
                 new CaptionShortcode(supports),
@@ -100,10 +102,11 @@ final class TestChain {
                 ? pipeline
                 : new Pipeline(
                         types(),
-                        TestBlocks.filters(List.of(), List.of(new VisibilityFilter(new ClassicGlobalSettings()))));
+                        TestBlocks.filters(List.of(), List.of(new VisibilityFilter(new ClassicGlobalSettings()))),
+                        Pipeline.parseOptions(maxDepth));
         List<ContentFilter> beans = new ArrayList<>(List.of(
                 new ContentPassStart(),
-                new BlockHooksFilter(TestBlocks.blockHooks(List.of()), theme(theme)),
+                new BlockHooksFilter(TestBlocks.blockHooks(List.of()).withMaxDepth(maxDepth), theme(theme)),
                 new RunShortcodeFilter(embeds),
                 new AutoEmbedFilter(embeds),
                 new DoBlocksFilter(this.pipeline),
@@ -359,6 +362,7 @@ final class TestChain {
         private AttachmentImage.SizeOptions sizes =
                 FixtureRenderMedia.standard().sizeOptions();
         private Pipeline pipeline;
+        private int maxDepth = ParseOptions.MAX_DEPTH_LIMIT;
 
         Builder provider(ShortcodeProvider provider) {
             providers.add(provider);
@@ -445,6 +449,15 @@ final class TestChain {
             return this;
         }
 
+        /**
+         * The nesting depth the block-hooks pass and {@code do_blocks} parse (by default the parser's own cap, 1,024;
+         * the application's default is {@code quarkword.blocks-render.max-depth}'s 512).
+         */
+        Builder maxDepth(int maxDepth) {
+            this.maxDepth = maxDepth;
+            return this;
+        }
+
         TestChain build() {
             EmbedShortcode embed = embeds != null
                     ? embeds
@@ -462,7 +475,8 @@ final class TestChain {
                     embed,
                     attachments,
                     sizes,
-                    pipeline);
+                    pipeline,
+                    maxDepth);
         }
     }
 }

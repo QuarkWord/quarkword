@@ -147,3 +147,11 @@ none presets D44 a text preset entry or a list or map slug stops WordPress with 
 # Task 13: prepend_attachment and wp_replace_insecure_home_url. The content tags of an attachment page queue the
 # auto-sizes style (README D21).
 t13-* queued D21 the content tags queue wp-img-auto-sizes-contain where WordPress enqueues it in the page head
+# Task 16: this site's own URLs (the embed cases now see the site's home option), also with a home stored with a
+# trailing slash or backslash (get_option drops both): WordPress
+# fetches the page, asks the endpoint its link names and caches the result; QuarkWord embeds nothing of its own host,
+# asks and caches nothing (README D39). Without a post, or under another home, both agree (t16-own-home-slash-nopost,
+# t16-other-home-slash). The generated families leave out the inputs of the README's other D-rows.
+t12-g147 the_content D39 WordPress discovers its own page's endpoint for an own-host URL that no handler plays and caches {{unknown}}; QuarkWord leaves its own URLs alone
+t16-own-home-slash with_options D39 WordPress discovers and asks its own page's endpoint and caches {{unknown}}; QuarkWord leaves its own URLs alone
+t16-own-home-backslash with_options D39 WordPress discovers and asks its own page's endpoint and caches {{unknown}}; QuarkWord leaves its own URLs alone

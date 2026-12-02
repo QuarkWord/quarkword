@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 import org.jboss.logging.Logger;
 import org.quarkword.blocks.BlockTypeRegistry;
+import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.runtime.BlockHooks;
 import org.quarkword.blocksrender.runtime.ScopeAccess;
@@ -33,8 +34,8 @@ public class BlockHooksFilter implements ContentFilter {
     private final ThemeSupports theme;
 
     @Inject
-    public BlockHooksFilter(BlockTypeRegistry registry, ThemeSupports theme) {
-        this(BlockHooks.of(registry), theme);
+    public BlockHooksFilter(BlockTypeRegistry registry, ThemeSupports theme, BlocksRenderConfig config) {
+        this(BlockHooks.of(registry).withMaxDepth(config.maxDepth()), theme);
     }
 
     /** The filter over a prepared pass, for callers outside the container. */

@@ -23,10 +23,12 @@ import org.quarkword.blocksrender.BlockContextFilter;
 import org.quarkword.blocksrender.BlockDataFilter;
 import org.quarkword.blocksrender.BlockOutputFilter;
 import org.quarkword.blocksrender.BlockPreRender;
+import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.ForBlock;
 import org.quarkword.core.Filters;
 import org.quarkword.core.RenderContext;
 import org.quarkword.lib.wpblocks.Block;
+import org.quarkword.lib.wpblocks.ParseOptions;
 import org.quarkword.lib.wpblocks.WpBlocks;
 
 /**
@@ -67,6 +69,7 @@ public class Pipeline {
 
     private final BlockTypes types;
     private final FilterSet filters;
+    private final ParseOptions parseOptions;
 
     @Inject
     public Pipeline(
@@ -74,13 +77,38 @@ public class Pipeline {
             @All List<InstanceHandle<BlockPreRender>> preRender,
             @All List<InstanceHandle<BlockDataFilter>> data,
             @All List<InstanceHandle<BlockContextFilter>> context,
-            @All List<InstanceHandle<BlockOutputFilter>> output) {
-        this(BlockTypes.of(registry), fromBeans(preRender, data, context, output));
+            @All List<InstanceHandle<BlockOutputFilter>> output,
+            BlocksRenderConfig config) {
+        this(BlockTypes.of(registry), fromBeans(preRender, data, context, output), parseOptions(config.maxDepth()));
     }
 
+    /** The pipeline with the parser's own nesting cap, 1,024 levels. */
     Pipeline(BlockTypes types, FilterSet filters) {
+        this(types, filters, ParseOptions.DEFAULTS);
+    }
+
+    Pipeline(BlockTypes types, FilterSet filters, ParseOptions parseOptions) {
         this.types = Objects.requireNonNull(types, "types");
         this.filters = Objects.requireNonNull(filters, "filters");
+        this.parseOptions = Objects.requireNonNull(parseOptions, "parseOptions");
+    }
+
+    /**
+     * The parser's limits with the configured nesting depth.
+     *
+     * @throws IllegalArgumentException when the depth is outside 1 to 1,024
+     */
+    static ParseOptions parseOptions(int maxDepth) {
+        if (maxDepth < 1 || maxDepth > ParseOptions.MAX_DEPTH_LIMIT) {
+            throw new IllegalArgumentException("quarkword.blocks-render.max-depth must be between 1 and "
+                    + ParseOptions.MAX_DEPTH_LIMIT + ", not " + maxDepth);
+        }
+        return ParseOptions.DEFAULTS.withMaxDepth(maxDepth);
+    }
+
+    /** The parser's limits for the content this pipeline parses. */
+    ParseOptions parseOptions() {
+        return parseOptions;
     }
 
     /**
@@ -147,7 +175,7 @@ public class Pipeline {
             RequestRenderScope scope = ScopeAccess.currentImpl();
             Supplier<String> work = () -> {
                 StringBuilder out = new StringBuilder(content.length());
-                for (Block block : ZeroChunks.normalise(WpBlocks.parse(content))) {
+                for (Block block : ZeroChunks.normalise(WpBlocks.parse(content, parseOptions))) {
                     out.append(renderTopLevel(block, scope));
                 }
                 return out.toString();

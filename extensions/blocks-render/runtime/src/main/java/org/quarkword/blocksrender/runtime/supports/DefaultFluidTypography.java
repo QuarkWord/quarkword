@@ -10,9 +10,9 @@ import java.util.Objects;
 import java.util.Optional;
 import org.jboss.logging.Logger;
 import org.quarkword.blocksrender.GlobalSettings;
-import org.quarkword.blocksrender.runtime.PhpNumeric;
 import org.quarkword.blocksrender.runtime.ScopeAccess;
 import org.quarkword.blocksrender.supports.FluidTypography;
+import org.quarkword.lib.wprestschema.PhpNumeric;
 
 /**
  * WordPress's fluid typography on the request's settings snapshot: the theme.json {@code settings.typography.fluid}

@@ -9,9 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.quarkword.blocks.BlockType;
-import org.quarkword.blocksrender.runtime.PhpNumeric;
 import org.quarkword.blocksrender.runtime.supports.Supports;
 import org.quarkword.blocksrender.supports.WrapperSupport;
+import org.quarkword.lib.wprestschema.PhpNumeric;
 import org.quarkword.lib.wpstyleengine.StyleEngine;
 
 /**
