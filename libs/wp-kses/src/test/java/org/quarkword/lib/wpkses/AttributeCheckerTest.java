@@ -147,7 +147,7 @@ class AttributeCheckerTest {
 
     // Expected values below are WordPress's own results for a custom allowlist (kses harness probe, 7.1.3, PHP 8.4):
     // a falsy "data-*" value (false, 0, "0", "", null, an empty array) allows no data- attribute, while an exact
-    // attribute name wins over "data-*". The typed model has no falsy values: AllowlistJson (Task 11) leaves the
+    // attribute name wins over "data-*". The typed model has no falsy values: AllowlistJson leaves the
     // "data-*" key out, which is the case tested here.
     @Test
     void dataAttributesNeedTheWildcardKeyAndExactNamesWin() {

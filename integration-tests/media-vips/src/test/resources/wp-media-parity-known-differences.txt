@@ -76,11 +76,11 @@ m17 step8:meta:_thumbnail_id D4 WordPress makes the MP3's embedded cover an atta
 m17 step8:files D4 WordPress writes the embedded cover beside the MP3 (m17-covered-mp3-image.jpg); QuarkWord does not
 
 # Rows no scenario shows (scenario "none"), each with the reason.
-none * D2 a BMP above 2560 pixels gets a -scaled.jpg main copy; WordPress with Imagick writes -scaled.bmp, as its scaled copy keeps the upload's extension and only the sizes fall back to JPEG (Task 6 review, read from WordPress; no recorded fact, and no scenario uploads a BMP that large)
+none * D2 a BMP above 2560 pixels gets a -scaled.jpg main copy; WordPress with Imagick writes -scaled.bmp, as its scaled copy keeps the upload's extension and only the sizes fall back to JPEG (read from WordPress; no recorded fact, and no scenario uploads a BMP that large)
 none * D3 pixels, resampling, kept profile and byte sizes of written files are not compared (sizes become {bytes})
 none * D3 JPEG sizes keep the ICC profile only; WordPress with Imagick keeps EXIF (orientation reset to 1), ICC, IPTC, XMP and 8BIM, with GD none (facts v09; profiles are not compared); PNG sizes keep no profile, as with both editors (v09)
-none * D3 a CMYK JPEG's sizes are converted to sRGB; WordPress with Imagick keeps CMYK and its profile, as its editor converts no colourspace (Task 5 review; no recorded fact, pixels are not compared)
-none * D3 an indexed PNG's sizes are written in truecolour; WordPress with Imagick quantizes them to a palette again (Task 5 review; only their byte sizes differ, which are not compared)
+none * D3 a CMYK JPEG's sizes are converted to sRGB; WordPress with Imagick keeps CMYK and its profile, as its editor converts no colourspace (read from WordPress; no recorded fact, pixels are not compared)
+none * D3 an indexed PNG's sizes are written in truecolour; WordPress with Imagick quantizes them to a palette again (read from WordPress; only their byte sizes differ, which are not compared)
 none * D5 no scenario compares a site's used space
 none * D6 upload_path and upload_url_path are not set, and no scenario is refused for a folder it cannot move into or list
 none * D7 no scenario gives its site a locale with accent rules of its own (German)

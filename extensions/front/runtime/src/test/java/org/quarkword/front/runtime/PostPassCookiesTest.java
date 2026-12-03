@@ -10,8 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.quarkword.lib.wppassword.WpPasswords;
 
 /**
- * The post-password cookie as WordPress 7.1.3 names, writes and reads it (postpass.out and the Task 11 cookie probe in
- * the slice folder, recorded with /usr/bin/php; digests from {@code php -r 'echo md5(…);'}).
+ * The post-password cookie as WordPress 7.1.3 names, writes and reads it (recorded with php on WordPress 7.1.3; digests from {@code php -r 'echo md5(…);'}).
  */
 class PostPassCookiesTest {
 
