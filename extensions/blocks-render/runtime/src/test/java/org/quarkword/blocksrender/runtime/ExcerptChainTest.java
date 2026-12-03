@@ -22,7 +22,7 @@ import org.quarkword.core.WordPressPriority;
 
 /**
  * The {@code the_title}, {@code get_the_excerpt} and {@code the_excerpt} chains against WordPress 7.1.3's answers
- * (FT[187]–FT[191], FT-G169–G178, CC1) and php runs on the module's boot (the parity cases {@code t8-*} repeat every
+ * and php runs on the module's boot (the parity cases {@code t8-*} repeat every
  * input here).
  */
 class ExcerptChainTest {
@@ -41,7 +41,6 @@ class ExcerptChainTest {
                         "ExcerptConvertCharsFilter",
                         "ExcerptAutopFilter",
                         "ExcerptUnautopFilter",
-                        // Task 13
                         "ExcerptInsecureHomeUrlFilter");
         assertThat(excerpts.getExcerptBeans().stream().map(b -> b.getClass().getSimpleName()))
                 .containsExactly("TrimExcerptFilter");
@@ -70,7 +69,7 @@ class ExcerptChainTest {
         });
     }
 
-    // --- the title chain (FT50, FT-G169–G174) -------------------------------------------------------------------
+    // --- the title chain ---------------------------------------------------------------------------------------
 
     @Test
     void titleChain() {
@@ -90,11 +89,10 @@ class ExcerptChainTest {
         assertThat(excerpts.title("<b>bold</b> -- x")).isEqualTo("<b>bold</b> &#8212; x");
     }
 
-    // --- the excerpt chains (FT42–FT46, FT49) --------------------------------------------------------------------
+    // --- the excerpt chains --------------------------------------------------------------------
 
     @Test
     void manualExcerptThroughTheExcerptChain() {
-        // FT[187]
         String manual = "It's \"great\" :) & more -- yes";
         assertThat(excerpts.getTheExcerpt(manual, TestExcerpts.Ctx.of("content ignored", manual)))
                 .isEqualTo(manual);
@@ -121,15 +119,12 @@ class ExcerptChainTest {
     @Test
     void generatedExcerptFromClassicContent() {
         String content = "<p>Hello <b>world</b> it's a test of the excerpt length setting today</p>";
-        // FT[188]
         assertThat(excerpts.getTheExcerpt("", TestExcerpts.Ctx.of(content, "")))
                 .isEqualTo("Hello world it&#8217;s a test of the excerpt length setting today");
         assertThat(excerpts.rendered("", TestExcerpts.Ctx.of(content, "")))
                 .isEqualTo("<p>Hello world it&#8217;s a test of the excerpt length setting today</p>\n");
-        // FT[189]
         assertThat(excerpts.rendered("", TestExcerpts.Ctx.of(content, "", 10)))
                 .isEqualTo("<p>Hello world it&#8217;s a test of the excerpt length setting [&hellip;]</p>\n");
-        // FT[191]
         assertThat(excerpts.rendered(
                         "",
                         TestExcerpts.Ctx.of(
@@ -153,7 +148,7 @@ class ExcerptChainTest {
 
     @Test
     void shortcodesAreStrippedFromGeneratedExcerpts() {
-        // FT[190]: strip_shortcodes itself
+        // strip_shortcodes itself
         assertThat(excerpts.chain().shortcodes().shortcodes().strip("[[gallery]] [foo] [caption]text[/caption] after"))
                 .isEqualTo("[gallery] [foo]  after");
         // through the chain: the registered u and qt are stripped, the unregistered foo stays, the escaped form
@@ -288,7 +283,7 @@ class ExcerptChainTest {
         });
     }
 
-    // --- the teaser (FT42 step 3.1) --------------------------------------------------------------------------------
+    // --- the teaser --------------------------------------------------------------------------------
 
     @Test
     void teaserIsPageOneUpToTheMoreTag() {

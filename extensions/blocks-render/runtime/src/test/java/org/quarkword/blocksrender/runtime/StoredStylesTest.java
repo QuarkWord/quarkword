@@ -14,7 +14,7 @@ import org.quarkword.lib.wpstyleengine.StyleStores;
 import org.quarkword.lib.wpstyleengine.StylesheetOptions;
 
 /**
- * Printing the stored block-support styles (RP20–RP23; RP-G92–RP-G94, RP-G117, RP-G118) and the asset collector's
+ * Printing the stored block-support styles and the asset collector's
  * inline styles. Values not in the behaviour document were recorded with php on WordPress 7.1.3.
  */
 class StoredStylesTest {
@@ -37,7 +37,7 @@ class StoredStylesTest {
         store(scope, "block-supports", List.of(rule(".b", "margin", "0")));
     }
 
-    /** RP-G93: the rules merge by selector in first-added order and print as one inline-only style. */
+    /** The rules merge by selector in first-added order and print as one inline-only style. */
     @Test
     void coreBlockSupportsMarkup() {
         RequestRenderScope scope = new RequestRenderScope();
@@ -50,7 +50,7 @@ class StoredStylesTest {
         assertThat(scope.assets().styles()).isEmpty();
     }
 
-    /** RP-G94, RP-G117: SCRIPT_DEBUG prettifies and puts the banner first; an unknown context gives nothing. */
+    /** SCRIPT_DEBUG prettifies and puts the banner first; an unknown context gives nothing. */
     @Test
     void scriptDebugPrettifiesWithTheBanner() {
         RequestRenderScope scope = new RequestRenderScope(true);
@@ -67,7 +67,7 @@ class StoredStylesTest {
         assertThat(scope.assets().printStoredStyles()).doesNotContain("nope");
     }
 
-    /** RP-G92: bare tags at one priority in insertion order, the closing tag escaped. */
+    /** Bare tags at one priority in insertion order, the closing tag escaped. */
     @Test
     void supportStylesPrintBareTags() {
         RequestRenderScope scope = new RequestRenderScope();
@@ -96,7 +96,7 @@ class StoredStylesTest {
                         + "<style>.p10a{}</style>\n<style>.p10b{}</style>\n");
     }
 
-    /** RP-G118: another store prints as {@code wp-style-engine-{store}} after the core handle, even when created first. */
+    /** Another store prints as {@code wp-style-engine-{store}} after the core handle, even when created first. */
     @Test
     void otherStoresFollowTheCoreHandleInCreationOrder() {
         BlockOutputFilter myStore = (content, parsed, block, scope) -> {

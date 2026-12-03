@@ -8,8 +8,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.quarkword.blocksrender.runtime.SupportsPipelines;
 
 /**
- * The aspect-ratio part of the dimensions support (BS25), the render filter that runs after the wrapper path, on
- * {@code core/cover} and reader C's {@code qw/all} and {@code qw/skip-dims}: the verification items as WordPress 7.1.3
+ * The aspect-ratio part of the dimensions support, the render filter that runs after the wrapper path, on
+ * {@code core/cover} and the probes {@code qw/all} and {@code qw/skip-dims}: the verification items as WordPress 7.1.3
  * recorded them, then inputs settled with php through the parity driver ({@code supports_render}, theme
  * {@code block}): which ratios are explicit, when a min height unsets the ratio, and how the existing {@code style}
  * attribute is extended.
@@ -122,7 +122,7 @@ class AspectRatioTest {
 
     @Test
     void dynamicBlockKeepsTheWrapperMinHeight() {
-        // php: the wrapper's min-height stays and the filter's unset follows it (BS-G161's shape)
+        // php: the wrapper's min-height stays and the filter's unset follows it (the recorded item's shape)
         assertThat(SupportsPipelines.doBlocks(
                         "block", "<!-- wp:qw/all " + ratio("\"0\"", ",\"minHeight\":\"5px\"") + " /-->"))
                 .isEqualTo(

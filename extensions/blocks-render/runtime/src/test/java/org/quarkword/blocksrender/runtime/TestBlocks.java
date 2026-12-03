@@ -28,9 +28,9 @@ import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpkses.Kses;
 
 /**
- * The Java side of the harness block types of {@code src/test/php/test-blocks.php} (the render-pipeline reader's
+ * The Java side of the harness block types of {@code src/test/php/test-blocks.php} (the render-pipeline recording's
  * {@code lib.php}), with {@code core/paragraph} and {@code core/group} mirroring the core block.json registration
- * (attributes, supports and style handles as WordPress 7.1.3 registers them), the reader's test filters by the names
+ * (attributes, supports and style handles as WordPress 7.1.3 registers them), the recording's test filters by the names
  * the php driver knows, and a PHP-flavoured JSON writer for the outputs the harness renderers print.
  */
 final class TestBlocks {
@@ -73,7 +73,7 @@ final class TestBlocks {
                                         + "\"__experimentalFontWeight\":true,\"__experimentalLetterSpacing\":true,\"__experimentalTextTransform\":true,"
                                         + "\"__experimentalWritingMode\":true,\"fitText\":true,\"__experimentalDefaultControls\":{\"fontSize\":true}},"
                                         + "\"__experimentalSelector\":\"p\",\"__unstablePasteTextInline\":true,\"interactivity\":{\"clientNavigation\":true}}"))
-                // E3 Task 11: the selectors of the core block.json (the states support scopes by them)
+                // the selectors of the core block.json (the states support scopes by them)
                 .selectors(
                         object(
                                 "{\"root\":\"p\",\"typography\":{\"textIndent\":\".wp-block-paragraph + .wp-block-paragraph\"}}"))
@@ -139,7 +139,7 @@ final class TestBlocks {
                 .build();
     }
 
-    /** The reader's {@code test/attrs} schema (g-attrs.php). */
+    /** The recording's {@code test/attrs} schema (g-attrs.php). */
     static BlockType attrs() {
         return BlockType.builder("test/attrs")
                 .attributes(object("{"
@@ -507,7 +507,7 @@ final class TestBlocks {
     static String nm(Block block) {
         return block.name() == null ? "null" : block.name();
     }
-    // --- the hooked types of test-blocks.php (Task 5), registered per case by the names the driver knows ------------
+    // --- the hooked types of test-blocks.php, registered per case by the names the driver knows ------------
 
     /** The hooked test types by the driver's names, in the driver's registration order for the names given. */
     static List<BlockType> hookedTypes(Collection<String> names) {

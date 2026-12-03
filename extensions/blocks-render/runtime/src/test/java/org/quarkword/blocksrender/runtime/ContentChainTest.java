@@ -28,7 +28,7 @@ import org.quarkword.lib.wpshortcode.ShortcodeHandler;
 import org.quarkword.media.runtime.PrependAttachmentFilter;
 
 /**
- * The {@code the_content} chain against WordPress 7.1.3's answers (RP-G96–G100, CC-G105–G112, the order of
+ * The {@code the_content} chain against WordPress 7.1.3's answers (the order of
  * {@code capital_P_dangit} and {@code do_shortcode}) from php runs on the module's boot ({@code the_content} parity
  * cases {@code t7-*} repeat every input here).
  */
@@ -49,7 +49,7 @@ class ContentChainTest {
                         "TexturizeFilter",
                         "AutopFilter",
                         "ShortcodeUnautopFilter",
-                        // Task 13: prepend_attachment (the media module's bean) and the insecure home URLs
+                        // prepend_attachment (the media module's bean) and the insecure home URLs
                         "PrependAttachmentFilter",
                         "InsecureHomeUrlFilter",
                         "RestoredAutopFilter",
@@ -79,7 +79,7 @@ class ContentChainTest {
         }
     }
 
-    // --- the wpautop guard (RP1 step 3, RP-G96–G99) --------------------------------------------------------------
+    // --- the wpautop guard ---------------------------------------------------------------------------
 
     @Test
     void blockContentSkipsAutopOnce() {
@@ -172,11 +172,11 @@ class ContentChainTest {
         assertThat(chain.run("[qt]He said \"hi\"[/qt]")).isEqualTo("\"He said &#8220;hi&#8221;\" -- raw\n");
     }
 
-    // --- do_shortcode in the chain (CC9–CC12, CC-G105–G112) --------------------------------------------------------
+    // --- do_shortcode in the chain --------------------------------------------------------
 
     @Test
     void shortcodesInAttributesAreExpandedAndRefiltered() {
-        // CC-G105, do_shortcode directly
+        // do_shortcode directly
         assertThat(TestChain.standard()
                         .shortcodes()
                         .shortcodes()
@@ -186,30 +186,29 @@ class ContentChainTest {
                 .isEqualTo("<a href=\"http://x.org/1\" title=\"a&quot;b&lt;c&gt;\">http://x.org/2</a>"
                         + " <img src=\"http://x.org/\" alt=\"[u]\"> <!-- [u] --> <a href=http://x.org/>x</a>"
                         + " <a data-x=\"http://x.org/\">y</a>");
-        // CC-G106, the chain
+        // the chain
         assertThat(TestChain.standard().run("<a href=\"[u p=1]\">link [u p=2]</a>"))
                 .isEqualTo("<p><a href=\"http://x.org/1\">link http://x.org/2</a></p>\n");
     }
 
     @Test
     void embedIsEmptyOutsideRunShortcode() {
-        // CC-G107
         assertThat(TestChain.standard().shortcodes().shortcodes().apply("[embed]http://x[/embed]"))
                 .isEmpty();
-        // CC-G108, and an [embed] in text, which run_shortcode turns into a link to the unknown URL
+        // and an [embed] in text, which run_shortcode turns into a link to the unknown URL
         assertThat(TestChain.standard().run("a [embed]http://x[/embed] b <a title=\"[embed]URL[/embed]\">t</a>"))
                 .isEqualTo("<p>a <a href=\"http://x\">http://x</a> b <a title=\"\">t</a></p>\n");
     }
 
     @Test
     void bracketEscapesThroughTheChain() {
-        // CC-G109, do_shortcode directly
+        // do_shortcode directly
         assertThat(TestChain.standard()
                         .shortcodes()
                         .shortcodes()
                         .apply("[[u]] &#91;u&#93; <p title=\"a [ b\">[u]</p> <span title=\"]\">[</span>"))
                 .isEqualTo("[u] &#091;u&#093; <p title=\"a [ b\">http://x.org/</p> <span title=\"]\">[</span>");
-        // CC-G109 in the chain: the unregistered name stays, quotes already curled (CC-G112)
+        // in the chain: the unregistered name stays, quotes already curled
         assertThat(TestChain.standard().run("[[u]] code: &#91;u&#93; and [notregistered] and [u]"))
                 .isEqualTo("<p>[u] code: &#091;u&#093; and [notregistered] and http://x.org/</p>\n");
         assertThat(TestChain.standard().run("[foo bar=\"1\"] and [gallery-x] text"))
@@ -218,10 +217,9 @@ class ContentChainTest {
 
     @Test
     void shortcodeOutputIsNeitherTexturizedNorAutopd() {
-        // CC-G110: the enclosed text was texturized, the output was not, and the lone shortcode lost its <p>
+        // the enclosed text was texturized, the output was not, and the lone shortcode lost its <p>
         assertThat(TestChain.standard().run("[qt]He said \"hi\"[/qt]"))
                 .isEqualTo("\"He said &#8220;hi&#8221;\" -- raw\n");
-        // CC-G111
         assertThat(TestChain.standard().run("Text\n\n[blk]inner[/blk]\n\nmore [blk]x[/blk] inline"))
                 .isEqualTo("<p>Text</p>\n<div>\n\ninner\n\n</div>\n<p>more <div>\n\nx\n\n</div> inline</p>\n");
     }
@@ -249,7 +247,7 @@ class ContentChainTest {
     // --- the registry ------------------------------------------------------------------------------------------
 
     @Test
-    void coreNamesWinOverAProviderOnAClash() {
+    void aLaterProviderReplacesACoreName() {
         ShortcodeHandler mine = (sc, ctx) -> "MINE";
         TestChain chain = TestChain.builder()
                 .provider(TestChain.provider(Map.of("gallery", mine, "extra", mine)))
@@ -270,8 +268,8 @@ class ContentChainTest {
                         "wp",
                         "n",
                         "extra");
-        // WordPress's gallery renders; P5 has no images, so it renders as nothing
-        assertThat(chain.run("[extra] [gallery id=\"8\"]")).isEqualTo("<p>MINE </p>\n");
+        // as add_shortcode does, the later registration replaces WordPress's gallery and the name keeps its place
+        assertThat(chain.run("[extra] [gallery id=\"8\"]")).isEqualTo("<p>MINE MINE</p>\n");
     }
 
     /**
@@ -365,7 +363,7 @@ class ContentChainTest {
         assertThat(value).isEqualTo("\"x\" -- raw\n");
     }
 
-    // --- Task 10: caption and gallery in the chain ----------------------------------------------------------------
+    // --- caption and gallery in the chain ----------------------------------------------------------------
 
     /** In the loop of P4, as a single template renders it. */
     private record LoopPost(Optional<RenderPost> post) implements RenderContext {
@@ -381,7 +379,7 @@ class ContentChainTest {
         }
     }
 
-    /** CC-G26, CC-G27: the caption's image gets the content tags' loading attributes and srcset afterwards. */
+    /** The caption's image gets the content tags' loading attributes and srcset afterwards. */
     @Test
     void captionInTheChain() {
         String content = "Intro paragraph.\n\n[caption id=\"attachment_9\" align=\"alignnone\" width=\"300\"]"
@@ -418,7 +416,7 @@ class ContentChainTest {
                                 + "</p>\n");
     }
 
-    /** CC-G51, CC-G113: a lone gallery loses its paragraph; one inside {@code <code>} is rendered there. */
+    /** A lone gallery loses its paragraph; one inside {@code <code>} is rendered there. */
     @Test
     void galleryInTheChain() {
         TestChain chain =
@@ -491,9 +489,9 @@ class ContentChainTest {
                                 + "\n</code> and [gallery].</p>\n");
     }
 
-    // --- Task 11: the audio and video shortcodes -------------------------------------------------------------------
+    // --- the audio and video shortcodes -------------------------------------------------------------------
 
-    /** CC-G69, CC-G90: the players in P4's loop, unwrapped by shortcode_unautop (WordPress's answers, t11-g69/g90). */
+    /** The players in P4's loop, unwrapped by shortcode_unautop (WordPress's answers, t11-g69/g90). */
     @Test
     void audioAndVideoInTheChain() {
         TestChain chain =

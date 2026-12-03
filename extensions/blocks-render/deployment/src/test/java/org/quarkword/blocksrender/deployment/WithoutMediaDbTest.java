@@ -89,7 +89,7 @@ class WithoutMediaDbTest {
     }
 
     /**
-     * Without media a gallery has no attachments, so it renders as nothing; a caption needs none (Task 10). The value
+     * Without media a gallery has no attachments, so it renders as nothing; a caption needs none. The value
      * is WordPress's for the same content in the loop of a post without images, with HTML5 captions.
      */
     @Test
@@ -108,7 +108,7 @@ class WithoutMediaDbTest {
 
     /**
      * Without media there are no player beans: {@code [audio]} and {@code [video]} keep their text through
-     * {@code do_shortcode} (Task 11; an application without media has no attachments to play).
+     * {@code do_shortcode} (an application without media has no attachments to play).
      */
     @Test
     void playersKeepTheirText() throws Exception {

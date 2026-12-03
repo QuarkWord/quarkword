@@ -34,7 +34,7 @@ import org.quarkword.core.RenderContext;
 /**
  * The block-supports pipeline without a container, for the supports tests of the sub-package: the parity type set
  * ({@link RenderFunctions#supportsTypes}), the module's wrapper beans in their priority order behind a
- * {@link DefaultBlockWrapper}, and the readers' probe renderers wired to it. Loading this class installs the wrapper
+ * {@link DefaultBlockWrapper}, and the probe renderers wired to it. Loading this class installs the wrapper
  * on {@link SupportTestBlocks#wrapper}. The wrapper's typography support reads fluid typography from WordPress's
  * classic stub, or, inside {@link #inTheme}, from that theme fixture's settings (one wrapper per theme).
  */
@@ -52,7 +52,7 @@ public final class SupportsHarness {
     /** A render context without a post. */
     public static final RenderContext NO_POST = TestBlocks.Context.NONE;
 
-    /** Task 4: the theme whose wrapper the probe renderers use on this thread, {@code null} for {@link #WRAPPER}. */
+    /** The theme whose wrapper the probe renderers use on this thread, {@code null} for {@link #WRAPPER}. */
     private static final ThreadLocal<String> THEME = new ThreadLocal<>();
 
     private static final Map<String, DefaultBlockWrapper> THEME_WRAPPERS = new ConcurrentHashMap<>();
@@ -152,7 +152,7 @@ public final class SupportsHarness {
 
     /**
      * A pipeline over the parity type set plus {@code type} rendered by {@code renderer}, for a case that needs a type
-     * the readers did not probe.
+     * the recordings did not probe.
      */
     public static Pipeline pipelineWith(BlockType type, BlockRenderer renderer) {
         Map<String, BlockType> types = new LinkedHashMap<>();

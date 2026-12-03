@@ -29,7 +29,7 @@ import org.quarkword.lib.wpstyleengine.StyleEngine;
 import org.quarkword.lib.wpstyleengine.StylesheetOptions;
 
 /**
- * The child layout (BS28, BS31–BS33) and the parent layout data filter (BS45): the verification items' HTML and
+ * The child layout and the parent layout data filter: the verification items' HTML and
  * stored CSS as WordPress 7.1.3 recorded them, {@code wp_get_child_layout_style_rules} on odd values, and the renders
  * settled with php through the parity driver ({@code supports_render}, {@code supports_call}) on theme {@code block}.
  */
@@ -51,7 +51,7 @@ class ChildLayoutTest {
 
     @Test
     void childHashInputEncoding() {
-        // BS-G191: an empty parent layout encodes as PHP's empty array
+        // an empty parent layout encodes as PHP's empty array
         JsonNode recorded = ReaderItems.callResult("block", 156);
         ObjectNode input = json("{\"layout\":{\"selfStretch\":\"fill\"},\"parentLayout\":{}}");
         assertThat(WpIds.fromValues(input, "wp-container-content-"))
@@ -61,7 +61,7 @@ class ChildLayoutTest {
 
     @Test
     void containerQueryUnitIsSplitOnPhpsNumberText() {
-        // BS-G234: "10.50rem" splits on "10.5" into "" and "0rem", which is no unit: rem
+        // "10.50rem" splits on "10.5" into "" and "0rem", which is no unit: rem
         assertThat(rules(".c", "{\"columnSpan\":2}", "{\"minimumColumnWidth\":\"10.50rem\"}", null))
                 .isEqualTo(ReaderItems.callResult("block", 199));
     }
@@ -229,7 +229,7 @@ class ChildLayoutTest {
 
     @Test
     void columnsWithoutALayoutAttributeGiveNoParentLayout() {
-        // BS45: the type's default layout never counts; php
+        // the type's default layout never counts; php
         assertThat(
                         SupportsPipelines.render(
                                 "block",
@@ -327,7 +327,7 @@ class ChildLayoutTest {
 
     @Test
     void parentLayoutChangesThePresetsHash() {
-        // pairs with BT-G117: the serialised parsed block shows parentLayout after innerContent; php's answers
+        // pairs with bt-117: the serialised parsed block shows parentLayout after innerContent; php's answers
         Block child = WpBlocks.parse("<!-- wp:paragraph --><p>A</p><!-- /wp:paragraph -->")
                 .get(0);
         Block out = ScopeAccess.run(() -> new ParentLayoutDataFilter()

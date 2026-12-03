@@ -7,7 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * autoembed's scanner alone (CC25): which URLs it hands to the embed step and what it keeps around them. Each URL
+ * autoembed's scanner alone: which URLs it hands to the embed step and what it keeps around them. Each URL
  * found is replaced by {@code [E:url]}; the expectations are the placements of php runs of {@code WP_Embed::autoembed}
  * WordPress 7.1.3 (an unknown URL comes back as written there, so the marker shows where WordPress embedded).
  */
@@ -24,7 +24,6 @@ class AutoEmbedTest {
 
     @Test
     void urlsAloneOnTheirLine() {
-        // CC-G123, CC-G126, CC-G157
         assertThat(apply("Intro\n\nhttps://a.example/1\n\nOutro"))
                 .isEqualTo("Intro\n\n[E:https://a.example/1]\n\nOutro");
         assertThat(apply("   https://a.example/2   ")).isEqualTo("   [E:https://a.example/2]   ");
@@ -36,17 +35,16 @@ class AutoEmbedTest {
         assertThat(apply("\f https://a.example/7\r\n\r\nB")).isEqualTo("\f [E:https://a.example/7]\r\n\r\nB");
         assertThat(apply("a\n\n  \n\thttps://a.example/8\n \n x"))
                 .isEqualTo("a\n\n  \n\t[E:https://a.example/8]\n \n x");
-        // CC-G159: consecutive lines; the second line starts right after the first match's line feed
+        // consecutive lines; the second line starts right after the first match's line feed
         assertThat(apply("https://a.example/9\nhttps://a.example/10\n\nhttps://a.example/11"))
                 .isEqualTo("[E:https://a.example/9]\n[E:https://a.example/10]\n\n[E:https://a.example/11]");
-        // CC-G158: trailing punctuation belongs to the URL; any case of the scheme
+        // trailing punctuation belongs to the URL; any case of the scheme
         assertThat(apply("HTTPS://a.example/x.")).isEqualTo("[E:HTTPS://a.example/x.]");
         assertThat(asked).hasSize(12);
     }
 
     @Test
     void urlsWithCompanyStay() {
-        // CC-G127, CC-G154, CC-G156
         assertThat(apply("See https://a.example/1 for more.")).isEqualTo("See https://a.example/1 for more.");
         assertThat(apply("https://a.example/2 https://a.example/3"))
                 .isEqualTo("https://a.example/2 https://a.example/3");
@@ -64,7 +62,6 @@ class AutoEmbedTest {
 
     @Test
     void urlsAloneInAParagraph() {
-        // CC-G128, CC-G154
         assertThat(apply("<p>https://a.example/1</p>")).isEqualTo("<p>[E:https://a.example/1]</p>");
         assertThat(apply("<p class=\"x\">  https://a.example/2  </p> x"))
                 .isEqualTo("<p class=\"x\">  [E:https://a.example/2]  </p> x");
@@ -91,7 +88,7 @@ class AutoEmbedTest {
 
     @Test
     void lineFeedsInsideMarkupAreHidden() {
-        // CC-G129: the line feed inside the tag cannot end a line
+        // the line feed inside the tag cannot end a line
         assertThat(apply("<div\nclass=\"a\">\nhttps://a.example/1\n</div>"))
                 .isEqualTo("<div\nclass=\"a\">\n[E:https://a.example/1]\n</div>");
         assertThat(apply("<a\nhref=\"x\">https://a.example/2</a>\nhttps://a.example/3"))

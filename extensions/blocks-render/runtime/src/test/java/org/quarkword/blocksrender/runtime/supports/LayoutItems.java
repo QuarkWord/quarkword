@@ -8,7 +8,7 @@ import org.junit.jupiter.params.provider.Arguments;
 
 /**
  * The layout verification items of the block-supports behaviour document by number, with the theme and the position
- * of their recording in reader C's files: items 1 to 23 ran on {@code classic}, 24 to 26 on {@code classicsup}, 27
+ * of their recording in the bs-<theme>.jsonl files: items 1 to 23 ran on {@code classic}, 24 to 26 on {@code classicsup}, 27
  * and 28 on {@code nolayout}, 29 to 32 on {@code tjmin}, 33 to 35 on {@code gapfalse}, 36 on to 234 on
  * {@code block}, 256 on {@code fluid2} and 271 on {@code fluidwide}.
  */

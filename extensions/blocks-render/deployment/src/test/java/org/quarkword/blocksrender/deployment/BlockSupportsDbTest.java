@@ -70,7 +70,7 @@ import org.quarkword.testing.wpcoreblocks.TestHeadingRenderer;
 /**
  * The block supports wired by CDI on a database, with the posts module and WordPress's core block types (the
  * {@code testing/wp-core-blocks} fixtures): the application boots, the default beans answer, and the request scope's
- * slots are one per request. Each block-supports task appends its own section: a post stored through the posts API
+ * slots are one per request. Each block support has its own section: a post stored through the posts API
  * and rendered through the content chain inside a request, one post per request and two posts in one request.
  */
 class BlockSupportsDbTest {
@@ -112,7 +112,7 @@ class BlockSupportsDbTest {
     @Inject
     Posts posts;
 
-    // Task 1: the skeleton
+    // the skeleton
 
     @Test
     void skeleton() throws Exception {
@@ -154,7 +154,7 @@ class BlockSupportsDbTest {
         assertThat(slots.get(0)).isNotSameAs(slots.get(1));
     }
 
-    // Task 2: the wrapper path of a stored dynamic block
+    // the wrapper path of a stored dynamic block
 
     /**
      * Two dynamic types with the wrapper-only supports, rendered through the injected {@link BlockWrapper}: {@code it/wrap}
@@ -234,7 +234,7 @@ class BlockSupportsDbTest {
     /**
      * A post holding a dynamic block is stored through the posts API and rendered through the content chain inside a
      * request: the wrapper carries the align, class, generated class, id, aria-label and shadow of its own block and
-     * the renderer's extras, as WordPress 7.1.3 gives them for the same attributes on reader D's {@code qw/dyn} probe
+     * the renderer's extras, as WordPress 7.1.3 gives them for the same attributes on the {@code qw/dyn} probe
      * (recorded through the parity driver's supports_render, with the generated class of this type). A second post in
      * the same request renders on its own; outside a block render the wrapper is empty. A third-party wrapper support
      * at priority 950 is ordered between custom-classname and generated-classname.
@@ -336,11 +336,11 @@ class BlockSupportsDbTest {
         }
     }
 
-    // Task 3: fluid typography and the inline note markers on stored posts
+    // fluid typography and the inline note markers on stored posts
 
     /**
      * The application's global settings for this test class: WordPress's classic stub, or, while {@link #theme}
-     * holds one, the {@code wp_get_global_settings()}/{@code wp_get_global_styles()} dump of a reader theme (the test
+     * holds one, the {@code wp_get_global_settings()}/{@code wp_get_global_styles()} dump of a recorded theme (the test
      * resource {@code /supports-themes/<theme>.json}, a copy of the runtime module's fixture of the same name, refreshed
      * together with it). It replaces the module's default bean.
      */
@@ -389,10 +389,10 @@ class BlockSupportsDbTest {
 
     /**
      * A paragraph with a custom font size stored through the posts API and rendered through the content chain: on the
-     * classic stub the size stays (BS-G13), on theme {@code block} (fluid on, wide size 1200px) the first matching
-     * declaration becomes WordPress's clamp() (BS-G137); a note marker in the same post is unwrapped (BT-G200). Two
+     * classic stub the size stays, on theme {@code block} (fluid on, wide size 1200px) the first matching
+     * declaration becomes WordPress's clamp(); a note marker in the same post is unwrapped. Two
      * posts in one request share the request's settings snapshot. The expected HTML is WordPress's for the same block
-     * markup (reader C on themes classic and block, the E3 pre-flight notes harness); the content chain adds nothing
+     * markup (recorded on themes classic and block and on Twenty Twenty-Five); the content chain adds nothing
      * to this markup.
      */
     @Test
@@ -430,11 +430,11 @@ class BlockSupportsDbTest {
         assertThat(inRequest(() -> renderPost(chain, noted))).isEqualTo(note);
     }
 
-    // Task 4: the colour, typography, border, spacing and dimensions supports of a stored dynamic block
+    // the colour, typography, border, spacing and dimensions supports of a stored dynamic block
 
     /**
-     * {@code it/all}: reader C's {@code qw/all} supports (every colour, typography, border, spacing and dimension
-     * feature) without the aspect ratio and position, which belong to the render filters of a later task.
+     * {@code it/all}: the {@code qw/all} probe's supports (every colour, typography, border, spacing and dimension
+     * feature) without the aspect ratio and position, which belong to their render filters.
      */
     @ApplicationScoped
     public static class AllTypes implements BlockTypeProvider {
@@ -455,7 +455,7 @@ class BlockSupportsDbTest {
         }
     }
 
-    /** {@code '<div ' . get_block_wrapper_attributes() . '>' . $content . '</div>'}, as reader C's callbacks. */
+    /** {@code '<div ' . get_block_wrapper_attributes() . '>' . $content . '</div>'}, as the probes' callbacks. */
     @ApplicationScoped
     public static class AllRenderer implements BlockRenderer {
         @Inject
@@ -476,7 +476,7 @@ class BlockSupportsDbTest {
      * Posts holding {@code it/all} blocks, stored through the posts API and rendered through the content chain inside
      * a request: custom colours, a custom font size (fluid on theme {@code block}), text alignment, border, spacing and
      * dimension values in one block; every preset key (and an empty text colour slug, which wins over the custom
-     * colour) in two more. The expected HTML is WordPress 7.1.3's for the same attributes on reader C's {@code qw/all}
+     * colour) in two more. The expected HTML is WordPress 7.1.3's for the same attributes on the {@code qw/all}
      * (recorded through the parity driver's supports_render on themes classic and block), with this type's generated
      * class. One post per request on the classic stub and on {@code block}, then two posts in one request.
      */
@@ -525,7 +525,7 @@ class BlockSupportsDbTest {
         }
     }
 
-    // Task 5: layout classes and stored rules across posts of one request (Review Focus 1)
+    // layout classes and stored rules across posts of one request
 
     /**
      * Two stored posts of {@code core/group} blocks, one flex layout in both and a constrained and a grid layout:
@@ -581,7 +581,7 @@ class BlockSupportsDbTest {
         }
     }
 
-    // Task 7: position counters, aspect ratio and background on stored posts (Review Focus 1)
+    // position counters, aspect ratio and background on stored posts
 
     /**
      * Two stored posts of sticky and fixed groups, a background image and a cover with an aspect ratio, on theme
@@ -645,7 +645,7 @@ class BlockSupportsDbTest {
                 .containsExactly(classicSecond, "");
     }
 
-    // Task 6: child layouts in a stored grid
+    // child layouts in a stored grid
 
     /**
      * Two stored posts whose grid and flex children carry child layouts, one with a {@code @mobile} span: equal child
@@ -700,7 +700,7 @@ class BlockSupportsDbTest {
         }
     }
 
-    // Task 8: custom CSS stripped on save, elements and custom CSS across posts
+    // custom CSS stripped on save, elements and custom CSS across posts
 
     @Inject
     @DataSource("quarkword")
@@ -869,7 +869,7 @@ class BlockSupportsDbTest {
                         rule1 + rule2);
     }
 
-    // Task 9: duotone ids and collections across posts of one request (Review Focus 1)
+    // duotone ids and collections across posts of one request
 
     /**
      * Two stored posts of images with a custom colour pair, a preset and a CSS value: one post per request starts the
@@ -953,7 +953,7 @@ class BlockSupportsDbTest {
                 + "\n/*# sourceURL=core-block-supports-duotone-inline-css */\n</style>\n";
     }
 
-    // Task 10: block visibility and block-level presets on stored posts (Review Focus 1)
+    // block visibility and block-level presets on stored posts
 
     /**
      * Two stored posts with hidden blocks: a block hidden everywhere disappears (inside a group too), viewport sizes
@@ -1042,7 +1042,7 @@ class BlockSupportsDbTest {
                 .isEqualTo(tag + tag);
     }
 
-    // Task 11: block states on stored posts (Review Focus 1)
+    // block states on stored posts
 
     /**
      * Two stored posts with block states: equal states share their {@code wp-states-*} class and rule across the posts

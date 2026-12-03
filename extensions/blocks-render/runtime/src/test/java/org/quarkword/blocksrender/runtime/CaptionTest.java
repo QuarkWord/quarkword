@@ -7,9 +7,9 @@ import org.junit.jupiter.api.Test;
 import org.quarkword.blocksrender.ThemeSupports;
 
 /**
- * The caption shortcode against WordPress 7.1.3's answers (CC14–CC19, items CC-G2–CC-G25; the recorded values are
+ * The caption shortcode against WordPress 7.1.3's answers (the recorded values are
  * the driver's {@code do_shortcode} answers of {@code render-parity-cases.json}, ids {@code t10-cap-*}), in old markup
- * and with HTML5 captions. CC-G21 needs the {@code img_caption_shortcode_width} filter, which is not built (D28).
+ * and with HTML5 captions. One item needs the {@code img_caption_shortcode_width} filter, which is not built (D28).
  */
 class CaptionTest {
 
@@ -37,7 +37,6 @@ class CaptionTest {
 
     @Test
     void oldMarkupPointsTheImageAtTheCaptionParagraph() {
-        // CC-G2
         assertThat(old("[caption id=\"attachment_9\" align=\"alignleft\" width=\"300\"]" + IMG
                         + " My caption[/caption]"))
                 .isEqualTo(
@@ -49,7 +48,6 @@ class CaptionTest {
 
     @Test
     void html5MarkupIsAFigureAtTheGivenWidth() {
-        // CC-G3
         assertThat(html5("[caption id=\"attachment_9\" align=\"alignleft\" width=\"300\"]" + IMG
                         + " My caption[/caption]"))
                 .isEqualTo(
@@ -61,7 +59,6 @@ class CaptionTest {
 
     @Test
     void theCaptionAttributeKeepsThePostsAllowedHtml() {
-        // CC-G4, CC-G5
         assertThat(old("[caption width=\"300\" caption=\"Attr <b>bold</b> <script>x</script>\"]" + IMG + "[/caption]"))
                 .isEqualTo(
                         "<div style=\"width: 310px\" class=\"wp-caption alignnone\"><img class=\"size-medium wp-image-9\" src"
@@ -76,7 +73,6 @@ class CaptionTest {
 
     @Test
     void aLinkedImageKeepsItsAnchor() {
-        // CC-G6
         assertThat(old(
                         "[caption id=\"attachment_9\" align=\"aligncenter\" width=\"300\"]<a href=\"http://example.org/x\">"
                                 + IMG + "</a> Linked <strong>cap</strong>[/caption]"))
@@ -90,7 +86,6 @@ class CaptionTest {
 
     @Test
     void noWidthOrNoCaptionGivesTheImageAlone() {
-        // CC-G7, CC-G8, CC-G10, CC-G18, CC-G19
         assertThat(old("[caption]" + IMG + " cap[/caption]")).isEqualTo(IMG);
         assertThat(old("[caption width=\"0\"]" + IMG + " cap[/caption]")).isEqualTo(IMG);
         assertThat(old("[caption width=\"-5\" caption=\"c\"]<img src=\"x\">[/caption]"))
@@ -105,7 +100,6 @@ class CaptionTest {
 
     @Test
     void theWidthIsPhpsIntegerCast() {
-        // CC-G9, H5
         assertThat(old("[caption width=\"300px\"]" + IMG + " cap[/caption]"))
                 .startsWith("<div style=\"width: 310px\" ");
         assertThat(old("[caption width=\" 12px\" caption=\"c\"]<img src=\"x\">[/caption]"))
@@ -123,7 +117,6 @@ class CaptionTest {
 
     @Test
     void theClassIsTrimmedAndEscaped() {
-        // CC-G11, CC-G20
         assertThat(old("[caption class=\"extra one\" align=\"alignright\" width=\"300\"]" + IMG + " cap[/caption]"))
                 .contains("class=\"wp-caption alignright extra one\"");
         assertThat(old("[caption align='a\"b' width=\"300\" caption=\"c\"]" + IMG + "[/caption]"))
@@ -136,7 +129,6 @@ class CaptionTest {
 
     @Test
     void idsAreUniquePerRequestAndPrefix() {
-        // CC-G12, CC-G13, CC-G14, CC-G15
         String three = "[caption id=\"attachment_9\" width=\"300\"]" + IMG + " a[/caption][caption id=\"attachment_9\""
                 + " width=\"300\"]" + IMG + " b[/caption][caption id=\"attachment_9\" width=\"300\"]" + IMG
                 + " c[/caption]";
@@ -205,7 +197,6 @@ class CaptionTest {
 
     @Test
     void textBeforeTheImageIsDropped() {
-        // CC-G16, CC-G17
         assertThat(old("[caption width=\"300\"]Before <img src=\"x.jpg\"> after[/caption]"))
                 .isEqualTo(
                         "<div style=\"width: 310px\" class=\"wp-caption alignnone\"><img src=\"x.jpg\"><p class=\"wp-caption-"
@@ -226,7 +217,6 @@ class CaptionTest {
 
     @Test
     void theImageMatchIgnoresCaseAndNeedsOneSpace() {
-        // CC-G24
         assertThat(old("[caption width=\"300\"]<IMG src=\"x.jpg\"> Upper[/caption]"))
                 .isEqualTo(
                         "<div style=\"width: 310px\" class=\"wp-caption alignnone\"><IMG src=\"x.jpg\"><p class=\"wp-caption-"
@@ -245,7 +235,7 @@ class CaptionTest {
 
     @Test
     void everyImageGetsTheAttributeAfterTheNestedShortcodesRan() {
-        // CC-G22: the second image is caption text
+        // the second image is caption text
         assertThat(old("[caption id=\"z\" width=\"300\"]<img src=\"x.jpg\"><img src=\"y.jpg\"> c[/caption]"))
                 .isEqualTo(
                         "<div id=\"z\" style=\"width: 310px\" class=\"wp-caption alignnone\"><img aria-describedby=\"caption-"
@@ -264,7 +254,6 @@ class CaptionTest {
 
     @Test
     void theAliasAndMultiLineCaptions() {
-        // CC-G23, CC-G25
         assertThat(old("[wp_caption width=\"300\"]" + IMG + " Alias[/wp_caption]"))
                 .isEqualTo(
                         "<div style=\"width: 310px\" class=\"wp-caption alignnone\"><img class=\"size-medium wp-image-9\" src"

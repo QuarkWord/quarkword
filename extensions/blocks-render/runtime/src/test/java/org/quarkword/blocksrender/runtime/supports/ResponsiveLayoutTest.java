@@ -13,7 +13,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.quarkword.blocksrender.runtime.SupportsPipelines;
 
 /**
- * The responsive layouts (BS30, BS36, BS43; hazards 11 and 21): a block's {@code @mobile} and {@code @tablet} layout
+ * The responsive layouts: a block's {@code @mobile} and {@code @tablet} layout
  * and gap overrides as container rules in the theme's media queries, and breakpoint child layouts. The verification
  * items of theme {@code viewport} as WordPress 7.1.3 recorded them, then renders settled with php through the parity
  * driver ({@code supports_render}).
@@ -105,7 +105,7 @@ class ResponsiveLayoutTest {
 
     @Test
     void defaultBreakpointsApplyOnAClassicTheme() {
-        // hazard 21: no theme.json, the default 480px and 782px breakpoints
+        // no theme.json, the default 480px and 782px breakpoints
         assertThat(
                         SupportsPipelines.render(
                                 "classic",

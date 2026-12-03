@@ -22,16 +22,16 @@ import org.quarkword.blocksrender.runtime.supports.ThemeFixture;
 import org.quarkword.testing.wporacle.OracleJson;
 
 /**
- * E3 Task 9: the duotone parts of the supports parity functions, kept out of {@link RenderFunctions} so that its
+ * The duotone parts of the supports parity functions, kept out of {@link RenderFunctions} so that its
  * hunks stay small.
  *
  * <ul>
  *   <li>{@link #installThemeJson}: a case's {@code themeJson} block duotone ({@code styles.blocks.<name>.filter}),
- *       which reader D merged into the theme's theme.json, installed in the request group's settings snapshot, the
+ *       which the bt.jsonl recording merged into the theme's theme.json, installed in the request group's settings snapshot, the
  *       {@code var:} form written as {@code wp_get_global_styles} gives it ({@code var(--wp--...)}, {@code |} as
  *       {@code --}); and a case's {@code qwDuotoneSettings} (the {@code color.duotone} WordPress merged from a
  *       {@code themeJson} preset list, which the fuzz generator records from php beforehand) as the snapshot's
- *       presets. Other theme.json keys are left to their tasks.
+ *       presets. Other theme.json keys are left to their supports.
  *   <li>{@link #collected}: the driver's {@code duotone} field: what the request group's duotone state holds.
  *   <li>{@link #call}: the duotone functions of {@code supports_call}.
  * </ul>

@@ -11,7 +11,7 @@ import org.quarkword.core.PostId;
 import org.quarkword.core.RenderPost;
 import org.quarkword.lib.wpstyleengine.StyleStores;
 
-/** The render scope outside a container: the counters of RP18, the post stack and the standalone scope of DC7. */
+/** The render scope outside a container: the request-wide counters, the post stack and the standalone scope. */
 class RenderScopeTest {
 
     static RenderPost post(long id) {
@@ -33,7 +33,7 @@ class RenderScopeTest {
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("boom");
             assertThat(scope.currentPost()).contains(outer);
-            // a callback that sets the global post to null is restored too (RP-G23)
+            // a callback that sets the global post to null is restored too
             assertThat(scope.withPost(Optional.empty(), () -> scope.currentPost()))
                     .isEmpty();
             assertThat(scope.currentPost()).contains(outer);
@@ -55,7 +55,7 @@ class RenderScopeTest {
         assertThatThrownBy(ScopeAccess::current).isInstanceOf(IllegalStateException.class);
     }
 
-    /** RP-G81: one shared counter for every prefix, and a separate counter per prefix for the prefixed ids. */
+    /** One shared counter for every prefix, and a separate counter per prefix for the prefixed ids. */
     @Test
     void countersFollowWordPress() {
         RequestRenderScope scope = new RequestRenderScope();

@@ -16,7 +16,7 @@ import org.quarkword.core.SiteId;
 import org.quarkword.testing.wporacle.OracleJson;
 
 /**
- * {@code wp_filter_content_tags} against WordPress 7.1.3's answers (CC-G161–G212, G215, G216, G233 and the probed
+ * {@code wp_filter_content_tags} against WordPress 7.1.3's answers (the t9-* cases and the probed
  * quirks), recorded with the render driver's {@code content_tags} on the CC section 0 fixtures: in the loop of P4
  * unless a case says otherwise, each case on a fresh request scope. The attachments come from
  * {@link FixtureRenderMedia}.
@@ -88,109 +88,109 @@ class ContentTagsTest {
     void attachmentImagesGetSrcsetAndSizes() {
         assertThat(run(Case.of("<img src=\"" + U
                         + "photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" />")))
-                .as("CC-G161")
+                .as("t9-g161")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" srcset=\""
                         + SRC_A1_300 + "\" sizes=\"(max-width: 300px) 100vw, 300px\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "photo-1024x683.jpg\" alt=\"\" width=\"1024\" height=\"683\" class=\"wp-image-9\" />")))
-                .as("CC-G162")
+                .as("t9-g162")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "photo-1024x683.jpg\" alt=\"\" width=\"1024\" height=\"683\" class=\"wp-image-9\" srcset=\""
                         + SRC_A1_1024 + "\" sizes=\"(max-width: 1024px) 100vw, 1024px\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "photo-scaled.jpg\" alt=\"\" width=\"2560\" height=\"1707\" class=\"wp-image-9\" />")))
-                .as("CC-G163")
+                .as("t9-g163")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "photo-scaled.jpg\" alt=\"\" width=\"2560\" height=\"1707\" class=\"wp-image-9\" srcset=\""
                         + SRC_A1_FULL + "\" sizes=\"(max-width: 2560px) 100vw, 2560px\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "photo.jpg\" alt=\"\" width=\"2560\" height=\"1707\" class=\"wp-image-9\" />")))
-                .as("CC-G164")
+                .as("t9-g164")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "photo.jpg\" alt=\"\" width=\"2560\" height=\"1707\" class=\"wp-image-9\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "photo-300x200.jpg?v=2\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" />")))
-                .as("CC-G171")
+                .as("t9-g171")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "photo-300x200.jpg?v=2\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" srcset=\""
                         + SRC_A1_300 + "\" sizes=\"(max-width: 300px) 100vw, 300px\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "other-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" />")))
-                .as("CC-G172")
+                .as("t9-g172")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "other-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"300\" class=\"wp-image-9\" />")))
-                .as("CC-G173")
+                .as("t9-g173")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"300\" class=\"wp-image-9\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "photo-1024x683.jpg\" alt=\"\" width=\"600\" height=\"400\" class=\"wp-image-9\" />")))
-                .as("CC-G174")
+                .as("t9-g174")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "photo-1024x683.jpg\" alt=\"\" width=\"600\" height=\"400\" class=\"wp-image-9\" srcset=\""
                         + SRC_A1_1024 + "\" sizes=\"(max-width: 600px) 100vw, 600px\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "tall-200x300.png\" alt=\"\" width=\"200\" height=\"300\" class=\"wp-image-10\" />")))
-                .as("CC-G175")
+                .as("t9-g175")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "tall-200x300.png\" alt=\"\" width=\"200\" height=\"300\" class=\"wp-image-10\" srcset=\"" + U
                         + "tall-200x300.png 200w, " + U + "tall-683x1024.png 683w, " + U + "tall-768x1152.png 768w, "
                         + U + "tall.png 800w\" sizes=\"(max-width: 200px) 100vw, 200px\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "pic-768x512.webp\" alt=\"\" width=\"768\" height=\"512\" class=\"wp-image-11\" />")))
-                .as("CC-G176")
+                .as("t9-g176")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "pic-768x512.webp\" alt=\"\" width=\"768\" height=\"512\" class=\"wp-image-11\" srcset=\"" + U
                         + "pic-768x512.webp 768w, " + U + "pic-300x200.webp 300w, " + U + "pic-1024x683.webp 1024w, "
                         + U + "pic.webp 1200w\" sizes=\"(max-width: 768px) 100vw, 768px\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "anim.gif\" alt=\"\" width=\"600\" height=\"400\" class=\"wp-image-12\" />")))
-                .as("CC-G177")
+                .as("t9-g177")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "anim.gif\" alt=\"\" width=\"600\" height=\"400\" class=\"wp-image-12\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "anim-300x200.gif\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-12\" />")))
-                .as("CC-G177")
+                .as("t9-g177")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "anim-300x200.gif\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-12\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "edit-e1700000000000-300x150.jpg\" width=\"300\" height=\"150\" class=\"wp-image-15\">")))
-                .as("CC-G178")
+                .as("t9-g178")
                 .isEqualTo("<img decoding=\"async\" src=\"" + U
                         + "edit-e1700000000000-300x150.jpg\" width=\"300\" height=\"150\" class=\"wp-image-15\" srcset=\""
                         + U + "edit-e1700000000000-300x150.jpg 300w, " + U
                         + "edit-e1700000000000.jpg 1000w\" sizes=\"(max-width: 300px) 100vw, 300px\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "edit-1000x500-old.jpg\" width=\"1000\" height=\"500\" class=\"wp-image-15\">")))
-                .as("CC-G179")
+                .as("t9-g179")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "edit-1000x500-old.jpg\" width=\"1000\" height=\"500\" class=\"wp-image-15\">");
         assertThat(
                         run(
                                 Case.of(
                                         "<img src=\"http://example.org/wp-content/uploads/old/my image-1-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-18\">")))
-                .as("CC-G181")
+                .as("t9-g181")
                 .isEqualTo(
                         "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://example.org/wp-content/uploads/old/my image-1-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-18\" srcset=\"http://example.org/wp-content/uploads/old/my%20image-1-300x200.jpg 300w, http://example.org/wp-content/uploads/old/my%20image-1.jpg 900w\" sizes=\"(max-width: 300px) 100vw, 300px\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "huge-1024x512.jpg\" alt=\"\" width=\"1024\" height=\"512\" class=\"wp-image-19\" />")))
-                .as("CC-G182")
+                .as("t9-g182")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "huge-1024x512.jpg\" alt=\"\" width=\"1024\" height=\"512\" class=\"wp-image-19\" srcset=\""
                         + U + "huge-1024x512.jpg 1024w, " + U
                         + "huge-300x150.jpg 300w\" sizes=\"(max-width: 1024px) 100vw, 1024px\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "huge-2560x1280.jpg\" alt=\"\" width=\"2560\" height=\"1280\" class=\"wp-image-19\" />")))
-                .as("CC-G183")
+                .as("t9-g183")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "huge-2560x1280.jpg\" alt=\"\" width=\"2560\" height=\"1280\" class=\"wp-image-19\" srcset=\""
                         + U + "huge-2560x1280.jpg 2560w, " + U + "huge-300x150.jpg 300w, " + U
                         + "huge-1024x512.jpg 1024w\" sizes=\"(max-width: 2560px) 100vw, 2560px\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "photo-300x200.jpg\" width=\"300\" height=\"200\" sizes=\"50vw\" class=\"wp-image-9\">")))
-                .as("CC-G184")
+                .as("t9-g184")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "photo-300x200.jpg\" width=\"300\" height=\"200\" sizes=\"50vw\" class=\"wp-image-9\" srcset=\""
                         + SRC_A1_300 + "\" />");
@@ -199,7 +199,7 @@ class ContentTagsTest {
                                 Case.of(
                                         "<img src=\"" + U
                                                 + "photo-300x200.jpg\" width=\"300\" height=\"200\" srcset=\"a.jpg 1x\" class=\"wp-image-9\">")))
-                .as("CC-G185")
+                .as("t9-g185")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "photo-300x200.jpg\" width=\"300\" height=\"200\" srcset=\"a.jpg 1x\" class=\"wp-image-9\">");
     }
@@ -207,37 +207,37 @@ class ContentTagsTest {
     @Test
     void missingDimensionsComeFromTheFileName() {
         assertThat(run(Case.of("<img src=\"" + U + "photo-1024x683.jpg\" alt=\"\" class=\"wp-image-9\" />")))
-                .as("CC-G165")
+                .as("t9-g165")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" width=\"1024\" height=\"683\" src=\"" + U
                         + "photo-1024x683.jpg\" alt=\"\" class=\"wp-image-9\" srcset=\"" + SRC_A1_1024
                         + "\" sizes=\"(max-width: 1024px) 100vw, 1024px\" />");
         assertThat(run(Case.of("<img src=\"" + U + "photo-scaled.jpg\" alt=\"\" class=\"wp-image-9\" />")))
-                .as("CC-G166")
+                .as("t9-g166")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" width=\"2560\" height=\"1707\" src=\"" + U
                         + "photo-scaled.jpg\" alt=\"\" class=\"wp-image-9\" srcset=\"" + SRC_A1_FULL
                         + "\" sizes=\"(max-width: 2560px) 100vw, 2560px\" />");
         assertThat(run(Case.of("<img src=\"" + U + "photo-1024x683.jpg\" width=\"512\" class=\"wp-image-9\">")))
-                .as("CC-G167")
+                .as("t9-g167")
                 .isEqualTo("<img decoding=\"async\" src=\"" + U
                         + "photo-1024x683.jpg\" width=\"512\" class=\"wp-image-9\" srcset=\"" + SRC_A1_1024
                         + "\" sizes=\"(max-width: 1024px) 100vw, 1024px\" />");
         assertThat(run(Case.of("<img src=\"" + U + "photo-300x200.jpg\">")))
-                .as("CC-G168")
+                .as("t9-g168")
                 .isEqualTo("<img decoding=\"async\" src=\"" + U + "photo-300x200.jpg\">");
         assertThat(run(Case.of(
                         "<img src=\"" + U + "photo-1024x683.jpg\" style=\"width: 150px;\" class=\"wp-image-9\">")))
-                .as("CC-G169")
+                .as("t9-g169")
                 .isEqualTo("<img decoding=\"async\" width=\"150\" height=\"100\" src=\"" + U
                         + "photo-1024x683.jpg\" style=\"width: 150px;\" class=\"wp-image-9\" srcset=\"" + SRC_A1_1024
                         + "\" sizes=\"(max-width: 150px) 100vw, 150px\" />");
         assertThat(run(Case.of("<img src=\"" + U
                         + "photo-1024x683.jpg\" style=\"width:150px; height:auto\" class=\"wp-image-9\">")))
-                .as("CC-G170")
+                .as("t9-g170")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" width=\"1024\" height=\"683\" src=\"" + U
                         + "photo-1024x683.jpg\" style=\"width:150px; height:auto\" class=\"wp-image-9\" srcset=\""
                         + SRC_A1_1024 + "\" sizes=\"(max-width: 1024px) 100vw, 1024px\" />");
         assertThat(run(Case.of("<img src=\"" + U + "tiny.jpg\" class=\"wp-image-16\">")))
-                .as("CC-G180")
+                .as("t9-g180")
                 .isEqualTo("<img decoding=\"async\" width=\"100\" height=\"80\" src=\"" + U
                         + "tiny.jpg\" class=\"wp-image-16\">");
     }
@@ -245,28 +245,28 @@ class ContentTagsTest {
     @Test
     void attachmentIdsAreReadFromTheRawTag() {
         assertThat(run(Case.of("<img src=\"" + U + "photo-300x200.jpg\" width=\"300\" height=\"200\">")))
-                .as("CC-G186")
+                .as("t9-g186")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "photo-300x200.jpg\" width=\"300\" height=\"200\">");
         assertThat(run(Case.of(
                         "<img src=\"" + U + "photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"WP-IMAGE-9\">")))
-                .as("CC-G187")
+                .as("t9-g187")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"WP-IMAGE-9\" srcset=\"" + SRC_A1_300
                         + "\" sizes=\"(max-width: 300px) 100vw, 300px\" />");
         assertThat(run(Case.of(
                         "<img src=\"" + U + "photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-0\">")))
-                .as("CC-G188")
+                .as("t9-g188")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-0\">");
         assertThat(run(Case.of("<img src=\"" + U
                         + "photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-99999\">")))
-                .as("CC-G188")
+                .as("t9-g188")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-99999\">");
         assertThat(run(Case.of("<img src=\"" + U
                         + "photo-300x200.jpg\" alt=\"see wp-image-9\" width=\"300\" height=\"200\">")))
-                .as("CC-G189")
+                .as("t9-g189")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "photo-300x200.jpg\" alt=\"see wp-image-9\" width=\"300\" height=\"200\" srcset=\""
                         + SRC_A1_300 + "\" sizes=\"(max-width: 300px) 100vw, 300px\" />");
@@ -275,27 +275,27 @@ class ContentTagsTest {
     @Test
     void probesNeedASpaceAndDoubleQuotes() {
         assertThat(run(Case.of("<img src='" + U + "photo-300x200.jpg' width='300' height='200' class='wp-image-9'>")))
-                .as("CC-G190")
+                .as("t9-g190")
                 .isEqualTo("<img src='" + U + "photo-300x200.jpg' width='300' height='200' class='wp-image-9'>");
         assertThat(run(Case.of(
                         "<img src=\"" + U + "photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-9\">")))
-                .as("CC-G191")
+                .as("t9-g191")
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" src=\"" + U
                         + "photo-300x200.jpg\" width=\"300\" height=\"200\" class=\"wp-image-9\" srcset=\"" + SRC_A1_300
                         + "\" sizes=\"(max-width: 300px) 100vw, 300px\" />");
         assertThat(run(Case.of("<IMG src=\"" + U + "photo-300x200.jpg\" width=\"300\" height=\"200\">")))
-                .as("CC-G192")
+                .as("t9-g192")
                 .isEqualTo("<IMG src=\"" + U + "photo-300x200.jpg\" width=\"300\" height=\"200\">");
         assertThat(run(Case.of("<img/src=\"x.jpg\" width=\"300\" height=\"200\">")))
-                .as("CC-G193")
+                .as("t9-g193")
                 .isEqualTo("<img/src=\"x.jpg\" width=\"300\" height=\"200\">");
         assertThat(run(Case.of("<img\nsrc=\"" + U
                         + "photo-300x200.jpg\"\nwidth=\"300\" height=\"200\" class=\"wp-image-9\">")))
-                .as("CC-G194")
+                .as("t9-g194")
                 .isEqualTo(
                         "<img\nsrc=\"" + U + "photo-300x200.jpg\"\nwidth=\"300\" height=\"200\" class=\"wp-image-9\">");
         assertThat(run(Case.of("<img data-src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\">")))
-                .as("CC-G215")
+                .as("t9-g215")
                 .isEqualTo("<img data-src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\">");
     }
 
@@ -305,87 +305,87 @@ class ContentTagsTest {
                         run(
                                 Case.of(
                                         "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\">\n<img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">\n<img src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\">\n<img src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\">\n<img src=\"http://e.org/5.jpg\" width=\"400\" height=\"300\">")))
-                .as("CC-G195")
+                .as("t9-g195")
                 .isEqualTo(
                         "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\">\n<img decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">\n<img decoding=\"async\" src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\">\n<img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\">\n<img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/5.jpg\" width=\"400\" height=\"300\">");
         assertThat(run(Case.of(
                                 "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">")
                         .threshold(1)))
-                .as("CC-G196")
+                .as("t9-g196")
                 .isEqualTo(
                         "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">");
         assertThat(
                         run(
                                 Case.of(
                                         "<img src=\"http://e.org/s.jpg\" width=\"100\" height=\"100\">\n<img src=\"http://e.org/b.jpg\" width=\"400\" height=\"300\">\n<img src=\"http://e.org/c.jpg\" width=\"400\" height=\"300\">")))
-                .as("CC-G197")
+                .as("t9-g197")
                 .isEqualTo(
                         "<img decoding=\"async\" src=\"http://e.org/s.jpg\" width=\"100\" height=\"100\">\n<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/b.jpg\" width=\"400\" height=\"300\">\n<img decoding=\"async\" src=\"http://e.org/c.jpg\" width=\"400\" height=\"300\">");
         assertThat(
                         run(
                                 Case.of(
                                         "<img src=\"http://e.org/s.jpg\" width=\"250\" height=\"200\"><img src=\"http://e.org/b.jpg\" width=\"249\" height=\"200\">")))
-                .as("CC-G198")
+                .as("t9-g198")
                 .isEqualTo(
                         "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/s.jpg\" width=\"250\" height=\"200\"><img decoding=\"async\" src=\"http://e.org/b.jpg\" width=\"249\" height=\"200\">");
         assertThat(
                         run(
                                 Case.of(
                                         "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" fetchpriority=\"low\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">")))
-                .as("CC-G199")
+                .as("t9-g199")
                 .isEqualTo(
                         "<img decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" fetchpriority=\"low\"><img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">");
         assertThat(
                         run(
                                 Case.of(
                                         "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" loading=\"lazy\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/5.jpg\" width=\"400\" height=\"300\">")))
-                .as("CC-G200")
+                .as("t9-g200")
                 .isEqualTo(
                         "<img decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" loading=\"lazy\"><img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\"><img decoding=\"async\" src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\"><img decoding=\"async\" src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\"><img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/5.jpg\" width=\"400\" height=\"300\">");
         assertThat(
                         run(
                                 Case.of(
                                         "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" loading=\"eager\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">")))
-                .as("CC-G201")
+                .as("t9-g201")
                 .isEqualTo(
                         "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" loading=\"eager\"><img decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">");
         assertThat(
                         run(
                                 Case.of(
                                         "<img src=\"http://e.org/1.jpg\" width=\"40\" height=\"30\" fetchpriority=\"high\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">")))
-                .as("CC-G202")
+                .as("t9-g202")
                 .isEqualTo(
                         "<img decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"40\" height=\"30\" fetchpriority=\"high\"><img decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">");
         assertThat(
                         run(
                                 Case.of(
                                         "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" fetchpriority=\"auto\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">")))
-                .as("CC-G202")
+                .as("t9-g202")
                 .isEqualTo(
                         "<img decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" fetchpriority=\"auto\"><img decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">");
         assertThat(run(Case.of("<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" decoding=\"sync\">")))
-                .as("CC-G203")
+                .as("t9-g203")
                 .isEqualTo(
                         "<img fetchpriority=\"high\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" decoding=\"sync\">");
         assertThat(
                         run(
                                 Case.of(
                                         "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\">")))
-                .as("CC-G204")
+                .as("t9-g204")
                 .isEqualTo(
                         "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\"><img decoding=\"async\" src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\"><img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\">");
         assertThat(
                         run(
                                 Case.of(
                                         "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" loading=\"lazy\" fetchpriority=\"high\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">")))
-                .as("CC-G216")
+                .as("t9-g216")
                 .isEqualTo(
                         "<img decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\" loading=\"lazy\" fetchpriority=\"high\"><img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\">");
         assertThat(
                         run(
                                 Case.of(
                                         "<p><img src=\"http://e.org/p1.jpg\" width=\"800\" height=\"600\"></p>\n<p><img src=\"http://e.org/p2.jpg\" width=\"800\" height=\"600\"></p>\n<p><img src=\"http://e.org/p3.jpg\" width=\"800\" height=\"600\"></p>\n<p><img src=\"http://e.org/p4.jpg\" width=\"800\" height=\"600\"></p>\n<p><img src=\"http://e.org/p5.jpg\" width=\"800\" height=\"600\"></p>\n")))
-                .as("CC-G233")
+                .as("t9-g233")
                 .isEqualTo(
                         "<p><img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/p1.jpg\" width=\"800\" height=\"600\"></p>\n<p><img decoding=\"async\" src=\"http://e.org/p2.jpg\" width=\"800\" height=\"600\"></p>\n<p><img decoding=\"async\" src=\"http://e.org/p3.jpg\" width=\"800\" height=\"600\"></p>\n<p><img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/p4.jpg\" width=\"800\" height=\"600\"></p>\n<p><img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/p5.jpg\" width=\"800\" height=\"600\"></p>\n");
     }
@@ -396,19 +396,19 @@ class ContentTagsTest {
                         run(
                                 Case.of(
                                         "<iframe src=\"https://e.org/a\" width=\"560\" height=\"315\"></iframe><iframe src=\"https://e.org/b\" width=\"560\" height=\"315\"></iframe><img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><iframe src=\"https://e.org/c\" width=\"560\" height=\"315\"></iframe><iframe src=\"https://e.org/d\"></iframe>")))
-                .as("CC-G205")
+                .as("t9-g205")
                 .isEqualTo(
                         "<iframe src=\"https://e.org/a\" width=\"560\" height=\"315\"></iframe><iframe src=\"https://e.org/b\" width=\"560\" height=\"315\"></iframe><img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><iframe loading=\"lazy\" src=\"https://e.org/c\" width=\"560\" height=\"315\"></iframe><iframe src=\"https://e.org/d\"></iframe>");
         assertThat(run(Case.of(
                         "<iframe src=\"https://e.org/a\" width=\"560\" height=\"315\" loading=\"eager\"></iframe>")))
-                .as("CC-G206")
+                .as("t9-g206")
                 .isEqualTo("<iframe src=\"https://e.org/a\" width=\"560\" height=\"315\" loading=\"eager\"></iframe>");
         assertThat(run(Case.of(
                                 "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><iframe src=\"https://e.org/a\" width=\"560\" height=\"315\"></iframe><img src=\""
                                         + U
                                         + "photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" />")
                         .outsideTheLoop()))
-                .as("CC-G207")
+                .as("t9-g207")
                 .isEqualTo(
                         "<img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><iframe loading=\"lazy\" src=\"https://e.org/a\" width=\"560\" height=\"315\"></iframe><img loading=\"lazy\" decoding=\"async\" src=\""
                                 + U
@@ -418,7 +418,7 @@ class ContentTagsTest {
                         "<img src=\"http://e.org/x.jpg\" width=\"40\" height=\"30\"><img src=\"http://e.org/x.jpg\" width=\"40\" height=\"30\"><img src=\"http://e.org/x.jpg\" width=\"40\" height=\"30\"><img src=\""
                                 + U
                                 + "photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" />")))
-                .as("CC-G208")
+                .as("t9-g208")
                 .isEqualTo(
                         "<img decoding=\"async\" src=\"http://e.org/x.jpg\" width=\"40\" height=\"30\"><img decoding=\"async\" src=\"http://e.org/x.jpg\" width=\"40\" height=\"30\"><img decoding=\"async\" src=\"http://e.org/x.jpg\" width=\"40\" height=\"30\"><img fetchpriority=\"high\" decoding=\"async\" src=\""
                                 + U
@@ -427,7 +427,7 @@ class ContentTagsTest {
         assertThat(run(Case.of("<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\">")
                         .outsideTheLoop()
                         .in("widget_block_content")))
-                .as("CC-G209")
+                .as("t9-g209")
                 .isEqualTo(
                         "<img loading=\"lazy\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\">");
         assertThat(run(Case.of(
@@ -436,7 +436,7 @@ class ContentTagsTest {
                                         + "photo-300x200.jpg\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-9\" />")
                         .outsideTheLoop()
                         .directly("template")))
-                .as("CC-G210")
+                .as("t9-g210")
                 .isEqualTo(
                         "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><iframe src=\"https://e.org/a\" width=\"5\" height=\"5\"></iframe><img src=\""
                                 + U
@@ -445,14 +445,14 @@ class ContentTagsTest {
         assertThat(run(Case.of(
                                 "<img src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\"><img src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\"><iframe src=\"https://e.org/a\" width=\"5\" height=\"5\"></iframe>")
                         .withoutLazyLoading()))
-                .as("CC-G211")
+                .as("t9-g211")
                 .isEqualTo(
                         "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\"><img decoding=\"async\" src=\"http://e.org/2.jpg\" width=\"400\" height=\"300\"><img decoding=\"async\" src=\"http://e.org/3.jpg\" width=\"400\" height=\"300\"><img decoding=\"async\" src=\"http://e.org/4.jpg\" width=\"400\" height=\"300\"><iframe src=\"https://e.org/a\" width=\"5\" height=\"5\"></iframe>");
     }
 
     @Test
     void theCountAndTheSlotLastForTheRequest() {
-        // CC-G212: two the_content calls in one request, two images each: the 4th image overall is lazy
+        // two the_content calls in one request, two images each: the 4th image overall is lazy
         RequestRenderScope scope = new RequestRenderScope();
         RenderMedia media = FixtureRenderMedia.standard();
         assertThat(run(
@@ -516,7 +516,7 @@ class ContentTagsTest {
                         .in("the_excerpt")))
                 .isEqualTo(
                         "<img fetchpriority=\"high\" decoding=\"async\" src=\"http://e.org/1.jpg\" width=\"400\" height=\"300\">");
-        // CC-G114: the_excerpt in the loop, with content tags at priority 12
+        // the_excerpt in the loop, with content tags at priority 12
         TestChain chain =
                 TestChain.builder().contentTags(FixtureRenderMedia.standard()).build();
         TestExcerpts excerpts =

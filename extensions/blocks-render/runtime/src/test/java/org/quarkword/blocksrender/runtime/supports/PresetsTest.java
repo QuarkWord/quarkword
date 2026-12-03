@@ -25,9 +25,9 @@ import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.testing.wpcoreblocks.CoreBlockFixtures;
 
 /**
- * The block-level presets (BT40–BT44): the pre-render bean that prints the stylesheet of a block's own presets, scoped
+ * The block-level presets: the pre-render bean that prints the stylesheet of a block's own presets, scoped
  * to the presets class of the block before the data filters, and the render filter that adds the presets class of
- * the block after them. The verification items as WordPress 7.1.3 recorded them (reader D), then inputs settled with
+ * the block after them. The verification items as WordPress 7.1.3 recorded them (bt.jsonl), then inputs settled with
  * php through the parity driver ({@code supports_render} with the {@code support_styles} probe, theme
  * {@code twentytwentyfive}). Deliberate difference (README D43): a preset whose value or slug holds a brace, a
  * semicolon or a CSS escape of one is dropped, where WordPress prints it.
@@ -58,7 +58,7 @@ class PresetsTest {
 
     @Test
     void theClassHashesTheSerializedBlock() {
-        // BT-G118: parse_blocks gives the recorded array for this markup
+        // parse_blocks gives the recorded array for this markup
         Block block = ParsedBlockHashTest.parsed("<!-- wp:group {\"settings\":{\"a\":1}} /-->");
         assertThat(ParsedBlocks.presetsClass(block))
                 .isEqualTo(ReaderItems.readerD(118).path("result").asText())
@@ -67,7 +67,7 @@ class PresetsTest {
 
     @Test
     void aClassicThemePrintsTheStylesInTheFooter() {
-        // BT-G167 on qwclassic: the group's inner container, and the presets CSS among the footer's support styles
+        // bt-167 on qwclassic: the group's inner container, and the presets CSS among the footer's support styles
         // (the page renderer places the bare tags: a classic theme's footer, a block theme's head)
         JsonNode item = ReaderItems.readerD(167);
         assertThat(item.path("theme").asText()).isEqualTo("qwclassic");
@@ -87,7 +87,7 @@ class PresetsTest {
     }
 
     @Test
-    @Disabled("README D43: BT-G116's injected body{display:none} rule is WordPress's; its entry is dropped here, see"
+    @Disabled("README D43: bt-116's injected body{display:none} rule is WordPress's; its entry is dropped here, see"
             + " unsafePresetValuesAreDropped")
     void wordPressPrintsAnInjectingPaletteValue() {
         JsonNode item = ReaderItems.readerD(116);
@@ -100,7 +100,7 @@ class PresetsTest {
 
     @Test
     void unsafePresetValuesAreDropped() {
-        // BT-G116 under D43: the class is WordPress's, the only entry is dropped, so no style is printed
+        // bt-116 under D43: the class is WordPress's, the only entry is dropped, so no style is printed
         JsonNode item = ReaderItems.readerD(116);
         SupportsPipelines.Styled g116 =
                 SupportsPipelines.styled(THEME, item.path("markup").asText());
@@ -291,7 +291,7 @@ class PresetsTest {
     }
 
     /**
-     * The fix round's php probes (theme twentytwentyfive, {@code /supports-cases/presets-probes.jsonl}): presets under
+     * More php probes (theme twentytwentyfive, {@code /supports-cases/presets-probes.jsonl}): presets under
      * {@code settings.blocks}, whose kinds with a feature selector on the block type (core/image shadow, border,
      * dimensions; core/button dimensions) print their variables unscoped under that selector, and font-family origin
      * maps, which keep every entry only when every key is a PHP integer key and else only the entry at key 0.
@@ -400,7 +400,7 @@ class PresetsTest {
             + "\"dimensions\":{\"aspectRatios\":{\"custom\":[{\"slug\":\"ar\",\"ratio\":\"1/1\",\"name\":\"n\"}]},"
             + "\"dimensionSizes\":{\"custom\":[{\"slug\":\"ds\",\"size\":\"10px\",\"name\":\"n\"}]}}}");
 
-    /** A {@code core/group} with {@code settings}, as the readers wrote them. */
+    /** A {@code core/group} with {@code settings}, as the recordings wrote them. */
     static String group(String settings) {
         return "<!-- wp:group {\"settings\":" + settings
                 + "} --><div class=\"wp-block-group\"></div><!-- /wp:group -->";

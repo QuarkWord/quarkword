@@ -10,10 +10,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.quarkword.blocksrender.runtime.SupportsPipelines;
 
 /**
- * Block visibility (BT49, BT50): a {@code metadata.blockVisibility} of {@code false} hides a registered block whatever
+ * Block visibility: a {@code metadata.blockVisibility} of {@code false} hides a registered block whatever
  * its support says, and viewport sizes set to {@code false} add {@code wp-block-hidden-*} classes, their media-query
  * rules and {@code fetchpriority="auto"} on the images. The verification items as WordPress 7.1.3 recorded them
- * (reader D, Twenty Twenty-Five), then inputs settled with php through the parity driver ({@code supports_render},
+ * (bt.jsonl, Twenty Twenty-Five), then inputs settled with php through the parity driver ({@code supports_render},
  * theme {@code twentytwentyfive}).
  */
 class VisibilityTest {
@@ -24,7 +24,7 @@ class VisibilityTest {
     @ParameterizedTest(name = "BT-G{0}")
     @ValueSource(ints = {130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140})
     void itemsRenderAsWordPressRecordedThem(int g) {
-        // BT-G131 and G139 use qw/novis (visibility: false); BT-G140 the unregistered qw/nope, which is never hidden
+        // bt-131 and bt-139 use qw/novis (visibility: false); bt-140 the unregistered qw/nope, which is never hidden
         JsonNode item = ReaderItems.readerD(g);
         SupportsPipelines.Rendered rendered =
                 SupportsPipelines.render(THEME, item.path("markup").asText());
@@ -38,7 +38,7 @@ class VisibilityTest {
 
     @Test
     void theThemesBreakpointsKeepTheirUnits() {
-        // BT-G141: the theme's settings.viewport (mobile 600px, tablet 64em)
+        // the theme's settings.viewport (mobile 600px, tablet 64em)
         JsonNode item = ReaderItems.readerD(141);
         ThemeFixture fixture = ThemeFixture.load(THEME);
         ObjectNode settings = (ObjectNode) fixture.globalSettings().settings();

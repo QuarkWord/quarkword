@@ -23,9 +23,9 @@ import org.quarkword.blocksrender.runtime.SupportsPipelines;
 import org.quarkword.testing.wporacle.OracleJson;
 
 /**
- * Block states (BT51–BT56): pseudo states of buttons and navigation links, the {@code @mobile} and {@code @tablet}
+ * Block states: pseudo states of buttons and navigation links, the {@code @mobile} and {@code @tablet}
  * breakpoints with their elements and nested pseudo states, as {@code !important} rules on a {@code wp-states-*}
- * class with the fallback border styles. The verification items as WordPress 7.1.3 recorded them (reader D, Twenty
+ * class with the fallback border styles. The verification items as WordPress 7.1.3 recorded them (bt.jsonl, Twenty
  * Twenty-Five), then inputs settled with php through the parity driver ({@code supports_render} and
  * {@code supports_call}, {@code /supports-cases/states-probes.jsonl}; theme {@code viewport} and theme.json viewport
  * overrides as written below).
@@ -55,7 +55,7 @@ class StatesTest {
 
     @Test
     void aNavigationLinkStoresItsRuleOnTheInstanceClass() {
-        // BT-G152: the class and the rule of the recorded item. WordPress renders the link with its core renderer
+        // the class and the rule of the recorded item. WordPress renders the link with its core renderer
         // (M3f core renderers); with saved markup the class lands on the first tag here, and php stores the same rule
         // for the same attributes
         JsonNode item = ReaderItems.readerD(152);
@@ -74,7 +74,6 @@ class StatesTest {
 
     @Test
     void stateSelectorsOfTheRecordedItem() {
-        // BT-G155
         JsonNode item = ReaderItems.readerD(155);
         item.path("result")
                 .properties()
@@ -85,7 +84,6 @@ class StatesTest {
 
     @Test
     void presetVariablesOfTheRecordedItem() {
-        // BT-G156
         JsonNode item = ReaderItems.readerD(156);
         assertThat(StateRules.normalizePresetVars(
                         item.path("replay").path("args").path(0)))
@@ -163,7 +161,7 @@ class StatesTest {
 
     @Test
     void aValueClosingTheStyleTagIsStoredAsWordPressStoresIt() {
-        // Review Focus 3, php: the stored declaration keeps only what the sanitiser lets through
+        // php: the stored declaration keeps only what the sanitiser lets through
         assertThat(SupportsPipelines.render(
                                 THEME,
                                 "<!-- wp:button {\"style\":{\":hover\":{\"color\":{\"text\":\"red</style><script>x</script>\"}}}}"
@@ -174,7 +172,8 @@ class StatesTest {
 
     @Test
     void aTwoPostRequestSharesClassesAndRules() {
-        // php (G151 shape): the same states in a second render of one scope reuse the class; the store holds one rule
+        // php (bt-151's shape): the same states in a second render of one scope reuse the class; the store holds one
+        // rule
         String markup = "<!-- wp:button {\"style\":{\":hover\":{\"color\":{\"text\":\"#123123\"}}}} -->" + BUTTON
                 + "<!-- /wp:button -->";
         JsonNode item = ReaderItems.readerD(151);

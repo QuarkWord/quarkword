@@ -26,13 +26,13 @@ import org.quarkword.lib.phpserialize.PhpSerialize;
 import org.quarkword.lib.wpblocks.Block;
 
 /**
- * Hostile inputs for the block supports (R14): each task adds its own methods, every one through
+ * Hostile inputs for the block supports, every method through
  * {@code Bounded.bounded} (10 seconds, {@code 200 * size + 10 MB}); the size unit is one character of input unless a
  * method says otherwise.
  */
 class HostileSupportsTest {
 
-    // Task 1: the parsed-block hashes on deep, wide and heavy trees
+    // the parsed-block hashes on deep, wide and heavy trees
 
     /**
      * A tree 1,024 blocks deep (the parser's limit): PHP's array, its JSON and the id WordPress gives it ({@code
@@ -146,7 +146,7 @@ class HostileSupportsTest {
         return 1 + deepest;
     }
 
-    // Task 2: the wrapper path on many, long and deeply nested inputs. The exact outputs are WordPress's, recorded
+    // the wrapper path on many, long and deeply nested inputs. The exact outputs are WordPress's, recorded
     // through the parity driver's supports_render on the same inputs (theme qwclassic): length and MD5 of the html.
 
     /** 10,000 extra attributes on one wrapper, printed in the caller's order. */
@@ -205,6 +205,9 @@ class HostileSupportsTest {
         markup.append("<!-- wp:qw/dyn {\"className\":\"leaf\"} /-->");
         markup.append("<!-- /wp:qw/dyn -->".repeat(64));
         String in = markup.toString();
+        // a small nest first, so the bound measures the 64 wrappers and not the first use of the pipeline
+        SupportsHarness.doBlocks("<!-- wp:qw/dyn {\"className\":\"w\",\"anchor\":\"w\"} -->"
+                + "<!-- wp:qw/dyn {\"className\":\"leaf\"} /--><!-- /wp:qw/dyn -->");
         String html = bounded("64 nested wrappers", in.length(), () -> SupportsHarness.doBlocks(in));
         assertThat(html)
                 .hasSize(3_092)
@@ -219,7 +222,7 @@ class HostileSupportsTest {
         });
     }
 
-    // Task 3: the font-size rewrite and the inline note markers on large inputs. The exact outputs are WordPress's,
+    // the font-size rewrite and the inline note markers on large inputs. The exact outputs are WordPress's,
     // recorded through the parity driver's supports_render and supports_call on theme block, except where WordPress's
     // own output is its many-marker defect (README D17): there every marker is unwrapped.
 
@@ -288,7 +291,7 @@ class HostileSupportsTest {
                 .isEqualTo("<mark>a</mark>".repeat(10_000) + "b");
     }
 
-    // Task 4: the colour, typography, border, spacing and dimensions supports on wide and long style values. The
+    // the colour, typography, border, spacing and dimensions supports on wide and long style values. The
     // exact outputs are WordPress's, recorded through the parity driver's supports_render on theme block.
 
     /** A border object with 10,000 keys besides the four sides: only the sides and the shorthand are read. */
@@ -364,7 +367,7 @@ class HostileSupportsTest {
                 .hasSize("var(--wp--preset--font-family--);".length() + 1_500_000);
     }
 
-    // Task 5: the layout support and the classic group and image fix-ups
+    // the layout support and the classic group and image fix-ups
 
     private static final String LAYOUT_P = "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->";
 
@@ -494,7 +497,7 @@ class HostileSupportsTest {
                 .isEqualTo("<div class=\"wp-block-group\">" + ("x".repeat(1023) + "\n").repeat(1024) + "</div>x");
     }
 
-    // Task 7: position, aspect ratio and background on many blocks and megabyte values. The exact outputs are
+    // position, aspect ratio and background on many blocks and megabyte values. The exact outputs are
     // WordPress's, recorded through the parity driver's supports_render.
 
     /**
@@ -580,13 +583,13 @@ class HostileSupportsTest {
         assertThat(html).endsWith("color:blue;aspect-ratio:16/9;height:unset;min-height:unset;\">x</div>");
     }
 
-    // Task 6: child layouts and breakpoints. The exact outputs are WordPress's, recorded through the parity driver's
+    // child layouts and breakpoints. The exact outputs are WordPress's, recorded through the parity driver's
     // supports_render on theme block.
 
     private static final String CLOSE_STYLE = "</style><script>x</script>";
 
     /**
-     * Review Focus 3: a {@code flexSize}, a {@code minimumColumnWidth} and a {@code columnSpan} that try to close the
+     * A {@code flexSize}, a {@code minimumColumnWidth} and a {@code columnSpan} that try to close the
      * style element, at the base and in a breakpoint. The stored rules are WordPress's (its sanitiser drops or cuts
      * them), and the printed {@code core-block-supports} style never holds a {@code </style} but its own closer.
      */
@@ -646,6 +649,12 @@ class HostileSupportsTest {
                     "<div class=\"wp-block-group is-layout-grid wp-container-core-group-is-layout-afcc4047 wp-block-group-is-layout-grid\"><p class=\"wp-container-content-f27d3432 wp-block-paragraph\">A</p></div>",
                     ".wp-container-content-f27d3432{flex-basis:1px;grid-column:span 2;}@container (max-width: 17.5rem ){.wp-container-content-f27d3432{grid-column:1/-1;grid-row:auto;}}.wp-container-core-group-is-layout-afcc4047{grid-template-columns:repeat(auto-fill, minmax(min(8rem, 100%), 1fr));container-type:inline-size;}"
                 });
+        // a small grid first, so the bound measures each case and not the first use of the layout support
+        ScopeAccess.run(() -> {
+            SupportsPipelines.doBlocks(
+                    "block", layoutGroup("{\"type\":\"grid\"}", child.formatted(layoutStyle("{\"columnSpan\":2}"))));
+            return ScopeAccess.current().assets().printStoredStyles();
+        });
         cases.forEach((markup, expected) -> {
             String[] out = bounded(
                     "style closer " + markup.length(),
@@ -691,6 +700,12 @@ class HostileSupportsTest {
     @Test
     void columnSpanOfTenThousandDigits() {
         String digits = "9".repeat(10_000);
+        // a small span first, so the bound measures the long values and not the first use of the layout support
+        SupportsPipelines.render(
+                "block",
+                layoutGroup(
+                        "{\"type\":\"grid\"}",
+                        "<!-- wp:paragraph {\"style\":{\"layout\":{\"columnSpan\":\"9\"}}} --><p>A</p><!-- /wp:paragraph -->"));
         String text = layoutGroup(
                 "{\"type\":\"grid\"}",
                 "<!-- wp:paragraph {\"style\":{\"layout\":{\"columnSpan\":\"" + digits
@@ -734,7 +749,7 @@ class HostileSupportsTest {
         return "{\"layout\":" + layout + "}";
     }
 
-    // Task 8: elements, custom CSS and block style variations on many blocks and megabyte values. The exact outputs
+    // elements, custom CSS and block style variations on many blocks and megabyte values. The exact outputs
     // are WordPress's, recorded through the parity driver's supports_render on theme twentytwentyfive.
 
     /**
@@ -824,7 +839,7 @@ class HostileSupportsTest {
         assertThat(html).isEqualTo("<p class=\"" + prefixes + "is-style-a--1 wp-block-paragraph\">x</p>");
     }
 
-    // Task 9: the duotone support on many images, a long colour list and a long selector. The exact outputs are
+    // the duotone support on many images, a long colour list and a long selector. The exact outputs are
     // WordPress's, recorded through the parity driver's supports_render (do_blocks and WP_Duotone's collections) on
     // theme twentytwentyfive.
 
@@ -919,7 +934,7 @@ class HostileSupportsTest {
         }
     }
 
-    // Task 10: block-level presets and block visibility on a long palette, megabyte preset values and a hidden block
+    // block-level presets and block visibility on a long palette, megabyte preset values and a hidden block
     // of many images. The exact outputs are WordPress's, recorded through the parity driver's supports_render (with
     // the support_styles probe) on theme twentytwentyfive.
 
@@ -998,7 +1013,7 @@ class HostileSupportsTest {
 
     private static final String THEME_10 = "twentytwentyfive";
 
-    // --- E3 Task 11: states ---------------------------------------------------------------------------------------
+    // --- states ---------------------------------------------------------------------------------------
 
     private static final String STATES_THEME = "twentytwentyfive";
 

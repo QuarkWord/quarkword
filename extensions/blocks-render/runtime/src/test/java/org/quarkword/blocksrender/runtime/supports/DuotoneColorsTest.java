@@ -7,10 +7,10 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * The duotone colour parser (BT30) as the SVG filter's tables show it: hex, rgb and hsl, the failures left out of
+ * The duotone colour parser as the SVG filter's tables show it: hex, rgb and hsl, the failures left out of
  * all four tables, the channels not rounded and printed as PHP writes floats. The expected tables are WordPress's
  * ({@code WP_Duotone::get_filter_svg} on the 7.1.3 tree through the parity driver's {@code qw_supports_duotone_svg};
- * BT-G73, BT-G74 and BT-G173 as reader D recorded them).
+ * bt-74 and bt-173 as recorded).
  */
 class DuotoneColorsTest {
 

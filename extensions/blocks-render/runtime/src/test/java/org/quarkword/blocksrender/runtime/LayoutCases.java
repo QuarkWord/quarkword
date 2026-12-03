@@ -8,7 +8,7 @@ import java.util.List;
 import org.quarkword.testing.wporacle.OracleJson;
 
 /**
- * E3 Task 5's parity cases for the layout support and the classic group and image fix-ups, answered by WordPress
+ * The parity cases for the layout support and the classic group and image fix-ups, answered by WordPress
  * live (no recording): the inner wrapper scan, odd layout values, the variation gap lookup and the gap shapes on
  * theme {@code block}; the group's already-wrapped test, its wrap expression (line starts and ends, case, the first
  * {@code >}, white space) and where the moved classes go, and the image's figure lookup and class split on theme
@@ -708,7 +708,7 @@ final class LayoutCases {
         String open = "<!-- wp:group --><div class=\"wp-block-group\">";
         render(cases, "classic", "unclosed-999996", open + "x".repeat(999_996) + "<!-- /wp:group -->");
         render(cases, "classic", "unclosed-999997", open + "x".repeat(999_997) + "<!-- /wp:group -->");
-        // wp_get_layout_style called directly (BS-G184–BS-G189 as JSON arguments) and with breakpoint options
+        // wp_get_layout_style called directly (the recorded items as JSON arguments) and with breakpoint options
         call(cases, "style-flow-gap", "[\".x\",{\"type\":\"default\"},true,\"1em\"]");
         call(cases, "style-flow-nogap", "[\".x\",{\"type\":\"default\"},false,\"1em\"]");
         call(cases, "style-flex-skip", "[\".x\",{\"type\":\"flex\",\"justifyContent\":\"center\"},true,\"1em\",true]");

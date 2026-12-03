@@ -13,12 +13,12 @@ import org.quarkword.blocksrender.runtime.ScopeAccess;
 import org.quarkword.blocksrender.runtime.SupportsPipelines;
 
 /**
- * The position support's render filter (BS26, hazard 6) on {@code core/group}, {@code core/cover} and reader C's
+ * The position support's render filter on {@code core/group}, {@code core/cover} and the probe
  * {@code qw/all}: the verification items' HTML and stored CSS as WordPress 7.1.3 recorded them, then inputs settled
  * with php through the parity driver ({@code supports_render}): the shapes of {@code style.position}, the top offset
  * as PHP interpolates it, the strict theme settings and the counter.
  *
- * <p>Reader C rendered each theme's items in one PHP process, so a recorded {@code wp-container-N} counts every
+ * <p>The bs-<theme>.jsonl recordings rendered each theme's items in one PHP process, so a recorded {@code wp-container-N} counts every
  * {@code wp_unique_id} call made before it in that process; each item here starts from that count.
  */
 class PositionTest {
@@ -26,20 +26,20 @@ class PositionTest {
     private static final String P = "<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->";
 
     /**
-     * {@code (item, counter taken before it)}: in reader C's {@code block} run the block style variation of BS-G127
+     * {@code (item, counter taken before it)}: in the recorded {@code block} run an earlier block style variation
      * took the first number, then the position items took one each (the fixed one too).
      */
     static Stream<Arguments> items() {
         return Stream.of(
-                Arguments.of("BS-G15", ReaderItems.render("classic", 15), 0),
-                Arguments.of("BS-G25", ReaderItems.render("classicsup", 2), 0),
-                Arguments.of("BS-G91", LayoutItems.item(91), 1),
-                Arguments.of("BS-G132", LayoutItems.item(132), 1),
-                Arguments.of("BS-G133", LayoutItems.item(133), 2),
-                Arguments.of("BS-G134", LayoutItems.item(134), 3),
-                Arguments.of("BS-G135", LayoutItems.item(135), 4),
-                Arguments.of("BS-G136", LayoutItems.item(136), 5),
-                Arguments.of("BS-G181", LayoutItems.item(181), 7));
+                Arguments.of("classic 15", ReaderItems.render("classic", 15), 0),
+                Arguments.of("classicsup 2", ReaderItems.render("classicsup", 2), 0),
+                Arguments.of("item 91", LayoutItems.item(91), 1),
+                Arguments.of("item 132", LayoutItems.item(132), 1),
+                Arguments.of("item 133", LayoutItems.item(133), 2),
+                Arguments.of("item 134", LayoutItems.item(134), 3),
+                Arguments.of("item 135", LayoutItems.item(135), 4),
+                Arguments.of("item 136", LayoutItems.item(136), 5),
+                Arguments.of("item 181", LayoutItems.item(181), 7));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -52,7 +52,7 @@ class PositionTest {
 
     @Test
     void counterAdvancesForUnsupportedTypes() {
-        // BS-G134 then BS-G135 in one request: the fixed group the theme does not allow still took wp-container-4
+        // items 134 then 135 in one request: the fixed group the theme does not allow still took wp-container-4
         String markup = LayoutItems.item(134).in() + LayoutItems.item(135).in();
         SupportsPipelines.Rendered out = renderAfter("block", markup, 3, null);
         assertThat(out.html())

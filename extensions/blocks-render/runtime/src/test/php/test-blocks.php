@@ -3,7 +3,7 @@
  * Copyright 2026 The QuarkWord Authors
  * SPDX-License-Identifier: Apache-2.0
  *
- * The test block types of the render-pipeline reader's harness (harness rule, not WordPress behaviour), registered
+ * The test block types of the render-pipeline recording's harness (harness rule, not WordPress behaviour), registered
  * on top of the core block types the boot registered: a dynamic block that wraps its content and prints its
  * attributes, a context provider and a consumer, a block that skips its inner blocks, and a static one.
  */
@@ -41,7 +41,7 @@ register_block_type('test/skip', array(
 ));
 register_block_type('test/static', array('attributes' => array('a' => array('type' => 'string', 'default' => 'A'))));
 
-// The attribute, context, asset and callback-shape types of the reader's g-attrs.php, g-misc.php and g-pipeline.php.
+// The attribute, context, asset and callback-shape types of the recording's g-attrs.php, g-misc.php and g-pipeline.php.
 register_block_type('test/attrs', array(
     'attributes' => array(
         's' => array('type' => 'string', 'default' => 'S'),
@@ -98,7 +98,7 @@ register_block_type('test/postswap', array('render_callback' => static function 
 }));
 
 /*
- * The reader's test filters (g-pipeline.php, g-context.php, g-attrs.php), each added by qw_add_test_filters() for
+ * The recording's test filters (g-pipeline.php, g-context.php, g-attrs.php), each added by qw_add_test_filters() for
  * the names a case lists and removed again by qw_remove_test_filters(). The pipeline mirrors them in Java.
  */
 $GLOBALS['QW_TEST_FILTERS'] = array(
@@ -181,7 +181,7 @@ function qw_remove_test_filters(array $names): void
 }
 
 /*
- * Task 5: the hooked test types of the block-hooks pass (the reader's g-hooks.php test/hooked and test/single, plus
+ * The hooked test types of the block-hooks pass (the recording's g-hooks.php test/hooked and test/single, plus
  * the shapes of php probes on this boot), registered by qw_register_hooked_types() for the names a case lists, in
  * that order, and unregistered again by qw_unregister_hooked_types(). TestBlocks.hookedTypes mirrors them in Java.
  */
@@ -222,7 +222,7 @@ function qw_unregister_hooked_types(array $names): void
 }
 
 /*
- * Task 7: a dynamic block whose render callback runs the_content on its content attribute, as a block that renders
+ * A dynamic block whose render callback runs the_content on its content attribute, as a block that renders
  * another post's content does; TestChain mirrors it in Java.
  */
 register_block_type('test/nested', array(

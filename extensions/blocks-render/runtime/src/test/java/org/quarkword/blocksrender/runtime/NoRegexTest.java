@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * No regular expressions and no Unicode-aware whitespace or case folding in main code: every scanner is
- * hand-written, linear, and ASCII in what it treats as white space (CC H13).
+ * hand-written, linear, and ASCII in what it treats as white space.
  */
 class NoRegexTest {
 

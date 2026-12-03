@@ -21,7 +21,7 @@ import org.quarkword.lib.phpserialize.PhpValue;
 import org.quarkword.oembed.OEmbedSecrets;
 
 /**
- * The {@code [embed]} shortcode and autoembed in the chain (CC20–CC27), with canned provider answers: the
+ * The {@code [embed]} shortcode and autoembed in the chain, with canned provider answers: the
  * expectations are the CC items' values, completed from the php runs of the render driver (the parity cases
  * {@code t12-*}). The post is 7 (P4) unless a case says otherwise; the theme sets no content width.
  */
@@ -107,7 +107,6 @@ class EmbedTest {
 
     @Test
     void shortcodeEmbedsAndCachesOnThePost() {
-        // CC-G121
         assertThat(run("[embed]" + U + "[/embed]")).isEqualTo("<p>" + YT + "</p>\n");
         assertThat(requests()).containsExactly(asked(U, 500, 750));
         assertThat(metaOf()).containsOnlyKeys("_oembed_" + DEFAULT_KEY, "_oembed_time_" + DEFAULT_KEY);
@@ -117,7 +116,6 @@ class EmbedTest {
 
     @Test
     void sizesComeFromTheAttributesOrTheContentWidth() {
-        // CC-G122, CC-G125
         run("[embed width=\"320\" height=\"240\"]" + U + "[/embed]");
         chain(
                         TestChain.withContentWidth(TestChain.classicSupports(), OptionalInt.of(640)),
@@ -150,7 +148,6 @@ class EmbedTest {
 
     @Test
     void cacheKeyIsMd5OfUrlAndSerializedAttributes() {
-        // CC-G131, CC-G24, H6
         assertThat(EmbedCache.key(U, defaults())).isEqualTo(DEFAULT_KEY);
         Map<String, PhpValue> strings = new LinkedHashMap<>();
         strings.put("width", PhpString.of("320"));
@@ -170,13 +167,12 @@ class EmbedTest {
 
     @Test
     void ownLineUrlsBecomeEmbeds() {
-        // CC-G123, CC-G126, CC-G128, CC-G129
         assertThat(run("Intro\n\n" + U + "\n\nOutro")).isEqualTo("<p>Intro</p>\n<p>" + YT + "</p>\n<p>Outro</p>\n");
         assertThat(run("   " + U + "   ")).isEqualTo("<p>   " + YT + "   </p>\n");
         assertThat(run("<p>" + U + "</p>")).isEqualTo("<p>" + YT + "</p>\n");
         assertThat(run("<div\nclass=\"a\">\n" + U + "\n</div>"))
                 .isEqualTo("<div\nclass=\"a\"><br />\n" + YT + "\n</div>\n");
-        // CC-G127: a URL inside text stays and nothing is asked
+        // a URL inside text stays and nothing is asked
         assertThat(run("See " + U + " for more.")).isEqualTo("<p>See " + U + " for more.</p>\n");
         // one request: the post's cache answers the later renders
         assertThat(requests()).hasSize(1);
@@ -184,7 +180,7 @@ class EmbedTest {
 
     @Test
     void unknownUrlsFallBack() {
-        // CC-G124: the shortcode links, CC-G130: autoembed leaves the URL; both cache {{unknown}} without a time
+        // the shortcode links, autoembed leaves the URL; both cache {{unknown}} without a time
         assertThat(run("[embed]https://noembed.example/x[/embed]"))
                 .isEqualTo("<p><a href=\"https://noembed.example/x\">https://noembed.example/x</a></p>\n");
         assertThat(run("https://noembed.example/x")).isEqualTo("<p>https://noembed.example/x</p>\n");
@@ -192,7 +188,7 @@ class EmbedTest {
         assertThat(metaOf().get("_oembed_39c88c06d98880054e9e79861812f690"))
                 .containsExactly(TextNode.valueOf(EmbedCache.UNKNOWN));
         assertThat(requests()).isEmpty();
-        // CC-G153: a provider's 404 without a body is the fallback too
+        // a provider's 404 without a body is the fallback too
         oembed.answers(Map.of("format=json", new TestEmbeds.Answer(404, "")));
         assertThat(run("[embed]https://www.scribd.com/doc/1/x[/embed]"))
                 .isEqualTo("<p><a href=\"https://www.scribd.com/doc/1/x\">https://www.scribd.com/doc/1/x</a></p>\n");
@@ -206,7 +202,7 @@ class EmbedTest {
 
     @Test
     void withoutAPostNothingIsCached() {
-        // CC-G132 (WordPress keeps an oembed_cache post: deferred, D-row): every call asks again
+        // WordPress keeps an oembed_cache post (D40): every call asks again
         TestChain chain = chain();
         TestBlocks.Context none = new TestBlocks.Context(Optional.empty());
         assertThat(chain.run("[embed]" + U + "[/embed]", none)).isEqualTo("<p>" + YT + "</p>\n");
@@ -217,16 +213,16 @@ class EmbedTest {
 
     @Test
     void theUrlAsTheShortcodeGivesIt() {
-        // CC-G133: &amp; becomes &
+        // &amp; becomes &
         run("[embed]" + U + "&amp;t=10[/embed]");
-        // CC-G134: src without content
+        // src without content
         assertThat(run("[embed src=\"" + U + "\"][/embed]")).isEqualTo("<p>" + YT + "</p>\n");
-        // CC-G135, "0" counts as empty
+        // "0" counts as empty
         assertThat(run("[embed][/embed]")).isEmpty();
         assertThat(run("[embed]0[/embed]")).isEmpty();
-        // CC-G136: no closer; the URL left on its line is autoembedded
+        // no closer; the URL left on its line is autoembedded
         assertThat(run("[embed]" + U)).isEqualTo("<p>" + YT + "</p>\n");
-        // CC-G146: not trimmed
+        // not trimmed
         run("[embed] " + U + " [/embed]");
         // src is an attribute, so its key differs from the plain shortcode's
         assertThat(requests())
@@ -240,7 +236,7 @@ class EmbedTest {
 
     @Test
     void providerTypesRenderAsWordPressBuildsThem() {
-        // CC-G137 (without content tags), CC-G138, CC-G143
+        // without content tags
         assertThat(run("https://www.flickr.com/photos/x/1"))
                 .isEqualTo(
                         "<p><a href=\"https://www.flickr.com/photos/x/1\"><img src=\"https://live.staticflickr.com/1/a.jpg\""
@@ -254,7 +250,7 @@ class EmbedTest {
 
     @Test
     void untrustedHtmlIsFilteredAndQueuesTheEmbedScript() {
-        // CC-G144 with the secret normalised (H11), CC-G145's shape; the provider stands for a discovered one
+        // with the secret normalised; the provider stands for a discovered one
         String out = oneRequest(() -> {
             String html = run("https://unknown.example/page");
             assertThat(ScopeAccess.current().assets().scripts()).containsExactly("wp-embed");
@@ -281,7 +277,7 @@ class EmbedTest {
 
     @Test
     void embedHandlersComeFirstAndAreNotCached() {
-        // CC-G139: the watch URL through the provider path, cached under its own key
+        // the watch URL through the provider path, cached under its own key
         assertThat(run("https://www.youtube.com/embed/abc123")).isEqualTo("<p>" + YT + "</p>\n");
         assertThat(requests()).containsExactly(asked("https://youtube.com/watch?v=abc123", 500, 750));
         assertThat(metaOf())
@@ -291,14 +287,14 @@ class EmbedTest {
         oembed.answers(Map.of());
         assertThat(run("[embed width=\"300\"]https://www.youtube.com/embed/zz[/embed]"))
                 .isEqualTo("<p>https://youtube.com/watch?v=zz</p>\n");
-        // CC-G140, CC-G147: an own-line audio file plays; with a query string it is a plain URL
+        // an own-line audio file plays; with a query string it is a plain URL
         assertThat(run("https://example.org/song.mp3"))
                 .isEqualTo(
                         "<audio class=\"wp-audio-shortcode\" id=\"audio-7-1\" preload=\"none\" style=\"width: 100%;\""
                                 + " controls=\"controls\"><source type=\"audio/mpeg\" src=\"https://example.org/song.mp3?_=1\" /><a"
                                 + " href=\"https://example.org/song.mp3\">https://example.org/song.mp3</a></audio>\n");
         assertThat(run("https://example.org/song.mp3?x=1")).isEqualTo("<p>https://example.org/song.mp3?x=1</p>\n");
-        // CC-G141, CC-G148, CC-G149: the video's size needs both attributes
+        // the video's size needs both attributes
         assertThat(run("[embed width=\"400\" height=\"300\"]https://example.org/clip.mp4[/embed]"))
                 .startsWith("<div style=\"width: 400px;\" class=\"wp-video\"><video class=\"wp-video-shortcode\""
                         + " id=\"video-7-1\" width=\"400\" height=\"300\" preload=\"metadata\"");
@@ -316,7 +312,7 @@ class EmbedTest {
 
     @Test
     void cachedValuesAreUsedWhateverTheirAge() {
-        // CC-G151: a stale entry (time 1) is the answer, nothing is asked
+        // a stale entry (time 1) is the answer, nothing is asked
         meta.update(P4, "_oembed_" + DEFAULT_KEY, TextNode.valueOf("<b>OLD</b>"));
         meta.update(P4, "_oembed_time_" + DEFAULT_KEY, TextNode.valueOf("1"));
         assertThat(run("[embed]" + U + "[/embed]")).isEqualTo("<p><b>OLD</b></p>\n");
@@ -337,21 +333,19 @@ class EmbedTest {
 
     @Test
     void autoembedFollowsWordPressPlacements() {
-        // CC-G154
         assertThat(run("<a href=\"x\">" + U + "</a>")).isEqualTo("<p><a href=\"x\">" + U + "</a></p>\n");
         assertThat(run(U + " and text")).isEqualTo("<p>" + U + " and text</p>\n");
         assertThat(run("<p class=\"x\">" + U + "</p>")).isEqualTo("<p class=\"x\">" + YT + "</p>\n");
         assertThat(run("<P>" + U + "</P>")).isEqualTo("<p><P>" + YT + "</P></p>\n");
         assertThat(run("<ul>\n<li>" + U + "</li>\n</ul>")).isEqualTo("<ul>\n<li>" + U + "</li>\n</ul>\n");
-        // CC-G155, CC-G156, CC-G157
         assertThat(run("a\r\n" + U + "\r\nb")).isEqualTo("<p>a<br />\n" + YT + "<br />\nb</p>\n");
         assertThat(run("a<br />\n" + U + "<br />\nb")).isEqualTo("<p>a<br />\n" + U + "<br />\nb</p>\n");
         assertThat(run("\t" + U)).isEqualTo("<p>\t" + YT + "</p>\n");
         int before = requests().size();
-        // CC-G158: trailing punctuation is part of the URL
+        // trailing punctuation is part of the URL
         run(U + ".");
         assertThat(requests().get(before)).isEqualTo(asked(U + ".", 500, 750));
-        // CC-G159: both embedded, one request (the second is a cache hit)
+        // both embedded, one request (the second is a cache hit)
         meta.clear();
         int start = requests().size();
         assertThat(oneRequest(() -> run(U + "\n" + U))).isEqualTo("<p>" + YT + "<br />\n" + YT + "</p>\n");
@@ -360,7 +354,7 @@ class EmbedTest {
 
     @Test
     void ownSiteUrlsAreNotEmbedded() {
-        // CC-G142 (D-row): no own-site embeds; the fallback, nothing asked or cached
+        // D39: no own-site embeds; the fallback, nothing asked or cached
         OptionStore options = new OptionStore() {
             @Override
             public Optional<JsonNode> find(SiteId site, String name) {
@@ -381,7 +375,7 @@ class EmbedTest {
                 .isEqualTo("<p><a href=\"http://example.org/?p=4\">http://example.org/?p=4</a></p>\n");
         assertThat(chain.run("https://user@EXAMPLE.org:8080/a")).isEqualTo("<p>https://user@EXAMPLE.org:8080/a</p>\n");
         assertThat(meta.writes).isZero();
-        // the handlers still apply to the site's own files (CC-G140)
+        // the handlers still apply to the site's own files
         assertThat(chain.run("http://example.org/song.mp3")).startsWith("<audio class=\"wp-audio-shortcode\"");
         assertThat(EmbedShortcode.host("https://a:b@h.example:80/x?y")).isEqualTo("h.example");
         assertThat(EmbedShortcode.host("no-scheme")).isEmpty();
@@ -475,7 +469,7 @@ class EmbedTest {
 
     @Test
     void embedInsideAttributesAndEscapes() {
-        // CC-G108 now that run_shortcode embeds: the attribute's [embed] is empty at 11, the text one is linked
+        // with run_shortcode embedding: the attribute's [embed] is empty at 11, the text one is linked
         assertThat(run("<a title=\"[embed]" + U + "[/embed]\">t</a> [embed]https://noembed.example/y[/embed]"))
                 .isEqualTo(
                         "<p><a title=\"\">t</a> <a href=\"https://noembed.example/y\">https://noembed.example/y</a></p>\n");

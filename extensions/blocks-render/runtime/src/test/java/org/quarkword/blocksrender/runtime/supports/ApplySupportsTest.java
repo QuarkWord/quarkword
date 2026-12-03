@@ -19,9 +19,9 @@ import org.quarkword.blocksrender.runtime.supports.wrapper.TypographySupport;
 import org.quarkword.blocksrender.supports.WrapperSupport;
 
 /**
- * The colour, typography, border, spacing and dimensions supports of the wrapper path (BS11–BS15, BS21–BS24) on
- * reader C's {@code qw/*} probes: the items BS-G146–BS-G180 (theme {@code block}; BS-G161 and BS-G179 belong to the
- * aspect-ratio filter of Task 7), BS-G19 and BS-G22 (theme {@code classic}), BS-G183 and BS-G193, and direct calls of
+ * The colour, typography, border, spacing and dimensions supports of the wrapper path on
+ * the {@code qw/*} probes: the recorded items of themes {@code block} (two of them belong to the aspect-ratio
+ * filter) and {@code classic}, and direct calls of
  * each support's apply step on block types built from supports, as WordPress's {@code wp_apply_*_support} answers
  * them (recorded with php through the parity driver's {@code supports_call}).
  */
@@ -37,7 +37,6 @@ class ApplySupportsTest {
 
     @Test
     void presetsForEveryColourAndTypographyKey() {
-        // BS-G146
         assertThat(
                         qwAll(
                                 "{\"textColor\":\"vivid-red\",\"backgroundColor\":\"white\",\"gradient\":\"cool-to-warm\",\"fontSize\":\"huge\",\"fontFamily\":\"system-sans\",\"borderColor\":\"black\"}"))
@@ -47,7 +46,6 @@ class ApplySupportsTest {
 
     @Test
     void customColours() {
-        // BS-G147
         assertThat(qwAll("{\"style\":{\"color\":{\"text\":\"#111111\",\"background\":\"#eeeeee\"}}}"))
                 .isEqualTo(
                         "<div style=\"color:#111111;background-color:#eeeeee\" class=\"wp-block-qw-all has-text-color has-background\"></div>");
@@ -55,7 +53,6 @@ class ApplySupportsTest {
 
     @Test
     void customGradient() {
-        // BS-G148
         assertThat(qwAll("{\"style\":{\"color\":{\"gradient\":\"linear-gradient(90deg,#000 0%,#fff 100%)\"}}}"))
                 .isEqualTo(
                         "<div style=\"background:linear-gradient(90deg,#000 0%,#fff 100%)\" class=\"wp-block-qw-all has-background\"></div>");
@@ -63,14 +60,13 @@ class ApplySupportsTest {
 
     @Test
     void presetWinsOverCustom() {
-        // BS-G149
         assertThat(qwAll("{\"textColor\":\"primary\",\"style\":{\"color\":{\"text\":\"#ff0000\"}}}"))
                 .isEqualTo("<div class=\"wp-block-qw-all has-text-color has-primary-color\"></div>");
     }
 
     @Test
     void presetKeyAlwaysWins() {
-        // BS-G150: an empty slug still wins, the custom colour is lost
+        // an empty slug still wins, the custom colour is lost
         assertThat(qwAll("{\"textColor\":\"\",\"style\":{\"color\":{\"text\":\"#ff0000\"}}}"))
                 .isEqualTo("<div class=\"wp-block-qw-all has-text-color\"></div>");
         // the same for fontSize "": no class, and the custom size is lost (php, supports_render on qw/all)
@@ -80,7 +76,6 @@ class ApplySupportsTest {
 
     @Test
     void backgroundGradientSuppressesTheColourGradientOnlyWithItsSupport() {
-        // BS-G151
         assertThat(
                         qwAll(
                                 "{\"style\":{\"color\":{\"gradient\":\"linear-gradient(red,blue)\"},\"background\":{\"gradient\":\"linear-gradient(green,blue)\"}}}"))
@@ -90,7 +85,6 @@ class ApplySupportsTest {
 
     @Test
     void spacingObjectsAndPresets() {
-        // BS-G152
         assertThat(
                         qwAll(
                                 "{\"style\":{\"spacing\":{\"padding\":{\"top\":\"1rem\",\"left\":\"var:preset|spacing|40\"},\"margin\":\"0\"}}}"))
@@ -100,7 +94,7 @@ class ApplySupportsTest {
 
     @Test
     void everyCustomTypographyFeature() {
-        // BS-G153: a numeric textColumns renders nothing, textAlign only its class
+        // a numeric textColumns renders nothing, textAlign only its class
         assertThat(
                         qwAll(
                                 "{\"style\":{\"typography\":{\"fontSize\":\"1.25rem\",\"lineHeight\":\"1.6\",\"fontStyle\":\"italic\",\"fontWeight\":\"700\",\"letterSpacing\":\"2px\",\"textDecoration\":\"underline\",\"textTransform\":\"uppercase\",\"writingMode\":\"vertical-rl\",\"textColumns\":2,\"textIndent\":\"1em\",\"textAlign\":\"center\"}}}"))
@@ -110,7 +104,6 @@ class ApplySupportsTest {
 
     @Test
     void legacyTypographyPresets() {
-        // BS-G154
         assertThat(
                         qwAll(
                                 "{\"style\":{\"typography\":{\"textDecoration\":\"var:preset|text-decoration|line-through\",\"textTransform\":\"var:preset|text-transform|uppercase\",\"fontFamily\":\"var:preset|font-family|serifBody\",\"letterSpacing\":\"var:preset|letter-spacing|wide\"}}}"))
@@ -120,7 +113,6 @@ class ApplySupportsTest {
 
     @Test
     void customFontSizeGoesThroughFluidTypography() {
-        // BS-G155
         assertThat(qwAll("{\"style\":{\"typography\":{\"fontSize\":\"3rem\"}}}"))
                 .isEqualTo(
                         "<div style=\"font-size:clamp(1.743rem, 1.743rem + ((1vw - 0.2rem) * 2.285), 3rem)\" class=\"wp-block-qw-all\"></div>");
@@ -128,20 +120,17 @@ class ApplySupportsTest {
 
     @Test
     void camelCasePresetSlug() {
-        // BS-G156
         assertThat(qwAll("{\"fontSize\":\"xLarge\"}"))
                 .isEqualTo("<div class=\"wp-block-qw-all has-x-large-font-size\"></div>");
     }
 
     @Test
     void numericFontSizeAttributeIsDroppedBySchema() {
-        // BS-G157
         assertThat(qwAll("{\"fontSize\":20}")).isEqualTo("<div class=\"wp-block-qw-all\"></div>");
     }
 
     @Test
     void borderShorthandWithNumbers() {
-        // BS-G158
         assertThat(qwAll("{\"style\":{\"border\":{\"radius\":8,\"width\":2,\"style\":\"solid\",\"color\":\"#333\"}}}"))
                 .isEqualTo(
                         "<div style=\"border-color:#333;border-radius:8px;border-style:solid;border-width:2px\" class=\"wp-block-qw-all has-border-color\"></div>");
@@ -149,7 +138,6 @@ class ApplySupportsTest {
 
     @Test
     void borderCornersAndSides() {
-        // BS-G159
         assertThat(
                         qwAll(
                                 "{\"style\":{\"border\":{\"radius\":{\"topLeft\":\"4px\",\"bottomRight\":\"1em\"},\"top\":{\"width\":\"1px\",\"style\":\"dashed\",\"color\":\"var:preset|color|primary\"},\"left\":{\"color\":\"#f00\"}}}}"))
@@ -159,8 +147,8 @@ class ApplySupportsTest {
 
     @Test
     void dimensions() {
-        // BS-G160: the wrapper part is wp_apply_dimensions_support's answer for the same attributes (php,
-        // supports_call); the aspect-ratio filter (Task 7) then appends "aspect-ratio:unset;" for the min height
+        // the wrapper part is wp_apply_dimensions_support's answer for the same attributes (php,
+        // supports_call); the aspect-ratio filter then appends "aspect-ratio:unset;" for the min height
         assertThat(
                         qwAll(
                                 "{\"style\":{\"dimensions\":{\"minHeight\":\"50vh\",\"minWidth\":\"10rem\",\"height\":\"200px\",\"width\":\"var:preset|dimension|half\"}}}"))
@@ -170,7 +158,7 @@ class ApplySupportsTest {
 
     @Test
     void everythingAtOnce() {
-        // BS-G162, the aspect-ratio filter's "aspect-ratio:unset;" (Task 7) last; every piece is php's
+        // the aspect-ratio filter's "aspect-ratio:unset;" last; every piece is php's
         assertThat(
                         qwAll(
                                 "{\"textColor\":\"a\",\"backgroundColor\":\"b\",\"fontSize\":\"c\",\"borderColor\":\"d\",\"style\":{\"color\":{\"gradient\":\"var:preset|gradient|e\"},\"typography\":{\"lineHeight\":\"2\",\"textAlign\":\"right\"},\"border\":{\"width\":\"1px\"},\"spacing\":{\"padding\":\"1px\",\"margin\":{\"top\":\"2px\"}},\"dimensions\":{\"minHeight\":\"3px\"}}}"))
@@ -180,7 +168,6 @@ class ApplySupportsTest {
 
     @Test
     void extraAttributesMerged() {
-        // BS-G163
         assertThat(block("<!-- wp:qw/extra {\"textColor\":\"a\",\"style\":{\"spacing\":{\"padding\":\"1px\"}}} /-->"))
                 .isEqualTo(
                         "<div style=\"padding:1px;color: blue\" class=\"extra qw-x wp-block-qw-extra has-text-color has-a-color\" id=\"given\" data-x=\"5\"></div>");
@@ -188,7 +175,6 @@ class ApplySupportsTest {
 
     @Test
     void colorTrueSupport() {
-        // BS-G164
         assertThat(
                         block(
                                 "<!-- wp:qw/color-true {\"textColor\":\"a\",\"backgroundColor\":\"b\",\"gradient\":\"g\",\"style\":{\"color\":{\"gradient\":\"linear-gradient(red,blue)\"}}} /-->"))
@@ -198,14 +184,12 @@ class ApplySupportsTest {
 
     @Test
     void colorBackgroundFalse() {
-        // BS-G165
         assertThat(block("<!-- wp:qw/color-textonly {\"textColor\":\"a\",\"backgroundColor\":\"b\"} /-->"))
                 .isEqualTo("<div class=\"wp-block-qw-color-textonly has-text-color has-a-color\"></div>");
     }
 
     @Test
     void colorSkipTrue() {
-        // BS-G166
         assertThat(
                         block(
                                 "<!-- wp:qw/skip-color-all {\"textColor\":\"a\",\"backgroundColor\":\"b\",\"style\":{\"color\":{\"gradient\":\"linear-gradient(red,blue)\"}}} /-->"))
@@ -214,14 +198,12 @@ class ApplySupportsTest {
 
     @Test
     void colorSkipText() {
-        // BS-G167
         assertThat(block("<!-- wp:qw/skip-color-text {\"textColor\":\"a\",\"backgroundColor\":\"b\"} /-->"))
                 .isEqualTo("<div class=\"wp-block-qw-skip-color-text has-background has-b-background-color\"></div>");
     }
 
     @Test
     void unprefixedSkipSerializationIsIgnored() {
-        // BS-G168
         assertThat(block("<!-- wp:qw/skip-color-plain {\"textColor\":\"a\",\"backgroundColor\":\"b\"} /-->"))
                 .isEqualTo(
                         "<div class=\"wp-block-qw-skip-color-plain has-text-color has-a-color has-background has-b-background-color\"></div>");
@@ -229,7 +211,6 @@ class ApplySupportsTest {
 
     @Test
     void spacingSkipPadding() {
-        // BS-G169
         assertThat(
                         block(
                                 "<!-- wp:qw/skip-spacing {\"style\":{\"spacing\":{\"padding\":\"1px\",\"margin\":\"2px\"}}} /-->"))
@@ -238,7 +219,6 @@ class ApplySupportsTest {
 
     @Test
     void marginSidesAreNotEnforced() {
-        // BS-G170
         assertThat(
                         block(
                                 "<!-- wp:qw/margin-tb {\"style\":{\"spacing\":{\"margin\":{\"left\":\"5px\",\"top\":\"1px\"},\"padding\":\"9px\"}}} /-->"))
@@ -247,7 +227,6 @@ class ApplySupportsTest {
 
     @Test
     void spacingSkipTrue() {
-        // BS-G171
         assertThat(
                         block(
                                 "<!-- wp:qw/skip-spacing-all {\"style\":{\"spacing\":{\"padding\":\"1px\",\"margin\":\"2px\"}}} /-->"))
@@ -256,7 +235,6 @@ class ApplySupportsTest {
 
     @Test
     void typographySkipList() {
-        // BS-G172
         assertThat(
                         block(
                                 "<!-- wp:qw/skip-typo {\"fontSize\":\"big\",\"style\":{\"typography\":{\"lineHeight\":\"1.1\",\"textAlign\":\"center\"}}} /-->"))
@@ -265,7 +243,6 @@ class ApplySupportsTest {
 
     @Test
     void typographySkipTrue() {
-        // BS-G173
         assertThat(
                         block(
                                 "<!-- wp:qw/skip-typo-all {\"fontSize\":\"big\",\"style\":{\"typography\":{\"lineHeight\":\"1.1\"}}} /-->"))
@@ -274,7 +251,6 @@ class ApplySupportsTest {
 
     @Test
     void borderSkipList() {
-        // BS-G174
         assertThat(
                         block(
                                 "<!-- wp:qw/skip-border {\"borderColor\":\"x\",\"style\":{\"border\":{\"radius\":\"3px\",\"width\":\"1px\",\"style\":\"solid\",\"top\":{\"color\":\"red\",\"width\":\"2px\"}}}} /-->"))
@@ -284,7 +260,6 @@ class ApplySupportsTest {
 
     @Test
     void borderSkipTrue() {
-        // BS-G175
         assertThat(
                         block(
                                 "<!-- wp:qw/skip-border-all {\"borderColor\":\"x\",\"style\":{\"border\":{\"radius\":\"3px\",\"width\":\"1px\"}}} /-->"))
@@ -293,7 +268,6 @@ class ApplySupportsTest {
 
     @Test
     void borderWholeSkipReadsTheBorderKey() {
-        // BS-G176
         assertThat(
                         block(
                                 "<!-- wp:qw/skip-border-key {\"borderColor\":\"x\",\"style\":{\"border\":{\"radius\":\"3px\"}}} /-->"))
@@ -302,7 +276,6 @@ class ApplySupportsTest {
 
     @Test
     void experimentalBorderTrueEnablesEveryFeature() {
-        // BS-G177
         assertThat(
                         block(
                                 "<!-- wp:qw/border-true {\"borderColor\":\"x\",\"style\":{\"border\":{\"radius\":\"3px\",\"width\":\"1px\",\"style\":\"dotted\"}}} /-->"))
@@ -312,7 +285,6 @@ class ApplySupportsTest {
 
     @Test
     void plainBorderKeyEnablesNothing() {
-        // BS-G178
         assertThat(
                         block(
                                 "<!-- wp:qw/border-plain {\"borderColor\":\"x\",\"style\":{\"border\":{\"radius\":\"3px\",\"color\":\"#000\"}}} /-->"))
@@ -321,14 +293,13 @@ class ApplySupportsTest {
 
     @Test
     void textAlignGivesOnlyAClass() {
-        // BS-G180
         assertThat(qwAll("{\"style\":{\"typography\":{\"textAlign\":\"justify\"}}}"))
                 .isEqualTo("<div class=\"wp-block-qw-all has-text-align-justify\"></div>");
     }
 
     @Test
     void classicThemeAppliesWhatTheSettingsDisable() {
-        // BS-G19, the aspect-ratio filter's "aspect-ratio:unset;" (Task 7) last; no fluid typography in classic
+        // the aspect-ratio filter's "aspect-ratio:unset;" last; no fluid typography in classic
         assertThat(
                         SupportsPipelines.doBlocks(
                                 "classic",
@@ -339,7 +310,7 @@ class ApplySupportsTest {
 
     @Test
     void staticBlocksAreNotDecoratedAgain() {
-        // BS-G22 (classic) and BS-G183 (block): the saved HTML is trusted
+        // on classic and on block: the saved HTML is trusted
         assertThat(
                         SupportsPipelines.doBlocks(
                                 "classic",
@@ -354,7 +325,6 @@ class ApplySupportsTest {
 
     @Test
     void presetInlineValue() {
-        // BS-G193
         assertThat(TypographySupport.presetInlineValue("var:preset|text-decoration|underline", "text-decoration"))
                 .isEqualTo("var(--wp--preset--text-decoration--underline);");
         assertThat(TypographySupport.presetInlineValue("underline", "text-decoration"))

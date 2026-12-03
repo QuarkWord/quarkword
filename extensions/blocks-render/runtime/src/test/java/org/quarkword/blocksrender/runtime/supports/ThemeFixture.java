@@ -11,11 +11,11 @@ import java.util.OptionalInt;
 import org.quarkword.blocksrender.supports.RegisteredBlockStyles;
 
 /**
- * One theme as WordPress 7.1.3 saw it in the block-supports readers' runs: the resource
+ * One theme as WordPress 7.1.3 saw it in the block-supports recordings: the resource
  * {@code /supports-themes/<theme>.json}, written by the parity driver's {@code dump_theme} (see
  * {@code src/test/php/supports-driver.php}), holding the merged global settings and styles, the theme supports, the
- * registered block styles and whether the theme has a theme.json. The eleven themes are reader C's nine test themes,
- * Twenty Twenty-Five (reader D's default) and the harness's own {@code qwclassic}.
+ * registered block styles and whether the theme has a theme.json. The eleven themes are the nine test themes of the bs-<theme>.jsonl
+ * recordings, Twenty Twenty-Five (the bt.jsonl recording's default) and the harness's own {@code qwclassic}.
  */
 public final class ThemeFixture {
 

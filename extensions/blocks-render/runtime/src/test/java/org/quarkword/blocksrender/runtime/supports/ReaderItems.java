@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Reader C's recorded items ({@code /supports-cases/bs-<theme>.jsonl}, WordPress 7.1.3's answers verbatim) by theme
+ * The recorded items of {@code /supports-cases/bs-<theme>.jsonl} (WordPress 7.1.3's answers verbatim) by theme
  * and position, for unit tests that pin a behaviour document's verification item to WordPress's recorded output.
  */
 final class ReaderItems {
@@ -48,7 +48,7 @@ final class ReaderItems {
     }
 
     /**
-     * Task 8: reader D's verification item {@code G<g>} ({@code /supports-cases/bt.jsonl}): its markup, recorded HTML,
+     * The verification item {@code <g>} ({@code /supports-cases/bt.jsonl}): its markup, recorded HTML,
      * stored CSS, inline styles and, for a call, its result.
      */
     static JsonNode readerD(int g) {
@@ -57,7 +57,7 @@ final class ReaderItems {
                 return rec;
             }
         }
-        throw new IllegalArgumentException("no reader D item G" + g);
+        throw new IllegalArgumentException("no bt.jsonl item " + g);
     }
 
     private static List<JsonNode> lines(String theme) {

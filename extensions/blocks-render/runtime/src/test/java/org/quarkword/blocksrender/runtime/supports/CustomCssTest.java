@@ -16,10 +16,10 @@ import org.quarkword.blocksrender.runtime.ScopeAccess;
 import org.quarkword.blocksrender.runtime.SupportsPipelines;
 
 /**
- * The custom CSS support (BT45–BT47): the {@code render_block_data} filter that hashes the block into its
+ * The custom CSS support: the {@code render_block_data} filter that hashes the block into its
  * {@code wp-custom-css-*} class and adds the scoped CSS to {@code wp-block-custom-css}, the scoping itself
  * ({@code WP_Theme_JSON::process_blocks_custom_css} and {@code scope_selector}), and the {@code render_block} filter
- * that copies {@code has-custom-css} and the class. The verification items as WordPress 7.1.3 recorded them (reader D,
+ * that copies {@code has-custom-css} and the class. The verification items as WordPress 7.1.3 recorded them (bt.jsonl,
  * Twenty Twenty-Five), then inputs settled with php through the parity driver ({@code supports_render} and
  * {@code supports_call}, theme {@code twentytwentyfive}).
  */
@@ -44,7 +44,7 @@ class CustomCssTest {
 
     @Test
     void aHiddenBlockStillAddsItsCss() {
-        // BT-G162: the custom CSS is added by render_block_data before the visibility filter empties the block
+        // the custom CSS is added by render_block_data before the visibility filter empties the block
         SupportsPipelines.Page page = SupportsPipelines.page(
                 THEME, ReaderItems.readerD(162).path("markup").asText());
         assertThat(page.inline())
@@ -61,7 +61,7 @@ class CustomCssTest {
 
     @Test
     void theClassHashesTheParsedBlock() {
-        // BT-G163: the hash of the block as parse_blocks gives it
+        // the hash of the block as parse_blocks gives it
         assertThat(ReaderItems.readerD(163).path("result").asText()).isEqualTo("wp-custom-css-024ef401");
         assertThat(SupportsPipelines.page(
                                 THEME,
@@ -81,7 +81,7 @@ class CustomCssTest {
 
     @Test
     void cssWithStyleCloserIsRefused() {
-        // BT-G121 and its variants (php): "<", an optional "/", then an ASCII word character refuses the CSS; text
+        // bt-121 and its variants (php): "<", an optional "/", then an ASCII word character refuses the CSS; text
         // that is empty after PHP's trim gives nothing; "0", "&" and "&&" give the class without a rule
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[] {"a</style", "<p class=\"wp-block-paragraph\">a</p>", ""});
@@ -248,7 +248,7 @@ class CustomCssTest {
 
     @Test
     void equalTextIsAddedOncePerRequest() {
-        // BT-G125 across two requests and within one: the dedupe set is the request's
+        // bt-125 across two requests and within one: the dedupe set is the request's
         String markup = css("color:green");
         assertThat(ScopeAccess.run(
                         () -> SupportsPipelines.page(THEME, markup + markup).inline()))

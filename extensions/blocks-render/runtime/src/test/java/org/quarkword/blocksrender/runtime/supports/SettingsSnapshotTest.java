@@ -10,7 +10,7 @@ import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.blocksrender.runtime.ScopeAccess;
 
 /**
- * BS35 and hazard 17: the global settings and styles are fetched once per request and shared by every support; a
+ * The global settings and styles are fetched once per request and shared by every support; a
  * fresh scope reads them again.
  */
 class SettingsSnapshotTest {

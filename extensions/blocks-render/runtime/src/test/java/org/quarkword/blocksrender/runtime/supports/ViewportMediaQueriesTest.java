@@ -18,8 +18,8 @@ import org.quarkword.blocksrender.runtime.ScopeAccess;
 import org.quarkword.blocksrender.supports.ViewportMediaQueries;
 
 /**
- * {@code WP_Theme_JSON::get_viewport_media_queries} (BS44, BT50): the items of theme {@code viewport} as WordPress
- * 7.1.3 recorded them, reader D's odd settings with the desktop query, and settings settled with php through the
+ * {@code WP_Theme_JSON::get_viewport_media_queries}: the items of theme {@code viewport} as WordPress
+ * 7.1.3 recorded them, the recorded odd settings with the desktop query, and settings settled with php through the
  * parity driver ({@code supports_call}).
  */
 class ViewportMediaQueriesTest {
@@ -27,7 +27,7 @@ class ViewportMediaQueriesTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final ViewportMediaQueries QUERIES = new DefaultViewportMediaQueries();
 
-    /** The settings of BS-G286 to BS-G293, in order. */
+    /** The settings of the recorded {@code viewport} items, in order. */
     private static final List<String> ITEM_SETTINGS = List.of(
             "null",
             "[]",
@@ -53,7 +53,7 @@ class ViewportMediaQueriesTest {
 
     @Test
     void desktopQueryFollowsTheWidestBreakpoint() {
-        // BT-G142: reader D's settings with include_desktop
+        // the recorded settings with include_desktop
         JsonNode recorded = node(
                 "{\"null\":{\"@mobile\":\"@media (width <= 480px)\",\"@tablet\":\"@media (480px < width <= 782px)\",\"@desktop\":\"@media (width > 782px)\"},\"only tablet\":{\"@tablet\":\"@media (width <= 900px)\",\"@desktop\":\"@media (width > 900px)\"},\"tablet<mobile\":{\"@mobile\":\"@media (width <= 900px)\",\"@desktop\":\"@media (width > 900px)\"},\"bad\":{\"@mobile\":\"@media (width <= 480px)\",\"@tablet\":\"@media (480px < width <= 782px)\",\"@desktop\":\"@media (width > 782px)\"},\"rem\":{\"@mobile\":\"@media (width <= 30rem)\",\"@desktop\":\"@media (width > 30rem)\"}}");
         assertThat(desktop("null")).isEqualTo(recorded.get("null"));
@@ -61,7 +61,7 @@ class ViewportMediaQueriesTest {
         assertThat(desktop("{\"mobile\":\"900px\",\"tablet\":\"500px\"}")).isEqualTo(recorded.get("tablet<mobile"));
         assertThat(desktop("{\"mobile\":\"calc(1px)\",\"tablet\":\"50%\"}")).isEqualTo(recorded.get("bad"));
         assertThat(desktop("{\"mobile\":\" 30rem \",\"tablet\":\".5em\"}")).isEqualTo(recorded.get("rem"));
-        // BT-G141: the units are kept
+        // the units are kept
         assertThat(desktop("{\"mobile\":\"600px\",\"tablet\":\"64em\"}"))
                 .isEqualTo(
                         node(

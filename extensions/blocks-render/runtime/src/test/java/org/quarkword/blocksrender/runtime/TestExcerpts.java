@@ -63,7 +63,7 @@ final class TestExcerpts {
         if (contentTags != null) {
             excerptBeans.add(new ExcerptContentTagsFilter(contentTags));
         }
-        // Task 13: wp_replace_insecure_home_url (10, last) over the chain's options
+        // wp_replace_insecure_home_url (10, last) over the chain's options
         excerptBeans.add(new ExcerptInsecureHomeUrlFilter(chain.insecureHomeUrl()));
         this.theExcerpt = ordered(excerptBeans);
         this.theTitle = ordered(List.of(
@@ -81,7 +81,7 @@ final class TestExcerpts {
         return new TestExcerpts(chain, null);
     }
 
-    /** Task 9: with {@code wp_filter_content_tags} on {@code the_excerpt} (priority 12) through {@code tags}. */
+    /** With {@code wp_filter_content_tags} on {@code the_excerpt} (priority 12) through {@code tags}. */
     static TestExcerpts of(TestChain chain, ContentTags tags) {
         return new TestExcerpts(chain, tags);
     }

@@ -21,7 +21,7 @@ import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpblocks.WpBlocks;
 
 /**
- * The parsed block as PHP serializes and hashes it (BT5, BT-G118; BS37 and hazard 7 for the number forms). Every
+ * The parsed block as PHP serializes and hashes it (and the number forms). Every
  * expected value is WordPress's: {@code /supports-cases/parsed-block-hashes.json} holds what
  * {@code serialize(parse_blocks(markup)[0])} and {@code _wp_get_presets_class_name(parse_blocks(markup)[0])} answered
  * through the parity driver's {@code supports_call}. The blocks go through {@link ZeroChunks} first, as they do in
@@ -66,7 +66,7 @@ class ParsedBlockHashTest {
                 .isEqualTo(c.get("class").asText());
     }
 
-    /** BT-G118: the class is {@code wp-settings-} and the full MD5 of {@code serialize($block)}. */
+    /** The class is {@code wp-settings-} and the full MD5 of {@code serialize($block)}. */
     @Test
     void presetsClassHashesPhpSerialize() {
         Block block = Block.builder("core/group")
@@ -82,7 +82,7 @@ class ParsedBlockHashTest {
         matchesPhp("freeform");
     }
 
-    /** The keys are in PHP's order, with the extras after innerContent (DC1); empty attributes are an empty array. */
+    /** The keys are in PHP's order, with the extras after innerContent; empty attributes are an empty array. */
     @Test
     void phpArrayShape() {
         Block block = parsed(
@@ -101,7 +101,7 @@ class ParsedBlockHashTest {
         assertThat(serialized(block)).endsWith("s:12:\"parentLayout\";a:0:{}}");
     }
 
-    /** F10: a {@code 0} chunk before an inner block, at the end of a top-level block and as a nested block's last chunk. */
+    /** A {@code 0} chunk before an inner block, at the end of a top-level block and as a nested block's last chunk. */
     @Test
     void zeroChunksAsWordPressParsesThem() {
         matchesPhp("zero-before-inner");
@@ -112,7 +112,7 @@ class ParsedBlockHashTest {
     }
 
     /**
-     * Review Focus 2: the number forms {@code 1.0}, {@code 1e2}, {@code -0}, {@code 0.1}, an integer beyond 64 bits,
+     * The number forms {@code 1.0}, {@code 1e2}, {@code -0}, {@code 0.1}, an integer beyond 64 bits,
      * {@code "é"} and {@code "a\/b"} (plus {@code -0.0}, {@code 1e400}, integer-looking keys and nesting) through
      * {@code presetsClass}; the JSON hashes follow in the next part.
      */
@@ -152,7 +152,7 @@ class ParsedBlockHashTest {
         }
     }
 
-    /** BS-G190: the layout hash input, a list with a map, booleans, nulls and a string, gives {@code 7387b849}. */
+    /** The layout hash input, a list with a map, booleans, nulls and a string, gives {@code 7387b849}. */
     @Test
     void containerHashInput() {
         JsonNode input =
@@ -163,7 +163,7 @@ class ParsedBlockHashTest {
                 .isEqualTo("wp-container-core-group-is-layout-7387b849");
     }
 
-    /** BS-G191: the child hash input holds {@code parentLayout} as an empty map, which PHP writes as {@code []}. */
+    /** The child hash input holds {@code parentLayout} as an empty map, which PHP writes as {@code []}. */
     @Test
     void childHashEncodesEmptyMapAsList() {
         JsonNode input = SupportTestBlocks.json("{\"layout\":{\"selfStretch\":\"fill\"},\"parentLayout\":{}}");
@@ -180,7 +180,7 @@ class ParsedBlockHashTest {
         assertThat(PhpJsonEncode.encode(json)).endsWith(",\"innerContent\":[],\"parentLayout\":[]}");
     }
 
-    /** BS-G294: a slash in a hash input is written {@code \/}; the id, the JSON text and the full MD5 are php's. */
+    /** A slash in a hash input is written {@code \/}; the id, the JSON text and the full MD5 are php's. */
     @Test
     void slashIsEscaped() {
         JsonNode input = SupportTestBlocks.json(
@@ -194,7 +194,7 @@ class ParsedBlockHashTest {
         assertThat(WpIds.fromValues(input, "p-")).isEqualTo("p-599e1037");
     }
 
-    /** BT-G163: the custom-CSS class hashes the JSON of the parsed block; G118's input gives {@code 024ef401}. */
+    /** The custom-CSS class hashes the JSON of the parsed block; bt-118's input gives {@code 024ef401}. */
     @Test
     void customCssHashesJson() {
         Block block = parsed(

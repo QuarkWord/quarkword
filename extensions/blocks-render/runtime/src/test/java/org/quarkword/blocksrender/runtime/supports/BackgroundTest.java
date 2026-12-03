@@ -20,9 +20,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.quarkword.blocksrender.runtime.SupportsPipelines;
 
 /**
- * The background support's render filter (BT18–BT20) on {@code core/group}, {@code core/quote} and
- * {@code core/paragraph} of {@code testing/wp-core-blocks} and reader D's {@code qw/bg*} probes: the verification
- * items as WordPress 7.1.3 recorded them (reader D, Twenty Twenty-Five), then inputs settled with php through the
+ * The background support's render filter on {@code core/group}, {@code core/quote} and
+ * {@code core/paragraph} of {@code testing/wp-core-blocks} and the {@code qw/bg*} probes: the verification
+ * items as WordPress 7.1.3 recorded them (bt.jsonl, Twenty Twenty-Five), then inputs settled with php through the
  * parity driver ({@code supports_render}, theme {@code block}): the size and position defaults, the image values PHP
  * reads as empty, and how the existing {@code style} attribute is extended.
  */

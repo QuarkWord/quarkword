@@ -17,9 +17,9 @@ import org.quarkword.blocksrender.runtime.ScopeAccess;
 import org.quarkword.blocksrender.runtime.SupportsHarness;
 
 /**
- * {@code get_block_wrapper_attributes} and {@code apply_block_supports} on the readers' probe types: the merge of the
+ * {@code get_block_wrapper_attributes} and {@code apply_block_supports} on the probe types: the merge of the
  * support output with the caller's extras, the escaping, the nesting, and the calls outside a block render. Every
- * expected value is WordPress 7.1.3's, from the readers' items or recorded through the parity driver's
+ * expected value is WordPress 7.1.3's, from the recorded items or recorded through the parity driver's
  * supports_render on theme twentytwentyfive.
  */
 class BlockWrapperTest {
@@ -43,13 +43,12 @@ class BlockWrapperTest {
 
     @Test
     void generatedClassAlone() {
-        // BT-G1
         assertThat(render("<!-- wp:qw/dyn /-->")).isEqualTo("<div class=\"wp-block-qw-dyn\"></div>");
     }
 
     @Test
     void extrasMerge() {
-        // BT-G3: extra classes first, extra style after the support style, extra id and aria-label win, the rest in
+        // extra classes first, extra style after the support style, extra id and aria-label win, the rest in
         // order
         assertThat(
                         render(
@@ -58,23 +57,23 @@ class BlockWrapperTest {
                                         "{\"data-x\":\"1\",\"class\":\"extra user\",\"style\":\"color:blue;\",\"id\":\"extra-id\",\"aria-label\":\"Extra label\",\"role\":\"region\"}")))
                 .isEqualTo(
                         "<div style=\"box-shadow:0 0 4px red;color:blue\" class=\"extra user alignfull wp-block-qw-dyn\" id=\"extra-id\" aria-label=\"Extra label\" data-x=\"1\" role=\"region\"></div>");
-        // BT-G4: an empty extra id falls back to the anchor
+        // an empty extra id falls back to the anchor
         assertThat(render("<!-- wp:qw/dyn {\"anchor\":\"from-anchor\"} /-->", extra("{\"id\":\"\"}")))
                 .isEqualTo("<div class=\"wp-block-qw-dyn\" id=\"from-anchor\"></div>");
-        // BT-G5: trimmed, trailing semicolons stripped, joined with ";", then safecss
+        // trimmed, trailing semicolons stripped, joined with ";", then safecss
         assertThat(render(
                         "<!-- wp:qw/dyn {\"style\":{\"shadow\":\"0 0 4px red\"}} /-->",
                         extra("{\"style\":\"  color:blue;;  behavior:url(x.htc); width: expression(1);\"}")))
                 .isEqualTo("<div style=\"box-shadow:0 0 4px red;color:blue\" class=\"wp-block-qw-dyn\"></div>");
-        // BT-G6: extra style alone
+        // extra style alone
         assertThat(render("<!-- wp:qw/dyn-plain /-->", extra("{\"style\":\"margin-top:0;\"}")))
                 .isEqualTo("<div style=\"margin-top:0\" class=\"wp-block-qw-dyn-plain\"></div>");
-        // BT-G7: runs of white space and duplicates of the support classes
+        // runs of white space and duplicates of the support classes
         assertThat(render(
                         "<!-- wp:qw/dyn {\"align\":\"wide\"} /-->",
                         extra("{\"class\":\"  alignwide\\t\\nwp-block-qw-dyn  is-x \"}")))
                 .isEqualTo("<div class=\"alignwide wp-block-qw-dyn is-x\"></div>");
-        // BT-G8: integers and floats are cast, booleans, null and arrays are dropped
+        // integers and floats are cast, booleans, null and arrays are dropped
         assertThat(
                         render(
                                 "<!-- wp:qw/dyn-plain /-->",
@@ -85,13 +84,13 @@ class BlockWrapperTest {
 
     @Test
     void escaping() {
-        // BT-G9: values through esc_attr, names as given
+        // values through esc_attr, names as given
         assertThat(render(
                         "<!-- wp:qw/dyn {\"className\":\"a\\\"b <c>\",\"anchor\":\"x\\\" onclick=\\\"y\"} /-->",
                         extra("{\"data-q\":\"it's & \\\"quoted\\\"\",\"data-x\\\" onload=\\\"alert(1)\":\"v\"}")))
                 .isEqualTo(
                         "<div class=\"a&quot;b &lt;c&gt; wp-block-qw-dyn\" id=\"x&quot; onclick=&quot;y\" data-q=\"it&#039;s &amp; &quot;quoted&quot;\" data-x\" onload=\"alert(1)=\"v\"></div>");
-        // BT-G10: esc_attr keeps encoded entities
+        // esc_attr keeps encoded entities
         assertThat(render("<!-- wp:qw/dyn {\"ariaLabel\":\"Fish &amp; chips & peas\"} /-->"))
                 .isEqualTo("<div class=\"wp-block-qw-dyn\" aria-label=\"Fish &amp; chips &amp; peas\"></div>");
         // recorded with WordPress: unicode kept, a bare entity-like text re-escaped, numeric references kept
@@ -103,10 +102,10 @@ class BlockWrapperTest {
 
     @Test
     void classNameFlags() {
-        // BT-G11: className:false and customClassName:false give nothing at all
+        // className:false and customClassName:false give nothing at all
         assertThat(render("<!-- wp:qw/dyn-noclass {\"className\":\"mine\"} /-->"))
                 .isEqualTo("<div ></div>");
-        // BT-G12: no supports: still the generated class and className; align, anchor and ariaLabel ignored
+        // no supports: still the generated class and className; align, anchor and ariaLabel ignored
         assertThat(
                         render(
                                 "<!-- wp:qw/dyn-plain {\"className\":\"mine\",\"anchor\":\"no\",\"ariaLabel\":\"no\",\"align\":\"wide\"} /-->"))
@@ -116,7 +115,6 @@ class BlockWrapperTest {
     @Test
     void callsOutsideABlockRender() {
         ScopeAccess.run(() -> {
-            // BT-G24, BT-G25
             assertThat(SupportsHarness.WRAPPER.attributes()).isEmpty();
             Map<String, Object> extra = new LinkedHashMap<>();
             extra.put("class", "x");
@@ -136,13 +134,13 @@ class BlockWrapperTest {
 
     @Test
     void unregisteredAndRawSupportOutput() {
-        // BT-G26: an unregistered block to render gives no support output, the extras print
+        // an unregistered block to render gives no support output, the extras print
         Pipeline pipeline = SupportsHarness.pipelineWith(
                 BlockType.builder("qw/none").build(), new Probe("qw/none", Map.of("id", "i")));
         assertThat(ScopeAccess.run(
                         () -> pipeline.doBlocks("<!-- wp:qw/none {\"className\":\"c\"} /-->", SupportsHarness.NO_POST)))
                 .isEqualTo("<div id=\"i\"></div>");
-        // BT-G27: apply_block_supports before the merge, read inside the probe's render callback: the shadow CSS
+        // apply_block_supports before the merge, read inside the probe's render callback: the shadow CSS
         // keeps its semicolon
         Map<String, String> raw = readRaw(
                 "<!-- wp:qw/dyn {\"align\":\"wide\",\"className\":\"u\",\"style\":{\"shadow\":\"1px 1px red\"},\"anchor\":\"z\"} /-->");
@@ -172,7 +170,6 @@ class BlockWrapperTest {
 
     @Test
     void rejectedStyleStillPrints() {
-        // BT-G28
         assertThat(render("<!-- wp:qw/dyn-plain /-->", extra("{\"style\":\"behavior:url(x)\"}")))
                 .isEqualTo("<div style=\"\" class=\"wp-block-qw-dyn-plain\"></div>");
         // recorded with WordPress: "0", ";" and blank extra styles print style="" unless a support style stands
@@ -195,7 +192,7 @@ class BlockWrapperTest {
 
     @Test
     void nestedDynamicBlocks() {
-        // BT-G29: each wrapper sees its own block and the parent is restored
+        // each wrapper sees its own block and the parent is restored
         assertThat(
                         render(
                                 "<!-- wp:qw/dyn {\"className\":\"outer\"} --><!-- wp:qw/dyn {\"className\":\"inner\",\"align\":\"wide\"} /--><!-- /wp:qw/dyn -->"))
@@ -236,12 +233,12 @@ class BlockWrapperTest {
 
     @Test
     void mergeWithTheOtherSupportsOutput() {
-        // BS-G163 (reader C, qw/extra): the merge over the colour and spacing output
+        // qw/extra: the merge over the colour and spacing output
         assertThat(SupportsHarness.doBlocks(
                         "<!-- wp:qw/extra {\"textColor\":\"a\",\"style\":{\"spacing\":{\"padding\":\"1px\"}}} /-->"))
                 .isEqualTo(
                         "<div style=\"padding:1px;color: blue\" class=\"extra qw-x wp-block-qw-extra has-text-color has-a-color\" id=\"given\" data-x=\"5\"></div>");
-        // BS-G162 (qw/all): the raw pieces join with single spaces before the merge tidies them (php, supports_render
+        // qw/all: the raw pieces join with single spaces before the merge tidies them (php, supports_render
         // and the wp_apply_*_support calls for the same attributes)
         SupportTestBlocks.Wrapper previous = SupportTestBlocks.wrapper;
         try {

@@ -45,7 +45,7 @@ class BlocksRenderParityTest {
     static final Path SKIPS = Path.of("src/test/resources/render-parity-skip.txt");
     static final Path FAILURES = Path.of("target/wp-parity-failures.json");
     /**
-     * Pinned in Task 16 at the first green total with the generated families (71,513 comparisons on twelve themes),
+     * Pinned at the first green total with the generated families (71,513 comparisons on twelve themes),
      * rounded down to the next 1,000.
      */
     static final int MIN_COMPARISONS = 71_000;
@@ -79,13 +79,13 @@ class BlocksRenderParityTest {
             }
         }
         cases.addAll(NoteMarkerCases.load());
-        // E3 Task 5: the layout support and the classic group and image fix-ups
+        // the layout support and the classic group and image fix-ups
         cases.addAll(LayoutCases.load());
-        // E3 Task 6: the child layout, the parent layout and the responsive layouts
+        // the child layout, the parent layout and the responsive layouts
         cases.addAll(ChildLayoutCases.load());
-        // E3 Task 9: the duotone support, its selectors, colours, presets and the classic image fix-up
+        // the duotone support, its selectors, colours, presets and the classic image fix-up
         cases.addAll(DuotoneCases.load());
-        // E3 Task 11: the states support, its selectors and its preset normalisation
+        // the states support, its selectors and its preset normalisation
         cases.addAll(StatesCases.load());
 
         // one oracle process per theme, the request groups forked inside it
@@ -142,7 +142,7 @@ class BlocksRenderParityTest {
                         c.id(), "recorded", wp.get("out").toString(), c.out().toString());
             }
         }
-        // reader items php cannot replay: the Java side against the recording alone
+        // recorded items php cannot replay: the Java side against the recording alone
         for (RecordedRenderCase c : recordedOnly) {
             Optional<JsonNode> ours = functions.ours(c);
             if (ours.isEmpty()) {
@@ -187,7 +187,7 @@ class BlocksRenderParityTest {
                         ours.path(part).toString());
             }
         } else if (ours.has("queued")) {
-            // Task 4: the block functions answer the HTML, the queued handles and the stored CSS
+            // the block functions answer the HTML, the queued handles and the stored CSS
             compare(run, c, c.fn(), wp.get("out").toString(), ours.get("out").toString());
             compare(
                     run,
@@ -299,7 +299,7 @@ class BlocksRenderParityTest {
         return false;
     }
 
-    /** Every difference of the run, for the skip-list upkeep of the tasks that implement the supports. */
+    /** Every difference of the run, for the upkeep of the skip list. */
     private static void writeMismatches(ParityRun run) throws IOException {
         Path file = Path.of("target/wp-parity-mismatches.json");
         if (run.mismatches().isEmpty()) {
@@ -319,7 +319,7 @@ class BlocksRenderParityTest {
     }
 
     /**
-     * A reader case: WordPress's answer restricted to the recorded fields must equal the recording (aspect
+     * A recorded case: WordPress's answer restricted to the recorded fields must equal the recording (aspect
      * {@code recorded}); every field QuarkWord answers is compared with WordPress's under the field's name.
      */
     private static void compareReaderCase(ParityRun run, RecordedRenderCase c, JsonNode wp, Optional<JsonNode> ours) {

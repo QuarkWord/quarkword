@@ -19698,5 +19698,43 @@
       "secure": true
     },
     "out": null
+  },
+  {
+    "id": "sc-override-caption",
+    "request": "sc-override-caption",
+    "fn": "do_shortcode",
+    "in": {
+      "content": "[caption id=\"attachment_9\" width=\"300\"]<img class=\"size-medium wp-image-9\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"Alt text\" width=\"300\" height=\"200\" /> Mine[/caption] [wp_caption width=\"300\"]<img class=\"size-medium wp-image-9\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"Alt text\" width=\"300\" height=\"200\" /> Kept[/wp_caption] [u p=1]",
+      "post": null,
+      "override": {
+        "caption": "mine"
+      }
+    },
+    "out": "<mine><img class=\"size-medium wp-image-9\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"Alt text\" width=\"300\" height=\"200\" /> Mine</mine> <div style=\"width: 310px\" class=\"wp-caption alignnone\"><img class=\"size-medium wp-image-9\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"Alt text\" width=\"300\" height=\"200\" /><p class=\"wp-caption-text\">Kept</p></div> http://x.org/1"
+  },
+  {
+    "id": "sc-override-caption-chain",
+    "request": "sc-override-caption-chain",
+    "fn": "do_shortcode",
+    "in": {
+      "content": "Intro.\n\n[caption id=\"attachment_9\" width=\"300\"]<img class=\"size-medium wp-image-9\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"Alt text\" width=\"300\" height=\"200\" /> The \"caption\"[/caption]\n\n[gallery ids=\"9\"]\n\nAfter.",
+      "post": 7,
+      "chain": true,
+      "override": {
+        "caption": "mine",
+        "gallery": "ours"
+      }
+    },
+    "out": "<p>Intro.</p>\n<mine><img fetchpriority=\"high\" decoding=\"async\" class=\"size-medium wp-image-9\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"Alt text\" width=\"300\" height=\"200\" srcset=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg 300w, http://example.org/wp-content/uploads/2026/11/photo-1024x683.jpg 1024w, http://example.org/wp-content/uploads/2026/11/photo-768x512.jpg 768w, http://example.org/wp-content/uploads/2026/11/photo-1536x1024.jpg 1536w, http://example.org/wp-content/uploads/2026/11/photo-2048x1365.jpg 2048w\" sizes=\"(max-width: 300px) 100vw, 300px\" /> The &#8220;caption&#8221;</mine>\n<ours></ours>\n<p>After.</p>\n"
+  },
+  {
+    "id": "sc-override-caption-after",
+    "request": "sc-override-caption-chain",
+    "fn": "do_shortcode",
+    "in": {
+      "content": "[caption width=\"300\"]<img class=\"size-medium wp-image-9\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"Alt text\" width=\"300\" height=\"200\" /> Back[/caption]",
+      "post": null
+    },
+    "out": "<div style=\"width: 310px\" class=\"wp-caption alignnone\"><img class=\"size-medium wp-image-9\" src=\"http://example.org/wp-content/uploads/2026/11/photo-300x200.jpg\" alt=\"Alt text\" width=\"300\" height=\"200\" /><p class=\"wp-caption-text\">Back</p></div>"
   }
 ]

@@ -21,9 +21,9 @@ import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpblocks.WpBlocks;
 
 /**
- * The pipeline against the render-pipeline reader's recorded outputs (RP-G1–RP-G23, RP-G89–RP-G91; {@code
+ * The pipeline against the render-pipeline recording's recorded outputs ({@code
  * g-pipeline.out}, {@code g-misc.out}). Where WordPress's output carries the layout classes of {@code core/group}
- * ({@code is-layout-flow wp-block-group-is-layout-flow}), those come from the block supports (E3, README D1) and are
+ * ({@code is-layout-flow wp-block-group-is-layout-flow}), those come from the block supports (README D1) and are
  * left out here; everything else is byte for byte WordPress's.
  */
 class PipelineTest {
@@ -40,7 +40,7 @@ class PipelineTest {
         return doBlocks(TestBlocks.pipeline(filters), content);
     }
 
-    /** Records the filter calls as the reader's trace hooks print them. */
+    /** Records the filter calls as the recording's trace hooks print them. */
     static final class Trace implements BlockPreRender, BlockDataFilter, BlockContextFilter, BlockOutputFilter {
         final List<String> lines = new ArrayList<>();
 
@@ -135,7 +135,7 @@ class PipelineTest {
                         "render_block(test/dyn)");
     }
 
-    /** RP-G4 and RP-G19: free text is a block with a null name and gets every filter. */
+    /** Free text is a block with a null name and gets every filter. */
     @Test
     void freeTextIsABlock() {
         Trace trace = new Trace();
@@ -155,7 +155,7 @@ class PipelineTest {
                         "render_block_data(null, parent=none)",
                         "render_block_context(null, parent=none, ctx=[])",
                         "render_block(null)");
-        // RP-G19: render_block sees the free text chunks as they are, "x" and "\n"
+        // render_block sees the free text chunks as they are, "x" and "\n"
         List<String> seen = new ArrayList<>();
         BlockOutputFilter recorder = (content, parsed, block, scope) -> {
             seen.add(TestBlocks.j(
@@ -231,7 +231,7 @@ class PipelineTest {
         assertThat(doBlocks("<p>x</p>\n\n<p>y</p>")).isEqualTo("<p>x</p>\n\n<p>y</p>");
     }
 
-    /** RP-G13: a renderer's answer is a string; null counts as the empty string. */
+    /** A renderer's answer is a string; null counts as the empty string. */
     @Test
     void rendererResultsAreCast() {
         assertThat(doBlocks("<!-- wp:test/int /-->")).isEqualTo("42");
@@ -308,7 +308,7 @@ class PipelineTest {
                         "<div>\n\t<p class=\"wp-block-paragraph\">a</p>\n\n  <p class=\"wp-block-paragraph\">b</p>\n</div>");
     }
 
-    /** RP-G21: the instance's shapes for a nested block. */
+    /** The instance's shapes for a nested block. */
     @Test
     void instanceShapes() {
         Block parsed = WpBlocks.parse(
@@ -330,7 +330,7 @@ class PipelineTest {
         });
     }
 
-    /** RP-G22: a non-dynamic render uses the saved HTML even for a dynamic type. */
+    /** A non-dynamic render uses the saved HTML even for a dynamic type. */
     @Test
     void nonDynamicRenderUsesSavedHtml() {
         Block parsed = WpBlocks.parse("<!-- wp:test/dyn --><em>saved</em><!-- /wp:test/dyn -->")
@@ -348,7 +348,7 @@ class PipelineTest {
         });
     }
 
-    /** RP-G23: the post and the block to render are restored after the callback. */
+    /** The post and the block to render are restored after the callback. */
     @Test
     void postAndBlockToRenderAreRestored() {
         ScopeAccess.run(() -> {
@@ -370,7 +370,7 @@ class PipelineTest {
         });
     }
 
-    /** RP-G89–RP-G91: a block whose output is white space gives its assets back. */
+    /** A block whose output is white space gives its assets back. */
     @Test
     void emptyOutputRollsBackAssets() {
         ScopeAccess.run(() -> {
@@ -380,7 +380,7 @@ class PipelineTest {
             assertThat(scope.assets().styles()).isEmpty();
             pipeline.doBlocks("<!-- wp:test/enq {\"out\":\"<b>x</b>\"} /-->", TestBlocks.Context.NONE);
             assertThat(scope.assets().styles()).containsExactly("qw-a");
-            // RP-G90: a paragraph queues wp-block-paragraph
+            // a paragraph queues wp-block-paragraph
             pipeline.doBlocks("<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->", TestBlocks.Context.NONE);
             assertThat(scope.assets().styles()).containsExactly("qw-a", "wp-block-paragraph");
             // queued once only
@@ -390,7 +390,7 @@ class PipelineTest {
         });
         ScopeAccess.run(() -> {
             RenderScope scope = ScopeAccess.current();
-            // RP-G91: an empty paragraph renders "" and leaves wp-block-paragraph unqueued
+            // an empty paragraph renders "" and leaves wp-block-paragraph unqueued
             assertThat(TestBlocks.pipeline().doBlocks("<!-- wp:paragraph /-->", TestBlocks.Context.NONE))
                     .isEqualTo("");
             assertThat(scope.assets().styles()).isEmpty();
@@ -405,7 +405,7 @@ class PipelineTest {
         });
     }
 
-    /** Review Focus 2: a renderer that throws leaves the scope as it was. */
+    /** A renderer that throws leaves the scope as it was. */
     @Test
     void aThrowingRendererRestoresTheScope() {
         BlockType boom =

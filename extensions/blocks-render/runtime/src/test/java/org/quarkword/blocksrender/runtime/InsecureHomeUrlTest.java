@@ -13,7 +13,7 @@ import org.quarkword.core.OptionStore;
 import org.quarkword.core.SiteId;
 
 /**
- * {@code wp_replace_insecure_home_url} and its gate (CC7, CC8; CC-G101, CC-G102, CC-G104). The expected values were
+ * {@code wp_replace_insecure_home_url} and its gate. The expected values were
  * recorded with php on WordPress 7.1.3 (render-driver.php {@code insecure_home_url} under {@code with_options}).
  */
 class InsecureHomeUrlTest {
@@ -50,7 +50,6 @@ class InsecureHomeUrlTest {
 
     @Test
     void anHttpSiteKeepsItsLinks() {
-        // CC-G101
         String content = "<a href=\"http://example.org/x\">x</a>";
         assertThat(over(site("http://example.org", "http://example.org", TextNode.valueOf("1")))
                         .replace(content, SITE))
@@ -59,7 +58,7 @@ class InsecureHomeUrlTest {
 
     @Test
     void aMigratedSiteUpgradesEveryPrefixWithoutABoundary() {
-        // CC-G102: the escaped form too, the look-alike host upgraded, other case and other hosts left alone
+        // the escaped form too, the look-alike host upgraded, other case and other hosts left alone
         assertThat(over(site("https://example.org", "https://example.org", BooleanNode.TRUE))
                         .replace(MIXED, SITE))
                 .isEqualTo("https://example.org/x https:\\/\\/example.org\\/y https://example.org.evil.com/"
@@ -75,7 +74,6 @@ class InsecureHomeUrlTest {
 
     @Test
     void aHomePathIsPartOfThePrefix() {
-        // CC-G104
         assertThat(over(site("https://example.org/blog", "https://example.org/blog", TextNode.valueOf("1")))
                         .replace("http://example.org/blog/a http://example.org/other http://example.org/blogger", SITE))
                 .isEqualTo("https://example.org/blog/a http://example.org/other https://example.org/blogger");

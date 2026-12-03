@@ -4,15 +4,15 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * The block-supports functions of the oracle driver (render-driver.php requires this file and hands it every fn it
- * does not know itself). They reproduce what the two block-supports readers recorded: reader C's G()/F() (one
- * process per theme, a fresh block-supports store per case) and reader D's run.php (one process per case). The probe
+ * does not know itself). They reproduce how the two block-supports recordings ran: supports-cases/bs-<theme>.jsonl
+ * (one process per theme, a fresh block-supports store per case) and supports-cases/bt.jsonl (one process per case). The probe
  * block types of supports-blocks.php are registered on first use in the forked child (qw_supports_activate()).
  *
  *   supports_render  in {"markup": "...", "extra": {<get_block_wrapper_attributes extras>, optional},
  *                    "themeJson": {<theme.json data merged into the theme's>, optional},
  *                    "blockStyles": {"<block>": [{"name": ..., "label": ...}], optional},
- *                    "defaultClassnameFilter": true (reader D's block_default_classname filter, optional),
- *                    "duotoneProbes": true (E3 Task 9: the duotone probe types, optional; a "qwDuotoneSettings" key
+ *                    "defaultClassnameFilter": true (the bt.jsonl recording's block_default_classname filter, optional),
+ *                    "duotoneProbes": true (the duotone probe types, optional; a "qwDuotoneSettings" key
  *                    is read by the Java side only),
  *                    "after": "head_styles" | "page_styles" | "presets_placement" | "support_styles" (optional)}
  *                    → {"html": do_blocks(markup) on a fresh store, "css": the block-supports store's CSS,
@@ -50,7 +50,7 @@ function qw_supports_case(string $fn, array $in): mixed
     }
 }
 
-/** Reader D's qw_add_theme_json: merges data into the theme's theme.json for the rest of the process. */
+/** The bt.jsonl recording's qw_add_theme_json: merges data into the theme's theme.json for the rest of the process. */
 function qw_supports_theme_json(array $data): void
 {
     add_filter('wp_theme_json_data_theme', function ($tj) use ($data) {
@@ -60,7 +60,7 @@ function qw_supports_theme_json(array $data): void
     wp_clean_theme_json_cache();
 }
 
-/** Reader D's qw_head_styles: the inner text of every bare <style> tag wp_head prints, joined with newlines. */
+/** The bt.jsonl recording's qw_head_styles: the inner text of every bare <style> tag wp_head prints, joined with newlines. */
 function qw_supports_head_styles(): string
 {
     ob_start();
@@ -70,7 +70,7 @@ function qw_supports_head_styles(): string
     return implode("\n", $m[1]);
 }
 
-/** Reader D's page printer: where the render-time CSS and SVG filters land in wp_head and wp_footer. */
+/** The bt.jsonl recording's page printer: where the render-time CSS and SVG filters land in wp_head and wp_footer. */
 function qw_supports_page_styles(): string
 {
     ob_start();
@@ -100,7 +100,7 @@ function qw_supports_page_styles(): string
     return implode("\n", $o);
 }
 
-/** Reader D's classic-theme probe: whether the block-level preset CSS reached wp_head or wp_footer. */
+/** The bt.jsonl recording's classic-theme probe: whether the block-level preset CSS reached wp_head or wp_footer. */
 function qw_supports_presets_placement(): string
 {
     ob_start();
@@ -113,7 +113,7 @@ function qw_supports_presets_placement(): string
 }
 
 /**
- * E3 Task 10: the inner text of every bare <style> tag wp_head and wp_footer print (wp_enqueue_block_support_styles),
+ * The inner text of every bare <style> tag wp_head and wp_footer print (wp_enqueue_block_support_styles),
  * each after "head " or "footer ", joined with newlines.
  */
 function qw_supports_support_styles(): string
@@ -137,7 +137,7 @@ function qw_supports_support_styles(): string
     return implode("\n", $o);
 }
 
-/** The named "after" probe of a reader D case. */
+/** The named "after" probe of a bt.jsonl case. */
 function qw_supports_after(string $name): string
 {
     switch ($name) {
@@ -154,7 +154,7 @@ function qw_supports_after(string $name): string
     }
 }
 
-/** Collects _doing_it_wrong notices and PHP warnings while $work runs, as reader D's run.php did. */
+/** Collects _doing_it_wrong notices and PHP warnings while $work runs, as the bt.jsonl recording did. */
 function qw_supports_with_notes(callable $work, array &$notes): mixed
 {
     $notes = array();
@@ -210,7 +210,7 @@ function qw_supports_inline_styles(): array
     return $out;
 }
 
-/** The case's setup, as the readers' closures did it. */
+/** The case's setup, as the recordings' closures did it. */
 function qw_supports_setup(array $in): void
 {
     if (array_key_exists('extra', $in)) {
@@ -218,7 +218,7 @@ function qw_supports_setup(array $in): void
     } else {
         unset($GLOBALS['qw_extra']);
     }
-    // E3 Task 9: the duotone probe types, registered before the theme.json merge so its metadata sees them
+    // the duotone probe types, registered before the theme.json merge so its metadata sees them
     if (!empty($in['duotoneProbes'])) {
         qw_supports_register_duotone_probes();
     }
@@ -244,7 +244,7 @@ function qw_supports_render(array $in): array
     qw_supports_setup($in);
     $notes = array();
     $markup = (string) ($in['markup'] ?? '');
-    // the notes cover the whole case, as reader D's process did: the duotone SVG step raises its own
+    // the notes cover the whole case, as the bt.jsonl recording did: the duotone SVG step raises its own
     $out = qw_supports_with_notes(function () use ($in, $markup) {
         $html = do_blocks($markup);
         $css = (string) wp_style_engine_get_stylesheet_from_context('block-supports', array('prettify' => false));
@@ -275,7 +275,7 @@ function qw_supports_argument(mixed $arg): mixed
     return $arg;
 }
 
-/** One supports_call case (see the header): reader C's F() on a named function. */
+/** One supports_call case (see the header): a named function called as the bs-<theme>.jsonl recording called it. */
 function qw_supports_call(array $in): array
 {
     WP_Style_Engine_CSS_Rules_Store::remove_all_stores();
@@ -309,7 +309,7 @@ function qw_supports_dump_theme(): array
         'about' => array(
             'WordPress 7.1.3 wp_get_global_settings(), wp_get_global_styles(), the theme supports, the registered block'
                 . ' styles and wp_theme_has_theme_json() for the theme "' . get_stylesheet() . '" with the probe block'
-                . ' types of supports-blocks.php registered, as the block-supports readers ran it'
+                . ' types of supports-blocks.php registered, as the block-supports recordings ran it'
                 . ($names ? ' (theme supports: ' . implode(', ', $names) . ')' : '')
                 . '; written by the dump_theme function of extensions/blocks-render/runtime/src/test/php/supports-driver.php.'
                 . ' Do not edit by hand.',
@@ -331,7 +331,7 @@ function qw_supports_dump_theme(): array
 }
 
 /**
- * E3 Task 8: wp_resolve_block_style_variation_ref_values(variation, theme_json) through supports_call: the function
+ * wp_resolve_block_style_variation_ref_values(variation, theme_json) through supports_call: the function
  * changes its first argument by reference, which call_user_func_array cannot hand back, so this returns it.
  */
 function qw_supports_resolve_refs(array $variation, array $theme_json): array
@@ -341,7 +341,7 @@ function qw_supports_resolve_refs(array $variation, array $theme_json): array
 }
 
 /**
- * E3 Task 9: WP_Duotone::get_filter_svg(id, colors) through supports_call (the method is private, so it is reached
+ * WP_Duotone::get_filter_svg(id, colors) through supports_call (the method is private, so it is reached
  * by reflection); the PHP warnings and _doing_it_wrong notices of unparseable colours are dropped.
  */
 function qw_supports_duotone_svg(string $id, array $colors): string
@@ -358,7 +358,7 @@ function qw_supports_duotone_svg(string $id, array $colors): string
 }
 
 /**
- * E3 Task 9: the duotone probe types (harness rule, not WordPress behaviour) for the selector forms of the duotone
+ * The duotone probe types (harness rule, not WordPress behaviour) for the selector forms of the duotone
  * support: the root fallback, the legacy color.__experimentalDuotone selector (text and true), a legacy flag without
  * filter.duotone, __experimentalSelector, an odd root list, a feature-level selector, the support switched off, a
  * static block and a selector of 100,000 commas. Registered once per process when a supports_render case asks for

@@ -16,17 +16,17 @@ import org.quarkword.blocksrender.runtime.supports.ThemeFixture;
 import org.quarkword.testing.wporacle.OracleJson;
 
 /**
- * The block-supports readers' recorded items as parity cases (the {@code reader-cases} family): reader C's
- * {@code /supports-cases/bs-<theme>.jsonl} (verbatim copies of its {@code out-<theme>.jsonl}, one WordPress process
- * per theme, so one request group per file) and reader D's {@code /supports-cases/bt.jsonl} (recorded by
+ * The recorded block-supports items as parity cases (the {@code reader-cases} family):
+ * {@code /supports-cases/bs-<theme>.jsonl} (one WordPress process per theme, so one request group per file) and
+ * {@code /supports-cases/bt.jsonl} (recorded by
  * {@code src/test/php/reader-d-json.php}, one process per case, so one request group per case), plus one
  * {@code dump_theme} case per theme fixture. Each case's {@code out} holds the recorded fields in the driver's shape,
- * so the parity test checks WordPress still answers what the readers recorded, and the Java side against both. A call
+ * so the parity test checks WordPress still answers what was recorded, and the Java side against both. A call
  * the driver cannot express ({@code oracle} false) keeps its recorded answer for the Java side alone.
  */
 final class ReaderCases {
 
-    /** Reader C's output files, in its run-all.sh order ({@code tagproc} ran on theme {@code block}). */
+    /** The bs-<theme>.jsonl files, in their recording order ({@code tagproc} ran on theme {@code block}). */
     static final List<String> READER_C_FILES = List.of(
             "classic",
             "classicsup",
@@ -142,7 +142,7 @@ final class ReaderCases {
     }
 
     /**
-     * Reader C's call text as a {@code supports_call} input when it is {@code name(json, json, ...)}: a function or
+     * A recorded call text as a {@code supports_call} input when it is {@code name(json, json, ...)}: a function or
      * {@code Class::method} name followed by JSON arguments in parentheses. Anything else (PHP array syntax, prose)
      * is not replayable.
      */

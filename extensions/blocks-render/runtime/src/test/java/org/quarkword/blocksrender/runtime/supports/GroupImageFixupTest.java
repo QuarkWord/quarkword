@@ -11,7 +11,7 @@ import org.quarkword.blocksrender.runtime.ScopeAccess;
 import org.quarkword.blocksrender.runtime.SupportsPipelines;
 
 /**
- * The classic-theme fix-ups of {@code render_block_core/group} and {@code render_block_core/image} (BS46, BS47): the
+ * The classic-theme fix-ups of {@code render_block_core/group} and {@code render_block_core/image}: the
  * verification items as WordPress 7.1.3 recorded them, then shapes settled with php through the parity driver
  * ({@code supports_render}, theme {@code classic}) where the group's regular expressions and the image's figure lookup
  * decide.
@@ -175,7 +175,6 @@ class GroupImageFixupTest {
 
     @Test
     void storedStylesPrintAfterAClassicRender() {
-        // BS-G23
         String css = ".wp-container-core-group-is-layout-d05cb3ef{flex-wrap:nowrap;justify-content:center;}";
         String printed = ScopeAccess.run(() -> {
             SupportsPipelines.doBlocks(

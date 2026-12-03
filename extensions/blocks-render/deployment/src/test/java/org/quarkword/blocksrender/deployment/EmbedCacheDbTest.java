@@ -46,10 +46,10 @@ import org.quarkword.security.SystemIdentity;
 
 /**
  * WordPress's {@code _oembed_*} post-meta cache through the whole {@code the_content} chain on a stored post, on both
- * databases: the first render stores the HTML and its time (CC-G121), later renders ask nothing, a stale entry and a
- * row WordPress wrote (imported content) are used as they are (CC-G151, H6, H7), a URL that gives nothing stores
- * {@code {{unknown}}} without a time (CC-G130), an update of the post keeps the cache (pre-flight F12), and two first
- * renders at once leave one value per key (Review Focus 3). The provider is a stub: no network.
+ * databases: the first render stores the HTML and its time, later renders ask nothing, a stale entry and a
+ * row WordPress wrote (imported content) are used as they are, a URL that gives nothing stores
+ * {@code {{unknown}}} without a time, an update of the post keeps the cache, and two first
+ * renders at once leave one value per key. The provider is a stub: no network.
  */
 class EmbedCacheDbTest {
 
@@ -158,7 +158,6 @@ class EmbedCacheDbTest {
         PostSnapshot post = post("[embed]" + U + "[/embed]");
         assertThat(render(post)).contains(SRC);
         assertThat(oembed.asked()).containsExactly(U + "|500|750");
-        // CC-G121
         assertThat(meta(post, "_oembed_" + KEY)).containsExactly(TextNode.valueOf(YT));
         List<JsonNode> time = meta(post, "_oembed_time_" + KEY);
         assertThat(time).hasSize(1);
@@ -186,7 +185,7 @@ class EmbedCacheDbTest {
         oembed.asked().clear();
         PostSnapshot post = post("[embed]" + U + "[/embed]\n\n[embed width=\"320\" height=\"240\"]" + U + "[/embed]");
         PostId id = post.id();
-        // CC-G151: a time of 1 (very stale)
+        // a time of 1 (very stale)
         system.run(() -> {
             postMeta.add(id, "_oembed_" + KEY, TextNode.valueOf("<b>OLD</b>"), false);
             postMeta.add(id, "_oembed_time_" + KEY, TextNode.valueOf("1"), false);
@@ -202,7 +201,7 @@ class EmbedCacheDbTest {
         oembed.asked().clear();
         PostSnapshot post = post("https://noembed.example/x");
         assertThat(render(post)).isEqualTo("<p>https://noembed.example/x</p>\n");
-        // CC-G130: no provider is asked, {{unknown}} is stored without a time
+        // no provider is asked, {{unknown}} is stored without a time
         assertThat(oembed.asked()).isEmpty();
         assertThat(meta(post, "_oembed_39c88c06d98880054e9e79861812f690"))
                 .containsExactly(TextNode.valueOf("{{unknown}}"));

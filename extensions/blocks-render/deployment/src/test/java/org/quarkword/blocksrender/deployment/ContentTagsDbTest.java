@@ -32,7 +32,7 @@ import org.quarkword.security.SystemIdentity;
 
 /**
  * {@code wp_filter_content_tags} over attachments stored through the media module with the file-system storage
- * (CC-G161, CC-G165 on a real upload): the image's sizes as the module generated them, in their stored order, their
+ * (on a real upload): the image's sizes as the module generated them, in their stored order, their
  * URLs under the storage's uploads folder; on both databases.
  */
 class ContentTagsDbTest {
@@ -77,7 +77,7 @@ class ContentTagsDbTest {
         assertThat(medium).endsWith("/photo-300x200.jpg");
         assertThat(large).endsWith("/photo-1024x683.jpg");
 
-        // CC-G161: the medium size with its dimensions, in the loop
+        // the medium size with its dimensions, in the loop
         String g161 =
                 "<img src=\"" + medium + "\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-" + id + "\" />";
         assertThat(inRequest(() -> tags.filter(g161, "the_content", new InTheLoop())))
@@ -85,7 +85,7 @@ class ContentTagsDbTest {
                         + "\" alt=\"\" width=\"300\" height=\"200\" class=\"wp-image-" + id + "\" srcset=\""
                         + srcset(photo, "medium") + "\" sizes=\"(max-width: 300px) 100vw, 300px\" />");
 
-        // CC-G165: the large size without dimensions: they come from the file name
+        // the large size without dimensions: they come from the file name
         String g165 = "<img src=\"" + large + "\" alt=\"\" class=\"wp-image-" + id + "\" />";
         assertThat(inRequest(() -> tags.filter(g165, "the_content", new InTheLoop())))
                 .isEqualTo("<img fetchpriority=\"high\" decoding=\"async\" width=\"1024\" height=\"683\" src=\"" + large

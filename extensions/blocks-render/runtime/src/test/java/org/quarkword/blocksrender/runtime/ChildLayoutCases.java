@@ -8,7 +8,7 @@ import java.util.List;
 import org.quarkword.testing.wporacle.OracleJson;
 
 /**
- * E3 Task 6's parity cases for the child layout, the parent layout and the responsive layouts, answered by WordPress
+ * The parity cases for the child layout, the parent layout and the responsive layouts, answered by WordPress
  * live (no recording): renders of grid and flex children with odd parent layouts and child values and of breakpoint
  * overrides on themes {@code viewport}, {@code block} and {@code classic};
  * {@code wp_get_child_layout_style_rules} and {@code WP_Theme_JSON::get_viewport_media_queries} called directly. The

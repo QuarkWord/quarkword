@@ -14,8 +14,8 @@ import org.quarkword.blocks.BlockType;
 import org.quarkword.testing.wpcoreblocks.CoreBlockFixtures;
 
 /**
- * {@code wp_get_block_css_selector} (BT22, BT54): the core image and cover duotone selectors of BT-G77, the
- * {@code selectors.filter.duotone} of BT-G78's probe type, and WordPress's answers (php through the parity driver's
+ * {@code wp_get_block_css_selector}: the core image and cover duotone selectors of bt-77, the
+ * {@code selectors.filter.duotone} of bt-78's probe type, and WordPress's answers (php through the parity driver's
  * {@code supports_call}, a {@code WP_Block_Type} built from the arguments, named {@code qw/unregistered}) for the
  * root, feature and subfeature paths with and without the fallback.
  */

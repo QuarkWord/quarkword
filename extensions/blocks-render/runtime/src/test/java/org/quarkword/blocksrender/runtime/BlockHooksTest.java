@@ -13,7 +13,7 @@ import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
 
 /**
- * The block-hooks pass (RP14–RP17) with the render-pipeline reader's answers (RP-G62–RP-G75, {@code g-hooks.out},
+ * The block-hooks pass with the render-pipeline recording's answers ({@code g-hooks.out},
  * theme {@code qwblock}) and php probes on the WordPress boot (theme {@code qwclassic}): re-serialisation with nothing hooked, the hooked test types {@code test/hooked} and
  * {@code test/single}, the post wrapper, the ignored lists, and the single-instance rule.
  */
@@ -43,7 +43,7 @@ class BlockHooksTest {
                 id, type, Map.of(BlockHooks.IGNORED_HOOKED_BLOCKS_META, List.of(TextNode.valueOf(ignoredJson)))));
     }
 
-    // --- D. no hooked blocks registered (RP15a) -----------------------------------------------------------------
+    // --- D. no hooked blocks registered -----------------------------------------------------------------
 
     @Test
     void rpG62CanonicalContentIsUnchanged() {
@@ -89,7 +89,7 @@ class BlockHooksTest {
 
     @Test
     void classicPostIsVerbatim() {
-        // RP-G67 and RP-G75: classic content with and without hooked types, with and without a post
+        // classic content with and without hooked types, with and without a post
         assertThat(apply(List.of("hooked", "single"), "<p>classic</p>", POST, QWBLOCK))
                 .isEqualTo("<p>classic</p>");
         assertThat(apply(List.of("hooked", "single"), "<p>classic</p>", NONE, QWCLASSIC))
@@ -149,7 +149,7 @@ class BlockHooksTest {
         assertThat(plain("<!-- wp:test/dyn {\"label\": broken} /-->")).isEqualTo("<!-- wp:test/dyn /-->");
     }
 
-    /** Review Focus 4: non-BMP text and escapes come back with WordPress's bytes (php). */
+    /** Non-BMP text and escapes come back with WordPress's bytes (php). */
     @Test
     void reserialisesNonBmpAttributes() {
         assertThat(plain("<!-- wp:test/dyn {\"label\":\"\uD83D\uDE00\u00e9/<\"} /-->"))
@@ -233,7 +233,7 @@ class BlockHooksTest {
         assertThat(BlockHooks.removeWrapper("")).isEqualTo("");
     }
 
-    // --- D2. hooked blocks (RP16) ------------------------------------------------------------------------------
+    // --- D2. hooked blocks ------------------------------------------------------------------------------
 
     @Test
     void rpG72HookedAfterParagraphAndAsLastChildOfGroup() {

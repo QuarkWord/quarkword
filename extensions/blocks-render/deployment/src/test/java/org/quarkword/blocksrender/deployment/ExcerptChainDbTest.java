@@ -91,7 +91,6 @@ class ExcerptChainDbTest {
                         "ExcerptConvertCharsFilter",
                         "ExcerptAutopFilter",
                         "ExcerptUnautopFilter",
-                        // Task 13
                         "ExcerptInsecureHomeUrlFilter",
                         "ExcerptContentTagsFilter");
         assertThat(Filters.ordered(getExcerpt).stream().map(ExcerptChainDbTest::beanName))

@@ -1,6 +1,6 @@
 {
   "about": [
-    "WordPress 7.1.3 wp_get_global_settings(), wp_get_global_styles(), the theme supports, the registered block styles and wp_theme_has_theme_json() for the theme \"block\" with the probe block types of supports-blocks.php registered, as the block-supports readers ran it (theme supports: automatic-feed-links, block-templates, core-block-patterns, editor-styles, html5, post-thumbnails, responsive-embeds, widgets-block-editor); written by the dump_theme function of extensions/blocks-render/runtime/src/test/php/supports-driver.php. Do not edit by hand.",
+    "WordPress 7.1.3 wp_get_global_settings(), wp_get_global_styles(), the theme supports, the registered block styles and wp_theme_has_theme_json() for the theme \"block\" with the probe block types of supports-blocks.php registered, as the block-supports recordings ran it (theme supports: automatic-feed-links, block-templates, core-block-patterns, editor-styles, html5, post-thumbnails, responsive-embeds, widgets-block-editor); written by the dump_theme function of extensions/blocks-render/runtime/src/test/php/supports-driver.php. Do not edit by hand.",
     "The values originate in WordPress, wp-includes/theme.json, the theme's theme.json and the block.json files of wp-includes/blocks, licensed under the GNU General Public License version 2 or later (https://wordpress.org/about/license/). They are configuration data copied for fidelity, as the module README's \"Source policy\" says."
   ],
   "theme": "block",

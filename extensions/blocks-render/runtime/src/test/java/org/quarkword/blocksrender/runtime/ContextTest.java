@@ -7,9 +7,9 @@ import org.junit.jupiter.api.Test;
 import org.quarkword.core.RenderContext;
 
 /**
- * Block context against the reader's recorded outputs (RP-G24–RP-G35, {@code g-context.out}): providers, consumers,
+ * Block context against the recording's recorded outputs ({@code g-context.out}): providers, consumers,
  * the post's context, the {@code wp_template} rule, the asymmetry of the context filter and the stale attributes of a
- * nested provider. {@code core/group}'s layout classes (E3, README D1) are left out of the expectations.
+ * nested provider. {@code core/group}'s layout classes (README D1) are left out of the expectations.
  */
 class ContextTest {
 
@@ -86,7 +86,7 @@ class ContextTest {
                 .isEqualTo("<i ctx=\"[]\"></i>");
     }
 
-    /** RP-G33: on an inner block the filter sees the reduced context, and keys it adds stay. */
+    /** On an inner block the filter sees the reduced context, and keys it adds stay. */
     @Test
     void innerContextFilterKeepsExtraKeys() {
         assertThat(render(
@@ -97,7 +97,7 @@ class ContextTest {
                         "<section ctx=\"[]\"><i ctx=\"{&quot;test/x&quot;:&quot;filtered&quot;,&quot;extra&quot;:&quot;E&quot;}\"></i></section>");
     }
 
-    /** RP-G34: at the top level the filter sees the available context, and only the used keys reach the block. */
+    /** At the top level the filter sees the available context, and only the used keys reach the block. */
     @Test
     void topLevelContextFilterIsReducedToUsedKeys() {
         assertThat(render(List.of("context-top"), CONSUMER, TestBlocks.Context.NONE))
@@ -109,7 +109,7 @@ class ContextTest {
                 .isEqualTo("<div><i ctx=\"{&quot;test/x&quot;:&quot;top&quot;}\"></i></div>");
     }
 
-    /** RP-G35: a data filter on a top-level provider changes the context; on a nested provider it is stale. */
+    /** A data filter on a top-level provider changes the context; on a nested provider it is stale. */
     @Test
     void dataFilterOnProviderIsStaleWhenNested() {
         assertThat(render(
@@ -126,7 +126,7 @@ class ContextTest {
                         "<div><section ctx=\"[]\"><i ctx=\"{&quot;test/x&quot;:&quot;dx&quot;}\"></i></section></div>");
     }
 
-    /** RP-G60: the nested provider with children keeps its stale attributes; the leaf provider sees the change. */
+    /** The nested provider with children keeps its stale attributes; the leaf provider sees the change. */
     @Test
     void nestedProviderWithChildrenKeepsStaleAttributes() {
         assertThat(render(

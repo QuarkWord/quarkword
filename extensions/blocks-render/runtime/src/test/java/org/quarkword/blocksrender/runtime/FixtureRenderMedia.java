@@ -30,7 +30,7 @@ import org.quarkword.testing.wporacle.OracleJson;
  * options are WordPress's defaults (thumbnail 150x150, medium 300x300, medium_large 768x0, large 1024x1024, the
  * registered 1536x1536 and 2048x2048), with an optional content width. The markup goes through the media module's
  * API, as {@link MediaRenderMedia} sends it. Galleries read the fixture rows as the driver's query stand-in does
- * (Task 10): the viewer is anonymous, a parent is visible when it is published without a password (or the query
+ *: the viewer is anonymous, a parent is visible when it is published without a password (or the query
  * says it was given), slugs are the
  * titles made into slugs, and attachment pages are plain links unless a permalink structure is set.
  */
@@ -79,7 +79,7 @@ final class FixtureRenderMedia implements RenderMedia {
         return new FixtureRenderMedia(metadata, contentWidth, sizes, permalinks);
     }
 
-    /** Task 10: the permalink structure of attachment pages; only {@code ""} and {@code /%postname%/} are known. */
+    /** The permalink structure of attachment pages; only {@code ""} and {@code /%postname%/} are known. */
     FixtureRenderMedia withPermalinks(String structure) {
         if (!structure.isEmpty() && !structure.equals("/%postname%/")) {
             throw new IllegalArgumentException("no fixture permalinks for " + structure);
@@ -250,7 +250,7 @@ final class FixtureRenderMedia implements RenderMedia {
         return Optional.of(MediaRenderMedia.pageLink(base + slug(row) + "/"));
     }
 
-    /** Task 11: the fixture attachments of {@code post} whose type starts with the prefix, by menu order then id. */
+    /** The fixture attachments of {@code post} whose type starts with the prefix, by menu order then id. */
     @Override
     public Optional<String> firstChildOfType(long post, String mimePrefix) {
         return ROWS.values().stream()

@@ -16,9 +16,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.quarkword.blocksrender.runtime.SupportsPipelines;
 
 /**
- * The elements support (BT32–BT34): the {@code render_block_data} filter that gives a block with element colours its
+ * The elements support: the {@code render_block_data} filter that gives a block with element colours its
  * {@code wp-elements-N} class and stores the element rules, and the {@code render_block} filter that copies the class
- * to the first tag. The verification items as WordPress 7.1.3 recorded them (reader D, Twenty Twenty-Five), then
+ * to the first tag. The verification items as WordPress 7.1.3 recorded them (bt.jsonl, Twenty Twenty-Five), then
  * inputs settled with php through the parity driver ({@code supports_render}, theme {@code twentytwentyfive}): how a
  * set {@code className} is written, which element values trigger and what is stored, and how the class token is
  * found.
@@ -48,7 +48,7 @@ class ElementsTest {
                         THEME, ReaderItems.readerD(g).path("markup").asText()));
     }
 
-    /** Compares a render with reader D's recorded HTML, stored CSS and inline styles of item {@code g}. */
+    /** Compares a render with the recorded HTML, stored CSS and inline styles of item {@code g}. */
     static void assertRecorded(int g, SupportsPipelines.Page page) {
         JsonNode item = ReaderItems.readerD(g);
         assertThat(item.path("theme").asText()).isEqualTo(THEME);
@@ -66,7 +66,7 @@ class ElementsTest {
     }
 
     @Test
-    @Disabled("M3f core renderers: core/site-title has no renderer before M3f (BT-G171)")
+    @Disabled("M3f core renderers: core/site-title has no renderer before M3f (bt-171)")
     void dynamicBlocksInsideAnElementsGroupAreUnaffected() {
         assertRecorded(
                 171,

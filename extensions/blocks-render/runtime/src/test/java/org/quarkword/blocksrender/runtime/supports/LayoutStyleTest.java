@@ -12,8 +12,8 @@ import org.quarkword.lib.wpstyleengine.StyleStores;
 import org.quarkword.lib.wpstyleengine.StylesheetOptions;
 
 /**
- * {@code wp_get_layout_style} and {@code wp_sanitize_block_gap_value} called directly (BS29, BS38): BS-G184–BS-G189
- * and BS-G192 as reader C recorded them on theme {@code block}, the returned CSS and the store's after the call.
+ * {@code wp_get_layout_style} and {@code wp_sanitize_block_gap_value} called directly: the items
+ * recorded on theme {@code block}, the returned CSS and the store's after the call.
  */
 class LayoutStyleTest {
 
@@ -48,7 +48,6 @@ class LayoutStyleTest {
 
     @Test
     void flowGapWithSupport() {
-        // BS-G184
         Call c = call("{\"type\":\"default\"}", true, TextNode.valueOf("1em"), false, HALF_EM);
         assertThat(c.result())
                 .isEqualTo(
@@ -58,7 +57,6 @@ class LayoutStyleTest {
 
     @Test
     void flowGapWithoutSupport() {
-        // BS-G185
         Call c = call("{\"type\":\"default\"}", false, TextNode.valueOf("1em"), false, HALF_EM);
         assertThat(c.result()).isEmpty();
         assertRecorded(c, 150);
@@ -66,7 +64,6 @@ class LayoutStyleTest {
 
     @Test
     void flexSkipsGapSerialization() {
-        // BS-G186
         Call c =
                 call("{\"type\":\"flex\",\"justifyContent\":\"center\"}", true, TextNode.valueOf("1em"), true, HALF_EM);
         assertThat(c.result()).isEqualTo(".x{justify-content:center;}");
@@ -75,7 +72,6 @@ class LayoutStyleTest {
 
     @Test
     void flexGapMapWithMapFallback() {
-        // BS-G187
         Call c = call(
                 "{\"type\":\"flex\"}",
                 true,
@@ -88,7 +84,6 @@ class LayoutStyleTest {
 
     @Test
     void gridFormulaTakesTheFallbackLeft() {
-        // BS-G188
         Call c = call(
                 "{\"type\":\"grid\",\"columnCount\":2,\"minimumColumnWidth\":\"9rem\"}",
                 false,
@@ -103,7 +98,6 @@ class LayoutStyleTest {
 
     @Test
     void nothingGivesTheEmptyString() {
-        // BS-G189
         Call c = call("{\"type\":\"constrained\"}", false, null, false, HALF_EM);
         assertThat(c.result()).isEmpty();
         assertRecorded(c, 154);
@@ -111,7 +105,7 @@ class LayoutStyleTest {
 
     @Test
     void sanitizeBlockGapValue() {
-        // BS-G192: [input, output] pairs
+        // [input, output] pairs
         JsonNode pairs = ReaderItems.callResult("block", 157);
         assertThat(pairs.size()).isEqualTo(12);
         for (JsonNode pair : pairs) {

@@ -1,6 +1,6 @@
 {
   "about": [
-    "The fixtures of the content-chain reader (CC section 0): posts P1-P8 (ids 4-8, 20, 24, 26) and attachments A1-A11, GA1-GA5 (ids 9-19, 21-23, 25, 27) with their _wp_attachment_metadata in stored order. Harness data, not WordPress behaviour; the site is http://example.org, uploads under http://example.org/wp-content/uploads."
+    "The fixtures of the content-chain recordings: posts P1-P8 (ids 4-8, 20, 24, 26) and attachments A1-A11, GA1-GA5 (ids 9-19, 21-23, 25, 27) with their _wp_attachment_metadata in stored order. Harness data, not WordPress behaviour; the site is http://example.org, uploads under http://example.org/wp-content/uploads."
   ],
   "names": {
     "P1": 4,

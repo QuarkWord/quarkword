@@ -13,10 +13,10 @@ import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockType;
 
 /**
- * The Java side of the probe block types of {@code src/test/php/supports-blocks.php} (the two block-supports readers'
- * test plugins): each type with the supports, attributes and selectors the php registers, and for the dynamic ones a
- * renderer that writes {@code <div } + the wrapper attributes + {@code >} + content + {@code </div>}, as the readers'
- * render callbacks did with {@code get_block_wrapper_attributes} (reader D's with the case's extras, reader C's without). The wrapper attributes come from {@link #wrapper}:
+ * The Java side of the probe block types of {@code src/test/php/supports-blocks.php} (the test plugins of the two
+ * block-supports recordings): each type with the supports, attributes and selectors the php registers, and for the dynamic ones a
+ * renderer that writes {@code <div } + the wrapper attributes + {@code >} + content + {@code </div>}, as their
+ * render callbacks did with {@code get_block_wrapper_attributes} (bt.jsonl's with the case's extras, bs-*.jsonl's without). The wrapper attributes come from {@link #wrapper}:
  * until the wrapper path lands, the hook answers {@code ""}, so the output is {@code <div ></div>}.
  */
 public final class SupportTestBlocks {
@@ -31,10 +31,10 @@ public final class SupportTestBlocks {
     /** The wrapper path; the block-supports wrapper bean replaces it. */
     public static volatile Wrapper wrapper = (context, extra) -> "";
 
-    /** Reader D's {@code $GLOBALS['qw_extra']}: the extra wrapper attributes of the case being replayed. */
+    /** The bt.jsonl recording's {@code $GLOBALS['qw_extra']}: the extra wrapper attributes of the case being replayed. */
     public static volatile ObjectNode extra = JSON.createObjectNode();
 
-    /** Reader C's fixed extras of {@code qw/extra}. */
+    /** The bs-*.jsonl recording's fixed extras of {@code qw/extra}. */
     static final ObjectNode READER_C_EXTRA = object(
             "{\"class\":\"extra  qw-x\",\"style\":\" color: blue; \",\"id\":\"given\",\"data-x\":5,\"data-b\":true}");
 
@@ -64,7 +64,7 @@ public final class SupportTestBlocks {
 
     private static Map<String, Probe> probes() {
         Map<String, Probe> out = new LinkedHashMap<>();
-        // reader C (api_version 3, every one dynamic)
+        // the bs-*.jsonl probes (api_version 3, every one dynamic)
         readerC(out, "qw/all", ALL, null);
         readerC(out, "qw/extra", ALL, READER_C_EXTRA);
         readerC(out, "qw/color-true", "{\"color\":true}", null);
@@ -142,7 +142,7 @@ public final class SupportTestBlocks {
         readerC(out, "acme/box", "{\"layout\":true}", null);
         readerC(out, "qw/nothing", "{}", null);
         readerC(out, "qw/margin-tb", "{\"spacing\":{\"margin\":[\"top\",\"bottom\"],\"padding\":false}}", null);
-        // reader D (api_version 3; the static ones have no render callback)
+        // the bt.jsonl probes (api_version 3; the static ones have no render callback)
         readerD(
                 out,
                 "qw/dyn",
@@ -194,7 +194,7 @@ public final class SupportTestBlocks {
                 true,
                 null,
                 "{\"filter\":{\"duotone\":\".wp-block-qw-duo img, .wp-block-qw-duo .placeholder\"}}");
-        // E3 Task 9: the duotone probes of supports-driver.php (registered there on "duotoneProbes")
+        // the duotone probes of supports-driver.php (registered there on "duotoneProbes")
         readerD(out, "qw/duo-bare", "{\"filter\":{\"duotone\":true}}", true, null, null);
         readerD(
                 out,
@@ -260,7 +260,7 @@ public final class SupportTestBlocks {
         return out;
     }
 
-    /** Reader C's callbacks pass no extras ({@code get_block_wrapper_attributes()}), except {@code qw/extra}'s fixed ones. */
+    /** The bs-*.jsonl callbacks pass no extras ({@code get_block_wrapper_attributes()}), except {@code qw/extra}'s fixed ones. */
     private static void readerC(Map<String, Probe> out, String name, String supports, ObjectNode fixedExtra) {
         out.put(
                 name,
@@ -330,7 +330,7 @@ public final class SupportTestBlocks {
     }
 
     /**
-     * Reader D's {@code (array) $in['extra']}: the extra wrapper attributes of a case as Java values, the way a
+     * The bt.jsonl recording's {@code (array) $in['extra']}: the extra wrapper attributes of a case as Java values, the way a
      * {@code BlockWrapper} caller passes them: text, {@code Long} (a {@code BigInteger} beyond 64 bits), {@code Double},
      * {@code Boolean}, {@code null}, and the container nodes themselves for lists and objects.
      */

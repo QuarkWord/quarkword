@@ -68,7 +68,6 @@ final class TestChain {
     static final Map<String, Class<?>> REMOVABLE = Map.of(
             "run_shortcode", RunShortcodeFilter.class,
             "autoembed", AutoEmbedFilter.class,
-            // Task 13
             "prepend_attachment", PrependAttachmentFilter.class,
             "wp_replace_insecure_home_url", InsecureHomeUrlFilter.class);
 
@@ -96,8 +95,8 @@ final class TestChain {
                 new CaptionShortcode(supports),
                 new GalleryShortcode(media, supports),
                 List.of(new AudioShortcode(media, supports, null), new VideoShortcode(media, supports, null)));
-        // E3 Task 10: block visibility, so a hidden block inside one an excerpt keeps whole is hidden as in WordPress
-        // Task 15: a page renders through the pipeline with every block support
+        // block visibility, so a hidden block inside one an excerpt keeps whole is hidden as in WordPress
+        // a page renders through the pipeline with every block support
         this.pipeline = pipeline != null
                 ? pipeline
                 : new Pipeline(
@@ -120,7 +119,7 @@ final class TestChain {
         if (contentTags != null) {
             beans.add(new ContentTagsFilter(contentTags));
         }
-        // Task 13: prepend_attachment (media's bean, over the attachments the builder names) and the insecure URLs
+        // prepend_attachment (media's bean, over the attachments the builder names) and the insecure URLs
         beans.add(
                 new PrependAttachmentFilter(attachments, () -> sizes, new ScopeContentPlayers(media, supports, null)));
         this.insecure = new InsecureHomeUrl(options);
@@ -154,7 +153,7 @@ final class TestChain {
         return shortcodes;
     }
 
-    /** Task 13: the insecure-URL replacement over this chain's options, for the excerpt chain. */
+    /** The insecure-URL replacement over this chain's options, for the excerpt chain. */
     InsecureHomeUrl insecureHomeUrl() {
         return insecure;
     }
@@ -288,7 +287,7 @@ final class TestChain {
         };
     }
 
-    /** Task 10: a classic theme that declares no supports, as the driver's {@code qwclassic}. */
+    /** A classic theme that declares no supports, as the driver's {@code qwclassic}. */
     static ThemeSupports classicSupports() {
         return new ThemeSupports() {
             @Override
@@ -318,7 +317,7 @@ final class TestChain {
         };
     }
 
-    /** Task 11: {@code supports} with the given content width. */
+    /** {@code supports} with the given content width. */
     static ThemeSupports withContentWidth(ThemeSupports supports, OptionalInt width) {
         return new ThemeSupports() {
             @Override
@@ -396,8 +395,8 @@ final class TestChain {
         }
 
         /**
-         * Task 9: adds {@code wp_filter_content_tags} (priority 12) over {@code media}; the chain has none unless
-         * asked, as the earlier tasks' expectations were written without it.
+         * Adds {@code wp_filter_content_tags} (priority 12) over {@code media}; the chain has none unless
+         * asked, as most expectations are written without it.
          */
         Builder contentTags(RenderMedia media) {
             this.contentTags = new ContentTags(media, new LoadingOptimization(true));
@@ -409,14 +408,14 @@ final class TestChain {
             return this;
         }
 
-        /** Task 10: the attachments the gallery reads (by default the fixtures of {@link FixtureRenderMedia}). */
+        /** The attachments the gallery reads (by default the fixtures of {@link FixtureRenderMedia}). */
         Builder media(RenderMedia media) {
             this.media = media;
             return this;
         }
 
         /**
-         * Task 10: the theme supports of the caption and gallery markup (by default none, as the driver's classic
+         * The theme supports of the caption and gallery markup (by default none, as the driver's classic
          * theme {@code qwclassic} declares none).
          */
         Builder supports(ThemeSupports supports) {
@@ -434,7 +433,7 @@ final class TestChain {
         }
 
         /**
-         * Task 13: the attachments {@code prepend_attachment} reads (by default the fixtures of
+         * The attachments {@code prepend_attachment} reads (by default the fixtures of
          * {@link FixtureRenderMedia}, with WordPress's default sizes).
          */
         Builder attachments(LongFunction<Optional<AttachmentData>> attachments, AttachmentImage.SizeOptions sizes) {
@@ -443,7 +442,7 @@ final class TestChain {
             return this;
         }
 
-        /** Task 15: the pipeline of {@code do_blocks} (by default the harness types with block visibility only). */
+        /** The pipeline of {@code do_blocks} (by default the harness types with block visibility only). */
         Builder pipeline(Pipeline pipeline) {
             this.pipeline = pipeline;
             return this;

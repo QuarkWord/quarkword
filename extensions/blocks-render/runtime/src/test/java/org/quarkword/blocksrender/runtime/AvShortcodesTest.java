@@ -13,7 +13,7 @@ import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.core.RenderPost;
 
 /**
- * The {@code [audio]} and {@code [video]} shortcodes of the content chain (CC36–CC45): the registry's players over
+ * The {@code [audio]} and {@code [video]} shortcodes of the content chain: the registry's players over
  * the render scope, its counters, its queued handles and the fixture attachments (P2 (5) has {@code song.mp3}, P3 (6)
  * {@code clip.mp4}). Every expected value is WordPress's answer through the parity driver ({@code t11-*} cases).
  */
@@ -38,7 +38,7 @@ class AvShortcodesTest {
                 scope, () -> scope.withPost(current, () -> codes.shortcodes().apply(content)));
     }
 
-    /** CC-G91: audio and video count apart; the attached file stands in for a missing source (t11-g91). */
+    /** Audio and video count apart; the attached file stands in for a missing source (t11-g91). */
     @Test
     void playersCountApartAndPlayTheAttachedFile() {
         RequestRenderScope scope = new RequestRenderScope();
@@ -76,7 +76,7 @@ class AvShortcodesTest {
                 .isEqualTo(audio(0, 2, "http://example.org/a.mp3", "audio/mpeg"));
     }
 
-    /** CC41: the theme's content width shrinks a wider video (t11-attached-p3). */
+    /** The theme's content width shrinks a wider video (t11-attached-p3). */
     @Test
     void theThemesContentWidthShrinksAVideo() {
         ThemeSupports narrow = TestChain.withContentWidth(TestChain.classicSupports(), OptionalInt.of(640));
@@ -84,7 +84,7 @@ class AvShortcodesTest {
                 .isEqualTo(video(6, 1, CLIP));
     }
 
-    /** Without the media module there are no player beans, and the names keep their text (DC14). */
+    /** Without the media module there are no player beans, and the names keep their text. */
     @Test
     void withoutThePlayersTheNamesKeepTheirText() {
         CoreShortcodes codes = GalleryTest.codes(FixtureRenderMedia.standard(), TestChain.classicSupports());
@@ -94,7 +94,7 @@ class AvShortcodesTest {
                 .isEqualTo("[audio src=\"http://example.org/a.mp3\"] [video]x[/video]");
     }
 
-    /** Every recorded Task 11 case gives WordPress's recorded answer (the PHP errors aside, README D35). */
+    /** Every recorded audio and video case gives WordPress's recorded answer (the PHP errors aside, README D35). */
     @Test
     void everyRecordedCaseMatchesWordPress() {
         RenderFunctions functions = new RenderFunctions(new ClassicGlobalSettings());

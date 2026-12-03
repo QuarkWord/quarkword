@@ -10,8 +10,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.quarkword.blocksrender.runtime.SupportsPipelines;
 
 /**
- * The layout support's render filter (BS30, BS33–BS36, BS40, BS41) on the core block types of
- * {@code testing/wp-core-blocks} and reader C's probes: the verification items' HTML and stored CSS as WordPress
+ * The layout support's render filter on the core block types of
+ * {@code testing/wp-core-blocks} and the probe types: the verification items' HTML and stored CSS as WordPress
  * 7.1.3 recorded them, on the item's theme; then inputs settled with php through the parity driver
  * ({@code supports_render}): the inner wrapper scan, the variation gap lookup, odd layout values.
  */
@@ -43,7 +43,7 @@ class LayoutFilterTest {
 
     @Test
     void registeredVariationGap() {
-        // BS-G127: the variation class is-style-tight--1 comes from the block style variation support, not from layout
+        // the variation class is-style-tight--1 comes from the block style variation support, not from layout
         ReaderItems.Item item = LayoutItems.item(127);
         SupportsPipelines.Rendered out = SupportsPipelines.render(item.theme(), item.in());
         assertThat(out.html()).isEqualTo(item.html().replace(" is-style-tight--1", ""));
@@ -199,7 +199,7 @@ class LayoutFilterTest {
 
     @Test
     void storedRulesChildrenBeforeParents() {
-        // BS42: the inner group's rules reach the store before its parent's (php, theme block)
+        // the inner group's rules reach the store before its parent's (php, theme block)
         String inner =
                 "<!-- wp:group {\"layout\":{\"type\":\"flex\",\"flexWrap\":\"nowrap\"}} --><div class=\"wp-block-group\">"
                         + P + "</div><!-- /wp:group -->";

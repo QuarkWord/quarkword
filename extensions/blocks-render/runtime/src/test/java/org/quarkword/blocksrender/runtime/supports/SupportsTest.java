@@ -18,8 +18,8 @@ import org.quarkword.core.WordPressPriority;
 import org.quarkword.testing.wpcoreblocks.CoreBlockFixtures;
 
 /**
- * The shared support helpers (BS7, BS8, BT3, BT17, SE1), the support order (BT "Filter order", BT6), the PHP number
- * text, the theme fixtures and the block style registry. Truth tables not in the reader documents were recorded with
+ * The shared support helpers (SE1), the support order (BT "Filter order"), the PHP number
+ * text, the theme fixtures and the block style registry. Truth tables not in the recordings were recorded with
  * php through the parity driver's {@code supports_call} on a block type built from the supports below
  * ({@code block_has_support}, {@code wp_should_skip_block_supports_serialization}, {@code round}, {@code strval}).
  */
@@ -51,7 +51,7 @@ class SupportsTest {
         return Supports.hasSupport(TYPE, List.of(path), true);
     }
 
-    /** BS7/BT3: exactly true or any array (even empty) is support; a missing step or a null value gives the default. */
+    /** Exactly true or any array (even empty) is support; a missing step or a null value gives the default. */
     @Test
     void hasSupportTruthTable() {
         assertThat(has("a")).isTrue();
@@ -106,7 +106,7 @@ class SupportsTest {
         assertThat(Supports.hasSupport(Optional.empty(), List.of("a"), true)).isTrue();
         assertThatThrownBy(() -> Supports.hasSupport(TYPE, List.of(), false))
                 .isInstanceOf(IllegalArgumentException.class);
-        // BT-G13: a list of alignments counts as align support; the fixtures carry WordPress's block.json
+        // a list of alignments counts as align support; the fixtures carry WordPress's block.json
         Optional<BlockType> paragraph = Optional.of(CoreBlockFixtures.type("core/paragraph"));
         assertThat(Supports.hasSupport(paragraph, List.of("align"), false)).isTrue();
         assertThat(Supports.hasSupport(paragraph, List.of("className"), true)).isFalse();
@@ -120,7 +120,7 @@ class SupportsTest {
                 .isFalse();
     }
 
-    /** BS8/BT17 and BT-G164: only the prefixed key, a list by strict membership, any other value by truthiness. */
+    /** Only the prefixed key, a list by strict membership, any other value by truthiness. */
     @Test
     void skipSerializationVariants() {
         for (String feature : new String[] {"x", "y", "z", null}) {
@@ -176,7 +176,7 @@ class SupportsTest {
         assertThat(Supports.skipSerialization(TYPE, "r", null)).isFalse();
         assertThat(Supports.skipSerialization(TYPE, "s", "x")).isFalse();
         assertThat(Supports.skipSerialization(TYPE, "s", null)).isTrue();
-        // BT-G164 on the shipped block.json files (core/calendar is not among the fixtures)
+        // bt-164 on the shipped block.json files (core/calendar is not among the fixtures)
         Optional<BlockType> button = Optional.of(CoreBlockFixtures.type("core/button"));
         Optional<BlockType> cover = Optional.of(CoreBlockFixtures.type("core/cover"));
         Optional<BlockType> group = Optional.of(CoreBlockFixtures.type("core/group"));
@@ -271,7 +271,7 @@ class SupportsTest {
         assertThat(SupportOrder.GROUP_RESTORE).isEqualTo(WordPressPriority.of(10, 0));
         assertThat(SupportOrder.IMAGE_RESTORE_LAYOUT).isEqualTo(WordPressPriority.of(10, 0));
         assertThat(SupportOrder.IMAGE_RESTORE_DUOTONE).isEqualTo(WordPressPriority.of(10, 1));
-        // BT6: the wrapper registry order, highest priority first
+        // the wrapper registry order, highest priority first
         List<String> order = List.of(
                 "align",
                 "custom-classname",
@@ -323,7 +323,7 @@ class SupportsTest {
         assertThat(PhpText.round3(Double.POSITIVE_INFINITY)).isEqualTo("INF");
     }
 
-    /** Every dumped theme loads, with the facts the readers relied on. */
+    /** Every dumped theme loads, with the facts the recordings relied on. */
     @Test
     void themeFixturesLoad() {
         assertThat(ThemeFixture.THEMES).hasSize(11);

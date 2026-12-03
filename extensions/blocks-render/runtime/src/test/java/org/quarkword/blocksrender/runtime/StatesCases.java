@@ -13,7 +13,7 @@ import java.util.List;
 import org.quarkword.testing.wporacle.OracleJson;
 
 /**
- * E3 Task 11's parity cases for the states support, answered by WordPress live: the php probes of
+ * The parity cases for the states support, answered by WordPress live: the php probes of
  * {@code /supports-cases/states-probes.jsonl} (renders on Twenty Twenty-Five, with the duotone probe types where a
  * case renders one, and the {@code wp_build_state_selector} and {@code wp_normalize_state_preset_vars} calls), and the
  * breakpoint renders on theme {@code viewport} (600px and 1024px).

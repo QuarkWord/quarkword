@@ -36,7 +36,7 @@ import org.quarkword.posts.Posts;
 import org.quarkword.security.SystemIdentity;
 
 /**
- * The gallery shortcode over attachments stored through the media module (CC-G28, CC-G37, CC-G42 on real uploads):
+ * The gallery shortcode over attachments stored through the media module (on real uploads):
  * the children of the rendered post in menu order and id order, an {@code ids} list in its order, and a
  * password-protected parent that gives nothing; old markup (the theme declares no HTML5 galleries); on both
  * databases. The images are the media module's {@code wp_get_attachment_image} without loading attributes, as inside
@@ -93,7 +93,7 @@ class GalleryDbTest {
         MediaSnapshot g4 = upload("g4.jpg", 640, 480, locked, "G four", "");
         Rendering rendering = new Rendering(Optional.of(parent.renderPost()));
 
-        // CC-G28: every child, the style block, one row of three
+        // every child, the style block, one row of three
         String all = inRequest(() -> render("[gallery]", rendering));
         assertThat(all)
                 .isEqualTo(STYLE.replace("N", "1").replace("W", "33") + "<div id='gallery-1' class='gallery galleryid-"
@@ -102,7 +102,7 @@ class GalleryDbTest {
                         + item(1, g2, "portrait", null)
                         + item(1, g3, "landscape", "Third") + "<br style=\"clear: both\" />\n\t\t</div>\n");
 
-        // CC-G37: an ids list in its own order; the last row is not full
+        // an ids list in its own order; the last row is not full
         String listed = inRequest(() -> render(
                 "[gallery ids=\"" + g3.post().id().value() + ","
                         + g1.post().id().value() + "\"]",
@@ -114,7 +114,7 @@ class GalleryDbTest {
                         + item(1, g1, "landscape", "First &#8220;cap&#8221; &#8212; ok")
                         + "\n\t\t\t<br style='clear: both' />\n\t\t</div>\n");
 
-        // CC-G42: another post's gallery whose parent has a password shows nothing; the counter still moved
+        // another post's gallery whose parent has a password shows nothing; the counter still moved
         assertThat(inRequest(() -> render(
                         "[gallery id=\"" + locked.id().value() + "\"]" + "[gallery ids=\""
                                 + g2.post().id().value() + "\"]",

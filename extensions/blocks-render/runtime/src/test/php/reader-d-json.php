@@ -3,15 +3,15 @@
  * Copyright 2026 The QuarkWord Authors
  * SPDX-License-Identifier: Apache-2.0
  *
- * Reader D's run.php as a recorder (harness rule, not WordPress behaviour): runs one probe case of the reader's
+ * The bt.jsonl recorder (harness rule, not WordPress behaviour): runs one probe case of the recording's
  * cases.php in a fresh WordPress process and prints one JSON object, the line of
  * src/test/resources/supports-cases/bt.jsonl that the parity test replays through supports_render / supports_call.
- * The cases file is the reader's local scratch harness, which is not in the tree: the committed result is bt.jsonl,
+ * The cases file is a local scratch harness, which is not in the tree: the committed result is bt.jsonl,
  * and this recorder only runs where that harness exists.
  *   php reader-d-json.php <wordpress-dir> <cases.php> <index> [theme]
  * Exit status 3 when the index is past the last case; 4 (printing the theme name) when the case wants another theme,
  * as run.php does, so a shell loop reruns it with that theme. The recording itself (html, result, css, inline styles,
- * duotone collections, the "after" probe, notes) comes from the reader's own closures. The replay descriptors
+ * duotone collections, the "after" probe, notes) comes from the recording's own closures. The replay descriptors
  * ("setup", "after", "replay") are this file's tables keyed by the case title: the data the closures used, so the
  * driver can do the same without PHP code in the recording; a call the driver cannot express (a closure that reaches
  * into statics or loops) has no "replay" and stays a recorded value for the Java side to match.

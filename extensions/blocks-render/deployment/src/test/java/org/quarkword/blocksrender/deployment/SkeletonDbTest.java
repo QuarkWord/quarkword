@@ -22,7 +22,7 @@ import org.quarkword.lib.wpstyleengine.StyleStores;
 
 /**
  * The module starts on a database with the posts module, its default beans answer, and the render scope is one per
- * request (DC7): two requests get distinct scopes, one request sees one scope wherever it looks.
+ * request: two requests get distinct scopes, one request sees one scope wherever it looks.
  */
 class SkeletonDbTest {
 

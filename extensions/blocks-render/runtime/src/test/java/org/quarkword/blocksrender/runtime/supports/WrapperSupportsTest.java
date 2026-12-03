@@ -19,9 +19,9 @@ import org.quarkword.blocksrender.supports.WrapperSupport;
 import org.quarkword.testing.wpcoreblocks.CoreBlockFixtures;
 
 /**
- * The wrapper-only supports (align, anchor, aria-label, custom and generated class names, shadow) on the readers'
- * probe types, the bean order, the untouched static blocks and the attributes the supports register. Every expected
- * value is WordPress 7.1.3's: reader D's items, or its output recorded through the parity driver's supports_render
+ * The wrapper-only supports (align, anchor, aria-label, custom and generated class names, shadow) on the probe
+ * types, the bean order, the untouched static blocks and the attributes the supports register. Every expected
+ * value is WordPress 7.1.3's: the bt.jsonl items, or its output recorded through the parity driver's supports_render
  * on theme twentytwentyfive.
  */
 class WrapperSupportsTest {
@@ -60,19 +60,18 @@ class WrapperSupportsTest {
 
     @Test
     void align() {
-        // BT-G13: the enum is fixed whatever the list says
+        // the enum is fixed whatever the list says
         assertThat(render("<!-- wp:qw/dyn-alignw {\"align\":\"left\"} /-->"))
                 .isEqualTo("<div class=\"alignleft wp-block-qw-dyn-alignw\"></div>");
-        // BT-G14: outside the enum, dropped by validation
+        // outside the enum, dropped by validation
         assertThat(render("<!-- wp:qw/dyn {\"align\":\"bogus\"} /-->"))
                 .isEqualTo("<div class=\"wp-block-qw-dyn\"></div>");
-        // BT-G15: a block's own align without an enum takes any string
+        // a block's own align without an enum takes any string
         assertThat(render("<!-- wp:qw/dyn-ownalign {\"align\":\"bogus value\"} /-->"))
                 .isEqualTo("<div class=\"alignbogus value wp-block-qw-dyn-ownalign\"></div>");
-        // BT-G16: "" is in the enum
+        // "" is in the enum
         assertThat(render("<!-- wp:qw/dyn {\"align\":\"\"} /-->"))
                 .isEqualTo("<div class=\"align wp-block-qw-dyn\"></div>");
-        // BT-G17
         assertThat(render("<!-- wp:qw/dyn {\"align\":\"center\"} /--><!-- wp:qw/dyn {\"align\":\"right\"} /-->"))
                 .isEqualTo(
                         "<div class=\"aligncenter wp-block-qw-dyn\"></div><div class=\"alignright wp-block-qw-dyn\"></div>");
@@ -85,7 +84,6 @@ class WrapperSupportsTest {
 
     @Test
     void anchor() {
-        // BT-G18, BT-G19, BT-G20
         assertThat(render("<!-- wp:qw/dyn {\"anchor\":\"\"} /-->")).isEqualTo("<div class=\"wp-block-qw-dyn\"></div>");
         assertThat(render("<!-- wp:qw/dyn {\"anchor\":5} /-->")).isEqualTo("<div class=\"wp-block-qw-dyn\"></div>");
         assertThat(render("<!-- wp:qw/dyn {\"anchor\":\"Über uns & mehr\"} /-->"))
@@ -97,7 +95,6 @@ class WrapperSupportsTest {
 
     @Test
     void ariaLabel() {
-        // BT-G21, BT-G22
         assertThat(render("<!-- wp:qw/dyn {\"ariaLabel\":\"\"} /-->"))
                 .isEqualTo("<div class=\"wp-block-qw-dyn\"></div>");
         assertThat(render("<!-- wp:qw/dyn-skip {\"ariaLabel\":\"Hidden\",\"style\":{\"shadow\":\"0 0 2px red\"}} /-->"))
@@ -116,7 +113,7 @@ class WrapperSupportsTest {
 
     @Test
     void customClassName() {
-        // BT-G23: verbatim, the final merge de-duplicates
+        // verbatim, the final merge de-duplicates
         assertThat(render("<!-- wp:qw/dyn {\"className\":\"  a   a b  \"} /-->"))
                 .isEqualTo("<div class=\"a b wp-block-qw-dyn\"></div>");
         // recorded with WordPress
@@ -154,7 +151,6 @@ class WrapperSupportsTest {
 
     @Test
     void generatedClassName() {
-        // BT-G34–BT-G39
         assertThat(GeneratedClassNameSupport.defaultClassName("core/group")).isEqualTo("wp-block-group");
         assertThat(GeneratedClassNameSupport.defaultClassName("core-embed/youtube"))
                 .isEqualTo("wp-block-embed-youtube");
@@ -174,7 +170,6 @@ class WrapperSupportsTest {
 
     @Test
     void shadow() {
-        // BT-G41–BT-G44
         assertThat(render("<!-- wp:qw/dyn {\"style\":{\"shadow\":\"var:preset|shadow|deep\"}} /-->"))
                 .isEqualTo(
                         "<div style=\"box-shadow:var(--wp--preset--shadow--deep)\" class=\"wp-block-qw-dyn\"></div>");
@@ -202,18 +197,18 @@ class WrapperSupportsTest {
 
     @Test
     void staticBlocksAreUntouched() {
-        // BT-G31: core/paragraph keeps its saved markup (plus its own paragraph class filter)
+        // core/paragraph keeps its saved markup (plus its own paragraph class filter)
         assertThat(
                         render(
                                 "<!-- wp:paragraph {\"align\":\"wide\",\"className\":\"lead\",\"anchor\":\"p1\"} --><p>Hello</p><!-- /wp:paragraph -->"))
                 .isEqualTo("<p class=\"wp-block-paragraph\">Hello</p>");
-        // BT-G32: a shadow attribute on a static group is not re-applied (the layout classes are Task 5's)
+        // a shadow attribute on a static group is not re-applied (the layout classes are the layout support's)
         assertThat(
                         render(
                                 "<!-- wp:group {\"style\":{\"shadow\":\"var:preset|shadow|natural\"}} --><div class=\"wp-block-group\"></div><!-- /wp:group -->"))
                 .startsWith("<div class=\"wp-block-group")
                 .doesNotContain("box-shadow");
-        // BT-G45: core/button skips the shadow serialization; the saved markup is used as is
+        // core/button skips the shadow serialization; the saved markup is used as is
         assertThat(
                         render(
                                 "<!-- wp:button {\"style\":{\"shadow\":\"var:preset|shadow|natural\"}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->"))
@@ -224,7 +219,7 @@ class WrapperSupportsTest {
 
     @Test
     void registeredAttributes() {
-        // BT-G46: shadow adds no attribute (it only re-declares a style or shadow attribute the type declares, see
+        // shadow adds no attribute (it only re-declares a style or shadow attribute the type declares, see
         // shadowRedeclaresDeclaredStyleAndShadow); the other supports add their attributes in WordPress's order
         ObjectNode dyn = BlockSupports.attributes(SupportTestBlocks.type("qw/dyn"));
         List<String> keys = new ArrayList<>();
@@ -244,7 +239,7 @@ class WrapperSupportsTest {
         assertThat(dyn.get("shadow")).isNull();
         assertThat(dyn.get("align").toString())
                 .isEqualTo("{\"type\":\"string\",\"enum\":[\"left\",\"center\",\"right\",\"wide\",\"full\",\"\"]}");
-        // BT-G157: autoRegister marks the scalar, unsourced, non-local attributes
+        // autoRegister marks the scalar, unsourced, non-local attributes
         ObjectNode auto = BlockSupports.attributes(SupportTestBlocks.type("qw/auto"));
         Map<String, Boolean> flags = Map.ofEntries(
                 Map.entry("title", true),
@@ -267,12 +262,12 @@ class WrapperSupportsTest {
                     .as(name)
                     .isEqualTo(marked);
         });
-        // BT-G158: without autoRegister nothing is marked
+        // without autoRegister nothing is marked
         ObjectNode noauto = BlockSupports.attributes(SupportTestBlocks.type("qw/noauto"));
         assertThat(noauto.toString())
                 .isEqualTo(
                         "{\"title\":{\"type\":\"string\"},\"lock\":{\"type\":\"object\"},\"metadata\":{\"type\":\"object\"},\"className\":{\"type\":\"string\"},\"style\":{\"type\":\"object\"}}");
-        // BT-G159: wp_mark_auto_generate_control_attributes leaves non-array attributes alone; a Java type always has
+        // wp_mark_auto_generate_control_attributes leaves non-array attributes alone; a Java type always has
         // an
         // attributes object, so the equivalent is a type with autoRegister and no declared attributes: nothing is
         // marked
@@ -372,7 +367,7 @@ class WrapperSupportsTest {
                 .build();
     }
 
-    /** A dynamic {@code qw/own} type rendered through the module's wrapper beans, as reader D's probes are. */
+    /** A dynamic {@code qw/own} type rendered through the module's wrapper beans, as the bt.jsonl probes are. */
     private static String renderOwn(String supports, String attributes, String blockAttributes) {
         BlockType type = own(supports, attributes);
         DefaultBlockWrapper wrapper = SupportsHarness.wrapperOver(List.of(type), SupportsHarness.coreWrapperSupports());

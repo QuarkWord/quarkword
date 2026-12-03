@@ -21,9 +21,9 @@ import org.quarkword.lib.wpstyleengine.StyleEngine;
 import org.quarkword.lib.wpstyleengine.StylesheetOptions;
 
 /**
- * The duotone support (BT21–BT31): the render filter's classes and the three collections it records (block rules,
+ * The duotone support: the render filter's classes and the three collections it records (block rules,
  * used presets, SVG filters), the classic image fix-up, the editor settings and the output steps WordPress runs at
- * the end of a page. The verification items as WordPress 7.1.3 recorded them (reader D), then php answers settled
+ * the end of a page. The verification items as WordPress 7.1.3 recorded them (bt.jsonl), then php answers settled
  * through the parity driver ({@code supports_render}, {@code supports_call}, {@code after: page_styles}) on the
  * 7.1.3 tree; the wider php comparison is {@code DuotoneCases} in the parity tier.
  */
@@ -66,7 +66,7 @@ class DuotoneTest {
         return Stream.concat(IntStream.rangeClosed(68, 82).boxed(), Stream.of(85));
     }
 
-    /** BT-G68–BT-G82, BT-G85: the HTML, the duotone collections (SVG text exact) and no stored CSS while rendering. */
+    /** The HTML, the duotone collections (SVG text exact) and no stored CSS while rendering. */
     @ParameterizedTest(name = "BT-G{0}")
     @MethodSource("items")
     void itemsRenderAsWordPressRecordedThem(int g) {
@@ -83,7 +83,7 @@ class DuotoneTest {
                 .isEqualTo(item.path("css").asText());
     }
 
-    /** BT-G83: the editor settings carry every preset's SVG filter and the custom properties of all of them. */
+    /** The editor settings carry every preset's SVG filter and the custom properties of all of them. */
     @Test
     void editorSettingsCarryEveryPreset() {
         JsonNode recorded = ReaderItems.readerD(83).path("result");
@@ -114,7 +114,7 @@ class DuotoneTest {
         assertThat(given.path("styles")).hasSize(1);
     }
 
-    /** BT-G168 (classic) and BT-G169 (block theme): the image fix-up moves a wp-duotone class to the wrapper div. */
+    /** bt-168 (classic) and bt-169 (block theme): the image fix-up moves a wp-duotone class to the wrapper div. */
     @Test
     void classicImageFixUpMovesTheClass() {
         JsonNode classic = ReaderItems.readerD(168);
@@ -261,7 +261,7 @@ class DuotoneTest {
     }
 
     /**
-     * Review Focus 1 in one scope: equal colour arrays on two renders of one request take ids 1 and 2, and the
+     * In one scope: equal colour arrays on two renders of one request take ids 1 and 2, and the
      * collections hold both; a preset used twice is one SVG filter and one custom property.
      */
     @Test
@@ -282,7 +282,7 @@ class DuotoneTest {
     }
 
     /**
-     * BT-G166 (classic theme): at the end of the page the SVG filters go to the footer markup in first-use order and
+     * bt-166 (classic theme): at the end of the page the SVG filters go to the footer markup in first-use order and
      * {@code core-block-supports-duotone} is queued with the used presets' custom properties and the rules'
      * stylesheet, exactly as WordPress prints the handle (the recorded footer text of the item).
      */
@@ -327,7 +327,7 @@ class DuotoneTest {
     }
 
     /**
-     * BT-G165 (block theme): no duotone handle; the rules join the {@code block-supports} store after the rules stored
+     * bt-165 (block theme): no duotone handle; the rules join the {@code block-supports} store after the rules stored
      * while rendering (the recorded head text of the item); the SVG filters go to the footer.
      */
     @Test
@@ -419,7 +419,7 @@ class DuotoneTest {
         });
     }
 
-    /** The inline CSS of {@code handle} in reader D's {@code page_styles} text, with its {@code sourceURL} line. */
+    /** The inline CSS of {@code handle} in the recorded {@code page_styles} text, with its {@code sourceURL} line. */
     private static String recordedInline(String pageStyles, String handle) {
         String marker = " #" + handle + "-inline-css: ";
         int at = pageStyles.indexOf(marker);

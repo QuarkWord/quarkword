@@ -27,16 +27,16 @@ import org.quarkword.posts.InternalPostMeta;
  */
 final class TestEmbeds {
 
-    /** The secret the untrusted filter gets, so outputs can be pinned (H11). */
+    /** The secret the untrusted filter gets, so outputs can be pinned. */
     static final String SECRET = "6bDP81Jv51";
 
-    /** The canned YouTube answer (CC-G121's YT). */
+    /** The canned YouTube answer. */
     static final String YOUTUBE = "{\"type\":\"video\",\"version\":\"1.0\",\"title\":\"My \\\"Video\\\"\","
             + "\"provider_name\":\"YouTube\",\"width\":500,\"height\":281,\"html\":\"<iframe width=\\\"500\\\""
             + " height=\\\"281\\\" src=\\\"https://www.youtube.com/embed/abc123?feature=oembed\\\" frameborder=\\\"0\\\""
             + " allow=\\\"autoplay\\\" allowfullscreen></iframe>\"}";
 
-    /** YouTube's iframe after the title filter (CC-G121's YT). */
+    /** YouTube's iframe after the title filter. */
     static final String YT = "<iframe title=\"My &quot;Video&quot;\" width=\"500\" height=\"281\""
             + " src=\"https://www.youtube.com/embed/abc123?feature=oembed\" frameborder=\"0\" allow=\"autoplay\""
             + " allowfullscreen></iframe>";

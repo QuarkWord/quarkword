@@ -9,7 +9,7 @@ import java.util.List;
 import org.quarkword.testing.wporacle.OracleJson;
 
 /**
- * E3 Task 9's parity cases for the duotone support, answered by WordPress live (no recording): the preset slug forms
+ * The parity cases for the duotone support, answered by WordPress live (no recording): the preset slug forms
  * and the value types of {@code style.color.duotone}; the first tags the class lands on, the empty class of a value
  * that is neither text nor colours; the selector forms of the duotone probe types ({@code duotoneProbes}: root
  * fallback, legacy {@code color.__experimentalDuotone}, {@code __experimentalSelector}, odd root lists, feature

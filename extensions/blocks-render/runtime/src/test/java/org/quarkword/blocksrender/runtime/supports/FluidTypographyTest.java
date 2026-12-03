@@ -21,9 +21,8 @@ import org.quarkword.blocksrender.supports.FluidTypography.FluidArgs;
 import org.quarkword.blocksrender.supports.FluidTypography.ValueAndUnit;
 
 /**
- * BS18–BS20 on the dumped theme settings: every {@code wp_get_typography_font_size_value} item reader C recorded
- * (BS-G20 and BS-G21 on {@code classic}, BS-G194–BS-G233 on {@code block}, BS-G242–BS-G254 on {@code fluid2},
- * BS-G257–BS-G269 on {@code fluidwide}), and the edge values recorded with php through the parity driver's
+ * Fluid typography on the dumped theme settings: every recorded {@code wp_get_typography_font_size_value} item (on
+ * {@code classic}, {@code block}, {@code fluid2} and {@code fluidwide}), and the edge values recorded with php through the parity driver's
  * {@code supports_call} (theme {@code block} unless named).
  */
 class FluidTypographyTest {
@@ -44,7 +43,7 @@ class FluidTypographyTest {
         return size(theme, preset, null);
     }
 
-    /** The recorded {@code wp_get_typography_font_size_value} calls of one reader C theme file. */
+    /** The recorded {@code wp_get_typography_font_size_value} calls of one bs-<theme>.jsonl file. */
     private static int replay(String theme) {
         int n = 0;
         for (JsonNode rec : lines("/supports-cases/bs-" + theme + ".jsonl")) {
@@ -67,17 +66,13 @@ class FluidTypographyTest {
 
     @Test
     void readerItemsOnEveryTheme() {
-        // BS-G20, BS-G21
         assertThat(replay("classic")).isEqualTo(2);
-        // BS-G194–BS-G233
         assertThat(replay("block")).isEqualTo(40);
-        // BS-G242–BS-G254
         assertThat(replay("fluid2")).isEqualTo(13);
-        // BS-G257–BS-G269
         assertThat(replay("fluidwide")).isEqualTo(13);
     }
 
-    /** The worked example of BS20 and the per-preset switch of BS-G21, spelled out. */
+    /** The worked example of the fluid formula and the per-preset switch, spelled out. */
     @Test
     void workedExamples() {
         assertThat(size("block", "{\"size\":\"48px\"}"))
@@ -91,7 +86,7 @@ class FluidTypographyTest {
         assertThat(size("classic", "{\"size\":48}")).contains("48");
     }
 
-    /** php answers for sizes, presets and settings the readers did not try. */
+    /** php answers for sizes, presets and settings the recordings did not try. */
     @Test
     void edgeValuesMatchPhp() {
         // no size: PHP null

@@ -9,8 +9,8 @@ import org.quarkword.blocksrender.runtime.SupportsPipelines;
 import org.quarkword.core.SiteId;
 
 /**
- * BS16 through the theme pipelines: the reader items BS-G13 ({@code classic}), BS-G137–BS-G145 ({@code block}),
- * BS-G255 ({@code fluid2}) and BS-G270 ({@code fluidwide}), and the shapes recorded with php through the parity
+ * The font-size rewrite through the theme pipelines: the recorded items of themes {@code classic}, {@code block},
+ * {@code fluid2} and {@code fluidwide}, and the shapes recorded with php through the parity
  * driver's {@code supports_render} on theme {@code block}.
  */
 class TypographyFilterTest {
@@ -27,7 +27,6 @@ class TypographyFilterTest {
 
     @Test
     void classicThemeKeepsTheSize() {
-        // BS-G13
         assertThat(render(
                         "classic",
                         paragraph(
@@ -38,7 +37,6 @@ class TypographyFilterTest {
 
     @Test
     void readerItemsOnFluidThemes() {
-        // BS-G137
         assertThat(render(
                         "block",
                         paragraph(
@@ -46,45 +44,39 @@ class TypographyFilterTest {
                                 "<p style=\"font-size:48px\">Big</p>")))
                 .isEqualTo(
                         "<p class=\"wp-block-paragraph\" style=\"font-size:clamp(27.894px, 1.743rem + ((1vw - 3.2px) * 2.285), 48px);\">Big</p>");
-        // BS-G138
         assertThat(
                         render(
                                 "block",
                                 "<!-- wp:heading {\"style\":{\"typography\":{\"fontSize\":\"3rem\",\"lineHeight\":\"1.2\"}}} --><h2 class=\"wp-block-heading\" style=\"font-size:3rem;line-height:1.2\">T</h2><!-- /wp:heading -->"))
                 .isEqualTo(
                         "<h2 class=\"wp-block-heading\" style=\"font-size:clamp(1.743rem, 1.743rem + ((1vw - 0.2rem) * 2.285), 3rem);line-height:1.2\">T</h2>");
-        // BS-G139
         assertThat(render(
                         "block",
                         paragraph(
                                 "{\"style\":{\"typography\":{\"fontSize\":\"14px\"}}}",
                                 "<p style=\"font-size:14px\">s</p>")))
                 .isEqualTo("<p class=\"wp-block-paragraph\" style=\"font-size:14px\">s</p>");
-        // BS-G140
         assertThat(render(
                         "block",
                         paragraph(
                                 "{\"style\":{\"typography\":{\"fontSize\":\"2rem\"}}}",
                                 "<p style=\"color:red;font-size: 2rem ;\">x</p>")))
                 .isEqualTo("<p class=\"wp-block-paragraph\" style=\"color:red;font-size:" + CLAMP_2REM + ";\">x</p>");
-        // BS-G141
         assertThat(render(
                         "block",
                         paragraph(
                                 "{\"style\":{\"typography\":{\"fontSize\":\"2rem\"}}}",
                                 "<p>font-size:2rem in text</p>")))
                 .isEqualTo("<p class=\"wp-block-paragraph\">font-size:" + CLAMP_2REM + ";in text</p>");
-        // BS-G142
         assertThat(render("block", paragraph("{\"fontSize\":\"huge\"}", "<p class=\"has-huge-font-size\">x</p>")))
                 .isEqualTo("<p class=\"has-huge-font-size wp-block-paragraph\">x</p>");
-        // BS-G144: a number matches its PHP text and leaves the unit behind
+        // a number matches its PHP text and leaves the unit behind
         assertThat(render(
                         "block",
                         paragraph(
                                 "{\"style\":{\"typography\":{\"fontSize\":32}}}", "<p style=\"font-size:32px\">n</p>")))
                 .isEqualTo(
                         "<p class=\"wp-block-paragraph\" style=\"font-size:clamp(20px, 1.25rem + ((1vw - 3.2px) * 1.364), 32px);px\">n</p>");
-        // BS-G145
         assertThat(render(
                         "block",
                         paragraph(
@@ -93,17 +85,15 @@ class TypographyFilterTest {
                 .isEqualTo("<p class=\"wp-block-paragraph\" style=\"font-size:clamp(1rem, 2vw, 3rem)\">c</p>");
         String heading40 =
                 "<!-- wp:heading {\"style\":{\"typography\":{\"fontSize\":\"40px\"}}} --><h2 class=\"wp-block-heading\" style=\"font-size:40px\">T</h2><!-- /wp:heading -->";
-        // BS-G255
         assertThat(render("fluid2", heading40))
                 .isEqualTo(
                         "<h2 class=\"wp-block-heading\" style=\"font-size:clamp(24.034px, 1.502rem + ((1vw - 7.68px) * 3.696), 40px);\">T</h2>");
-        // BS-G270
         assertThat(render("fluidwide", heading40))
                 .isEqualTo(
                         "<h2 class=\"wp-block-heading\" style=\"font-size:clamp(24.034px, 1.502rem + ((1vw - 3.2px) * 1.663), 40px);\">T</h2>");
     }
 
-    /** BS-G143: fitText puts the directives on the first tag, enqueues the module and skips the rewrite. */
+    /** FitText puts the directives on the first tag, enqueues the module and skips the rewrite. */
     @Test
     void fitText() {
         String markup = paragraph(

@@ -6,14 +6,14 @@ import org.junit.jupiter.api.Test;
 import org.quarkword.blocksrender.runtime.supports.DuotoneState;
 
 /**
- * Where a page prints the collected assets (RP25, RP-G116/G119, BT28, G166): on a classic theme the stored styles
+ * Where a page prints the collected assets: on a classic theme the stored styles
  * and then the duotone handle before {@code </head>}, the bare support tags and the duotone SVG filters at the end of
  * the body, computed once per request. The expected markup is WordPress's, from the driver's {@code page} function on
  * the {@code quarkword} theme (the parity case {@code t15-page-duotone}).
  */
 class CollectedRenderedAssetsTest {
 
-    /** A group with a link colour holding a preset duotone image and a custom one (G166's blocks). */
+    /** A group with a link colour holding a preset duotone image and a custom one (the recorded bt-166 blocks). */
     static final String DUOTONE =
             "<!-- wp:group {\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#ff0000\"}}}}} -->"
                     + "<div class=\"wp-block-group\">"

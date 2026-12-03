@@ -26,8 +26,8 @@ import org.quarkword.media.markup.MediaPlayers;
 import org.quarkword.media.markup.PlayerCounters;
 
 /**
- * Hostile inputs (R14): each piece of the module stays linear in time and allocation. Each task adds its own
- * methods; the bound is 10 seconds and {@code 200 * size + 10 MB} of allocation.
+ * Hostile inputs: each piece of the module stays linear in time and allocation. The
+ * bound is 10 seconds and {@code 200 * size + 10 MB} of allocation.
  */
 class HostileRenderTest {
 
@@ -35,7 +35,7 @@ class HostileRenderTest {
         return Bounded.bounded(label, size, work);
     }
 
-    // Task 3: the scope's counters and post stack, and the settings lookups
+    // the scope's counters and post stack, and the settings lookups
     @Test
     void countersAndPostStackAreLinear() {
         RequestRenderScope scope = new RequestRenderScope();
@@ -90,7 +90,7 @@ class HostileRenderTest {
         assertThat(found).isEqualTo(calls);
     }
 
-    // Task 4: the pipeline on deep, wide and heavy block trees; the size unit is one input character
+    // the pipeline on deep, wide and heavy block trees; the size unit is one input character
 
     /** The parser bounds nesting at 1024 levels (the paragraph is the last), and that many render on the default stack. */
     @Test
@@ -158,7 +158,7 @@ class HostileRenderTest {
         assertThat(out).isEqualTo("x".repeat(count));
         assertThat(queued).isEmpty();
     }
-    // Task 5: the block-hooks pass re-serialises a whole post; the size unit is one input character
+    // the block-hooks pass re-serialises a whole post; the size unit is one input character
 
     /** A 1 MB post of 10,000 paragraphs comes back with a hooked block after each, within the bound. */
     @Test
@@ -200,7 +200,7 @@ class HostileRenderTest {
 
     /**
      * With a post the wrapper takes one of the parser's 1024 levels: 1,022 nested groups plus a paragraph re-serialise,
-     * one level more is the parser's {@code BlockParseException} (its response is the Tasks 7/14 carry).
+     * one level more is the parser's {@code BlockParseException}.
      */
     @Test
     void deepNestingReserialisesWithAPost() {
@@ -224,7 +224,7 @@ class HostileRenderTest {
                 .isInstanceOf(org.quarkword.lib.wpblocks.BlockParseException.class);
     }
 
-    // Task 6: the JSON text behind the content hashes, the style text escape and the printed stored styles; the size
+    // the JSON text behind the content hashes, the style text escape and the printed stored styles; the size
     // unit is one character of input
 
     @Test
@@ -306,7 +306,7 @@ class HostileRenderTest {
         assertThat(support).startsWith("<style>.s9999{}</style>\n<style>.s9998{}</style>\n");
     }
 
-    // Task 4: a provided context value is shared, not copied per consumer
+    // a provided context value is shared, not copied per consumer
 
     /**
      * A provider with a 1 MB object attribute above 10,000 consumers: WordPress's copy-on-write arrays share the value,
@@ -348,7 +348,7 @@ class HostileRenderTest {
         assertThat(seen.keySet().iterator().next().size()).isGreaterThan(50_000);
     }
 
-    // Task 7: the the_content chain
+    // the the_content chain
 
     /** 1 MB of classic text holding 10,000 shortcodes renders through the whole chain within the bound. */
     @Test
@@ -507,7 +507,7 @@ class HostileRenderTest {
         return value;
     }
 
-    // Task 8: the excerpt generated from large block content
+    // the excerpt generated from large block content
 
     /** A generated excerpt of 1 MB of content in 10,000 blocks: every block renders and the words are trimmed. */
     @Test
@@ -564,7 +564,7 @@ class HostileRenderTest {
         }
     }
 
-    // Task 9: wp_filter_content_tags stays linear in the number of tags, their distinct texts and their length
+    // wp_filter_content_tags stays linear in the number of tags, their distinct texts and their length
     @Test
     void contentTagsAreLinear() {
         String tag = "<img src=\"x\" width=\"1\" height=\"1\">";
@@ -628,7 +628,7 @@ class HostileRenderTest {
                 .isEqualTo(sourcedOut.toString());
     }
 
-    // --- Task 10: the caption and gallery shortcodes ---------------------------------------------------------------
+    // --- the caption and gallery shortcodes ---------------------------------------------------------------
 
     /** About 1 MB of {@code <a } before the image: the image match stays linear (WordPress's answer, pinned). */
     @Test
@@ -657,13 +657,15 @@ class HostileRenderTest {
             ids.append(i).append(i > 1 ? "," : "");
         }
         String content = "[gallery ids=\"" + ids + "\"]";
+        // a small gallery first, so the bound measures the 10,000 ids and not the first use of the gallery code
+        GalleryTest.render("[gallery ids=\"3,2,1\"]", 20, GalleryTest.OLD);
         String out = bounded(
                 "a gallery of 10,000 ids", content.length(), () -> GalleryTest.render(content, 20, GalleryTest.OLD));
         assertThat(out.length()).isEqualTo(5210);
         assertThat(md5(out)).isEqualTo("725f55bcd8d5ec1c03092bd46d53c291");
     }
 
-    // --- Task 11: the audio and video players ----------------------------------------------------------------------
+    // --- the audio and video players ----------------------------------------------------------------------
 
     /**
      * Megabyte-sized player inputs: long and many-keyed query strings (PHP's 1,000-variable and 64-level limits),
@@ -860,7 +862,7 @@ class HostileRenderTest {
                 .startsWith("<p><a href=\"https://youtube.com/");
     }
 
-    // --- Task 13: prepend_attachment and wp_replace_insecure_home_url -----------------------------------------------
+    // --- prepend_attachment and wp_replace_insecure_home_url -----------------------------------------------
 
     @Test
     void aMegabyteOfInsecureHomeUrls() {

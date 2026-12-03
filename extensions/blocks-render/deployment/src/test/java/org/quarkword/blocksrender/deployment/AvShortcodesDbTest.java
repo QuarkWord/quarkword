@@ -33,7 +33,7 @@ import org.quarkword.security.SystemIdentity;
 
 /**
  * The audio and video shortcodes over attachments stored through the media module, on both databases: {@code [audio]}
- * without a source plays the rendered post's first attached audio file (CC-G66 on a real upload), the players number
+ * without a source plays the rendered post's first attached audio file (on a real upload), the players number
  * from the request's {@link PlayerCounters} (the REST API's attachment fields share them), and a source of its own
  * plays without any attachment.
  */

@@ -19,11 +19,11 @@ import org.quarkword.posts.OrderKey;
 import org.quarkword.posts.PostOrder;
 
 /**
- * The gallery shortcode against WordPress 7.1.3's answers (CC46–CC49, items CC-G28–CC-G54 and CC-G113) over the
+ * The gallery shortcode against WordPress 7.1.3's answers over the
  * attachments of {@code render-fixtures.json}: the recorded values are the driver's {@code do_shortcode} answers of
  * {@code render-parity-cases.json} (ids {@code t10-gal-*}), run as the content chain runs the shortcode, inside
- * {@code the_content}, so the images carry no loading attributes. The feed form (CC-G52, CC-G53, D29) and the
- * right-to-left float (CC-G50, D30) are skipped cases.
+ * {@code the_content}, so the images carry no loading attributes. The feed form (D29) and the
+ * right-to-left float (D30) are skipped cases.
  */
 class GalleryTest {
 
@@ -73,7 +73,7 @@ class GalleryTest {
 
     @Test
     void oldMarkupHasTheStyleBlockAndRowBreaks() {
-        // CC-G28, CC-G29 (GA3's thumbnail has a srcset, GA1's and GA2's do not)
+        // GA3's thumbnail has a srcset, GA1's and GA2's do not)
         assertThat(render("[gallery]", 20, OLD))
                 .isEqualTo(
                         "\n\t\t<style>\n\t\t\t#gallery-1 {\n\t\t\t\tmargin: auto;\n\t\t\t}\n\t\t\t#gallery-1 .gallery-item {"
@@ -101,7 +101,6 @@ class GalleryTest {
 
     @Test
     void html5MarkupHasNoStyleBlockAndNoBreaks() {
-        // CC-G30
         assertThat(render("[gallery]", 20, HTML5))
                 .isEqualTo(
                         "<div id='gallery-1' class='gallery galleryid-20 gallery-columns-3 gallery-size-thumbnail'><figure cl"
@@ -125,7 +124,6 @@ class GalleryTest {
 
     @Test
     void columnsSetTheWidthAndTheBreaks() {
-        // CC-G31–CC-G34, H5
         String two = render("[gallery columns=\"2\"]", 20, OLD);
         assertThat(two)
                 .contains(
@@ -167,7 +165,6 @@ class GalleryTest {
 
     @Test
     void linksGoToTheFileThePageOrNowhere() {
-        // CC-G35, CC-G36, CC-G54
         assertThat(render("[gallery link=\"file\" size=\"medium\"]", 20, OLD))
                 .isEqualTo(
                         "\n\t\t<style>\n\t\t\t#gallery-1 {\n\t\t\t\tmargin: auto;\n\t\t\t}\n\t\t\t#gallery-1 .gallery-item {"
@@ -293,7 +290,6 @@ class GalleryTest {
 
     @Test
     void idsIncludeAndExcludeChooseTheImages() {
-        // CC-G37–CC-G39, CC-G45
         assertThat(items(render("[gallery ids=\"23,21\"]", 20, OLD))).containsExactly(23L, 21L);
         assertThat(render("[gallery ids=\"23,21\"]", 20, OLD))
                 .isEqualTo(
@@ -374,7 +370,6 @@ class GalleryTest {
 
     @Test
     void anotherPostsGalleryNeedsAVisibleParent() {
-        // CC-G40–CC-G44
         assertThat(render("[gallery id=\"4\" size=\"medium\"]", 7, OLD))
                 .isEqualTo(
                         "\n\t\t<style>\n\t\t\t#gallery-1 {\n\t\t\t\tmargin: auto;\n\t\t\t}\n\t\t\t#gallery-1 .gallery-item {"
@@ -412,7 +407,6 @@ class GalleryTest {
 
     @Test
     void tagsMustBeAllowedPostElements() {
-        // CC-G46, CC-G47
         assertThat(render("[gallery itemtag=\"div\" icontag=\"span\" captiontag=\"p\"]", 20, OLD))
                 .isEqualTo(
                         "\n\t\t<style>\n\t\t\t#gallery-1 {\n\t\t\t\tmargin: auto;\n\t\t\t}\n\t\t\t#gallery-1 .gallery-item {"
@@ -483,7 +477,6 @@ class GalleryTest {
 
     @Test
     void sizesAndInstances() {
-        // CC-G48, CC-G49
         assertThat(render("[gallery size=\"full\"]", 20, OLD))
                 .isEqualTo(
                         "\n\t\t<style>\n\t\t\t#gallery-1 {\n\t\t\t\tmargin: auto;\n\t\t\t}\n\t\t\t#gallery-1 .gallery-item {"
@@ -550,7 +543,7 @@ class GalleryTest {
 
     @Test
     void theInstanceCountsEveryCallOfTheRequest() {
-        // H1: one request, four galleries, the third empty
+        // one request, four galleries, the third empty
         RequestRenderScope scope = new RequestRenderScope();
         RenderMedia media = FixtureRenderMedia.standard();
         assertThat(render("[gallery columns=\"2\"]", 20, OLD, media, scope))

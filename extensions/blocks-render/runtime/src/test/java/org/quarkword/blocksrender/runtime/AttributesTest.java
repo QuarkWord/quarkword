@@ -12,7 +12,7 @@ import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpblocks.WpBlocks;
 
 /**
- * Attribute preparation against the reader's recorded outputs (RP-G37–RP-G61, {@code g-attrs.out}). Values are
+ * Attribute preparation against the recording's recorded outputs ({@code g-attrs.out}). Values are
  * validated (lib-wp-rest-schema, whose tests hold WordPress's {@code rest_validate_value_from_schema} answers), never
  * changed; defaults follow the surviving keys in schema order.
  */
@@ -122,7 +122,7 @@ class AttributesTest {
         assertThat(prepared("{\"strlen\":\"x\"}")).isEqualTo("{\"s\":\"S\",\"b\":false,\"i\":3,\"n\":1.5," + TAIL);
     }
 
-    /** RP-G57: sourced attributes are not read from the saved HTML. */
+    /** Sourced attributes are not read from the saved HTML. */
     @Test
     void sourcedAttributesAreNotReadFromHtml() {
         assertThat(PipelineTest.doBlocks(
@@ -130,7 +130,7 @@ class AttributesTest {
                 .isEqualTo("{\"s\":\"S\",\"b\":false,\"i\":3,\"n\":1.5," + TAIL);
     }
 
-    /** RP-G58 on the paragraph schema, which mirrors core block.json with the supports' attributes. */
+    /** On the paragraph schema, which mirrors core block.json with the supports' attributes. */
     @Test
     void paragraphSchemaDropsInvalidSavedAttributes() {
         ObjectNode schema = TestBlocks.schema("core/paragraph");
@@ -171,7 +171,7 @@ class AttributesTest {
                 .isEqualTo("{\"tagName\":\"div\"}");
     }
 
-    /** RP-G59: attributes are computed once and kept, whatever happens to the parsed block afterwards. */
+    /** Attributes are computed once and kept, whatever happens to the parsed block afterwards. */
     @Test
     void attributesAreComputedOnce() {
         Block parsed = WpBlocks.parse("<!-- wp:test/attrs {\"s\":\"one\"} /-->").get(0);
@@ -186,7 +186,7 @@ class AttributesTest {
         });
     }
 
-    /** RP-G61: an output filter gets the raw parsed attributes and the instance's prepared ones. */
+    /** An output filter gets the raw parsed attributes and the instance's prepared ones. */
     @Test
     void outputFilterSeesRawAndPreparedAttributes() {
         assertThat(PipelineTest.doBlocks(List.of("named"), "<!-- wp:test/dyn /-->"))
@@ -194,7 +194,7 @@ class AttributesTest {
                         "<div class=\"dyn\" data-attrs=\"{&quot;label&quot;:&quot;L&quot;}\"></div> | pb.attrs=[] inst.attributes.label=L");
     }
 
-    /** The reader's attributes through the pipeline: the whole table of g-attrs.out as the renderer prints it. */
+    /** The recorded attributes through the pipeline: the whole table of g-attrs.out as the renderer prints it. */
     @Test
     void attributesThroughThePipeline() {
         assertThat(PipelineTest.doBlocks(
@@ -205,7 +205,7 @@ class AttributesTest {
                 .isEqualTo("{\"s\":\"S\",\"b\":false,\"i\":3,\"n\":1.5," + TAIL);
     }
 
-    /** A null default is never applied (RP-G37's nulldef), also when it is the only default. */
+    /** A null default is never applied (the recorded nulldef case), also when it is the only default. */
     @Test
     void nullDefaultIsNeverApplied() {
         BlockType type = BlockType.builder("test/nd")

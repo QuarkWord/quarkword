@@ -3,26 +3,26 @@
  * Copyright 2026 The QuarkWord Authors
  * SPDX-License-Identifier: Apache-2.0
  *
- * The probe block types of the two block-supports readers (harness rule, not WordPress behaviour): reader C's
- * qw-test-blocks.php (dynamic blocks whose render callback echoes get_block_wrapper_attributes(), one per supports
- * shape, plus acme/box and the "tight" style of core/group) and reader D's probe-blocks.php (the qw/dyn* wrapper
+ * The probe block types of the two block-supports recordings (harness rule, not WordPress behaviour): the
+ * bs-<theme>.jsonl plugin qw-test-blocks.php (dynamic blocks whose render callback echoes get_block_wrapper_attributes(), one per supports
+ * shape, plus acme/box and the "tight" style of core/group) and the bt.jsonl plugin probe-blocks.php (the qw/dyn* wrapper
  * probes, the static background, custom-CSS, visibility, settings and elements probes, qw/duo with a duotone selector,
- * and the auto-register pair). The readers registered them on init (priorities 5 and 10, before
+ * and the auto-register pair). The recordings registered them on init (priorities 5 and 10, before
  * WP_Block_Supports::init at 22). The parity driver boots once for every request group, and registering these types
  * changes wp_get_global_styles() (a null blockGap placeholder for qw/layout-default-gap), which the settings cases
  * must not see; so qw_supports_activate() registers them on demand inside the forked child of a group that uses
  * them, then runs WP_Block_Supports::init() again (it only adds the missing support attributes) and clears the
- * theme.json caches, which gives the same types, attributes and global styles as the readers' boots did.
+ * theme.json caches, which gives the same types, attributes and global styles as the recordings' boots did.
  */
 
-/** Reader D's wrapper callback: get_block_wrapper_attributes with the case's extra attributes. */
+/** The bt.jsonl wrapper callback: get_block_wrapper_attributes with the case's extra attributes. */
 function qw_probe_wrapper($attributes, $content)
 {
     $extra = $GLOBALS['qw_extra'] ?? array();
     return '<div ' . get_block_wrapper_attributes($extra) . '>' . $content . '</div>';
 }
 
-/** Reader C's types (qw-test-blocks.php, init priority 5). */
+/** The bs-<theme>.jsonl types (qw-test-blocks.php, init priority 5). */
 function qw_supports_register_reader_c_blocks(): void
 {
     $all = array(
@@ -75,7 +75,7 @@ function qw_supports_register_reader_c_blocks(): void
     register_block_style('core/group', array('name' => 'tight', 'label' => 'Tight'));
 }
 
-/** Reader D's types (probe-blocks.php, init priority 10). */
+/** The bt.jsonl types (probe-blocks.php, init priority 10). */
 function qw_supports_register_reader_d_blocks(): void
 {
     $defs = array(
@@ -137,7 +137,7 @@ function qw_supports_block_names(): array
 }
 
 /**
- * Registers the probe types once in this process, as the readers' init callbacks did, then re-runs the support
+ * Registers the probe types once in this process, as the recordings' init callbacks did, then re-runs the support
  * attribute registration for them and drops the theme.json caches so the global styles see the new types.
  */
 function qw_supports_activate(): void

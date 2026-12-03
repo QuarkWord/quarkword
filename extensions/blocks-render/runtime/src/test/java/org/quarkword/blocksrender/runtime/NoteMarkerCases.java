@@ -6,8 +6,7 @@ import java.util.List;
 import org.quarkword.testing.wporacle.OracleJson;
 
 /**
- * The inline note marker items of the block-supports reader (BT59, BT-G175–BT-G208, recorded on Twenty Twenty-Five
- * by the E3 pre-flight harness) as parity cases: the direct calls of {@code wp_strip_inline_note_markers} through
+ * The recorded inline note marker items (on Twenty Twenty-Five) as parity cases: the direct calls of {@code wp_strip_inline_note_markers} through
  * {@code supports_call}, the {@code do_blocks} renders through {@code supports_render}, and the many-marker inputs
  * built here rather than stored (up to 60 KB each). WordPress's output above about a thousand removals in one call is
  * its own defect (README D17): those cases carry no recording and are skipped by {@code render-parity-skip.txt}; the
@@ -22,7 +21,7 @@ final class NoteMarkerCases {
 
     static List<RecordedRenderCase> load() {
         List<RecordedRenderCase> cases = new ArrayList<>();
-        // BT-G175–BT-G199: direct calls
+        // direct calls
         call(cases, 175, "<p>a <mark class=\"wp-note\" data-id=\"7\">b</mark> c</p>", "<p>a b c</p>");
         call(
                 cases,
@@ -92,7 +91,7 @@ final class NoteMarkerCases {
         call(cases, 198, "<p>é<mark class=\"wp-note\">ü€</mark>😀</p>", "<p>éü€😀</p>");
         same(cases, 199, "<p>wp-note</p>");
         call(cases, "g199-empty", "", "");
-        // BT-G200–BT-G207: do_blocks on Twenty Twenty-Five (G202 waits for the layout support, G206 for visibility)
+        // do_blocks on Twenty Twenty-Five (two items wait for the layout support and for visibility)
         render(
                 cases,
                 200,
@@ -129,7 +128,7 @@ final class NoteMarkerCases {
                 207,
                 "<!-- wp:paragraph --><p><mark style=\"background-color:rgba(0, 0, 0, 0.33)\" class=\"has-inline-color has-vivid-red-color\">a</mark> <mark class=\"wp-note\" data-id=\"9\">b</mark></p><!-- /wp:paragraph -->",
                 "<p class=\"wp-block-paragraph\"><mark style=\"background-color:rgba(0, 0, 0, 0.33)\" class=\"has-inline-color has-vivid-red-color\">a</mark> b</p>");
-        // BT-G208: many markers in one call; WordPress is exact up to 1,001 siblings and at 1,001 nested
+        // many markers in one call; WordPress is exact up to 1,001 siblings and at 1,001 nested
         for (int n : new int[] {500, 999, 1000, 1001}) {
             call(cases, "s" + n, MARKER.repeat(n), "a".repeat(n));
         }

@@ -31,7 +31,7 @@ import org.quarkword.security.SystemIdentity;
 
 /**
  * {@code https_migration_required} follows changes of the {@code home} option as WordPress's
- * {@code update_option_home} callback sets it (CC-G103; the rule and the observed moves recorded with php on
+ * {@code update_option_home} callback sets it (the rule and the observed moves recorded with php on
  * WordPress 7.1.3), on both databases, and the content chain then upgrades the insecure home URLs. Each site's flag
  * follows its own {@code home}.
  */

@@ -54,6 +54,7 @@ import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpblocks.WpBlocks;
+import org.quarkword.lib.wpshortcode.ShortcodeHandler;
 import org.quarkword.lib.wpstyleengine.CssRuleEntry;
 import org.quarkword.lib.wpstyleengine.StyleEngine;
 import org.quarkword.lib.wpstyleengine.StyleStores;
@@ -71,7 +72,7 @@ import org.quarkword.testing.wporacle.OracleJson;
 /**
  * QuarkWord's side of the render parity tier: the answer of the function {@code fn} on the input {@code in}, in the
  * shape the php driver writes as {@code out}. Empty while QuarkWord has no implementation of {@code fn} yet; the
- * parity test then only checks that WordPress answered. Each task adds its functions. The cases of one request group
+ * parity test then only checks that WordPress answered. The cases of one request group
  * share one render scope, as they share one WordPress request in the driver, so the queued handles accumulate.
  */
 final class RenderFunctions {
@@ -86,35 +87,24 @@ final class RenderFunctions {
 
     Optional<JsonNode> ours(RecordedRenderCase c) {
         return switch (c.fn()) {
-            // Task 3
             case "settings" -> Optional.of(settings());
-            // Task 4
             case "do_blocks", "render_block" -> Optional.of(blocks(c.fn(), c.request(), c.in()));
-            // Task 5
             case "apply_block_hooks" -> Optional.of(blockHooks(c.request(), c.in()));
-            // Task 6
             case "unique_ids" -> Optional.of(uniqueIds(c.request(), c.in()));
             case "stored_styles" -> Optional.of(storedStyles(c.in()));
-            // Task 7
             case "the_content" -> Optional.of(theContent(c.request(), c.in()));
-            // Task 8
             case "the_title" -> Optional.of(theTitle(c.request(), c.in()));
             case "get_the_excerpt", "the_excerpt", "excerpt_remove_blocks" ->
                 Optional.of(excerpt(c.fn(), c.request(), c.in()));
-            // Task 9
             case "content_tags" -> Optional.of(TextNode.valueOf(contentTags(c.request(), c.in())));
             case "attachment_image" -> Optional.of(attachmentImage(c.request(), c.in()));
-            // Task 10
             case "do_shortcode" -> Optional.of(TextNode.valueOf(doShortcode(c.request(), c.theme(), c.in())));
-            // Task 11
             case "av_players" -> Optional.of(avPlayers(c.request(), c.in()));
-            // Task 13
             case "with_options" -> withOptions(c);
             case "attachment_page" -> Optional.of(attachmentPage(c.request(), c.in()));
             case "insecure_home_url" -> Optional.of(insecureHomeUrl(c.in()));
-            // Task 15
             case "page" -> Optional.of(TextNode.valueOf(page(c.theme(), c.in())));
-            // E3 Task 1b: the reader-cases family
+            // the reader-cases family
             case ReaderCases.RENDER -> Optional.of(supportsRender(c.request(), c.theme(), c.in()));
             case ReaderCases.CALL -> supportsCall(c.theme(), c.in());
             case ReaderCases.DUMP_THEME ->
@@ -153,7 +143,7 @@ final class RenderFunctions {
             }
             ObjectNode out = OracleJson.MAPPER.createObjectNode();
             out.put("out", html);
-            // the block-supports store is written by the supports (E3); nothing stores CSS yet
+            // the block-supports store is written by the supports; nothing stores CSS yet
             out.put("styles", "");
             ArrayNode queued = out.putArray("queued");
             scope.assets().styles().forEach(queued::add);
@@ -230,8 +220,8 @@ final class RenderFunctions {
     }
 
     /**
-     * Task 6: the driver's {@code unique_ids}: the request's counters and {@code wp_unique_id_from_values}. A prefix
-     * that is not text is WordPress's {@code ""} for the prefixed ids (RP-G88) and its string value for the shared
+     * The driver's {@code unique_ids}: the request's counters and {@code wp_unique_id_from_values}. A prefix
+     * that is not text is WordPress's {@code ""} for the prefixed ids and its string value for the shared
      * counter.
      */
     private ArrayNode uniqueIds(String request, ObjectNode in) {
@@ -251,7 +241,7 @@ final class RenderFunctions {
     }
 
     /**
-     * Task 6: the driver's {@code stored_styles} on a fresh scope whose {@code scriptDebug} is the case's
+     * The driver's {@code stored_styles} on a fresh scope whose {@code scriptDebug} is the case's
      * {@code prettify}: the rules stored through the style engine with the context, the inline css and the enqueues
      * on the collector, then the printed stored styles and the bare support tags.
      */
@@ -291,7 +281,7 @@ final class RenderFunctions {
     }
 
     /**
-     * Task 7: the driver's {@code the_content}: the chain of {@link TestChain} (the test shortcodes, the stub options
+     * The driver's {@code the_content}: the chain of {@link TestChain} (the test shortcodes, the stub options
      * with {@code siteurl} {@code http://example.org} as the driver's boot has) on the request group's scope, so the
      * cases of a group see one WordPress request's hook state, for the post the case names; the beans the case's
      * {@code remove} list names are left out where QuarkWord has them.
@@ -321,7 +311,7 @@ final class RenderFunctions {
 
     private final Map<List<String>, TestChain> chains = new HashMap<>();
 
-    // --- Task 8: the title and excerpt chains ------------------------------------------------------------------------
+    // --- the title and excerpt chains ------------------------------------------------------------------------
 
     /** The driver's {@code the_title}: the title chain over the request group's chain, for the post the case names. */
     private ObjectNode theTitle(String request, ObjectNode in) {
@@ -385,7 +375,7 @@ final class RenderFunctions {
                             : excerpts.blocks().remove(content);
             };
             out.put("out", answer);
-            // E3 Task 10: the block-supports store's CSS (block visibility inside a kept block stores its rules)
+            // the block-supports store's CSS (block visibility inside a kept block stores its rules)
             out.put(
                     "styles",
                     StyleEngine.stylesheetFromContext(
@@ -402,7 +392,7 @@ final class RenderFunctions {
         return excerpts(remove, List.of("wp_filter_content_tags"));
     }
 
-    /** Task 9: the excerpt chains, with {@code wp_filter_content_tags} on the_excerpt unless the case removes it. */
+    /** The excerpt chains, with {@code wp_filter_content_tags} on the_excerpt unless the case removes it. */
     private TestExcerpts excerpts(List<String> remove, List<String> removeExcerpt) {
         TestChain chain = chains.computeIfAbsent(remove, RenderFunctions::chain);
         return excerptChains
@@ -414,9 +404,9 @@ final class RenderFunctions {
                                 : TestExcerpts.of(chain, contentTags(FixtureRenderMedia.standard(), true)));
     }
 
-    /** Task 9: the chain without the beans {@code remove} names; {@code wp_filter_content_tags} unless named. */
+    /** The chain without the beans {@code remove} names; {@code wp_filter_content_tags} unless named. */
     private static TestChain chain(List<String> remove) {
-        // Task 13: the options of a with_options case
+        // the options of a with_options case
         TestChain.Builder builder = TestChain.builder().remove(remove).options(CASE_OPTIONS);
         if (!remove.contains("wp_filter_content_tags")) {
             builder.contentTags(FixtureRenderMedia.standard());
@@ -426,12 +416,12 @@ final class RenderFunctions {
 
     private final Map<TestChain, Map<Boolean, TestExcerpts>> excerptChains = new HashMap<>();
 
-    // --- E3 Task 1b: the reader-cases family ----------------------------------------------------------------------
+    // --- the reader-cases family ----------------------------------------------------------------------
 
     /**
      * The block types of the supports parity: the harness types of {@link TestBlocks} (their {@code core/paragraph}
      * and {@code core/group} carry the style handles the php harness queues, so they win over the fixture copies), the
-     * WordPress core types of {@code testing/wp-core-blocks} and the readers' probe types of {@link SupportTestBlocks}.
+     * WordPress core types of {@code testing/wp-core-blocks} and the probe types of {@link SupportTestBlocks}.
      */
     static BlockTypes supportsTypes() {
         Map<String, BlockType> types = new LinkedHashMap<>();
@@ -459,15 +449,15 @@ final class RenderFunctions {
     private static final BlockTypes SUPPORTS_TYPES = supportsTypes();
 
     static {
-        // E3 Task 2: the probe renderers write the wrapper attributes through the module's wrapper beans
+        // the probe renderers write the wrapper attributes through the module's wrapper beans
         SupportsHarness.install();
     }
 
     /**
      * The driver's {@code supports_render}: {@code do_blocks(markup)} on the request group's scope with a fresh
-     * block-supports store (the readers emptied the stores before every case), the case's extra wrapper attributes
-     * in place, then the store's CSS. The inline styles, the duotone collections and the "after" probes are the
-     * later tasks' fields.
+     * block-supports store (the recordings emptied the stores before every case), the case's extra wrapper attributes
+     * in place, then the store's CSS. The inline styles, the duotone collections and the "after" probes are
+     * further fields.
      */
     private ObjectNode supportsRender(String request, String theme, ObjectNode in) {
         RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
@@ -476,7 +466,7 @@ final class RenderFunctions {
         String markup = in.path("markup").asText("");
         return ScopeAccess.runIn(scope, () -> {
             scope.styleStores().clear();
-            // Task 10: the case's theme.json viewport breakpoints (reader D's G141), for the request group
+            // the case's theme.json viewport breakpoints (as bt-141 has them), for the request group
             JsonNode viewport = in.path("themeJson").path("settings").path("viewport");
             if (viewport.isObject()) {
                 FixedGlobalSettings fixture = ThemeFixture.load(theme).globalSettings();
@@ -490,11 +480,11 @@ final class RenderFunctions {
                 SettingsSnapshot.of(
                         scope, new FixedGlobalSettings(settings, fixture.styles(), fixture.themeHasThemeJson()));
             }
-            // Task 9: the case's theme.json block duotone and duotone presets
+            // the case's theme.json block duotone and duotone presets
             DuotoneHarness.installThemeJson(scope, theme, in);
             ObjectNode out = OracleJson.MAPPER.createObjectNode();
-            // Task 3: the theme's pipeline carries the support filters on the theme's settings
-            // Task 4: the probe renderers on the theme's wrapper (its typography support reads the theme's settings)
+            // the theme's pipeline carries the support filters on the theme's settings
+            // the probe renderers on the theme's wrapper (its typography support reads the theme's settings)
             out.put(
                     "html",
                     SupportsHarness.inTheme(
@@ -505,12 +495,12 @@ final class RenderFunctions {
                             scope.styleStores(),
                             "block-supports",
                             StylesheetOptions.defaults().withPrettify(false)));
-            // Task 8: the inline CSS of the variation and custom CSS handles, accumulated over the request group
+            // the inline CSS of the variation and custom CSS handles, accumulated over the request group
             ObjectNode inline = out.putObject("inline");
             SupportsPipelines.inlineStyles(scope).forEach(inline::put);
-            // Task 9: what the duotone support collected over the request group
+            // what the duotone support collected over the request group
             out.set("duotone", DuotoneHarness.collected(scope));
-            // Task 10: the bare support style tags (block-level presets) where the page prints them
+            // the bare support style tags (block-level presets) where the page prints them
             JsonNode after = in.get("after");
             String probe =
                     after != null && after.isTextual() ? supportStylesAfter(theme, after.textValue(), scope) : null;
@@ -522,7 +512,7 @@ final class RenderFunctions {
     }
 
     /**
-     * Task 10: the driver's "after" probes on the support style tags of the request group: {@code head_styles} (the
+     * The driver's "after" probes on the support style tags of the request group: {@code head_styles} (the
      * inner text of every bare style tag in the head, joined by line feeds), {@code presets_placement} (whether the
      * {@code brand} preset variable reached the head or the footer) and {@code support_styles} (each tag's text after
      * {@code head } or {@code footer }); a block theme prints them in the head, a classic theme in the footer. Null for
@@ -562,7 +552,7 @@ final class RenderFunctions {
      * empty for every other function. Arguments: {@code {"$block_type": name}} is a type of {@link #supportsTypes}
      * (empty when unregistered), {@code {"$block_type_args": {...}}} an unregistered type built from the arguments,
      * {@code {"$parse_block": markup}} the first parsed block of the markup, normalised as the pipeline does. The
-     * fluid typography functions (Task 3) answer on the theme's settings, inside a fresh scope.
+     * fluid typography functions answer on the theme's settings, inside a fresh scope.
      */
     private static Optional<JsonNode> supportsCall(String theme, ObjectNode in) {
         String fn = in.path("fn").asText();
@@ -613,7 +603,7 @@ final class RenderFunctions {
                     result = Boolean.FALSE;
                 }
             }
-            // E3 Task 2: the wrapper path outside a block render, and the generated class name
+            // the wrapper path outside a block render, and the generated class name
             case "get_block_wrapper_attributes" -> {
                 JsonNode extra = args.path(0);
                 Map<String, Object> extras =
@@ -622,7 +612,7 @@ final class RenderFunctions {
             }
             case "wp_get_block_default_classname" ->
                 result = GeneratedClassNameSupport.defaultClassName(args.path(0).asText());
-            // E3 Task 4: the apply steps of colors, typography, border, spacing and dimensions on a type and attributes
+            // the apply steps of colors, typography, border, spacing and dimensions on a type and attributes
             // as given (no preparation), and the legacy typography preset value
             case "wp_apply_colors_support",
                     "wp_apply_typography_support",
@@ -638,7 +628,7 @@ final class RenderFunctions {
                 // PHP's empty array encodes as []
                 result = pieces.isEmpty() ? OracleJson.MAPPER.createArrayNode() : pieces;
             }
-            // E3 Task 5: wp_get_layout_style on a fresh store (its answer and the store's CSS) and the gap sanitiser
+            // wp_get_layout_style on a fresh store (its answer and the store's CSS) and the gap sanitiser
             case "wp_get_layout_style" -> {
                 return Optional.of(layoutStyle(args));
             }
@@ -653,7 +643,7 @@ final class RenderFunctions {
                 result = TypographySupport.presetInlineValue(
                         args.path(0).textValue(), args.path(1).textValue());
             }
-            // E3 Task 6: the child layout rules and the viewport media queries, called directly
+            // the child layout rules and the viewport media queries, called directly
             case "wp_get_child_layout_style_rules" ->
                 result = phpDecoded(ChildLayout.toJson(ChildLayout.rules(
                         args.path(0).asText(),
@@ -664,7 +654,7 @@ final class RenderFunctions {
                 result = DefaultViewportMediaQueries.queries(
                         args.size() > 0 ? args.get(0) : null,
                         Supports.truthy(args.path(1).get("include_desktop")));
-            // E3 Task 8: the variation names, the ref resolution and the custom CSS scoping, called directly
+            // the variation names, the ref resolution and the custom CSS scoping, called directly
             case "wp_get_block_style_variation_name_from_class" -> {
                 List<String> names = SupportsAccess.variationNames(args.path(0));
                 result = names == null ? NullNode.getInstance() : names;
@@ -685,7 +675,7 @@ final class RenderFunctions {
                 result = SupportsAccess.scopeSelector(
                         args.path(0).textValue(), args.path(1).textValue());
             }
-            // E3 Task 11: the state selector and the preset normalisation, called directly
+            // the state selector and the preset normalisation, called directly
             case "wp_build_state_selector" -> {
                 JsonNode selector = args.path(1);
                 result = StateSelector.build(
@@ -703,7 +693,7 @@ final class RenderFunctions {
                 }
             }
             default -> {
-                // Task 9: the duotone functions
+                // the duotone functions
                 Optional<Object> duotone = DuotoneHarness.call(theme, fn, args, RenderFunctions::blockType);
                 if (duotone.isEmpty()) {
                     return Optional.empty();
@@ -717,7 +707,7 @@ final class RenderFunctions {
     }
 
     /**
-     * Task 5: {@code wp_get_layout_style(selector, layout, hasGapSupport = false, gap = null, skipGap = false,
+     * {@code wp_get_layout_style(selector, layout, hasGapSupport = false, gap = null, skipGap = false,
      * fallback = "0.5em", blockSpacing = null, options = [])} with the arguments as given, on a fresh store; the
      * options {@code viewport_overrides}, {@code rules_group} and {@code has_block_gap_override}.
      */
@@ -750,7 +740,7 @@ final class RenderFunctions {
     }
 
     /**
-     * Task 6: a value as PHP's json_decode holds it and json_encode writes it back: an integer beyond 64 bits is a
+     * A value as PHP's json_decode holds it and json_encode writes it back: an integer beyond 64 bits is a
      * float, and an empty map is an empty array.
      */
     private static JsonNode phpDecoded(JsonNode node) {
@@ -773,7 +763,7 @@ final class RenderFunctions {
         return node;
     }
 
-    /** Task 4: the wrapper support bean behind a {@code wp_apply_*_support} function, on the theme's settings. */
+    /** The wrapper support bean behind a {@code wp_apply_*_support} function, on the theme's settings. */
     private static WrapperSupport applySupport(String theme, String fn) {
         return switch (fn) {
             case "wp_apply_colors_support" -> new ColorsSupport();
@@ -788,7 +778,7 @@ final class RenderFunctions {
     }
 
     /**
-     * Task 3: the three fluid typography functions on the theme fixture's settings. An unchanged size comes back as
+     * The three fluid typography functions on the theme fixture's settings. An unchanged size comes back as
      * the size's own node (PHP returns the argument), an integer beyond 64 bits as the float PHP decodes it to;
      * missing arguments are PHP's defaults ({@code wp_get_typography_value_and_unit} options; a missing or non-numeric
      * scale factor multiplies as PHP's null does, to zero).
@@ -865,7 +855,7 @@ final class RenderFunctions {
             if (supports.isObject()) {
                 builder.supports((ObjectNode) supports);
             }
-            // Task 9: the selectors of the type
+            // the selectors of the type
             if (arg.get("$block_type_args").path("selectors") instanceof ObjectNode selectors) {
                 builder.selectors(selectors);
             }
@@ -899,7 +889,7 @@ final class RenderFunctions {
         }
         return builder.build();
     }
-    // --- Task 9: wp_filter_content_tags and wp_get_attachment_image --------------------------------------------------
+    // --- wp_filter_content_tags and wp_get_attachment_image --------------------------------------------------
 
     private static ContentTags contentTags(RenderMedia media, boolean lazy) {
         return new ContentTags(media, new LoadingOptimization(lazy));
@@ -997,7 +987,7 @@ final class RenderFunctions {
         });
     }
 
-    // --- Task 10: the caption and gallery shortcodes ---------------------------------------------------------------
+    // --- the caption and gallery shortcodes ---------------------------------------------------------------
 
     private final Map<String, TestChain> shortcodeChains = new HashMap<>();
 
@@ -1015,7 +1005,7 @@ final class RenderFunctions {
             media = media.withPermalinks(permalink.asText());
         }
         ThemeSupports themeSupports = "quarkword".equals(theme) ? TestChain.theme(theme) : TestChain.classicSupports();
-        // Task 11: the players read the theme's content width
+        // the players read the theme's content width
         JsonNode width = in.get("content_width");
         ThemeSupports supports = width != null && width.isNumber()
                 ? TestChain.withContentWidth(themeSupports, OptionalInt.of(width.asInt()))
@@ -1026,11 +1016,21 @@ final class RenderFunctions {
         }
         boolean chain = in.path("chain").asBoolean(false);
         String key = theme + "|" + remove + "|" + in.path("permalink") + "|" + in.path("meta") + "|"
-                + in.path("options") + "|" + in.path("content_width") + "|" + in.path("lazy") + "|" + chain;
+                + in.path("options") + "|" + in.path("content_width") + "|" + in.path("lazy") + "|" + chain + "|"
+                + in.path("override");
         FixtureRenderMedia caseMedia = media;
         TestChain shortcodeChain = shortcodeChains.computeIfAbsent(key, k -> {
             TestChain.Builder builder =
                     TestChain.builder().remove(remove).media(caseMedia).supports(supports);
+            // a later registration of a tag replaces its earlier handler, a core one included
+            Map<String, ShortcodeHandler> overrides = new LinkedHashMap<>();
+            in.path("override").properties().forEach(entry -> {
+                String label = entry.getValue().asText();
+                overrides.put(entry.getKey(), (sc, ctx) -> "<" + label + ">" + sc.content() + "</" + label + ">");
+            });
+            if (!overrides.isEmpty()) {
+                builder.provider(TestChain.provider(overrides));
+            }
             if (chain && !remove.contains("wp_filter_content_tags")) {
                 builder.contentTags(contentTags(caseMedia, in.path("lazy").asBoolean(true)));
             }
@@ -1096,7 +1096,7 @@ final class RenderFunctions {
         }
     }
 
-    // --- Task 11: the audio and video players ----------------------------------------------------------------------
+    // --- the audio and video players ----------------------------------------------------------------------
 
     /**
      * The driver's {@code av_players}: {@code MediaPlayers.audio} or {@code video} for each call, in order, with the
@@ -1282,7 +1282,7 @@ final class RenderFunctions {
         }
     }
 
-    // --- Task 13: prepend_attachment and wp_replace_insecure_home_url ----------------------------------------------
+    // --- prepend_attachment and wp_replace_insecure_home_url ----------------------------------------------
 
     /** The option values a {@code with_options} case gives for its call; empty outside one. */
     private static final Map<String, String> CASE_OPTION_VALUES = new HashMap<>();
@@ -1446,14 +1446,14 @@ final class RenderFunctions {
         }
     }
 
-    // --- Task 15: the front page --------------------------------------------------------------------------------
+    // --- the front page --------------------------------------------------------------------------------
 
     /** The theme fixture whose settings the page's block supports read: the classic harness theme's. */
     private static final String PAGE_SUPPORTS_THEME = "qwclassic";
 
     private final Map<String, TestChain> pageChains = new HashMap<>();
 
-    /** Task 16: the embeds of the page cases, answered from the case's {@code http}, cached in the page's own meta. */
+    /** The embeds of the page cases, answered from the case's {@code http}, cached in the page's own meta. */
     private final TestEmbeds.Canned pageOEmbed = new TestEmbeds.Canned();
 
     private final GroupMeta pageMeta = new GroupMeta();
@@ -1464,7 +1464,7 @@ final class RenderFunctions {
      * {@code wp_filter_content_tags} and every block support (on the classic harness theme's settings; the theme's
      * html5 supports for captions and galleries), then {@code ]]>} written {@code ]]&gt;}; the page cut as the driver
      * cuts it, with what {@link CollectedRenderedAssets} prints for a classic theme. The cases carry no
-     * {@code <!--more-->} or {@code <!--nextpage-->}: the front page splits those before the chain. Task 16: a case's
+     * {@code <!--more-->} or {@code <!--nextpage-->}: the front page splits those before the chain. A case's
      * {@code http} gives the embeds their canned answers (and the page's post its own oEmbed cache), {@code secure}
      * and {@code postpass} reach the render context, as the front page's request and password cookie do.
      */

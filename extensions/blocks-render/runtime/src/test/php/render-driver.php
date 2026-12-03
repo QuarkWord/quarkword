@@ -14,7 +14,7 @@
  * "queued": [<the enqueued style handles>]}}; a case that threw gives {"id": ..., "error": "..."}, and a child that
  * died gives an error row for each of its unanswered cases.
  *
- * Functions (each task adds its own):
+ * Functions:
  *   do_blocks     in {"content": "...", "post": <see below>, "filters": [<test filter names>, optional]} →
  *                 do_blocks(content), with the test filters of test-blocks.php added for the call
  *   render_block  in {"content": "...", "post": ..., "filters": [...]} → render_block(parse_blocks(content)[0])
@@ -83,23 +83,25 @@
  *              with the permalink structure set for the call and the media inputs of attachment_image ("meta",
  *              "options", "content_width", "threshold", "lazy") and the test shortcodes registered; with chain, the whole the_content filter instead (the
  *              named callbacks removed, as for the_content); "feed": true runs it as a feed's loop, "rtl": true in a
- *              right-to-left locale, "postpass": "<password>" sets the post-password cookie to that password. The
- *              theme's html5 supports come from the case's theme.
- *   the_content with "http" (Task 12)  in {"content": ..., "post": ..., "remove": [...], "http": {"<needle>": [code,
+ *              right-to-left locale, "postpass": "<password>" sets the post-password cookie to that password,
+ *              "override": {"<tag>": "<label>"} registers, after every other shortcode, a handler for each tag that
+ *              answers <label>content</label> (add_shortcode replaces the tag's earlier handler; the earlier one is
+ *              put back afterwards). The theme's html5 supports come from the case's theme.
+ *   the_content with "http"  in {"content": ..., "post": ..., "remove": [...], "http": {"<needle>": [code,
  *              "<body>"]}, "meta": {"<key>": ["<value>", ...]}, "content_width": n | null} → {"html": the_content's
  *              answer, "requests": [[url, maxwidth, maxheight] of each oEmbed exchange, in order], "meta": {the post's
  *              _oembed_* keys: their values, a time as "<time>"}, "scripts": [the queued script handles]}: each HTTP
  *              request is answered by the first needle its URL holds, none is a failed request; the post's meta is
  *              primed with "meta" and its writes are kept in its post-meta cache (the fake database keeps nothing);
  *              $content_width is set for the call
- *   with_options (Task 13)  in {"options": {"<name>": "<value>"}, "fn": "...", "in": {...}} → fn's answer with the
+ *   with_options  in {"options": {"<name>": "<value>"}, "fn": "...", "in": {...}} → fn's answer with the
  *              named options answering the given texts for the call
- *   attachment_page (Task 13)  in {"content": ..., "attachment": <fixture id | an attachment row>, "loop": bool,
+ *   attachment_page  in {"content": ..., "attachment": <fixture id | an attachment row>, "loop": bool,
  *              "remove": [...], "content_width": n | null} → the_content on the attachment's page (see the function)
- *   insecure_home_url (Task 13)  in {"content": ...} → {"should": wp_should_replace_insecure_home_url(), "out":
+ *   insecure_home_url  in {"content": ...} → {"should": wp_should_replace_insecure_home_url(), "out":
  *              wp_replace_insecure_home_url(content)}
- *   page (Task 15)  in {"post": {a post row}, "page": n | null, "preview": bool, "secure": bool, "remove": [...],
- *              "postpass": "<password>" (Task 16), "http": {"<needle>": [code, "<body>"]} (Task 16)} → the post's single
+ *   page  in {"post": {a post row}, "page": n | null, "preview": bool, "secure": bool, "remove": [...],
+ *              "postpass": "<password>", "http": {"<needle>": [code, "<body>"]}} → the post's single
  *              page through the theme's template loader, cut to the kept style and SVG elements of the head and the
  *              footer around the content (see qw_page_case); "postpass" sets the post-password cookie, "http" answers
  *              the embeds' HTTP requests as the_content with "http" does (no needle: a failed request) and keeps the
@@ -175,7 +177,6 @@ function qw_render_case(string $fn, array $in): mixed
                 'styles' => wp_get_global_styles(),
             );
         case 'apply_block_hooks':
-            // Task 5
             qw_set_post($in['post'] ?? null);
             $types = (array) ($in['types'] ?? array());
             $metaPost = qw_set_post_meta($in['post'] ?? null, (array) ($in['meta'] ?? array()));
@@ -191,7 +192,6 @@ function qw_render_case(string $fn, array $in): mixed
                 }
             }
         case 'unique_ids':
-            // Task 6
             $out = array();
             foreach ((array) ($in['calls'] ?? array()) as $call) {
                 $prefix = $call['prefix'] ?? '';
@@ -211,14 +211,11 @@ function qw_render_case(string $fn, array $in): mixed
             }
             return $out;
         case 'stored_styles':
-            // Task 6
             return qw_stored_styles_case($in);
         case 'the_content':
             if (array_key_exists('http', $in)) {
-                // Task 12
                 return qw_embed_content_case($in);
             }
-            // Task 7
             qw_set_post($in['post'] ?? null);
             $removed = qw_remove_content_callbacks((array) ($in['remove'] ?? array()));
             qw_add_test_shortcodes();
@@ -229,7 +226,6 @@ function qw_render_case(string $fn, array $in): mixed
                 qw_restore_content_callbacks($removed);
             }
         case 'the_title':
-            // Task 8
             qw_set_post($in['post'] ?? null);
             qw_add_test_shortcodes();
             try {
@@ -239,38 +235,28 @@ function qw_render_case(string $fn, array $in): mixed
             }
         case 'get_the_excerpt':
         case 'the_excerpt':
-            // Task 8
             return qw_excerpt_case($fn, $in);
         case 'excerpt_remove_blocks':
-            // Task 8
             qw_set_post($in['post'] ?? null);
             return excerpt_remove_blocks((string) ($in['content'] ?? ''));
         case 'content_tags':
-            // Task 9
             return qw_content_tags_case($in);
         case 'attachment_image':
-            // Task 9
             return qw_attachment_image_case($in);
         case 'do_shortcode':
-            // Task 10
             return qw_do_shortcode_case($in);
         case 'av_players':
-            // Task 11
             return qw_av_players_case($in);
         case 'with_options':
-            // Task 13
             return qw_with_options_case($in);
         case 'attachment_page':
-            // Task 13
             return qw_attachment_page_case($in);
         case 'insecure_home_url':
-            // Task 13
             return array(
                 'should' => wp_should_replace_insecure_home_url(),
                 'out' => wp_replace_insecure_home_url((string) ($in['content'] ?? '')),
             );
         case 'page':
-            // Task 15
             return qw_page_case($in);
         default:
             // the block-supports functions (supports-driver.php), which throws for a name nobody knows
@@ -279,7 +265,7 @@ function qw_render_case(string $fn, array $in): mixed
 }
 
 /**
- * Task 5: primes the post-meta cache of an ad-hoc post ({ID, post_type}) with the case's meta, each key a list of
+ * Primes the post-meta cache of an ad-hoc post ({ID, post_type}) with the case's meta, each key a list of
  * stored string values, and returns the post id to clear afterwards; a fixture post or no post leaves the cache
  * alone and returns null.
  */
@@ -296,20 +282,20 @@ function qw_set_post_meta($id, array $meta): ?int
     return (int) $id['ID'];
 }
 
-/** Task 6: forgets a style handle: dequeued and deregistered, with its inline data. */
+/** Forgets a style handle: dequeued and deregistered, with its inline data. */
 function qw_forget_style(string $handle): void
 {
     wp_dequeue_style($handle);
     wp_styles()->remove($handle);
 }
 
-/** Task 6: the hook wp_enqueue_block_support_styles uses for the active theme. */
+/** The hook wp_enqueue_block_support_styles uses for the active theme. */
 function qw_support_styles_hook(): string
 {
     return wp_is_block_theme() ? 'wp_head' : 'wp_footer';
 }
 
-/** Task 6: one stored_styles case (see the header); the stores and stored-style handles start empty. */
+/** One stored_styles case (see the header); the stores and stored-style handles start empty. */
 function qw_stored_styles_case(array $in): array
 {
     WP_Style_Engine_CSS_Rules_Store::remove_all_stores();
@@ -385,7 +371,7 @@ function qw_stored_styles_case(array $in): array
 }
 
 /**
- * Task 7: the test shortcodes of the the_content cases, mirrored by TestChain in Java: u (a URL with the p attribute),
+ * The test shortcodes of the the_content cases, mirrored by TestChain in Java: u (a URL with the p attribute),
  * q (quote and angle brackets), qt (the content in straight quotes, raw), blk (a block element with blank lines),
  * wp (the misspelt product name) and n (its content expanded again, nesting).
  */
@@ -415,7 +401,7 @@ function qw_remove_test_shortcodes(): void
     }
 }
 
-/** Task 7: the the_content callbacks a case may name under "remove", with their callable and priority. */
+/** The the_content callbacks a case may name under "remove", with their callable and priority. */
 function qw_content_callbacks(): array
 {
     global $wp_embed;
@@ -428,7 +414,7 @@ function qw_content_callbacks(): array
     );
 }
 
-/** Task 7: removes the named callbacks from the_content and returns those that were hooked, for qw_restore_content_callbacks(). */
+/** Removes the named callbacks from the_content and returns those that were hooked, for qw_restore_content_callbacks(). */
 function qw_remove_content_callbacks(array $names): array
 {
     $removed = array();
@@ -453,7 +439,7 @@ function qw_restore_content_callbacks(array $removed): void
 }
 
 /**
- * Task 8: sets up an ad-hoc post with the case's content and excerpt as the REST API's response preparation would:
+ * Sets up an ad-hoc post with the case's content and excerpt as the REST API's response preparation would:
  * in the object cache, the global $post, setup_postdata; null clears the global post. Returns the post or null.
  */
 function qw_set_excerpt_post($id, string $content, string $excerpt): ?WP_Post
@@ -477,7 +463,7 @@ function qw_set_excerpt_post($id, string $content, string $excerpt): ?WP_Post
     return $post;
 }
 
-/** Task 8: the the_excerpt callbacks a case may name under "remove_excerpt", with their callable and priority. */
+/** The the_excerpt callbacks a case may name under "remove_excerpt", with their callable and priority. */
 function qw_excerpt_callbacks(): array
 {
     return array(
@@ -486,7 +472,7 @@ function qw_excerpt_callbacks(): array
     );
 }
 
-/** Task 8: removes the named callbacks from the_excerpt and returns those that were hooked. */
+/** Removes the named callbacks from the_excerpt and returns those that were hooked. */
 function qw_remove_excerpt_callbacks(array $names): array
 {
     $removed = array();
@@ -510,7 +496,7 @@ function qw_restore_excerpt_callbacks(array $removed): void
     }
 }
 
-/** Task 8: one get_the_excerpt or the_excerpt case (see the header). */
+/** One get_the_excerpt or the_excerpt case (see the header). */
 function qw_excerpt_case(string $fn, array $in): string
 {
     $excerpt = (string) ($in['excerpt'] ?? '');
@@ -541,7 +527,7 @@ function qw_excerpt_case(string $fn, array $in): string
 }
 
 /**
- * Task 9: runs $fn inside the main query's loop over one post, as a theme's single template does (have_posts,
+ * Runs $fn inside the main query's loop over one post, as a theme's single template does (have_posts,
  * the_post); the query is built without the database (harness rule): its one post is the fixture post.
  */
 function qw_in_loop(int $postId, callable $fn)
@@ -571,7 +557,7 @@ function qw_in_loop(int $postId, callable $fn)
 }
 
 /**
- * Task 9: the case's attachment metadata replacements, size options, threshold and lazy switch as filters; returns
+ * The case's attachment metadata replacements, size options, threshold and lazy switch as filters; returns
  * a function that removes them again (the threshold is a static WordPress reads once per request).
  */
 function qw_media_filters(array $in): callable
@@ -616,7 +602,7 @@ function qw_media_filters(array $in): callable
     };
 }
 
-/** Task 9: one content_tags case (see the header). */
+/** One content_tags case (see the header). */
 function qw_content_tags_case(array $in): string
 {
     $content = (string) ($in['content'] ?? '');
@@ -647,7 +633,7 @@ function qw_content_tags_case(array $in): string
     }
 }
 
-/** Task 9: one attachment_image case (see the header). */
+/** One attachment_image case (see the header). */
 function qw_attachment_image_case(array $in): array
 {
     $undo = qw_media_filters($in);
@@ -684,7 +670,7 @@ function qw_attachment_image_case(array $in): array
     }
 }
 
-/** Task 10: one do_shortcode case (see the header). */
+/** One do_shortcode case (see the header). */
 function qw_do_shortcode_case(array $in): string
 {
     global $wp_rewrite;
@@ -697,6 +683,12 @@ function qw_do_shortcode_case(array $in): string
     }
     $undo = qw_media_filters($in);
     qw_add_test_shortcodes();
+    global $shortcode_tags;
+    $overridden = array();
+    foreach ((array) ($in['override'] ?? array()) as $tag => $label) {
+        $overridden[$tag] = $shortcode_tags[$tag] ?? null;
+        add_shortcode($tag, static fn($a, $c = '') => '<' . $label . '>' . $c . '</' . $label . '>');
+    }
     $cookie = 'wp-postpass_' . COOKIEHASH;
     if (array_key_exists('postpass', $in)) {
         require_once ABSPATH . WPINC . '/class-phpass.php';
@@ -735,6 +727,9 @@ function qw_do_shortcode_case(array $in): string
     } finally {
         qw_restore_content_callbacks($removed);
         qw_remove_test_shortcodes();
+        foreach ($overridden as $tag => $earlier) {
+            null === $earlier ? remove_shortcode($tag) : add_shortcode($tag, $earlier);
+        }
         unset($_COOKIE[$cookie]);
         $undo();
         if (null !== $permalink) {
@@ -745,7 +740,7 @@ function qw_do_shortcode_case(array $in): string
 }
 
 /**
- * Task 11: av_players  in {"calls": [{"kind": "audio" | "video", "attrs": {<name>: <string>}, "content": "..."}],
+ * av_players  in {"calls": [{"kind": "audio" | "video", "attrs": {<name>: <string>}, "content": "..."}],
  * "post": <fixture id | {ID, post_type} | null>, "content_width": n | null, "admin": bool} → {"out": [<each call's
  * wp_audio_shortcode or wp_video_shortcode result, null as "", "PHP <error class>" where PHP stops>], "scripts": <the script queue>, "styles": <the style
  * queue>}: the functions called directly, in order, with the post as the global $post, $content_width set for the
@@ -791,7 +786,7 @@ function qw_av_players_case(array $in): array
     }
 }
 
-/** Task 12: the post-meta cache rows of a post, read from the (empty) fake database when not cached yet. */
+/** The post-meta cache rows of a post, read from the (empty) fake database when not cached yet. */
 function qw_embed_meta_rows(int $id): array
 {
     $rows = wp_cache_get($id, 'post_meta');
@@ -802,7 +797,7 @@ function qw_embed_meta_rows(int $id): array
     return is_array($rows) ? $rows : array();
 }
 
-/** Task 12: add_post_meta (with unique) or update_post_meta on the post-meta cache; false when unique refuses. */
+/** add_post_meta (with unique) or update_post_meta on the post-meta cache; false when unique refuses. */
 function qw_embed_meta_write(int $id, string $key, $value, bool $add, bool $unique = false): bool
 {
     $rows = qw_embed_meta_rows($id);
@@ -818,7 +813,7 @@ function qw_embed_meta_write(int $id, string $key, $value, bool $add, bool $uniq
     return true;
 }
 
-/** Task 12: the_content with canned HTTP answers and the oEmbed post-meta cache (see the header). */
+/** the_content with canned HTTP answers and the oEmbed post-meta cache (see the header). */
 function qw_embed_content_case(array $in): array
 {
     $answers = (array) $in['http'];
@@ -887,9 +882,9 @@ function qw_embed_content_case(array $in): array
 }
 
 /**
- * Task 13: with_options  in {"options": {"<name>": "<value>", ...}, "fn": "...", "in": {...}} → the answer of the
+ * with_options  in {"options": {"<name>": "<value>", ...}, "fn": "...", "in": {...}} → the answer of the
  * function fn on in, with each named option answering the given text for the call, home and siteurl without their
- * trailing slashes and backslashes as get_option gives them (Task 15) (a pre_option filter; options
+ * trailing slashes and backslashes as get_option gives them (a pre_option filter; options
  * not named keep the boot's values, and an option the boot does not store, such as https_migration_required, stays
  * absent unless named).
  */
@@ -899,7 +894,7 @@ function qw_with_options_case(array $in)
     foreach ((array) ($in['options'] ?? array()) as $name => $value) {
         $text = (string) $value;
         if ('home' === $name || 'siteurl' === $name) {
-            // Task 15: what get_option gives for a stored home or siteurl (a pre_option answer skips that step)
+            // what get_option gives for a stored home or siteurl (a pre_option answer skips that step)
             $text = untrailingslashit($text);
         }
         $fn = static fn() => $text;
@@ -916,7 +911,7 @@ function qw_with_options_case(array $in)
 }
 
 /**
- * Task 13: attachment_page  in {"content": "...", "attachment": <fixture id | an attachment row shaped as the
+ * attachment_page  in {"content": "...", "attachment": <fixture id | an attachment row shaped as the
  * fixtures' rows, with its "meta">, "loop": bool (default true), "remove": [<the_content callback names>],
  * "content_width": n | null} → apply_filters('the_content', content) with the attachment as the global $post, in a
  * one-post main loop unless loop is false, the test shortcodes registered, the size options of qw_media_filters
@@ -962,7 +957,7 @@ function qw_attachment_page_case(array $in): string
 }
 
 /**
- * Task 15: page  in {"post": <a post row shaped as the fixtures' rows, with its "meta">, "page": n | null, "secure":
+ * Page  in {"post": <a post row shaped as the fixtures' rows, with its "meta">, "page": n | null, "secure":
  * bool (default false), "preview": bool (default false), "remove": [<the_content callback names>]} → the
  * single-post front-end request ?p=<ID> (&page=n, &preview=true) through WordPress's own template loader on the case's theme, with the template page-template.php (the
  * theme's own template is not used, its functions.php is), the post as the main query's only post, the test
@@ -1003,16 +998,16 @@ function qw_page_case(array $in): string
         $_SERVER['HTTPS'] = 'on';
         $_SERVER['SERVER_PORT'] = 443;
     }
-    // Task 16: the attachment fixtures' image sizes (WordPress's default size options), as the media cases have them
+    // the attachment fixtures' image sizes (WordPress's default size options), as the media cases have them
     qw_media_filters(array());
     if (array_key_exists('postpass', $in)) {
-        // Task 16: the post-password cookie, so a protected post's content and its galleries show
+        // the post-password cookie, so a protected post's content and its galleries show
         require_once ABSPATH . WPINC . '/class-phpass.php';
         $hasher = new PasswordHash(8, true);
         $_COOKIE['wp-postpass_' . COOKIEHASH] = $hasher->HashPassword((string) $in['postpass']);
     }
     if (array_key_exists('http', $in)) {
-        // Task 16: embeds with canned HTTP answers, their oEmbed cache in the post-meta cache (as the_content's)
+        // embeds with canned HTTP answers, their oEmbed cache in the post-meta cache (as the_content's)
         $answers = (array) $in['http'];
         add_filter('pre_http_request', static function ($pre, $args, $url) use ($answers) {
             foreach ($answers as $needle => $answer) {
@@ -1053,7 +1048,7 @@ function qw_page_case(array $in): string
         . '</body></html>';
 }
 
-/** Task 15: the style elements (and SVG elements) of printed markup that QuarkWord prints too, in order. */
+/** The style elements (and SVG elements) of printed markup that QuarkWord prints too, in order. */
 function qw_page_kept(string $markup): string
 {
     preg_match_all('#<style\b[^>]*>.*?</style>\n?|<svg\b.*?</svg>\n?#s', $markup, $found);

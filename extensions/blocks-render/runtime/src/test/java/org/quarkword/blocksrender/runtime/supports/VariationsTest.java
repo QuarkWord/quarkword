@@ -25,10 +25,10 @@ import org.quarkword.blocksrender.runtime.SupportsPipelines;
 import org.quarkword.blocksrender.supports.BlockStyleVariationCss;
 
 /**
- * The block style variation support (BT35–BT38): the names in a class string, the {@code ref} resolution, the
+ * The block style variation support: the names in a class string, the {@code ref} resolution, the
  * {@code render_block_data} filter that takes an instance number and asks the {@link BlockStyleVariationCss} bean for
  * the instance's stylesheet, and the {@code render_block} filter that copies the instance class. The verification
- * items as WordPress 7.1.3 recorded them (reader D, Twenty Twenty-Five): those whose CSS WordPress renders from
+ * items as WordPress 7.1.3 recorded them (bt.jsonl, Twenty Twenty-Five): those whose CSS WordPress renders from
  * theme.json run with a recording bean that answers WordPress's recorded CSS and pins what the filter hands it; with
  * the shipped {@link NoVariationCss} the same blocks get no class but still take their number (README D33). Other
  * inputs were settled with php through the parity driver.
@@ -173,7 +173,7 @@ class VariationsTest {
 
     @Test
     void theShippedBeanGivesNoClassButTakesTheNumber() {
-        // README D33: WordPress gives G101's group is-style-section-1--1 and its CSS; the number is still taken, so
+        // README D33: WordPress gives bt-101's group is-style-section-1--1 and its CSS; the number is still taken, so
         // the request's next unique id is the one WordPress gives
         String markup = ReaderItems.readerD(101).path("markup").asText();
         String[] out = ScopeAccess.run(() -> new String[] {
@@ -234,7 +234,6 @@ class VariationsTest {
 
     @Test
     void variationNamesFromAClassString() {
-        // BT-G108
         assertThat(SupportsAccess.variationNames(
                         TextNode.valueOf("a is-style-x is-style-default is-style-y-z is-style-defaults b-is-style-q")))
                 .isEqualTo(JSON.convertValue(ReaderItems.readerD(108).path("result"), List.class))
@@ -356,7 +355,6 @@ class VariationsTest {
 
     @Test
     void refValuesResolveAgainstTheMergedData() throws JsonProcessingException {
-        // BT-G109
         JsonNode result = SupportsAccess.resolveRefs(
                 JSON.readTree(
                         "{\"color\":{\"text\":{\"ref\":\"styles.color.text\"},\"background\":{\"ref\":\"no.such\"},"
@@ -405,6 +403,6 @@ class VariationsTest {
     }
 
     @Test
-    @Disabled("M3h: theme.json partial variations register block styles (BT39, BT-G174) with the theme-styles module")
+    @Disabled("M3h: theme.json partial variations register block styles (bt-174) with the theme-styles module")
     void partialVariationsRegisterBlockStyles() {}
 }

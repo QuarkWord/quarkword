@@ -7,6 +7,7 @@ import io.quarkus.arc.Arc;
 import io.quarkus.arc.InstanceHandle;
 import io.quarkus.arc.ManagedContext;
 import io.quarkus.test.QuarkusExtensionTest;
+import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.List;
@@ -30,7 +31,8 @@ import org.quarkword.lib.wpshortcode.ShortcodeHandler;
 class ContentChainDbTest {
 
     @RegisterExtension
-    static final QuarkusExtensionTest app = BlocksRenderApp.with(ContentChainDbTest.class, Codes.class);
+    static final QuarkusExtensionTest app =
+            BlocksRenderApp.with(ContentChainDbTest.class, Codes.class, EarlierCodes.class, LaterCodes.class);
 
     @Inject
     @All
@@ -53,6 +55,37 @@ class ContentChainDbTest {
         }
     }
 
+    /** Registered before {@link LaterCodes}: {@code Filters.ordered} puts the higher {@code @Priority} first. */
+    @ApplicationScoped
+    @Priority(10)
+    public static class EarlierCodes implements ShortcodeProvider {
+        @Override
+        public Map<String, ShortcodeHandler> shortcodes() {
+            return Map.of("dup", (sc, ctx) -> "earlier");
+        }
+    }
+
+    /** Registered last, so its handlers replace the earlier ones, WordPress's {@code caption} among them. */
+    @ApplicationScoped
+    @Priority(-10)
+    public static class LaterCodes implements ShortcodeProvider {
+        @Override
+        public Map<String, ShortcodeHandler> shortcodes() {
+            return Map.of("dup", (sc, ctx) -> "later", "caption", (sc, ctx) -> "<mine>" + sc.content() + "</mine>");
+        }
+    }
+
+    @Test
+    void aLaterRegistrationReplacesTheEarlierHandler() throws Exception {
+        List<ContentFilter> chain = Filters.ordered(handles);
+        Site site = new Site();
+        String out = inRequest(() -> Filters.apply(
+                chain,
+                "[dup] [caption width=\"300\"]x[/caption] [wp_caption]y[/wp_caption]",
+                (f, v) -> f.apply(v, site)));
+        assertThat(out).isEqualTo("<p>later <mine>x</mine> y</p>\n");
+    }
+
     @Test
     void beansRunInWordPressOrder() {
         List<ContentFilter> chain = Filters.ordered(handles);
@@ -66,7 +99,7 @@ class ContentChainDbTest {
                         "TexturizeFilter",
                         "AutopFilter",
                         "ShortcodeUnautopFilter",
-                        // Task 13: the media module's prepend_attachment (media is on the test class path)
+                        // the media module's prepend_attachment (media is on the test class path)
                         "PrependAttachmentFilter",
                         "InsecureHomeUrlFilter",
                         "RestoredAutopFilter",

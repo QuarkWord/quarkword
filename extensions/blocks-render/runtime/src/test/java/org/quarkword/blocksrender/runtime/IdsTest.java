@@ -15,8 +15,8 @@ import org.quarkword.blocksrender.PhpJsonEncode;
 import org.quarkword.blocksrender.WpIds;
 
 /**
- * WordPress's generated ids (RP18): the request-wide counters (RP-G81, RP-G88), the content hashes of
- * {@code wp_unique_id_from_values} (RP-G85) and the {@code wp_json_encode} text they hash. Values not in the reader
+ * WordPress's generated ids: the request-wide counters, the content hashes of
+ * {@code wp_unique_id_from_values} and the {@code wp_json_encode} text they hash. Values not in the recording
  * document were recorded with php on WordPress 7.1.3.
  */
 class IdsTest {
@@ -27,7 +27,7 @@ class IdsTest {
         return TestBlocks.json(text, JsonNode.class);
     }
 
-    /** RP-G81: one shared counter for every prefix; the prefixed ids count per prefix. */
+    /** One shared counter for every prefix; the prefixed ids count per prefix. */
     @Test
     void oneSharedCounterAndOnePerPrefix() {
         Ids ids = new Ids();
@@ -41,7 +41,7 @@ class IdsTest {
                         ids.uniquePrefixedId("b-"),
                         ids.uniquePrefixedId("wp-elements-")))
                 .containsExactly("a-1", "a-2", "b-1", "wp-elements-1");
-        // RP-G81's wp-elements-7 is the seventh value of the shared counter, not of the elements counter
+        // the recorded wp-elements-7 is the seventh value of the shared counter, not of the elements counter
         assertThat(ids.uniqueId("wp-elements-")).isEqualTo("wp-elements-6");
         assertThat(ids.uniqueId("wp-elements-")).isEqualTo("wp-elements-7");
         assertThat(ids.uniquePrefixedId("wp-elements-")).isEqualTo("wp-elements-2");
@@ -49,7 +49,7 @@ class IdsTest {
         assertThat(ids.nextGalleryInstance()).isEqualTo(2);
     }
 
-    /** RP-G88: a prefix WordPress treats as {@code ""} gives the bare counter value. */
+    /** A prefix WordPress treats as {@code ""} gives the bare counter value. */
     @Test
     void emptyPrefixGivesTheBareNumber() {
         Ids ids = new Ids();
@@ -92,7 +92,7 @@ class IdsTest {
                 .isEqualTo(first);
     }
 
-    /** RP-G85: the prefix and the first 8 hex digits of the MD5 of {@code wp_json_encode(data)}. */
+    /** The prefix and the first 8 hex digits of the MD5 of {@code wp_json_encode(data)}. */
     @Test
     void hashOfTheJsonText() {
         assertThat(WpIds.fromValues(json("{\"a\":1}"), "p-")).isEqualTo("p-bb6cb5c6");
