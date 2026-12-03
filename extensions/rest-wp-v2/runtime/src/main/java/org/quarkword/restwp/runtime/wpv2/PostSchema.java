@@ -17,6 +17,7 @@ import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.TaxonomyDefinition;
+import org.quarkword.lib.wprestschema.Sanitized;
 import org.quarkword.posts.PageTemplates;
 import org.quarkword.posts.PostPermissions;
 import org.quarkword.posts.PostSnapshot;
@@ -609,7 +610,11 @@ final class PostSchema {
      * {@value ListArgs#MAX_ITEMS} distinct ids are refused as a list over its bound.
      */
     private static JsonNode termIds(String name, JsonNode value, ObjectNode schema) {
-        JsonNode sanitized = SchemaSanitizer.sanitize(value, schema, name);
+        Sanitized answer = SchemaSanitizer.answer(value, schema, name);
+        if (answer.error().isPresent()) {
+            throw new RestException(SchemaValidator.restError(answer.error().get()));
+        }
+        JsonNode sanitized = answer.value();
         if (!sanitized.isArray()) {
             return sanitized;
         }

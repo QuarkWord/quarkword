@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.quarkword.lib.wprestschema.Sanitized;
 import org.quarkword.restwp.Arg;
 import org.quarkword.restwp.RestError;
 import org.quarkword.restwp.RestException;
@@ -155,13 +156,15 @@ public final class ArgChecks {
                         continue;
                     }
                 }
-                JsonNode sanitized = SchemaSanitizer.sanitize(value, arg.schema(), arg.name());
-                Optional<RestError> duplicates = SchemaSanitizer.duplicates(sanitized, arg.schema(), arg.name());
-                if (duplicates.isPresent()) {
-                    invalid.put(arg.name(), duplicates.get());
+                // WordPress's sanitizing may answer an error (duplicates once sanitized, an anyOf or oneOf failure)
+                Sanitized sanitized = SchemaSanitizer.answer(value, arg.schema(), arg.name());
+                if (sanitized.error().isPresent()) {
+                    invalid.put(
+                            arg.name(),
+                            SchemaValidator.restError(sanitized.error().get()));
                     continue;
                 }
-                replaced.add(Map.entry(entry.getKey(), sanitized));
+                replaced.add(Map.entry(entry.getKey(), sanitized.value()));
             }
             for (Map.Entry<String, JsonNode> entry : replaced) {
                 source.set(entry.getKey(), entry.getValue());

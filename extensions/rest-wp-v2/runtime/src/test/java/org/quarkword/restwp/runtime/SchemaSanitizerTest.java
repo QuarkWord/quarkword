@@ -21,7 +21,10 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** Expected values are WordPress 7.1.3's sanitized values for the same input and schema (PHP 8.4). */
+/**
+ * {@link SchemaSanitizer} delegates to lib-wp-rest-schema (whose parity tier compares it with WordPress); these
+ * expected values are WordPress 7.1.3's sanitized values for the same input and schema (PHP 8.4).
+ */
 class SchemaSanitizerTest {
 
     @Test
@@ -148,13 +151,22 @@ class SchemaSanitizerTest {
 
     @Test
     void formatsSanitizeTheRawValue() {
+        for (String name : List.of("email", "date-time", "ip", "uuid", "text-field", "textarea-field")) {
+            // WordPress's text sanitizers give "" for an array
+            assertThat(sanitize(json("[\"a\"]"), format(name))).as(name).isEqualTo(TextNode.valueOf(""));
+        }
         for (String name :
                 List.of("email", "date-time", "ip", "uuid", "text-field", "textarea-field", "hex-color", "uri")) {
-            // WordPress gives "" for an array; with uri and hex-color it fails with a 500 instead
-            assertThat(sanitize(json("[\"a\"]"), format(name))).as(name).isEqualTo(TextNode.valueOf(""));
             assertThat(sanitize(NullNode.getInstance(), schema("{\"format\":\"" + name + "\"}")))
                     .as(name)
                     .isEqualTo(TextNode.valueOf(""));
+        }
+        for (String name : List.of("hex-color", "uri")) {
+            // WordPress fails with a PHP error (a 500); lib-wp-rest-schema answers an error (its D2)
+            assertThat(SchemaSanitizer.answer(json("[\"a\"]"), format(name), "p")
+                            .error())
+                    .as(name)
+                    .hasValueSatisfying(error -> assertThat(error.code()).isEqualTo("rest_invalid_type"));
         }
         assertThat(sanitize(json("[\"a\"]"), schema("{\"format\":\"email\"}"))).isEqualTo(TextNode.valueOf(""));
         assertThat(sanitize(NullNode.getInstance(), schema("{\"format\":\"unknown\"}")))
@@ -162,28 +174,54 @@ class SchemaSanitizerTest {
         assertThat(sanitize(json("5"), schema("{\"format\":\"email\"}"))).isEqualTo(TextNode.valueOf("5"));
         assertThat(sanitize(json("true"), format("email"))).isEqualTo(TextNode.valueOf("1"));
         assertThat(sanitize(json("[\"a\"]"), format("unknown"))).isEqualTo(TextNode.valueOf("Array"));
+        // a type that is not built in keeps the format's sanitizing, as a missing type does
+        assertThat(sanitize(" a <b>x</b>", schema("{\"type\":\"bogus\",\"format\":\"text-field\"}")))
+                .isEqualTo(TextNode.valueOf("a x"));
     }
 
     @Test
     void duplicatesLeftBySanitizingAreReported() {
         ObjectNode ids = schema("{\"type\":\"array\",\"items\":{\"type\":\"integer\"},\"uniqueItems\":true}");
-        JsonNode sanitized = sanitize(json("[\"1\",1]"), ids);
-        assertThat(sanitized.toString()).isEqualTo("[1,1]");
-        assertThat(SchemaSanitizer.duplicates(sanitized, ids, "p")
+        assertThat(SchemaSanitizer.answer(json("[\"1\",1]"), ids, "p")
+                        .error()
+                        .map(SchemaValidator::restError)
                         .orElseThrow()
                         .toJson()
                         .toString())
                 .isEqualTo("{\"code\":\"rest_duplicate_items\",\"message\":\"p has duplicate items.\",\"data\":null}");
-        assertThat(SchemaSanitizer.duplicates(sanitize(json("[\"1\",2]"), ids), ids, "p"))
-                .isEmpty();
+        assertThat(SchemaSanitizer.answer(json("[\"1\",2]"), ids, "p").error()).isEmpty();
         ObjectNode multi =
                 schema("{\"type\":[\"array\",\"string\"],\"items\":{\"type\":\"integer\"}," + "\"uniqueItems\":true}");
-        assertThat(SchemaSanitizer.duplicates(sanitize(json("[\"1\",1]"), multi), multi, "p"))
+        assertThat(SchemaSanitizer.answer(json("[\"1\",1]"), multi, "p").error())
                 .isPresent();
-        // a nested list is not reported: WordPress leaves its failure inside the sanitized value
+        // a nested list's failure is not the answer: WordPress leaves its error object inside the sanitized value
         ObjectNode nested = schema("{\"type\":\"array\",\"items\":" + ids + "}");
-        assertThat(SchemaSanitizer.duplicates(sanitize(json("[[\"1\",1]]"), nested), nested, "p"))
+        assertThat(SchemaSanitizer.answer(json("[[\"1\",1]]"), nested, "p").error())
                 .isEmpty();
+        assertThat(sanitize(json("[[\"1\",1]]"), nested).toString())
+                .isEqualTo(
+                        "[{\"errors\":{\"rest_duplicate_items\":[\"p[0] has duplicate items.\"]},\"error_data\":[]}]");
+    }
+
+    @Test
+    void anyOfAndOneOfSanitizeByTheMatchingSchema() {
+        ObjectNode anyOf = schema("{\"type\":[\"string\",\"integer\"],\"anyOf\":[{\"type\":\"integer\"},"
+                + "{\"type\":\"string\",\"format\":\"text-field\"}]}");
+        // the matching sub-schema converts first: "7" fits integer, then the parent's types read 7 as an integer
+        assertThat(sanitize("7", anyOf)).isEqualTo(IntNode.valueOf(7));
+        assertThat(sanitize(json("7"), anyOf)).isEqualTo(IntNode.valueOf(7));
+        assertThat(sanitize(" <b>x</b>", anyOf)).isEqualTo(TextNode.valueOf("x"));
+        ObjectNode oneOf = schema("{\"oneOf\":[{\"type\":\"number\"},{\"type\":\"integer\"}]}");
+        assertThat(SchemaSanitizer.answer(json("5"), oneOf, "p")
+                        .error()
+                        .map(SchemaValidator::restError)
+                        .orElseThrow()
+                        .toJson()
+                        .toString())
+                .isEqualTo("{\"code\":\"rest_one_of_multiple_matches\","
+                        + "\"message\":\"p matches more than one of the expected formats.\","
+                        + "\"data\":{\"positions\":[0,1]}}");
+        assertThat(sanitize(json("2.5"), oneOf)).isEqualTo(DoubleNode.valueOf(2.5));
     }
 
     @Test

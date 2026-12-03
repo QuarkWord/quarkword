@@ -197,9 +197,11 @@ public class BookRoutes implements RestRouteProvider {
   `required`, `phase`, and a `sanitize` or `validate` callback of its own) hold a JSON schema as WordPress's `args`
   do. A `VALIDATE` argument is checked before any argument is sanitized, a `SANITIZE` one while they are sanitized, as
   WordPress's two phases do; failures answer 400 `rest_invalid_param` with WordPress's messages, a missing required
-  argument 400 `rest_missing_callback_param`. The schema keywords `pattern`, `patternProperties` and `anyOf` are
-  refused when the route is registered (see Limits); `oneOf` is checked as WordPress checks it, and each of its schemas
-  needs a `title`.
+  argument 400 `rest_missing_callback_param`. The checks and the sanitizing are WordPress's
+  `rest_validate_value_from_schema` and `rest_sanitize_value_from_schema` (lib-wp-rest-schema), `anyOf` and `oneOf`
+  included, titled or not: the matching sub-schema converts the value, and a sanitized list that repeats under
+  `uniqueItems` (`["1","01"]` as integers) or a failed match answers 400 as a failed check does. The schema keywords
+  `pattern` and `patternProperties` are refused when the route is registered (see Limits).
 - **Permissions** run after the arguments are checked, before the handler. `Permission.PUBLIC` lets everyone in;
   `PermissionResult.forbidden(request)` is WordPress's `rest_forbidden`, 401 for an anonymous caller and 403
   otherwise; `PermissionResult.denied(error)` answers any other error.
@@ -353,9 +355,10 @@ settings, which stand for PHP's:
 - A custom type's `link` for a private or trashed post uses `?<type>=<slug>`, by analogy with its published posts;
   WordPress's recorded answers cover published and draft posts only.
 - Messages are English only (D14).
-- The schema keywords `pattern`, `patternProperties` and `anyOf` are refused when a route or a setting is
-  registered: `pattern` would need a regular expression run on request input, and the others are not implemented. A
-  `oneOf` whose schemas lack a `title` is refused too (WordPress's messages name the schemas by title).
+- The schema keywords `pattern` and `patternProperties` are refused when a route is registered, at any depth (inside
+  `items`, `properties`, `additionalProperties`, `anyOf` and `oneOf` too): they would need a regular expression run
+  on request input (lib-wp-rest-schema's D1). WordPress registers them; every other keyword is registered as WordPress
+  registers it.
 - Route patterns hold literal text and the groups listed under [Adding routes](#adding-routes) only (`[\d]+`,
   `[\w-]+`, `[a-zA-Z0-9_-]+`, the two-segment block name and WordPress's stylesheet group), one per path segment. A
   requested route longer than 2048 bytes in UTF-8 matches no route (D16).
@@ -403,8 +406,9 @@ settings, which stand for PHP's:
   A link whose route starts with `//` after the API root embeds `[]` (PHP would read a host there).
 - A negative `offset` is made positive for the query and for the pagination headers alike; WordPress's headers use the
   raw value while its query uses the positive one (D25).
-- The `uniqueItems` check after sanitizing applies to the argument's own list, not to lists nested inside it (WordPress
-  leaves a nested failure inside the sanitized value).
+- The `uniqueItems` check after sanitizing answers 400 for the argument's own list; for a list nested inside it,
+  WordPress leaves its error inside the sanitized value, and so does this module, written as WordPress's JSON of a
+  `WP_Error` (`{"errors":{"rest_duplicate_items":["p[0] has duplicate items."]},"error_data":[]}`).
 - URL sanitizing (format `uri`) differs from WordPress's `esc_url_raw` on some malformed URLs with a port-like text in
   a bracketed authority (`https://x[:1.Ad]`): the brackets are encoded where WordPress leaves one.
 - Avatar URLs keep a `d` or `r` value of exactly `0` (an `avatar_default` or `avatar_rating` option stored as `0`),
@@ -497,7 +501,8 @@ unreadable body).
 | D17 | Embedding follows only links into this site's own API (below its API root, or its home with a `rest_route`) and embeds `[]` for any other; WordPress also dispatches another host's `?rest_route=` link, on this site. |
 | D18 | At most 1000 distinct hrefs are embedded per answer (counting those that lead nowhere) and at most 10 000 embedded items per answer, later ones get `[]`; WordPress has no bound. |
 | D19 | Site address and admin e-mail settings (single site; a network's sites have neither): the `url` setting is read-only. In `/wp/v2/settings`, `url` answers the site's `siteurl` option as stored (the site record's address when it has none), the same as the index's `url`. A write to it is accepted and has no effect: the answer shows the address unchanged, while WordPress stores the value in its `siteurl` option, which moves the site. `email` reads and writes the `admin_email` option as WordPress does, but a new QuarkWord site has none, so it reads null until one is written. WordPress answers the address given at installation. |
-| D20 | Argument values that make WordPress fail with a PHP error (a 500) get the answer of a value that does not fit: an IPv6 address such as `1:2:3:4:5:6:7:8:9::` (format `ip`) answers 400 `rest_invalid_ip`, an array given to a `date-time` format without a type answers 400 `rest_invalid_date`, and an array sanitized with format `uri` or `hex-color` becomes `""`, as it does for the other formats. A media upload whose only file parts are named `file[]` or `file[a]` answers 500 `rest_upload_unknown_error` with PHP's nested error codes as its message (`[0]`, `{"a":0}`), WordPress's answer when the upload asks for no sizes; when it does, WordPress's image-type check fails with a PHP error and its fatal-error page. |
+| D20 | Argument values that make WordPress fail with a PHP error (a 500) get the answer of a value that does not fit: an IPv6 address such as `1:2:3:4:5:6:7:8:9::` (format `ip`) answers 400 `rest_invalid_ip`, an array given to a `date-time` format without a type answers 400 `rest_invalid_date`, and an array sanitized with format `uri` or `hex-color` answers 400 `rest_invalid_param` with the argument's
+`rest_invalid_type` "<name> is not of type string." (lib-wp-rest-schema's D2). A media upload whose only file parts are named `file[]` or `file[a]` answers 500 `rest_upload_unknown_error` with PHP's nested error codes as its message (`[0]`, `{"a":0}`), WordPress's answer when the upload asks for no sizes; when it does, WordPress's image-type check fails with a PHP error and its fatal-error page. |
 | D21 | Answers that make WordPress fail with a PHP error (a 500) are kept as they are: under `_fields`, a scalar or null body, a list of scalars, and a PHP object as the body or as an item of a list body; a scalar body with links (a null body with links becomes `{"_links":...}`); and `?namespace[]=x` on a namespace's index answers 404 `rest_invalid_namespace`. |
 | D22 | List arguments hold at most 1000 entries (the terms' `include`, `exclude` and `slug`; the users' `include`, `exclude`, `slug`, `roles`, `capabilities`, `has_published_posts` and `search_columns`; the posts' `include`, `exclude`, `slug`, `status`, `author`, `author_exclude`, `parent` and `parent_exclude`, and the term id lists of their term filters; the term id lists a post is created with, counted once per distinct id); a longer list answers 400 `rest_invalid_param` as a list over its `maxItems` does ("... must contain at most 1,000 items.", the bound printed as WordPress prints it). WordPress has no bound. |
 | D23 | In pagination links, the bytes of a query parameter's name below 0x20, 0x7F and above are percent-encoded, so no name can break the header; WordPress writes them raw. A malformed UTF-8 sequence in a query value is read as U+FFFD and written back as `%EF%BF%BD`; WordPress keeps the raw bytes. |

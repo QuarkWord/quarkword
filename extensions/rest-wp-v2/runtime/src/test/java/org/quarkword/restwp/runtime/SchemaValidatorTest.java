@@ -549,42 +549,40 @@ class SchemaValidatorTest {
         assertThatCode(() -> SchemaValidator.requireSupported(
                         schema("{\"type\":\"object\",\"properties\":{\"pattern\":{\"type\":\"string\"}}}")))
                 .doesNotThrowAnyException();
-        for (String keyword : List.of("patternProperties", "anyOf")) {
-            assertThatThrownBy(() -> SchemaValidator.requireSupported(schema("{\"" + keyword + "\":{}}")))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessage("unsupported schema keyword: " + keyword);
-        }
+        assertThatThrownBy(() -> SchemaValidator.requireSupported(schema("{\"patternProperties\":{}}")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("unsupported schema keyword: patternProperties");
     }
 
     @Test
-    void oneOfIsCheckedWhenTheSchemaIsRegistered() {
+    void anyOfAndOneOfAreRegisteredAsWordPressRegistersThem() {
         assertThatCode(() -> SchemaValidator.requireSupported(categories())).doesNotThrowAnyException();
-        // its schemas are checked like any other, and each needs a title (the messages name them)
-        assertThatThrownBy(() -> SchemaValidator.requireSupported(
-                        schema("{\"oneOf\":[{\"title\":\"A\",\"type\":\"string\",\"pattern\":\"^a\"}]}")))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("unsupported schema keyword: pattern");
-        assertThatThrownBy(() -> SchemaValidator.requireSupported(
-                        schema("{\"oneOf\":[{\"title\":\"A\",\"type\":\"string\",\"anyOf\":[]}]}")))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("unsupported schema keyword: anyOf");
-        for (String bad : List.of(
+        // WordPress registers any combining schema, titled or not, in any shape; the value checks answer as it does
+        for (String accepted : List.of(
+                "{\"anyOf\":{}}",
+                "{\"anyOf\":[{\"type\":\"integer\"},{\"type\":\"string\",\"format\":\"uuid\"}]}",
                 "{\"oneOf\":{}}",
                 "{\"oneOf\":[]}",
                 "{\"oneOf\":[{\"type\":\"string\"}]}",
                 "{\"oneOf\":[{\"title\":1,\"type\":\"string\"}]}",
                 "{\"oneOf\":[{\"title\":\"A\"},{\"title\":null}]}",
-                "{\"oneOf\":[1]}")) {
-            assertThatThrownBy(() -> SchemaValidator.requireSupported(schema(bad)))
-                    .as(bad)
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessage("unsupported schema keyword: oneOf without a list of titled schemas");
+                "{\"oneOf\":[1]}",
+                "{\"oneOf\":[{\"title\":\"A\",\"type\":\"string\",\"anyOf\":[]}]}")) {
+            assertThatCode(() -> SchemaValidator.requireSupported(schema(accepted)))
+                    .as(accepted)
+                    .doesNotThrowAnyException();
         }
-        assertThatThrownBy(
-                        () -> SchemaValidator.requireSupported(
-                                schema(
-                                        "{\"type\":\"object\",\"properties\":{\"k\":{\"oneOf\":[{\"title\":\"A\",\"pattern\":\"x\"}]}}}")))
-                .hasMessage("unsupported schema keyword: pattern");
+        // the refused keywords are found inside them too
+        for (String refused : List.of(
+                "{\"oneOf\":[{\"title\":\"A\",\"type\":\"string\",\"pattern\":\"^a\"}]}",
+                "{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"string\",\"pattern\":\"^a\"}]}",
+                "{\"anyOf\":{\"x\":{\"type\":\"string\",\"pattern\":\"^a\"}}}",
+                "{\"type\":\"object\",\"properties\":{\"k\":{\"oneOf\":[{\"title\":\"A\",\"pattern\":\"x\"}]}}}")) {
+            assertThatThrownBy(() -> SchemaValidator.requireSupported(schema(refused)))
+                    .as(refused)
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("unsupported schema keyword: pattern");
+        }
     }
 
     record Expected(String code, String message, String data) {

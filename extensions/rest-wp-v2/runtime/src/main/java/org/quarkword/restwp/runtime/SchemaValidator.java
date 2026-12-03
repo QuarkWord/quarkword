@@ -1,7 +1,6 @@
 package org.quarkword.restwp.runtime;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.Map;
@@ -15,22 +14,20 @@ import org.quarkword.restwp.RestError;
  * to lib-wp-rest-schema, whose answers (valid, or the first error's code, message and data) are WordPress's, and
  * mapped to this module's {@link RestError}.
  *
- * <p>The {@code pattern} keyword is refused when a schema is registered: WordPress applies it as a regular expression
- * to request input, which this module does not run. So are {@code patternProperties}, {@code anyOf} and a
- * {@code oneOf} that is not a list of schemas each with a title, which no route of this module declares.
+ * <p>The keywords {@code pattern} and {@code patternProperties} are refused when a schema is registered: WordPress
+ * applies them as regular expressions to request input, which this module does not run (lib-wp-rest-schema's D1).
+ * Every other keyword is registered as WordPress registers it, {@code anyOf} and {@code oneOf} included.
  */
 public final class SchemaValidator {
 
-    private static final List<String> UNSUPPORTED = List.of("pattern", "patternProperties", "anyOf");
-
-    private static final String ONE_OF = "oneOf";
+    private static final List<String> UNSUPPORTED = List.of("pattern", "patternProperties");
 
     private SchemaValidator() {}
 
     /**
      * Throws {@code IllegalArgumentException("unsupported schema keyword: <keyword>")} when the schema, its
-     * {@code items}, its {@code properties}, its {@code additionalProperties} or its {@code oneOf} schemas (at any
-     * depth) use a keyword this module does not check, or a {@code oneOf} that is not a list of titled schemas.
+     * {@code items}, its {@code properties}, its {@code additionalProperties} or its {@code anyOf} and {@code oneOf}
+     * schemas (at any depth) use a keyword this module does not check.
      */
     public static void requireSupported(ObjectNode schema) {
         for (String keyword : UNSUPPORTED) {
@@ -38,17 +35,13 @@ public final class SchemaValidator {
                 throw new IllegalArgumentException("unsupported schema keyword: " + keyword);
             }
         }
-        if (schema.has(ONE_OF)) {
-            if (!(schema.get(ONE_OF) instanceof ArrayNode schemas) || schemas.isEmpty()) {
-                throw untitled();
-            }
-            for (JsonNode entry : schemas) {
-                if (!(entry instanceof ObjectNode entrySchema)
-                        || !(entrySchema.get("title") instanceof JsonNode title)
-                        || !title.isTextual()) {
-                    throw untitled();
+        for (String combining : List.of("anyOf", "oneOf")) {
+            if (schema.get(combining) instanceof JsonNode schemas && schemas.isContainerNode()) {
+                for (JsonNode entry : schemas) {
+                    if (entry instanceof ObjectNode entrySchema) {
+                        requireSupported(entrySchema);
+                    }
                 }
-                requireSupported(entrySchema);
             }
         }
         if (schema.get("items") instanceof ObjectNode items) {
@@ -87,10 +80,6 @@ public final class SchemaValidator {
         requireSupported(writable);
     }
 
-    private static IllegalArgumentException untitled() {
-        return new IllegalArgumentException("unsupported schema keyword: oneOf without a list of titled schemas");
-    }
-
     /**
      * The first failure of {@code value} against {@code schema}, named after {@code param}, as WordPress's
      * {@code rest_validate_value_from_schema} answers it (lib-wp-rest-schema); empty when valid.
@@ -100,7 +89,7 @@ public final class SchemaValidator {
     }
 
     /** WordPress's {@code WP_Error} for a refused value: its code, message and data, without a status. */
-    static RestError restError(SchemaError error) {
+    public static RestError restError(SchemaError error) {
         return new RestError(error.code(), error.message(), error.data(), List.of(), List.of());
     }
 }
