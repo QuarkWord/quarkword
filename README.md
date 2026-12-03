@@ -27,7 +27,7 @@ Project home: <https://quarkword.org>
 | `libs/wp-shortcode/` | WordPress shortcodes: register handlers, then expand, strip, find and parse `[shortcodes]` as WordPress does |
 | `libs/wp-style-engine/` | WordPress's style engine: block style attributes and theme.json style values become CSS declarations, class names and stylesheets, with WordPress's output |
 | `libs/wp-password/` | Verifier for passwords stored by WordPress (MD5, phpass, bcrypt, `$wp$`, application passwords) |
-| `libs/wp-rest-schema/` | WordPress's REST schema validator (`rest_validate_value_from_schema`): a value checked against a JSON schema with WordPress's answer, valid or its error code, message and data |
+| `libs/wp-rest-schema/` | WordPress's REST schema validator and sanitizer (`rest_validate_value_from_schema`, `rest_sanitize_value_from_schema`): a value checked against a JSON schema with WordPress's answer, valid or its error code, message and data, and converted for it as WordPress converts it |
 | `libs/wxr/` | Streaming reader and writer for WordPress WXR export files |
 | `extensions/core/` | `quarkword-core`: site context, typed ids, events, filter interfaces, per-site features |
 | `extensions/persistence/` | `quarkword-persistence`: QuarkWord's datasource and persistence unit, sites, options, site isolation |

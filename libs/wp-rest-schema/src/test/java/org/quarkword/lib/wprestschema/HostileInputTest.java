@@ -4,10 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.sun.management.ThreadMXBean;
 import java.lang.management.ManagementFactory;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -91,6 +96,56 @@ class HostileInputTest {
                     () -> Functions.answer(RestSchema.validate(value, schema, "p"))
                             .toString());
             assertThat(answer).as(c.id()).isEqualTo(expected.get(c.id()));
+        }
+        assertThat(ids).containsExactlyInAnyOrderElementsOf(expected.keySet());
+    }
+
+    /**
+     * WordPress's sanitizing answers for the same inputs (php on the 7.1.3 tree): the error code, or the number of
+     * lines of the sanitize driver's flattened value and the start of their SHA-256.
+     */
+    static Map<String, String> wordPressSanitized() {
+        return Map.ofEntries(
+                Map.entry("big-string-hex", "1 9a53640a8186d394"),
+                Map.entry("big-string-too-long", "1 45e56fd89e663731"),
+                Map.entry("big-string-enum", "1 45e56fd89e663731"),
+                Map.entry("big-integer-string", "1 af86cd83d3065149"),
+                Map.entry("big-number-string", "1 0cbd4ad104bf7194"),
+                Map.entry("big-list-unique", "100001 32d0f44b4bfe9107"),
+                Map.entry("big-list-duplicate", "error rest_duplicate_items"),
+                Map.entry("big-scalar-list", "error rest_duplicate_items"),
+                Map.entry("big-object", "100001 2f3503bc8649fb6e"),
+                Map.entry("big-enum", "1 fe6ec5f543eb7321"),
+                Map.entry("deep-valid", "501 9f59089fc9a0eb52"),
+                Map.entry("deep-invalid", "501 e33cd034b9a5e5c9"),
+                Map.entry("deep-objects", "501 42205736e842a11c"),
+                Map.entry("wide-any-of", "error rest_no_matching_schema"),
+                Map.entry("deep-any-of-enum", "1 1d0752583d7ed785"));
+    }
+
+    @Test
+    void sanitizingLargeAndDeepInputsIsBoundedWithWordPressesAnswers() throws Exception {
+        Map<String, String> expected = wordPressSanitized();
+        List<String> ids = new ArrayList<>();
+        for (HostileCases.Hostile c : HostileCases.all()) {
+            ids.add(c.id());
+            JsonNode value = Functions.parse(c.value());
+            JsonNode schema = Functions.parse(c.schema());
+            long size = c.value().length() + c.schema().length();
+            Sanitized answer = bounded(c.id(), size, () -> RestSchema.sanitize(value, schema, "p"));
+            String summary;
+            if (answer.isError()) {
+                summary = "error " + answer.error().get().code();
+            } else {
+                ArrayNode lines = JsonNodeFactory.instance.arrayNode();
+                Functions.flat(answer.value(), 0, "-", lines);
+                List<String> texts = new ArrayList<>();
+                lines.forEach(line -> texts.add(line.textValue()));
+                byte[] digest = MessageDigest.getInstance("SHA-256")
+                        .digest(String.join("\n", texts).getBytes(StandardCharsets.UTF_8));
+                summary = texts.size() + " " + HexFormat.of().formatHex(digest).substring(0, 16);
+            }
+            assertThat(summary).as(c.id()).isEqualTo(expected.get(c.id()));
         }
         assertThat(ids).containsExactlyInAnyOrderElementsOf(expected.keySet());
     }

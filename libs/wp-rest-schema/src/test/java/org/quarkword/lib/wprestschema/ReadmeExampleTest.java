@@ -28,5 +28,14 @@ class ReadmeExampleTest {
 
         assertThat(RestSchema.isValid(json.readTree("\"7\""), json.readTree("{\"type\": \"integer\"}")))
                 .isTrue();
+
+        Sanitized sanitized =
+                RestSchema.sanitize(json.readTree("{\"per_page\": \"20\", \"status\": \"publish,draft\"}"), schema);
+        assertThat(sanitized.value().toString()).isEqualTo("{\"per_page\":20,\"status\":[\"publish\",\"draft\"]}");
+        sanitized = RestSchema.sanitize(
+                json.readTree("[\"1\", \"01\"]"),
+                json.readTree("{\"type\": \"array\", \"items\": {\"type\": \"integer\"}, \"uniqueItems\": true}"),
+                "ids");
+        assertThat(sanitized.error().get().message()).isEqualTo("ids has duplicate items.");
     }
 }

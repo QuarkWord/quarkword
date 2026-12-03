@@ -188,7 +188,7 @@ artifactIds below omit the `quarkword-` prefix for brevity unless shown.
 | `lib-wp-style-engine` | WordPress's style engine: block style attributes and theme.json style values become CSS declarations, class names and stylesheets, with WordPress's output | 1.0 |
 | `lib-wxr` | Streaming read/write of WordPress eXtended RSS export files | 1.0 |
 | `lib-wp-password` | Verify WordPress password hashes (phpass portable `$P$`, bcrypt, WP 6.8+ `$wp$` format) | 1.0 |
-| `lib-wp-rest-schema` | WordPress's REST schema validator (`rest_validate_value_from_schema`) with WordPress's answers: valid, or the error's code, message and data | 1.0 |
+| `lib-wp-rest-schema` | WordPress's REST schema validator and sanitizer (`rest_validate_value_from_schema`, `rest_sanitize_value_from_schema`) with WordPress's answers: valid, or the error's code, message and data; the sanitized value, or the error | 1.0 |
 | `lib-wp-kses` | HTML sanitizing with WordPress kses semantics (allowlists, URL protocols, safe CSS), `esc_url`, `esc_attr` and the HTML5 character-reference decoder | 1.0 |
 
 ### 6.2 Foundation
@@ -343,6 +343,7 @@ artifactIds below omit the `quarkword-` prefix for brevity unless shown.
 ### 7.11 `lib-wp-rest-schema`
 
 - WordPress's `rest_validate_value_from_schema` with WordPress's answers: valid, or the first error with WordPress's code, English message and data (`rest_invalid_type` with its `param`, the bounds, lengths, counts, uniqueness, required and additional properties, `enum` on the value sanitised by its format, the five checked formats, and the `anyOf`/`oneOf` errors with their positions and titles). One implementation for every caller: `rest-wp-v2` validates request arguments and `blocks-render` block attributes through it, so a 400 of `/wp/v2/block-renderer` and the attributes the pipeline keeps agree.
+- WordPress's `rest_sanitize_value_from_schema` with WordPress's answers: the value converted for its schema (`anyOf`/`oneOf` by the matching sub-schema, PHP's casts, re-indexed lists, declared and additional properties, the format sanitizers), or the error (`rest_duplicate_items` after sanitizing, the `anyOf`/`oneOf` failures); a nested error stays in the value as WordPress's JSON of a `WP_Error`. `rest-wp-v2` sanitizes request arguments, settings, meta and block-renderer attributes through it.
 - Fidelity, oddities included: PHP's loose comparisons for bound keywords, `%d` and `number_format_i18n` printing, PHP-empty `enum` and `multipleOf: 0`, PHP integer keys, a `$` anchor before a final line feed. Not copied: `pattern` and `patternProperties` (regular expressions on values), and the values and schemas on which WordPress stops with a PHP error, which are refused with a defined error. Each difference is listed in the lib README and its parity skip list (§7.7).
 - Stateless, no regular expressions, linear in the value. Depends on Jackson, `lib-wp-kses` (the format sanitisers) and `lib-php-serialize` (PHP's float printing).
 

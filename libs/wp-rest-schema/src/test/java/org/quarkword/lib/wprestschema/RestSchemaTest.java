@@ -565,6 +565,112 @@ class RestSchemaTest {
                 .toString();
     }
 
+    /**
+     * WordPress's answers of {@code rest_sanitize_value_from_schema} (php on the 7.1.3 tree): the sanitized value as
+     * JSON, or the error; a nested error stays in the value as WordPress's encoder writes a {@code WP_Error}.
+     */
+    @Test
+    void sanitizesAsWordPress() {
+        sanitized(
+                "[\"1\",\"01\"]",
+                "{\"type\":\"array\",\"items\":{\"type\":\"integer\"},\"uniqueItems\":true}",
+                "rest_duplicate_items",
+                "p has duplicate items.");
+        sanitized(
+                "[[\"1\",\"01\"]]",
+                "{\"type\":\"array\",\"items\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"},\"uniqueItems\":true}}",
+                "[{\"errors\":{\"rest_duplicate_items\":[\"p[0] has duplicate items.\"]},\"error_data\":[]}]");
+        sanitized(
+                "{\"x\":[1,\"1\"]}",
+                "{\"type\":\"object\",\"additionalProperties\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},"
+                        + "\"uniqueItems\":true}}",
+                "{\"x\":{\"errors\":{\"rest_duplicate_items\":[\"p[x] has duplicate items.\"]},\"error_data\":[]}}");
+        // the matched sub-schema's error becomes the value, which the parent's array type then empties
+        sanitized(
+                "[\"1\",\"01\"]",
+                "{\"anyOf\":[{\"type\":\"array\",\"items\":{\"type\":\"integer\"},\"uniqueItems\":true}]}",
+                "[]");
+        sanitized("\"7\"", "{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"integer\"}]}", "\"7\"");
+        sanitized("7", "{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"integer\"}]}", "7");
+        sanitized(
+                "\"x\"",
+                "{\"anyOf\":[{\"type\":\"integer\"},{\"type\":\"boolean\"}]}",
+                "rest_no_matching_schema",
+                "p does not match any of the expected formats.");
+        sanitized(
+                "\"5\"",
+                "{\"oneOf\":[{\"title\":\"A\",\"type\":\"integer\"},{\"title\":\"B\",\"type\":\"number\"}]}",
+                "rest_one_of_multiple_matches",
+                "p matches A and B, but should match only one.");
+        // types
+        sanitized("5", "{\"type\":true}", "5");
+        sanitized("\"1e30\"", "{\"type\":\"integer\"}", "9223372036854775807");
+        sanitized("2.5", "{\"type\":\"integer\",\"default\":7}", "2");
+        sanitized("\"FALSE\"", "{\"type\":\"boolean\"}", "false");
+        sanitized("[1]", "{\"type\":\"string\"}", "\"Array\"");
+        sanitized("\"x\"", "{\"type\":[\"integer\",\"null\"]}", "null");
+        sanitized("\"a, b c\"", "{\"type\":\"array\"}", "[\"a\",\"b\",\"c\"]");
+        sanitized("null", "{\"type\":\"array\"}", "[]");
+        sanitized("\"\"", "{\"type\":\"object\"}", "{}");
+        sanitized(
+                "{\"a\":\"1\",\"b\":\"2\"}",
+                "{\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"integer\"}},\"additionalProperties\":false}",
+                "{\"a\":1}");
+        sanitized(
+                "{\"a\":\"1\",\"b\":\"2\"}",
+                "{\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\"}}",
+                "{\"a\":1,\"b\":2}");
+        // formats: for a string, a missing type or one that is not built in; true is hex-color
+        sanitized("\"#fff\"", "{\"type\":\"bogus\",\"format\":\"hex-color\"}", "\"#fff\"");
+        sanitized("\"#ggg\"", "{\"type\":\"bogus\",\"format\":\"hex-color\"}", "\"\"");
+        sanitized("\"x\"", "{\"type\":\"string\",\"format\":true}", "\"\"");
+        sanitized("\"x\"", "{\"type\":[\"integer\",\"bogus\"],\"format\":\"text-field\"}", "\"x\"");
+        sanitized("\" <b>a</b>  b \"", "{\"type\":\"string\",\"format\":\"text-field\"}", "\"a b\"");
+        sanitized("\"javascript:x\"", "{\"format\":\"uri\"}", "\"\"");
+        sanitized("null", "{\"format\":\"uri\"}", "\"\"");
+        // WordPress stops with a PHP error (README D2)
+        sanitized("[1]", "{\"format\":\"uri\"}", "rest_invalid_type", "p is not of type string.");
+        sanitized(
+                "\"7\"",
+                "{\"items\":\"x\",\"type\":\"array\"}",
+                "rest_invalid_schema",
+                "p[0] cannot be validated: its schema is not valid.");
+    }
+
+    @Test
+    void anErrorAnswerIsAlsoWordPressesJson() {
+        Sanitized answer = RestSchema.sanitize(
+                Functions.parse("\"5\""),
+                Functions.parse(
+                        "{\"oneOf\":[{\"title\":\"A\",\"type\":\"integer\"},{\"title\":\"B\",\"type\":\"number\"}]}"),
+                "p");
+        assertThat(answer.isError()).isTrue();
+        assertThat(answer.value().toString())
+                .isEqualTo(
+                        "{\"errors\":{\"rest_one_of_multiple_matches\":[\"p matches A and B, but should match only one.\"]},"
+                                + "\"error_data\":{\"rest_one_of_multiple_matches\":{\"positions\":[0,1]}}}");
+        JsonNode list = Functions.parse("[\"a\"]");
+        Sanitized kept =
+                RestSchema.sanitize(list, Functions.parse("{\"type\":\"array\",\"items\":{\"type\":\"integer\"}}"));
+        assertThat(kept.value().toString()).isEqualTo("[0]");
+        assertThat(list.toString()).as("the value given is not changed").isEqualTo("[\"a\"]");
+    }
+
+    private static void sanitized(String value, String schema, String json) {
+        Sanitized answer = RestSchema.sanitize(Functions.parse(value), Functions.parse(schema), "p");
+        assertThat(answer.error()).as("%s for %s", value, schema).isEmpty();
+        assertThat(answer.value().toString()).as("%s for %s", value, schema).isEqualTo(json);
+    }
+
+    private static void sanitized(String value, String schema, String code, String message) {
+        Sanitized answer = RestSchema.sanitize(Functions.parse(value), Functions.parse(schema), "p");
+        assertThat(answer.error()).as("%s for %s", value, schema).isPresent();
+        assertThat(answer.error().get().code()).as("%s for %s", value, schema).isEqualTo(code);
+        assertThat(answer.error().get().message())
+                .as("%s for %s", value, schema)
+                .isEqualTo(message);
+    }
+
     private static void valid(String value, String schema) {
         assertThat(RestSchema.isValid(node(value), node(schema)))
                 .as("%s is valid for %s", value, schema)

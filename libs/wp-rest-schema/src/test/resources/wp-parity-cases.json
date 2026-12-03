@@ -14938,5 +14938,16 @@
 {"id": "hand-rest-format-359", "in": {"value": "\"nope\"", "schema": "{\"type\": \"string\", \"format\": \"email\"}"}, "out": {"code": "rest_invalid_email", "message": "Invalid email address."}},
 {"id": "hand-rest-format-360", "in": {"value": "\"#12\"", "schema": "{\"type\": \"string\", \"format\": \"hex-color\"}"}, "out": {"code": "rest_invalid_hex_color", "message": "Invalid hex color."}},
 {"id": "hand-rest-format-361", "in": {"value": "\"123e4567-e89b-12d3-a456-426614174000\"", "schema": "{\"type\": \"string\", \"format\": \"uuid\"}"}, "out": true},
-{"id": "hand-rest-format-362", "in": {"value": "\"123e4567-e89b-12d3-a456-426614174000\\n\"", "schema": "{\"type\": \"string\", \"format\": \"uuid\"}"}, "out": true}
+{"id": "hand-rest-format-362", "in": {"value": "\"123e4567-e89b-12d3-a456-426614174000\\n\"", "schema": "{\"type\": \"string\", \"format\": \"uuid\"}"}, "out": true},
+{"id": "hand-sanitize-0", "in": {"value": "\"#fff\"", "schema": "{\"type\":\"string\",\"format\":true}", "param": "p"}, "out": true},
+{"id": "hand-sanitize-1", "in": {"value": "\"x\"", "schema": "{\"type\":\"string\",\"format\":true}", "param": "p"}, "out": {"code": "rest_invalid_hex_color", "message": "Invalid hex color."}},
+{"id": "hand-sanitize-2", "in": {"value": "\"x\"", "schema": "{\"format\":true}", "param": "p"}, "out": {"code": "rest_invalid_hex_color", "message": "Invalid hex color."}},
+{"id": "hand-sanitize-3", "in": {"value": "7", "schema": "{\"format\":true}", "param": "p"}, "out": {"code": "rest_invalid_hex_color", "message": "Invalid hex color."}},
+{"id": "hand-sanitize-4", "in": {"value": "\"#fff\\n\"", "schema": "{\"type\":\"bogus\",\"format\":true}", "param": "p"}, "out": true},
+{"id": "hand-sanitize-5", "in": {"value": "\"x\"", "schema": "{\"type\":\"string\",\"format\":false}", "param": "p"}, "out": true},
+{"id": "hand-sanitize-6", "in": {"value": "\"x\"", "schema": "{\"anyOf\":[{\"title\":\"A\",\"format\":true},{\"title\":\"B\",\"type\":\"integer\"}]}", "param": "p"}, "out": {"code": "rest_no_matching_schema", "message": "p is not a valid A. Reason: Invalid hex color.", "data": {"position": 0}}},
+{"id": "hand-sanitize-7", "in": {"value": "\"x\"", "schema": "{\"type\":\"string\",\"format\":true,\"enum\":[\"x\"]}", "param": "p"}, "out": {"code": "rest_not_in_enum", "message": "p is not x."}},
+{"id": "hand-sanitize-8", "in": {"value": "\"7\"", "schema": "{\"type\":true,\"enum\":[\"7\"]}", "param": "p"}, "out": {"code": "rest_invalid_type", "message": "p is not of type null.", "data": {"param": "p"}}},
+{"id": "hand-sanitize-9", "in": {"value": "[\"1\",\"01\"]", "schema": "{\"type\":\"array\",\"items\":{\"type\":\"integer\"},\"uniqueItems\":true,\"enum\":[[1,1]]}", "param": "p"}, "out": {"code": "rest_duplicate_items", "message": "p has duplicate items."}},
+{"id": "hand-sanitize-10", "in": {"value": "\"1e30\"", "schema": "{\"type\":\"integer\",\"enum\":[9223372036854775807]}", "param": "p"}, "out": true}
 ]

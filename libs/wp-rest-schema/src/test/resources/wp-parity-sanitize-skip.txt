@@ -1,0 +1,6 @@
+# Deliberate differences between lib-wp-rest-schema's sanitizing and WordPress 7.1.3 (README "Differences from
+# WordPress"). Format: <case-id-or-glob> <aspect-or-glob> <item> <reason>. A case of "none" documents a difference no
+# oracle case can show. An entry whose comparisons all match WordPress fails the run: delete it.
+pattern-35 sanitize D1 patternProperties are regular expressions, which QuarkWord does not run on values: a property a pattern could match is kept as it is (not sanitized by the pattern's schema, and never dropped or sanitized as an additional property); WordPress runs them with preg_match
+pattern-36 sanitize D1 patternProperties are regular expressions, which QuarkWord does not run on values: a property a pattern could match is kept as it is (not sanitized by the pattern's schema, and never dropped or sanitized as an additional property); WordPress runs them with preg_match
+none - D2 a value or schema WordPress's sanitizing stops on with a PHP error is answered with a defined error; the parity checks these cases as "refused where WordPress stops" (aspect fatal), not as a difference

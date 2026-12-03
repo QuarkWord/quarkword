@@ -1,10 +1,11 @@
 # quarkword-lib-wp-rest-schema
 
-WordPress's REST schema validator for plain Java: `rest_validate_value_from_schema`, the check WordPress's REST API
-runs on every request argument and the block editor's renderer runs on every block attribute, with the answers of
-WordPress 7.1.3, odd cases included: valid, or the first error with WordPress's code, English message and data. One
-implementation for every caller: the REST API (`quarkword-rest-wp-v2`) and the block render pipeline
-(`quarkword-blocks-render`) both validate through it. Stateless and thread-safe, no regular expressions, linear in
+WordPress's REST schema validator and sanitizer for plain Java: `rest_validate_value_from_schema`, the check
+WordPress's REST API runs on every request argument and the block editor's renderer runs on every block attribute,
+and `rest_sanitize_value_from_schema`, the conversion that follows it, with the answers of WordPress 7.1.3, odd cases
+included: valid, or the first error with WordPress's code, English message and data; the sanitized value, or
+WordPress's error. One implementation for every caller: the REST API (`quarkword-rest-wp-v2`) validates and sanitizes
+through it, and the block render pipeline (`quarkword-blocks-render`) validates through it. Stateless and thread-safe, no regular expressions, linear in
 the value. Dependencies: Jackson (values and schemas are `JsonNode`s), `quarkword-lib-wp-kses` (the format
 sanitisers the enum comparison uses) and `quarkword-lib-php-serialize` (PHP's float printing).
 
@@ -51,6 +52,12 @@ error = RestSchema.validate(json.readTree("{\"status\": \"publish,trash\"}"), sc
 error.get().message();   // "query[status][1] is not one of publish and draft."
 
 RestSchema.isValid(json.readTree("\"7\""), json.readTree("{\"type\": \"integer\"}"));   // true: validated, not changed
+
+Sanitized sanitized = RestSchema.sanitize(json.readTree("{\"per_page\": \"20\", \"status\": \"publish,draft\"}"), schema);
+sanitized.value();       // {"per_page":20,"status":["publish","draft"]}
+sanitized = RestSchema.sanitize(json.readTree("[\"1\", \"01\"]"),
+        json.readTree("{\"type\": \"array\", \"items\": {\"type\": \"integer\"}, \"uniqueItems\": true}"), "ids");
+sanitized.error().get().message();   // "ids has duplicate items."
 ```
 
 ## WordPress mapping
@@ -59,6 +66,8 @@ RestSchema.isValid(json.readTree("\"7\""), json.readTree("{\"type\": \"integer\"
 |---|---|
 | `RestSchema.validate(value, schema, param)` | `rest_validate_value_from_schema($value, $args, $param)` |
 | `RestSchema.isValid(value, schema)` | `! is_wp_error( rest_validate_value_from_schema(...) )` |
+| `RestSchema.sanitize(value, schema[, param])` | `rest_sanitize_value_from_schema($value, $args, $param)` |
+| `Sanitized.value()`, `error()` | the sanitized value (a `WP_Error` as WordPress's JSON of it), or the `WP_Error` |
 | `SchemaError.code()`, `message()`, `data()` | the `WP_Error`'s code, message and data |
 | `RestSchema.matchingType(value, types)` | `rest_handle_multi_type_schema` |
 | `RestSchema.arrayItems(value)` | the values of `rest_sanitize_array` |
@@ -95,20 +104,47 @@ RestSchema.isValid(json.readTree("\"7\""), json.readTree("{\"type\": \"integer\"
   digits), `date-time` (`rest_parse_date`'s shape, then what `strtotime` takes), `email` (`is_email`), `ip` (IPv4 or
   IPv6), `uuid`. A `$`-anchored pattern in WordPress also matches before one final line feed, so `"#fff\n"` is a valid
   hex colour.
+- Formats are named by a string; `format: true` is `hex-color` (PHP's `switch` compares loosely), for the check and
+  for the sanitizing.
 - `anyOf` and `oneOf` failures are WordPress's: the only failing sub-schema's error as the reason (named by its
   `title` when it has one, with its `position`), else the only one that is not the value's own type error, else, for
   object sub-schemas, the one that declares most of the value's keys, else every sub-schema's title, or a message
   without titles when one has none. Several `oneOf` matches give `rest_one_of_multiple_matches` with their positions.
 
+## Sanitizing
+
+`RestSchema.sanitize` is WordPress's conversion of a value for its schema, which WordPress's REST API runs after the
+check (callers validate first, as WordPress's do; the value given is never changed):
+
+- `anyOf`, then `oneOf`: the matching sub-schema sanitizes the value first and gives the parent its type when the
+  parent has none; no match (or several for `oneOf`) is the answer, WordPress's error.
+- The type: a list of types takes the first one the value fits as the check does (none of the built-in names fits:
+  null; only names that are not built in: the value is kept). `array` re-indexes the items (a scalar is split as a
+  comma or white-space separated list of strings, anything else is empty), sanitizes each by a non-empty `items`,
+  and answers `rest_duplicate_items` when the sanitized items repeat under `uniqueItems` (`["1", "01"]` as integers);
+  `object` keeps its keys in order, sanitizes each declared property and each other one by an `additionalProperties`
+  schema, and drops the others under `additionalProperties: false` (`""` and any other scalar give `{}`); `null`,
+  `integer` (PHP's `(int)`: integer strings saturate at the 64-bit limits, floats wrap), `number` and `boolean` (the
+  strings `false` and `0` in any case are false) cast as PHP casts; `default` is not applied.
+- For a string, a missing type or a type that is not built in, the format sanitizes the value: `hex-color` keeps a
+  colour (or `""`), `text-field`, `date-time`, `email`, `ip` and `uuid` are `sanitize_text_field` (`""` for a list or
+  a map), `textarea-field` is `sanitize_textarea_field`, `uri` is `esc_url_raw`; then a string is PHP's string cast
+  (`Array` for a list) and any other value is kept.
+- An error from a nested call stays where WordPress leaves it, as WordPress's JSON encoder writes a `WP_Error`:
+  `[["1", "01"]]` under nested `uniqueItems` answers
+  `[{"errors": {"rest_duplicate_items": ["p[0] has duplicate items."]}, "error_data": []}]`. Where the matched
+  sub-schema of `anyOf` or `oneOf` answers an error, the parent's type then casts it as PHP casts an object (an `array`
+  or `object` parent gives an empty one).
+
 ## Differences from WordPress
 
 | Item | WordPress | QuarkWord | Why |
 |---|---|---|---|
-| D1 `pattern` and `patternProperties` | runs them with `preg_match`: `rest_invalid_pattern` for a string that does not match; a property a pattern matches is validated with that pattern's schema, one it does not match may be an additional property | never refuses a string for its pattern; a property of a schema with `patternProperties` is accepted unchecked unless `properties` declares it (and never counts as an additional property) | no regular expressions on values; callers that need patterns refuse them at registration (rest-wp-v2 does) |
-| D2 values and schemas WordPress stops on with a PHP error | a format check (`hex-color`, `date-time`, `email`) on a list or a map, `ip` on any value that is not a string, the enum comparison's `sanitize_hex_color` or `esc_url_raw` of a list or a map, a `multipleOf` that is not a number, a length or count bound that is not numeric when the check fails, a string where a schema belongs (the schema, an `items`, a property's schema, an `anyOf` or `oneOf` entry), a number or `true` as an `anyOf` or `oneOf` entry under a typed parent, a list inside a type list: a `TypeError` or `Error`, so the request fails with a 500 | refuses the value: with the format's error, `rest_not_in_enum`, `rest_invalid_multiple` or the count error (the bound printed as its integer), and `rest_invalid_schema` (`<param> cannot be validated: its schema is not valid.`) for the schema shapes | PHP fatal errors are not copied |
+| D1 `pattern` and `patternProperties` | runs them with `preg_match`: `rest_invalid_pattern` for a string that does not match; a property a pattern matches is validated and sanitized with that pattern's schema, one it does not match may be an additional property | never refuses a string for its pattern; a property of a schema with `patternProperties` is accepted unchecked and kept as it is when sanitized, unless `properties` declares it (and never counts as an additional property) | no regular expressions on values; callers that need patterns refuse them at registration (rest-wp-v2 does) |
+| D2 values and schemas WordPress stops on with a PHP error | a format check (`hex-color`, `date-time`, `email`) on a list or a map, `ip` on any value that is not a string, the enum comparison's `sanitize_hex_color` or `esc_url_raw` of a list or a map, a `multipleOf` that is not a number, a length or count bound that is not numeric when the check fails, a string where a schema belongs (the schema, an `items`, a property's schema, an `anyOf` or `oneOf` entry), a number or `true` as an `anyOf` or `oneOf` entry under a typed parent, a list inside a type list: a `TypeError` or `Error`, so the request fails with a 500 | refuses the value: with the format's error, `rest_not_in_enum`, `rest_invalid_multiple` or the count error (the bound printed as its integer), and `rest_invalid_schema` (`<param> cannot be validated: its schema is not valid.`) for the schema shapes; the sanitizing answers an error where WordPress's stops (`rest_invalid_type` "`<param>` is not of type string." for `hex-color` or `uri` given a list or a map, `rest_invalid_schema` for a string where a schema belongs) | PHP fatal errors are not copied |
 
-The cases of D1 are listed in `src/test/resources/wp-parity-skip.txt`; the parity tier checks D2's cases as
-"refused where WordPress stops" (aspect `fatal`).
+The cases of D1 are listed in `src/test/resources/wp-parity-skip.txt` and, for the sanitizing,
+`wp-parity-sanitize-skip.txt`; the parity tier checks D2's cases as "refused where WordPress stops" (aspect `fatal`).
 
 ## Performance and safety
 
@@ -133,7 +169,12 @@ The cases of D1 are listed in `src/test/resources/wp-parity-skip.txt`; the parit
 schema pairs from the render pipeline's validator fuzzing and hand-written edges, WordPress's answers recorded, also
 checked without `php` in the normal build), on the hostile inputs and on 6,000 generated pairs. Mismatches are written
 to `target/wp-parity-failures.json`; the run also fails below a pinned minimum number of comparisons. The run ends with
-a line such as `lib-wp-rest-schema parity: 20955 cases, 35887 comparisons, 0 differences`. In CI the parity step also
+a line such as `lib-wp-rest-schema parity: 20966 cases, 35909 comparisons, 0 differences`. The sanitizing has its own
+family (`RestSchemaSanitizeParityTest`): every pair of the case file, the hostile inputs and 6,000 generated pairs
+(every type and format, `anyOf`/`oneOf`, nested lists and maps, `additionalProperties`, `uniqueItems`, `default`)
+against WordPress's `rest_sanitize_value_from_schema`, the value compared as PHP holds it (keys, integers, floats and
+text exact); it ends with `lib-wp-rest-schema sanitize parity: 20966 cases, 20964 comparisons, 0 differences` and
+writes its mismatches to `target/wp-parity-sanitize-failures.json`. In CI the parity step also
 fails when the parity test did not run or was skipped (`.github/scripts/require-tests-ran.sh`). See
 `testing/wp-oracle`.
 

@@ -16,6 +16,27 @@ final class SchemaCases {
     /** One generated pair. */
     record Pair(String value, String schema) {}
 
+    /**
+     * Scalars added for the sanitizing family: strings that cast to the same integer, float or boolean as others
+     * (so sanitized lists can hold duplicates the raw ones do not), and text the format sanitizers change.
+     */
+    private static final List<String> SANITIZING_SCALARS = List.of(
+            "\"01\"",
+            "\"1.0\"",
+            "\" 1\"",
+            "\"1abc\"",
+            "\"0.0\"",
+            "\"false\"",
+            "\"#FFF\"",
+            "\"a\\tb\"",
+            "\" a  b \"",
+            "\"<b>x</b>\"",
+            "\"javascript:x\"",
+            "\"//x.y\"",
+            "\"a\\nb\"",
+            "-7.5",
+            "1.5");
+
     private static final List<String> SCALARS = List.of(
             "null",
             "true",
@@ -95,24 +116,32 @@ final class SchemaCases {
     private SchemaCases() {}
 
     static Gen<Pair> pairs() {
-        return random -> new Pair(value(random, 2), schema(random, 2));
+        return random -> new Pair(value(random, 2, false), schema(random, 2, false));
+    }
+
+    /**
+     * Pairs for the sanitizing family: the same shapes nested one level deeper, with {@code default}, the format
+     * {@code true}, {@code uniqueItems} and {@code anyOf}/{@code oneOf} more often, and the extra scalars.
+     */
+    static Gen<Pair> sanitizingPairs() {
+        return random -> new Pair(value(random, 3, true), schema(random, 3, true));
     }
 
     private static <T> T pick(RandomGenerator random, List<T> items) {
         return items.get(random.nextInt(items.size()));
     }
 
-    private static String value(RandomGenerator random, int depth) {
+    private static String value(RandomGenerator random, int depth, boolean sanitizing) {
         int kind = random.nextInt(10);
         if (depth == 0 || kind < 6) {
-            return pick(random, SCALARS);
+            return sanitizing && random.nextInt(4) == 0 ? pick(random, SANITIZING_SCALARS) : pick(random, SCALARS);
         }
         int size = random.nextInt(4);
         StringBuilder out = new StringBuilder();
         if (kind < 8) {
             out.append('[');
             for (int i = 0; i < size; i++) {
-                out.append(i > 0 ? "," : "").append(value(random, depth - 1));
+                out.append(i > 0 ? "," : "").append(value(random, depth - 1, sanitizing));
             }
             return out.append(']').toString();
         }
@@ -122,7 +151,7 @@ final class SchemaCases {
                     .append('"')
                     .append(KEYS.get((i + random.nextInt(KEYS.size())) % KEYS.size()))
                     .append("\":")
-                    .append(value(random, depth - 1));
+                    .append(value(random, depth - 1, sanitizing));
         }
         return out.append('}').toString();
     }
@@ -134,7 +163,7 @@ final class SchemaCases {
         return "\"" + pick(random, TYPES) + "\"";
     }
 
-    private static String schema(RandomGenerator random, int depth) {
+    private static String schema(RandomGenerator random, int depth, boolean sanitizing) {
         StringBuilder out = new StringBuilder("{");
         int keywords = 0;
         if (random.nextInt(10) < 8) {
@@ -144,12 +173,16 @@ final class SchemaCases {
             StringBuilder values = new StringBuilder("[");
             int size = random.nextInt(4);
             for (int i = 0; i < size; i++) {
-                values.append(i > 0 ? "," : "").append(value(random, 1));
+                values.append(i > 0 ? "," : "").append(value(random, 1, sanitizing));
             }
             keywords = add(out, keywords, "enum", values.append(']').toString());
         }
         if (random.nextInt(4) == 0) {
-            keywords = add(out, keywords, "format", "\"" + pick(random, FORMATS) + "\"");
+            String format = sanitizing && random.nextInt(10) == 0 ? "true" : "\"" + pick(random, FORMATS) + "\"";
+            keywords = add(out, keywords, "format", format);
+        }
+        if (sanitizing && random.nextInt(6) == 0) {
+            keywords = add(out, keywords, "default", value(random, 1, true));
         }
         for (String bound : List.of(
                 "minLength",
@@ -166,12 +199,12 @@ final class SchemaCases {
             }
         }
         for (String flag : List.of("exclusiveMinimum", "exclusiveMaximum", "uniqueItems")) {
-            if (random.nextInt(10) == 0) {
+            if (random.nextInt(sanitizing && flag.equals("uniqueItems") ? 4 : 10) == 0) {
                 keywords = add(out, keywords, flag, pick(random, List.of("true", "false", "1", "\"0\"")));
             }
         }
         if (depth > 0 && random.nextInt(6) == 0) {
-            keywords = add(out, keywords, "items", schema(random, depth - 1));
+            keywords = add(out, keywords, "items", schema(random, depth - 1, sanitizing));
         }
         if (depth > 0 && random.nextInt(6) == 0) {
             StringBuilder properties = new StringBuilder("{");
@@ -182,7 +215,7 @@ final class SchemaCases {
                         .append('"')
                         .append(KEYS.get(i))
                         .append("\":")
-                        .append(schema(random, depth - 1));
+                        .append(schema(random, depth - 1, sanitizing));
             }
             keywords = add(out, keywords, "properties", properties.append('}').toString());
         }
@@ -194,15 +227,17 @@ final class SchemaCases {
                     out,
                     keywords,
                     "additionalProperties",
-                    random.nextBoolean() ? pick(random, List.of("false", "true")) : schema(random, depth - 1));
+                    random.nextBoolean()
+                            ? pick(random, List.of("false", "true"))
+                            : schema(random, depth - 1, sanitizing));
         }
-        if (depth > 0 && random.nextInt(7) == 0) {
+        if (depth > 0 && random.nextInt(sanitizing ? 4 : 7) == 0) {
             String combining = random.nextBoolean() ? "anyOf" : "oneOf";
             StringBuilder subs = new StringBuilder("[");
             int size = 1 + random.nextInt(3);
             boolean titled = random.nextBoolean();
             for (int i = 0; i < size; i++) {
-                String sub = schema(random, depth - 1);
+                String sub = schema(random, depth - 1, sanitizing);
                 if (titled) {
                     sub = sub.equals("{}")
                             ? "{\"title\":\"T" + i + "\"}"

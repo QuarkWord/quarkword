@@ -2,11 +2,8 @@ package org.quarkword.lib.wprestschema;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.BooleanNode;
-import com.fasterxml.jackson.databind.node.DoubleNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.LongNode;
-import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import java.util.ArrayList;
@@ -16,13 +13,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import org.quarkword.lib.wpkses.Kses;
-import org.quarkword.lib.wpkses.TextFields;
 
 /**
- * WordPress's {@code rest_validate_value_from_schema}: a JSON value checked against a JSON schema as WordPress's REST
- * API checks request arguments and block attributes, with WordPress's answer, valid or the first error with its code,
- * English message and data. The value is never changed. Stateless and thread-safe.
+ * WordPress's {@code rest_validate_value_from_schema} and {@code rest_sanitize_value_from_schema}: a JSON value checked
+ * against a JSON schema as WordPress's REST API checks request arguments and block attributes, with WordPress's answer,
+ * valid or the first error with its code, English message and data; and the value converted for the schema as
+ * WordPress then sanitizes it ({@link #sanitize}). The value given is never changed. Stateless and thread-safe.
  *
  * <p>In WordPress's order: {@code anyOf} picks the first sub-schema the value fits and {@code oneOf} the only one (each
  * sub-schema inherits the parent's {@code type} when it has none, and a parent without a type takes the match's type);
@@ -37,19 +33,16 @@ import org.quarkword.lib.wpkses.TextFields;
  * {@code date-time}, {@code uuid}, {@code ip} and {@code email} are checked. Bound keywords compare as PHP compares.
  *
  * <p>Two deliberate differences (README): regular-expression keywords ({@code pattern}, {@code patternProperties})
- * are not evaluated, and a value WordPress's helpers stop on with a PHP error gets a defined error instead.
+ * are not evaluated, and a value or schema WordPress's helpers stop on with a PHP error gets a defined error instead.
  */
 public final class RestSchema {
 
-    private static final Set<String> BUILT_IN =
-            Set.of("array", "object", "string", "number", "integer", "boolean", "null");
+    static final Set<String> BUILT_IN = Set.of("array", "object", "string", "number", "integer", "boolean", "null");
 
     /** The type WordPress ends up with when the schema names none it knows: every value fits it. */
-    private static final String ANY = "";
+    static final String ANY = "";
 
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
-
-    private static final Kses KSES = Kses.wordPress();
 
     private RestSchema() {}
 
@@ -67,6 +60,25 @@ public final class RestSchema {
         } catch (Stop stop) {
             return Optional.of(stop.error);
         }
+    }
+
+    /**
+     * {@code rest_sanitize_value_from_schema($value, $schema, $param)}: the value converted as WordPress converts it
+     * for the schema, or WordPress's error ({@code rest_duplicate_items}, an {@code anyOf} or {@code oneOf} failure).
+     * The value is not validated first (callers validate, as WordPress's do) and is never changed in place. A schema
+     * that is not a JSON object leaves the value as it is. {@code param} names the value in messages, as in
+     * {@link #validate}.
+     */
+    public static Sanitized sanitize(JsonNode value, JsonNode schema, String param) {
+        Objects.requireNonNull(value, "value");
+        Objects.requireNonNull(schema, "schema");
+        Objects.requireNonNull(param, "param");
+        return Sanitize.answer(value, schema, param);
+    }
+
+    /** {@link #sanitize(JsonNode, JsonNode, String)} with WordPress's default name, the empty string. */
+    public static Sanitized sanitize(JsonNode value, JsonNode schema) {
+        return sanitize(value, schema, "");
     }
 
     /** Whether {@code value} is valid for {@code schema}. */
@@ -125,7 +137,14 @@ public final class RestSchema {
      * entries sorted by key (a list's keys are its indices).
      */
     private static void stabilizedKey(JsonNode value, StringBuilder key) {
-        if (value.isNull()) {
+        if (value instanceof Sanitize.ErrorValue error) {
+            // a WP_Error left in the list: equal to another only with the same code, message and data
+            SchemaError e = error.error;
+            key.append('E').append(e.code().length()).append(':').append(e.code());
+            key.append(e.message().length()).append(':').append(e.message());
+            String data = e.data() == null ? "" : e.data().toString();
+            key.append(data.length()).append(':').append(data);
+        } else if (value.isNull()) {
             key.append('n');
         } else if (value.isBoolean()) {
             key.append(value.booleanValue() ? "b1" : "b0");
@@ -169,7 +188,7 @@ public final class RestSchema {
         return null;
     }
 
-    private static SchemaError check(JsonNode value, ObjectNode schema, String param) {
+    static SchemaError check(JsonNode value, ObjectNode schema, String param) {
         ObjectNode args = schema;
         if (Php.isSet(args, "anyOf")) {
             Combined match = anyOf(value, args, param);
@@ -243,7 +262,7 @@ public final class RestSchema {
     // --- combining schemas ---------------------------------------------------------------------------------------
 
     /** The sub-schema a combining keyword matched, or the error when none (or, for oneOf, several) did. */
-    private record Combined(ObjectNode schema, SchemaError error) {}
+    record Combined(ObjectNode schema, SchemaError error) {}
 
     /** A sub-schema that refused the value: its error, the schema (with the inherited type) and its key. */
     private record Failure(SchemaError error, ObjectNode schema, JsonNode position) {}
@@ -290,7 +309,7 @@ public final class RestSchema {
     }
 
     /** {@code rest_find_any_matching_schema}: the first sub-schema the value is valid for. */
-    private static Combined anyOf(JsonNode value, ObjectNode parent, String param) {
+    static Combined anyOf(JsonNode value, ObjectNode parent, String param) {
         List<Failure> failures = new ArrayList<>();
         for (Map.Entry<JsonNode, JsonNode> entry : entries(parent.get("anyOf"))) {
             if (stopsWordPress(entry.getValue(), parent)) {
@@ -307,7 +326,7 @@ public final class RestSchema {
     }
 
     /** {@code rest_find_one_matching_schema}: the one sub-schema the value is valid for. */
-    private static Combined oneOf(JsonNode value, ObjectNode parent, String param) {
+    static Combined oneOf(JsonNode value, ObjectNode parent, String param) {
         List<Failure> failures = new ArrayList<>();
         List<ObjectNode> matches = new ArrayList<>();
         List<JsonNode> positions = new ArrayList<>();
@@ -417,7 +436,7 @@ public final class RestSchema {
     }
 
     /** The parent with the match's type when the parent has none. */
-    private static ObjectNode withTypeOf(ObjectNode parent, ObjectNode match) {
+    static ObjectNode withTypeOf(ObjectNode parent, ObjectNode match) {
         if (Php.isSet(parent, "type") || !Php.isSet(match, "type")) {
             return parent;
         }
@@ -453,7 +472,7 @@ public final class RestSchema {
         return type.isTextual() && BUILT_IN.contains(single) ? single : ANY;
     }
 
-    private static String bestType(JsonNode value, List<String> names) {
+    static String bestType(JsonNode value, List<String> names) {
         if (value.isTextual() && value.textValue().isEmpty() && names.contains("string")) {
             return "string";
         }
@@ -728,10 +747,6 @@ public final class RestSchema {
         return null;
     }
 
-    private static ObjectNode asSchema(JsonNode node) {
-        return node instanceof ObjectNode o ? o : NODES.objectNode();
-    }
-
     /** A value that fits {@code object} as a map: a list gets the keys {@code 0}, {@code 1}, ...; {@code ""} is empty. */
     static ObjectNode asObject(JsonNode value) {
         if (value instanceof ObjectNode o) {
@@ -751,26 +766,34 @@ public final class RestSchema {
 
     /**
      * WordPress's enum check: skipped when the keyword is PHP-empty (missing, null, false, 0, "", "0", an empty
-     * list); a non-empty list or map compares the sanitised value with each of its values; anything else matches
-     * nothing. Where the sanitising would fail in WordPress with a type error, the value is refused (README).
+     * list); otherwise the value is sanitised by the schema (with the resolved type in place of a list of types) and
+     * a sanitising error is the answer; a non-empty list or map then compares the sanitised value with each of its
+     * values, anything else matches nothing. Where the sanitising would fail in WordPress with a PHP error, the value
+     * is refused (README).
      */
     private static SchemaError enumError(JsonNode value, ObjectNode schema, String type, String param) {
         JsonNode allowed = schema.get("enum");
         if (!Php.isTruthy(allowed)) {
             return null;
         }
+        ObjectNode args = schema;
+        if (schema.get("type") instanceof JsonNode types && types.isContainerNode()) {
+            args = schema.deepCopy();
+            args.put("type", type);
+        }
+        JsonNode sanitized;
+        try {
+            sanitized = Sanitize.node(value, args, param);
+        } catch (Sanitize.Fatal e) {
+            throw new Stop(Errors.notInEnum(param, allowed));
+        }
+        if (sanitized instanceof Sanitize.ErrorValue error) {
+            return error.error;
+        }
         if (allowed.isContainerNode()) {
-            JsonNode sanitized;
-            try {
-                sanitized = sanitize(value, schema, type);
-            } catch (PhpTypeError e) {
-                throw new Stop(Errors.notInEnum(param, allowed));
-            }
-            if (sanitized != null) {
-                for (JsonNode option : allowed) {
-                    if (valuesEqual(sanitized, option)) {
-                        return null;
-                    }
+            for (JsonNode option : allowed) {
+                if (valuesEqual(sanitized, option)) {
+                    return null;
                 }
             }
         }
@@ -789,14 +812,13 @@ public final class RestSchema {
         if (builtInType && !type.equals("string") && !type.equals(ANY)) {
             return null;
         }
-        JsonNode format = schema.get("format");
-        if (format == null || !format.isTextual() || !StringFormats.isChecked(format.textValue())) {
+        String name = formatName(schema.get("format"));
+        if (name == null || !StringFormats.isChecked(name)) {
             return null;
         }
-        if (value.isTextual() && StringFormats.accepts(format.textValue(), value.textValue())) {
+        if (value.isTextual() && StringFormats.accepts(name, value.textValue())) {
             return null;
         }
-        String name = format.textValue();
         boolean stops = name.equals("ip") ? !value.isTextual() : value.isContainerNode() && !name.equals("uuid");
         if (stops) {
             // WordPress's string functions take no array (and its IPv6 check nothing but a string): a type error
@@ -805,7 +827,20 @@ public final class RestSchema {
         return Errors.format(name, param);
     }
 
-    // --- sanitizing for the enum comparison ---------------------------------------------------------------------
+    /**
+     * The format a {@code format} keyword names: a string's text, or {@code hex-color} for {@code true} (PHP's
+     * {@code switch} compares loosely, and {@code true} equals the first format WordPress lists); null for anything
+     * else.
+     */
+    static String formatName(JsonNode format) {
+        if (format == null) {
+            return null;
+        }
+        if (format.isTextual()) {
+            return format.textValue();
+        }
+        return format.isBoolean() && format.booleanValue() ? "hex-color" : null;
+    }
 
     /**
      * Where WordPress stops with a PHP error: the whole validation ends, wherever it was (inside {@code anyOf} too),
@@ -820,151 +855,6 @@ public final class RestSchema {
             super(null, null, false, false);
             this.error = error;
         }
-    }
-
-    /** Where WordPress's sanitising would stop with a PHP type error: a format's string function on a list or a map. */
-    private static final class PhpTypeError extends RuntimeException {
-        private static final long serialVersionUID = 1L;
-
-        PhpTypeError() {
-            super(null, null, false, false);
-        }
-    }
-
-    /**
-     * {@code rest_sanitize_value_from_schema} for the enum comparison only: the value converted to {@code type} (the
-     * one the validation resolved), its format's sanitising applied for a string or a value without a built-in type.
-     *
-     * @throws PhpTypeError where WordPress fails with a type error
-     */
-    private static JsonNode sanitize(JsonNode value, ObjectNode schema, String type) {
-        JsonNode current = value;
-        if (Php.isSet(schema, "anyOf")) {
-            Combined match = anyOf(current, schema, "");
-            if (match.error() != null) {
-                return NullNode.getInstance();
-            }
-            current = sanitizeWithin(current, match.schema());
-        }
-        if (Php.isSet(schema, "oneOf")) {
-            Combined match = oneOf(current, schema, "");
-            if (match.error() != null) {
-                return NullNode.getInstance();
-            }
-            current = sanitizeWithin(current, match.schema());
-        }
-        return switch (type) {
-            case "integer" -> LongNode.valueOf(integerCast(current));
-            case "number" -> DoubleNode.valueOf(Php.floatCast(current));
-            case "boolean" -> BooleanNode.valueOf(toBoolean(current));
-            case "null" -> NullNode.getInstance();
-            case "array" -> {
-                ArrayNode list = NODES.arrayNode();
-                ObjectNode itemSchema = schema.get("items") instanceof ObjectNode each && !each.isEmpty() ? each : null;
-                for (JsonNode item : arrayItems(current)) {
-                    list.add(itemSchema == null ? item : sanitizeWithin(item, itemSchema));
-                }
-                yield list;
-            }
-            case "object" -> {
-                ObjectNode object = asObject(current).deepCopy();
-                ObjectNode declared = schema.get("properties") instanceof ObjectNode d ? d : null;
-                JsonNode additional = schema.get("additionalProperties");
-                List<String> dropped = new ArrayList<>();
-                for (Map.Entry<String, JsonNode> property : object.properties()) {
-                    String key = property.getKey();
-                    if (declared != null && Php.isSet(declared, key)) {
-                        property.setValue(sanitizeWithin(property.getValue(), asSchema(declared.get(key))));
-                    } else if (additional != null && additional.isBoolean() && !additional.booleanValue()) {
-                        dropped.add(key);
-                    } else if (additional instanceof ObjectNode each) {
-                        property.setValue(sanitizeWithin(property.getValue(), each));
-                    }
-                }
-                dropped.forEach(object::remove);
-                yield object;
-            }
-            case "string" -> {
-                JsonNode formatted = sanitizeByFormat(current, schema);
-                yield formatted != null ? formatted : TextNode.valueOf(Php.text(current));
-            }
-            default -> {
-                JsonNode formatted = sanitizeByFormat(current, schema);
-                yield formatted != null ? formatted : current;
-            }
-        };
-    }
-
-    /**
-     * The format's sanitising of the value for the enum comparison ({@code sanitize_hex_color},
-     * {@code sanitize_text_field}, {@code sanitize_textarea_field}, {@code sanitize_url}), or null when the format
-     * has none.
-     *
-     * @throws PhpTypeError for a list or a map where WordPress's function takes only a string
-     */
-    private static JsonNode sanitizeByFormat(JsonNode value, ObjectNode schema) {
-        JsonNode format = schema.get("format");
-        if (format == null || !format.isTextual()) {
-            return null;
-        }
-        boolean container = value.isContainerNode();
-        return switch (format.textValue()) {
-            case "hex-color" -> {
-                if (container) {
-                    throw new PhpTypeError();
-                }
-                String text = Php.text(value);
-                boolean kept = text.isEmpty() || StringFormats.hexColor(StringFormats.withoutFinalNewline(text));
-                yield TextNode.valueOf(kept ? text : "");
-            }
-            case "date-time", "email", "ip", "uuid", "text-field" ->
-                TextNode.valueOf(container ? "" : TextFields.textField(Php.text(value)));
-            case "textarea-field" -> TextNode.valueOf(container ? "" : TextFields.textareaField(Php.text(value)));
-            case "uri" -> {
-                if (container) {
-                    throw new PhpTypeError();
-                }
-                yield TextNode.valueOf(KSES.escUrlRaw(Php.text(value)));
-            }
-            default -> null;
-        };
-    }
-
-    /**
-     * Sanitising a nested value: its schema's type is resolved as the validation resolves it; WordPress gives null
-     * for a value that fits none of a list of built-in types.
-     */
-    private static JsonNode sanitizeWithin(JsonNode value, ObjectNode schema) {
-        String type = resolveType(value, schema);
-        return type == null ? NullNode.getInstance() : sanitize(value, schema, type);
-    }
-
-    /**
-     * PHP 8's {@code (int)} cast of a value that passed the number checks: an integer string saturates at the 64-bit
-     * limits, a float is truncated and wrapped when out of range, infinity is 0.
-     */
-    private static long integerCast(JsonNode value) {
-        if (value.isTextual() && PhpNumeric.isCanonicalInteger(value.textValue())) {
-            return Php.saturated(Php.trimmed(value.textValue()));
-        }
-        if (value.isTextual()) {
-            return Php.floatToInt(PhpNumeric.toDouble(value.textValue()));
-        }
-        return Php.intCast(value);
-    }
-
-    private static boolean toBoolean(JsonNode value) {
-        if (value.isBoolean()) {
-            return value.booleanValue();
-        }
-        if (value.isNumber()) {
-            return value.doubleValue() != 0;
-        }
-        if (value.isTextual()) {
-            String text = asciiLower(value.textValue());
-            return !(text.equals("false") || text.equals("0") || text.isEmpty());
-        }
-        return !value.isNull() && !value.isEmpty();
     }
 
     /**
