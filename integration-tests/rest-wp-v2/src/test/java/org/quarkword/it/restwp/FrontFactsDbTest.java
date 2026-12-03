@@ -238,7 +238,7 @@ class FrontFactsDbTest {
         }
     }
 
-    /** The query reference's cast on a plain-permalink site, and its Part G items this slice answers. */
+    /** The query reference's cast on a plain-permalink site, and the items of it answered here. */
     @Test
     void fqQueryItemsOnThePlainSite() throws Exception {
         String site = createSite("gq", "");
@@ -744,7 +744,7 @@ class FrontFactsDbTest {
         pass.headerLines("Set-Cookie").forEach(cookies::add);
         pass.header("Location").ifPresent(location -> entry.put("location", location));
 
-        // the postpass action's answers (Task 11): every redirect target, and the form after a wrong and a right
+        // the postpass action's answers: every redirect target, and the form after a wrong and a right
         // password; the parity router serves wp-login.php at the network's root only (a sub-site's path runs
         // index.php), and the cookie's name and path are the network's anyway
         String lockedLink = "http://localhost" + can + "/2025/11/19/locked/";

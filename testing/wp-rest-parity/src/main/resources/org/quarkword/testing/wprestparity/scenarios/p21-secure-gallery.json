@@ -1,0 +1,72 @@
+{
+  "id": "p21",
+  "rule": "a gallery rendered on a secure request (blocks-render in the application, the harness classic theme): a post whose attached images make a [gallery] linking to their attachment pages and one linking to the files, read over HTTPS and over HTTP, so the attachment page links, the file links and the image URLs switch to https on the secure request only",
+  "setup": [
+    {
+      "option": "qw_parity_quarkword_theme",
+      "value": "1"
+    },
+    {
+      "post": "p:gallery",
+      "as": "alice",
+      "type": "post",
+      "status": "publish",
+      "title": "p21 gallery",
+      "fields": {
+        "content": "p21 secure gallery\n\n[gallery columns=\"2\"]\n\n[gallery link=\"file\" size=\"full\"]"
+      }
+    },
+    {
+      "media": "m:first",
+      "as": "alice",
+      "fixture": {
+        "fixture": "jpeg",
+        "args": [
+          64,
+          48
+        ]
+      },
+      "name": "p21-first.jpg",
+      "type": "image/jpeg",
+      "fields": {
+        "post": "p:gallery",
+        "caption": "p21 first"
+      }
+    },
+    {
+      "media": "m:second",
+      "as": "alice",
+      "fixture": {
+        "fixture": "jpeg",
+        "args": [
+          40,
+          30
+        ]
+      },
+      "name": "p21-second.jpg",
+      "type": "image/jpeg",
+      "fields": {
+        "post": "p:gallery"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts/{p:gallery}?_fields=id,content,excerpt",
+      "https": true
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts/{p:gallery}?_fields=id,content,excerpt"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/posts?include={p:gallery}&_fields=id,content",
+      "https": true
+    }
+  ]
+}

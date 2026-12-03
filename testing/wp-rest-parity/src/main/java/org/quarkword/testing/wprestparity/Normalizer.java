@@ -289,7 +289,54 @@ public final class Normalizer {
             out.append(url(text.substring(start, end), refs, sitePath));
             i = end;
         }
-        return playerIds(nonces(out.toString()), refs);
+        return galleryIds(playerIds(nonces(out.toString()), refs), refs);
+    }
+
+    /**
+     * {@code text} with the post ids of a gallery's markup as their refs: the post's {@code galleryid-<id>} class
+     * (after a space or a quote, before a space or a quote) and the attachment id of each caption's
+     * {@code gallery-<n>-<id>} (in quotes, the {@code id} and the {@code aria-describedby} of an item); the gallery's
+     * counter is kept.
+     */
+    static String galleryIds(String text, Refs refs) {
+        if (!text.contains("gallery")) {
+            return text;
+        }
+        StringBuilder out = new StringBuilder(text.length());
+        int i = 0;
+        while (i < text.length()) {
+            char c = text.charAt(i);
+            out.append(c);
+            i++;
+            if (c != '"' && c != '\'' && c != ' ') {
+                continue;
+            }
+            if (text.startsWith("galleryid-", i)) {
+                int idStart = i + "galleryid-".length();
+                int idEnd = digitsEnd(text, idStart);
+                if (idEnd > idStart && idEnd < text.length() && isGalleryEnd(text.charAt(idEnd))) {
+                    out.append("galleryid-").append(knownId(text.substring(idStart, idEnd), Kind.POST, refs));
+                    i = idEnd;
+                }
+            } else if (c != ' ' && text.startsWith("gallery-", i)) {
+                int counterStart = i + "gallery-".length();
+                int counterEnd = digitsEnd(text, counterStart);
+                if (counterEnd == counterStart || counterEnd >= text.length() || text.charAt(counterEnd) != '-') {
+                    continue;
+                }
+                int idStart = counterEnd + 1;
+                int idEnd = digitsEnd(text, idStart);
+                if (idEnd > idStart && idEnd < text.length() && text.charAt(idEnd) == c) {
+                    out.append(text, i, idStart).append(knownId(text.substring(idStart, idEnd), Kind.POST, refs));
+                    i = idEnd;
+                }
+            }
+        }
+        return out.toString();
+    }
+
+    private static boolean isGalleryEnd(char c) {
+        return c == ' ' || c == '"' || c == '\'';
     }
 
     /**

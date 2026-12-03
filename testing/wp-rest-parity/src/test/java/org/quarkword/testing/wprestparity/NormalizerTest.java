@@ -509,6 +509,17 @@ class NormalizerTest {
     }
 
     @Test
+    void galleryPostAndCaptionIdsBecomeRefs() {
+        String text =
+                "<div id='gallery-1' class='gallery galleryid-30 gallery-columns-2'><img aria-describedby=\"gallery-1-31\" />"
+                        + "<figcaption id='gallery-1-31'>x</figcaption> galleryid-30x 'gallery-2-99'";
+        assertThat(Normalizer.galleryIds(text, Normalizer.Refs.ofIds(Map.of(30L, "p:post", 31L, "m:photo"))))
+                .isEqualTo("<div id='gallery-1' class='gallery galleryid-p:post gallery-columns-2'>"
+                        + "<img aria-describedby=\"gallery-1-m:photo\" /><figcaption id='gallery-1-m:photo'>x</figcaption>"
+                        + " galleryid-30x 'gallery-2-#?99'");
+    }
+
+    @Test
     void uploadFoldersSitesAndGeneratedSizesAreNormalised() {
         Normalizer november = new Normalizer(NOVEMBER);
         JsonNode body = json("{\"id\":31,\"type\":\"attachment\",\"post\":30,"

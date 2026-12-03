@@ -50,6 +50,7 @@ p11-revisions.json
 p12-autosaves.json
 p16-generated-slugs.json
 p20-rendering.json
+p21-secure-gallery.json
 e01-media-routes.json
 e02-media-item.json
 e03-media-links.json
