@@ -2,15 +2,13 @@ package org.quarkword.lib.wprestschema;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.BooleanNode;
-import com.fasterxml.jackson.databind.node.DoubleNode;
 import com.fasterxml.jackson.databind.node.IntNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.LongNode;
-import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.POJONode;
 import com.fasterxml.jackson.databind.node.TextNode;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -78,7 +76,7 @@ final class Sanitize {
     static Sanitized answer(JsonNode value, JsonNode schema, String param) {
         JsonNode result;
         try {
-            result = node(value, schema, param);
+            result = Walk.sanitize(value, schema, param);
         } catch (Fatal fatal) {
             return error(fatal.error);
         } catch (RestSchema.Stop stop) {
@@ -95,75 +93,10 @@ final class Sanitize {
     }
 
     /**
-     * The sanitized value, an {@link ErrorValue} where WordPress returns an error.
-     *
-     * @throws Fatal where WordPress's sanitizing stops with a PHP error
-     * @throws RestSchema.Stop where the validation of an {@code anyOf} or {@code oneOf} sub-schema stops
-     */
-    static JsonNode node(JsonNode value, JsonNode schema, String param) {
-        if (!(schema instanceof ObjectNode definition)) {
-            if (schema.isTextual()) {
-                // PHP cannot read a keyword of a string
-                throw new Fatal(Errors.invalidSchema(param));
-            }
-            return value;
-        }
-        ObjectNode args = definition;
-        JsonNode current = value;
-        if (Php.isSet(args, "anyOf")) {
-            RestSchema.Combined match = RestSchema.anyOf(current, args, param);
-            if (match.error() != null) {
-                return new ErrorValue(match.error());
-            }
-            args = RestSchema.withTypeOf(args, match.schema());
-            current = node(current, match.schema(), param);
-        }
-        if (Php.isSet(args, "oneOf")) {
-            RestSchema.Combined match = RestSchema.oneOf(current, args, param);
-            if (match.error() != null) {
-                return new ErrorValue(match.error());
-            }
-            args = RestSchema.withTypeOf(args, match.schema());
-            current = node(current, match.schema(), param);
-        }
-        String type = type(current, args.get("type"), param);
-        if (type == null) {
-            return NullNode.getInstance();
-        }
-        switch (type) {
-            case "array":
-                return array(current, args, param);
-            case "object":
-                return object(current, args, param);
-            case "null":
-                return NullNode.getInstance();
-            case "integer":
-                return integer(current instanceof ErrorValue ? 1 : Php.intCast(current));
-            case "number":
-                return DoubleNode.valueOf(current instanceof ErrorValue ? 1 : Php.floatCast(current));
-            case "boolean":
-                return BooleanNode.valueOf(current instanceof ErrorValue || toBoolean(current));
-            default:
-                break;
-        }
-        JsonNode formatted = format(current, args.get("format"), param);
-        if (formatted != null) {
-            return formatted;
-        }
-        if (type.equals("string")) {
-            if (current instanceof ErrorValue) {
-                throw new Fatal(Errors.invalidType(param, "string"));
-            }
-            return TextNode.valueOf(Php.text(current));
-        }
-        return current;
-    }
-
-    /**
      * The type to sanitize as: a built-in name, {@link #OTHER}, or null for a list of built-in names the value fits
      * none of. A list (or a map, which PHP also holds as an array) takes the first entry the value fits.
      */
-    private static String type(JsonNode value, JsonNode type, String param) {
+    static String type(JsonNode value, JsonNode type, String param) {
         if (type == null || type.isNull()) {
             return OTHER;
         }
@@ -182,14 +115,8 @@ final class Sanitize {
         return type.isTextual() && RestSchema.BUILT_IN.contains(type.textValue()) ? type.textValue() : OTHER;
     }
 
-    private static JsonNode array(JsonNode value, ObjectNode args, String param) {
-        ArrayNode list = NODES.arrayNode();
-        List<JsonNode> items = value instanceof ErrorValue ? List.of() : RestSchema.arrayItems(value);
-        JsonNode each = args.get("items");
-        boolean sanitizeItems = Php.isTruthy(each);
-        for (int i = 0; i < items.size(); i++) {
-            list.add(sanitizeItems ? node(items.get(i), each, param + "[" + i + "]") : items.get(i));
-        }
+    /** The sanitized list, or {@code rest_duplicate_items} when its items repeat under {@code uniqueItems}. */
+    static JsonNode unique(ArrayNode list, ObjectNode args, String param) {
         if (Php.isTruthy(args.get("uniqueItems"))) {
             List<JsonNode> sanitized = new ArrayList<>(list.size());
             list.forEach(sanitized::add);
@@ -200,42 +127,12 @@ final class Sanitize {
         return list;
     }
 
-    private static JsonNode object(JsonNode value, ObjectNode args, String param) {
-        ObjectNode result = NODES.objectNode();
-        if (!value.isContainerNode()) {
-            // the empty string, any other scalar and an error object all give an empty array
-            return result;
-        }
-        ObjectNode object = RestSchema.asObject(value);
-        ObjectNode declared =
-                args.get("properties") instanceof JsonNode d && d.isContainerNode() ? RestSchema.asObject(d) : null;
-        boolean hasPatterns = args.get("patternProperties") instanceof ObjectNode patterns && !patterns.isEmpty();
-        JsonNode additional = args.get("additionalProperties");
-        for (Map.Entry<String, JsonNode> property : object.properties()) {
-            String key = property.getKey();
-            String name = param + "[" + key + "]";
-            if (declared != null && Php.isSet(declared, key)) {
-                result.set(key, node(property.getValue(), declared.get(key), name));
-            } else if (hasPatterns || additional == null || additional.isNull()) {
-                // patterns are not evaluated (README): the property is kept as it is
-                result.set(key, property.getValue());
-            } else if (additional.isBoolean() && !additional.booleanValue()) {
-                continue;
-            } else if (additional.isContainerNode()) {
-                result.set(key, node(property.getValue(), additional, name));
-            } else {
-                result.set(key, property.getValue());
-            }
-        }
-        return result;
-    }
-
-    private static JsonNode integer(long value) {
+    static JsonNode integer(long value) {
         return value == (int) value ? IntNode.valueOf((int) value) : LongNode.valueOf(value);
     }
 
     /** {@code rest_sanitize_boolean}: the strings {@code false} and {@code 0} in any case are false, else PHP's cast. */
-    private static boolean toBoolean(JsonNode value) {
+    static boolean toBoolean(JsonNode value) {
         if (value.isBoolean()) {
             return value.booleanValue();
         }
@@ -256,7 +153,7 @@ final class Sanitize {
      *
      * @throws Fatal for a list, a map or an error object given to the colour or the URL sanitizer
      */
-    private static JsonNode format(JsonNode value, JsonNode format, String param) {
+    static JsonNode format(JsonNode value, JsonNode format, String param) {
         String name = RestSchema.formatName(format);
         if (name == null) {
             return null;
@@ -284,27 +181,36 @@ final class Sanitize {
         };
     }
 
-    /** The value with every error object in it written as WordPress's JSON encoder writes a {@code WP_Error}. */
-    private static JsonNode encoded(JsonNode value) {
-        if (value instanceof ArrayNode list) {
-            for (int i = 0; i < list.size(); i++) {
-                JsonNode item = list.get(i);
-                if (item instanceof ErrorValue error) {
-                    list.set(i, wpErrorJson(error.error));
-                } else if (item.isContainerNode()) {
-                    encoded(item);
+    /**
+     * The value with every error object in it written as WordPress's JSON encoder writes a {@code WP_Error}, walked
+     * with an explicit stack. Only the lists and maps the sanitizing made hold error objects, so a value given by the
+     * caller is never changed.
+     */
+    private static JsonNode encoded(JsonNode root) {
+        ArrayDeque<JsonNode> work = new ArrayDeque<>();
+        work.push(root);
+        while (!work.isEmpty()) {
+            JsonNode value = work.pop();
+            if (value instanceof ArrayNode list) {
+                for (int i = 0; i < list.size(); i++) {
+                    JsonNode item = list.get(i);
+                    if (item instanceof ErrorValue error) {
+                        list.set(i, wpErrorJson(error.error));
+                    } else if (item.isContainerNode()) {
+                        work.push(item);
+                    }
                 }
-            }
-        } else if (value instanceof ObjectNode object) {
-            for (Map.Entry<String, JsonNode> entry : object.properties()) {
-                if (entry.getValue() instanceof ErrorValue error) {
-                    entry.setValue(wpErrorJson(error.error));
-                } else if (entry.getValue().isContainerNode()) {
-                    encoded(entry.getValue());
+            } else if (value instanceof ObjectNode object) {
+                for (Map.Entry<String, JsonNode> entry : object.properties()) {
+                    if (entry.getValue() instanceof ErrorValue error) {
+                        entry.setValue(wpErrorJson(error.error));
+                    } else if (entry.getValue().isContainerNode()) {
+                        work.push(entry.getValue());
+                    }
                 }
             }
         }
-        return value;
+        return root;
     }
 
     /** A {@code WP_Error} as {@code json_encode} writes it: its public {@code errors} and {@code error_data}. */

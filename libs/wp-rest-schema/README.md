@@ -158,8 +158,10 @@ The cases of D1 are listed in `src/test/resources/wp-parity-skip.txt` and, for t
   WordPress's exact answers: 1 MB strings (a format, a length, an enum), a 1 MB integer string, 100,000-item lists
   with and without a duplicate, a 300,000-item comma list, a 100,000-key object, a 100,000-value enum, values and
   schemas nested 500 levels, 1,000 `anyOf` entries and `anyOf` nested 8 levels with enums.
-- Recursion follows the value and the schema: WordPress's JSON decoding stops at 512 levels, Jackson's default at
-  1,000; deeper values come only from callers that build them.
+- No recursion on the Java stack: the validation and the sanitizing walk the value and the schema with a stack of
+  their own (so do the uniqueness and enum comparisons), so a value or a schema nested as deep as Jackson's default
+  parser reads (1,000 levels; WordPress's JSON decoding stops at 512) is answered on a thread with a 1 MB stack, as
+  a test checks.
 
 ## Parity testing
 

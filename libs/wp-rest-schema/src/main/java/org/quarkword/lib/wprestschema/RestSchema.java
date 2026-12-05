@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.LongNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -56,7 +57,7 @@ public final class RestSchema {
         Objects.requireNonNull(schema, "schema");
         Objects.requireNonNull(param, "param");
         try {
-            return Optional.ofNullable(checkAny(value, schema, param));
+            return Optional.ofNullable(Walk.check(value, schema, param));
         } catch (Stop stop) {
             return Optional.of(stop.error);
         }
@@ -132,91 +133,65 @@ public final class RestSchema {
     }
 
     /**
-     * A text that two values share exactly when {@link #sameStabilized} holds for them: the kind and value, a PHP
-     * integer apart from a float, a float by its bits ({@code -0.0} apart from {@code 0.0}), and a list or map as its
-     * entries sorted by key (a list's keys are its indices).
+     * A text that two values share exactly when PHP serialises their stabilised forms alike: the kind and value, a
+     * PHP integer apart from a float, a float by its bits ({@code -0.0} apart from {@code 0.0}), and a list or map as
+     * its entries sorted by key (a list's keys are its indices). Written with an explicit stack, so deep items do not
+     * deepen the Java stack.
      */
-    private static void stabilizedKey(JsonNode value, StringBuilder key) {
-        if (value instanceof Sanitize.ErrorValue error) {
-            // a WP_Error left in the list: equal to another only with the same code, message and data
-            SchemaError e = error.error;
-            key.append('E').append(e.code().length()).append(':').append(e.code());
-            key.append(e.message().length()).append(':').append(e.message());
-            String data = e.data() == null ? "" : e.data().toString();
-            key.append(data.length()).append(':').append(data);
-        } else if (value.isNull()) {
-            key.append('n');
-        } else if (value.isBoolean()) {
-            key.append(value.booleanValue() ? "b1" : "b0");
-        } else if (Php.isInt(value)) {
-            key.append('i').append(value.longValue()).append(';');
-        } else if (value.isNumber()) {
-            key.append('d')
-                    .append(Long.toHexString(Double.doubleToLongBits(value.doubleValue())))
-                    .append(';');
-        } else if (value.isTextual()) {
-            String text = value.textValue();
-            key.append('s').append(text.length()).append(':').append(text);
-        } else {
-            List<Map.Entry<String, JsonNode>> entries =
-                    new ArrayList<>(asObject(value).properties());
-            entries.sort(Map.Entry.comparingByKey());
-            key.append('a').append(entries.size()).append('{');
-            for (Map.Entry<String, JsonNode> entry : entries) {
-                String name = entry.getKey();
-                key.append(name.length()).append(':').append(name);
-                stabilizedKey(entry.getValue(), key);
+    private static void stabilizedKey(JsonNode root, StringBuilder key) {
+        ArrayDeque<Object> work = new ArrayDeque<>();
+        work.push(root);
+        while (!work.isEmpty()) {
+            Object next = work.pop();
+            if (next instanceof String text) {
+                key.append(text);
+                continue;
             }
-            key.append('}');
+            JsonNode value = (JsonNode) next;
+            if (value instanceof Sanitize.ErrorValue error) {
+                // a WP_Error left in the list: equal to another only with the same code, message and data
+                SchemaError e = error.error;
+                key.append('E').append(e.code().length()).append(':').append(e.code());
+                key.append(e.message().length()).append(':').append(e.message());
+                String data = e.data() == null ? "" : e.data().toString();
+                key.append(data.length()).append(':').append(data);
+            } else if (value.isNull()) {
+                key.append('n');
+            } else if (value.isBoolean()) {
+                key.append(value.booleanValue() ? "b1" : "b0");
+            } else if (Php.isInt(value)) {
+                key.append('i').append(value.longValue()).append(';');
+            } else if (value.isNumber()) {
+                key.append('d')
+                        .append(Long.toHexString(Double.doubleToLongBits(value.doubleValue())))
+                        .append(';');
+            } else if (value.isTextual()) {
+                String text = value.textValue();
+                key.append('s').append(text.length()).append(':').append(text);
+            } else {
+                List<Map.Entry<String, JsonNode>> entries =
+                        new ArrayList<>(asObject(value).properties());
+                entries.sort(Map.Entry.comparingByKey());
+                key.append('a').append(entries.size()).append('{');
+                // pushed in reverse so that they come off the stack in order
+                work.push("}");
+                for (int i = entries.size() - 1; i >= 0; i--) {
+                    String name = entries.get(i).getKey();
+                    work.push(entries.get(i).getValue());
+                    work.push(name.length() + ":" + name);
+                }
+            }
         }
     }
 
     // --- the check ---------------------------------------------------------------------------------------------
 
     /**
-     * The check against any JSON schema node: an object is a schema; a string stops WordPress with a PHP error, and
-     * is refused here (README); anything else (a number, a boolean, null, a list) accepts every value, as PHP finds no
-     * keyword in it.
+     * The checks of a type without nested values ({@code null}, {@code boolean}, {@code integer}, {@code number},
+     * {@code string}, or none built in): null when the value passes them.
      */
-    private static SchemaError checkAny(JsonNode value, JsonNode schema, String param) {
-        if (schema instanceof ObjectNode definition) {
-            return check(value, definition, param);
-        }
-        if (schema.isTextual()) {
-            throw new Stop(Errors.invalidSchema(param));
-        }
-        return null;
-    }
-
-    static SchemaError check(JsonNode value, ObjectNode schema, String param) {
-        ObjectNode args = schema;
-        if (Php.isSet(args, "anyOf")) {
-            Combined match = anyOf(value, args, param);
-            if (match.error() != null) {
-                return match.error();
-            }
-            args = withTypeOf(args, match.schema());
-        }
-        if (Php.isSet(args, "oneOf")) {
-            Combined match = oneOf(value, args, param);
-            if (match.error() != null) {
-                return match.error();
-            }
-            args = withTypeOf(args, match.schema());
-        }
-        if (args.get("type") instanceof ArrayNode types) {
-            for (JsonNode t : types) {
-                if (t.isContainerNode()) {
-                    // WordPress stops with a PHP error on a list or a map inside a type list
-                    throw new Stop(Errors.invalidSchema(param));
-                }
-            }
-        }
-        String type = resolveType(value, args);
-        if (type == null) {
-            return Errors.invalidType(param, typeList(args.get("type")));
-        }
-        SchemaError error = switch (type) {
+    static SchemaError scalarError(JsonNode value, ObjectNode args, String type, String param) {
+        return switch (type) {
             case "null" -> value.isNull() ? null : Errors.invalidType(param, "null");
             case "boolean" -> isBoolean(value) ? null : Errors.invalidType(param, "boolean");
             case "integer" -> integer(value, args, param);
@@ -226,18 +201,8 @@ public final class RestSchema {
                 value.isTextual()
                         ? stringKeywords(value.textValue(), args, param)
                         : Errors.invalidType(param, "string");
-            case "array" -> isArray(value) ? arrayKeywords(value, args, param) : Errors.invalidType(param, "array");
-            case "object" -> isObject(value) ? objectKeywords(value, args, param) : Errors.invalidType(param, "object");
             default -> null;
         };
-        if (error != null) {
-            return error;
-        }
-        error = enumError(value, args, type, param);
-        if (error != null) {
-            return error;
-        }
-        return formatError(value, args, type, param);
     }
 
     private static SchemaError integer(JsonNode value, ObjectNode args, String param) {
@@ -251,7 +216,7 @@ public final class RestSchema {
         return isInteger(value) ? null : Errors.invalidType(param, "integer");
     }
 
-    private static String typeList(JsonNode types) {
+    static String typeList(JsonNode types) {
         List<String> names = new ArrayList<>();
         for (JsonNode t : types) {
             names.add(Php.text(t));
@@ -265,13 +230,13 @@ public final class RestSchema {
     record Combined(ObjectNode schema, SchemaError error) {}
 
     /** A sub-schema that refused the value: its error, the schema (with the inherited type) and its key. */
-    private record Failure(SchemaError error, ObjectNode schema, JsonNode position) {}
+    record Failure(SchemaError error, ObjectNode schema, JsonNode position) {}
 
     /** The sub-schema, given the parent's type when it has none of its own (as WordPress passes it on). */
-    private static ObjectNode inheriting(JsonNode sub, ObjectNode parent) {
+    static ObjectNode inheriting(JsonNode sub, ObjectNode parent) {
         ObjectNode schema = sub instanceof ObjectNode o ? o : NODES.objectNode();
         if (!Php.isSet(schema, "type") && Php.isSet(parent, "type")) {
-            ObjectNode copy = schema.deepCopy();
+            ObjectNode copy = shallowCopy(schema);
             copy.set("type", parent.get("type"));
             return copy;
         }
@@ -282,7 +247,7 @@ public final class RestSchema {
      * Whether WordPress stops with a PHP error on a combining keyword's entry: a string, or a number or {@code true}
      * when the parent's type must be copied into it.
      */
-    private static boolean stopsWordPress(JsonNode sub, ObjectNode parent) {
+    static boolean stopsWordPress(JsonNode sub, ObjectNode parent) {
         if (sub.isTextual()) {
             return true;
         }
@@ -291,7 +256,7 @@ public final class RestSchema {
     }
 
     /** The sub-schemas of a combining keyword with their PHP keys: a list's indices, a map's keys. */
-    private static List<Map.Entry<JsonNode, JsonNode>> entries(JsonNode keyword) {
+    static List<Map.Entry<JsonNode, JsonNode>> entries(JsonNode keyword) {
         List<Map.Entry<JsonNode, JsonNode>> entries = new ArrayList<>();
         if (keyword.isArray()) {
             for (int i = 0; i < keyword.size(); i++) {
@@ -308,42 +273,19 @@ public final class RestSchema {
         return entries;
     }
 
-    /** {@code rest_find_any_matching_schema}: the first sub-schema the value is valid for. */
-    static Combined anyOf(JsonNode value, ObjectNode parent, String param) {
-        List<Failure> failures = new ArrayList<>();
-        for (Map.Entry<JsonNode, JsonNode> entry : entries(parent.get("anyOf"))) {
-            if (stopsWordPress(entry.getValue(), parent)) {
-                throw new Stop(Errors.invalidSchema(param));
-            }
-            ObjectNode schema = inheriting(entry.getValue(), parent);
-            SchemaError error = check(value, schema, param);
-            if (error == null) {
-                return new Combined(schema, null);
-            }
-            failures.add(new Failure(error, schema, entry.getKey()));
-        }
-        return new Combined(null, combiningError(value, param, failures));
-    }
-
-    /** {@code rest_find_one_matching_schema}: the one sub-schema the value is valid for. */
-    static Combined oneOf(JsonNode value, ObjectNode parent, String param) {
-        List<Failure> failures = new ArrayList<>();
-        List<ObjectNode> matches = new ArrayList<>();
-        List<JsonNode> positions = new ArrayList<>();
-        for (Map.Entry<JsonNode, JsonNode> entry : entries(parent.get("oneOf"))) {
-            if (stopsWordPress(entry.getValue(), parent)) {
-                throw new Stop(Errors.invalidSchema(param));
-            }
-            ObjectNode schema = inheriting(entry.getValue(), parent);
-            SchemaError error = check(value, schema, param);
-            if (error == null) {
-                matches.add(schema);
-                positions.add(entry.getKey());
-            } else {
-                failures.add(new Failure(error, schema, entry.getKey()));
-            }
-        }
-        if (matches.isEmpty()) {
+    /**
+     * The answer of {@code rest_find_any_matching_schema} or {@code rest_find_one_matching_schema} once every
+     * sub-schema was tried: for {@code anyOf} (nothing matched) the combining error; for {@code oneOf} the only match,
+     * the combining error when none matched, {@code rest_one_of_multiple_matches} when several did.
+     */
+    static Combined combinedAnswer(
+            boolean any,
+            JsonNode value,
+            String param,
+            List<Failure> failures,
+            List<ObjectNode> matches,
+            List<JsonNode> positions) {
+        if (any || matches.isEmpty()) {
             return new Combined(null, combiningError(value, param, failures));
         }
         if (matches.size() > 1) {
@@ -352,6 +294,13 @@ public final class RestSchema {
                     null, Errors.multipleMatches(param, titles.size() == matches.size() ? titles : null, positions));
         }
         return new Combined(matches.get(0), null);
+    }
+
+    /** A new schema with the same keywords (their values shared): a copy whose {@code type} may be set. */
+    static ObjectNode shallowCopy(ObjectNode schema) {
+        ObjectNode copy = NODES.objectNode();
+        copy.setAll(schema);
+        return copy;
     }
 
     private static List<String> titles(List<ObjectNode> schemas) {
@@ -440,7 +389,7 @@ public final class RestSchema {
         if (Php.isSet(parent, "type") || !Php.isSet(match, "type")) {
             return parent;
         }
-        ObjectNode copy = parent.deepCopy();
+        ObjectNode copy = shallowCopy(parent);
         copy.set("type", match.get("type"));
         return copy;
     }
@@ -452,7 +401,7 @@ public final class RestSchema {
      * missing type, a type name that is not built in, or a list in which nothing fits but a name that is not built
      * in. Null when nothing in a list of built-in names fits.
      */
-    private static String resolveType(JsonNode value, ObjectNode schema) {
+    static String resolveType(JsonNode value, ObjectNode schema) {
         if (!Php.isSet(schema, "type")) {
             return ANY;
         }
@@ -648,17 +597,8 @@ public final class RestSchema {
         return null;
     }
 
-    private static SchemaError arrayKeywords(JsonNode value, ObjectNode schema, String param) {
-        List<JsonNode> items = arrayItems(value);
-        if (Php.isSet(schema, "items")) {
-            JsonNode each = schema.get("items");
-            for (int i = 0; i < items.size(); i++) {
-                SchemaError error = checkAny(items.get(i), each, param + "[" + i + "]");
-                if (error != null) {
-                    return error;
-                }
-            }
-        }
+    /** The array keywords after the items: the counts, then uniqueness. */
+    static SchemaError arrayCounts(List<JsonNode> items, ObjectNode schema, String param) {
         if (beyond(items.size(), schema, "minItems", true)) {
             return Errors.counted(
                     "rest_too_few_items", param, "must contain at least", schema.get("minItems"), "item", "items", ".");
@@ -673,14 +613,13 @@ public final class RestSchema {
         return null;
     }
 
-    private static SchemaError objectKeywords(JsonNode value, ObjectNode schema, String param) {
-        ObjectNode object = asObject(value);
+    /**
+     * The required properties: schema version 4's list of names (a map's values count, as a PHP array's do), else
+     * version 3's {@code required: true} on a declared property.
+     */
+    static SchemaError requiredError(ObjectNode object, ObjectNode schema, ObjectNode declared, String param) {
         JsonNode required = schema.get("required");
-        // a list of property schemas is a PHP array keyed 0, 1, ...
-        ObjectNode declared =
-                schema.get("properties") instanceof JsonNode d && d.isContainerNode() ? asObject(d) : null;
         if (required != null && required.isContainerNode()) {
-            // schema version 4: the list of required names (a map's values count, as a PHP array's do)
             for (JsonNode n : required) {
                 if (!object.has(Php.text(n))) {
                     return Errors.plain(
@@ -688,7 +627,6 @@ public final class RestSchema {
                 }
             }
         } else if (declared != null) {
-            // schema version 3: required: true on the property, honoured only without the list
             for (Map.Entry<String, JsonNode> property : declared.properties()) {
                 JsonNode flag = property.getValue().get("required");
                 if (flag != null && flag.isBoolean() && flag.booleanValue() && !object.has(property.getKey())) {
@@ -697,34 +635,12 @@ public final class RestSchema {
                 }
             }
         }
-        boolean hasPatterns = schema.get("patternProperties") instanceof ObjectNode patterns && !patterns.isEmpty();
-        JsonNode additional = schema.get("additionalProperties");
-        for (Map.Entry<String, JsonNode> property : object.properties()) {
-            String key = property.getKey();
-            String name = param + "[" + key + "]";
-            if (declared != null && Php.isSet(declared, key)) {
-                SchemaError error = checkAny(property.getValue(), declared.get(key), name);
-                if (error != null) {
-                    return error;
-                }
-                continue;
-            }
-            if (hasPatterns || additional == null || additional.isNull()) {
-                continue;
-            }
-            if (additional.isBoolean()) {
-                if (!additional.booleanValue()) {
-                    return Errors.plain(
-                            "rest_additional_properties_forbidden", key + " is not a valid property of Object.");
-                }
-            } else if (additional.isContainerNode()) {
-                SchemaError error = checkAny(property.getValue(), additional, name);
-                if (error != null) {
-                    return error;
-                }
-            }
-        }
-        if (beyond(object.size(), schema, "minProperties", true)) {
+        return null;
+    }
+
+    /** The object keywords after the properties: the counts. */
+    static SchemaError objectCounts(int size, ObjectNode schema, String param) {
+        if (beyond(size, schema, "minProperties", true)) {
             return Errors.counted(
                     "rest_too_few_properties",
                     param,
@@ -734,7 +650,7 @@ public final class RestSchema {
                     "properties",
                     ".");
         }
-        if (beyond(object.size(), schema, "maxProperties", false)) {
+        if (beyond(size, schema, "maxProperties", false)) {
             return Errors.counted(
                     "rest_too_many_properties",
                     param,
@@ -765,28 +681,12 @@ public final class RestSchema {
     // --- enum --------------------------------------------------------------------------------------------------
 
     /**
-     * WordPress's enum check: skipped when the keyword is PHP-empty (missing, null, false, 0, "", "0", an empty
-     * list); otherwise the value is sanitised by the schema (with the resolved type in place of a list of types) and
-     * a sanitising error is the answer; a non-empty list or map then compares the sanitised value with each of its
-     * values, anything else matches nothing. Where the sanitising would fail in WordPress with a PHP error, the value
-     * is refused (README).
+     * WordPress's enum check, run when the keyword is not PHP-empty (missing, null, false, 0, "", "0", an empty list),
+     * on the value sanitised by the schema (with the resolved type in place of a list of types): a sanitising error is
+     * the answer; a non-empty list or map then compares the sanitised value with each of its values, anything else
+     * matches nothing. Where the sanitising would fail in WordPress with a PHP error, the value is refused (README).
      */
-    private static SchemaError enumError(JsonNode value, ObjectNode schema, String type, String param) {
-        JsonNode allowed = schema.get("enum");
-        if (!Php.isTruthy(allowed)) {
-            return null;
-        }
-        ObjectNode args = schema;
-        if (schema.get("type") instanceof JsonNode types && types.isContainerNode()) {
-            args = schema.deepCopy();
-            args.put("type", type);
-        }
-        JsonNode sanitized;
-        try {
-            sanitized = Sanitize.node(value, args, param);
-        } catch (Sanitize.Fatal e) {
-            throw new Stop(Errors.notInEnum(param, allowed));
-        }
+    static SchemaError enumError(JsonNode sanitized, JsonNode allowed, String param) {
         if (sanitized instanceof Sanitize.ErrorValue error) {
             return error.error;
         }
@@ -807,7 +707,7 @@ public final class RestSchema {
      * string functions, so a list or a map (and for {@code ip} any value that is not a string) fails with a type
      * error there; QuarkWord refuses such a value with the format's error (README).
      */
-    private static SchemaError formatError(JsonNode value, ObjectNode schema, String type, String param) {
+    static SchemaError formatError(JsonNode value, ObjectNode schema, String type, String param) {
         boolean builtInType = !(schema.get("type") instanceof JsonNode raw && raw.isBoolean());
         if (builtInType && !type.equals("string") && !type.equals(ANY)) {
             return null;
@@ -861,65 +761,43 @@ public final class RestSchema {
      * WordPress's {@code rest_are_values_equal}: two numbers by value, two lists or maps key by key (a list's keys are
      * its indices), anything else only when of the same kind and equal.
      */
-    static boolean valuesEqual(JsonNode a, JsonNode b) {
-        if (a.isNumber() && b.isNumber()) {
-            return a.doubleValue() == b.doubleValue();
-        }
-        if (a.isContainerNode() && b.isContainerNode()) {
-            ObjectNode left = asObject(a);
-            ObjectNode right = asObject(b);
-            if (left.size() != right.size()) {
-                return false;
-            }
-            for (Map.Entry<String, JsonNode> entry : left.properties()) {
-                JsonNode other = right.get(entry.getKey());
-                if (other == null || !valuesEqual(entry.getValue(), other)) {
+    static boolean valuesEqual(JsonNode first, JsonNode second) {
+        ArrayDeque<JsonNode[]> pairs = new ArrayDeque<>();
+        pairs.push(new JsonNode[] {first, second});
+        while (!pairs.isEmpty()) {
+            JsonNode[] pair = pairs.pop();
+            JsonNode a = pair[0];
+            JsonNode b = pair[1];
+            if (a.isNumber() && b.isNumber()) {
+                if (a.doubleValue() != b.doubleValue()) {
                     return false;
                 }
-            }
-            return true;
-        }
-        if (a.isTextual() && b.isTextual()) {
-            return a.textValue().equals(b.textValue());
-        }
-        if (a.isBoolean() && b.isBoolean()) {
-            return a.booleanValue() == b.booleanValue();
-        }
-        return a.isNull() && b.isNull();
-    }
-
-    /** Equality for {@code uniqueItems}: see {@link #hasUniqueItems}. */
-    static boolean sameStabilized(JsonNode a, JsonNode b) {
-        if (a.isNumber() && b.isNumber()) {
-            if (Php.isInt(a) && Php.isInt(b)) {
-                return a.longValue() == b.longValue();
-            }
-            // two PHP floats serialise alike only when they are the same float; -0.0 is not 0.0
-            return !Php.isInt(a)
-                    && !Php.isInt(b)
-                    && Double.doubleToLongBits(a.doubleValue()) == Double.doubleToLongBits(b.doubleValue());
-        }
-        if (a.isContainerNode() && b.isContainerNode()) {
-            ObjectNode left = asObject(a);
-            ObjectNode right = asObject(b);
-            if (left.size() != right.size()) {
-                return false;
-            }
-            for (Map.Entry<String, JsonNode> entry : left.properties()) {
-                JsonNode other = right.get(entry.getKey());
-                if (other == null || !sameStabilized(entry.getValue(), other)) {
+            } else if (a.isContainerNode() && b.isContainerNode()) {
+                ObjectNode left = asObject(a);
+                ObjectNode right = asObject(b);
+                if (left.size() != right.size()) {
                     return false;
                 }
+                for (Map.Entry<String, JsonNode> entry : left.properties()) {
+                    JsonNode other = right.get(entry.getKey());
+                    if (other == null) {
+                        return false;
+                    }
+                    pairs.push(new JsonNode[] {entry.getValue(), other});
+                }
+            } else if (a.isTextual() && b.isTextual()) {
+                if (!a.textValue().equals(b.textValue())) {
+                    return false;
+                }
+            } else if (a.isBoolean() && b.isBoolean()) {
+                if (a.booleanValue() != b.booleanValue()) {
+                    return false;
+                }
+            } else if (!(a.isNull() && b.isNull())) {
+                return false;
             }
-            return true;
         }
-        if (a.isTextual() && b.isTextual()) {
-            return a.textValue().equals(b.textValue());
-        }
-        if (a.isBoolean() && b.isBoolean()) {
-            return a.booleanValue() == b.booleanValue();
-        }
-        return a.isNull() && b.isNull();
+        return true;
     }
 
     static String asciiLower(String text) {
