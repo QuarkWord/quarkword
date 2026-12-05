@@ -249,18 +249,18 @@ class FilterOrderTest {
         return out;
     }
 
-    @ParameterizedTest(name = "BT-G{0}")
+    @ParameterizedTest(name = "recorded supports item {0}")
     @ValueSource(ints = {161, 162, 170})
     void classesStoreAndInlineStylesInFilterOrder(int g) {
         JsonNode item = ReaderItems.readerD(g);
         assertThat(item.path("theme").asText()).isEqualTo(THEME);
         assertThat(render(THEME, item.path("markup").asText()))
-                .as("BT-G" + g + ": " + item.path("title").asText())
+                .as("recorded supports item " + g + ": " + item.path("title").asText())
                 .isEqualTo(recorded(item));
     }
 
     /**
-     * BT-G160, a group with ten render-time supports: WordPress's class order, store and custom CSS. The theme's
+     * A group with ten render-time supports: WordPress's class order, store and custom CSS. The theme's
      * {@code is-style-section-1} variation renders no CSS and gives no instance class until the theme-styles module
      * (README D33): the group lacks {@code is-style-section-1--1} and {@code block-style-variation-styles}, and as its
      * {@code className} keeps no instance class, the hashed {@code wp-settings-} and {@code wp-custom-css-} classes
@@ -346,7 +346,7 @@ class FilterOrderTest {
     }
 
     /**
-     * The same blocks under a type nobody registered (Review Focus 5): custom CSS still applies, the viewport
+     * The same blocks under a type nobody registered: custom CSS still applies, the viewport
      * visibility, layout, elements and every other support do nothing (php answers on both themes).
      */
     @ParameterizedTest(name = "{0}")

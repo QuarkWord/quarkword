@@ -58,7 +58,7 @@ class SupportsPageTest {
 
     @Test
     void theStoredStylesPrintInTheHead() {
-        // BS-G23: a flex group's container rule in core-block-supports, printed in the head
+        // a flex group's container rule in core-block-supports, printed in the head
         String[] page = page("g23");
         assertThat(page[0]).isEqualTo(page[1]);
         assertThat(page[0])
@@ -69,8 +69,9 @@ class SupportsPageTest {
 
     @Test
     void customCssStoredStylesAndDuotoneInTheHeadSvgFiltersInTheFooter() {
-        // BT-G166 on a full page: the head has wp-block-custom-css, core-block-supports, then the duotone handle with
-        // the used presets and the rules; the SVG filters are the only footer output
+        // custom CSS, stored styles and duotone on a full page: the head has wp-block-custom-css,
+        // core-block-supports, then the duotone handle with the used presets and the rules; the SVG filters are the
+        // only footer output
         String[] page = page("g166");
         assertThat(page[0]).isEqualTo(page[1]);
         String head = page[0].substring(0, page[0].indexOf("</head>"));
@@ -84,7 +85,7 @@ class SupportsPageTest {
 
     @Test
     void blockLevelPresetsPrintInTheFooter() {
-        // BT-G167: head has it 0 times, footer once
+        // the block-level presets tag: head has it 0 times, footer once
         String[] page = page("g167");
         assertThat(page[0]).isEqualTo(page[1]);
         String head = page[0].substring(0, page[0].indexOf("</head>"));
@@ -95,14 +96,14 @@ class SupportsPageTest {
 
     @Test
     void manyRenderTimeSupportsOnAClassicPage() {
-        // BT-G160 on the classic page (no section-1 variation there, so no README D33 difference)
+        // the ten-support group on the classic page (no section-1 variation there, so no README D33 difference)
         String[] page = page("g160");
         assertThat(page[0]).isEqualTo(page[1]);
     }
 
     /**
-     * Review Focus 3: a custom CSS refusal, a state value, layout values and a preset or element value holding
-     * {@code </style>}: the page never closes a style element early (every {@code <style} has its own closer and no
+     * No support output closes a style tag: a custom CSS refusal, a state value, layout values and a preset or
+     * element value holding {@code </style>}: the page never closes a style element early (every {@code <style} has its own closer and no
      * script appears), with WordPress's bytes.
      */
     @Test
