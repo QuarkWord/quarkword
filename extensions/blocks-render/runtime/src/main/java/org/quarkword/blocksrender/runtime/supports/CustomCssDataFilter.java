@@ -29,8 +29,10 @@ import org.quarkword.lib.wpblocks.Block;
  * filter receives it, JSON-encoded as WordPress encodes it (so the elements, parent layout and variation filters before
  * it change it, and equal blocks share it). It is appended to a text {@code className} after a space, or becomes the
  * {@code className}. The CSS scoped to that class ({@link CustomCssProcessor}), when not empty, becomes inline CSS of
- * the enqueued style handle {@code wp-block-custom-css}, once per request for each distinct text. The custom CSS class
- * filter copies the class to the first tag.
+ * the style handle {@code wp-block-custom-css}, once per request for each distinct text. The handle is queued with the
+ * request's first text only, as WordPress registers and queues it once: when that text came from a block inside a
+ * block whose render ended empty (a hidden one), the render took the handle back and no later text queues it again, so
+ * the page prints none of the request's custom CSS. The custom CSS class filter copies the class to the first tag.
  */
 @ApplicationScoped
 @Priority(SupportOrder.DATA_CUSTOM_CSS)
@@ -78,9 +80,14 @@ public class CustomCssDataFilter implements BlockDataFilter {
         JsonNode className = parsed.attribute("className");
         String classes = className != null && className.isTextual() ? className.textValue() + " " + id : id;
         String processed = CustomCssProcessor.process(text, "." + id);
-        if (!processed.isEmpty() && scope.slot(Added.class, Added::new).texts.add(processed)) {
+        Added added = scope.slot(Added.class, Added::new);
+        if (!processed.isEmpty() && added.texts.add(processed)) {
             scope.assets().addInlineStyle(HANDLE, processed);
-            scope.assets().enqueueStyle(HANDLE);
+            // registered and queued with the request's first text only: a hidden block's render that took the
+            // handle back leaves it unqueued for the rest of the request
+            if (added.texts.size() == 1) {
+                scope.assets().enqueueStyle(HANDLE);
+            }
         }
         return parsed.withAttribute("className", TextNode.valueOf(classes));
     }

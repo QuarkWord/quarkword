@@ -247,6 +247,25 @@ class CustomCssTest {
     }
 
     @Test
+    void theHandleIsQueuedWithTheRequestsFirstTextOnly() {
+        // php's page: a hidden group's inner block adds the first text, the group's empty render takes the handle
+        // back, and the later visible block's text does not queue it again; with the visible block first, both print
+        String hidden = "<!-- wp:group {\"metadata\":{\"blockVisibility\":false}} --><div class=\"wp-block-group\">"
+                + css("color: blue;") + "</div><!-- /wp:group -->";
+        String visible = css("color: red;");
+        assertThat(ScopeAccess.run(() -> {
+                    SupportsPipelines.page(THEME, hidden + visible);
+                    return ScopeAccess.current().assets().styles();
+                }))
+                .doesNotContain("wp-block-custom-css");
+        assertThat(ScopeAccess.run(() -> {
+                    SupportsPipelines.page(THEME, visible + hidden);
+                    return ScopeAccess.current().assets().styles();
+                }))
+                .contains("wp-block-custom-css");
+    }
+
+    @Test
     void equalTextIsAddedOncePerRequest() {
         // bt-125 across two requests and within one: the dedupe set is the request's
         String markup = css("color:green");
