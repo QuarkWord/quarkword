@@ -265,7 +265,7 @@ class SettingsDbTest {
                 .asString();
         assertThat(body).contains("\"title\":\"A &amp; B &lt;i&gt;\\/\"");
         assertThat(Jdbc.optionJson(MAIN, "blogname")).isEqualTo("\"A &amp; B &lt;i&gt;/\"");
-        // Review Focus 4: non-ASCII and HTML-special text, stored escaped and encoded as PHP encodes it
+        // non-ASCII and HTML-special text, stored escaped and encoded as PHP encodes it
         String special =
                 "Caf" + new String(Character.toChars(0xE9)) + "/Bar <b> & " + new String(Character.toChars(0x1F600));
         String encoded = Http.as("test-" + administrator)
