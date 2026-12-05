@@ -19,7 +19,9 @@ import org.quarkword.lib.wpblocks.Block;
  * Rendering without a pipeline: a dynamic block is rendered by its renderer with the parsed attributes plus the
  * declared non-null defaults it lacks (in declaration order), the inner blocks rendered in place as its content; any
  * other block is its saved HTML with the inner blocks rendered in place. No filters, no context, no asset
- * bookkeeping.
+ * bookkeeping, except WordPress's one answer every application gives: a block of a registered type whose
+ * {@code metadata.blockVisibility} is exactly {@code false} renders as {@code ""} (after its renderer ran), whatever
+ * its supports say; an unregistered block is never hidden.
  */
 @ApplicationScoped
 @DefaultBean
@@ -48,15 +50,25 @@ public class DirectBlockRendering implements BlockRendering {
             return content.toString();
         }
         Optional<BlockType> type = registry.find(name);
-        Optional<BlockRenderer> renderer = type.flatMap(t -> registry.renderer(t.name()));
-        if (renderer.isEmpty()) {
+        if (type.isEmpty()) {
             return content.toString();
+        }
+        boolean hidden = hidden(parsed.attributes());
+        Optional<BlockRenderer> renderer = registry.renderer(type.get().name());
+        if (renderer.isEmpty()) {
+            return hidden ? "" : content.toString();
         }
         ObjectNode attributes = withDefaults(parsed.attributes(), registry.attributes(type.get()));
         String html = renderer.get()
                 .render(new BlockRenderContext(
                         name, attributes, postId, content.toString(), attributes.objectNode(), Optional.empty()));
-        return html == null ? "" : html;
+        return html == null || hidden ? "" : html;
+    }
+
+    /** Whether the parsed attributes hide the block: {@code metadata.blockVisibility} is exactly {@code false}. */
+    private static boolean hidden(ObjectNode attributes) {
+        JsonNode visibility = attributes.path("metadata").path("blockVisibility");
+        return visibility.isBoolean() && !visibility.booleanValue();
     }
 
     private static ObjectNode withDefaults(ObjectNode attributes, ObjectNode declared) {

@@ -92,13 +92,16 @@ copied in and out, so a renderer cannot change the caller's node), the post the 
 receives from its ancestors (`blockContext()`) and the block instance (`block()`, WordPress's `WP_Block`, present when a
 render pipeline renders the block). `BlockInstance` is how renderers and block filters read one block while it renders:
 its name and type, the prepared attributes, its context and the available context, the parsed block, its inner blocks
-and content. A renderer answering `null` counts as the empty string. The renderer's HTML is served as it is: the
-registered type's supports add no classes or styles to it (rest-wp-v2 D51).
+and content. A renderer answering `null` counts as the empty string. Without a render pipeline the renderer's HTML is served
+as it is: the registered type's supports add no classes or styles to it (the `quarkword-blocks-render` module applies
+them).
 
 `BlockRendering` renders one parsed block (`render(parsedBlock, postId)`) as WordPress's `render_block` does. The
 default bean renders directly: a dynamic block through its renderer with the declared non-null defaults it lacks, the
 inner blocks rendered in place as its content, and any other block as its saved HTML with the inner blocks rendered in
-place; no filters, no context, no asset bookkeeping. The `quarkword-blocks-render` module replaces the bean with
+place; no filters, no context, no asset bookkeeping. It keeps one WordPress answer every application gives: a block of
+a registered type whose `metadata.blockVisibility` is exactly `false` renders as `""` (its renderer still runs),
+whatever its supports say, and an unregistered block is never hidden. The `quarkword-blocks-render` module replaces the bean with
 WordPress's full pipeline. Start-up refusals: two renderers for one
 type ("QuarkWord: two block renderers for <name>") and a renderer whose type no provider registers ("QuarkWord: the
 block renderer for <name> names no registered block type").
