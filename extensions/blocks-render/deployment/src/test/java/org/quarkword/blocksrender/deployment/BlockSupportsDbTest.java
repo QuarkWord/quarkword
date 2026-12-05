@@ -53,6 +53,7 @@ import org.quarkword.core.ContentFilter;
 import org.quarkword.core.Filters;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
+import org.quarkword.core.RenderedAssets;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.UserId;
 import org.quarkword.lib.wpstyleengine.StyleEngine;
@@ -1130,5 +1131,89 @@ class BlockSupportsDbTest {
             throw new AssertionError(failure.get());
         }
         return result.get();
+    }
+
+    // every support composed on the front page
+
+    @Inject
+    RenderedAssets renderedAssets;
+
+    /**
+     * Two stored posts with mixed supports (elements, a flex and a classic flow layout, duotone presets and custom
+     * colours on images, custom CSS, viewport visibility, a state, block-level presets), rendered through the content
+     * chain inside a request, and the page's head and footer from the {@link RenderedAssets} bean, as the front page
+     * prints them. One post per request: counters start at 1; two posts in one request: the elements, duotone and
+     * preset classes continue, the head and footer hold both posts' output once. The expected text is WordPress
+     * 7.1.3's single-post page on the classic harness theme (the parity driver's {@code page} function; the two posts'
+     * contents concatenated give the request with both), {@code /supports-cases/front-page-mixed.json}.
+     */
+    @Test
+    void mixedSupportsPostOnTheFrontPage() throws Exception {
+        JsonNode recorded = FrontPage.load();
+        // an administrator keeps the custom CSS on save
+        UserId administrator = Members.create(dataSource, "administrator");
+        PostSnapshot first = asUser(
+                administrator,
+                () -> posts.create(PostChanges.builder()
+                        .type("post")
+                        .status("publish")
+                        .title("Mixed")
+                        .content(recorded.path("first").asText())
+                        .build()));
+        PostSnapshot second = asUser(
+                administrator,
+                () -> posts.create(PostChanges.builder()
+                        .type("post")
+                        .status("publish")
+                        .title("More mixed")
+                        .content(recorded.path("second").asText())
+                        .build()));
+        assertThat(List.of(first.content(), second.content()))
+                .containsExactly(
+                        recorded.path("first").asText(), recorded.path("second").asText());
+        List<ContentFilter> chain = Filters.ordered(contentFilters);
+        JsonNode pages = recorded.path("pages");
+        // one post per request
+        assertThat(inRequest(() -> page(renderPost(chain, first)))).containsExactly(page(pages.path("A")));
+        assertThat(inRequest(() -> page(renderPost(chain, second)))).containsExactly(page(pages.path("B")));
+        // two posts in one request, the page asking once after both
+        assertThat(inRequest(() -> page(renderPost(chain, first) + renderPost(chain, second))))
+                .containsExactly(page(pages.path("AB")));
+    }
+
+    /** The rendered HTML with the page's head and footer markup. */
+    private String[] page(String html) {
+        return new String[] {html, renderedAssets.lateHeadMarkup(), renderedAssets.footerMarkup()};
+    }
+
+    private static String[] page(JsonNode recorded) {
+        return new String[] {
+            recorded.path("html").asText(),
+            recorded.path("head").asText(),
+            recorded.path("footer").asText()
+        };
+    }
+
+    /** WordPress's pages of {@code /supports-cases/front-page-mixed.json}. */
+    static final class FrontPage {
+
+        private FrontPage() {}
+
+        static JsonNode load() {
+            String resource = "supports-cases/front-page-mixed.json";
+            // the application archive holds classes only; the module's test resources are on the test class path
+            InputStream found = BlockSupportsDbTest.class.getClassLoader().getResourceAsStream(resource);
+            if (found == null) {
+                found = ClassLoader.getSystemClassLoader().getResourceAsStream(resource);
+            }
+            try (InputStream in = found) {
+                if (in == null) {
+                    throw new IllegalStateException("missing test resource " + resource);
+                }
+                return new ObjectMapper().readTree(in);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
     }
 }
