@@ -14,11 +14,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.IntFunction;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.quarkword.blocksrender.runtime.RenderArbitraries.SupportsMix;
 import org.quarkword.testing.gen.Gen;
 import org.quarkword.testing.wporacle.DeltaShrinker;
 import org.quarkword.testing.wporacle.GeneratedCases;
@@ -45,10 +47,10 @@ class BlocksRenderParityTest {
     static final Path SKIPS = Path.of("src/test/resources/render-parity-skip.txt");
     static final Path FAILURES = Path.of("target/wp-parity-failures.json");
     /**
-     * Pinned at the first green total with the generated families (71,513 comparisons on twelve themes),
+     * Pinned at the first green total with the block-supports families (133,660 comparisons on twelve themes),
      * rounded down to the next 1,000.
      */
-    static final int MIN_COMPARISONS = 71_000;
+    static final int MIN_COMPARISONS = 133_000;
     /** Generated cases per family, each family seeded {@code blocks-render-<family>}. */
     static final int GENERATED_PER_FAMILY = 2_000;
 
@@ -56,6 +58,86 @@ class BlocksRenderParityTest {
     static final int SHRINK_ROUNDS = 12;
     /** The id prefix of generated cases. */
     static final String GENERATED = "g-";
+
+    /**
+     * The block-supports families over realistic content (each seeded {@code blocks-render-<family>}): saved posts
+     * of the core blocks, the probe types' wrapper path, the supports functions and full classic pages.
+     */
+    static final List<String> SUPPORTS_FAMILIES = List.of(
+            "supports-content",
+            "supports-layout",
+            "supports-typography",
+            "supports-colours",
+            "supports-presets",
+            "supports-wrapper",
+            "supports-functions",
+            "supports-page");
+
+    /** Every generated family's name, in the order {@link #generatedCases} adds them. */
+    static final List<String> GENERATED_FAMILIES = List.of(
+            "do_blocks",
+            "render_block",
+            "apply_block_hooks",
+            "the_content",
+            "the_title",
+            "get_the_excerpt",
+            "the_excerpt",
+            "excerpt_remove_blocks",
+            "content_tags",
+            "do_shortcode",
+            "insecure_home_url",
+            "page",
+            "chains",
+            "supports-content",
+            "supports-layout",
+            "supports-typography",
+            "supports-colours",
+            "supports-presets",
+            "supports-wrapper",
+            "supports-functions",
+            "supports-page");
+
+    @Test
+    void supportsFamiliesMeetTheirMinimum() throws IOException {
+        Map<String, Integer> counts = familyCounts(generatedCases());
+        for (String family : SUPPORTS_FAMILIES) {
+            assertThat(counts.getOrDefault(family, 0))
+                    .as("cases of the generated family %s", family)
+                    .isGreaterThanOrEqualTo(GENERATED_PER_FAMILY);
+        }
+        List<String> pending = new ArrayList<>();
+        for (String line : Files.readAllLines(SKIPS)) {
+            String entry = line.strip();
+            if (!entry.isEmpty()
+                    && !entry.startsWith("#")
+                    && entry.toLowerCase(Locale.ROOT).contains("pending")) {
+                pending.add(line);
+            }
+        }
+        assertThat(pending).as("skip lines still labelled pending").isEmpty();
+    }
+
+    /** The number of generated cases of each family, in {@link #GENERATED_FAMILIES} order. */
+    static Map<String, Integer> familyCounts(List<RecordedRenderCase> cases) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (RecordedRenderCase c : cases) {
+            familyOf(c.id()).ifPresent(family -> counts.merge(family, 1, Integer::sum));
+        }
+        return counts;
+    }
+
+    /** The generated family of a case id ({@code g-<family>-<n>...}), if it is a generated case. */
+    static Optional<String> familyOf(String id) {
+        for (String family : GENERATED_FAMILIES) {
+            String prefix = GENERATED + family + "-";
+            if (id.startsWith(prefix)
+                    && id.length() > prefix.length()
+                    && Character.isDigit(id.charAt(prefix.length()))) {
+                return Optional.of(family);
+            }
+        }
+        return Optional.empty();
+    }
 
     @Test
     void settingsMatchWordPress() throws Exception {
@@ -88,15 +170,28 @@ class BlocksRenderParityTest {
         // the states support, its selectors and its preset normalisation
         cases.addAll(StatesCases.load());
 
-        // one oracle process per theme, the request groups forked inside it
-        Map<String, List<PhpOracle.Case>> byTheme = new LinkedHashMap<>();
+        // per theme, the request groups in batches of whole groups: one oracle process per batch, each group forked
+        // inside it, so no single oracle call comes near PhpOracle's time limit
+        Map<String, Map<String, List<PhpOracle.Case>>> byTheme = new LinkedHashMap<>();
         for (RecordedRenderCase c : cases) {
-            byTheme.computeIfAbsent(c.theme(), k -> new ArrayList<>()).add(new PhpOracle.Case(c.id(), payload(c)));
+            byTheme.computeIfAbsent(c.theme(), k -> new LinkedHashMap<>())
+                    .computeIfAbsent(c.request(), k -> new ArrayList<>())
+                    .add(new PhpOracle.Case(c.id(), payload(c)));
         }
         Map<String, JsonNode> results = new HashMap<>();
-        for (Map.Entry<String, List<PhpOracle.Case>> theme : byTheme.entrySet()) {
-            results.putAll(oracle.withEnvironment("QW_THEME", theme.getKey()).run(DRIVER, theme.getValue()));
+        long slowest = 0;
+        int calls = 0;
+        for (Map.Entry<String, Map<String, List<PhpOracle.Case>>> theme : byTheme.entrySet()) {
+            PhpOracle themed = oracle.withEnvironment("QW_THEME", theme.getKey());
+            for (List<PhpOracle.Case> batch : batches(theme.getValue().values())) {
+                long start = System.nanoTime();
+                results.putAll(themed.run(DRIVER, batch));
+                slowest = Math.max(slowest, System.nanoTime() - start);
+                calls++;
+            }
         }
+        System.out.println(
+                "blocks-render parity: " + calls + " oracle calls, the slowest " + slowest / 1_000_000_000 + " s");
 
         ParityRun run = new ParityRun("blocks-render", ParitySkipList.load(SKIPS), FAILURES);
         int unanswered = 0;
@@ -161,6 +256,9 @@ class BlocksRenderParityTest {
                 + run.mismatches().size() + " differences");
         System.out.println("blocks-render parity: " + byTheme.size() + " themes, " + generated.size()
                 + " generated cases, " + unanswered + " cases answered by WordPress only");
+        familyCounts(cases)
+                .forEach((family, count) ->
+                        System.out.println("blocks-render parity family " + family + ": " + count + " cases"));
         writeMismatches(run);
         Path whole = Path.of("target/wp-parity-generated-differences.json");
         if (GENERATED_DIFFERENCES.isEmpty()) {
@@ -173,6 +271,26 @@ class BlocksRenderParityTest {
         run.assertParity(MIN_COMPARISONS);
         // a skip entry may excuse a difference from WordPress, never a QuarkWord exception
         assertThat(throwsSeen).as("cases where QuarkWord threw").isEmpty();
+    }
+
+    /** The most cases one oracle call runs; a request group is never split. */
+    static final int ORACLE_BATCH = 2_500;
+
+    /** The request groups in order, packed into batches of at most {@link #ORACLE_BATCH} cases (a bigger group alone). */
+    static List<List<PhpOracle.Case>> batches(Iterable<List<PhpOracle.Case>> groups) {
+        List<List<PhpOracle.Case>> out = new ArrayList<>();
+        List<PhpOracle.Case> current = new ArrayList<>();
+        for (List<PhpOracle.Case> group : groups) {
+            if (!current.isEmpty() && current.size() + group.size() > ORACLE_BATCH) {
+                out.add(current);
+                current = new ArrayList<>();
+            }
+            current.addAll(group);
+        }
+        if (!current.isEmpty()) {
+            out.add(current);
+        }
+        return out;
     }
 
     /** One case's comparisons: the settings part by part, the block functions' three answers, else the answer. */
@@ -267,11 +385,12 @@ class BlocksRenderParityTest {
                 }
                 ParityRun check =
                         new ParityRun("shrink", ParitySkipList.empty(), Path.of("target/wp-parity-shrink.json"));
-                compareCase(
-                        check,
-                        probe,
-                        wp,
-                        ours(functions, probe, new ArrayList<>()).orElseThrow());
+                JsonNode own = ours(functions, probe, new ArrayList<>()).orElseThrow();
+                if (ReaderCases.isReaderFn(probe.fn())) {
+                    compareFields(check, probe.id(), wp.get("out"), own);
+                } else {
+                    compareCase(check, probe, wp, own);
+                }
                 verdicts.add(!check.mismatches().isEmpty());
             }
             return verdicts;
@@ -346,12 +465,18 @@ class BlocksRenderParityTest {
 
     /** Compares every field of {@code ours} with the same field of {@code reference}, under the field's name. */
     private static void compareFields(ParityRun run, String id, JsonNode reference, JsonNode ours) {
-        ours.fieldNames()
-                .forEachRemaining(field -> run.compare(
-                        id,
-                        field,
-                        reference.path(field).toString(),
-                        ours.get(field).toString()));
+        ours.fieldNames().forEachRemaining(field -> {
+            String wp = reference.path(field).toString();
+            String own = ours.get(field).toString();
+            if (!run.compare(id, field, wp, own) && id.startsWith(GENERATED)) {
+                GENERATED_DIFFERENCES.add(OracleJson.MAPPER
+                        .createObjectNode()
+                        .put("id", id)
+                        .put("aspect", field)
+                        .put("wordpress", wp)
+                        .put("quarkword", own));
+            }
+        });
     }
 
     /**
@@ -434,7 +559,46 @@ class BlocksRenderParityTest {
         for (int i = 0; i < texts.size(); i++) {
             out.addAll(RenderArbitraries.chainCases(GENERATED + "chains-" + i, texts.get(i)));
         }
+        supportsFamily(
+                out,
+                "supports-content",
+                ReaderCases.RENDER,
+                RenderArbitraries.supportsContentCase(SupportsMix.CONTENT, RenderArbitraries.SUPPORTS_THEMES));
+        supportsFamily(
+                out,
+                "supports-layout",
+                ReaderCases.RENDER,
+                RenderArbitraries.supportsContentCase(SupportsMix.LAYOUT, RenderArbitraries.LAYOUT_THEMES));
+        supportsFamily(
+                out,
+                "supports-typography",
+                ReaderCases.RENDER,
+                RenderArbitraries.supportsContentCase(SupportsMix.TYPOGRAPHY, RenderArbitraries.TYPOGRAPHY_THEMES));
+        supportsFamily(
+                out,
+                "supports-colours",
+                ReaderCases.RENDER,
+                RenderArbitraries.supportsContentCase(SupportsMix.COLOURS, RenderArbitraries.SUPPORTS_THEMES));
+        supportsFamily(
+                out,
+                "supports-presets",
+                ReaderCases.RENDER,
+                RenderArbitraries.supportsContentCase(SupportsMix.PRESETS, RenderArbitraries.SUPPORTS_THEMES));
+        supportsFamily(out, "supports-wrapper", ReaderCases.RENDER, RenderArbitraries.supportsWrapperCase());
+        supportsFamily(out, "supports-functions", ReaderCases.CALL, RenderArbitraries.supportsFunctionsCase());
+        family(out, "supports-page", "page", RenderArbitraries.supportsPageCase(), i -> "quarkword");
         return out;
+    }
+
+    /** A family whose generator names each case's theme ({@link RenderArbitraries#CASE_THEME}). */
+    private static void supportsFamily(List<RecordedRenderCase> out, String family, String fn, Gen<ObjectNode> inputs) {
+        List<ObjectNode> sample = GeneratedCases.sample(inputs, "blocks-render-" + family, GENERATED_PER_FAMILY);
+        for (int i = 0; i < sample.size(); i++) {
+            String id = GENERATED + family + "-" + i;
+            ObjectNode in = sample.get(i);
+            String theme = in.remove(RenderArbitraries.CASE_THEME).asText();
+            out.add(new RecordedRenderCase(id, id, fn, in, null, true, theme));
+        }
     }
 
     private static void family(

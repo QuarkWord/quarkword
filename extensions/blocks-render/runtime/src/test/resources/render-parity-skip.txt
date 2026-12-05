@@ -49,7 +49,6 @@ bt-33 html D1 core/site-title has no renderer before M3f (M3f core renderers); D
 bt-40 html D13 no block_default_classname filter: WordPress's filter renames the generated class of qw/dyn and empties qw/dyn-plain's; QuarkWord prints the generated class names (block_default_classname filter can change or empty the generated class)
 bt-152 html D1 core/navigation-link has no renderer before M3f (M3f core renderers); Navigation link :hover (selector-less block: root selector falls back to the instance class)
 bt-152 css D1 core/navigation-link has no renderer before M3f (M3f core renderers); Navigation link :hover (selector-less block: root selector falls back to the instance class)
-bt-160 html D1 pending the render-time supports still to land: Group with many render-time supports: class order shows the render_block filter order
 bt-171 html D1 core/site-title has no renderer before M3f (M3f core renderers); Group with a wp-elements class: dynamic blocks like core/site-title nested inside are unaffected
 # The excerpt cases render the core fixture types, whose style handles (README D9) and layout classes (README D1) are M3f's and the block supports'.
 t8-rp-g105 queued D9 the core/heading fixture type carries no style handle
@@ -95,6 +94,7 @@ bt-104 html D33 the block style variation CSS is rendered from theme.json by the
 bt-105 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the button gets no is-style-outline--1
 bt-106 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the paragraph gets no is-style-text-annotation--1
 bt-110 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-qwv--1
+bt-160 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-section-1--1, so its wp-settings and wp-custom-css hashes are those of the className without it
 e3t5-p8-v2 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-tight--N
 e3t5-p8-v3 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-tight--N
 e3t5-p8-v4 html D33 the block style variation CSS is rendered from theme.json by the theme-styles module (M3h): with the shipped NoVariationCss the group gets no is-style-tight--N
@@ -169,3 +169,6 @@ none av_players D36 no audio and video shortcode filters (override, atts, librar
 none the_content D42 no embed filters and no handler registration (embed_defaults, embed_oembed_html, oembed_result, wp_embed_register_handler, ...)
 none insecure_home_url D45 no fresh_site option: a site's first move of home to HTTPS always sets https_migration_required; WordPress leaves it off on a site still marked fresh
 none insecure_home_url D46 the insecure-URL gate reads home as on a plain-HTTP request and has no wp_should_replace_insecure_home_url filter; WordPress's home_url() uses https on a secure request
+# core/button's own renderer writes a dimensions.width as has-custom-width, the width classes and the
+# --wp--block-button--width property; the generated supports families leave button widths out until it lands.
+t13-button-width html D1 core/button has no renderer before M3f (M3f core renderers): its dimensions.width markup

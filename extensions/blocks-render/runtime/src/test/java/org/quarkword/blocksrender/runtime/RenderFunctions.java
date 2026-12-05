@@ -467,16 +467,20 @@ final class RenderFunctions {
         return ScopeAccess.runIn(scope, () -> {
             scope.styleStores().clear();
             // the case's theme.json viewport breakpoints (as bt-141 has them), for the request group
-            JsonNode viewport = in.path("themeJson").path("settings").path("viewport");
-            if (viewport.isObject()) {
+            JsonNode themeJson = in.path("themeJson");
+            if (themeJson.has("version") && themeJson.path("settings").has("viewport")) {
                 FixedGlobalSettings fixture = ThemeFixture.load(theme).globalSettings();
                 ObjectNode settings = fixture.settings().deepCopy();
-                // merged into the theme's map, as WordPress's update_with merges it
-                ObjectNode merged = settings.get("viewport") instanceof ObjectNode existing
-                        ? existing
-                        : settings.putObject("viewport");
-                viewport.properties()
-                        .forEach(e -> merged.set(e.getKey(), e.getValue().deepCopy()));
+                ObjectNode given = viewportOverride(themeJson.path("settings").get("viewport"));
+                if (given.isEmpty()) {
+                    // nothing valid: the theme's breakpoints are gone and WordPress's defaults apply
+                    settings.remove("viewport");
+                } else if (settings.get("viewport") instanceof ObjectNode existing) {
+                    // the valid breakpoints merged into the theme's map
+                    given.properties().forEach(e -> existing.set(e.getKey(), e.getValue()));
+                } else {
+                    settings.set("viewport", given);
+                }
                 SettingsSnapshot.of(
                         scope, new FixedGlobalSettings(settings, fixture.styles(), fixture.themeHasThemeJson()));
             }
@@ -509,6 +513,76 @@ final class RenderFunctions {
             }
             return out;
         });
+    }
+
+    /**
+     * What a theme.json {@code settings.viewport} given through {@code wp_theme_json_data_theme} contributes, as
+     * php answers {@code wp_get_global_settings(['viewport'])} after it: only {@code mobile} and {@code tablet}
+     * values that are text of digits, an optional fraction and {@code px}, {@code em} or {@code rem} (trimmed), and
+     * {@code tablet} only when it is wider than the given {@code mobile} (em and rem count 16px). The theme's
+     * breakpoints then take these values; with none, WordPress drops the theme's breakpoints. Data without a
+     * {@code version} leaves the theme's breakpoints alone (the caller's check).
+     */
+    static ObjectNode viewportOverride(JsonNode viewport) {
+        ObjectNode out = OracleJson.MAPPER.createObjectNode();
+        if (viewport == null || !viewport.isObject()) {
+            return out;
+        }
+        String mobile = breakpoint(viewport.get("mobile"));
+        String tablet = breakpoint(viewport.get("tablet"));
+        if (mobile != null && tablet != null && !(breakpointPixels(tablet) > breakpointPixels(mobile))) {
+            tablet = null;
+        }
+        if (mobile != null) {
+            out.put("mobile", mobile);
+        }
+        if (tablet != null) {
+            out.put("tablet", tablet);
+        }
+        return out;
+    }
+
+    private static String breakpoint(JsonNode value) {
+        if (value == null || !value.isTextual()) {
+            return null;
+        }
+        String text = value.textValue();
+        int start = 0;
+        int end = text.length();
+        while (start < end && " \t\n\r\0\u000B".indexOf(text.charAt(start)) >= 0) {
+            start++;
+        }
+        while (end > start && " \t\n\r\0\u000B".indexOf(text.charAt(end - 1)) >= 0) {
+            end--;
+        }
+        text = text.substring(start, end);
+        int i = 0;
+        int digits = 0;
+        while (i < text.length() && text.charAt(i) >= '0' && text.charAt(i) <= '9') {
+            i++;
+            digits++;
+        }
+        if (i < text.length() && text.charAt(i) == '.') {
+            i++;
+            int fraction = 0;
+            while (i < text.length() && text.charAt(i) >= '0' && text.charAt(i) <= '9') {
+                i++;
+                fraction++;
+            }
+            if (fraction == 0) {
+                return null;
+            }
+        } else if (digits == 0) {
+            return null;
+        }
+        String unit = text.substring(i);
+        return "px".equals(unit) || "em".equals(unit) || "rem".equals(unit) ? text : null;
+    }
+
+    private static double breakpointPixels(String breakpoint) {
+        int unit = breakpoint.length() - (breakpoint.endsWith("rem") ? 3 : 2);
+        double value = Double.parseDouble(breakpoint.substring(0, unit));
+        return breakpoint.endsWith("px") ? value : value * 16;
     }
 
     /**
@@ -634,7 +708,8 @@ final class RenderFunctions {
             }
             case "wp_sanitize_block_gap_value" -> {
                 JsonNode sanitized = GapValues.sanitize(args.path(0));
-                result = sanitized == null ? NullNode.getInstance() : sanitized;
+                // PHP's empty array encodes as []
+                result = sanitized == null ? NullNode.getInstance() : phpDecoded(sanitized);
             }
             case "wp_typography_get_preset_inline_style_value" -> {
                 if (!args.path(0).isTextual() || !args.path(1).isTextual()) {
