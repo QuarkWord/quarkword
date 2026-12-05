@@ -2,16 +2,26 @@ package org.quarkword.blocksrender.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.quarkword.blocks.BlockInstance;
+import org.quarkword.blocks.BlockRenderContext;
+import org.quarkword.blocks.BlockRenderer;
+import org.quarkword.blocks.BlockType;
 import org.quarkword.blocksrender.BlockOutputFilter;
 import org.quarkword.blocksrender.ForBlock;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.ShortcodeProvider;
+import org.quarkword.blocksrender.supports.BlockWrapper;
 import org.quarkword.core.WordPressPriority;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wphtml.HtmlTagProcessor;
@@ -51,6 +61,24 @@ class ReadmeExampleTest {
         }
     }
 
+    // README "Block supports: the wrapper path": a dynamic block's renderer writes its wrapper through BlockWrapper
+    @ApplicationScoped
+    public static class NoticeRenderer implements BlockRenderer {
+
+        @Inject
+        BlockWrapper wrapper;
+
+        @Override
+        public String blockName() {
+            return "acme/notice";
+        }
+
+        @Override
+        public String render(BlockRenderContext context) {
+            return "<div " + wrapper.attributes(Map.of("class", "x")) + ">" + context.content() + "</div>";
+        }
+    }
+
     @Test
     void theShortcodeJoinsTheContentChain() {
         TestChain chain = TestChain.builder().provider(new YearShortcode()).build();
@@ -69,5 +97,29 @@ class ReadmeExampleTest {
                         + "<!-- wp:test/static {\"lead\":true} --><p>Static</p><!-- /wp:test/static -->",
                 TestBlocks.Context.NONE));
         assertThat(out).isEqualTo("<p class=\"is-lead\">First</p><p>Second</p><p>Static</p>");
+    }
+
+    @Test
+    void blockWrapperExample() throws IOException {
+        // WordPress 7.1.3 (supports_render on a probe type with the same supports, the extra class "x") writes
+        // the extra classes first, then align, className, the generated class and the colour classes
+        ObjectNode supports = (ObjectNode)
+                new ObjectMapper().readTree("{\"align\":true,\"color\":{\"text\":true,\"background\":true}}");
+        BlockType type = BlockType.builder("acme/notice").supports(supports).build();
+        NoticeRenderer renderer = new NoticeRenderer();
+        renderer.wrapper = SupportsHarness.wrapperOver(List.of(type), SupportsHarness.coreWrapperSupports());
+        Pipeline pipeline = SupportsHarness.pipelineWith(type, renderer);
+        String markup =
+                "<!-- wp:acme/notice {\"align\":\"wide\",\"className\":\"mine\",\"textColor\":\"vivid-red\"} /-->";
+        String expected =
+                "<div class=\"x alignwide mine wp-block-acme-notice has-text-color has-vivid-red-color\"></div>";
+        assertThat(ScopeAccess.run(() -> pipeline.doBlocks(markup, SupportsHarness.NO_POST)))
+                .isEqualTo(expected);
+        // the README prints this call, this block and this output
+        String readme = Files.readString(KnownDifferenceLabelsTest.README, StandardCharsets.UTF_8);
+        assertThat(readme)
+                .contains("wrapper.attributes(Map.of(\"class\", \"x\"))")
+                .contains(markup)
+                .contains(expected);
     }
 }

@@ -9,8 +9,9 @@ t3-notes-s2001 result D17 WordPress leaves the 1,002nd marker pair in place abov
 t3-notes-n999 result D17 WordPress leaves one </mark> behind on 999 nested notes; every marker is unwrapped here
 t3-notes-n1000 result D17 WordPress leaves one </mark> behind on 1,000 nested notes; every marker is unwrapped here
 t3-notes-n1500 result D17 WordPress leaves one whole marker behind on 1,500 nested notes; every marker is unwrapped here
-# The block supports (layout classes, the classic theme's group inner container, typography styles and the
-# block-supports CSS) are the block supports'; until they land, every case whose WordPress output carries them differs (README D1).
+# These pipeline hand cases predate the block supports and still run the pipeline without the support beans, so the
+# layout classes, the classic theme's group inner container and the stored layout CSS WordPress adds are missing; the
+# block-supports families render the same blocks with the supports (README D1).
 t3-rp-g2 do_blocks D1 core/group renders its layout classes and the classic inner container
 t3-rp-g20 do_blocks D1 core/group renders its layout classes and the classic inner container
 t3-rp-g21 do_blocks D1 core/group renders its layout classes and the classic inner container
@@ -42,15 +43,15 @@ none attributes D7 a format check on a list or a map (ip: on any non-string) wit
 none the_content D10 wpautop output over the configured limit: WordPress runs out of memory; QuarkWord passes the step's input on, without paragraphs
 none the_content D11 a post nested beyond quarkword.blocks-render.max-depth levels (512 by default; the harness parses to 1,024) or over a million blocks: WordPress's parser has no limit; QuarkWord's block-hooks pass and do_blocks leave the content as stored (a deliberate safety bound)
 none the_content D12 shortcode handlers nesting their expansions beyond 64 levels: WordPress has no limit; QuarkWord's do_shortcode leaves the content as it arrived
-# The reader-cases family replays the block-supports recordings' items (supports-cases/bs-*.jsonl, bt.jsonl); until the
-# support it needs is implemented, the item's html or css differs (README D1). A support's lines are deleted when it lands;
-# a line that stops differing fails the run. The three core/site-title items wait for M3f's core renderers.
+# The reader-cases family replays the block-supports recordings' items (supports-cases/bs-*.jsonl, bt.jsonl). The items
+# below render core blocks whose own renderers are M3f's (README D1); a line that stops differing fails the run.
 bt-33 html D1 core/site-title has no renderer before M3f (M3f core renderers); Dynamic core block (core/site-title) uses the wrapper: align, className, anchor
 bt-40 html D13 no block_default_classname filter: WordPress's filter renames the generated class of qw/dyn and empties qw/dyn-plain's; QuarkWord prints the generated class names (block_default_classname filter can change or empty the generated class)
 bt-152 html D1 core/navigation-link has no renderer before M3f (M3f core renderers); Navigation link :hover (selector-less block: root selector falls back to the instance class)
 bt-152 css D1 core/navigation-link has no renderer before M3f (M3f core renderers); Navigation link :hover (selector-less block: root selector falls back to the instance class)
 bt-171 html D1 core/site-title has no renderer before M3f (M3f core renderers); Group with a wp-elements class: dynamic blocks like core/site-title nested inside are unaffected
-# The excerpt cases render the core fixture types, whose style handles (README D9) and layout classes (README D1) are M3f's and the block supports'.
+# The excerpt cases render the core fixture types, whose style handles are M3f's (README D9), through the pipeline
+# without the support beans (README D1).
 t8-rp-g105 queued D9 the core/heading fixture type carries no style handle
 t8-ex-g105-get queued D9 the core/heading fixture type carries no style handle
 t8-ex-g105 queued D9 the core/heading fixture type carries no style handle
@@ -172,3 +173,7 @@ none insecure_home_url D46 the insecure-URL gate reads home as on a plain-HTTP r
 # core/button's own renderer writes a dimensions.width as has-custom-width, the width classes and the
 # --wp--block-button--width property; the generated supports families leave button widths out until it lands.
 t13-button-width html D1 core/button has no renderer before M3f (M3f core renderers): its dimensions.width markup
+# Registration-time differences no oracle case shows: the harness registers every type up front and loads each theme's
+# registered block styles from its fixture (README D47, D48).
+none supports_render D47 no late block type registration: every type gets the support attributes, where WordPress gives a type registered after init 22 none and its supports see unvalidated values
+none supports_render D48 theme.json partial variations are not registered as block styles by the shipped RegisteredBlockStyles (M3h): the layout gap fallback ignores their blockGap

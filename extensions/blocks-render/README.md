@@ -111,6 +111,36 @@ ThemeSupports theme;       // current_theme_supports: theme.has("html5", "captio
   and answers false: the global settings bean would not follow it, so it waits for a theme-backed bean.
 - The configuration is described under "Configuration".
 
+The block supports have SPIs of their own in `org.quarkword.blocksrender.supports`; the module ships a default bean
+for each, and an application or a theme module replaces one by declaring its own bean:
+
+- `BlockWrapper` is `get_block_wrapper_attributes`: a dynamic block's renderer injects it and writes its wrapper
+  tag's attributes with it (see "Block supports: the wrapper path").
+- `WrapperSupport` is one support of WordPress's `WP_Block_Supports` registry with an `apply` callback: every bean is
+  asked by `BlockWrapper`, in `@Priority` order (the module's take 1100 down to 100, so a bean of priority 450 runs
+  between spacing and dimensions).
+- `FluidTypography` is `wp_get_typography_font_size_value`, `wp_get_typography_value_and_unit` and
+  `wp_get_computed_fluid_typography_value` on the request's global settings; the typography supports and the
+  block-level presets call it for every font size they print.
+- `ViewportMediaQueries` is `WP_Theme_JSON::get_viewport_media_queries`: the theme's `settings.viewport` breakpoints
+  (or 480px and 782px) as the media queries the responsive layouts, block visibility and block states use.
+- `RegisteredBlockStyles` is `WP_Block_Styles_Registry`: the layout support asks it whether a block's `is-style-*`
+  variation is registered before taking that variation's `blockGap` as the gap fallback. The default answers from the
+  registered types' `styles` (block.json); a theme module that registers theme.json partial variations replaces it
+  (D48).
+- `BlockStyleVariationCss` renders one block style variation instance's stylesheet; the shipped `NoVariationCss`
+  answers `""` until a theme-styles module renders theme.json stylesheets (D33).
+
+The supports that run while a block renders are `BlockOutputFilter`, `BlockDataFilter` and `BlockPreRender` beans at
+WordPress's priority 10, each at the sub-order of its WordPress callback, named by the constants of `SupportOrder`
+(`org.quarkword.blocksrender.runtime.supports`, see "WordPress mapping"). Each constant is the constant expression
+`WordPressPriority.BASE - WordPressPriority.SUB_ORDERS * 10 - sub`, so it can stand in an annotation
+(`@Priority(SupportOrder.LAYOUT)`), and equals `WordPressPriority.of(10, sub)` in code. The sub-orders of one hook are
+consecutive, as WordPress's callbacks are: a bean that should run after every support, as a plugin's
+`render_block` callback added at priority 10 does, takes `@Priority(SupportOrder.STATES - 1)` or a later sub-order; a
+bean that should run before them takes a priority below 10 (a higher `@Priority`); two beans of the same value run in
+the order of their fully qualified class names.
+
 ### The block pipeline
 
 `Pipeline` (`org.quarkword.blocksrender.runtime`, `@ApplicationScoped`) is WordPress's `do_blocks` and `render_block`:
@@ -151,13 +181,28 @@ A dynamic block's renderer writes WordPress's `get_block_wrapper_attributes` thr
 (`org.quarkword.blocksrender.supports`):
 
 ```java
-@Inject
-BlockWrapper wrapper;
+@ApplicationScoped
+public class NoticeRenderer implements BlockRenderer {
 
-public String render(BlockRenderContext context) {
-    return "<div " + wrapper.attributes(Map.of("data-x", "1")) + ">" + context.content() + "</div>";
+    @Inject
+    BlockWrapper wrapper;
+
+    @Override
+    public String blockName() {
+        return "acme/notice";
+    }
+
+    @Override
+    public String render(BlockRenderContext context) {
+        return "<div " + wrapper.attributes(Map.of("class", "x")) + ">" + context.content() + "</div>";
+    }
 }
 ```
+
+With `acme/notice` registered with `supports` `{"align":true,"color":{"text":true,"background":true}}`, the block
+`<!-- wp:acme/notice {"align":"wide","className":"mine","textColor":"vivid-red"} /-->` renders as
+`<div class="x alignwide mine wp-block-acme-notice has-text-color has-vivid-red-color"></div>`, as in WordPress
+(`ReadmeExampleTest`): the caller's classes first, then the supports' in registry order.
 
 `attributes()` and `attributes(extra)` read the block the pipeline is rendering (`RenderScope.blockToRender()`), look
 its type up in the registry, prepare its attributes against the registry's schema (the supports' attributes
@@ -697,23 +742,46 @@ priority is WordPress's, the position the order of the callbacks registered at t
 | `ZeroChunks` | the parser's `0` chunk rule | |
 | `ParagraphClassFilter` | `block_core_paragraph_add_class` | `render_block_core/paragraph` |
 | `TemplateContextFilter` | `_block_template_render_without_post_block_context` | `render_block_context` |
-| `TypographyFilter` | `wp_render_typography_support` | `render_block`, 10 (first) |
-| `InlineNoteMarkersFilter` | `wp_strip_inline_note_markers` | `render_block`, 10 |
-| `LayoutFilter`, `LayoutStyle`, `ChildLayout` | `wp_render_layout_support_flag`, `wp_get_layout_style`, `wp_get_child_layout_style_rules` | `render_block`, 10 |
-| `ParentLayoutDataFilter` | `wp_add_parent_layout_to_parsed_block` | `render_block_data` |
-| `GroupInnerContainerFilter` | `wp_restore_group_inner_container` | `render_block_core/group` |
-| `ImageOuterContainerFilter` | `wp_restore_image_outer_container` | `render_block_core/image` |
-| `PositionFilter` | `wp_render_position_support` | `render_block`, 10 |
-| `AspectRatioFilter` | `wp_render_dimensions_support` | `render_block`, 10 |
-| `BackgroundFilter` | `wp_render_background_support` | `render_block`, 10 |
-| `ElementsDataFilter`, `ElementsClassFilter` | `wp_render_elements_support_styles`, `wp_render_elements_class_name` | `render_block_data`, `render_block` |
-| `VariationDataFilter`, `VariationClassFilter` | `wp_render_block_style_variation_support_styles`, `wp_render_block_style_variation_class_name` | `render_block_data`, `render_block` |
-| `CustomCssDataFilter`, `CustomCssClassFilter`, `CustomCssProcessor` | `wp_render_custom_css_support_styles`, `wp_render_custom_css_class_name`, `WP_Theme_JSON::process_blocks_custom_css` | `render_block_data`, `render_block` |
-| `DuotoneFilter`, `DuotoneImageFilter` | `WP_Duotone::render_duotone_support`, `WP_Duotone::restore_image_outer_container` | `render_block`, `render_block_core/image` |
-| `PresetsPreRender`, `PresetsClassFilter` | `_wp_add_block_level_preset_styles`, `_wp_add_block_level_presets_class` | `pre_render_block`, `render_block` |
-| `VisibilityFilter` | `wp_render_block_visibility_support` | `render_block` |
-| `StatesFilter` | `wp_render_block_states_support` | `render_block` (last support) |
-| `BlockWrapper` and the `WrapperSupport` beans | `get_block_wrapper_attributes`, `WP_Block_Supports::apply_block_supports` | |
+| `TypographyFilter`, `FontSizeRewrite` | `wp_render_typography_support` | `render_block`, 10.0 (`SupportOrder.TYPOGRAPHY`) |
+| `InlineNoteMarkersFilter` | `wp_strip_inline_note_markers` | `render_block`, 10.1 (`INLINE_NOTES`) |
+| `PresetsClassFilter` | `_wp_add_block_level_presets_class` | `render_block`, 10.2 (`PRESETS_CLASS`) |
+| `ElementsClassFilter` | `wp_render_elements_class_name` | `render_block`, 10.3 (`ELEMENTS_CLASS`) |
+| `LayoutFilter`, `LayoutStyle`, `ChildLayout`, `ResponsiveLayout`, `GapValues` | `wp_render_layout_support_flag`, `wp_get_layout_style`, `wp_get_child_layout_style_rules`, `wp_sanitize_block_gap_value` | `render_block`, 10.4 (`LAYOUT`) |
+| `PositionFilter` | `wp_render_position_support` | `render_block`, 10.5 (`POSITION`) |
+| `AspectRatioFilter` | `wp_render_dimensions_support` | `render_block`, 10.6 (`DIMENSIONS`) |
+| `DuotoneFilter`, `DuotoneState`, `DuotoneSvg`, `DuotoneColors`, `DuotonePresets` | `WP_Duotone::render_duotone_support` and the `WP_Duotone` collections, filters and editor settings | `render_block`, 10.7 (`DUOTONE`) |
+| `BackgroundFilter` | `wp_render_background_support` | `render_block`, 10.8 (`BACKGROUND`) |
+| `VariationClassFilter` | `wp_render_block_style_variation_class_name` | `render_block`, 10.9 (`VARIATION_CLASS`) |
+| `VisibilityFilter` | `wp_render_block_visibility_support` | `render_block`, 10.10 (`VISIBILITY`) |
+| `CustomCssClassFilter` | `wp_render_custom_css_class_name` | `render_block`, 10.11 (`CUSTOM_CSS_CLASS`) |
+| `StatesFilter`, `StateRules`, `StateSelector` | `wp_render_block_states_support`, `wp_build_state_selector` | `render_block`, 10.12 (`STATES`) |
+| (M3f's core blocks) | `block_core_gallery_data_id_backcompatibility`, `block_core_latest_posts_migrate_categories`, `block_core_navigation_typographic_presets_backcompatibility`, `block_core_query_disable_enhanced_pagination` | `render_block_data`, 10.0–10.3 (left free) |
+| `ElementsDataFilter` | `wp_render_elements_support_styles` | `render_block_data`, 10.4 (`DATA_ELEMENTS`) |
+| `ParentLayoutDataFilter` | `wp_add_parent_layout_to_parsed_block` | `render_block_data`, 10.5 (`DATA_PARENT_LAYOUT`) |
+| `VariationDataFilter`, `VariationNames` | `wp_render_block_style_variation_support_styles` | `render_block_data`, 10.6 (`DATA_VARIATION`) |
+| `CustomCssDataFilter`, `CustomCssProcessor` | `wp_render_custom_css_support_styles`, `WP_Theme_JSON::process_blocks_custom_css` | `render_block_data`, 10.7 (`DATA_CUSTOM_CSS`) |
+| `PresetsPreRender`, `PresetStylesheet` | `_wp_add_block_level_preset_styles` | `pre_render_block`, 10.0 (`PRE_PRESETS`) |
+| `GroupInnerContainerFilter` | `wp_restore_group_inner_container` | `render_block_core/group`, 10.0 (`GROUP_RESTORE`) |
+| `ImageOuterContainerFilter` | `wp_restore_image_outer_container` | `render_block_core/image`, 10.0 (`IMAGE_RESTORE_LAYOUT`) |
+| `DuotoneImageFilter` | `WP_Duotone::restore_image_outer_container` | `render_block_core/image`, 10.1 (`IMAGE_RESTORE_DUOTONE`) |
+| `BlockWrapper` (`DefaultBlockWrapper`) | `get_block_wrapper_attributes`, `WP_Block_Supports::apply_block_supports` | |
+| `AlignSupport` | `wp_apply_alignment_support` | wrapper registry, `@Priority(1100)` |
+| `CustomClassNameSupport` | `wp_apply_custom_classname_support` | wrapper registry, 1000 |
+| `GeneratedClassNameSupport` | `wp_apply_generated_classname_support` | wrapper registry, 900 |
+| `ColorsSupport` | `wp_apply_colors_support` | wrapper registry, 800 |
+| `TypographySupport` | `wp_apply_typography_support` | wrapper registry, 700 |
+| `BorderSupport` | `wp_apply_border_support` | wrapper registry, 600 |
+| `SpacingSupport` | `wp_apply_spacing_support` | wrapper registry, 500 |
+| `DimensionsSupport` | `wp_apply_dimensions_support` | wrapper registry, 400 |
+| `ShadowSupport` | `wp_apply_shadow_support` | wrapper registry, 300 |
+| `AriaLabelSupport` | `wp_apply_aria_label_support` | wrapper registry, 200 |
+| `AnchorSupport` | `wp_apply_anchor_support` | wrapper registry, 100 |
+| `DefaultFluidTypography` (`FluidTypography`) | `wp_get_typography_font_size_value`, `wp_get_typography_value_and_unit`, `wp_get_computed_fluid_typography_value` | |
+| `DefaultViewportMediaQueries` (`ViewportMediaQueries`) | `WP_Theme_JSON::get_viewport_media_queries` | |
+| `DefaultRegisteredBlockStyles` (`RegisteredBlockStyles`) | `WP_Block_Styles_Registry::is_registered` for the styles of block.json | |
+| `NoVariationCss` (`BlockStyleVariationCss`) | the variation stylesheet of `wp_render_block_style_variation_support_styles` (empty, D33) | |
+| `BlockSelectors` | `wp_get_block_css_selector` | |
+| `Supports`, `ParsedBlocks` | `block_has_support`, `wp_should_skip_block_supports_serialization`, the parsed block as `serialize()` and `wp_json_encode` see it | |
 | `CaptionShortcode` | `img_caption_shortcode` | `[caption]`, `[wp_caption]` |
 | `GalleryShortcode` | `gallery_shortcode` | `[gallery]` |
 | `AudioShortcode`, `VideoShortcode` (media `MediaPlayers`) | `wp_audio_shortcode`, `wp_video_shortcode` | `[audio]`, `[video]` |
@@ -744,6 +812,29 @@ priority is WordPress's, the position the order of the callbacks registered at t
   left as stored by every block pass, with a warning: WordPress's parser has no limit (D11).
 - **Embeds and HTTPS follow the render context**: a context that says the page is secure turns attachment URLs,
   attachment page links and the smilies' base to `https`, as `is_ssl()` does in WordPress.
+- **Raw attributes for the render filters, prepared ones for the wrapper.** The `render_block` and `render_block_data`
+  supports read the block's attributes as the parser gives them (a mistyped value reaches them, and each treats it as
+  WordPress does); `BlockWrapper` and the `WrapperSupport` beans read the attributes prepared against the type's
+  schema, so an invalid `align` or `textColor` is gone before they run.
+- **The supports patch the first tag.** Every `render_block` support adds its classes and inline CSS to the first
+  element opener of the block's output, skipping text, comments and closers, whatever the tag is (an `IMG`, an SVG
+  element, an uppercase or unquoted tag). Output with no tag gets no class, while the rules of a child layout and of
+  duotone are still stored, as in WordPress.
+- **The request's counters are shared.** `wp-container-N` (position), the block style variation instances and the
+  custom duotone ids take numbers from the request's one `wp_unique_id` counter, and the `wp-elements-` ids from the
+  `wp_unique_prefixed_id` counter of their prefix, across every post of the request; so a number depends on what
+  rendered before it, a position type the theme does not allow still uses one up, and a variation without a
+  stylesheet still takes its number (D33).
+- **Static blocks are trusted.** A static block's saved markup is the editor's: the colour, typography, border,
+  spacing and dimensions classes and inline styles it carries render as saved, never recomputed from or checked
+  against the attributes, as in WordPress; the wrapper path is for dynamic blocks only, and the render filters add
+  only what WordPress adds on render.
+- **The root gap is `24px`.** WordPress's own theme.json sets the root `styles.spacing.blockGap` to `24px`, classic
+  themes keep it (the shipped `GlobalSettings` holds it), and it shadows a block type's `__experimentalDefault` gap
+  (columns' `2em`), which counts only when a theme sets the root gap to null; a grid layout falls back to `24px` even
+  on a classic theme.
+- **Only `__experimentalSkipSerialization` counts.** A block.json `skipSerialization` key without the prefix is
+  ignored on render, as in WordPress, so the styles it names are still serialised.
 
 ## Performance and safety
 
@@ -764,8 +855,11 @@ priority is WordPress's, the position the order of the callbacks registered at t
 
 `BlocksRenderParityTest` (with `-Pwp-parity`, php 8.4 with `pcntl`) compares the module with WordPress 7.1.3, booted
 without a database by `src/test/php/render-driver.php` over the release tree of `testing/wp-scenario`, with the fixture
-posts and attachments of `render-fixtures.json` and the harness block types of `test-blocks.php`. One php process boots
-per theme; each request group of cases runs in a forked child, so the cases of a group share one WordPress request.
+posts and attachments of `render-fixtures.json` and the harness block types of `test-blocks.php`. The cases are grouped
+by theme and then by request group, and one php process boots for each batch of at most 2,500 cases of one theme
+(`ORACLE_BATCH`), split only between whole request groups (a larger group runs alone), so every php run stays far below
+the oracle's 10-minute limit; each request group runs in a forked child, so the cases of a group share one WordPress
+request. The run prints `blocks-render parity: N oracle calls, the slowest S s`.
 
 - The hand cases of `render-parity-cases.json` and the recorded block-supports items; a recorded output must also equal WordPress's answer.
 - Generated families, 2,000 cases each, seeded `blocks-render-<family>` (`RenderArbitraries`): `do_blocks`,
@@ -789,9 +883,14 @@ per theme; each request group of cases runs in a forked child, so the cases of a
   the run, and a QuarkWord exception fails it whatever the list says. `KnownDifferenceLabelsTest` (a plain unit test)
   checks that the list and the table below name the same labels: every row has an entry or a `none` line, and a row
   marked "no longer a difference" has none.
-- The run prints `blocks-render parity: N cases, M comparisons, 0 differences` and must reach `MIN_COMPARISONS`. CI
-  runs it in the WordPress parity build and checks that its report shows it ran (`require-tests-ran.sh`) and that
-  `supports-content` ran at least 2,000 cases.
+- The block-supports hand cases replay the two block-supports recordings (`supports-cases/bs-*.jsonl`, `bt.jsonl`,
+  on the reader themes) and add WordPress's answers for the first tag every support patches and for full supports
+  pages; button widths are left out of the generated families, since core/button's own renderer writes them (M3f, the
+  `t13-button-width` line of D1).
+- The run prints `blocks-render parity: N cases, M comparisons, 0 differences` and must reach `MIN_COMPARISONS`
+  (133,000). CI runs it in the WordPress parity build and checks that its report shows it ran
+  (`require-tests-ran.sh`) and that `supports-content` ran at least 2,000 cases; `supportsFamiliesMeetTheirMinimum`
+  checks every supports family's 2,000 cases.
 
 ## Security notes
 
@@ -808,10 +907,23 @@ per theme; each request group of cases runs in a forked child, so the cases of a
   module are asked, never the page a URL names (no discovery, D38), at most `embed.max-fetches` exchanges per request
   (D41), and the answer is cached in the post's meta, so later views ask nothing. HTML from a provider not named in
   `quarkword.oembed.trusted-providers` is filtered as WordPress filters a discovered provider's.
-- **Block-level presets that inject CSS are dropped** (D43), a deliberate deviation from WordPress.
-- **Block support styles are the block supports'** (README sections above): their
-  CSS goes through the style engine and `safecss_filter_attr`, whose behaviour the style engine README's Security
-  notes describe (`;` and `url(` in values).
+- **Block-level presets that inject CSS are dropped** (D43), a deliberate deviation from WordPress. WordPress prints a
+  group's `settings` presets as they are saved, so any author who can publish a post can save a palette colour such as
+  `red;}body{display:none`: its `}` closes the variables rule and `body{display:none` becomes a page-wide rule of the
+  page's styles, which hides or restyles the whole page for every visitor. QuarkWord drops every entry whose value or
+  slug holds `{`, `}` or `;`, or a CSS escape of one; the rest prints as in WordPress.
+- **The style engine's injections are copied.** The colour, typography, border, spacing, dimensions, background,
+  layout, position, elements and states supports build their CSS through the style engine and
+  `safecss_filter_attr` as WordPress does, so the behaviour the style engine README's Security notes describe reaches
+  rendered posts: a `;` inside a style value adds declarations to the block's inline style or stored rule (any
+  property the sanitiser allows), a background image URL goes into `url('…')` unescaped, and layout values reach the
+  stored CSS as PHP interpolates them, the sanitiser being the guard. An author can therefore add any declaration the
+  sanitiser allows to the block they wrote, as in WordPress. Whether to harden these values (a deviation from WordPress's output) is decided in the security review of public pages (M3k).
+- **No CSS closes its style tag.** Every inline style and support style tag the module prints writes a `</style`
+  inside its CSS (any ASCII case) as `\3c\2fstyle`, as WordPress's printer does, and `wp_add_inline_style`'s cut of a
+  wrapping `<style>` tag is kept; custom CSS holding anything tag-like is refused before it is scoped
+  (`SupportsPageTest.noSupportOutputClosesAStyleTag` checks every support's output with `</style><script>` values).
+  Custom CSS is author-controlled CSS by design: authors without `edit_css` have it stripped when they save.
 
 ## Source policy
 
@@ -825,7 +937,7 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 
 | # | Difference |
 |---|---|
-| D1 | Block supports are not applied yet: no layout, colour, typography, border, spacing or other support classes and styles, no `wp-container-*` ids, no block-supports CSS, and no classic-theme `wp-block-group__inner-container`. E3 adds them on this module's filter SPIs; until then a block that WordPress decorates renders as its saved HTML plus the pipeline's own filters. The only core types the parity harness registers are `core/paragraph` and `core/group` until M3f ships the core blocks, so the other core types' style handles (`core/columns`, `core/column`, `core/buttons`, `core/button`) are not queued where WordPress queues them. |
+| D1 | WordPress's dynamic core block renderers ship in M3f: until then `core/site-title` and `core/navigation-link` have no renderer, so they render without the markup WordPress writes for them (the site title, the link), and `core/button` lacks what its own render callback writes for a `dimensions.width` (`has-custom-width wp-block-button__width wp-block-button__width-50` and `--wp--block-button--width: 50;`). The parity run's pipeline and excerpt hand cases written before the block supports (the `t3-*`, `t4-*` and `t8-*` lines) still run the pipeline without the support beans, so their core group, columns, buttons and quote markup lacks the layout classes, the classic inner container and the stored layout CSS WordPress adds; the block-supports families render the same blocks with the supports and agree with WordPress. |
 | D2 | The attribute validator (lib-wp-rest-schema, its D1) does not evaluate the regular-expression keywords of a block attribute schema: a `pattern` is not checked (the value is accepted) and `patternProperties` match no key (such a key is accepted without validation). No core block declares either; the module's main code uses no regular expressions. |
 | D3 | A `metadata.ignoredHookedBlocks` attribute, or a decoded `_wp_ignored_hooked_blocks` post meta, that is a scalar (a decoded JSON string such as `"x"`, a number, `true`) stops WordPress with a type error (`in_array()` on a non-array) and the page fails; QuarkWord treats it as an empty list and inserts the hooked blocks. A stored container value (a PHP-serialised array in WordPress, which `json_decode()` refuses with a type error) also fails the page there; QuarkWord uses it as the list. A list or a map of names behaves as in WordPress (exact text matches); a textual meta that is not JSON (`abc`, blank text) decodes to nothing in both and ignores nothing. |
 | D4 | No `hooked_block_types`, `hooked_block` and `hooked_block_{type}` filters: WordPress plugins change the hooked blocks through them, and QuarkWord offers no SPI for that yet. The hooked blocks are the registered types' `blockHooks`, and a hooked block is always inserted as its void delimiter with no attributes. |
@@ -871,3 +983,5 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D44 | A block-level preset entry that is text, or whose `slug` is a list or a map, stops WordPress with a PHP type error and the page fails; QuarkWord leaves that entry out (debug log) and prints the others. |
 | D45 | QuarkWord keeps no `fresh_site` option, so a site's first move of `home` to HTTPS always sets `https_migration_required` and enables the insecure-URL replacement; WordPress leaves it off on a site still marked fresh (one with no content edits since installation). A `fresh_site` option written by an application is read as WordPress reads it. |
 | D46 | The insecure-URL gate reads the home URL as on a plain-HTTP request, and there is no `wp_should_replace_insecure_home_url` filter: on an HTTPS request WordPress's `home_url()` always uses `https`, so a site whose stored `home` is `http://` but whose `siteurl` is `https://` with the flag set gets its `http://` home URLs upgraded on secure requests only; QuarkWord never upgrades them for such a site. |
+| D47 | There is no late block type registration: WordPress adds the support attributes (`style`, `align`, `textColor`, `layout`, …) only to the types registered before its block supports are set up (`init` priority 22), so a type a plugin registers later keeps such a value unvalidated and its supports see it as saved; QuarkWord registers every type at start-up, so every type gets the support attributes and an invalid value is dropped before the wrapper supports read it (blocks README, rest-wp-v2 D50). |
+| D48 | Theme.json partial variations are not registered as block styles: WordPress's `wp_register_block_style_variations_from_theme_json_partials` registers the variations of a theme's partials (Twenty Twenty-Five's `section-1` to `section-5` for group, columns and column, named by slug or the kebab case of the title); the shipped `RegisteredBlockStyles` knows only the entries of the block types' `styles` lists until the theme-styles module (M3h) replaces it, so a block using such a variation takes the root or block gap as its layout gap fallback where WordPress takes the variation's `blockGap`. Classic themes have no partials. |
