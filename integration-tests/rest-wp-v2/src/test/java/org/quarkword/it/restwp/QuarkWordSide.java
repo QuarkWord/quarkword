@@ -56,7 +56,8 @@ final class QuarkWordSide implements Side {
      * The switches of WordPress's must-use plugin whose QuarkWord counterpart is part of the test application, so that
      * their option step has nothing to set here: {@code qw_parity_hidden_type} registers what {@link ItHiddenType} is,
      * {@code qw_parity_notice_block} what {@link ItNoticeBlock} is, {@code qw_parity_block_types} what
-     * {@link ItBlockTypes} is, {@code qw_parity_patterns} what {@link ItPatterns} is; {@code qw_parity_no_core_patterns}
+     * {@link ItBlockTypes} is, {@code qw_parity_supports_block} what {@link ItSupportsBlock} is,
+     * {@code qw_parity_patterns} what {@link ItPatterns} is; {@code qw_parity_no_core_patterns}
      * and {@code qw_parity_quarkword_theme} turn WordPress's core patterns off and select its theme without patterns,
      * which QuarkWord has neither of.
      */
@@ -64,6 +65,7 @@ final class QuarkWordSide implements Side {
             "qw_parity_hidden_type",
             "qw_parity_notice_block",
             "qw_parity_block_types",
+            "qw_parity_supports_block",
             "qw_parity_patterns",
             "qw_parity_no_core_patterns",
             "qw_parity_quarkword_theme");

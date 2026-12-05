@@ -1378,6 +1378,64 @@ class RestWpV2DbTest {
     }
 
     @Test
+    void blockRendererAppliesSupports() {
+        // main site of the network: the dynamic test type qw-render/box through the block supports (blocks-render in
+        // the application) on the classic theme's settings; the expected text is WordPress 7.1.3's answer to the same
+        // requests (the REST parity comparison, its harness classic theme)
+        String route = "/wp-json/wp/v2/block-renderer/qw-render/box?context=edit";
+        as("bob")
+                .get(route)
+                .then()
+                .statusCode(200)
+                .body(
+                        "rendered",
+                        equalTo("<div class=\"wp-block-qw-render-box is-layout-flow"
+                                + " wp-block-qw-render-box-is-layout-flow\"></div>"));
+        // the wrapper supports, in WordPress's order, then the layout classes of the render filter
+        as("bob")
+                .contentType(ContentType.JSON)
+                .body("{\"attributes\":{\"className\":\"extra  more\",\"align\":\"wide\",\"anchor\":\"top\","
+                        + "\"ariaLabel\":\"A box\",\"message\":\"Hi & bye\",\"style\":{\"color\":{\"text\":\"#ff0000\","
+                        + "\"background\":\"#000000\"},\"spacing\":{\"padding\":\"1em\",\"margin\":{\"top\":\"2px\"}},"
+                        + "\"typography\":{\"fontSize\":\"20px\"},\"border\":{\"width\":\"1px\",\"style\":\"solid\","
+                        + "\"radius\":\"3px\"},\"shadow\":\"var:preset|shadow|natural\",\"dimensions\":"
+                        + "{\"minHeight\":\"10px\"}}}}")
+                .post(route)
+                .then()
+                .statusCode(200)
+                .body(
+                        "rendered",
+                        equalTo("<div style=\"color:#ff0000;background-color:#000000;font-size:20px;border-radius:3px;"
+                                + "border-style:solid;border-width:1px;padding:1em;margin-top:2px;min-height:10px;"
+                                + "box-shadow:var(--wp--preset--shadow--natural)\" class=\"alignwide extra more"
+                                + " wp-block-qw-render-box has-text-color has-background is-layout-flow"
+                                + " wp-block-qw-render-box-is-layout-flow\" id=\"top\" aria-label=\"A box\">Hi &amp; bye"
+                                + "</div>"));
+        // a flex layout's container class
+        as("bob")
+                .contentType(ContentType.JSON)
+                .body("{\"attributes\":{\"layout\":{\"type\":\"flex\",\"flexWrap\":\"nowrap\","
+                        + "\"justifyContent\":\"center\"},\"style\":{\"spacing\":{\"blockGap\":\"2em\"}}}}")
+                .post(route)
+                .then()
+                .statusCode(200)
+                .body(
+                        "rendered",
+                        equalTo("<div class=\"wp-block-qw-render-box is-content-justification-center is-nowrap"
+                                + " is-layout-flex wp-container-qw-render-box-is-layout-e9d22336"
+                                + " wp-block-qw-render-box-is-layout-flex\"></div>"));
+        // hidden through its metadata: nothing, whatever the other supports
+        as("bob")
+                .contentType(ContentType.JSON)
+                .body("{\"attributes\":{\"message\":\"gone\",\"layout\":{\"type\":\"flex\"},"
+                        + "\"style\":{\"css\":\"color:red\"},\"metadata\":{\"blockVisibility\":false}}}")
+                .post(route)
+                .then()
+                .statusCode(200)
+                .body("rendered", equalTo(""));
+    }
+
+    @Test
     void patternsResolve() {
         // main site of the network: dave (contributor) may list the application's patterns, with their references
         // resolved

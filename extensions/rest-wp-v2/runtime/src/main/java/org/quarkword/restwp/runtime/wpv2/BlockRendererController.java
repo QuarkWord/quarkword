@@ -51,11 +51,10 @@ import org.quarkword.restwp.runtime.SchemaValidator;
  * rendered through the blocks module's {@link BlockRendering} for the post above 0, as WordPress's
  * {@code render_block} renders it with that post set up. With a render pipeline (the blocks-render module) that is
  * WordPress's attribute preparation, render filters and block supports; without one the renderer gets the attributes
- * with the declared defaults of those missing. A renderer answering null renders as {@code ""}, and so does a block
- * whose {@code metadata.blockVisibility} is {@code false}. The post is set up only once the caller may edit it, which
- * covers reading it. Content nested deeper than the block parser reads (a renderer that renders such content through
- * the pipeline) answers 500 {@code internal_server_error}, as an unexpected failure (README D12). The answer is not
- * reduced by context.
+ * with the declared defaults of those missing. A renderer answering null renders as {@code ""}. The post is set up
+ * only once the caller may edit it, which covers reading it. Content nested deeper than the block parser reads (a
+ * renderer that renders such content through the pipeline) answers 500 {@code internal_server_error}, as an
+ * unexpected failure (README D12). The answer is not reduced by context.
  */
 @ApplicationScoped
 public class BlockRendererController implements RestRouteProvider {
@@ -215,14 +214,7 @@ public class BlockRendererController implements RestRouteProvider {
                     RestError.of("internal_server_error", "There has been a critical error on this website.", 500));
         }
         ObjectNode body = RestJson.NODES.objectNode();
-        // a block hidden through its metadata renders as nothing, whatever its renderer answered
-        body.put("rendered", html == null || hidden(attributes) ? "" : html);
+        body.put("rendered", html == null ? "" : html);
         return RestResponse.ok(body);
-    }
-
-    /** Whether the attributes hide the block: {@code metadata.blockVisibility} is exactly {@code false}. */
-    private static boolean hidden(ObjectNode attributes) {
-        JsonNode visibility = attributes.path("metadata").path("blockVisibility");
-        return visibility.isBoolean() && !visibility.booleanValue();
     }
 }

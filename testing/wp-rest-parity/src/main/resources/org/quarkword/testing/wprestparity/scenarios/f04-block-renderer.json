@@ -1,9 +1,17 @@
 {
   "id": "f04",
-  "rule": "the block renderer (/wp/v2/block-renderer/{name}, Part G b13, b14): WordPress's order of checks on the test block type qw-it/notice (the arguments with their defaults first, so no context=edit is 400 for every caller, with Allow only for a permitted one; the context and attributes checked before post_id; then the permission, edit_post on a given post above 0, else edit_posts; then the case-sensitive lookup, 404 block_invalid with Allow), a registered type's attributes (unknown ones refused, a type mismatch, a support's attribute accepted), anything for an unregistered type, the escaped rendering by GET and POST, a block hidden by metadata.blockVisibility false (and the string \"false\", which does not hide it), HEAD, _fields and OPTIONS, a query name beating the URL's; core/paragraph (static, 404 on both sides) and core/archives, which WordPress renders and QuarkWord does not register (D51)",
+  "rule": "the block renderer (/wp/v2/block-renderer/{name}, Part G b13, b14): WordPress's order of checks on the test block type qw-it/notice (the arguments with their defaults first, so no context=edit is 400 for every caller, with Allow only for a permitted one; the context and attributes checked before post_id; then the permission, edit_post on a given post above 0, else edit_posts; then the case-sensitive lookup, 404 block_invalid with Allow), a registered type's attributes (unknown ones refused, a type mismatch, a support's attribute accepted), anything for an unregistered type, the escaped rendering by GET and POST, a block hidden by metadata.blockVisibility false (and the string \"false\", which does not hide it), HEAD, _fields and OPTIONS, a query name beating the URL's; core/paragraph (static, 404 on both sides) and core/archives, which WordPress renders and QuarkWord does not register (D51); then, on the harness classic theme, the block supports on the dynamic test type qw-render/box (the qw_parity_supports_block switch): the generated class and the default flow layout, every wrapper support at once, a flex and a constrained layout, sticky position and background image, elements, custom CSS, viewport visibility and a state together, a hidden block, and custom CSS that tries to close a style tag",
   "setup": [
     {
       "option": "qw_parity_notice_block",
+      "value": "1"
+    },
+    {
+      "option": "qw_parity_quarkword_theme",
+      "value": "1"
+    },
+    {
+      "option": "qw_parity_supports_block",
       "value": "1"
     },
     {
@@ -183,6 +191,58 @@
       "as": "alice",
       "method": "GET",
       "target": "/wp-json/wp/v2/block-renderer/qw-it/nope?context=edit&name=qw-it/notice&attributes[message]=q"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/block-renderer/qw-render/box?context=edit"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/block-renderer/qw-render/box?context=edit",
+      "contentType": "application/json",
+      "body": "{\"attributes\":{\"className\":\"extra  more\",\"align\":\"wide\",\"anchor\":\"top\",\"ariaLabel\":\"A box\",\"message\":\"Hi & bye\",\"style\":{\"color\":{\"text\":\"#ff0000\",\"background\":\"#000000\"},\"spacing\":{\"padding\":\"1em\",\"margin\":{\"top\":\"2px\"}},\"typography\":{\"fontSize\":\"20px\"},\"border\":{\"width\":\"1px\",\"style\":\"solid\",\"radius\":\"3px\"},\"shadow\":\"var:preset|shadow|natural\",\"dimensions\":{\"minHeight\":\"10px\"}}}}"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/block-renderer/qw-render/box?context=edit",
+      "contentType": "application/json",
+      "body": "{\"attributes\":{\"layout\":{\"type\":\"flex\",\"flexWrap\":\"nowrap\",\"justifyContent\":\"center\"},\"style\":{\"spacing\":{\"blockGap\":\"2em\"}}}}"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/block-renderer/qw-render/box?context=edit&attributes[layout][type]=constrained&attributes[layout][contentSize]=600px"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/block-renderer/qw-render/box?context=edit",
+      "contentType": "application/json",
+      "body": "{\"attributes\":{\"style\":{\"position\":{\"type\":\"sticky\",\"top\":\"0px\"},\"background\":{\"backgroundImage\":{\"url\":\"https://example.org/bg.jpg\"}}}}}"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/block-renderer/qw-render/box?context=edit",
+      "contentType": "application/json",
+      "body": "{\"attributes\":{\"textColor\":\"vivid-red\",\"backgroundColor\":\"black\",\"fontSize\":\"large\",\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#00ff00\"}}},\"css\":\"color:red\",\"@mobile\":{\"color\":{\"text\":\"#0000ff\"}}},\"metadata\":{\"blockVisibility\":{\"viewport\":{\"mobile\":false}}}}}"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/block-renderer/qw-render/box?context=edit",
+      "contentType": "application/json",
+      "body": "{\"attributes\":{\"message\":\"gone\",\"layout\":{\"type\":\"flex\"},\"style\":{\"css\":\"color:red\"},\"metadata\":{\"blockVisibility\":false}}}"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/block-renderer/qw-render/box?context=edit",
+      "contentType": "application/json",
+      "body": "{\"attributes\":{\"message\":\"css\",\"style\":{\"css\":\"color:red}</style><script>alert(1)</script>\",\"spacing\":{\"padding\":\"1px</style>\"}}}}"
     }
   ]
 }

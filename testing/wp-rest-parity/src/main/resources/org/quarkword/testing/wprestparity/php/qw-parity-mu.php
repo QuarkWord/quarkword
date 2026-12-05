@@ -45,7 +45,9 @@
  *     registers the block types acme/notice, acme/supports and the qw-probe/* types (one support or two each, titled
  *     "Probe <name>") at init (default priority) and acme/late at init priority 30; qw_parity_notice_block
  *     registers qw-it/notice, a dynamic block whose render callback prints the escaped message in
- *     <p class="qw-notice">; qw_parity_rest_name_meta registers the post meta qw_secret on post
+ *     <p class="qw-notice">; qw_parity_supports_block registers qw-render/box, a dynamic block with wrapper and
+ *     render-time supports whose render callback prints <div get_block_wrapper_attributes()> around the escaped
+ *     message; qw_parity_rest_name_meta registers the post meta qw_secret on post
  *     (single string, in REST under the name qw_public, an auth callback that refuses everyone).
  *   - admin-editor browser-facts switches (EditorBrowserFactsDbTest; site options of the main site, "1" unless said
  *     otherwise; to "omit" a handle is to replace its registration by a source-less one without dependencies, so the
@@ -420,6 +422,36 @@ add_action('init', static function (): void {
         'attributes' => ['message' => ['type' => 'string', 'default' => '']],
         'render_callback' => static function (array $attributes): string {
             return '<p class="qw-notice">' . esc_html((string) ($attributes['message'] ?? '')) . '</p>';
+        },
+    ]);
+});
+
+add_action('init', static function (): void {
+    if ('1' !== get_option('qw_parity_supports_block')) {
+        return;
+    }
+    register_block_type('qw-render/box', [
+        'api_version' => 3,
+        'title' => 'Box',
+        'category' => 'design',
+        'attributes' => ['message' => ['type' => 'string', 'default' => '']],
+        'supports' => [
+            'align' => true,
+            'anchor' => true,
+            'ariaLabel' => true,
+            'color' => ['text' => true, 'background' => true, 'gradients' => true, 'link' => true],
+            'typography' => ['fontSize' => true],
+            '__experimentalBorder' => ['color' => true, 'radius' => true, 'style' => true, 'width' => true],
+            'spacing' => ['padding' => true, 'margin' => true, 'blockGap' => true],
+            'dimensions' => ['minHeight' => true],
+            'shadow' => true,
+            'layout' => true,
+            'position' => ['sticky' => true],
+            'background' => ['backgroundImage' => true],
+        ],
+        'render_callback' => static function (array $attributes): string {
+            return '<div ' . get_block_wrapper_attributes() . '>' . esc_html((string) ($attributes['message'] ?? ''))
+                . '</div>';
         },
     ]);
 });
