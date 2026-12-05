@@ -173,7 +173,7 @@ class PhpSerializeParityTest {
     }
 
     /**
-     * E3-T1c-K: a 1,024-deep block tree is legitimate input (lib-wp-blocks's parser allows 1,024 levels). PHP
+     * A 1,024-deep block tree is legitimate input (lib-wp-blocks's parser allows 1,024 levels). PHP
      * serializes it, and the iterative writer must write the same bytes; DeepNestingTest pins them on a 1 MB stack.
      */
     static void compareDepth(ParityRun run, String id, int depth, JsonNode wp) {

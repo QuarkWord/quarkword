@@ -48,7 +48,7 @@ class CoreBlockFixturesTest {
 
     @Test
     void fixturesShipTheRawFilesWithoutAssetHandles() {
-        // BlockType.fromBlockJson ignores the asset keys, so no fixture queues a style handle (pre-flight F10)
+        // BlockType.fromBlockJson ignores the asset keys, so no fixture queues a style handle
         for (BlockType type : CoreBlockFixtures.types()) {
             assertThat(type.styleHandles()).as(type.name()).isEmpty();
             assertThat(type.editorStyleHandles()).as(type.name()).isEmpty();
