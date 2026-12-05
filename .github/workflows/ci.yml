@@ -108,6 +108,14 @@ jobs:
             libs/wp-html/target/surefire-reports/TEST-org.quarkword.lib.wphtml.HtmlTagProcessorParityTest.xml \
             libs/wp-rest-schema/target/surefire-reports/TEST-org.quarkword.lib.wprestschema.RestSchemaParityTest.xml \
             extensions/blocks-render/runtime/target/surefire-reports/TEST-org.quarkword.blocksrender.runtime.BlocksRenderParityTest.xml
+          # the block-supports families ran in full: the blocks-render summary names supports-content's case count
+          report=extensions/blocks-render/runtime/target/surefire-reports/TEST-org.quarkword.blocksrender.runtime.BlocksRenderParityTest.xml
+          cases=$(grep -o 'blocks-render parity family supports-content: [0-9]* cases' "$report" | grep -o '[0-9][0-9]*' | head -n 1 || true)
+          if [ "${cases:-0}" -lt 2000 ]; then
+            echo "::error::$report: the supports-content family ran ${cases:-no} cases, expected at least 2000"
+            exit 1
+          fi
+          echo "$report: supports-content ran $cases cases"
       - name: Build and test
         if: matrix.java != 21 || matrix.db != 'postgresql'
         # on JDK 25 the vips module is built, and its tests fail rather than skip when libvips lacks a format; on JDK 21
