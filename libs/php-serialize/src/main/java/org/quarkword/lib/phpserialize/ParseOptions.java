@@ -17,8 +17,8 @@ public final class ParseOptions {
     public static final int MAX_DEPTH_LIMIT = 1024;
 
     /** Strict grammar: exactly one value, 64-bit integers, no legacy forms. */
-    public static final ParseOptions DEFAULTS =
-            new ParseOptions(StandardCharsets.UTF_8, 256, 1_000_000L, 64 * 1024 * 1024, false, false, false, false);
+    public static final ParseOptions DEFAULTS = new ParseOptions(
+            StandardCharsets.UTF_8, 256, 1_000_000L, 64 * 1024 * 1024, 64L * 1024 * 1024, false, false, false, false);
 
     /**
      * Accepts what PHP 8.4's {@code unserialize()} accepts beyond the strict grammar: bytes after a complete
@@ -33,6 +33,7 @@ public final class ParseOptions {
     private final int maxDepth;
     private final long maxElements;
     private final int maxStringBytes;
+    private final long maxExpandedBytes;
     private final boolean repairLengths;
     private final boolean allowTrailingData;
     private final boolean clampIntegers;
@@ -43,6 +44,7 @@ public final class ParseOptions {
             int maxDepth,
             long maxElements,
             int maxStringBytes,
+            long maxExpandedBytes,
             boolean repairLengths,
             boolean allowTrailingData,
             boolean clampIntegers,
@@ -59,7 +61,11 @@ public final class ParseOptions {
         }
         this.maxDepth = maxDepth;
         this.maxElements = maxElements;
+        if (maxExpandedBytes < 0) {
+            throw new IllegalArgumentException("maxExpandedBytes must be >= 0");
+        }
         this.maxStringBytes = maxStringBytes;
+        this.maxExpandedBytes = maxExpandedBytes;
         this.repairLengths = repairLengths;
         this.allowTrailingData = allowTrailingData;
         this.clampIntegers = clampIntegers;
@@ -84,6 +90,18 @@ public final class ParseOptions {
     /** Maximum declared length of a single string or custom-object payload. */
     public int maxStringBytes() {
         return maxStringBytes;
+    }
+
+    /**
+     * Maximum number of bytes the copies made for back-references may hold when a value is converted with
+     * {@link PhpValue#toJavaObject(ParseOptions)} or {@link PhpValue#toJson(ParseOptions)}: the strings, string keys,
+     * class names and custom payloads inside every copy placed at an {@code R:} or {@code r:}. A small document can
+     * stand for a huge one (a megabyte of text behind a thousand references is a gigabyte once written out), so the
+     * conversion stops, before it copies, when the copies would hold more. Parsing keeps references as references
+     * and is not limited by this.
+     */
+    public long maxExpandedBytes() {
+        return maxExpandedBytes;
     }
 
     /**
@@ -115,6 +133,7 @@ public final class ParseOptions {
                 maxDepth,
                 maxElements,
                 maxStringBytes,
+                maxExpandedBytes,
                 repairLengths,
                 allowTrailingData,
                 clampIntegers,
@@ -127,6 +146,7 @@ public final class ParseOptions {
                 maxDepth,
                 maxElements,
                 maxStringBytes,
+                maxExpandedBytes,
                 repairLengths,
                 allowTrailingData,
                 clampIntegers,
@@ -139,6 +159,7 @@ public final class ParseOptions {
                 maxDepth,
                 maxElements,
                 maxStringBytes,
+                maxExpandedBytes,
                 repairLengths,
                 allowTrailingData,
                 clampIntegers,
@@ -151,6 +172,20 @@ public final class ParseOptions {
                 maxDepth,
                 maxElements,
                 maxStringBytes,
+                maxExpandedBytes,
+                repairLengths,
+                allowTrailingData,
+                clampIntegers,
+                legacyEscapedStrings);
+    }
+
+    public ParseOptions withMaxExpandedBytes(long maxExpandedBytes) {
+        return new ParseOptions(
+                charset,
+                maxDepth,
+                maxElements,
+                maxStringBytes,
+                maxExpandedBytes,
                 repairLengths,
                 allowTrailingData,
                 clampIntegers,
@@ -163,6 +198,7 @@ public final class ParseOptions {
                 maxDepth,
                 maxElements,
                 maxStringBytes,
+                maxExpandedBytes,
                 repairLengths,
                 allowTrailingData,
                 clampIntegers,
@@ -175,6 +211,7 @@ public final class ParseOptions {
                 maxDepth,
                 maxElements,
                 maxStringBytes,
+                maxExpandedBytes,
                 repairLengths,
                 allowTrailingData,
                 clampIntegers,
@@ -187,6 +224,7 @@ public final class ParseOptions {
                 maxDepth,
                 maxElements,
                 maxStringBytes,
+                maxExpandedBytes,
                 repairLengths,
                 allowTrailingData,
                 clampIntegers,
@@ -199,6 +237,7 @@ public final class ParseOptions {
                 maxDepth,
                 maxElements,
                 maxStringBytes,
+                maxExpandedBytes,
                 repairLengths,
                 allowTrailingData,
                 clampIntegers,
@@ -208,7 +247,8 @@ public final class ParseOptions {
     @Override
     public String toString() {
         return "ParseOptions[charset=" + charset + ", maxDepth=" + maxDepth + ", maxElements=" + maxElements
-                + ", maxStringBytes=" + maxStringBytes + ", repairLengths=" + repairLengths + ", allowTrailingData="
+                + ", maxStringBytes=" + maxStringBytes + ", maxExpandedBytes=" + maxExpandedBytes + ", repairLengths="
+                + repairLengths + ", allowTrailingData="
                 + allowTrailingData + ", clampIntegers=" + clampIntegers + ", legacyEscapedStrings="
                 + legacyEscapedStrings + "]";
     }

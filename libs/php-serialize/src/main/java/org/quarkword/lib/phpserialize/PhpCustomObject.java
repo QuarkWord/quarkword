@@ -20,6 +20,11 @@ public record PhpCustomObject(String className, byte[] payload) implements PhpVa
         return payload.clone();
     }
 
+    /** The payload's length in bytes. */
+    public int payloadLength() {
+        return payload.length;
+    }
+
     @Override
     public boolean equals(Object o) {
         return o instanceof PhpCustomObject other

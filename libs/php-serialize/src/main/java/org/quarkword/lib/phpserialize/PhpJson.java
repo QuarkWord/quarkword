@@ -9,9 +9,9 @@ final class PhpJson {
     private PhpJson() {}
 
     /** Resolves back-references first ({@link PhpReferences}), then writes. */
-    static String write(PhpValue value) {
+    static String write(PhpValue value, long maxExpandedBytes) {
         StringBuilder sb = new StringBuilder();
-        append(sb, PhpReferences.resolve(value));
+        append(sb, PhpReferences.resolve(value, maxExpandedBytes));
         return sb.toString();
     }
 

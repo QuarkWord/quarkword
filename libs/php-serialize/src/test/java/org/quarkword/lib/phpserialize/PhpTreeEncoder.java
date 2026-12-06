@@ -16,7 +16,7 @@ final class PhpTreeEncoder {
     static ObjectNode encodeResolved(PhpValue value) {
         PhpValue resolved;
         try {
-            resolved = PhpReferences.resolve(value);
+            resolved = PhpReferences.resolve(value, ParseOptions.DEFAULTS.maxExpandedBytes());
         } catch (PhpSerializeException e) {
             if ("cyclic reference".equals(e.getMessage())) {
                 return PhpTree.cycle();

@@ -60,6 +60,16 @@ value and `r:` to an earlier object.
 `toJavaObject()` and `toJson()` resolve `R:`/`r:` back-references to copies of their targets
 (a reference cycle throws `PhpSerializeException("cyclic reference")`) and show object properties
 by their visible names (a public property wins over a private or protected one with the same name).
+The copies are limited: a megabyte of text behind a thousand references would be a gigabyte once
+written out, so both conversions stop with a `PhpSerializeException` before they copy more than
+`ParseOptions.maxExpandedBytes()` bytes (64 MiB by default) of strings, string keys, class names and
+custom payloads. `toJavaObject(options)` and `toJson(options)` take another limit:
+
+```java
+Object plain = value.toJavaObject(ParseOptions.DEFAULTS.withMaxExpandedBytes(1024 * 1024));
+```
+
+Parsing and re-serializing keep references as references and are not limited by it.
 `toJson()` writes floats as PHP's `json_encode()` does (`1.0e+25`, `10000000`, `0.1`; `INF` and `NAN`
 become `null`).
 
@@ -143,8 +153,9 @@ Floats created in Java are written as PHP's `serialize()` writes the same double
 - **Bounded.** `ParseOptions` limits nesting depth (default 256, hard cap 1024 because parsing is
   recursive), total element count (default 1 000 000) and single string size (default 64 MiB).
   Declared sizes are checked before any allocation, so hostile input fails fast. Resolving
-  back-references stops once the copies made for references exceed 1 000 000 values or nest deeper
-  than 1024 levels (`PhpSerializeException`).
+  back-references stops once the copies made for references exceed 1 000 000 values, hold more
+  than `maxExpandedBytes` bytes (default 64 MiB), or nest deeper than 1024 levels
+  (`PhpSerializeException`); the limit is checked before a copy is made.
 - **Only one exception type.** Malformed input raises `PhpSerializeException`; property-based
   fuzz tests assert that nothing else escapes.
 

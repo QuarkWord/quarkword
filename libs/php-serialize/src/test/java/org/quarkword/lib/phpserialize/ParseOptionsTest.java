@@ -25,11 +25,15 @@ class ParseOptionsTest {
                 .withMaxDepth(10)
                 .withMaxElements(5)
                 .withMaxStringBytes(7)
+                .withMaxExpandedBytes(9)
                 .withRepairLengths(true);
         assertThat(o.charset()).isEqualTo(StandardCharsets.ISO_8859_1);
         assertThat(o.maxDepth()).isEqualTo(10);
         assertThat(o.maxElements()).isEqualTo(5);
         assertThat(o.maxStringBytes()).isEqualTo(7);
+        assertThat(o.maxExpandedBytes()).isEqualTo(9);
+        assertThat(ParseOptions.DEFAULTS.maxExpandedBytes()).isEqualTo(64L * 1024 * 1024);
+        assertThat(ParseOptions.PHP_COMPATIBLE.maxExpandedBytes()).isEqualTo(64L * 1024 * 1024);
         assertThat(o.repairLengths()).isTrue();
         assertThat(ParseOptions.DEFAULTS.repairLengths()).isFalse();
         assertThat(ParseOptions.DEFAULTS.maxDepth()).isEqualTo(256);
@@ -41,6 +45,8 @@ class ParseOptionsTest {
         assertThatThrownBy(() -> ParseOptions.DEFAULTS.withMaxElements(-1))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> ParseOptions.DEFAULTS.withMaxStringBytes(-1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ParseOptions.DEFAULTS.withMaxExpandedBytes(-1))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> ParseOptions.DEFAULTS.withCharset(null)).isInstanceOf(NullPointerException.class);
     }

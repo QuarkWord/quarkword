@@ -192,6 +192,111 @@ class ConversionsTest {
     }
 
     @Test
+    void aMegabyteBehindAThousandReferencesFailsFastAndAllocatesLittle() {
+        // one text of 1,000,000 bytes that 1,000 back-references repeat: a gigabyte if written out
+        int size = 1_000_000;
+        StringBuilder doc = new StringBuilder("a:1001:{i:0;s:" + size + ":\"")
+                .append("x".repeat(size))
+                .append("\";");
+        for (int k = 1; k <= 1_000; k++) {
+            doc.append("i:").append(k).append(";R:2;");
+        }
+        doc.append('}');
+        PhpValue value = PhpSerialize.parse(doc.toString());
+        var threads = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+
+        for (Runnable conversion : List.<Runnable>of(value::toJavaObject, value::toJson)) {
+            long before = threads.getCurrentThreadAllocatedBytes();
+            long started = System.nanoTime();
+            assertThatThrownBy(conversion::run)
+                    .isInstanceOf(PhpSerializeException.class)
+                    .hasMessage("back-references expand to more than 67108864 bytes (maxExpandedBytes)");
+            // nothing was copied: far less than the megabyte of the text itself, in far less than a second
+            assertThat(threads.getCurrentThreadAllocatedBytes() - before).isLessThan(500_000L);
+            assertThat(System.nanoTime() - started).isLessThan(1_000_000_000L);
+        }
+    }
+
+    @Test
+    void theExpansionBudgetCountsTheBytesOfEveryCopy() {
+        // a 10-byte text, its 3-byte key inside a referenced array, and nine references to that array
+        StringBuilder doc = new StringBuilder("a:10:{i:0;a:1:{s:3:\"key\";s:10:\"0123456789\";}");
+        for (int k = 1; k <= 9; k++) {
+            doc.append("i:").append(k).append(";R:2;");
+        }
+        doc.append('}');
+        PhpValue value = PhpSerialize.parse(doc.toString());
+        // each copy holds 13 bytes: nine copies are 117
+        ParseOptions enough = ParseOptions.DEFAULTS.withMaxExpandedBytes(117);
+        ParseOptions oneShort = ParseOptions.DEFAULTS.withMaxExpandedBytes(116);
+
+        List<Object> copies = new java.util.ArrayList<>((List<?>) value.toJavaObject(enough));
+        assertThat(copies).hasSize(10).containsOnly(Map.of("key", "0123456789"));
+        assertThat(value.toJson(enough)).startsWith("[{\"key\":\"0123456789\"},{\"key\":\"0123456789\"},");
+        assertThatThrownBy(() -> value.toJavaObject(oneShort))
+                .isInstanceOf(PhpSerializeException.class)
+                .hasMessage("back-references expand to more than 116 bytes (maxExpandedBytes)");
+        assertThatThrownBy(() -> value.toJson(oneShort))
+                .isInstanceOf(PhpSerializeException.class)
+                .hasMessage("back-references expand to more than 116 bytes (maxExpandedBytes)");
+        // a budget of nothing still converts what is not a copy
+        assertThat(PhpSerialize.parse("a:2:{i:0;s:3:\"abc\";i:1;i:5;}")
+                        .toJavaObject(ParseOptions.DEFAULTS.withMaxExpandedBytes(0)))
+                .isEqualTo(List.of("abc", 5L));
+    }
+
+    @Test
+    void theExpansionBudgetCountsClassNamesAndCustomPayloads() {
+        // an object and a custom-serialized object, each named a second time
+        PhpValue object = PhpSerialize.parse("a:2:{i:0;O:5:\"Thing\":1:{s:1:\"p\";s:2:\"ab\";}i:1;r:2;}");
+        PhpValue custom = PhpSerialize.parse("a:2:{i:0;C:3:\"Foo\":4:{abcd}i:1;r:2;}");
+
+        // the class name 5, the key 1, the text 2
+        assertThat(object.toJson(ParseOptions.DEFAULTS.withMaxExpandedBytes(8)))
+                .isEqualTo("[{\"p\":\"ab\"},{\"p\":\"ab\"}]");
+        assertThatThrownBy(() -> object.toJson(ParseOptions.DEFAULTS.withMaxExpandedBytes(7)))
+                .isInstanceOf(PhpSerializeException.class);
+        // the class name 3 and the payload 4
+        assertThat(custom.toJson(ParseOptions.DEFAULTS.withMaxExpandedBytes(7))).isEqualTo("[\"abcd\",\"abcd\"]");
+        assertThatThrownBy(() -> custom.toJson(ParseOptions.DEFAULTS.withMaxExpandedBytes(6)))
+                .isInstanceOf(PhpSerializeException.class);
+    }
+
+    @Test
+    void textThatNoReferenceRepeatsDoesNotCountTowardsTheExpansionBudget() {
+        // 68 MiB of text in two strings, more than the budget, and one reference to a small value
+        PhpString big = PhpString.of("y".repeat(34 * 1024 * 1024));
+        PhpValue value = PhpArray.of(big, big, new PhpInt(7), new PhpReference(4, PhpReference.Kind.REFERENCE));
+
+        List<?> list = (List<?>) value.toJavaObject();
+
+        assertThat(list).hasSize(4);
+        assertThat(list.get(3)).isEqualTo(7L);
+    }
+
+    @Test
+    void referencesThatMultiplyTextStopAtTheBudget() {
+        // each level repeats the level below a hundred times: 5,000 bytes become 5 GB in three levels
+        StringBuilder doc = new StringBuilder("a:4:{i:0;s:5000:\"" + "y".repeat(5_000) + "\";");
+        int slot = 2;
+        for (int level = 1; level <= 3; level++) {
+            doc.append("i:").append(level).append(";a:100:{");
+            int target = slot;
+            slot++;
+            for (int i = 0; i < 100; i++) {
+                doc.append("i:").append(i).append(";R:").append(target).append(';');
+            }
+            doc.append('}');
+        }
+        doc.append('}');
+        PhpValue value = PhpSerialize.parse(doc.toString());
+
+        assertThatThrownBy(value::toJson)
+                .isInstanceOf(PhpSerializeException.class)
+                .hasMessageContaining("maxExpandedBytes");
+    }
+
+    @Test
     void onlyValuesCopiedForReferencesCountTowardsTheExpansionLimit() {
         // a document of a million values with one reference is not an expansion
         int n = 1_000_000;

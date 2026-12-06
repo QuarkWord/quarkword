@@ -14,8 +14,8 @@ final class PhpConversions {
     private PhpConversions() {}
 
     /** Resolves back-references first ({@link PhpReferences}), then converts. */
-    static Object toJavaObject(PhpValue value) {
-        return convert(PhpReferences.resolve(value));
+    static Object toJavaObject(PhpValue value, long maxExpandedBytes) {
+        return convert(PhpReferences.resolve(value, maxExpandedBytes));
     }
 
     private static Object convert(PhpValue value) {

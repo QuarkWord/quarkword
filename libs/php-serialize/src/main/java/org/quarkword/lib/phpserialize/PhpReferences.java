@@ -29,13 +29,19 @@ final class PhpReferences {
      */
     static final int MAX_RESOLVED_DEPTH = ParseOptions.MAX_DEPTH_LIMIT;
 
+    /** The most bytes the copies made for references may hold; see {@link ParseOptions#maxExpandedBytes()}. */
+    private final long maxExpandedBytes;
+
+    private long expandedBytes;
+
     private final List<PhpValue> bySlot = new ArrayList<>();
     private final List<Integer> span = new ArrayList<>();
     private final BitSet resolving = new BitSet();
     private int produced;
     private int[] finalSlots = new int[0];
 
-    private PhpReferences() {
+    private PhpReferences(long maxExpandedBytes) {
+        this.maxExpandedBytes = maxExpandedBytes;
         bySlot.add(null); // slots start at 1
         span.add(0);
     }
@@ -44,17 +50,20 @@ final class PhpReferences {
      * The value with every reference replaced by a copy of its target. A reference at the root, or one whose
      * target does not exist (possible only in hand-built trees), becomes {@link PhpNull}.
      *
+     * @param maxExpandedBytes the most bytes of strings, string keys, class names and custom payloads the copies
+     *     made for references may hold
      * @throws PhpSerializeException for a reference cycle, when the copies made for references exceed {@link
-     *     #MAX_RESOLVED_VALUES} values, or when they nest deeper than {@link #MAX_RESOLVED_DEPTH}
+     *     #MAX_RESOLVED_VALUES} values or hold more than {@code maxExpandedBytes} bytes, or when they nest deeper
+     *     than {@link #MAX_RESOLVED_DEPTH}
      */
-    static PhpValue resolve(PhpValue root) {
+    static PhpValue resolve(PhpValue root, long maxExpandedBytes) {
         if (root instanceof PhpReference) {
             return PhpNull.INSTANCE;
         }
         if (!containsReference(root)) {
             return root;
         }
-        PhpReferences references = new PhpReferences();
+        PhpReferences references = new PhpReferences(maxExpandedBytes);
         references.number(root);
         references.finalSlots = new int[references.bySlot.size()];
         return references.copy(root, 1, 0, false);
@@ -111,6 +120,9 @@ final class PhpReferences {
         if (expanded && ++produced > MAX_RESOLVED_VALUES) {
             throw new PhpSerializeException("references expand to more than " + MAX_RESOLVED_VALUES + " values");
         }
+        if (expanded) {
+            charge(heldBytes(value));
+        }
         return switch (value) {
             case PhpArray a -> copyEntries(a, slot, depth, expanded);
             case PhpObject o -> new PhpObject(o.className(), copyEntries(o.properties(), slot, depth, expanded));
@@ -119,12 +131,35 @@ final class PhpReferences {
         };
     }
 
+    /** The bytes a value holds by itself, its children apart. A class or case name counts one byte a character. */
+    private static long heldBytes(PhpValue value) {
+        return switch (value) {
+            case PhpString s -> s.byteLength();
+            case PhpObject o -> o.className().length();
+            case PhpCustomObject c -> (long) c.className().length() + c.payloadLength();
+            case PhpEnum e -> (long) e.className().length() + e.caseName().length();
+            default -> 0;
+        };
+    }
+
+    /** Adds {@code bytes} to what the copies made for references hold, and stops beyond the limit. */
+    private void charge(long bytes) {
+        expandedBytes += bytes;
+        if (expandedBytes > maxExpandedBytes) {
+            throw new PhpSerializeException(
+                    "back-references expand to more than " + maxExpandedBytes + " bytes (maxExpandedBytes)");
+        }
+    }
+
     private PhpArray copyEntries(PhpArray array, int slot, int depth, boolean expanded) {
         resolving.set(slot);
         PhpArray.Builder out = PhpArray.builder();
         int next = slot + 1;
         for (Map.Entry<PhpArray.Key, PhpValue> e : array.entries().entrySet()) {
             PhpValue child = e.getValue();
+            if (expanded && e.getKey() instanceof PhpArray.Key.Str name) {
+                charge(name.value().byteLength());
+            }
             if (child instanceof PhpReference r) {
                 out.put(e.getKey(), follow(r, depth + 1));
                 if (r.kind() == PhpReference.Kind.OBJECT) {
