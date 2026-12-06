@@ -43,15 +43,21 @@ class ItemStepNetworkDbTest {
 
     private static final String EXPORT_STUB = "http://127.0.0.1:8099/old/wp-content/uploads/2019/03/photo";
 
+    static final FixtureServer SERVER = FixtureServer.get();
+
     @RegisterExtension
     static final QuarkusExtensionTest app = ImportWxrApp.multisite(
-            ItemStepNetworkDbTest.class,
-            Genre.class,
-            ItemPhaseSteps.class,
-            ItemWorld.class,
-            TermWorld.class,
-            AuthorWorld.class,
-            AuthorWorld.Log.class);
+                    ItemStepNetworkDbTest.class,
+                    Genre.class,
+                    ItemPhaseSteps.class,
+                    ItemWorld.class,
+                    TermWorld.class,
+                    AuthorWorld.class,
+                    AuthorWorld.Log.class,
+                    FixtureServer.class,
+                    AttachmentWorld.class,
+                    AttachmentWorld.Media.class)
+            .overrideConfigKey("quarkword.import.fetch.allowed-hosts", SERVER.allowedHosts());
 
     @Inject
     @DataSource("quarkword")
@@ -322,6 +328,55 @@ class ItemStepNetworkDbTest {
         String filteredFirst =
                 BaseUrlRewriter.rewrite(sanitizer.content(content, new SaveFilters(true, true)), old, siteUrl);
         assertThat(filteredFirst).contains("var u = '" + siteUrl + "/c';").isNotEqualTo(post.content());
+    }
+
+    @Test
+    void anAttachmentsTextsAreFilteredInANetwork() throws Exception {
+        // the user holds unfiltered_html: in a network the attachment's title, description and caption are filtered
+        // all the same, with its file and without
+        AuthorWorld.networkAdmin(dataSource, importer);
+        AttachmentWorld.clear(site);
+        String markup = "<content:encoded><![CDATA[<p onclick=\"x()\">Described</p><script>alert(1)</script>]]>"
+                + "</content:encoded><excerpt:encoded><![CDATA[Captioned<script>alert(2)</script>]]></excerpt:encoded>";
+        String empty = "<content:encoded><![CDATA[]]></content:encoded><excerpt:encoded><![CDATA[]]></excerpt:encoded>";
+
+        ImportId id = run(
+                site,
+                ItemWorld.export(
+                        "http://network-files.example.test",
+                        AttachmentWorld.attachment(
+                                        8101L,
+                                        "Stored <script>alert(3)</script>",
+                                        SERVER.url("/wp-content/uploads/n/stored.png"),
+                                        null,
+                                        "")
+                                .replace(empty, markup),
+                        AttachmentWorld.attachment(
+                                        8102L,
+                                        "Missing <script>alert(3)</script>",
+                                        SERVER.url("/wp-content/uploads/n/missing.png"),
+                                        null,
+                                        "")
+                                .replace(empty, markup)),
+                new ImportOptions(true, false, true, Map.of(), Optional.empty(), Optional.empty()));
+
+        Map<Long, ItemWorld.Post> stored = ItemWorld.posts(dataSource, site);
+        assertThat(AttachmentWorld.media(dataSource, site).keySet()).containsExactly(8101L);
+        for (long attachment : List.of(8101L, 8102L)) {
+            assertThat(stored.get(attachment)).satisfies(post -> {
+                assertThat(post.type()).isEqualTo("attachment");
+                assertThat(post.title()).endsWith(" alert(3)").doesNotContain("<");
+                assertThat(post.content()).isEqualTo("<p>Described</p>alert(1)");
+                assertThat(post.excerpt()).isEqualTo("Captionedalert(2)");
+            });
+        }
+        assertThat(status(site, id).counts())
+                .containsEntry("attachments_created", 1L)
+                .containsEntry("attachments_without_file", 1L);
+        // the files go to the site's own folder of the network's storage
+        assertThat(AttachmentWorld.files(site)).containsExactly("2020/01/stored.png");
+        assertThat(AttachmentWorld.media(dataSource, site).get(8101L).key())
+                .isEqualTo("sites/" + site.value() + "/2020/01/stored.png");
     }
 
     @Test

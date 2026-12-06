@@ -15,7 +15,7 @@ commits after every batch, and resumes after a restart from its last batch. It w
 
 The extension brings the posts, taxonomy, outbound and security modules and the libraries lib-wxr, lib-php-serialize,
 lib-wp-blocks, lib-wp-html, lib-wp-shortcode and lib-wp-kses. The media, rest-wp-v2 and front modules are optional:
-without media, attachments are skipped and counted; without rest-wp-v2, there are no import routes; without front, the
+without media, attachments are left out and counted; without rest-wp-v2, there are no import routes; without front, the
 site URL comes from the site option. Public API lives in `org.quarkword.importwxr`; `org.quarkword.importwxr.runtime`
 is implementation and may change, except `ImportStep`, `ImportAbortHook`, `ImportContext`, `AbortContext` and the types they use, which
 the module's own phases build on.
@@ -196,7 +196,8 @@ Names, slugs and taxonomies are cut to 80 characters in problems and counts.
 
 The items phase goes through the export's items in file order, as WordPress's importer does, in batches of
 `batch-size` items. A batch has fewer when its items are large or name many terms: it holds no more text than one
-value of the export may, and closes once its items name half of `max-item-terms` terms. A batch is one transaction,
+value of the export may, and closes once its items name half of `max-item-terms` terms. A batch also begins anew at
+each attachment whose file it stores (see Attachments). A batch is one transaction,
 so it has the time a transaction may take (`quarkus.transaction-manager.default-transaction-timeout`, 60 seconds
 unless set). Per item:
 
@@ -214,7 +215,9 @@ unless set). Per item:
    a second import every item of a repeated id is counted there. A mapped post that was deleted since is imported
    again;
 4. an `auto-draft` is left out and counted (`auto_draft`);
-5. an attachment is left out and counted (`attachments`);
+5. an attachment is left out and counted (`attachments`) in an application without the media module, and on a site
+   whose media library is turned off; anywhere else it goes on as any item, and step 8 stores its file (see
+   Attachments);
 6. an item whose date is no date is reported and left out (`Failed to import Post “<title>”: Invalid date.`);
 7. a post the site already has with the item's title, date and type is used (`posts_existing`), with the line
    WordPress prints as a problem (`post_exists`: `Post “Dup” already exists.`). This is WordPress's `post_exists`: a
@@ -223,8 +226,9 @@ unless set). Per item:
    post imported from the item is dated here (by its GMT date, and by its local date as the site's zone has it).
    An item with the zero date, and one with neither title nor date, is no post the site has. The post gets a map row, the item's terms, and those of the item's meta rows it does not
    hold yet; nothing else of it changes, and it is not made sticky;
-8. otherwise the post is created (`posts_created`), then gets its terms and its meta, and is made sticky when the
-   item says so, whatever its type, status or password.
+8. otherwise the post is created (`posts_created`; an attachment counts as `attachments_created` with its file, as
+   `attachments_without_file` without), then gets its terms and its meta, and is made sticky when the item says so,
+   whatever its type, status or password.
 
 **The post.** It is created as the importing user would save it through the posts module. On a single site the
 save filters are that user's: an administrator keeps scripts and event handlers, a user without `unfiltered_html`
@@ -290,6 +294,110 @@ that way is the server's failure, not theirs: the import then stops, failed.
 The phase's position is the number of items done, so `ImportStatus.done` compares with `total` while it runs. Titles,
 types and keys are cut to 80 characters in problems and counts.
 
+### Attachments
+
+An attachment item is handled where it stands among the items, by the media module. Per attachment:
+
+**The URL.** The file is fetched from the item's `wp:attachment_url`, else from its guid, as WordPress's importer
+fetches it. A URL that is a path (`/wp-content/uploads/2018/07/rel.png`) is read under the export's base site URL. A
+URL longer than 2,048 characters is not fetched. A URL is asked for as WordPress's HTTP library asks for it: a space,
+`[ ] { } ^ " | < >`, a backtick, a `%` that starts no escape and every character outside ASCII (as UTF-8) are
+percent-encoded first, so `…/фото.png` and `…/one two.png` are fetched. The map and the file's name keep the URL as
+the export writes it. Blanks around a URL make it no URL, as in WordPress.
+
+**The download.** Files are fetched before the batch that stores them, outside any transaction, up to
+`fetch.parallelism` at once, and only for items that will become new posts: not for an item the import already has,
+nor for one the site already has (step 7). A download goes through the outbound module's safe fetcher: `http` and
+`https` only, no user information, five redirects, each checked like the first URL, `fetch.timeout` for the whole
+exchange, and at most `fetch.max-size` bytes (the media library's upload limit for the site unless set). A host that
+resolves to a private or loopback address is refused unless `fetch.allowed-hosts` lists it (`old.lan`, or
+`127.0.0.1:8099` to let a port through as well); link-local addresses, the cloud metadata addresses among them, stay
+refused whatever the list says (see the outbound module). An entry of the list that is no host fails the start of the
+application.
+
+**A host that does not answer.** When `fetch.host-failure-limit` downloads in a row (5 unless set) could not connect
+to a host, or got no answer from it within `fetch.timeout`, no further download from that host (the same name and
+port) is tried in this run of the job: each fails at once, with a problem that says so, and its attachment post is
+created without a file. Any answer of the host, a 404 too, starts the count again; a refused URL and a refused file
+do not count. A job that is taken up again after a restart starts the count anew. `0` tries every download.
+
+**The name.** As WordPress's importer names the file: the last segment of the URL's path as it stands (the query
+and the fragment are no part of it; a URL without one gives the MD5 of the URL); then the `filename` of a
+`Content-Disposition` header, read as the importer reads it (the header is cut at every `;`, the part named exactly
+`filename` counts, every `"` is dropped, an empty name counts for nothing, the last one wins, `filename*` is not
+read; a name sent as UTF-8 bytes is read as UTF-8); then, for a name without extension, the first extension of the
+`Content-Type`, compared as the header writes it (`image/png` gives `.png`, `image/png; charset=binary` nothing).
+The media library then cleans the name as for any upload, so slashes and backslashes in a header's name are dropped
+and never followed (`../../up.png` is `up.png`, `a/b/c.png` is `abc.png`), and makes it unique in its folder
+(`photo-1.png`). An answer with a control character in a header is no answer the fetcher takes: the download fails.
+
+**The type.** The file goes through the media library's upload checks: its type is read from the end of its name
+and must be one the importing user may upload, an image's content must be an image (a PNG named `.jpg` becomes
+`.png`; markup named `.png` is refused), and the library's size limits apply. So `evil.php` is refused whatever its
+`Content-Type` says. An HTML or script file (`.htm`, `.html`, `.js`) is never stored by an import, whoever imports.
+
+**The folder.** The file goes to the year and month folder of the item's `_wp_attached_file` meta when that starts
+with four digits, a slash and a month from 01 to 12 (`2019/03/photo.png` stays in `2019/03` whatever the post's
+date); else to the folder of the post's date, and to today's folder for a post without a date (the zero date, which
+dates the post when it is imported). Nothing else of that value is read, so no path in it is followed.
+A site without year and month folders stores the file at the root of its uploads.
+
+**The post.** The media library creates the attachment post with its file and its media row, in the batch's
+transaction: with the item's title, description (content), caption (excerpt), slug, status, comment and ping status,
+dates and mapped author, the item's id when ids are kept and it is free, and the parent when the import has it and it
+is no attachment itself (else noted for the fix-ups, as for any post). Its guid is the new file's URL, as in
+WordPress. The `_wp_attachment_image_alt` row of its meta becomes the media row's alternative text;
+`_wp_attached_file` and `_wp_attachment_metadata` are left out, as in WordPress, and the image's sizes are made anew
+after the batch has committed. Nothing embedded in the file becomes its title, its description or its alternative
+text. What an upload does not take from the item is set right after it, in the same batch, by a save of the post: a
+menu order, a password, and a title that is empty or `0` (the post is then named by its id, as in WordPress). That
+save follows every rule of a save; what the posts module refuses of it is a problem (`attachment_fields_refused`),
+and the attachment stays as the upload made it.
+
+**Without a file.** When `fetchAttachments` is off, when the download fails and when the media library refuses the
+file, the attachment post is created alone, by the posts module, with the export's guid: a post without a media row
+(media D22), which the REST API answers without a file (rest-wp-v2 D48). So a featured image, a parent and a block
+that name the attachment still find it, and content keeps the old URL. A failure is a problem
+(`attachment_fetch_failed`) with the line WordPress's importer prints and its reason:
+
+| Reason | When |
+|---|---|
+| `Request failed due to an error: A valid URL was not provided. (http_request_failed)` | no URL, a URL the fetcher refuses (scheme, private address, port), a redirect to one |
+| `Request failed due to an error: <what failed> (http_request_failed)` | the host did not resolve, no connection, the time ran out, the exchange broke |
+| `Request failed due to an error: The host did not answer the last 5 downloads; this one was not tried. (http_request_failed)` | the host was given up (see above) |
+| `Remote server returned the following unexpected result: Not Found (404)` | any status but 200 |
+| `Zero size file downloaded` | an empty answer |
+| `Downloaded file has incorrect size` | another size than `Content-Length` says |
+| `Remote file is too large, limit is 10 MB` | more than `fetch.max-size` |
+| `Sorry, you are not allowed to upload this file type.` and the media library's other refusals | the file is refused |
+
+A later import of the same export finds the post in the map and does not try the download again.
+
+**The map.** An attachment's row keeps what the fix-ups need in `data`: `urls`, the old URLs content may name it by,
+each once (the URL it was fetched from, its guid, and the URL that answered when the download was redirected, which
+`redirect` names again); and `url`, the new file's URL, when a file was stored. An attachment the site already had
+(step 7) has its `urls` too.
+
+**After a crash.** A batch stores one file, and stores it before it writes anything else. Before the file is
+written, its storage key is noted in the job (`pending_storage_key`) with the file's size and SHA-256, in a
+transaction of its own; the batch's checkpoint clears the note. The upload keeps its file when its batch does not
+commit, and the import removes it itself, through the media library's `removeUnreferenced`: after a batch that
+failed, at the start of the run that finds a note (after the application died between the write and the commit),
+and when a job is cancelled or fails. A file is removed only while the job is this worker's, only when no media row
+names it, and only when it holds the noted bytes. So:
+
+- the attachment is stored again under the same name, with no file left behind and no second post;
+- a worker that lost its job to another (a node that froze longer than `resume-after` and woke) removes nothing,
+  also when its batch rolls back: the file under the name is the new owner's by then;
+- a file another upload wrote under the noted name is never touched; the import then stores its own beside it
+  (`photo-1.png`).
+
+The note covers the attachment's main file. Generated sizes are made after the batch has committed, so a store that
+never committed has left none. When the application dies after the commit and before the sizes are made, the next
+run of the job makes them (where `quarkword.media.processing` is `async`, the media module does). A job that is
+cancelled or fails in that moment leaves those images without sizes; the media library's post-process makes them. A
+size file left by a process that died while it made sizes is the media library's to deal with, as for any upload.
+
 ## Configuration
 
 | Key | Default | Meaning |
@@ -306,10 +414,11 @@ types and keys are cut to 80 characters in problems and counts.
 | `quarkword.import.max-authors` | `1000` | How many authors of an export users are looked up and created for, in file order; the content of any further author goes to the default author. |
 | `quarkword.import.users-csv.max-size` | `10M` | The largest users CSV read; a larger one brings no password. |
 | `quarkword.import.users-csv.max-rows` | `100000` | The most rows read from a users CSV, its header included; a longer one brings no password. |
-| `quarkword.import.fetch.timeout` | `30s` | How long one attachment download may take. |
-| `quarkword.import.fetch.max-size` | the media upload limit | The largest attachment downloaded. |
+| `quarkword.import.fetch.timeout` | `30s` | How long one attachment download may take, redirects and body included. |
+| `quarkword.import.fetch.max-size` | the media upload limit | The largest attachment downloaded; the media library's own limits apply to the stored file as well. |
 | `quarkword.import.fetch.parallelism` | `4` | Downloads at once. |
-| `quarkword.import.fetch.allowed-hosts` | none | Hosts downloads may reach although they resolve to a private or loopback address (`host` or `host:port`). |
+| `quarkword.import.fetch.host-failure-limit` | `5` | After how many downloads in a row without a connection or an answer in time a host is given up for the rest of a job's run; `0` tries every download. |
+| `quarkword.import.fetch.allowed-hosts` | none | Hosts downloads may reach although they resolve to a private or loopback address (`host`, or `host:port` to let that port through too). An entry that is no host fails the start. Link-local addresses stay refused. |
 
 An upload is also limited by `quarkus.http.limits.max-body-size` (10240K unless set). The module does not raise it:
 import a larger file from a server path. When `max-size` is above the body limit, a warning is logged at start.
@@ -340,7 +449,7 @@ Two tables, migration band 8, both deleted with their site:
   `pending.termParent` while its parent is still to be set. A post's key is the item's id in the export, or, for an
   item without a positive id, `noid:` and the SHA-256 of its type, title, date, slug, guid, content and excerpt. A post's row carries
   `pending.parent` and `pending.thumbnail`, the export's ids, while its parent and its featured image are still to be
-  set.
+  set. An attachment's row carries `data.urls`, `data.redirect` and `data.url` (see Attachments).
 
 ## Content rewriting
 
@@ -420,6 +529,18 @@ nested deeper than the block parser's limit (1024 levels) keeps its block attrib
 | D48 | `wp_global_styles` items are left out, counted and reported while the import's saves are filtered: in a network, and for an importing user without `unfiltered_html`. WordPress stores them through its global-styles filter, which drops unknown keys and, without `edit_css`, the custom CSS; QuarkWord has no such filter yet, and the skip goes when it arrives with global styles. An unfiltered import on a single site stores them as written, as WordPress does. |
 | D49 | An item's terms beyond `quarkword.import.max-item-terms` (500 unless set) are left out and reported. WordPress has no limit. |
 | D50 | An item without a positive id is known by its type, title, date, slug, guid, content and excerpt. A second item that repeats all of them is the first again: it is left out and counted (`duplicate_id`), also on a later import of the export. WordPress has no such key: it finds the first item's post by title, date and type and gives it the repeat's terms and meta once more, or, for an item with the zero date, makes a second post. |
+| D51 | An attachment whose file cannot be fetched, or is refused, is still imported: as an attachment post without a file, with the export's guid, so a featured image or a parent that names it finds it; the failure is a problem with WordPress's line, and a later import does not try the download again. WordPress imports no post for it, and a featured image then keeps the export's id, which may be another post's. |
+| D52 | With `fetchAttachments` off, every attachment is imported as a post without a file, and counted (`attachments_without_file`). WordPress imports none of them and prints `Failed to import Media “…”` for each. |
+| D53 | A download from a host that resolves to a private or loopback address needs that host in `quarkword.import.fetch.allowed-hosts`, and a port outside the outbound module's allowed ports needs a `host:port` entry. WordPress fetches from the site's own host and port whatever they resolve to, and refuses other private addresses. |
+| D54 | A download has `quarkword.import.fetch.timeout` (30 s unless set) and may hold `quarkword.import.fetch.max-size` (the media library's upload limit unless set); the stored file also passes the media library's size limit and a network's upload limits. WordPress's importer gives a download 300 seconds, has no size limit unless a filter sets one, and switches a network's upload quota off while it imports. |
+| D55 | An attachment whose `_wp_attached_file` starts with a month that is none (`2019/13/x.png`, `2019/00/x.png`) is stored in the folder of its date. WordPress makes the folder as written (`2019/13`). |
+| D56 | An HTML file (`.htm`, `.html`) is never stored by an import. WordPress stores it for an importing user who may write unfiltered HTML, such as the administrator of a single site. |
+| D57 | A file the media library refuses is reported with the library's words (`Sorry, you are not allowed to upload this file type.`, `The uploaded file could not be moved to …`); WordPress's importer says `Sorry, this file type is not permitted for security reasons.` and `The uploaded file could not be moved`. The reason of a failed exchange (no connection, the time ran out) is QuarkWord's text inside WordPress's line, where WordPress gives its HTTP library's. |
+| D58 | An attachment that has a menu order or a password, or a title that is empty or `0`, gets them by a second save right after its upload, in the same batch. So its modification date is the time of the import, and what the posts module refuses of that save is reported and left as the upload made it. WordPress writes everything in one insert, with the post's date as its modification date. |
+| D59 | An attachment without a date (the zero date) and without a `_wp_attached_file` path is stored in today's folder: the folder of the date the post gets. WordPress writes the folder `0000/00`. |
+| D60 | An attachment URL longer than 2,048 characters is not fetched (`A valid URL was not provided.`); its post is created without a file. WordPress fetches a URL of any length. |
+| D61 | An answer that carries a control character in a header (a `Content-Disposition` name such as `ab\x01c.png`) fails the download (`The download failed.`). WordPress takes the answer and cleans the name (`ab-c.png`). |
+| D62 | After `quarkword.import.fetch.host-failure-limit` downloads in a row (5 unless set) that could not connect to a host or got no answer in time, the host's remaining downloads of that run are not tried: each is a problem, and its attachment post is created without a file. WordPress tries every attachment, for up to 300 seconds each. |
 
 ## Source policy
 

@@ -1,6 +1,7 @@
 package org.quarkword.importwxr.runtime;
 
 import io.quarkus.arc.All;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.nio.file.Path;
@@ -300,6 +301,64 @@ public class ImportRun implements ImportContext.Batches, AbortContext.SystemWork
         }
         context.phase = phase;
         context.position = nextPosition;
+        return result.isEmpty() ? null : result.get(0);
+    }
+
+    @Override
+    public <T> T outside(ImportContext context, ImportContext.Work<T> work) {
+        Signal signal = signals.get();
+        if (signal != null && signal.stopping()) {
+            throw new ImportStopped(ImportStopped.Reason.WORKER_STOPPING);
+        }
+        List<T> result = new ArrayList<>(1);
+        ImportStopped.Reason refused;
+        try {
+            refused = siteScope.call(context.site(), () -> {
+                Optional<ImportJobs.Control> control = jobs.control(context.id(), context.site());
+                if (control.isEmpty() || control.get().version() != context.version) {
+                    return ImportStopped.Reason.LOST;
+                }
+                if (control.get().cancelRequested()) {
+                    return ImportStopped.Reason.CANCELLED;
+                }
+                if (control.get().user().isEmpty() || context.user() == null) {
+                    return ImportStopped.Reason.FORBIDDEN;
+                }
+                try {
+                    return runAs.call(context.user(), () -> {
+                        if (!capabilities.can(IMPORT)) {
+                            return ImportStopped.Reason.FORBIDDEN;
+                        }
+                        // the scope's own transaction, which has written nothing, ends here: the work may take long
+                        QuarkusTransaction.commit();
+                        T value;
+                        try {
+                            value = work.run();
+                        } catch (Exception | Error thrown) {
+                            // the scope ends the transaction it began: it finds a new one, begun now
+                            try {
+                                QuarkusTransaction.begin();
+                            } catch (RuntimeException | Error beginFailure) {
+                                thrown.addSuppressed(beginFailure);
+                            }
+                            throw thrown;
+                        }
+                        QuarkusTransaction.begin();
+                        result.add(value);
+                        return null;
+                    });
+                } catch (RunAs.UnknownUserException deleted) {
+                    return ImportStopped.Reason.FORBIDDEN;
+                }
+            });
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+        if (refused != null) {
+            throw new ImportStopped(refused);
+        }
         return result.isEmpty() ? null : result.get(0);
     }
 

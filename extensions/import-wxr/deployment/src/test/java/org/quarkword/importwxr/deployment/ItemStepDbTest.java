@@ -45,7 +45,8 @@ import org.quarkword.taxonomy.Terms;
 /**
  * The items phase on a single site, where the importing administrator's content is not filtered: the fixture export
  * against WordPress's recorded imports of it, into a site set up as WordPress's was (a post that holds the id 10, a
- * post titled Dup, the tag t1). Attachments are not fetched here. Batches hold seven items, so the export spans
+ * post titled Dup, the tag t1). Attachments are not fetched here: each is a post without a file. Batches hold seven
+ * items, so the export spans
  * several.
  */
 class ItemStepDbTest {
@@ -300,8 +301,10 @@ class ItemStepDbTest {
                 .containsEntry("posts_created", 16L)
                 .containsEntry("posts_existing", 1L)
                 // seven by their definitions, three by the items that name them
-                .containsEntry("terms_created", 10L);
-        assertThat(status.counts()).doesNotContainKeys("posts_mapped", "posts_failed");
+                .containsEntry("terms_created", 10L)
+                // files are not fetched: every attachment is a post of its own, without one
+                .containsEntry("attachments_without_file", 11L);
+        assertThat(status.counts()).doesNotContainKeys("posts_mapped", "posts_failed", "attachments_created");
         // WordPress inserted as many posts
         assertThat(wordpress.path("hooks").path("wp_import_insert_post").asInt())
                 .isEqualTo(16);
@@ -310,7 +313,6 @@ class ItemStepDbTest {
                         // the definition of each, and the item that names it
                         Map.entry("nav_menu", 2L),
                         Map.entry("unknown_taxonomy:mystery", 2L),
-                        Map.entry("attachments", 11L),
                         Map.entry("comments", 7L),
                         Map.entry("unknown_type:product", 1L),
                         Map.entry("auto_draft", 1L),
@@ -335,8 +337,9 @@ class ItemStepDbTest {
                         "Post “Dup” already exists.");
         // every item is done
         assertThat(status.total()).isEqualTo(41);
+        // the two posts the site had, the sixteen created, and the eleven attachment posts
         assertThat(Jdbc.count(dataSource, "select count(*) from qw_post where site_id = ?", site.value()))
-                .isEqualTo(18);
+                .isEqualTo(29);
     }
 
     @Test
@@ -395,6 +398,8 @@ class ItemStepDbTest {
 
         ItemWorld.Post post = ItemWorld.posts(dataSource, site).get(100L);
         long alice = AuthorWorld.created(dataSource, "alice").value();
+        Map<String, ItemWorld.Row> rows = ItemWorld.rows(dataSource, site);
+        long photo = rows.get("10").post();
         assertThat(post.meta())
                 .isEqualTo(TermWorld.json("{\"_edit_last\":[" + alice + "],"
                         + "\"obj\":[{\"date\":\"2020-01-01\"}],"
@@ -406,16 +411,17 @@ class ItemStepDbTest {
                         + "\"enclosure\":[\"http://127.0.0.1:8099/old/wp-content/uploads/2019/03/photo.png\\n123\\n"
                         + "image/png\\n\"],"
                         + "\"_wp_page_template\":[\"default\"],"
-                        + "\"bad_ser\":[\"s:5:\\\"abc\\\";\"]}"));
+                        + "\"bad_ser\":[\"s:5:\\\"abc\\\";\"],"
+                        // the featured image is the attachment's post, which is there although no file was fetched
+                        + "\"_thumbnail_id\":[" + photo + "]}"));
+        assertThat(photo).isNotEqualTo(10);
         // the keys WordPress's importer leaves out, and the row without a key
         assertThat(post.meta().has("_edit_lock")).isFalse();
         assertThat(post.meta().has("")).isFalse();
-        // the featured image is an attachment the import does not have: no row yet, and a mark for the fix-ups
-        assertThat(post.meta().has("_thumbnail_id")).isFalse();
-        assertThat(ItemWorld.rows(dataSource, site).get("100").pending())
-                .isEqualTo(TermWorld.json("{\"thumbnail\":10}"));
+        assertThat(rows.get("100").pending()).isNull();
 
-        // WordPress holds the same rows, except the two it emptied, and its featured image names a post of its own
+        // WordPress holds the same rows, except the two it emptied; it imported no attachment, so its featured image
+        // keeps the export's id, which names a post of its own
         JsonNode wordpress = ItemWorld.wordpress("r5");
         List<Map.Entry<String, String>> theirs = ItemWorld.wordpressMeta(wordpress, 100);
         assertThat(theirs)
@@ -460,14 +466,13 @@ class ItemStepDbTest {
         ImportId second = run(site, AuthorWorld.fixture(), options(false, true));
         assertThat(ItemWorld.posts(dataSource, site)).isEqualTo(stored);
         ImportStatus again = status(site, second);
-        // seventeen posts, one of them for both items that write the id 116
-        assertThat(again.counts()).containsEntry("posts_mapped", 18L);
+        // seventeen posts, one of them for both items that write the id 116, and the eleven attachments
+        assertThat(again.counts()).containsEntry("posts_mapped", 29L);
         assertThat(again.counts()).doesNotContainKeys("posts_created", "posts_existing", "terms_created");
         assertThat(again.problems()).noneMatch(problem -> problem.code().equals("post_exists"));
         // an item without a post of its own is counted as the first time
         assertThat(again.skipped())
                 .containsEntry("nav_menu_item", 10L)
-                .containsEntry("attachments", 11L)
                 .containsEntry("unknown_type:product", 1L)
                 .containsEntry("auto_draft", 1L);
         assertThat(again.skipped()).doesNotContainKeys("comments", "duplicate_id");

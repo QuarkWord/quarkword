@@ -43,9 +43,12 @@ import org.quarkword.taxonomy.Terms;
  * Hostile exports through a whole import, against the database: many term definitions, deep and looping parents,
  * repeated slugs and ids, huge values and names made of entities; and hostile items: a hundred thousand meta rows,
  * fifty megabytes of content, ten thousand terms on one item, one id written a thousand times, types and statuses
- * nobody has. Every import here must end, done, within the limit its test gives it, about five times what it takes
- * on the slower database; what it leaves in the job's row stays small. A value of the export may hold 64 Mi
- * characters here, twice what it may unless set.
+ * nobody has; and hostile attachments: downloads that never end, that crawl, that lie about their length or loop
+ * through redirects, a host that never answers, files that are not what their name or type says, and names that
+ * climb out of their folder. Every
+ * import here must end, done, within the limit its test gives it, about five times what it takes on the slower
+ * database; what it leaves in the job's row stays small. A value of the export may hold 64 Mi characters here, twice
+ * what it may unless set; a download may take three seconds and hold 64 KB.
  */
 class HostileImportDbTest {
 
@@ -53,6 +56,13 @@ class HostileImportDbTest {
 
     @Taxonomy(key = "genre", objectTypes = "post", hierarchical = true)
     static class Genre {}
+
+    static final FixtureServer SERVER = FixtureServer.get();
+
+    private static final String FETCH_FAILED = "attachment_fetch_failed";
+
+    /** The files the storage's temporary folder held before the import a test runs. */
+    private List<String> temporaryBefore = List.of();
 
     @RegisterExtension
     static final QuarkusExtensionTest app = ImportWxrApp.multisite(
@@ -62,8 +72,15 @@ class HostileImportDbTest {
                     ItemWorld.class,
                     TermWorld.class,
                     AuthorWorld.class,
-                    AuthorWorld.Log.class)
-            .overrideConfigKey("quarkword.import.max-value-chars", "67108864");
+                    AuthorWorld.Log.class,
+                    FixtureServer.class,
+                    AttachmentWorld.class,
+                    AttachmentWorld.Media.class)
+            .overrideConfigKey("quarkword.import.max-value-chars", "67108864")
+            // attachments come from the fixture server, with three seconds and 64 KB each
+            .overrideConfigKey("quarkword.import.fetch.allowed-hosts", SERVER.allowedHosts())
+            .overrideConfigKey("quarkword.import.fetch.timeout", "3s")
+            .overrideConfigKey("quarkword.import.fetch.max-size", "64K");
 
     @Inject
     @DataSource("quarkword")
@@ -97,6 +114,7 @@ class HostileImportDbTest {
         AuthorWorld.clean(dataSource);
         ItemWorld.clean(dataSource);
         site = TestData.site(dataSource);
+        AttachmentWorld.clear(site);
         importer = AuthorWorld.profile(dataSource, "importer", null);
         TestData.member(dataSource, site, importer, "[\"administrator\"]");
     }
@@ -691,8 +709,339 @@ class HostileImportDbTest {
         assertThat(AuthorWorld.jobRow(dataSource, status.id()).length()).isLessThan(100_000);
     }
 
+    @Test
+    void downloadsThatNeverEndOrCrawl() throws Exception {
+        // three of them at once: the time one may take bounds them all
+        ImportStatus status = fetching(
+                ItemWorld.export(
+                        "http://endless.example.test",
+                        AttachmentWorld.attachment(9001L, "Endless", SERVER.url("/endless.png"), null, ""),
+                        AttachmentWorld.attachment(9002L, "Slow", SERVER.url("/slow.png"), null, ""),
+                        AttachmentWorld.attachment(9003L, "Stalled", SERVER.rawUrl("/stall.png"), null, ""),
+                        ItemWorld.item(9004L, "After", "")),
+                Duration.ofSeconds(20));
+
+        String timedOut = "Request failed due to an error: Operation timed out after 3000 milliseconds."
+                + " (http_request_failed)";
+        assertThat(status.problems())
+                .filteredOn(problem -> problem.code().equals(FETCH_FAILED))
+                .containsExactly(
+                        failed("Endless", "Remote file is too large, limit is 64 KB"),
+                        failed("Slow", timedOut),
+                        failed("Stalled", timedOut));
+        nothingStored(status, 3);
+        assertThat(ItemWorld.posts(dataSource, site).keySet()).contains(9001L, 9002L, 9003L, 9004L);
+    }
+
+    @Test
+    void redirectsThatLoopOrLeadAway() throws Exception {
+        ImportStatus status = fetching(
+                ItemWorld.export(
+                        "http://redirects.example.test",
+                        AttachmentWorld.attachment(9101L, "Loop", SERVER.url("/loop"), null, ""),
+                        AttachmentWorld.attachment(9102L, "Metadata", SERVER.url("/to-metadata"), null, ""),
+                        AttachmentWorld.attachment(
+                                9103L, "Metadata itself", "http://169.254.169.254/latest/meta-data/x.png", null, ""),
+                        AttachmentWorld.attachment(9104L, "File", "file:///etc/passwd", null, ""),
+                        AttachmentWorld.attachment(
+                                9105L, "User", "http://user:pw@127.0.0.1:" + SERVER.port() + "/noext/blob", null, ""),
+                        AttachmentWorld.attachment(9106L, "Other port", "http://127.0.0.1:1/x.png", null, ""),
+                        AttachmentWorld.attachment(
+                                9107L, "Six", "http://[::1]:" + SERVER.port() + "/noext/blob", null, ""),
+                        AttachmentWorld.attachment(9108L, "No URL", "http://exa mple.test/x.png", null, ""),
+                        AttachmentWorld.attachment(
+                                9109L,
+                                "Too long",
+                                SERVER.url("/wp-content/uploads/a/" + "u".repeat(2_100) + ".png"),
+                                null,
+                                "")),
+                Duration.ofSeconds(10));
+
+        String refused = "Request failed due to an error: A valid URL was not provided. (http_request_failed)";
+        assertThat(status.problems())
+                .filteredOn(problem -> problem.code().equals(FETCH_FAILED))
+                .containsExactly(
+                        // five redirects are followed; the sixth answer is no file
+                        failed("Loop", "Remote server returned the following unexpected result: Found (302)"),
+                        failed("Metadata", refused),
+                        failed("Metadata itself", refused),
+                        failed("File", refused),
+                        failed("User", refused),
+                        failed("Other port", refused),
+                        failed("Six", refused),
+                        failed("No URL", refused),
+                        failed("Too long", refused));
+        nothingStored(status, 9);
+        assertThat(SERVER.requests("/loop")).isEqualTo(6);
+    }
+
+    @Test
+    void aLengthThatLies() throws Exception {
+        ImportStatus status = fetching(
+                ItemWorld.export(
+                        "http://lies.example.test",
+                        // 1000 bytes declared, 100 sent
+                        AttachmentWorld.attachment(9201L, "More", SERVER.rawUrl("/lie/more.png"), null, ""),
+                        // 50 bytes declared, 100 sent: the half that was declared is no image
+                        AttachmentWorld.attachment(9202L, "Less", SERVER.rawUrl("/lie/less.png"), null, "")),
+                Duration.ofSeconds(10));
+
+        assertThat(status.problems())
+                .filteredOn(problem -> problem.code().equals(FETCH_FAILED))
+                .extracting(problem -> problem.item().orElse(""))
+                .contains("More");
+        // whatever was stored holds no more than was declared
+        for (String file : AttachmentWorld.files(site)) {
+            assertThat(java.nio.file.Files.size(AttachmentWorld.folder(site).resolve(file)))
+                    .as(file)
+                    .isLessThanOrEqualTo(50);
+        }
+        assertThat(ItemWorld.posts(dataSource, site).keySet()).contains(9201L, 9202L);
+    }
+
+    @Test
+    void filesThatAreNotWhatTheySay() throws Exception {
+        ImportStatus status = fetching(
+                ItemWorld.export(
+                        "http://types.example.test",
+                        AttachmentWorld.attachment(9301L, "Php", SERVER.url("/evil.php"), null, ""),
+                        // a PHP name from the header, on an image
+                        AttachmentWorld.attachment(9302L, "Php header", SERVER.url("/cd?name=evil.php"), null, ""),
+                        AttachmentWorld.attachment(
+                                9303L, "Php type", SERVER.url("/typed?type=application%2Fx-httpd-php"), null, ""),
+                        // markup that calls itself an image, by its type and by its name
+                        AttachmentWorld.attachment(
+                                9304L, "Html as png", SERVER.url("/typed?type=image%2Fpng&body=html"), null, ""),
+                        AttachmentWorld.attachment(9306L, "Double", SERVER.url("/cd?name=shell.php.png"), null, ""),
+                        AttachmentWorld.attachment(9307L, "Dotfile", SERVER.url("/cd?name=.htaccess"), null, ""),
+                        AttachmentWorld.attachment(9308L, "Trailing dot", SERVER.url("/cd?name=evil.php."), null, ""),
+                        AttachmentWorld.attachment(
+                                9309L, "Trailing blank", SERVER.url("/cd?name=evil.php%20"), null, ""),
+                        AttachmentWorld.attachment(9310L, "Upper", SERVER.url("/cd?name=EVIL.PHP"), null, ""),
+                        AttachmentWorld.attachment(9311L, "Null", SERVER.url("/cd?name=evil.php%2500.png"), null, "")),
+                Duration.ofSeconds(10));
+
+        String refused = "Sorry, you are not allowed to upload this file type.";
+        assertThat(status.problems())
+                .filteredOn(problem -> problem.code().equals(FETCH_FAILED))
+                .extracting(problem -> problem.item().orElse(""), ImportProblem::message)
+                .contains(
+                        Tuple.tuple("Php", failed("Php", refused).message()),
+                        Tuple.tuple("Php header", failed("Php header", refused).message()),
+                        Tuple.tuple("Php type", failed("Php type", refused).message()),
+                        Tuple.tuple(
+                                "Html as png", failed("Html as png", refused).message()),
+                        Tuple.tuple("Dotfile", failed("Dotfile", refused).message()),
+                        Tuple.tuple(
+                                "Trailing blank",
+                                failed("Trailing blank", refused).message()),
+                        Tuple.tuple("Upper", failed("Upper", refused).message()));
+        // what is stored is an image, under a name no server runs
+        Map<Long, AttachmentWorld.Media> media = AttachmentWorld.media(dataSource, site);
+        assertThat(media.values()).allSatisfy(row -> assertThat(row.mimeType()).isEqualTo("image/png"));
+        assertThat(AttachmentWorld.files(site))
+                .allSatisfy(file -> assertThat(file).endsWith(".png").doesNotContain(".php."));
+        assertThat(media.keySet()).doesNotContain(9301L, 9302L, 9303L, 9304L, 9307L, 9309L, 9310L);
+    }
+
+    @Test
+    void namesThatClimbOutOfTheirFolder() throws Exception {
+        // every name holds "qwclimb", so that a file of this test is known wherever it lands
+        List<String> names = List.of(
+                "../../../../etc/qwclimb-up.png",
+                "..%5C..%5C..%5Cqwclimb-back.png",
+                "%2Fabs%2Fqwclimb-absolute.png",
+                "a%2Fb%2Fc%2Fqwclimb-nested.png",
+                "....%2F%2F....%2F%2Fqwclimb-dots.png",
+                "qwclimb-tab%09name.png",
+                "qwclimb-sp%20ace.png",
+                "%E2%80%AEgnp.qwclimb.exe.png",
+                "qwclimb-" + "n".repeat(1_800) + ".png",
+                "CON.qwclimb.png",
+                "-rf.qwclimb.png",
+                "~qwclimb-home.png",
+                "$(qwclimb).png",
+                "qwclimb-semi;colon.png");
+        List<String> items = new ArrayList<>();
+        long id = 9400;
+        for (String name : names) {
+            items.add(AttachmentWorld.attachment(++id, "Name " + id, SERVER.url("/cd?name=" + name), null, ""));
+        }
+        // and the same through the URL's last segment, and through the folder the export names
+        items.add(AttachmentWorld.attachment(
+                ++id, "Encoded", SERVER.url("/wp-content/uploads/a/..%2F..%2F..%2Fqwclimb-encoded.png"), null, ""));
+        items.add(AttachmentWorld.attachment(
+                ++id,
+                "Folder",
+                SERVER.url("/wp-content/uploads/a/qwclimb-folder.png"),
+                null,
+                ItemWorld.meta("_wp_attached_file", "../../../../../qwclimb-folder.png")));
+        items.add(AttachmentWorld.attachment(
+                ++id,
+                "Folder two",
+                SERVER.url("/wp-content/uploads/a/qwclimb-folder-two.png"),
+                null,
+                ItemWorld.meta("_wp_attached_file", "2019/03/../../../../qwclimb-folder-two.png")));
+
+        ImportStatus status = fetching(
+                ItemWorld.export("http://climb.example.test", items.toArray(String[]::new)), Duration.ofSeconds(20));
+
+        // every stored file is in the folder of its date, or of the month the export names, and nowhere else
+        List<String> files = AttachmentWorld.files(site);
+        assertThat(files).isNotEmpty().allSatisfy(file -> {
+            assertThat(file.startsWith("2020/01/") || file.startsWith("2019/03/"))
+                    .as(file)
+                    .isTrue();
+            assertThat(file.substring(8)).as(file).doesNotContain("/").doesNotContain("\\");
+        });
+        assertThat(files).contains("2019/03/qwclimb-folder-two.png", "2020/01/qwclimb-folder.png");
+        assertThat(climbed()).as("files of this test outside the site's folder").isEmpty();
+        assertThat(status.counts().getOrDefault("attachments_created", 0L)
+                        + status.counts().getOrDefault("attachments_without_file", 0L))
+                .isEqualTo(items.size());
+        assertThat(AuthorWorld.jobRow(dataSource, status.id()).length()).isLessThan(100_000);
+    }
+
+    /** The files named by the climbing test anywhere under the module's build folder but in the site's own folder. */
+    private List<String> climbed() throws java.io.IOException {
+        java.nio.file.Path root = AttachmentWorld.MEDIA.toAbsolutePath().getParent();
+        java.nio.file.Path own = AttachmentWorld.folder(site).toAbsolutePath();
+        try (java.util.stream.Stream<java.nio.file.Path> walk = java.nio.file.Files.walk(root)) {
+            return walk.filter(file -> file.getFileName().toString().contains("qwclimb"))
+                    .filter(file -> !file.startsWith(own))
+                    .map(java.nio.file.Path::toString)
+                    .sorted()
+                    .toList();
+        }
+    }
+
+    @Test
+    void attachmentAfterAttachmentThatIsRefused() throws Exception {
+        // the file is stored, then the post is refused for its ping status: the attachment is tried again without its
+        // file, and refused again; ten in a row, and the import goes on
+        List<String> items = new ArrayList<>();
+        for (long i = 1; i <= 10; i++) {
+            items.add(AttachmentWorld.attachment(
+                            9500 + i,
+                            "Refused " + i,
+                            SERVER.url("/wp-content/uploads/r/refused-" + i + ".png"),
+                            null,
+                            "")
+                    .replace(
+                            "<wp:ping_status><![CDATA[closed]]></wp:ping_status>",
+                            "<wp:ping_status><![CDATA[" + "s".repeat(25) + "]]></wp:ping_status>"));
+        }
+        items.add(AttachmentWorld.attachment(9520L, "Fine", SERVER.url("/wp-content/uploads/r/fine.png"), null, ""));
+
+        ImportStatus status = fetching(
+                ItemWorld.export("http://refused.example.test", items.toArray(String[]::new)), Duration.ofSeconds(15));
+
+        assertThat(status.counts()).containsEntry("attachments_created", 1L);
+        assertThat(AttachmentWorld.files(site)).containsExactly("2020/01/fine.png");
+        assertThat(AttachmentWorld.media(dataSource, site).keySet()).containsExactly(9520L);
+        // each is reported with the reason it was refused for, and none counts as a failure of the server
+        assertThat(status.counts()).containsEntry("posts_failed", 10L);
+        assertThat(status.problems())
+                .filteredOn(problem -> problem.code().equals("post_failed"))
+                .hasSize(10)
+                .allSatisfy(problem -> assertThat(problem.message())
+                        .isEqualTo("Failed to import Media \u201C"
+                                + problem.item().orElseThrow() + "\u201D: Could not insert post into the database."));
+    }
+
+    @Test
+    void nineHundredAttachmentsOnAHostThatDoesNotAnswer() throws Exception {
+        // every download would wait its three seconds: after five in a row the host is given up
+        List<String> items = new ArrayList<>();
+        for (long i = 1; i <= 900; i++) {
+            items.add(AttachmentWorld.attachment(20_000 + i, "Dead " + i, SERVER.rawUrl("/stall.png"), null, ""));
+        }
+        // a host that answers, after them: it is still asked
+        items.add(
+                AttachmentWorld.attachment(21_500L, "Alive", SERVER.url("/wp-content/uploads/d/alive.png"), null, ""));
+        long asked = SERVER.requests("/stall.png");
+
+        ImportStatus status = fetching(
+                ItemWorld.export("http://dead.example.test", items.toArray(String[]::new)), Duration.ofSeconds(100));
+
+        // two rounds of four were tried; the other 892 were not
+        assertThat(SERVER.requests("/stall.png") - asked).isEqualTo(8);
+        assertThat(status.counts())
+                .containsEntry("attachments_without_file", 900L)
+                .containsEntry("attachments_created", 1L);
+        assertThat(AttachmentWorld.files(site)).containsExactly("2020/01/alive.png");
+        List<ImportProblem> problems = status.problems().stream()
+                .filter(problem -> problem.code().equals(FETCH_FAILED))
+                .toList();
+        assertThat(problems).hasSize(900);
+        assertThat(problems.subList(0, 8))
+                .allSatisfy(problem ->
+                        assertThat(problem.message()).contains("Operation timed out after 3000 milliseconds."));
+        assertThat(problems.subList(8, 900))
+                .allSatisfy(problem -> assertThat(problem.message())
+                        .isEqualTo(
+                                "Failed to import Media \u201C" + problem.item().orElseThrow()
+                                        + "\u201D: Request failed due to an error: The host did not answer the last 5"
+                                        + " downloads; this one was not tried. (http_request_failed)"));
+        assertThat(ItemWorld.posts(dataSource, site)).hasSize(901);
+        assertThat(temporaryFiles()).isEqualTo(temporaryBefore);
+    }
+
+    @Test
+    void aHundredAttachments() throws Exception {
+        List<String> items = new ArrayList<>();
+        for (long i = 1; i <= 100; i++) {
+            items.add(AttachmentWorld.attachment(
+                    9600 + i, "Many " + i, SERVER.url("/wp-content/uploads/m/many-" + i + ".png"), null, ""));
+        }
+
+        ImportStatus status = fetching(
+                ItemWorld.export("http://many.example.test", items.toArray(String[]::new)), Duration.ofSeconds(75));
+
+        assertThat(status.counts()).containsEntry("attachments_created", 100L);
+        assertThat(AttachmentWorld.files(site)).hasSize(100);
+        // no fetched file is left in the storage's temporary folder
+        assertThat(temporaryFiles()).isEqualTo(temporaryBefore);
+    }
+
+    private static ImportProblem failed(String title, String reason) {
+        return ImportProblem.about(FETCH_FAILED, title, "Failed to import Media \u201C" + title + "\u201D: " + reason);
+    }
+
+    /** No file and no media row; {@code posts} attachment posts without a file; no fetched file left behind. */
+    private void nothingStored(ImportStatus status, long posts) {
+        assertThat(AttachmentWorld.files(site)).isEmpty();
+        assertThat(AttachmentWorld.media(dataSource, site)).isEmpty();
+        assertThat(status.counts()).containsEntry("attachments_without_file", posts);
+        assertThat(status.counts()).doesNotContainKey("attachments_created");
+        assertThat(temporaryFiles()).isEqualTo(temporaryBefore);
+    }
+
+    /** The files in the storage's temporary folder. */
+    private static List<String> temporaryFiles() {
+        java.nio.file.Path folder = AttachmentWorld.MEDIA.resolve(".tmp");
+        if (!java.nio.file.Files.isDirectory(folder)) {
+            return List.of();
+        }
+        try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.list(folder)) {
+            return files.map(file -> file.getFileName().toString()).sorted().toList();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    /** Imports {@code export}, fetching its attachments, and answers how the job ended: done, within {@code limit}. */
+    private ImportStatus fetching(ImportSource export, Duration limit) throws Exception {
+        temporaryBefore = temporaryFiles();
+        return run(export, limit, true);
+    }
+
     /** Imports {@code export} and answers how the job ended: done, within {@code limit}. */
     private ImportStatus run(ImportSource export, Duration limit) throws Exception {
+        return run(export, limit, false);
+    }
+
+    private ImportStatus run(ImportSource export, Duration limit, boolean fetch) throws Exception {
         long started = System.nanoTime();
         ImportId id = Identities.onSite(
                 site,
@@ -700,7 +1049,7 @@ class HostileImportDbTest {
                 () -> imports.start(
                         site,
                         export,
-                        new ImportOptions(false, false, true, Map.of(), Optional.empty(), Optional.empty())));
+                        new ImportOptions(fetch, false, true, Map.of(), Optional.empty(), Optional.empty())));
         assertThat(TermWorld.awaitEnd(dataSource, id, limit))
                 .as("the state of import %s after %s", id.value(), limit)
                 .isEqualTo("DONE");

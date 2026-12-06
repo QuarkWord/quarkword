@@ -97,6 +97,17 @@ public class ImportMap implements PanacheRepositoryBase<ImportMapEntity, Long> {
                 kind.value());
     }
 
+    /** The rows of {@code kind} the job wrote last on the site, newest first, at most {@code limit}. */
+    public List<ImportMapEntity> recent(SiteId site, ImportId job, Kind kind, int limit) {
+        return find(
+                        "siteId = ?1 and jobId = ?2 and kind = ?3 order by id desc",
+                        TenantIds.param(site),
+                        job.value(),
+                        kind.value())
+                .page(0, Math.max(1, limit))
+                .list();
+    }
+
     /**
      * Points a row at another object: for a row whose object is gone, such as an author whose user was deleted. The
      * change is written at once.

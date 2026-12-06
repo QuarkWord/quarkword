@@ -716,6 +716,121 @@ class HostileImportTest {
         return Files.writeString(directory.resolve(UUID.randomUUID() + ".xml"), export, StandardCharsets.UTF_8);
     }
 
+    @Test
+    void hostileAttachmentNames() {
+        java.util.function.Function<String, Optional<String>> png = type -> Optional.of("png");
+        String url = OLD + "/wp-content/uploads/2019/03/photo.png";
+        // a header of a hundred thousand parts
+        String parts = "attachment; " + "filename=a.png; x=y; ".repeat(100_000);
+        assertThat(bounded(
+                        "header parts",
+                        parts.length(),
+                        () -> AttachmentFetcher.fileName(url, List.of(parts), "image/png", png)))
+                .isEqualTo("a.png");
+        // a million separators, with and without a name after them
+        String separators = ";".repeat(1_000_000);
+        assertThat(bounded(
+                        "separators",
+                        separators.length(),
+                        () -> AttachmentFetcher.fileName(url, List.of(separators), "image/png", png)))
+                .isEqualTo("photo.png");
+        String late = separators + "filename=late.png";
+        assertThat(bounded("late name", late.length(), () -> AttachmentFetcher.fileName(url, List.of(late), null, png)))
+                .isEqualTo("late.png");
+        String signs = "attachment; " + "=".repeat(1_000_000);
+        assertThat(bounded("signs", signs.length(), () -> AttachmentFetcher.fileName(url, List.of(signs), null, png)))
+                .isEqualTo("photo.png");
+        // a thousand headers
+        List<String> headers = new ArrayList<>();
+        for (int i = 0; i < 1_000; i++) {
+            headers.add("attachment; filename=\"h" + i + ".png\"");
+        }
+        assertThat(bounded("headers", 30_000, () -> AttachmentFetcher.fileName(url, headers, null, png)))
+                .isEqualTo("h999.png");
+        // a name of a million characters, with and without an extension
+        String longName = "attachment; filename=\"" + "n".repeat(1_000_000) + "\"";
+        assertThat(bounded(
+                        "long name",
+                        longName.length(),
+                        () -> AttachmentFetcher.fileName(url, List.of(longName), "image/png", png)))
+                .hasSize(1_000_004)
+                .endsWith("n.png");
+        // names that climb, and names with control characters: taken as they are, for the media library to clean
+        for (String name : List.of(
+                "../../../../etc/passwd",
+                "..\\..\\windows\\win.ini",
+                "/etc/shadow",
+                "a\u0000b.png",
+                "a\u0001\u001f\u007f.png",
+                "\u202egnp.exe",
+                "con.png",
+                "a\tb.png")) {
+            String header = "attachment; filename=\"" + name + "\"";
+            assertThat(bounded(
+                            "name", header.length(), () -> AttachmentFetcher.fileName(url, List.of(header), null, png)))
+                    .isEqualTo(name);
+        }
+        // a URL of two million characters, as a path, a query and a run of slashes
+        for (String tail : List.of("a".repeat(2_000_000), "x.png?" + "q".repeat(2_000_000), "/".repeat(2_000_000))) {
+            String longUrl = OLD + "/" + tail;
+            assertThat(bounded(
+                            "url", longUrl.length(), () -> AttachmentFetcher.fileName(longUrl, List.of(), null, png)))
+                    .isNotEmpty();
+        }
+    }
+
+    @Test
+    void hostileAttachmentFoldersAndUrls() {
+        java.time.YearMonth now = java.time.YearMonth.of(2026, 12);
+        Optional<java.time.LocalDateTime> date = Optional.of(java.time.LocalDateTime.of(2020, 1, 2, 3, 4, 5));
+        // a folder is two numbers or nothing: no path of the value is followed
+        for (String file : List.of(
+                "../../../../etc/passwd",
+                "2019/03/../../../../etc/passwd",
+                "/2019/03/x.png",
+                "2019\\03\\x.png",
+                "2019/03\u0000/x.png",
+                "9999/12/" + "x".repeat(2_000_000),
+                "9".repeat(2_000_000))) {
+            java.time.YearMonth folder = bounded(
+                    "folder",
+                    file.length(),
+                    () -> AttachmentStep.folder(List.of(new WxrMeta("_wp_attached_file", file)), date, now));
+            assertThat(folder.getYear()).isBetween(0, 9999);
+        }
+        // a hundred thousand rows before the one that counts
+        List<WxrMeta> many = new ArrayList<>();
+        for (int i = 0; i < 100_000; i++) {
+            many.add(new WxrMeta("k" + i, "2001/01/x.png"));
+        }
+        many.add(new WxrMeta("_wp_attached_file", "2019/03/x.png"));
+        assertThat(bounded("rows", 2_000_000, () -> AttachmentStep.folder(many, date, now)))
+                .isEqualTo(java.time.YearMonth.of(2019, 3));
+        // a post dated outside the years a folder can name
+        assertThat(AttachmentStep.folder(List.of(), Optional.of(java.time.LocalDateTime.of(12_345, 1, 1, 0, 0)), now))
+                .isEqualTo(now);
+        assertThat(AttachmentStep.folder(List.of(), Optional.of(java.time.LocalDateTime.of(-5, 1, 1, 0, 0)), now))
+                .isEqualTo(now);
+
+        // URLs of two million characters are not kept for the fix-ups
+        String huge = "http://files.example.test/" + "u".repeat(2_000_000);
+        JsonNode data = bounded("data", 3L * huge.length(), () -> AttachmentStep.data(huge, huge + "g", huge + "f"));
+        assertThat(data.path("urls")).isEmpty();
+        // two million characters to encode, of every kind
+        for (String run : List.of(" ", "%", "\u00e9", "\ud83d\ude00", "\ud83d", "a")) {
+            String odd = "http://files.example.test/" + run.repeat(2_000_000 / run.length());
+            String encoded = bounded("encode", 12L * odd.length(), () -> AttachmentFetcher.encoded(odd));
+            assertThat(encoded).startsWith("http://files.example.test/");
+            assertThat(AttachmentFetcher.hostOf(odd)).isEmpty();
+        }
+        WxrItem item = WxrItem.builder()
+                .postType("attachment")
+                .attachmentUrl("/" + "p".repeat(2_000_000))
+                .build();
+        assertThat(bounded("path", 2_000_000, () -> AttachmentStep.remoteUrl(item, OLD)))
+                .startsWith(OLD + "/p");
+    }
+
     private static <T> T bounded(String label, long size, Supplier<T> work) {
         return assertTimeoutPreemptively(LIMIT, () -> {
             var threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();

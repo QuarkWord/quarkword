@@ -37,6 +37,8 @@ public final class ImportContext {
         <T> T batch(ImportContext context, long nextPosition, Work<T> work);
 
         boolean pendingStorageKey(ImportContext context, String key);
+
+        <T> T outside(ImportContext context, Work<T> work);
     }
 
     private final Batches batches;
@@ -226,6 +228,20 @@ public final class ImportContext {
      */
     public void check() {
         batches.batch(this, position, () -> null);
+    }
+
+    /**
+     * Runs work that takes long, such as a download, without a transaction and without a checkpoint: bound to the
+     * site, as the job's user, after the checks a batch makes before its work (the job must still be this worker's,
+     * not cancelled, and its user must still exist and have {@code import} on the site). The work opens the
+     * transactions it needs itself. What it adds to the counts and problems is stored by the next batch's
+     * checkpoint. When the work throws, the exception is rethrown.
+     *
+     * @throws ImportStopped when the job must stop; the work has not run
+     */
+    public <T> T outside(Work<T> work) {
+        Objects.requireNonNull(work, "work");
+        return batches.outside(this, work);
     }
 
     /**

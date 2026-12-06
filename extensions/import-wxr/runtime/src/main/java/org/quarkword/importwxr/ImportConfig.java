@@ -100,5 +100,12 @@ public interface ImportConfig {
          * {@code host:port}.
          */
         Optional<List<String>> allowedHosts();
+
+        /**
+         * After how many downloads in a row that could not connect to a host, or got no answer from it in time, no
+         * further download from that host is tried in the same run of a job; 0 tries every one.
+         */
+        @WithDefault("5")
+        int hostFailureLimit();
     }
 }

@@ -110,6 +110,14 @@ public class ImportWorker {
         stop(true);
     }
 
+    /**
+     * Starts one more worker loop beside this node's, as another node's worker runs beside it; it ends with
+     * {@link #stopForTest}. For tests.
+     */
+    public Thread startAnotherForTest() {
+        return Thread.ofVirtual().name("quarkword-import-worker-other").start(this::loop);
+    }
+
     synchronized void start() {
         if (thread != null && thread.isAlive()) {
             if (!stopping) {

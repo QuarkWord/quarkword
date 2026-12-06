@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.security.ForbiddenException;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -28,6 +29,7 @@ import org.quarkword.core.PostId;
 import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.TermId;
+import org.quarkword.core.UserId;
 import org.quarkword.importwxr.ImportPhase;
 import org.quarkword.importwxr.ImportProblem;
 import org.quarkword.lib.wxr.WxrComment;
@@ -67,7 +69,8 @@ import org.quarkword.taxonomy.Terms;
  *       ({@code wp_global_styles}) are left out, reported and counted while the import's saves are filtered.
  *   <li>An item this import already handled under the same id is left out and counted ({@code duplicate_id}); one an
  *       earlier import of the export mapped, whose post still exists, is left alone ({@code posts_mapped}). An
- *       auto-draft is left out and counted. An attachment is left out and counted.
+ *       auto-draft is left out and counted. An attachment is left out and counted in an application without the
+ *       media module, and on a site whose media library is turned off.
  *   <li>An item whose date is no date is reported and left out.
  *   <li>A post the site already has with the item's title, date and type (WordPress's {@code post_exists}) is used:
  *       it gets the item's terms and those of its meta rows it does not hold yet, and the line WordPress prints for
@@ -76,6 +79,9 @@ import org.quarkword.taxonomy.Terms;
  *       no post of the network has it, its status, dates, slug, password, comment and ping status, menu order and
  *       guid, the user its author was mapped to, its parent when the import already has it, and its content and
  *       excerpt after the base URL rewrite. Then it gets its terms and its meta, and is made sticky when the item is.
+ *       An attachment is created by the media library with its file ({@link Attachments}); when it has no file (files
+ *       are not fetched, the download failed, the library refuses the file), its post is created alone, and a failure
+ *       is reported with the line WordPress's importer prints.
  * </ol>
  *
  * <p>On a single site the save filters are the importing user's: kses applies as it applies to that user. In a
@@ -94,7 +100,9 @@ import org.quarkword.taxonomy.Terms;
  * terms of an item are read, as many as the configuration allows; the others are left out and reported.
  *
  * <p>A batch holds up to the configured number of items, fewer when they are large or name many terms, so that a
- * batch stays well inside the time a transaction may take. An item the posts or taxonomy module refuses before
+ * batch stays well inside the time a transaction may take. The files of a batch's attachments are fetched before it,
+ * outside any transaction, and a batch begins with the attachment whose file it stores: a batch stores one file, and
+ * stores it before it writes anything else. An item the posts or taxonomy module refuses before
  * writing anything is reported and the batch goes on. When a batch fails for another reason, its items are done
  * again one by one, and an item that fails on its own, twice, is reported and left out whole; when item after item
  * fails that way, the import stops.
@@ -127,6 +135,17 @@ public class ItemStep implements ImportStep {
     static final String COMMENTS = "comments";
 
     static final String ATTACHMENTS = "attachments";
+
+    /** Counts: attachments created with their file, and attachment posts created without one. */
+    static final String ATTACHMENTS_CREATED = "attachments_created";
+
+    static final String ATTACHMENTS_WITHOUT_FILE = "attachments_without_file";
+
+    /** The problem of an attachment whose file could not be fetched or stored: its post has none. */
+    static final String FETCH_FAILED = "attachment_fetch_failed";
+
+    /** The meta key of an attachment's alternative text, which the media library keeps with the file. */
+    static final String ALT_TEXT = "_wp_attachment_image_alt";
 
     /** The type of global styles, and the skipped kind its items are counted under while saves are filtered. */
     static final String GLOBAL_STYLES = "wp_global_styles";
@@ -167,7 +186,7 @@ public class ItemStep implements ImportStep {
     /** How many items in a row may fail on their own before the import stops instead of leaving out more. */
     static final int MAX_FAILED_IN_A_ROW = 5;
 
-    private static final String ATTACHMENT = "attachment";
+    static final String ATTACHMENT = "attachment";
 
     private static final String NAV_MENU = "nav_menu";
 
@@ -209,6 +228,10 @@ public class ItemStep implements ImportStep {
     @Inject
     InstallMode mode;
 
+    /** The media module's side of the import; unsatisfied in an application without that module. */
+    @Inject
+    Instance<Attachments> attachments;
+
     @Override
     public ImportPhase phase() {
         return ImportPhase.ITEMS;
@@ -243,10 +266,14 @@ public class ItemStep implements ImportStep {
 
         private final SaveFilters filters;
 
+        /** The attachments of the run; null in an application without the media module. */
+        private final Attachments.Session files;
+
         private final Map<String, Optional<TermId>> terms = new HashMap<>();
 
-        Batch(SaveFilters filters) {
+        Batch(SaveFilters filters, Attachments.Session files) {
             this.filters = filters;
+            this.files = files;
         }
     }
 
@@ -260,7 +287,9 @@ public class ItemStep implements ImportStep {
         long termBudget = Math.max(1, maxTerms / 2);
         Run run = new Run();
         int failedInARow = 0;
-        try (WxrReader reader = context.openReader()) {
+        try (WxrReader reader = context.openReader();
+                Files files =
+                        new Files(attachments.isResolvable() ? attachments.get().open(context) : null)) {
             long items = 0;
             while (items < context.position() && reader.hasNext()) {
                 if (reader.next() instanceof WxrItem) {
@@ -268,66 +297,170 @@ public class ItemStep implements ImportStep {
                 }
             }
             while (true) {
-                List<Pending> batch = new ArrayList<>();
+                List<Pending> window = new ArrayList<>();
                 long weight = 0;
                 long named = 0;
-                while (batch.size() < size && weight < budget && named < termBudget && reader.hasNext()) {
+                while (window.size() < size && weight < budget && named < termBudget && reader.hasNext()) {
                     if (reader.next() instanceof WxrItem item) {
-                        batch.add(new Pending(++items, item));
+                        window.add(new Pending(++items, item));
                         weight += weight(item);
                         named += Math.min(item.terms().size(), maxTerms);
                     }
                 }
-                if (batch.isEmpty()) {
+                if (window.isEmpty()) {
                     return;
                 }
-                long next = items;
-                try {
-                    context.batch(
-                            next,
-                            () -> filtered(() -> {
-                                run.load(context);
-                                Batch state = new Batch(postImports.saveFilters());
-                                for (Pending pending : batch) {
-                                    handle(context, run, state, pending.item());
-                                }
-                            }));
-                    failedInARow = 0;
-                } catch (ImportStopped stopped) {
-                    throw stopped;
-                } catch (RuntimeException failure) {
-                    LOG.debugf(failure, "import %d: a batch of items failed and is done again item by item", (Object)
-                            context.id().value());
-                    failedInARow = oneByOne(context, run, batch, failedInARow);
+                int from = 0;
+                while (from < window.size()) {
+                    // the files of the next attachments, fetched before the batches that store them
+                    int to = from + fetch(context, run, files.session, window.subList(from, window.size()));
+                    int start = from;
+                    for (int i = from + 1; i < to; i++) {
+                        // a batch stores one file, first of all: it begins with the attachment that brings one
+                        if (files.bringsFile(window.get(i).item())) {
+                            failedInARow = commit(context, run, files.session, window.subList(start, i), failedInARow);
+                            start = i;
+                        }
+                    }
+                    failedInARow = commit(context, run, files.session, window.subList(start, to), failedInARow);
+                    files.release();
+                    from = to;
                 }
             }
         }
     }
 
+    /** The attachments of a run, or none in an application without the media module; closed with the run. */
+    private record Files(Attachments.Session session) implements AutoCloseable {
+
+        boolean bringsFile(WxrItem item) {
+            return session != null && session.bringsFile(item);
+        }
+
+        void release() {
+            if (session != null) {
+                session.release();
+            }
+        }
+
+        @Override
+        public void close() {
+            if (session != null) {
+                session.close();
+            }
+        }
+    }
+
+    /**
+     * Fetches the files of the first attachments among {@code rest}, and answers how many of its items may now be
+     * stored: all of them when none is an attachment that is fetched.
+     */
+    private int fetch(ImportContext context, Run run, Attachments.Session files, List<Pending> rest) {
+        if (files == null || !context.options().fetchAttachments()) {
+            return rest.size();
+        }
+        List<WxrItem> items = new ArrayList<>(rest.size());
+        boolean any = false;
+        for (Pending pending : rest) {
+            items.add(pending.item());
+            any |= ATTACHMENT.equals(pending.item().postType());
+        }
+        if (!any) {
+            return rest.size();
+        }
+        int covered = files.fetch(items, item -> wantsFile(context, run, item));
+        return Math.max(1, Math.min(covered, rest.size()));
+    }
+
+    /**
+     * Whether the attachment item will be imported as a new post, as {@link #handle} decides it: not one the import
+     * has, not an auto-draft, not one whose date is no date, and not one the site already has.
+     */
+    private boolean wantsFile(ImportContext context, Run run, WxrItem item) {
+        if (!types.registered(ATTACHMENT)) {
+            return false;
+        }
+        Optional<ImportMapEntity> row = map.find(context.site(), context.source(), ImportMap.Kind.POST, key(item));
+        if (row.isPresent() && present(PostId.of(row.get().newId))) {
+            return false;
+        }
+        if ("auto-draft".equals(item.status())) {
+            return false;
+        }
+        ItemDates.Parsed date = ItemDates.parse(item.postDate());
+        if (date.kind() == ItemDates.Kind.INVALID) {
+            return false;
+        }
+        run.load(context);
+        Optional<Instant> gmt = ItemDates.gmt(item.postDateGmt());
+        boolean[] exists = new boolean[1];
+        filtered(() -> exists[0] = existing(context, run, text(item.title()), date, gmt, ATTACHMENT)
+                .isPresent());
+        return !exists[0];
+    }
+
+    /**
+     * Runs the items as one batch, then makes the sizes of the images it stored. When the batch fails, its items are
+     * done again one by one.
+     *
+     * @param failedInARow how many items right before these failed on their own
+     * @return how many items at the end of these failed on their own, counting on from {@code failedInARow}
+     */
+    private int commit(
+            ImportContext context, Run run, Attachments.Session files, List<Pending> batch, int failedInARow) {
+        long next = batch.get(batch.size() - 1).after();
+        try {
+            context.batch(
+                    next,
+                    () -> filtered(() -> {
+                        run.load(context);
+                        Batch state = new Batch(postImports.saveFilters(), files);
+                        for (Pending pending : batch) {
+                            handle(context, run, state, pending.item());
+                        }
+                    }));
+        } catch (ImportStopped stopped) {
+            throw stopped;
+        } catch (RuntimeException failure) {
+            undone(files, failure);
+            LOG.debugf(failure, "import %d: a batch of items failed and is done again item by item", (Object)
+                    context.id().value());
+            return oneByOne(context, run, files, batch, failedInARow);
+        }
+        if (files != null) {
+            files.committed();
+        }
+        return 0;
+    }
+
     /**
      * Does the items of a batch that failed, each in a batch of its own. An item that fails alone is tried once more,
      * so that a failure that was not the item's (a lock that timed out) does not cost the post; one that fails again
-     * is reported and left out whole. When {@value #MAX_FAILED_IN_A_ROW} items in a row fail that way, the failure is
+     * is reported and left out whole. An attachment that was refused after its file was written is done again
+     * without its file. When {@value #MAX_FAILED_IN_A_ROW} items in a row fail that way, the failure is
      * not theirs but the server's, and it is thrown: the import stops rather than leave out item after item.
      *
      * @param failedInARow how many items right before these failed that way
      * @return how many items at the end of these failed that way, counting on from {@code failedInARow}
      */
-    private int oneByOne(ImportContext context, Run run, List<Pending> batch, int failedInARow) {
+    private int oneByOne(
+            ImportContext context, Run run, Attachments.Session files, List<Pending> batch, int failedInARow) {
         int inARow = failedInARow;
         for (Pending pending : batch) {
             try {
-                alone(context, run, pending);
+                alone(context, run, files, pending);
                 inARow = 0;
             } catch (ImportStopped stopped) {
                 throw stopped;
             } catch (RuntimeException first) {
+                undone(files, first);
                 try {
-                    alone(context, run, pending);
+                    alone(context, run, files, pending);
                     inARow = 0;
                 } catch (ImportStopped stopped) {
                     throw stopped;
                 } catch (RuntimeException second) {
+                    undone(files, second);
                     if (++inARow >= MAX_FAILED_IN_A_ROW) {
                         throw second;
                     }
@@ -352,13 +485,38 @@ public class ItemStep implements ImportStep {
         return inARow;
     }
 
-    private void alone(ImportContext context, Run run, Pending pending) {
+    /**
+     * After a batch failed: the file it stored is removed, and an attachment that was refused after its file was
+     * written is imported without the file from now on, since the file is not what failed.
+     */
+    private static void undone(Attachments.Session files, RuntimeException failure) {
+        if (files == null) {
+            return;
+        }
+        files.rolledBack();
+        if (failure instanceof Attachments.StoreRefused refused) {
+            files.withoutFile(refused.item(), refusal(refused));
+        }
+    }
+
+    /** Why an attachment was refused, as a problem tells it: the refusal's own text when it has one. */
+    private static String refusal(Attachments.StoreRefused refused) {
+        String message = refused.getMessage();
+        return message == null || message.isEmpty()
+                ? "The attachment could not be saved with its file."
+                : AuthorNames.shortened(message);
+    }
+
+    private void alone(ImportContext context, Run run, Attachments.Session files, Pending pending) {
         context.batch(
                 pending.after(),
                 () -> filtered(() -> {
                     run.load(context);
-                    handle(context, run, new Batch(postImports.saveFilters()), pending.item());
+                    handle(context, run, new Batch(postImports.saveFilters(), files), pending.item());
                 }));
+        if (files != null) {
+            files.committed();
+        }
     }
 
     /**
@@ -425,7 +583,9 @@ public class ItemStep implements ImportStep {
             context.counts().skip(AUTO_DRAFT);
             return;
         }
-        if (type.equals(ATTACHMENT)) {
+        boolean attachment = type.equals(ATTACHMENT);
+        if (attachment && (batch.files == null || !batch.files.available())) {
+            // no media library to hold it
             context.counts().skip(ATTACHMENTS);
             return;
         }
@@ -449,7 +609,7 @@ public class ItemStep implements ImportStep {
             String shown = AuthorNames.shortened(title);
             context.problems()
                     .add(ImportProblem.about(EXISTS, shown, label(type) + " “" + shown + "” already exists."));
-            record(context, key, row, existing.get(), false, pending);
+            record(context, key, row, existing.get(), false, pending, attachment ? batch.files.known(item) : null);
             // a post the importing user may not read is known from now on, and gets nothing
             Optional<PostSnapshot> post = find(existing.get());
             if (post.isPresent()) {
@@ -464,20 +624,48 @@ public class ItemStep implements ImportStep {
             }
             context.counts().add(EXISTING);
         } else {
-            Optional<PostSnapshot> post = create(context, run, item, type, title, date, gmt, pending);
+            List<PostImports.MetaEntry> entries = new ArrayList<>(meta.entries());
+            Fields fields = fields(context, run, item, type, title, date, gmt, pending);
+            Optional<PostSnapshot> post;
+            JsonNode data = null;
+            String counted = CREATED;
+            if (attachment) {
+                Attachments.Outcome outcome = batch.files.store(item, fields.draft(altText(entries)));
+                data = outcome.data();
+                if (outcome.stored().isPresent()) {
+                    post = outcome.stored();
+                    // the media library keeps the alternative text with the file
+                    entries.removeIf(entry -> entry.key().equals(ALT_TEXT));
+                    counted = ATTACHMENTS_CREATED;
+                } else {
+                    // no file: the post alone, so that what names it still finds it
+                    post = create(context, fields);
+                    if (post.isPresent() && outcome.failure().isPresent()) {
+                        String shown = AuthorNames.shortened(title);
+                        context.problems()
+                                .add(ImportProblem.about(
+                                        FETCH_FAILED,
+                                        shown,
+                                        "Failed to import " + label(type) + " “" + shown + "”: "
+                                                + outcome.failure().get()));
+                    }
+                    counted = ATTACHMENTS_WITHOUT_FILE;
+                }
+            } else {
+                post = create(context, fields);
+            }
             if (post.isEmpty()) {
                 return;
             }
-            record(context, key, row, post.get().id(), true, pending);
+            record(context, key, row, post.get().id(), true, pending, data);
             assign(context, batch, item, post.get(), title);
-            List<PostImports.MetaEntry> entries = new ArrayList<>(meta.entries());
             thumbnail.ifPresent(image ->
                     entries.add(new PostImports.MetaEntry(MetaRules.THUMBNAIL, LongNode.valueOf(image.value()))));
             addMeta(context, post.get(), title, entries, false);
             if (item.isSticky() != null && item.isSticky() == 1) {
                 postImports.stick(post.get().id());
             }
-            context.counts().add(CREATED);
+            context.counts().add(counted);
         }
         for (String leftOut : meta.leftOut()) {
             context.problems().add(metaProblem(type, title, leftOut));
@@ -488,10 +676,56 @@ public class ItemStep implements ImportStep {
     }
 
     /**
-     * Creates the item's post; empty when the posts module refuses it before writing anything, which is reported.
-     * A parent the import does not have yet is noted in {@code pending}.
+     * What an item's post is made of.
+     *
+     * @param guid the export's guid, or null when the item has none
+     * @param parent the parent, when the import has it and the post may have it at once
      */
-    private Optional<PostSnapshot> create(
+    private record Fields(
+            String type,
+            String title,
+            String content,
+            String excerpt,
+            String status,
+            String slug,
+            String password,
+            String commentStatus,
+            String pingStatus,
+            UserId author,
+            int menuOrder,
+            Optional<LocalDateTime> date,
+            Optional<Instant> gmt,
+            String guid,
+            OptionalLong importId,
+            Optional<PostId> parent) {
+
+        /** These fields as the media library stores an attachment from them. */
+        Attachments.Draft draft(Optional<String> altText) {
+            return new Attachments.Draft(
+                    title,
+                    content,
+                    excerpt,
+                    status,
+                    slug,
+                    password,
+                    commentStatus,
+                    pingStatus,
+                    menuOrder,
+                    author,
+                    date,
+                    gmt,
+                    importId,
+                    parent,
+                    altText);
+        }
+    }
+
+    /**
+     * Reads the fields of the item's post: its texts after the base URL rewrite, the user its creator was mapped to,
+     * its dates, the id to keep, and its parent. A parent the import does not have yet is noted in {@code pending};
+     * so is an attachment's parent that is itself an attachment, which the media library takes for no upload.
+     */
+    private Fields fields(
             ImportContext context,
             Run run,
             WxrItem item,
@@ -506,38 +740,67 @@ public class ItemStep implements ImportStep {
             content = BaseUrlRewriter.rewrite(content, context.source(), run.siteUrl);
             excerpt = BaseUrlRewriter.rewrite(excerpt, context.source(), run.siteUrl);
         }
-        PostChanges.Builder changes = PostChanges.builder()
-                .type(type)
-                .status(text(item.status()))
-                .title(title)
-                .content(content)
-                .excerpt(excerpt)
-                .slug(text(item.postName()))
-                .password(text(item.postPassword()))
-                .commentStatus(text(item.commentStatus()))
-                .pingStatus(text(item.pingStatus()))
-                .author(run.authors.userOf(item.creator()))
-                .menuOrder(menuOrder(item.menuOrder()));
-        if (date.given()) {
-            changes.date(date.at());
-        }
-        gmt.ifPresent(changes::dateGmt);
-        if (item.guid() != null && !item.guid().isEmpty()) {
-            changes.guid(item.guid());
-        }
         Long id = item.postId();
-        if (context.options().preserveIds() && id != null && id > 0) {
-            changes.importId(id);
-        }
-        Long parent = item.postParent();
-        if (parent != null && parent > 0 && !parent.equals(id)) {
-            Optional<PostId> known = mapped(context, parent);
-            if (known.isPresent()) {
-                changes.parent(known.get());
-            } else {
-                pending.put(PENDING_PARENT, parent.longValue());
+        OptionalLong importId =
+                context.options().preserveIds() && id != null && id > 0 ? OptionalLong.of(id) : OptionalLong.empty();
+        Optional<PostId> parent = Optional.empty();
+        Long oldParent = item.postParent();
+        if (oldParent != null && oldParent > 0 && !oldParent.equals(id)) {
+            parent = mapped(context, oldParent);
+            if (parent.isPresent() && type.equals(ATTACHMENT) && !mayHoldAttachment(parent.get())) {
+                parent = Optional.empty();
+            }
+            if (parent.isEmpty()) {
+                pending.put(PENDING_PARENT, oldParent.longValue());
             }
         }
+        return new Fields(
+                type,
+                title,
+                content,
+                excerpt,
+                text(item.status()),
+                text(item.postName()),
+                text(item.postPassword()),
+                text(item.commentStatus()),
+                text(item.pingStatus()),
+                run.authors.userOf(item.creator()),
+                menuOrder(item.menuOrder()),
+                date.given() ? Optional.of(date.at()) : Optional.empty(),
+                gmt,
+                item.guid() == null || item.guid().isEmpty() ? null : item.guid(),
+                importId,
+                parent);
+    }
+
+    /** Whether an upload may be attached to the post: one the importing user may read that is no attachment. */
+    private boolean mayHoldAttachment(PostId parent) {
+        return find(parent).filter(post -> !post.type().equals(ATTACHMENT)).isPresent();
+    }
+
+    /**
+     * Creates the post; empty when the posts module refuses it before writing anything, which is reported.
+     */
+    private Optional<PostSnapshot> create(ImportContext context, Fields fields) {
+        PostChanges.Builder changes = PostChanges.builder()
+                .type(fields.type())
+                .status(fields.status())
+                .title(fields.title())
+                .content(fields.content())
+                .excerpt(fields.excerpt())
+                .slug(fields.slug())
+                .password(fields.password())
+                .commentStatus(fields.commentStatus())
+                .pingStatus(fields.pingStatus())
+                .author(fields.author())
+                .menuOrder(fields.menuOrder());
+        fields.date().ifPresent(changes::date);
+        fields.gmt().ifPresent(changes::dateGmt);
+        if (fields.guid() != null) {
+            changes.guid(fields.guid());
+        }
+        fields.importId().ifPresent(changes::importId);
+        fields.parent().ifPresent(changes::parent);
         try {
             return Optional.of(posts.create(changes.build()));
         } catch (PostException refused) {
@@ -545,12 +808,22 @@ public class ItemStep implements ImportStep {
             if (QuarkusTransaction.isRollbackOnly()) {
                 throw refused;
             }
-            failed(context, label(type), title, refused.getMessage());
+            failed(context, label(fields.type()), fields.title(), refused.getMessage());
         } catch (ForbiddenException refused) {
             if (QuarkusTransaction.isRollbackOnly()) {
                 throw refused;
             }
-            failed(context, label(type), title, "The importing user may not create this post.");
+            failed(context, label(fields.type()), fields.title(), "The importing user may not create this post.");
+        }
+        return Optional.empty();
+    }
+
+    /** The alternative text among an attachment's meta rows: the first row's text. */
+    private static Optional<String> altText(List<PostImports.MetaEntry> entries) {
+        for (PostImports.MetaEntry entry : entries) {
+            if (entry.key().equals(ALT_TEXT)) {
+                return entry.value().isValueNode() ? Optional.of(entry.value().asText()) : Optional.empty();
+            }
         }
         return Optional.empty();
     }
@@ -792,18 +1065,23 @@ public class ItemStep implements ImportStep {
         return left;
     }
 
-    /** Writes the item's row; a row whose post is gone is pointed at the new one. */
+    /**
+     * Writes the item's row; a row whose post is gone is pointed at the new one.
+     *
+     * @param data what the fix-ups need of an attachment (its old URLs and its new one), or null
+     */
     private void record(
             ImportContext context,
             String key,
             Optional<ImportMapEntity> row,
             PostId post,
             boolean created,
-            ObjectNode pending) {
+            ObjectNode pending,
+            JsonNode data) {
         JsonNode marks = pending.isEmpty() ? null : pending;
         if (row.isPresent()) {
             row.get().pending = marks;
-            map.repoint(row.get(), post.value(), context.id(), created, null);
+            map.repoint(row.get(), post.value(), context.id(), created, data);
         } else {
             map.record(
                     context.site(),
@@ -813,7 +1091,7 @@ public class ItemStep implements ImportStep {
                     post.value(),
                     context.id(),
                     created,
-                    null,
+                    data,
                     marks);
         }
     }
@@ -851,11 +1129,17 @@ public class ItemStep implements ImportStep {
         return admin.endsWith(ADMIN_PATH) ? admin.substring(0, admin.length() - ADMIN_PATH.length()) : links.siteUrl();
     }
 
-    /** The singular name of a post type, as WordPress's importer names an item's type; the key of an unknown type. */
+    /**
+     * The singular name of a post type, as WordPress's importer names an item's type: a type that gives none is
+     * named by its name ({@code Media}), as WordPress fills that label; the key of an unknown type.
+     */
     private String label(String type) {
         return types.find(type)
                 .map(PostTypeDefinition::labels)
-                .map(labels -> labels.get("singular_name"))
+                .map(labels -> {
+                    String singular = labels.get("singular_name");
+                    return singular == null || singular.isEmpty() ? labels.get("name") : singular;
+                })
                 .filter(name -> !name.isEmpty())
                 .orElse(AuthorNames.shortened(type));
     }

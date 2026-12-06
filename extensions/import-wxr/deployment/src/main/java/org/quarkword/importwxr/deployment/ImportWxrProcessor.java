@@ -35,7 +35,8 @@ class ImportWxrProcessor {
      * The beans typed on the media module, named as texts so that this processor loads without that module: without
      * media, attachments are skipped and counted.
      */
-    static final List<String> MEDIA_BEANS = List.of();
+    static final List<String> MEDIA_BEANS = List.of(
+            "org.quarkword.importwxr.runtime.AttachmentStep", "org.quarkword.importwxr.runtime.AttachmentFetcher");
 
     /** The beans typed on the REST module: without it, there are no import routes. */
     static final List<String> REST_BEANS = List.of();
@@ -59,6 +60,15 @@ class ImportWxrProcessor {
                 ImportSteps.class,
                 ImportSpool.class,
                 ImportWorker.class);
+    }
+
+    /** The beans of the optional neighbours are looked up at run time, where their module is present. */
+    @BuildStep
+    void unremovableWithOptionalModules(
+            Capabilities capabilities, BuildProducer<UnremovableBeanBuildItem> unremovable) {
+        if (capabilities.isPresent(MEDIA)) {
+            unremovable.produce(UnremovableBeanBuildItem.beanClassNames(MEDIA_BEANS.toArray(String[]::new)));
+        }
     }
 
     @BuildStep
