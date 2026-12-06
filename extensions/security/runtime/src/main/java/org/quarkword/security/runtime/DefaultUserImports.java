@@ -51,15 +51,7 @@ public class DefaultUserImports implements UserImports {
         }
         ProvisionedIdentity provisioned = outsideTransaction(user);
         // an identity-provider user that existed keeps its own e-mail: its first login brings the verified one
-        NewUser named = provisioned.created()
-                ? user
-                : new NewUser(
-                        user.username(),
-                        Optional.empty(),
-                        user.displayName(),
-                        user.firstName(),
-                        user.lastName(),
-                        user.password());
+        NewUser named = provisioned.created() ? user : user.withoutEmail();
         ProfileProvisioning.Provisioned profile = provisioning.importProfile(provisioned.subject(), named);
         return new ImportedUser(profile.profile(), provisioned.created(), profile.created());
     }

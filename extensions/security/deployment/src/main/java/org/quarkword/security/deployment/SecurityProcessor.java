@@ -30,9 +30,11 @@ import org.quarkword.core.deployment.spi.SiteScopedTableBuildItem;
 import org.quarkword.security.Capabilities;
 import org.quarkword.security.Memberships;
 import org.quarkword.security.Roles;
+import org.quarkword.security.RunAs;
 import org.quarkword.security.SiteRoles;
 import org.quarkword.security.SystemIdentity;
 import org.quarkword.security.UserImports;
+import org.quarkword.security.UserLookups;
 import org.quarkword.security.UserProfileProvisioner;
 import org.quarkword.security.UserProfiles;
 import org.quarkword.security.runtime.BuiltInRoles;
@@ -81,7 +83,9 @@ class SecurityProcessor {
                 SiteRoles.class,
                 CapabilityGuard.class,
                 Memberships.class,
-                UserImports.class);
+                UserImports.class,
+                UserLookups.class,
+                RunAs.class);
     }
 
     /**

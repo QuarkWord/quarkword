@@ -4,6 +4,7 @@ import io.quarkus.security.AuthenticationFailedException;
 import io.quarkus.security.identity.AuthenticationRequestContext;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.security.identity.SecurityIdentityAugmentor;
+import io.quarkus.security.runtime.QuarkusPrincipal;
 import io.quarkus.security.runtime.QuarkusSecurityIdentity;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -115,11 +116,27 @@ public class QuarkWordIdentityAugmentor implements SecurityIdentityAugmentor {
                 .setPrincipal(identity.getPrincipal())
                 .addAttributes(identity.getAttributes())
                 .addCredentials(identity.getCredentials())
-                .addPermissionChecker(IdentityPermissions.withoutCapabilities(identity))
-                .addAttribute(QuarkWordPrincipal.ATTRIBUTE, new QuarkWordPrincipal(profile.id(), profile.subject()))
+                .addPermissionChecker(IdentityPermissions.withoutCapabilities(identity));
+        return asUser(builder, profile, site).build();
+    }
+
+    /**
+     * The identity a token of {@code profile}'s user would get on {@code site}, for work run as that stored user: a
+     * principal named by the subject, the {@link QuarkWordPrincipal}, the user's role keys on the site and the
+     * capability checker, as {@link #augment} adds them; no credentials, and no permissions besides capabilities.
+     */
+    QuarkusSecurityIdentity.Builder storedUser(UserProfile profile, Optional<SiteId> site) {
+        return asUser(
+                QuarkusSecurityIdentity.builder().setPrincipal(new QuarkusPrincipal(profile.subject())), profile, site);
+    }
+
+    /** Adds what makes an identity {@code profile}'s user: the principal attribute, the checker and the site roles. */
+    private QuarkusSecurityIdentity.Builder asUser(
+            QuarkusSecurityIdentity.Builder builder, UserProfile profile, Optional<SiteId> site) {
+        builder.addAttribute(QuarkWordPrincipal.ATTRIBUTE, new QuarkWordPrincipal(profile.id(), profile.subject()))
                 .addPermissionChecker(permissions.checker(new Actor.User(profile.id())));
         site.ifPresent(id -> builder.addRoles(siteRoles(id, profile.id())));
-        return builder.build();
+        return builder;
     }
 
     private Set<String> siteRoles(SiteId site, UserId user) {

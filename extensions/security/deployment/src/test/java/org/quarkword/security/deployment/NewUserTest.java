@@ -3,11 +3,18 @@ package org.quarkword.security.deployment;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.quarkword.security.NewUser;
+import org.quarkword.security.PasswordHash;
+import org.quarkword.security.RequiredAction;
+import org.quarkword.testing.gen.Gen;
+import org.quarkword.testing.gen.Gens;
+import org.quarkword.testing.gen.Properties;
 
 /**
  * The bounds of a user to import. WordPress 7.1.3's {@code wp_insert_user} refuses an empty login, {@code 0} and a
@@ -157,5 +164,85 @@ class NewUserTest {
         assertThatThrownBy(() -> withEmail(email))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("an e-mail must be a valid address");
+    }
+
+    @Test
+    void aNewUserAsksForNoActionUnlessGivenOne() {
+        assertThat(NewUser.of("jdoe", "John").requiredActions()).isEmpty();
+        assertThat(new NewUser("jdoe", Optional.empty(), "", Optional.empty(), Optional.empty(), Optional.empty())
+                        .requiredActions())
+                .isEmpty();
+    }
+
+    @Test
+    void requiredActionsAreCopiedAndTheOtherFieldsKept() {
+        NewUser user = new NewUser(
+                "jdoe",
+                Optional.of("jdoe@example.com"),
+                "John Doe",
+                Optional.of("John"),
+                Optional.of("Doe"),
+                Optional.of(PasswordHash.wordpress("$P$BQbwYReOXihWWJAdvqcXgGXK.RFhzU1")));
+        Set<RequiredAction> asked = new HashSet<>(Set.of(RequiredAction.UPDATE_PASSWORD));
+        NewUser updating = user.withRequiredActions(asked);
+        asked.clear();
+
+        assertThat(updating.requiredActions()).containsExactly(RequiredAction.UPDATE_PASSWORD);
+        assertThat(updating.username()).isEqualTo("jdoe");
+        assertThat(updating.email()).isEqualTo(user.email());
+        assertThat(updating.displayName()).isEqualTo("John Doe");
+        assertThat(updating.firstName()).contains("John");
+        assertThat(updating.lastName()).contains("Doe");
+        assertThat(updating.password()).isEqualTo(user.password());
+        assertThat(user.requiredActions()).isEmpty();
+        assertThat(updating.withRequiredActions(Set.of()).requiredActions()).isEmpty();
+        assertThatThrownBy(() -> updating.requiredActions().add(RequiredAction.UPDATE_PASSWORD))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void requiredActionsAreNeverNull() {
+        assertThatThrownBy(() -> NewUser.of("jdoe", "John").withRequiredActions(null))
+                .isInstanceOf(NullPointerException.class);
+        Set<RequiredAction> withNull = new HashSet<>();
+        withNull.add(null);
+        assertThatThrownBy(() -> NewUser.of("jdoe", "John").withRequiredActions(withNull))
+                .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void copiesKeepTheNamesAsTheyWereMadePlainText() {
+        Gen<String> names = Gens.strings("<>/ab !-?&;\n\t'\"=", 0, 30);
+        Properties.check("names kept by withRequiredActions", 2_000, names, raw -> {
+            NewUser user =
+                    new NewUser("jdoe", Optional.empty(), raw, Optional.of(raw), Optional.of(raw), Optional.empty());
+            NewUser updating = user.withRequiredActions(Set.of(RequiredAction.UPDATE_PASSWORD));
+            assertThat(updating.displayName()).isEqualTo(user.displayName());
+            assertThat(updating.firstName()).isEqualTo(user.firstName());
+            assertThat(updating.lastName()).isEqualTo(user.lastName());
+            NewUser withoutEmail = user.withoutEmail();
+            assertThat(withoutEmail.displayName()).isEqualTo(user.displayName());
+            assertThat(withoutEmail.firstName()).isEqualTo(user.firstName());
+            assertThat(withoutEmail.lastName()).isEqualTo(user.lastName());
+        });
+    }
+
+    @Test
+    void withoutEmailDropsOnlyTheAddress() {
+        NewUser user = new NewUser(
+                        "jdoe",
+                        Optional.of("jdoe@example.com"),
+                        "John Doe",
+                        Optional.of("John"),
+                        Optional.of("Doe"),
+                        Optional.empty())
+                .withRequiredActions(Set.of(RequiredAction.UPDATE_PASSWORD));
+        NewUser without = user.withoutEmail();
+        assertThat(without.email()).isEmpty();
+        assertThat(without.requiredActions()).containsExactly(RequiredAction.UPDATE_PASSWORD);
+        assertThat(without.displayName()).isEqualTo("John Doe");
+        assertThat(without.firstName()).contains("John");
+        assertThat(without.lastName()).contains("Doe");
+        assertThat(without.username()).isEqualTo("jdoe");
     }
 }

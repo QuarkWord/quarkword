@@ -307,4 +307,22 @@ class UserImportsDbTest {
         assertThat(imported.profile().email()).isEmpty();
         assertThat(imported.profile().displayName()).isEqualTo("John Doe");
     }
+
+    @Test
+    void anIdentityProviderUserThatAlreadyExistedGetsTheDisplayNameANewOneGets() throws Exception {
+        // a name the plain-text rule leaves as "<", which a second pass would remove
+        String raw = "<-/\n=\n-a;><\t<//\t\n!/??\n";
+        String created = ImportUsers.word();
+        String existing = ImportUsers.word();
+        provisioner.existing(existing, "existing-" + UUID.randomUUID());
+
+        ImportedUser fresh = asSystem(
+                new NewUser(created, Optional.empty(), raw, Optional.empty(), Optional.empty(), Optional.empty()));
+        ImportedUser found = asSystem(
+                new NewUser(existing, Optional.empty(), raw, Optional.empty(), Optional.empty(), Optional.empty()));
+
+        assertThat(fresh.profile().displayName()).isEqualTo("<");
+        assertThat(found.createdInIdentityProvider()).isFalse();
+        assertThat(found.profile().displayName()).isEqualTo(fresh.profile().displayName());
+    }
 }

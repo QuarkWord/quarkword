@@ -1,7 +1,10 @@
 package org.quarkword.security;
 
+import java.util.AbstractSet;
+import java.util.Iterator;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.quarkword.lib.wpkses.Emails;
 import org.quarkword.lib.wpkses.Kses;
 
@@ -22,6 +25,11 @@ import org.quarkword.lib.wpkses.Kses;
  * <p>The e-mail is trimmed as PHP trims; a blank one is absent. An address WordPress's {@code is_email} refuses, which
  * its {@code sanitize_email} would change or empty, is refused rather than changed. Lengths count code points, except
  * the e-mail's, which counts UTF-16 units as a profile's does.
+ *
+ * <p>{@code requiredActions} are what the user must do at their first sign-in, such as choosing a password when the
+ * import has no hash of theirs; none by default. The identity provider applies them to a user it creates; a user it
+ * already had keeps its own. {@link RequiredAction#UPDATE_PASSWORD} is not applied to a user with a password hash,
+ * who keeps their WordPress password.
  */
 public record NewUser(
         String username,
@@ -29,7 +37,8 @@ public record NewUser(
         String displayName,
         Optional<String> firstName,
         Optional<String> lastName,
-        Optional<PasswordHash> password) {
+        Optional<PasswordHash> password,
+        Set<RequiredAction> requiredActions) {
 
     /** The longest username WordPress creates. */
     public static final int MAX_USERNAME = 60;
@@ -47,9 +56,16 @@ public record NewUser(
         Objects.requireNonNull(firstName, "firstName");
         Objects.requireNonNull(lastName, "lastName");
         Objects.requireNonNull(password, "password");
-        displayName = plainText(displayName);
-        firstName = firstName.map(NewUser::plainText).filter(name -> !name.isEmpty());
-        lastName = lastName.map(NewUser::plainText).filter(name -> !name.isEmpty());
+        Objects.requireNonNull(requiredActions, "requiredActions");
+        // the names of a user made from another NewUser are plain text already; the rule is not idempotent ("<" is
+        // what a first pass may leave, and a second pass removes it), so it runs once
+        boolean plain = requiredActions instanceof AlreadyPlain;
+        requiredActions = Set.copyOf(requiredActions);
+        if (!plain) {
+            displayName = plainText(displayName);
+            firstName = firstName.map(NewUser::plainText).filter(name -> !name.isEmpty());
+            lastName = lastName.map(NewUser::plainText).filter(name -> !name.isEmpty());
+        }
         email = email.map(NewUser::phpTrim).filter(address -> !address.isEmpty());
         if (username.isEmpty() || username.equals("0") || username.isBlank()) {
             throw new IllegalArgumentException("a username must not be empty");
@@ -76,6 +92,37 @@ public record NewUser(
                 throw new IllegalArgumentException("an e-mail must be a valid address");
             }
         }
+    }
+
+    /** A user who is asked for no action at their first sign-in. */
+    public NewUser(
+            String username,
+            Optional<String> email,
+            String displayName,
+            Optional<String> firstName,
+            Optional<String> lastName,
+            Optional<PasswordHash> password) {
+        this(username, email, displayName, firstName, lastName, password, Set.of());
+    }
+
+    /**
+     * This user, asked for {@code actions} (copied) at their first sign-in instead of the actions it had. The names are
+     * kept as they are: they are not made plain text a second time.
+     */
+    public NewUser withRequiredActions(Set<RequiredAction> actions) {
+        return new NewUser(username, email, displayName, firstName, lastName, password, new AlreadyPlain(actions));
+    }
+
+    /** This user without e-mail address; the names are kept as they are, as by {@link #withRequiredActions}. */
+    public NewUser withoutEmail() {
+        return new NewUser(
+                username,
+                Optional.empty(),
+                displayName,
+                firstName,
+                lastName,
+                password,
+                new AlreadyPlain(requiredActions));
     }
 
     /** A user without e-mail, names or password hash. */
@@ -113,5 +160,28 @@ public record NewUser(
 
     private static boolean trimmed(char c) {
         return Character.isWhitespace(c) || Character.isSpaceChar(c) || c == '\0';
+    }
+
+    /**
+     * Required actions handed from one {@code NewUser} to the next, marking its names as plain text already. Only this
+     * record makes one, and the constructor stores a plain copy, so no accessor ever returns it.
+     */
+    private static final class AlreadyPlain extends AbstractSet<RequiredAction> {
+
+        private final Set<RequiredAction> actions;
+
+        AlreadyPlain(Set<RequiredAction> actions) {
+            this.actions = Set.copyOf(Objects.requireNonNull(actions, "requiredActions"));
+        }
+
+        @Override
+        public Iterator<RequiredAction> iterator() {
+            return actions.iterator();
+        }
+
+        @Override
+        public int size() {
+            return actions.size();
+        }
     }
 }

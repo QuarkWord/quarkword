@@ -73,4 +73,19 @@ public class JpaUserProfiles implements UserProfiles {
         }
         return ordered;
     }
+
+    /**
+     * The profiles whose e-mail address is {@code email} ignoring case, at most {@code limit} of them in id order;
+     * none for a blank address.
+     */
+    @ActivateRequestContext
+    @Transactional
+    public List<UserProfile> findByEmailIgnoringCase(String email, int limit) {
+        if (email.isBlank()) {
+            return List.of();
+        }
+        return profiles.find("lower(email) = lower(?1) order by id", email).page(0, limit).list().stream()
+                .map(UserProfileEntity::toProfile)
+                .toList();
+    }
 }

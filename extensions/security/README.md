@@ -116,6 +116,35 @@ applications; nothing in QuarkWord calls it on its own, and the REST API's `POST
 - **Password hashes.** Only callers that read WordPress's `wp_users.user_pass` have a hash to pass. A WXR file
   carries none (WordPress's exporter never writes hashes), so users imported from WXR have no password in the
   identity provider until they set one there.
+- **Required actions.** `NewUser.withRequiredActions(Set.of(RequiredAction.UPDATE_PASSWORD))` asks the identity
+  provider to make the user choose a password at their first sign-in, for a user imported without their hash. A
+  `NewUser` asks for none by default. The identity provider applies them to a user it creates; a user it already had
+  keeps its own, and a user with a password hash is never asked to update it (they keep their WordPress password).
+  `withRequiredActions` and `withoutEmail` keep the names as they are: the plain-text rule above runs
+  once, when the `NewUser` is first made (it is not idempotent: a first pass may leave `<`, which a second removes).
+
+## Finding users
+
+`UserLookups` finds the user an imported author names. QuarkWord's importer matches an author to an existing user by
+login, then by e-mail. That is a QuarkWord rule: WordPress's importer matches nobody automatically (authors are mapped
+by hand, and an existing login falls back to the importing user).
+
+- `byLogin(login)`: the profile of the identity-provider user of that username, compared ignoring case. A profile keeps
+  no login, so the identity provider is asked (`UserProvisioner.subjectByUsername`).
+- `byEmail(email)`: the one profile with that e-mail address (trimmed as WordPress trims it), compared ignoring case;
+  when no profile has it, the profile of the one identity-provider user who has it verified
+  (`UserProvisioner.subjectByEmail`). An unverified address in the identity provider counts for nobody, since anyone
+  may register one; profiles keep only verified addresses. An address several profiles share finds nobody, and so
+  does one several identity-provider users share.
+- Both find nobody for a blank value, and for an identity-provider user without a profile yet (importing that user
+  creates the profile). Without an identity-provider module the identity provider finds nobody.
+- They check no capability, as `UserProfiles` does not. They may run inside a transaction; the identity provider is
+  asked within it. A failure to ask the identity provider throws `UserProvisioningException`.
+- `UserLookups.sanitizeLoginStrict(raw)` is WordPress's strict `sanitize_user`, the rule the nicename starts from
+  (`José Ñ` gives `Jose N`, `o'neil` gives `oneil`, `a&amp;b <i>` gives `ab`, as WordPress's importer names those
+  authors).
+
+An identity-provider module implements the two `UserProvisioner` lookups; their defaults find nobody.
 
 ## The identity
 
@@ -341,6 +370,26 @@ public: code that holds the bean (trusted, in-process code) can use it. A servic
 caller must check the caller's capability first, on the caller's thread. Inside a `SiteScope` for another site, call
 `run` inside the scope's work.
 
+## Running work as a user
+
+`RunAs.call(user, work)` runs background work a user asked for, such as an import, as that stored user: the work gets
+the identity a token of the user would get (the `QuarkWordPrincipal`, the user's role keys on the site in effect when
+the work starts, and the capability checker), so capability checks, kses and `unfiltered_html` are the user's, as when
+they save the content themselves. On a single site an administrator keeps markup; in a network only network
+administrators do, and a site administrator can neither use `unfiltered_html` nor `create_users` (unless the network
+option `add_new_users` is on), as on a WordPress network.
+
+- **Inside the scope.** Call it inside the `SiteScope`'s work: a scope for another site runs on a thread of its own,
+  which does not see an identity set outside it. Outside any scope the checks are for the request's binding.
+- **Refusals.** As for the system identity: on an event-loop thread, inside an HTTP request, and when an identity
+  other than nobody, the system or a run-as identity of the same user is current. The system identity may run work
+  as a user. These refusals are a tripwire: the caller checks that the user may have the work done before it hops.
+- **The user.** An id without profile throws `RunAs.UnknownUserException` before the work runs. The profile is read
+  once, when the work starts: a user removed during the work keeps the identity until it ends, and a change of
+  their roles or capabilities is seen by the next check.
+- The previous identity is restored afterwards, also when the work throws; a request context is activated for the
+  work when none is active.
+
 ## Dev mode
 
 Dev Services for Keycloak imports `quarkword-dev-realm.json` (realm `quarkword`, client `quarkus-app` with secret
@@ -409,6 +458,7 @@ ignored. His token carries it; his identity never does (he is an editor on the m
 | D25 | A site's role table (`qw_user_roles`) cannot be written as an option: `Options` refuses names starting with `qw_`, so only `SiteRoles` changes it, with its checks. WordPress's `update_option` can replace `wp_user_roles`. |
 | D26 | An imported username is sent to the identity provider unchanged, which may refuse it; WordPress's `wp_insert_user` strict-sanitizes and trims the login first (`O'Brien` becomes `OBrien`). A padded username is refused instead of trimmed. Importing an existing username returns that user unchanged, as WordPress's importer maps an existing login to its user; `wp_insert_user` itself refuses it. |
 | D27 | An imported user's display, first and last name are plain text: tags, line breaks and padding are removed as WordPress removes them, but the name is not HTML-escaped (D8) and percent octets are kept (WordPress removes them). The display name has at most 250 characters (WordPress does not check). An e-mail WordPress's `is_email` refuses is refused; WordPress's `sanitize_email` silently changes or empties it. A local part ending in a line feed (`a\n@b.co`) is refused too, although WordPress's `is_email` accepts it (its `sanitize_email` then strips the line feed). An identity-provider user that already existed gets a profile without the importer's e-mail. |
+| D28 | `UserLookups.byEmail` finds nobody when several profiles, or several identity-provider users, share the address; WordPress's `get_user_by('email')` returns one of them. |
 
 The parity tests (`-Pwp-parity`) compare the user-name rules (`sanitize_user`, `remove_accents`, the nicename),
 `map_meta_cap` on a matrix of capabilities, objects, users and both install types, the post-type capability names
