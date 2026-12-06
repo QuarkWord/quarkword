@@ -25,12 +25,13 @@ final class TextUrls {
     /** The rewritten raw text, or null when nothing changed. */
     static String rewrite(String raw, UrlMapping mapping) {
         String host = mapping.hostAnchor();
-        // a URL written with character references in its slashes or host is not looked for
-        if (raw.indexOf("//") < 0 && (host == null || Search.indexOfIgnoreCase(raw, host, 0) < 0)) {
-            return null;
-        }
+        // character references may spell the slashes or the host, so the quick look is at the decoded text
         Decoded decoded = raw.indexOf('&') >= 0 ? Decoded.of(raw) : null;
         String text = decoded == null ? raw : decoded.text;
+        if (text.indexOf("//") < 0 && (host == null || Search.indexOfIgnoreCase(text, host, 0) < 0)) {
+            return null;
+        }
+        Run run = new Run();
         StringBuilder out = null;
         int copied = 0;
         int pos = 0;
@@ -68,14 +69,14 @@ final class TextUrls {
             } else {
                 int h = nextHost;
                 anchorEnd = h + host.length();
-                if ((h > 0 && continuesHost(text.charAt(h - 1))) || !hostEndsAt(text, anchorEnd)) {
+                if ((h > 0 && continuesHost(text.codePointBefore(h))) || !hostEndsAt(text, anchorEnd)) {
                     pos = h + 1;
                     continue;
                 }
                 start = h;
                 form = UrlMapping.TextForm.HOST;
             }
-            long ends = urlEnd(text, anchorEnd, form == UrlMapping.TextForm.HOST);
+            long ends = urlEnd(text, anchorEnd, form == UrlMapping.TextForm.HOST, run);
             int end = (int) ends;
             int escapeInHost = (int) (ends >> 32);
             pos = Math.max(end, anchorEnd);
@@ -117,6 +118,17 @@ final class TextUrls {
     }
 
     /**
+     * The run of characters an authority can lie in: from {@link #start} to the next terminator, {@code /}, {@code ?}
+     * or {@code #} at {@link #end}, with its last {@code @}. Kept between URLs, so text that repeats the base host in
+     * one long run ("host!host!host!…") is still read once.
+     */
+    private static final class Run {
+        int start = -1;
+        int end;
+        int lastAt;
+    }
+
+    /**
      * Where the URL ends whose authority starts at {@code from} (for a bare host: whose host ends there), in the low
      * half; in the high half, the offset of the first percent-escape taken into the host, 0 for none.
      *
@@ -125,20 +137,27 @@ final class TextUrls {
      * else ends the URL after the host, so in "http://example.com。" or "http://example.com!x/y" the URL is the origin.
      * An authority with credentials is taken whole and left to the parser.
      */
-    private static long urlEnd(String text, int from, boolean afterHost) {
+    private static long urlEnd(String text, int from, boolean afterHost, Run run) {
         int n = text.length();
-        int authorityEnd = from;
-        int lastAt = -1;
-        while (authorityEnd < n) {
-            char c = text.charAt(authorityEnd);
-            if (isTerminator(c) || c == '/' || c == '?' || c == '#') {
-                break;
+        if (run.start < 0 || from < run.start || from > run.end) {
+            // each run is scanned once, however many URLs are found in it
+            int scan = from;
+            run.start = from;
+            run.lastAt = -1;
+            while (scan < n) {
+                char c = text.charAt(scan);
+                if (isTerminator(c) || c == '/' || c == '?' || c == '#') {
+                    break;
+                }
+                if (c == '@') {
+                    run.lastAt = scan;
+                }
+                scan++;
             }
-            if (c == '@') {
-                lastAt = authorityEnd;
-            }
-            authorityEnd++;
+            run.end = scan;
         }
+        int authorityEnd = run.end;
+        int lastAt = run.lastAt >= from ? run.lastAt : -1;
         int hostEnd = from;
         int escape = 0;
         if (!afterHost) {
@@ -198,17 +217,24 @@ final class TextUrls {
      */
     private static int hostChars(String text, int at, int limit) {
         char c = text.charAt(at);
-        if (c < 0x80) {
-            if (WebUrl.isAsciiAlpha(c) || WebUrl.isAsciiDigit(c) || c == '-' || c == '.') {
-                return 1;
-            }
-            boolean escape = c == '%'
-                    && at + 2 < limit
+        if (c == '%') {
+            boolean escape = at + 2 < limit
                     && Character.digit(text.charAt(at + 1), 16) >= 0
                     && Character.digit(text.charAt(at + 2), 16) >= 0;
             return escape ? 3 : 0;
         }
         int codePoint = text.codePointAt(at);
+        return isHostNameChar(codePoint) ? Math.min(Character.charCount(codePoint), limit - at) : 0;
+    }
+
+    /** A character of a host name written after {@code //}: a letter, a number, a mark, a symbol, {@code -} or {@code .}. */
+    private static boolean isHostNameChar(int codePoint) {
+        if (codePoint < 0x80) {
+            return WebUrl.isAsciiAlpha((char) codePoint)
+                    || WebUrl.isAsciiDigit((char) codePoint)
+                    || codePoint == '-'
+                    || codePoint == '.';
+        }
         return switch (Character.getType(codePoint)) {
             case Character.UPPERCASE_LETTER,
                     Character.LOWERCASE_LETTER,
@@ -221,8 +247,28 @@ final class TextUrls {
                     Character.DECIMAL_DIGIT_NUMBER,
                     Character.LETTER_NUMBER,
                     Character.OTHER_NUMBER,
-                    Character.OTHER_SYMBOL -> Math.min(Character.charCount(codePoint), limit - at);
-            default -> 0;
+                    Character.OTHER_SYMBOL -> true;
+            default -> false;
+        };
+    }
+
+    /**
+     * A character that joins a bare host to the word it stands in, as WordPress reads it: a letter, a number, a
+     * non-spacing mark or connector punctuation such as {@code _}, in any plane.
+     */
+    private static boolean isWordChar(int codePoint) {
+        return switch (Character.getType(codePoint)) {
+            case Character.UPPERCASE_LETTER,
+                    Character.LOWERCASE_LETTER,
+                    Character.TITLECASE_LETTER,
+                    Character.MODIFIER_LETTER,
+                    Character.OTHER_LETTER,
+                    Character.NON_SPACING_MARK,
+                    Character.DECIMAL_DIGIT_NUMBER,
+                    Character.LETTER_NUMBER,
+                    Character.OTHER_NUMBER,
+                    Character.CONNECTOR_PUNCTUATION -> true;
+            default -> false;
         };
     }
 
@@ -239,28 +285,34 @@ final class TextUrls {
                 || c == ']';
     }
 
-    /** A character that, right before the host, makes it part of a longer name or of another URL. */
-    private static boolean continuesHost(char c) {
-        return Character.isLetterOrDigit(c)
-                || c == '.'
-                || c == '-'
-                || c == '_'
-                || c == '@'
-                || c == '/'
-                || c == ':'
-                || c == '\\';
+    /**
+     * A character that, right before the bare host, makes it part of a longer host name, an address or another URL:
+     * any host-name character, and {@code _ @ / : \ %}.
+     */
+    private static boolean continuesHost(int codePoint) {
+        return isHostNameChar(codePoint)
+                || codePoint == '_'
+                || codePoint == '@'
+                || codePoint == '/'
+                || codePoint == ':'
+                || codePoint == '\\'
+                || codePoint == '%';
     }
 
+    /**
+     * Whether the bare host ends at {@code at}: not when a word character, {@code -} or {@code @} follows, nor a dot
+     * with more of a name after it. A symbol such as an emoji ends a bare host, although it may be part of a host name
+     * written after {@code //}: WordPress reads the two forms that way.
+     */
     private static boolean hostEndsAt(String text, int at) {
         if (at >= text.length()) {
             return true;
         }
-        char c = text.charAt(at);
-        // a longer name, or the host as the user part of an address (host@x)
-        if (Character.isLetterOrDigit(c) || c == '-' || c == '_' || c == '@') {
+        int codePoint = text.codePointAt(at);
+        if (codePoint == '-' || codePoint == '@' || isWordChar(codePoint)) {
             return false;
         }
-        return c != '.' || at + 1 >= text.length() || !Character.isLetterOrDigit(text.charAt(at + 1));
+        return codePoint != '.' || at + 1 >= text.length() || !isWordChar(text.codePointAt(at + 1));
     }
 
     /** The URL as text: {@code & < >} as character references. */

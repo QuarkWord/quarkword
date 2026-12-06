@@ -2,9 +2,8 @@ package org.quarkword.importwxr.runtime;
 
 import java.lang.Character.UnicodeScript;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -33,7 +32,10 @@ import java.util.Objects;
  * ({@code .}, {@code !}, {@code :} or {@code *} not followed by more of a name, as in "see …/photo.png."), at
  * non-ASCII punctuation, or, after a name with an extension, at CJK text. A longer name therefore never matches a
  * shorter entry.
- * The text is walked once along a trie of the old URLs: linear in the text, whatever the number of entries.
+ *
+ * <p>The old URLs are kept as one sorted array of patterns, a little larger than the URLs themselves, and the text is
+ * followed through it by binary search: each place a URL starts costs its length times the logarithm of the number of
+ * entries, and a text is read once.
  *
  * <p>After {@link BaseUrlRewriter} has run, give each attachment twice: under its original URL, which {@code srcset}
  * keeps, and under that URL as {@link BaseUrlRewriter#rewriteUrl} writes it.
@@ -58,34 +60,99 @@ public final class AttachmentUrlRemap {
     private static final int EXACT = 0;
 
     private static final int SUB_SIZE = 1;
-    private static final int RANKS = 2 + DERIVED_SUFFIXES.length;
 
-    private final Trie trie = new Trie();
+    /** Stands for the {@code -WxH} of a sub-size in a pattern; it is no URL character, so no old URL holds it. */
+    private static final char SIZE = '\u0001';
+
+    /** The patterns, sorted by key, one per key: the best rank, then the earliest entry. */
+    private final Pattern[] patterns;
+
     private final List<Entry> refused;
-    private final boolean empty;
 
-    private AttachmentUrlRemap(List<Entry> entries) {
+    private AttachmentUrlRemap(List<Entry> entries, List<String> owners) {
         List<Entry> refusedEntries = new ArrayList<>();
-        boolean any = false;
+        List<Pattern> all = new ArrayList<>(2 * entries.size() + 2 * owners.size());
         for (Entry entry : entries) {
-            if (!isPlainUrl(entry.newUrl(), true)) {
+            boolean written = isPlainUrl(entry.newUrl(), true);
+            if (!written) {
                 refusedEntries.add(entry);
-            } else if (isPlainUrl(entry.oldUrl(), false)) {
-                trie.add(entry.oldUrl(), new Target(entry.newUrl()));
-                any = true;
+            }
+            if (isPlainUrl(entry.oldUrl(), false)) {
+                // a refused entry still owns its names: nothing is written for them, and no other entry takes them
+                add(all, entry.oldUrl(), written ? entry.newUrl() : null);
+            }
+        }
+        for (String owner : owners) {
+            if (isPlainUrl(Objects.requireNonNull(owner, "owner"), false)) {
+                add(all, owner, null);
             }
         }
         this.refused = List.copyOf(refusedEntries);
-        this.empty = !any;
+        this.patterns = sortedUnique(all);
+    }
+
+    /** The patterns of one attachment: its URL, its sub-sizes, and the sub-sizes named after a scaled original. */
+    private static void add(List<Pattern> all, String oldUrl, String newUrl) {
+        int stemEnd = nameEnd(oldUrl);
+        int nameStart = oldUrl.lastIndexOf('/') + 1;
+        boolean extension = stemEnd < oldUrl.length();
+        all.add(new Pattern(oldUrl, newUrl, EXACT, extension));
+        if (stemEnd > nameStart) {
+            all.add(new Pattern(sizePattern(oldUrl, stemEnd, stemEnd), newUrl, SUB_SIZE, extension));
+        }
+        if (newUrl == null) {
+            return;
+        }
+        for (int k = 0; k < DERIVED_SUFFIXES.length; k++) {
+            int cut = stemEnd - DERIVED_SUFFIXES[k].length();
+            if (cut > nameStart && oldUrl.startsWith(DERIVED_SUFFIXES[k], cut)) {
+                all.add(new Pattern(sizePattern(oldUrl, cut, stemEnd), newUrl, SUB_SIZE + 1 + k, extension));
+            }
+        }
+    }
+
+    private static String sizePattern(String url, int stemEnd, int extensionStart) {
+        return new StringBuilder(stemEnd + 1 + url.length() - extensionStart)
+                .append(url, 0, stemEnd)
+                .append(SIZE)
+                .append(url, extensionStart, url.length())
+                .toString();
+    }
+
+    private static Pattern[] sortedUnique(List<Pattern> all) {
+        Pattern[] sorted = all.toArray(new Pattern[0]);
+        // stable: of two patterns with one key and one rank, the earlier entry stays first
+        Arrays.sort(sorted, (a, b) -> {
+            int byKey = a.key.compareTo(b.key);
+            return byKey != 0 ? byKey : Byte.compare(a.rank, b.rank);
+        });
+        int unique = 0;
+        for (int i = 0; i < sorted.length; i++) {
+            if (unique == 0 || !sorted[unique - 1].key.equals(sorted[i].key)) {
+                sorted[unique++] = sorted[i];
+            }
+        }
+        return unique == sorted.length ? sorted : Arrays.copyOf(sorted, unique);
     }
 
     /**
      * The remap for these attachments, built once for many texts. An entry whose new URL is not an http or https URL of
-     * file-path characters is left out and listed by {@link #refused()}. An entry whose old URL is not a plain {@code
-     * scheme://…} URL can never be found and is ignored. The first of two entries with the same old URL wins.
+     * file-path characters is not written and is listed by {@link #refused()}. An entry whose old URL is not a plain
+     * {@code scheme://…} URL can never be found and is ignored. The first of two entries with the same old URL wins.
      */
     public static AttachmentUrlRemap of(List<Entry> entries) {
-        return new AttachmentUrlRemap(Objects.requireNonNull(entries, "entries"));
+        return of(entries, List.of());
+    }
+
+    /**
+     * As {@link #of(List)}, with the URLs of attachments that have no new file: not downloaded, not imported, or not
+     * part of this import at all. Such an owner is never rewritten, and neither are the sub-size names of its file; it
+     * only keeps another entry from taking them, as a {@code photo.jpg} keeps its {@code photo-300x200.jpg} from an
+     * entry {@code photo-scaled.jpg}. A refused entry owns its names in the same way.
+     */
+    public static AttachmentUrlRemap of(List<Entry> entries, List<String> owners) {
+        return new AttachmentUrlRemap(
+                Objects.requireNonNull(entries, "entries"), Objects.requireNonNull(owners, "owners"));
     }
 
     /** {@code text} with the URLs of {@code entries} remapped, as {@code of(entries).remap(text)}. */
@@ -104,7 +171,7 @@ public final class AttachmentUrlRemap {
     /** {@code text} (content, an excerpt, an {@code enclosure} value, …) with the attachments' URLs remapped. */
     public String remap(String text) {
         Objects.requireNonNull(text, "text");
-        if (empty || text.isEmpty()) {
+        if (patterns.length == 0 || text.isEmpty()) {
             return text;
         }
         StringBuilder out = null;
@@ -136,7 +203,8 @@ public final class AttachmentUrlRemap {
                 continue;
             }
             match.find(text, start, escaped);
-            if (match.target == null) {
+            if (match.best == null || match.best.newUrl == null) {
+                // no entry, or a name owned by an attachment without a new file
                 pos = afterSlashes;
                 continue;
             }
@@ -151,10 +219,12 @@ public final class AttachmentUrlRemap {
         return out == null ? text : out.append(text, copied, n).toString();
     }
 
-    /** The longest acceptable match of an entry at one place of the text. */
+    /**
+     * The longest acceptable match at one place of the text. The text is followed through the sorted patterns: the
+     * patterns that start with what was read so far form a range, which each character narrows by binary search.
+     */
     private final class Match {
-        Target target;
-        int rank;
+        Pattern best;
         int end;
         /** Where the {@code -WxH} of a sub-size lies; empty for an exact match. */
         int sizeStart;
@@ -162,22 +232,29 @@ public final class AttachmentUrlRemap {
         int sizeEnd;
 
         void find(String text, int start, boolean escaped) {
-            target = null;
+            best = null;
             int n = text.length();
-            int node = Trie.ROOT;
+            int low = 0;
+            int high = patterns.length;
+            int depth = 0;
             int i = start;
-            while (true) {
-                Node data = trie.data(node);
-                if (data != null) {
-                    if (data.exact != null && endsName(text, i, escaped, data.exactHasExtension)) {
-                        offer(data.exact, EXACT, i, i, i);
+            while (low < high) {
+                if (patterns[low].key.length() == depth) {
+                    Pattern exact = patterns[low++];
+                    if (endsName(text, i, escaped, exact.extension)) {
+                        offer(exact, i, i, i);
                     }
-                    if (data.sizes >= 0) {
-                        int sizeEnd = sizeSuffixEnd(text, i);
-                        if (sizeEnd >= 0) {
-                            subSizes(text, data.sizes, i, sizeEnd, escaped);
-                        }
+                    if (low == high) {
+                        return;
                     }
+                }
+                if (patterns[low].key.charAt(depth) == SIZE) {
+                    int sizes = upper(low, high, depth, SIZE);
+                    int suffixEnd = sizeSuffixEnd(text, i);
+                    if (suffixEnd >= 0) {
+                        subSizes(text, low, sizes, depth + 1, i, suffixEnd, escaped);
+                    }
+                    low = sizes;
                 }
                 if (i >= n) {
                     return;
@@ -188,43 +265,66 @@ public final class AttachmentUrlRemap {
                     c = '/';
                     step = 2;
                 }
-                node = trie.child(node, c);
-                if (node < 0) {
-                    return;
-                }
+                low = lower(low, high, depth, c);
+                high = upper(low, high, depth, c);
+                depth++;
                 i += step;
             }
         }
 
-        /** Walks the extensions kept for one stem, from the end of a {@code -WxH} in the text. */
-        private void subSizes(String text, int node, int sizeStart, int sizeEnd, boolean escaped) {
+        /** Follows the extensions of the sub-size patterns in {@code [low, high)} from the end of a {@code -WxH}. */
+        private void subSizes(String text, int low, int high, int depth, int sizeStart, int sizeEnd, boolean escaped) {
             int n = text.length();
             int i = sizeEnd;
-            int depth = 0;
-            while (node >= 0) {
-                Node data = trie.data(node);
-                if (data != null && data.subSizes != null && endsName(text, i, escaped, depth > 0)) {
-                    for (int rank = SUB_SIZE; rank < RANKS; rank++) {
-                        if (data.subSizes[rank] != null) {
-                            offer(data.subSizes[rank], rank, i, sizeStart, sizeEnd);
-                            break;
-                        }
+            int extensionStart = depth;
+            while (low < high) {
+                if (patterns[low].key.length() == depth) {
+                    Pattern subSize = patterns[low++];
+                    if (endsName(text, i, escaped, depth > extensionStart)) {
+                        offer(subSize, i, sizeStart, sizeEnd);
                     }
                 }
                 if (i >= n) {
                     return;
                 }
-                node = trie.child(node, text.charAt(i));
-                i++;
+                char c = text.charAt(i);
+                low = lower(low, high, depth, c);
+                high = upper(low, high, depth, c);
                 depth++;
+                i++;
             }
         }
 
+        /** The first pattern in {@code [low, high)} whose character at {@code depth} is not below {@code c}. */
+        private int lower(int low, int high, int depth, char c) {
+            while (low < high) {
+                int middle = (low + high) >>> 1;
+                if (patterns[middle].key.charAt(depth) < c) {
+                    low = middle + 1;
+                } else {
+                    high = middle;
+                }
+            }
+            return low;
+        }
+
+        /** The first pattern in {@code [low, high)} whose character at {@code depth} is above {@code c}. */
+        private int upper(int low, int high, int depth, char c) {
+            while (low < high) {
+                int middle = (low + high) >>> 1;
+                if (patterns[middle].key.charAt(depth) <= c) {
+                    low = middle + 1;
+                } else {
+                    high = middle;
+                }
+            }
+            return low;
+        }
+
         /** The longer match wins; of two that end at the same place, the better rank. */
-        private void offer(Target candidate, int candidateRank, int candidateEnd, int from, int to) {
-            if (target == null || candidateEnd > end || (candidateEnd == end && candidateRank < rank)) {
-                target = candidate;
-                rank = candidateRank;
+        private void offer(Pattern candidate, int candidateEnd, int from, int to) {
+            if (best == null || candidateEnd > end || (candidateEnd == end && candidate.rank < best.rank)) {
+                best = candidate;
                 end = candidateEnd;
                 sizeStart = from;
                 sizeEnd = to;
@@ -232,7 +332,12 @@ public final class AttachmentUrlRemap {
         }
 
         String replacement(String text) {
-            return rank == EXACT ? target.url : target.stem + text.substring(sizeStart, sizeEnd) + target.extension;
+            String url = best.newUrl;
+            if (best.rank == EXACT) {
+                return url;
+            }
+            int stemEnd = nameEnd(url);
+            return url.substring(0, stemEnd) + text.substring(sizeStart, sizeEnd) + url.substring(stemEnd);
         }
     }
 
@@ -335,20 +440,6 @@ public final class AttachmentUrlRemap {
         return c > 0x9F && !Character.isSpaceChar(c);
     }
 
-    /** An entry's new URL, split for writing its sub-sizes: {@code stem + "-WxH" + extension}. */
-    private static final class Target {
-        final String url;
-        final String stem;
-        final String extension;
-
-        Target(String url) {
-            this.url = url;
-            int nameEnd = nameEnd(url);
-            this.stem = url.substring(0, nameEnd);
-            this.extension = url.substring(nameEnd);
-        }
-    }
-
     /** Where the extension of a URL's file name starts; its length when the name has none. */
     private static int nameEnd(String url) {
         int slash = url.lastIndexOf('/');
@@ -356,91 +447,19 @@ public final class AttachmentUrlRemap {
         return dot > slash ? dot : url.length();
     }
 
-    /** What ends at one trie node. */
-    private static final class Node {
-        /** The entry whose old URL ends here. */
-        Target exact;
+    /**
+     * One thing the text can hold for an attachment: its old URL ({@link #EXACT}), or the old URL with {@link #SIZE}
+     * between stem and extension (a sub-size of the file, or one named after a scaled or rotated upload's original).
+     *
+     * @param key what the text must read, {@link #SIZE} standing for any {@code -WxH}
+     * @param newUrl the attachment's new URL; null for an owner without a new file
+     * @param rank the kind of match, best first
+     * @param extension whether the old file name has an extension
+     */
+    private record Pattern(String key, String newUrl, byte rank, boolean extension) {
 
-        boolean exactHasExtension;
-        /** The node the extensions of this stem's sub-sizes hang from; -1 for none. */
-        int sizes = -1;
-        /** Under a {@link #sizes} node: the targets of the sub-size whose extension ends here, by rank. */
-        Target[] subSizes;
-    }
-
-    /** The old URLs, character by character; nodes are numbers and edges live in one map. */
-    private static final class Trie {
-        static final int ROOT = 0;
-        private final Map<Long, Integer> edges = new HashMap<>();
-        private final Map<Integer, Node> data = new HashMap<>();
-        private int nodes = 1;
-
-        int child(int node, char c) {
-            Integer next = edges.get(((long) node << 16) | c);
-            return next == null ? -1 : next;
-        }
-
-        Node data(int node) {
-            return data.get(node);
-        }
-
-        private int descend(int node, char c) {
-            return edges.computeIfAbsent(((long) node << 16) | c, key -> nodes++);
-        }
-
-        private Node node(int node) {
-            return data.computeIfAbsent(node, key -> new Node());
-        }
-
-        void add(String oldUrl, Target target) {
-            int stemEnd = nameEnd(oldUrl);
-            int nameStart = oldUrl.lastIndexOf('/') + 1;
-            String extension = oldUrl.substring(stemEnd);
-            int derivedEnd = -1;
-            int derivedRank = -1;
-            for (int k = 0; k < DERIVED_SUFFIXES.length; k++) {
-                int cut = stemEnd - DERIVED_SUFFIXES[k].length();
-                if (cut > nameStart && oldUrl.startsWith(DERIVED_SUFFIXES[k], cut)) {
-                    derivedEnd = cut;
-                    derivedRank = SUB_SIZE + 1 + k;
-                }
-            }
-            int node = ROOT;
-            for (int i = 0; i <= oldUrl.length(); i++) {
-                if (i == derivedEnd) {
-                    addSubSize(node, extension, target, derivedRank);
-                }
-                if (i == stemEnd && stemEnd > nameStart) {
-                    addSubSize(node, extension, target, SUB_SIZE);
-                }
-                if (i == oldUrl.length()) {
-                    Node end = node(node);
-                    if (end.exact == null) {
-                        end.exact = target;
-                        end.exactHasExtension = !extension.isEmpty();
-                    }
-                } else {
-                    node = descend(node, oldUrl.charAt(i));
-                }
-            }
-        }
-
-        private void addSubSize(int stemNode, String extension, Target target, int rank) {
-            Node stem = node(stemNode);
-            if (stem.sizes < 0) {
-                stem.sizes = nodes++;
-            }
-            int node = stem.sizes;
-            for (int i = 0; i < extension.length(); i++) {
-                node = descend(node, extension.charAt(i));
-            }
-            Node end = node(node);
-            if (end.subSizes == null) {
-                end.subSizes = new Target[RANKS];
-            }
-            if (end.subSizes[rank] == null) {
-                end.subSizes[rank] = target;
-            }
+        Pattern(String key, String newUrl, int rank, boolean extension) {
+            this(key, newUrl, (byte) rank, extension);
         }
     }
 }

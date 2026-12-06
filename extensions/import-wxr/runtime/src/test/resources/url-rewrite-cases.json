@@ -1491,21 +1491,19 @@
   }, {
     "name" : "text_bare_host_after_percent",
     "rule" : "URLs in text",
-    "difference" : "D16",
+    "difference" : null,
     "base" : "http://old.example.org/old/",
     "site" : "http://example.test/",
     "input" : "<p>50%old.example.org/old/x end</p>",
-    "wordpress" : "<p>50%old.example.org/old/x end</p>",
-    "expected" : "<p>50%example.test/x end</p>"
+    "wordpress" : "<p>50%old.example.org/old/x end</p>"
   }, {
     "name" : "text_bare_host_after_emoji",
     "rule" : "URLs in text",
-    "difference" : "D16",
+    "difference" : null,
     "base" : "http://old.example.org/old/",
     "site" : "http://example.test/",
     "input" : "<p>😀old.example.org/old/x end</p>",
-    "wordpress" : "<p>😀old.example.org/old/x end</p>",
-    "expected" : "<p>😀example.test/x end</p>"
+    "wordpress" : "<p>😀old.example.org/old/x end</p>"
   }, {
     "name" : "text_scheme_without_slashes",
     "rule" : "URLs in text",
@@ -1668,7 +1666,7 @@
     "difference" : null,
     "base" : "http://old.example.org/old/",
     "site" : "http://example.test/",
-    "input" : "<p>http://old.example.org/old/ab and http://old.example.org/old/c\u0001 z</p>",
+    "input" : "<p>http://old.example.org/old/a\u007fb and http://old.example.org/old/c\u0001 z</p>",
     "wordpress" : "<p>http://example.test/a%7Fb and http://example.test/c z</p>"
   }, {
     "name" : "text_percent_escape_in_host",
@@ -1704,5 +1702,122 @@
     "input" : "<!-- wp:paragraph {\"caption\":\"http:x\"} /--><!-- wp:paragraph {\"caption\":\"http:/old/x\"} /--><!-- wp:paragraph {\"caption\":\"http:/127.0.0.1:8099/old/z\"} /--><!-- wp:image {\"url\":\"http:/127.0.0.1:8099/old/z\"} /--><!-- wp:image {\"url\":\"http:x\"} /-->",
     "wordpress" : "<!-- wp:paragraph {\"caption\":\"http:x\"} /--><!-- wp:paragraph {\"caption\":\"http:/old/x\"} /--><!-- wp:paragraph {\"caption\":\"http:\\/\\/example.test\\/z\"} /--><!-- wp:image {\"url\":\"http:/127.0.0.1:8099/old/z\"} /--><!-- wp:image {\"url\":\"http:\\/\\/example.test\\/x\"} /-->",
     "expected" : "<!-- wp:paragraph {\"caption\":\"http:x\"} /--><!-- wp:paragraph {\"caption\":\"http:/old/x\"} /--><!-- wp:paragraph {\"caption\":\"http://example.test/z\"} /--><!-- wp:image {\"url\":\"http:/127.0.0.1:8099/old/z\"} /--><!-- wp:image {\"url\":\"http://example.test/x\"} /-->"
+  }, {
+    "name" : "text_references_in_slashes",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http:&#47;/127.0.0.1:8099/old/x and http:/&sol;127.0.0.1:8099/old/y and http:&#x2F;&#x2F;127.0.0.1:8099/old/z</p>",
+    "wordpress" : "<p>http://example.test/x and http://example.test/y and http://example.test/z</p>"
+  }, {
+    "name" : "block_delimiter_inside_a_tag",
+    "rule" : "block attributes",
+    "difference" : "D12",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a title=\"<!-- wp:image {\"url\":\"http://127.0.0.1:8099/old/a.png\"} /-->\" href=\"http://127.0.0.1:8099/old/h\">x</a>",
+    "wordpress" : "<a title=\"<!-- wp:image {\"url\":\"http://127.0.0.1:8099/old/a.png\"} /-->&quot; href=&quot;http://example.test/h&quot;&gt;x</a>",
+    "expected" : "<a title=\"<!-- wp:image {\"url\":\"http://example.test/a.png\"} /-->\" href=\"http://example.test/h\">x</a>"
+  }, {
+    "name" : "text_references_in_host_dots",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>old.example&#46;org/old/x and http://old&period;example.org/old/y</p>",
+    "wordpress" : "<p>example.test/x and http://example.test/y</p>"
+  }, {
+    "name" : "text_two_url_parts_in_one_run",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>xold.example.org/old/?#a}éhttp://old.example.org/old/a z</p>",
+    "wordpress" : "<p>xold.example.org/old/?#a}éhttp://old.example.org/old/a z</p>",
+    "expected" : "<p>xold.example.org/old/?#a}éhttp://example.test/a z</p>"
+  }, {
+    "name" : "text_two_url_parts_after_slashes",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>///old.example.org/old/xhttp://old.example.org/old/b z</p>",
+    "wordpress" : "<p>http://example.test/xhttp://old.example.org/old/b z</p>"
+  }, {
+    "name" : "text_url_inside_another_url",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http://other.test/http://old.example.org/old/c z</p>",
+    "wordpress" : "<p>http://other.test/http://old.example.org/old/c z</p>"
+  }, {
+    "name" : "text_root_host_then_dot_or_hyphen_name",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>a old.example.org.x and old.example.org-x and old.example.org- z</p>",
+    "wordpress" : "<p>a example.test/blog/.x and example.test/blog/-x and example.test/blog/- z</p>",
+    "expected" : "<p>a old.example.org.x and old.example.org-x and old.example.org- z</p>"
+  }, {
+    "name" : "text_root_host_then_at",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>a old.example.org@ z</p>",
+    "wordpress" : "<p>a example.test/blog/@ z</p>",
+    "expected" : "<p>a old.example.org@ z</p>"
+  }, {
+    "name" : "text_root_host_then_combining_mark",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>a old.example.org\u0301x and old.example.org\u0301 z</p>",
+    "wordpress" : "<p>a old.example.org\u0301x and old.example.org\u0301 z</p>"
+  }, {
+    "name" : "text_root_host_then_letter_outside_the_bmp",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>a old.example.org𝐚 and old.example.org𠀀x and old.example.org𝟙/x z</p>",
+    "wordpress" : "<p>a old.example.org𝐚 and old.example.org𠀀x and old.example.org𝟙/x z</p>"
+  }, {
+    "name" : "text_root_host_then_number_or_connector",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>a old.example.org¹ and old.example.org‿x z</p>",
+    "wordpress" : "<p>a old.example.org¹ and old.example.org‿x z</p>"
+  }, {
+    "name" : "text_root_host_then_symbol",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>a old.example.org😀 and old.example.org©x z</p>",
+    "wordpress" : "<p>a example.test/blog/😀 and example.test/blog/©x z</p>"
+  }, {
+    "name" : "text_root_host_then_variation_selector",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>a old.example.org\ufe0f z</p>",
+    "wordpress" : "<p>a example.test/blog/ z</p>",
+    "expected" : "<p>a old.example.org\ufe0f z</p>"
+  }, {
+    "name" : "text_root_host_after_mark_number_or_symbol",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>a \u0301old.example.org/x ¹old.example.org/y 𝐚old.example.org/w z</p>",
+    "wordpress" : "<p>a \u0301old.example.org/x ¹old.example.org/y 𝐚old.example.org/w z</p>"
   } ]
 }

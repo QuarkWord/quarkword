@@ -212,6 +212,42 @@ class AttachmentUrlRemapTest {
                 .isEqualTo("{\"u\":\"http:\\/\\/new.test\\/u\\/big-scaled-1-1024x683.jpg\"}");
     }
 
+    /** An attachment without a new file keeps its own names: nothing is written for them, nobody else takes them. */
+    @Test
+    void ownersWithoutANewFileKeepTheirNames() {
+        String d = "http://old.test/u/";
+        String n = "http://new.test/u/";
+        Entry scaled = new Entry(d + "photo-scaled.jpg", n + "photo-scaled.jpg");
+        Entry other = new Entry(d + "other-scaled.jpg", n + "other-scaled-1.jpg");
+        String text = d + "photo-300x200.jpg " + d + "photo.jpg " + d + "photo-scaled.jpg " + d
+                + "photo-scaled-10x10.jpg " + d + "other-300x200.jpg";
+        String scaledOnly = d + "photo-300x200.jpg " + d + "photo.jpg " + n + "photo-scaled.jpg " + n
+                + "photo-scaled-10x10.jpg " + n + "other-scaled-1-300x200.jpg";
+
+        // without an owner, the scaled upload's entry takes the names built from its original
+        assertThat(AttachmentUrlRemap.of(List.of(scaled, other)).remap(text))
+                .isEqualTo(scaledOnly.replace(d + "photo-300x200.jpg", n + "photo-scaled-300x200.jpg"));
+        // photo.jpg is another attachment that got no new file: its sub-sizes stay its own
+        AttachmentUrlRemap owned = AttachmentUrlRemap.of(List.of(scaled, other), List.of(d + "photo.jpg"));
+        assertThat(owned.remap(text)).isEqualTo(scaledOnly);
+        assertThat(owned.refused()).isEmpty();
+        // the same when photo.jpg is an entry whose new URL is refused, whatever the order
+        Entry refused = new Entry(d + "photo.jpg", "javascript://x/photo.jpg");
+        assertThat(AttachmentUrlRemap.of(List.of(scaled, other, refused)).remap(text))
+                .isEqualTo(scaledOnly);
+        assertThat(AttachmentUrlRemap.of(List.of(refused, other, scaled)).remap(text))
+                .isEqualTo(scaledOnly);
+        assertThat(AttachmentUrlRemap.of(List.of(refused, scaled)).refused()).containsExactly(refused);
+        // an entry wins over an owner of the same URL; an owner that is no plain URL is ignored
+        assertThat(AttachmentUrlRemap.of(List.of(scaled), List.of(d + "photo-scaled.jpg", "/photo.jpg", "x"))
+                        .remap(d + "photo-scaled.jpg " + d + "photo-300x200.jpg"))
+                .isEqualTo(n + "photo-scaled.jpg " + n + "photo-scaled-300x200.jpg");
+        // an owner alone changes nothing, and gives its scaled original's names to nobody
+        AttachmentUrlRemap owners = AttachmentUrlRemap.of(List.of(), List.of(d + "big-scaled.jpg"));
+        assertThat(owners.remap(d + "big-scaled.jpg " + d + "big-10x10.jpg " + d + "big-scaled-10x10.jpg"))
+                .isEqualTo(d + "big-scaled.jpg " + d + "big-10x10.jpg " + d + "big-scaled-10x10.jpg");
+    }
+
     @Test
     void escapedFormEndsAndMixedSlashes() {
         String escaped = "http:\\/\\/127.0.0.1:8099\\/old\\/wp-content\\/uploads\\/2019\\/03\\/photo.png";

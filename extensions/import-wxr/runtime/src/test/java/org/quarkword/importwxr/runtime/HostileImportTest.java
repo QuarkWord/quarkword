@@ -276,6 +276,72 @@ class HostileImportTest {
         }
     }
 
+    /** The base host again and again in one run without a space: the run is read once, not once per host. */
+    @Test
+    void baseHostRepeatedInOneRun() {
+        int size = 2_000_000;
+        for (String separator : List.of("!", ",", "。", "!x,", ":80!", "…")) {
+            String unit = "example.org" + separator;
+            String run = unit.repeat(size / unit.length());
+            for (String text : List.of(run, "http://" + run, "//" + run, "see " + run + " end")) {
+                String in = "<p>" + text + "</p>";
+                String left = bounded(
+                        "host run " + separator,
+                        in.length(),
+                        () -> BaseUrlRewriter.rewrite(in, "http://example.org/old", SITE));
+                assertThat(left).isEqualTo(in);
+                String rewritten = bounded(
+                        "host run at root " + separator,
+                        in.length(),
+                        () -> BaseUrlRewriter.rewrite(in, "http://example.org", SITE));
+                // a port belongs to the URL, the rest of the separator stays
+                String kept = separator.startsWith(":80") ? separator.substring(3) : separator;
+                assertThat(rewritten).contains("example.test/" + kept + "example.test/");
+            }
+        }
+    }
+
+    /** 100,000 entries: the index is built within three times the size of the entries' strings. */
+    @Test
+    void attachmentIndexStaysNearTheSizeOfItsStrings() {
+        List<Entry> entries = new ArrayList<>();
+        long stringBytes = 0;
+        for (int i = 0; i < 50_000; i++) {
+            String name = "2019/" + (10 + i % 3) + "/photo-" + i + (i % 7 == 0 ? "-scaled" : "") + ".jpg";
+            String original = "http://old.example.org/blog/wp-content/uploads/" + name;
+            String rewritten = "https://new.example.com/wp-content/uploads/" + name;
+            String moved = "https://new.example.com/wp-content/uploads/" + name.replace(".jpg", "-1.jpg");
+            entries.add(new Entry(original, moved));
+            entries.add(new Entry(rewritten, moved));
+            // a string of n Latin characters takes about n + 40 bytes
+            stringBytes += original.length() + rewritten.length() + moved.length() + 120;
+        }
+        var threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+        long before = threads.getCurrentThreadAllocatedBytes();
+        AttachmentUrlRemap remap = assertTimeoutPreemptively(LIMIT, () -> AttachmentUrlRemap.of(entries));
+        long allocated = threads.getCurrentThreadAllocatedBytes() - before;
+        assertThat(allocated)
+                .as("bytes allocated to index %d entries holding %d bytes of strings", entries.size(), stringBytes)
+                .isLessThan(3 * stringBytes);
+
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < 100_000; i++) {
+            int k = i % 50_000;
+            text.append("<img src=\"http://old.example.org/blog/wp-content/uploads/2019/")
+                    .append(10 + k % 3)
+                    .append("/photo-")
+                    .append(k)
+                    .append("-150x150.jpg\"> ");
+        }
+        String in = text.toString();
+        String out = bounded("remap with 100,000 entries", in.length(), () -> remap.remap(in));
+        assertThat(out)
+                .startsWith(
+                        "<img src=\"https://new.example.com/wp-content/uploads/2019/10/photo-0-scaled-1-150x150.jpg\"> "
+                                + "<img src=\"https://new.example.com/wp-content/uploads/2019/11/photo-1-1-150x150.jpg\"> ")
+                .doesNotContain("old.example.org");
+    }
+
     @Test
     void attachmentKeysThatInviteRescanning() {
         // 2,000 names that are CJK prefixes of each other, in a long run of CJK text without a space
