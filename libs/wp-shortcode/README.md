@@ -53,6 +53,7 @@ String text = shortcodes.strip(postContent);                     // strip_shortc
 boolean gallery = shortcodes.has(postContent, "gallery");        // has_shortcode
 List<String> tags = shortcodes.tagsIn(postContent);              // get_shortcode_tags_in_content
 List<ShortcodeNode> nodes = shortcodes.parse(postContent);       // matches without rendering
+List<ShortcodeSpan> spans = shortcodes.spans(postContent);       // matches with their offsets in the raw text
 String unwrapped = shortcodes.unautop(autopContent);             // shortcode_unautop
 ShortcodeAttributes atts = ShortcodeAttributes.parse(" id=\"5\" size=large");  // shortcode_parse_atts
 ```
@@ -97,6 +98,12 @@ All of it is WordPress's behavior, reproduced on purpose:
 - Literal `&#91;`/`&#93;` become `&#091;`/`&#093;` once any registered shortcode is present.
 - Attributes follow PHP array rules: `5=a b` gives keys 5 and 6, the name `0` is dropped, values lose
   backslash escapes, and a value with an unclosed `<` becomes empty.
+
+`spans(content)` has no WordPress counterpart: it reports the registered shortcodes with their offsets in the raw
+text, for rewriting one in place (`attributesStart`/`attributesEnd`, `contentStart`/`contentEnd`). Unlike `parse`,
+it protects no HTML and normalizes no entity, so shortcodes inside HTML attributes are reported too, and no handler
+runs. Escaped shortcodes are included and marked `escaped()`. Nested shortcodes are found by calling `spans` on the
+content and adding `contentStart` to their offsets.
 
 ## Differences from WordPress
 

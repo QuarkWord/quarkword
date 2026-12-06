@@ -27,6 +27,7 @@ import java.util.function.Function;
  *   <tr><td>{@link #has(String, String)}</td><td>has_shortcode</td></tr>
  *   <tr><td>{@link #tagsIn(String)}</td><td>get_shortcode_tags_in_content</td></tr>
  *   <tr><td>{@link #parse(String)}</td><td>(none)</td></tr>
+ *   <tr><td>{@link #spans(String)}</td><td>(none)</td></tr>
  *   <tr><td>{@link #unautop(String)}</td><td>shortcode_unautop</td></tr>
  * </table>
  */
@@ -175,6 +176,29 @@ public final class Shortcodes {
             nodes.add(new ShortcodeNode.Text(guarded.substring(last)));
         }
         return List.copyOf(nodes);
+    }
+
+    /**
+     * The registered shortcodes in {@code content}, left to right and without overlaps, with their offsets in
+     * {@code content} itself, for rewriting a shortcode in place. Escaped shortcodes ({@code [[tag]]}) are included
+     * and marked. Unlike {@link #parse(String)}, the raw text is scanned: no HTML is protected and no entity is
+     * normalized, so a shortcode inside an HTML attribute is reported too. No handler or hook runs, except the
+     * attribute-defaults hooks bound to each match's attributes. Content is not scanned; call {@code spans} on the
+     * text between {@link ShortcodeSpan#contentStart()} and {@link ShortcodeSpan#contentEnd()} for nested
+     * shortcodes, and add that start to their offsets. Linear in the text.
+     */
+    public List<ShortcodeSpan> spans(String content) {
+        Objects.requireNonNull(content, "content");
+        List<String> active = activeNames(content);
+        if (active.isEmpty()) {
+            return List.of();
+        }
+        List<ShortcodeScanner.Hit> hits = new ShortcodeScanner(active).scan(content);
+        List<ShortcodeSpan> spans = new ArrayList<>(hits.size());
+        for (ShortcodeScanner.Hit hit : hits) {
+            spans.add(new ShortcodeSpan(hit.start(), hit.end(), shortcode(hit)));
+        }
+        return List.copyOf(spans);
     }
 
     /** WordPress's shortcode_unautop: unwraps paragraphs that hold only a registered shortcode. */
