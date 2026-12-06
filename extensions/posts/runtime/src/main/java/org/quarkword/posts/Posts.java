@@ -16,10 +16,10 @@ public interface Posts {
     /**
      * Creates a post (WordPress's {@code wp_insert_post}). Needs the type's {@code create_posts}; a status of
      * publish, future or private needs the type's {@code publish_posts}; an author other than the caller needs
-     * {@code edit_others_posts}. A post that is not created in the trash takes its slug, when not empty, from trashed
-     * posts of the searchable types that hold it: they get the trashed suffix and keep their slug as the one to
-     * restore. The type {@code revision} is refused ({@code invalid_post_type}): revisions are kept by the revisions
-     * module.
+     * {@code edit_others_posts}; a kept id ({@link PostChanges#importId}) needs {@code import}. A post that is not
+     * created in the trash takes its slug, when not empty, from trashed posts of the searchable types that hold it:
+     * they get the trashed suffix and keep their slug as the one to restore. The type {@code revision} is refused
+     * ({@code invalid_post_type}): revisions are kept by the revisions module.
      */
     PostSnapshot create(PostChanges changes);
 

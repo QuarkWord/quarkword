@@ -101,6 +101,9 @@ public class PostWrites {
     @Inject
     LinkBuilder links;
 
+    @Inject
+    PostInserts inserts;
+
     /** Inserts a post: WordPress's {@code wp_insert_post} for a new post. */
     PostSnapshot insert(SiteId siteId, PostChanges changes) {
         Instant now = PostDates.now(clock);
@@ -179,12 +182,11 @@ public class PostWrites {
             apply(row, saved);
             row.createdAt = clock.now().truncatedTo(ChronoUnit.MICROS);
             return written(() -> {
-                posts.persist(row);
+                PostEntity stored = stored(row, changes);
+                lateSlug(siteId, stored);
+                stored.guid = changes.guid().orElseGet(() -> PostRules.guid(links.post(stored.toSnapshot())));
                 posts.flush();
-                lateSlug(siteId, row);
-                row.guid = changes.guid().orElseGet(() -> PostRules.guid(links.post(row.toSnapshot())));
-                posts.flush();
-                PostSnapshot after = row.toSnapshot();
+                PostSnapshot after = stored.toSnapshot();
                 events.saved(siteId, now, "new", Optional.empty(), after, false);
                 return after;
             });
@@ -195,6 +197,21 @@ public class PostWrites {
             }
             throw failure;
         }
+    }
+
+    /**
+     * Stores a new row: with its kept id when it was given one and no post of the network has it, otherwise with a
+     * new id. Returns the managed row.
+     */
+    private PostEntity stored(PostEntity row, PostChanges changes) {
+        if (changes.importId().isPresent()) {
+            Optional<PostEntity> kept =
+                    inserts.insertKept(row, changes.importId().getAsLong());
+            if (kept.isPresent()) {
+                return kept.get();
+            }
+        }
+        return inserts.insertNew(row);
     }
 
     /**

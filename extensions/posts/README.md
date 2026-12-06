@@ -206,6 +206,37 @@ down), clears the parent of its other children, stops a page being the front pag
 and removes the row with its meta. `trash`, `untrash` and `delete` return the post as it was before; `trash` and
 `untrash` return empty when there was nothing to do or the save was refused before it wrote.
 
+### Kept ids
+
+A create given `importId` (WordPress's `import_id`, which the WordPress importer passes) keeps that id when no post of
+the network has it, and takes a new id otherwise; it needs the `import` capability, and an update ignores it. Post ids
+are unique across sites, so an id another site holds is taken. Ids above `quarkword.posts.max-kept-id` (2147483647 by
+default) are never kept. The insert runs in the caller's transaction, under the site's post lock:
+
+1. On PostgreSQL the identity of `qw_post.id` moves forward to at least the id first, so no ordinary insert can draw
+   it any more. A step of up to 1,000 values draws them one at a time; a longer step sets the identity at once. It
+   never moves back. MySQL moves its auto-increment counter past an explicit id by itself.
+2. The id is checked against every site's rows. On MySQL an id that looks free is also read with
+   `for share nowait`: an id another transaction has inserted and not committed counts as taken at once.
+3. Free: the row is inserted with that id, and the save goes on as any other (slug, guid, events). Taken: the row gets
+   a new id.
+
+On PostgreSQL an ordinary insert that drew the id before step 1 and has not committed is invisible to step 2: the
+kept-id insert waits for it, inserts nothing once it commits (`on conflict do nothing`), and takes a new id in the same
+transaction. Ordinary inserts are written to tolerate the reverse race too: a large post draws its id and spends
+milliseconds storing its content before the id reaches the primary key, and a kept-id insert can take the id in that
+window. The ordinary insert then draws a new id (`on conflict do nothing` on PostgreSQL, up to three draws; a caught
+duplicate-key error on MySQL, one more draw), so an editor's save never fails on a duplicate key. A kept-id insert
+locks another site's post only when that post was committed in the one statement between the check and the insert;
+in the reverse race the ordinary save waits for the import's batch to commit, and on MySQL a wait longer than
+`innodb_lock_wait_timeout` fails with error 1205, which is not retried.
+
+`PostLookups.exists(site, title, date, type)` is WordPress's `post_exists(title, '', date, type)`, as the importer
+calls it: a post of the current site, of any status, equal on each argument that is given (an empty text or `"0"` is
+not given, as PHP's `empty()` says; all three missing find nothing), the lowest id of several (D41). The title is
+compared as a save by the caller stores it (trimmed, filtered when the caller's saves are), ignoring case; the date is
+the post's local date in the site's zone, to the second.
+
 ### Post types and statuses
 
 The built-in types are `post`, `page`, `attachment` and `wp_block`; the built-in statuses are WordPress's twelve
@@ -465,6 +496,9 @@ for a save. A lock refresh therefore takes the site's post lock for a moment eve
 | D36 | Preview links carry a computed token: HMAC-SHA256 over the site, the post, the user and a tick of half `quarkword.posts.preview-lifetime` with a per-site secret (`quarkword_preview_secret`), valid for the current and the previous tick and only for the user it was issued to, who must hold `edit_post` now. WordPress's `preview_nonce` (10 hexadecimal characters) is derived from the action `post_preview_{id}`, the user id, the user's login session token and a tick of half the nonce life (one day by default), and is likewise valid for the current and the previous tick, 12 to 24 hours; QuarkWord's token has no session token in its message, so logging out does not revoke a token by itself (the preview session's user still has to be the token's user and hold `edit_post` now), while deleting the option revokes every link of the site at once, which WordPress has no counterpart for. |
 | D37 | The viewer of the front module's preview pages comes from a QuarkWord preview session (`PreviewSessions`, a random token stored as a hash and bound to the site) rather than WordPress's login cookie, and the editor's unlock nonce is a one-time `LockReleaseTokens` token bound to the post, the user and the lock value, consumed on first use whatever the outcome; WordPress's unlock nonce (`update-post_{id}`) is an ordinary nonce, reusable any number of times within its 12 to 24 hours and not bound to a lock value (the release itself compares the stored lock with the value sent). |
 | D38 | A week or date unit condition that would need more than `quarkword.posts.query-date-spans` ranges of dates compares the local post date the database computes, as WordPress compares `post_date`: PostgreSQL's `timezone` with the site's zone; MySQL's `CONVERT_TZ`, which needs MySQL's time-zone tables for a named zone (without them, the zone's standard offset applies, so the summer hour is off) and converts only dates from 1970 to 3000 (outside them, the zone's standard offset of 1970 or 3001 applies). On PostgreSQL a date before 15 October 1582 is written through the JDBC driver's Julian calendar, so the database reads it some days off the date QuarkWord shows. Within the limit, the ranges are computed in Java and give the same rows on both databases. |
+| D39 | A kept id (`importId`, WordPress's `import_id`) is kept only when no post of the network has it, since post ids are unique across sites; WordPress checks its site's own table. Ids above `quarkword.posts.max-kept-id` (2147483647 by default) are never kept, where WordPress keeps any free id: the identity is shared by the network, so keeping an id moves every later post of every site above it, and one imported item with a huge id would push all new ids past 2^53, which JavaScript clients (the admin among them) no longer read exactly. Keeping an id needs the `import` capability; `wp_insert_post` checks nothing. |
+| D40 | `PostLookups.exists` (`post_exists`) compares the title as given, so a title with a backslash is found; WordPress strips the backslash from the title it compares and never finds such a post, so its importer inserts it again on every run. The title comparison ignores case but not accents or other collation equivalences (`ß` and `ss`, full-width letters), and the type is compared exactly; WordPress's default MySQL collation ignores all of these. |
+| D41 | Of several posts `PostLookups.exists` matches, the lowest id is returned. WordPress's query has no order: it returns the first row of MySQL's plan, often by status, then date, then id, so which post it names can change with the table's size and statistics. |
 
 The parity tests (`-Pwp-parity`) compare slugs, slug truncation, keys, post type and status registration, local and
 GMT date conversions, the save filters of titles, content and excerpts, and the search tokenizer with WordPress

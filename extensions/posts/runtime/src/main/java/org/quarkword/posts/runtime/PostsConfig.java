@@ -49,4 +49,11 @@ public interface PostsConfig {
      */
     @WithDefault("512")
     int queryDateSpans();
+
+    /**
+     * The largest id a new post keeps when it is given one ({@code PostChanges.importId}); a larger one is never kept.
+     * Keeping an id moves the network's shared identity to it, so every later post of every site is numbered above it.
+     */
+    @WithDefault("2147483647")
+    long maxKeptId();
 }

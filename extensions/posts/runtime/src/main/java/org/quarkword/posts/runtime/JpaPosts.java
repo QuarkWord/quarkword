@@ -86,6 +86,10 @@ public class JpaPosts implements Posts {
         acting.require(siteId, names.createPosts(), Optional.empty());
         requirePublishing(siteId, changes.status(), names);
         requireAuthor(siteId, changes.author(), names);
+        if (changes.importId().isPresent()) {
+            // choosing a new post's id is an import
+            acting.require(siteId, "import", Optional.empty());
+        }
         lockAuthor(changes.author());
         locks.lock(siteId);
         return writes.insert(siteId, changes);

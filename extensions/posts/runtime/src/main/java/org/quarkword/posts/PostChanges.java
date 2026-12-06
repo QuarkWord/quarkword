@@ -18,7 +18,10 @@ import org.quarkword.core.UserId;
  * WordPress's empty {@code post_date} and {@code post_date_gmt} do: the dates given are ignored and the post is dated
  * now, its date floating when the status it gets is draft, pending or auto-draft. {@code expectedVersion} makes an
  * update fail when the post changed since that version. {@code guid} is the guid of a new post, stored as given (an
- * attachment's is its file's URL); an update ignores it, as WordPress never changes a guid.
+ * attachment's is its file's URL); an update ignores it, as WordPress never changes a guid. {@code importId} is
+ * WordPress's {@code import_id}: a new post takes it as its id when no post of the network has that id (ids are unique
+ * across sites) and it is at most {@code quarkword.posts.max-kept-id}, and a new id otherwise; giving it needs the
+ * {@code import} capability, and an update ignores it.
  */
 public record PostChanges(
         Optional<String> type,
@@ -38,7 +41,8 @@ public record PostChanges(
         boolean editDate,
         boolean clearDates,
         OptionalInt expectedVersion,
-        Optional<String> guid) {
+        Optional<String> guid,
+        OptionalLong importId) {
 
     public PostChanges {
         Objects.requireNonNull(type, "type");
@@ -57,11 +61,15 @@ public record PostChanges(
         Objects.requireNonNull(dateGmt, "dateGmt");
         Objects.requireNonNull(expectedVersion, "expectedVersion");
         Objects.requireNonNull(guid, "guid");
+        Objects.requireNonNull(importId, "importId");
         if (author.isPresent() && author.getAsLong() < 0) {
             throw new IllegalArgumentException("an author id is 0 (none) or positive: " + author.getAsLong());
         }
         if (parent.isPresent() && parent.getAsLong() < 0) {
             throw new IllegalArgumentException("a parent id is 0 (none) or positive: " + parent.getAsLong());
+        }
+        if (importId.isPresent() && importId.getAsLong() <= 0) {
+            throw new IllegalArgumentException("a kept id is positive: " + importId.getAsLong());
         }
     }
 
@@ -95,6 +103,7 @@ public record PostChanges(
         builder.clearDates = clearDates;
         builder.expectedVersion = expectedVersion;
         builder.guid = guid.orElse(null);
+        builder.importId = importId;
         return builder;
     }
 
@@ -117,6 +126,7 @@ public record PostChanges(
         private boolean clearDates;
         private OptionalInt expectedVersion = OptionalInt.empty();
         private String guid;
+        private OptionalLong importId = OptionalLong.empty();
 
         private Builder() {}
 
@@ -222,6 +232,18 @@ public record PostChanges(
             return this;
         }
 
+        /**
+         * The id a new post keeps when no post of the network has it (WordPress's {@code import_id}); positive. Needs
+         * the {@code import} capability; ignored by an update.
+         */
+        public Builder importId(long id) {
+            if (id <= 0) {
+                throw new IllegalArgumentException("a kept id is positive: " + id);
+            }
+            this.importId = OptionalLong.of(id);
+            return this;
+        }
+
         public PostChanges build() {
             return new PostChanges(
                     Optional.ofNullable(type),
@@ -241,7 +263,8 @@ public record PostChanges(
                     editDate,
                     clearDates,
                     expectedVersion,
-                    Optional.ofNullable(guid));
+                    Optional.ofNullable(guid),
+                    importId);
         }
     }
 }

@@ -41,6 +41,29 @@ public final class Jdbc {
         }
     }
 
+    /**
+     * Runs the query, a single number, again and again on one connection without pause until it answers at least
+     * {@code value}, and returns that answer; fails after {@code seconds}.
+     */
+    public static long awaitAtLeast(DataSource dataSource, String sql, long value, int seconds) {
+        long until = System.nanoTime() + seconds * 1_000_000_000L;
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = prepare(connection, sql)) {
+            while (System.nanoTime() < until) {
+                try (ResultSet rows = statement.executeQuery()) {
+                    rows.next();
+                    long answer = rows.getLong(1);
+                    if (answer >= value) {
+                        return answer;
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+        throw new IllegalStateException("no answer of at least " + value + " within " + seconds + " s: " + sql);
+    }
+
     public static int update(DataSource dataSource, String sql, Object... params) {
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement statement = prepare(connection, sql, params)) {

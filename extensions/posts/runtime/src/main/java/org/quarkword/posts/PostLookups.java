@@ -1,16 +1,19 @@
 package org.quarkword.posts;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import org.quarkword.core.PostId;
+import org.quarkword.core.SiteId;
 
 /**
  * The lookups WordPress's front end makes when a request found nothing: a post whose slug starts with what the
- * request named, and a post that once had the requested slug or date. They read the current site's rows as stored,
- * whoever asks: no capability is checked, and the old slug and old date lookups check no status either. Slugs are
- * compared exactly, on the stored (lower-case) form.
+ * request named, and a post that once had the requested slug or date; and the importer's duplicate check,
+ * {@code post_exists}. They read the current site's rows as stored, whoever asks: no capability is checked, and the
+ * old slug, old date and duplicate lookups check no status either. Slugs are compared exactly, on the stored
+ * (lower-case) form.
  */
 public interface PostLookups {
 
@@ -78,4 +81,13 @@ public interface PostLookups {
      * day matching {@code date}; empty when {@code date} names no part.
      */
     Optional<PostId> firstByOldSlugAndDate(String type, String slug, DateParts date);
+
+    /**
+     * WordPress's {@code post_exists(title, '', date, type)}: a post of {@code site}, of any status, equal on each
+     * argument that is given (an empty text or {@code "0"} is not given; all three missing find nothing). Of several
+     * matches the lowest id is returned; WordPress returns whichever row its database reads first. The title is
+     * compared as a save by the caller stores it (trimmed, and filtered when the caller's saves are), ignoring case;
+     * the date is the post's local date in the site's time zone, to the second. {@code site} must be the current site.
+     */
+    Optional<PostId> exists(SiteId site, String title, Optional<LocalDateTime> date, String type);
 }

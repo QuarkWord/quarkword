@@ -3,11 +3,14 @@ package org.quarkword.posts.runtime;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.persistence.TypedQuery;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -21,13 +24,15 @@ import org.quarkword.core.SiteId;
 import org.quarkword.persistence.SiteScopedNativeSql;
 import org.quarkword.persistence.runtime.Dialects;
 import org.quarkword.persistence.runtime.TenantIds;
+import org.quarkword.posts.ContentSanitizer;
 import org.quarkword.posts.PostLookups;
 
 /**
  * The front end's lookups on the current site's rows, read past capabilities. The recorded old slugs and old days
  * ({@code _wp_old_slug}, {@code _wp_old_date}) are read with each database's own JSON functions, as
  * {@link FeaturedImageReferences} reads {@code _thumbnail_id}: any value, read as text, equal to the slug. Dates are
- * compared in the site's time zone, in Java, as the date conditions of post queries are.
+ * compared in the site's time zone, in Java, as the date conditions of post queries are. The importer's duplicate check
+ * narrows by title and type in the database and by date in Java, over a window wide enough for every zone offset.
  */
 @SiteScopedNativeSql
 @ApplicationScoped
@@ -54,6 +59,9 @@ public class OldSlugLookups implements PostLookups {
     /** Rows fetched at a time by the guess. */
     private static final int FETCH_SIZE = 256;
 
+    /** More than the widest zone offset (18 hours) on each side of a local date, so its instants all fall inside. */
+    private static final long OFFSET_WINDOW_HOURS = 19;
+
     /** The escape character of the prefix pattern. */
     private static final char ESCAPE = '!';
 
@@ -62,6 +70,12 @@ public class OldSlugLookups implements PostLookups {
 
     @Inject
     SiteContext site;
+
+    @Inject
+    ContentSanitizer sanitizer;
+
+    @Inject
+    Acting acting;
 
     @Override
     public Optional<PostId> firstBySlugPrefix(
@@ -180,6 +194,65 @@ public class OldSlugLookups implements PostLookups {
                 .filter(row -> oldDateMatches(row, date))
                 .findFirst()
                 .map(row -> PostId.of(row.id));
+    }
+
+    @Override
+    public Optional<PostId> exists(SiteId siteId, String title, Optional<LocalDateTime> date, String type) {
+        Objects.requireNonNull(siteId, "siteId");
+        Objects.requireNonNull(title, "title");
+        Objects.requireNonNull(date, "date");
+        Objects.requireNonNull(type, "type");
+        if (!siteId.equals(site.siteId())) {
+            throw new IllegalArgumentException(
+                    "post_exists reads the current site " + site.siteId().value() + ", not " + siteId.value());
+        }
+        boolean byTitle = given(title);
+        boolean byType = given(type);
+        if (!byTitle && !byType && date.isEmpty()) {
+            return Optional.empty();
+        }
+        StringBuilder jpql =
+                new StringBuilder("select p.id, p.publishedAt, p.modifiedAt from PostEntity p where p.siteId = :site");
+        if (byTitle) {
+            jpql.append(" and lower(p.title) = lower(:title)");
+        }
+        if (byType) {
+            jpql.append(" and p.type = :type");
+        }
+        Optional<LocalDateTime> local = date.map(value -> value.truncatedTo(ChronoUnit.SECONDS));
+        if (local.isPresent()) {
+            jpql.append(" and coalesce(p.publishedAt, p.modifiedAt) between :from and :until");
+        }
+        jpql.append(" order by p.id");
+        TypedQuery<Object[]> query = posts.getEntityManager()
+                .createQuery(jpql.toString(), Object[].class)
+                .setParameter("site", TenantIds.param(siteId))
+                .setHint(HibernateHints.HINT_FETCH_SIZE, FETCH_SIZE);
+        if (byTitle) {
+            // compared as a save by the caller stores it: WordPress sanitizes the title as for the database first
+            query.setParameter("title", sanitizer.title(title, acting.saveFilters(siteId)));
+        }
+        if (byType) {
+            query.setParameter("type", type);
+        }
+        ZoneId zone = site.zone();
+        if (local.isPresent()) {
+            Instant at = local.get().toInstant(ZoneOffset.UTC);
+            query.setParameter("from", at.minus(OFFSET_WINDOW_HOURS, ChronoUnit.HOURS));
+            query.setParameter("until", at.plus(OFFSET_WINDOW_HOURS, ChronoUnit.HOURS));
+        }
+        try (Stream<Object[]> rows = query.getResultStream()) {
+            return rows.filter(row -> local.isEmpty()
+                            || PostDates.localDate(Optional.ofNullable((Instant) row[1]), (Instant) row[2], zone)
+                                    .equals(local.get()))
+                    .findFirst()
+                    .map(row -> PostId.of((Long) row[0]));
+        }
+    }
+
+    /** Whether WordPress's {@code empty()} says a text is given: neither empty nor {@code "0"}. */
+    static boolean given(String value) {
+        return !value.isEmpty() && !value.equals("0");
     }
 
     /** The rows of {@code type} with {@code slug} among their old slugs, by ascending id. */
