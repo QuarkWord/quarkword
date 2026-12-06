@@ -3,17 +3,37 @@ package org.quarkword.posts;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 import org.quarkword.core.PostId;
 
 /**
  * The writes an importer makes below the posts service, as WordPress's importer makes them: meta of any key, protected
- * ones included, sticky on any post, and the parent and text backfills it writes with plain SQL. Every method needs the
- * {@code import} capability on the current site (else Quarkus's {@code ForbiddenException}, or
- * {@code UnauthorizedException} for nobody) and a post of the current site ({@code invalid_post} otherwise); refusals
- * come before any write. Each joins the caller's transaction and takes the site's post lock and the post's row lock.
- * None of them changes the post's modification date, fires a save event or makes a revision.
+ * ones included, sticky on any post, and the parent and text backfills it writes with plain SQL; and the filters a
+ * network forces on an import's saves. Every method needs the {@code import} capability on the current site (else
+ * Quarkus's {@code ForbiddenException}, or {@code UnauthorizedException} for nobody), and a write needs a post of the
+ * current site ({@code invalid_post} otherwise); refusals come before any write. A write joins the caller's
+ * transaction and takes the site's post lock and the post's row lock. None of them changes the post's modification
+ * date, fires a save event or makes a revision.
  */
 public interface PostImports {
+
+    /**
+     * Runs {@code work} with every save of the calling thread filtered, whatever the caller may save unfiltered: kses
+     * on title, content and excerpt, custom CSS stripped from blocks (also for a caller with {@code edit_css}), the
+     * {@code footnotes} meta sanitized as for a caller without {@code unfiltered_html}, and the title
+     * {@link PostLookups#exists} compares filtered the same way. This is WordPress's
+     * {@code force_filtered_html_on_import}, which a network turns on for every import. Nothing else changes: a
+     * password, any other meta value and a guid are stored as for any caller. The filters end with the work, also
+     * when it throws; a nested call keeps the outer one. The flag belongs to the calling thread, so set it inside
+     * the site scope the saves run in. Only code can set it: no request field does.
+     */
+    <T> T filtered(Supplier<T> work);
+
+    /**
+     * The save filters that apply to the caller's saves now: forced inside {@link #filtered}, else the caller's own
+     * (kses without {@code unfiltered_html}, custom-CSS stripping without {@code edit_css}).
+     */
+    SaveFilters saveFilters();
 
     /** One meta row to add: a key and its value. */
     record MetaEntry(String key, JsonNode value) {

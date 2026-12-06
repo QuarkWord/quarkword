@@ -18,6 +18,7 @@ import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +34,7 @@ import org.quarkword.posts.PostLookups;
 import org.quarkword.posts.PostSaved;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
+import org.quarkword.posts.SaveFilters;
 import org.quarkword.posts.StickyChanged;
 
 /**
@@ -215,6 +217,87 @@ class PostImportsDbTest {
         PostSnapshot pattern = post("wp_block", "Pattern");
         asAdmin(() -> imports.replaceMeta(pattern.id(), "wp_pattern_sync_status", texts(" <b>unsynced</b> ")));
         assertThat(find(pattern.id()).meta("wp_pattern_sync_status")).containsExactlyElementsOf(texts("unsynced"));
+    }
+
+    @Test
+    void filteredForcesTheSaveFiltersForTheWork() throws Exception {
+        // an administrator of a single site: nothing this caller saves is filtered
+        String title = "T <script>alert(1)</script><b onclick=\"x()\">bold</b>";
+        String content = "<!-- wp:paragraph {\"style\":{\"css\":\"color:red\"}} -->\n<p onclick=\"x()\">c</p>\n"
+                + "<!-- /wp:paragraph -->\n<script>alert(1)</script>";
+        String excerpt = "E <script>alert(1)</script>";
+        String footnotes =
+                "[{\"id\":\"A1 b\",\"content\":\"note <script>alert(1)</script><b onclick=\\\"x()\\\">b</b>\"}]";
+        PostChanges.Builder changes = PostChanges.builder()
+                .title(title)
+                .content(content)
+                .excerpt(excerpt)
+                .password("pw<script>")
+                .status("publish")
+                .date(DATE);
+        PostSnapshot plain = asAdmin(() -> posts.create(changes.build()));
+        assertThat(plain.title()).isEqualTo(title);
+        assertThat(plain.content()).isEqualTo(content);
+
+        // inside the forced filters every save is filtered, as WordPress filters an import in a network
+        PostSnapshot forced = asAdmin(() -> imports.filtered(() -> {
+            assertThat(imports.saveFilters()).isEqualTo(new SaveFilters(true, true));
+            PostSnapshot created = posts.create(changes.build());
+            imports.addMeta(
+                    created.id(), List.of(entry("footnotes", footnotes), entry("other", "<script>x</script>")), false);
+            // a nested call keeps the filters, and leaves them on when it ends
+            assertThat(imports.filtered(() -> imports.saveFilters().kses())).isTrue();
+            assertThat(imports.saveFilters().kses()).isTrue();
+            // the duplicate check compares the title as these saves store it
+            assertThat(lookups.exists(TestData.MAIN, title, Optional.of(DATE), "post"))
+                    .contains(created.id());
+            return created;
+        }));
+        PostSnapshot stored = find(forced.id());
+        assertThat(stored.title()).isEqualTo("T alert(1)<b>bold</b>");
+        // the block's custom CSS goes although the caller holds edit_css
+        assertThat(stored.content()).isEqualTo("<!-- wp:paragraph -->\n<p>c</p>\n<!-- /wp:paragraph -->\nalert(1)");
+        assertThat(stored.excerpt()).isEqualTo("E alert(1)");
+        // WordPress 7.1.3 stores this for a forced import of the same value
+        assertThat(stored.meta("footnotes"))
+                .containsExactly(TextNode.valueOf("[{\"id\":\"a1b\",\"content\":\"note alert(1)<b>b<\\/b>\"}]"));
+        // what the filters do not reach: any other meta value, and the password
+        assertThat(stored.meta("other")).containsExactlyElementsOf(texts("<script>x</script>"));
+        assertThat(stored.password()).isEqualTo("pw<script>");
+
+        // the filters end with the work: the caller's saves are its own again, the lookup too
+        assertThat(asAdmin(() -> imports.saveFilters())).isEqualTo(SaveFilters.NONE);
+        PostSnapshot after =
+                asAdmin(() -> posts.create(changes.title(title + " after").build()));
+        assertThat(after.content()).isEqualTo(content);
+        assertThat(asAdmin(() -> lookups.exists(TestData.MAIN, title, Optional.of(DATE), "post")))
+                .contains(plain.id());
+        // also when the work throws
+        assertThatThrownBy(() -> asAdmin(() -> imports.filtered(() -> {
+                    throw new IllegalStateException("stopped");
+                })))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(asAdmin(() -> imports.saveFilters())).isEqualTo(SaveFilters.NONE);
+    }
+
+    @Test
+    void forcingTheFiltersNeedsTheImportCapability() throws Exception {
+        assertThatThrownBy(() ->
+                        Identities.onSite(TestData.MAIN, Identities.user(editor), () -> imports.filtered(() -> "work")))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessageContaining("import");
+        assertThatThrownBy(() -> Identities.onSite(TestData.MAIN, Identities.user(editor), imports::saveFilters))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessageContaining("import");
+        // an editor's own saves are unfiltered on a single site, and stay so
+        PostSnapshot post = Identities.onSite(
+                TestData.MAIN,
+                Identities.user(editor),
+                () -> posts.create(PostChanges.builder()
+                        .title("By an editor")
+                        .content("<script>x</script>")
+                        .build()));
+        assertThat(post.content()).isEqualTo("<script>x</script>");
     }
 
     @Test

@@ -17,8 +17,10 @@ import org.quarkword.core.UserId;
  * give a date to a draft whose date floats (WordPress's {@code edit_date}). {@code clearDates} clears both dates, as
  * WordPress's empty {@code post_date} and {@code post_date_gmt} do: the dates given are ignored and the post is dated
  * now, its date floating when the status it gets is draft, pending or auto-draft. {@code expectedVersion} makes an
- * update fail when the post changed since that version. {@code guid} is the guid of a new post, stored as given (an
- * attachment's is its file's URL); an update ignores it, as WordPress never changes a guid. {@code importId} is
+ * update fail when the post changed since that version. {@code guid} is the guid of a new post (an attachment's is
+ * its file's URL), stored as WordPress's save stores one for every caller: without tags, sanitized as a URL, a bare
+ * {@code &} as {@code &amp;}; when nothing of it is left ({@code javascript:alert(1)}) the post gets its own link, as
+ * without a guid. An update ignores it, as WordPress never changes a guid. {@code importId} is
  * WordPress's {@code import_id}: a new post takes it as its id when no post of the network has that id (ids are unique
  * across sites) and it is at most {@code quarkword.posts.max-kept-id}, and a new id otherwise; giving it needs the
  * {@code import} capability, and an update ignores it.
@@ -226,7 +228,7 @@ public record PostChanges(
             return this;
         }
 
-        /** The guid of a new post, stored as given; ignored by an update. */
+        /** The guid of a new post, stored sanitized as WordPress stores one; ignored by an update. */
         public Builder guid(String value) {
             this.guid = Objects.requireNonNull(value, "guid");
             return this;

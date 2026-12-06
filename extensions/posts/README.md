@@ -98,8 +98,8 @@ postMeta.add(post.id(), "rating", IntNode.valueOf(5), true);
   `dateGmt` the GMT date; `editDate` lets an update date a draft whose date floats (WordPress's `edit_date`);
   `clearDates` clears both dates as WordPress's empty `post_date` and `post_date_gmt` do: given dates are ignored and
   the post is dated now, its date floating when the status it gets is draft, pending or auto-draft. `guid` is the
-  guid of a new post, stored as given (the media module gives an attachment its file's URL); without it the guid is
-  generated, and an update ignores it, as WordPress never changes a guid.
+  guid of a new post (the media module gives an attachment its file's URL), sanitized as WordPress sanitizes one;
+  without it the guid is generated, and an update ignores it, as WordPress never changes a guid.
 - With `expectedVersion`, an update of a post that changed since that version throws
   `jakarta.persistence.OptimisticLockException`. A post's version changes with every write of its row, meta writes
   included, except sticking and unsticking, the parent change a deleted parent hands down, and the internal meta
@@ -189,9 +189,13 @@ A save follows `wp_insert_post` and `wp_update_post`:
 - **Hierarchy.** A parent must be a post of the same site. On every save of every type the parent goes through
   WordPress's loop check: a post that is its own parent, or whose parent's chain leads back to it, gets none; a loop
   further up the chain is cut by giving each of its posts no parent, in WordPress's order.
-- **Guid.** Set once on insert: the `guid` given (refused as `db_insert_error` when longer than its column), else the
-  post's permalink at that moment as the installed `LinkBuilder` builds it (the plain form, `home/?p=<id>`, without
-  the front module).
+- **Guid.** Set once on insert: the `guid` given, else the post's permalink at that moment as the installed
+  `LinkBuilder` builds it (the plain form, `home/?p=<id>`, without the front module). A given guid is stored as
+  WordPress's save stores it, for every caller, filtered or not: its tags are stripped, it is sanitized as a URL to
+  store (blanks around it go, a blank inside is `%20`, a backslash and other characters a URL cannot hold are
+  dropped, a URL without scheme that is not relative gets `http://`), and a bare `&` is written `&amp;`. A guid
+  nothing is left of (a `javascript:` or `data:` URL, only markup) counts as not given. What is left is refused as
+  `db_insert_error` when it is longer than its column.
 
 `publish` changes only the status, as WordPress's scheduled publishing (`wp_publish_post`) does; it returns false for a
 published post. `publishIfDue` is the scheduled-publishing handler itself (`check_and_publish_future_post`): under the
@@ -240,8 +244,8 @@ the post's local date in the site's zone, to the second.
 ### Import writes
 
 `PostImports` makes the writes WordPress's importer makes below `wp_insert_post`. Each needs the `import` capability on
-the current site and a post of that site, joins the caller's transaction, and takes the site's post lock and the
-post's row lock. None changes the modification date, fires a save event or makes a revision. Meta, parent and text
+the current site; a write also needs a post of that site, joins the caller's transaction, and takes the site's post
+lock and the post's row lock. None changes the modification date, fires a save event or makes a revision. Meta, parent and text
 writes move the version, so an editor's save based on an older read is refused.
 
 - `addMeta(post, entries, skipIdentical)`: `add_post_meta` for each entry in order, protected keys and duplicates
@@ -252,6 +256,14 @@ writes move the version, so an editor's save based on an older read is refused.
 - `setParent(post, parent)` and `replaceText(post, content, excerpt)`: the parent and text backfills the importer writes
   with plain SQL. The parent must be a post of the same site, with no loop check; the text is stored as given, with no
   kses.
+- `filtered(work)`: runs the work with every save of the calling thread filtered, whatever the caller may save
+  unfiltered. This is WordPress's `force_filtered_html_on_import`, which a network turns on for every import: kses on
+  title, content and excerpt, custom CSS stripped from blocks (also for a caller with `edit_css`), the `footnotes`
+  meta sanitized as for a caller without `unfiltered_html`, and `PostLookups.exists` compares the title filtered the
+  same way. A password, any other meta value and the guid are stored as for any caller. The filters end with the
+  work, also when it throws. It needs the `import` capability and is a call in code only: no request field, REST
+  argument or setting turns it on.
+- `saveFilters()`: the filters that apply to the caller's saves now, forced or the caller's own.
 
 A new post's modification date is its post date already (as `wp_insert_post` sets it for a new post with a date), so
 there is no write for it.

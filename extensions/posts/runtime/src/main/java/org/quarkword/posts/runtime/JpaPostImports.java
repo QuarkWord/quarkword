@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
@@ -21,6 +22,7 @@ import org.quarkword.posts.PostException;
 import org.quarkword.posts.PostImports;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.RegisteredMeta;
+import org.quarkword.posts.SaveFilters;
 
 /**
  * The importer's writes. Each checks the {@code import} capability and the post first, then takes the site's post
@@ -48,6 +50,20 @@ public class JpaPostImports implements PostImports {
 
     @Inject
     RegisteredMeta registered;
+
+    @Override
+    public <T> T filtered(Supplier<T> work) {
+        Objects.requireNonNull(work, "work");
+        acting.require(site.siteId(), "import", Optional.empty());
+        return ForcedSaveFilters.run(work);
+    }
+
+    @Override
+    public SaveFilters saveFilters() {
+        SiteId siteId = site.siteId();
+        acting.require(siteId, "import", Optional.empty());
+        return acting.saveFilters(siteId);
+    }
 
     @Override
     @Transactional(

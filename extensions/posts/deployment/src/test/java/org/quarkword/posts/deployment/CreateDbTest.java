@@ -88,6 +88,43 @@ class CreateDbTest {
     }
 
     @Test
+    void aGivenGuidIsSanitizedForEveryCaller() throws Exception {
+        // an editor of a single site may save any HTML; a guid is sanitized all the same, as WordPress stores it
+        assertThat(guidOf("http://old.example.test/?post_type=book&p=5"))
+                .isEqualTo("http://old.example.test/?post_type=book&amp;p=5");
+        assertThat(guidOf("http://old.example.test/?p=8001&x=<script>alert(1)</script>"))
+                .isEqualTo("http://old.example.test/?p=8001&amp;x=");
+        assertThat(guidOf("  http://old.example.test/a b  ")).isEqualTo("http://old.example.test/a%20b");
+        assertThat(guidOf("http://old.example.test/back\\slash'q")).isEqualTo("http://old.example.test/backslash'q");
+        // nothing is left of a script URL: the post gets its own link, as a post without a guid
+        PostSnapshot script = create(
+                editor, PostChanges.builder().title("Script").status("publish").guid("javascript:alert(1)"));
+        assertThat(script.guid())
+                .startsWith("http")
+                .contains(Long.toString(script.id().value()))
+                .doesNotContain("javascript");
+        assertThat(guidOf("data:text/html,<script>alert(1)</script>"))
+                .startsWith("http")
+                .doesNotContain("data:");
+        // the column holds 255 characters of the sanitized guid: markup that goes does not count, a long URL does
+        assertThat(guidOf("http://old.example.test/?" + "<b>".repeat(100))).isEqualTo("http://old.example.test/?");
+        assertThatThrownBy(() -> guidOf("http://old.example.test/?" + "g".repeat(231)))
+                .isInstanceOfSatisfying(
+                        PostException.class,
+                        refused -> assertThat(refused.code()).isEqualTo("db_insert_error"));
+        // 60 ampersands are 300 characters as entities
+        assertThatThrownBy(() -> guidOf("http://old.example.test/?" + "&".repeat(60)))
+                .isInstanceOfSatisfying(
+                        PostException.class,
+                        refused -> assertThat(refused.code()).isEqualTo("db_insert_error"));
+    }
+
+    private String guidOf(String given) throws Exception {
+        return create(editor, PostChanges.builder().title("G").status("publish").guid(given))
+                .guid();
+    }
+
+    @Test
     void aGivenGuidIsKeptOnInsertAndIgnoredOnUpdate() throws Exception {
         String guid = "http://localhost/wp-content/uploads/2026/11/a.jpg";
         PostSnapshot file = create(

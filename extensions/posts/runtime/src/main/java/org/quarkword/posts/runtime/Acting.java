@@ -75,8 +75,14 @@ public class Acting {
         }
     }
 
-    /** Kses for a caller without {@code unfiltered_html}; custom-CSS stripping without {@code edit_css}. */
+    /**
+     * Kses for a caller without {@code unfiltered_html}; custom-CSS stripping without {@code edit_css}. Both for
+     * every caller while an import forces the filters on the calling thread ({@link ForcedSaveFilters}).
+     */
     public SaveFilters saveFilters(SiteId site) {
+        if (ForcedSaveFilters.active()) {
+            return new SaveFilters(true, true);
+        }
         return new SaveFilters(
                 !can(site, "unfiltered_html", Optional.empty()), !can(site, "edit_css", Optional.empty()));
     }

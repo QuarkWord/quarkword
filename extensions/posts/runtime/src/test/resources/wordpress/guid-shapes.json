@@ -1,0 +1,1646 @@
+{
+    "unfiltered_html": true,
+    "multisite": false,
+    "cases": [
+        {
+            "given": "",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": " ",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "   ",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "\t",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "\n",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "0",
+            "stored": "http://0",
+            "generated": false
+        },
+        {
+            "given": "a",
+            "stored": "http://a",
+            "generated": false
+        },
+        {
+            "given": "not a url",
+            "stored": "http://not%20a%20url",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/?p=5",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "//old.example.test/?p=5",
+            "stored": "//old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "/?p=5",
+            "stored": "/?p=5",
+            "generated": false
+        },
+        {
+            "given": "?p=5",
+            "stored": "?p=5",
+            "generated": false
+        },
+        {
+            "given": "#frag",
+            "stored": "#frag",
+            "generated": false
+        },
+        {
+            "given": "p=5",
+            "stored": "http://p=5",
+            "generated": false
+        },
+        {
+            "given": "./x",
+            "stored": "http://./x",
+            "generated": false
+        },
+        {
+            "given": "../x",
+            "stored": "http://../x",
+            "generated": false
+        },
+        {
+            "given": "x/y",
+            "stored": "http://x/y",
+            "generated": false
+        },
+        {
+            "given": "x.php",
+            "stored": "x.php",
+            "generated": false
+        },
+        {
+            "given": "x.php?a=1",
+            "stored": "x.php?a=1",
+            "generated": false
+        },
+        {
+            "given": "index.php?p=5",
+            "stored": "index.php?p=5",
+            "generated": false
+        },
+        {
+            "given": ":",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "://",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http:",
+            "stored": "http:",
+            "generated": false
+        },
+        {
+            "given": "http://",
+            "stored": "http://",
+            "generated": false
+        },
+        {
+            "given": "http:/",
+            "stored": "http:/",
+            "generated": false
+        },
+        {
+            "given": "http:/x",
+            "stored": "http:/x",
+            "generated": false
+        },
+        {
+            "given": "http//x",
+            "stored": "http://http//x",
+            "generated": false
+        },
+        {
+            "given": "HTTP://OLD.EXAMPLE.TEST/?P=5",
+            "stored": "http://OLD.EXAMPLE.TEST/?P=5",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test/?p=5",
+            "stored": "https://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "ftp://old.example.test/f",
+            "stored": "ftp://old.example.test/f",
+            "generated": false
+        },
+        {
+            "given": "ftps://old.example.test/f",
+            "stored": "ftps://old.example.test/f",
+            "generated": false
+        },
+        {
+            "given": "mailto:a@example.test",
+            "stored": "mailto:a@example.test",
+            "generated": false
+        },
+        {
+            "given": "mailto:a@example.test?subject=x y",
+            "stored": "mailto:a@example.test?subject=x%20y",
+            "generated": false
+        },
+        {
+            "given": "news:x",
+            "stored": "news:x",
+            "generated": false
+        },
+        {
+            "given": "irc://x/y",
+            "stored": "irc://x/y",
+            "generated": false
+        },
+        {
+            "given": "irc6://x",
+            "stored": "irc6://x",
+            "generated": false
+        },
+        {
+            "given": "ircs://x",
+            "stored": "ircs://x",
+            "generated": false
+        },
+        {
+            "given": "gopher://x",
+            "stored": "gopher://x",
+            "generated": false
+        },
+        {
+            "given": "nntp://x",
+            "stored": "nntp://x",
+            "generated": false
+        },
+        {
+            "given": "feed:http://x.test/f",
+            "stored": "feed:http://x.test/f",
+            "generated": false
+        },
+        {
+            "given": "feed://x.test/f",
+            "stored": "feed://x.test/f",
+            "generated": false
+        },
+        {
+            "given": "telnet://x",
+            "stored": "telnet://x",
+            "generated": false
+        },
+        {
+            "given": "mms://x",
+            "stored": "mms://x",
+            "generated": false
+        },
+        {
+            "given": "rtsp://x",
+            "stored": "rtsp://x",
+            "generated": false
+        },
+        {
+            "given": "sms:+1555",
+            "stored": "sms:+1555",
+            "generated": false
+        },
+        {
+            "given": "svn://x",
+            "stored": "svn://x",
+            "generated": false
+        },
+        {
+            "given": "tel:+1555",
+            "stored": "tel:+1555",
+            "generated": false
+        },
+        {
+            "given": "fax:+1555",
+            "stored": "fax:+1555",
+            "generated": false
+        },
+        {
+            "given": "xmpp:a@b",
+            "stored": "xmpp:a@b",
+            "generated": false
+        },
+        {
+            "given": "webcal://x",
+            "stored": "webcal://x",
+            "generated": false
+        },
+        {
+            "given": "urn:uuid:1234",
+            "stored": "urn:uuid:1234",
+            "generated": false
+        },
+        {
+            "given": "javascript:alert(1)",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "JaVaScRiPt:alert(1)",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "java\tscript:alert(1)",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "java\nscript:alert(1)",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": " javascript:alert(1)",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "javascript&colon;alert(1)",
+            "stored": "http://javascript&amp;colon;alert(1)",
+            "generated": false
+        },
+        {
+            "given": "javascript&#58;alert(1)",
+            "stored": "http://javascript&#058;alert(1)",
+            "generated": false
+        },
+        {
+            "given": "javascript&#x3a;alert(1)",
+            "stored": "http://javascript&#x3a;alert(1)",
+            "generated": false
+        },
+        {
+            "given": "jav&#x09;ascript:alert(1)",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "&#106;avascript:alert(1)",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "javascript://x.test/%0aalert(1)",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "vbscript:msgbox(1)",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "data:text/html,<script>alert(1)</script>",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "data:text/html;base64,PHNjcmlwdD4=",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "file:///etc/passwd",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "about:blank",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "blob:x",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "chrome://x",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "x:y",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "x-custom://y",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "wp://x",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http:javascript:alert(1)",
+            "stored": "http:javascript:alert(1)",
+            "generated": false
+        },
+        {
+            "given": "http://javascript:alert(1)@x.test",
+            "stored": "http://javascript:alert(1)@x.test",
+            "generated": false
+        },
+        {
+            "given": "javascript:javascript:alert(1)",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http://127.0.0.1:8099/?p=5",
+            "stored": "http://127.0.0.1:8099/?p=5",
+            "generated": false
+        },
+        {
+            "given": "http://[::1]/x",
+            "stored": "http://[::1]/x",
+            "generated": false
+        },
+        {
+            "given": "http://[::1]:80/x[1]",
+            "stored": "http://[::1]:80/x%5B1%5D",
+            "generated": false
+        },
+        {
+            "given": "http://user:pw@old.example.test/x",
+            "stored": "http://user:pw@old.example.test/x",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test:8080/x",
+            "stored": "http://old.example.test:8080/x",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test",
+            "stored": "http://old.example.test",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/",
+            "stored": "http://old.example.test/",
+            "generated": false
+        },
+        {
+            "given": "http://münchen.example/ü",
+            "stored": "http://münchen.example/ü",
+            "generated": false
+        },
+        {
+            "given": "http://日本.example/日本",
+            "stored": "http://日本.example/日本",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/😀",
+            "stored": "http://x.test/😀",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/%E6%97%A5",
+            "stored": "http://x.test/%E6%97%A5",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/%",
+            "stored": "http://x.test/%",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/%zz",
+            "stored": "http://x.test/%zz",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/%0A",
+            "stored": "http://x.test/",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/%0D%0A",
+            "stored": "http://x.test/",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/%00",
+            "stored": "http://x.test/%00",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/a%20b",
+            "stored": "http://x.test/a%20b",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/a\u0000b",
+            "stored": "http://x.test/a0b",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/a\u0001b",
+            "stored": "http://x.test/ab",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/ab",
+            "stored": "http://x.test/ab",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/a b",
+            "stored": "http://x.test/a b",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/a​b",
+            "stored": "http://x.test/a​b",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/a\u2028b",
+            "stored": "http://x.test/a\u2028b",
+            "generated": false
+        },
+        {
+            "given": "<b>",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "<script>alert(1)</script>",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "<a href=\"http://x.test/\">x</a>",
+            "stored": "http://x",
+            "generated": false
+        },
+        {
+            "given": "a<b",
+            "stored": "http://a",
+            "generated": false
+        },
+        {
+            "given": "a>b",
+            "stored": "http://ab",
+            "generated": false
+        },
+        {
+            "given": "a < b",
+            "stored": "http://a%20%20b",
+            "generated": false
+        },
+        {
+            "given": "<",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": ">",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "<>",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "<!-- c -->http://x.test/",
+            "stored": "http://x.test/",
+            "generated": false
+        },
+        {
+            "given": "<![CDATA[x]]>",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "&",
+            "stored": "http://&amp;",
+            "generated": false
+        },
+        {
+            "given": "&amp;",
+            "stored": "http://&amp;",
+            "generated": false
+        },
+        {
+            "given": "&&",
+            "stored": "http://&amp;&amp;",
+            "generated": false
+        },
+        {
+            "given": "&lt;script&gt;",
+            "stored": "http://&lt;script&gt;",
+            "generated": false
+        },
+        {
+            "given": "&#60;script&#62;",
+            "stored": "http://&#060;script&#062;",
+            "generated": false
+        },
+        {
+            "given": "&quot;",
+            "stored": "http://&quot;",
+            "generated": false
+        },
+        {
+            "given": "&#039;",
+            "stored": "http://&#039;",
+            "generated": false
+        },
+        {
+            "given": "&#x27;",
+            "stored": "http://&#x27;",
+            "generated": false
+        },
+        {
+            "given": "&nbsp;",
+            "stored": "http://&nbsp;",
+            "generated": false
+        },
+        {
+            "given": "&bogus;",
+            "stored": "http://&amp;bogus;",
+            "generated": false
+        },
+        {
+            "given": "&amp;amp;",
+            "stored": "http://&amp;amp;",
+            "generated": false
+        },
+        {
+            "given": "&#0;",
+            "stored": "http://&amp;#0;",
+            "generated": false
+        },
+        {
+            "given": "&#x110000;",
+            "stored": "http://&amp;#x110000;",
+            "generated": false
+        },
+        {
+            "given": "\\",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "\\\\",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "'",
+            "stored": "http://'",
+            "generated": false
+        },
+        {
+            "given": "\"",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "`",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http://x.test/o'neil",
+            "stored": "http://x.test/o'neil",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/\"q\"",
+            "stored": "http://x.test/q",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/a\\b",
+            "stored": "http://x.test/ab",
+            "generated": false
+        },
+        {
+            "given": "http://x.test/a\\'b",
+            "stored": "http://x.test/a'b",
+            "generated": false
+        },
+        {
+            "given": "http:\\\\x.test\\a",
+            "stored": "http:x.testa",
+            "generated": false
+        },
+        {
+            "given": "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+            "error": "db_insert_error"
+        },
+        {
+            "given": "ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+            "error": "db_insert_error"
+        },
+        {
+            "given": "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+            "error": "db_insert_error"
+        },
+        {
+            "given": "http://old.example.test/?ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+            "stored": "http://old.example.test/?ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+            "stored": "http://old.example.test/?gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+            "error": "db_insert_error"
+        },
+        {
+            "given": "http://old.example.test/?&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&",
+            "error": "db_insert_error"
+        },
+        {
+            "given": "http://old.example.test/?<b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b>",
+            "stored": "http://old.example.test/?",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443",
+            "stored": "https://old.example.test:8443",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/",
+            "stored": "https://old.example.test:8443/",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?p=5",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?p=5",
+            "stored": "https://old.example.test:8443/?p=5",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?post_type=book&p=5",
+            "stored": "http://old.example.test/?post_type=book&amp;p=5",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?post_type=book&p=5",
+            "stored": "https://old.example.test:8443/?post_type=book&amp;p=5",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?post_type=book&amp;p=5",
+            "stored": "http://old.example.test/?post_type=book&amp;p=5",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?post_type=book&amp;p=5",
+            "stored": "https://old.example.test:8443/?post_type=book&amp;p=5",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?post_type=book&#038;p=5",
+            "stored": "http://old.example.test/?post_type=book&#038;p=5",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?post_type=book&#038;p=5",
+            "stored": "https://old.example.test:8443/?post_type=book&#038;p=5",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?post_type=book&#38;p=5",
+            "stored": "http://old.example.test/?post_type=book&#038;p=5",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?post_type=book&#38;p=5",
+            "stored": "https://old.example.test:8443/?post_type=book&#038;p=5",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?a=1&b=2&c=3",
+            "stored": "http://old.example.test/?a=1&amp;b=2&amp;c=3",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?a=1&b=2&c=3",
+            "stored": "https://old.example.test:8443/?a=1&amp;b=2&amp;c=3",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?a=1;b=2",
+            "stored": "http://old.example.test/?a=1;b=2",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?a=1;b=2",
+            "stored": "https://old.example.test:8443/?a=1;b=2",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?p=1&x=<b>\"q\"",
+            "stored": "http://old.example.test/?p=1&amp;x=q",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?p=1&x=<b>\"q\"",
+            "stored": "https://old.example.test:8443/?p=1&amp;x=q",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?p=8001&x=<script>alert(1)</script>",
+            "stored": "http://old.example.test/?p=8001&amp;x=",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?p=8001&x=<script>alert(1)</script>",
+            "stored": "https://old.example.test:8443/?p=8001&amp;x=",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?x=<script>",
+            "stored": "http://old.example.test/?x=",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?x=<script>",
+            "stored": "https://old.example.test:8443/?x=",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?x=</script>",
+            "stored": "http://old.example.test/?x=",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?x=</script>",
+            "stored": "https://old.example.test:8443/?x=",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?x=<img src=x onerror=alert(1)>",
+            "stored": "http://old.example.test/?x=",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?x=<img src=x onerror=alert(1)>",
+            "stored": "https://old.example.test:8443/?x=",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a b",
+            "stored": "http://old.example.test/a%20b",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a b",
+            "stored": "https://old.example.test:8443/a%20b",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a  b",
+            "stored": "http://old.example.test/a%20%20b",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a  b",
+            "stored": "https://old.example.test:8443/a%20%20b",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a\tb",
+            "stored": "http://old.example.test/ab",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a\tb",
+            "stored": "https://old.example.test:8443/ab",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a\nb",
+            "stored": "http://old.example.test/ab",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a\nb",
+            "stored": "https://old.example.test:8443/ab",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a\rb",
+            "stored": "http://old.example.test/ab",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a\rb",
+            "stored": "https://old.example.test:8443/ab",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a b/ü",
+            "stored": "http://old.example.test/a%20b/ü",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a b/ü",
+            "stored": "https://old.example.test:8443/a%20b/ü",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?q=a+b",
+            "stored": "http://old.example.test/?q=a+b",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?q=a+b",
+            "stored": "https://old.example.test:8443/?q=a+b",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/#frag",
+            "stored": "http://old.example.test/#frag",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/#frag",
+            "stored": "https://old.example.test:8443/#frag",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/#a b",
+            "stored": "http://old.example.test/#a%20b",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/#a b",
+            "stored": "https://old.example.test:8443/#a%20b",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?a#b?c#d",
+            "stored": "http://old.example.test/?a#b?c#d",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?a#b?c#d",
+            "stored": "https://old.example.test:8443/?a#b?c#d",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a,b;c:d@e!f$g*h(i)j",
+            "stored": "http://old.example.test/a,b;c:d@e!f$g*h(i)j",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a,b;c:d@e!f$g*h(i)j",
+            "stored": "https://old.example.test:8443/a,b;c:d@e!f$g*h(i)j",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a[1]",
+            "stored": "http://old.example.test/a%5B1%5D",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a[1]",
+            "stored": "https://old.example.test:8443/a%5B1%5D",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a{1}",
+            "stored": "http://old.example.test/a1",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a{1}",
+            "stored": "https://old.example.test:8443/a1",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a|b",
+            "stored": "http://old.example.test/a|b",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a|b",
+            "stored": "https://old.example.test:8443/a|b",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a^b",
+            "stored": "http://old.example.test/ab",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a^b",
+            "stored": "https://old.example.test:8443/ab",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a`b",
+            "stored": "http://old.example.test/ab",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a`b",
+            "stored": "https://old.example.test:8443/ab",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a~b",
+            "stored": "http://old.example.test/a~b",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a~b",
+            "stored": "https://old.example.test:8443/a~b",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a\"b",
+            "stored": "http://old.example.test/ab",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a\"b",
+            "stored": "https://old.example.test:8443/ab",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a'b",
+            "stored": "http://old.example.test/a'b",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a'b",
+            "stored": "https://old.example.test:8443/a'b",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a<b",
+            "stored": "http://old.example.test/a",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a<b",
+            "stored": "https://old.example.test:8443/a",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a>b",
+            "stored": "http://old.example.test/ab",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a>b",
+            "stored": "https://old.example.test:8443/ab",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/a\\b",
+            "stored": "http://old.example.test/ab",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/a\\b",
+            "stored": "https://old.example.test:8443/ab",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/%3Cscript%3E",
+            "stored": "http://old.example.test/%3Cscript%3E",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/%3Cscript%3E",
+            "stored": "https://old.example.test:8443/%3Cscript%3E",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/&lt;b&gt;",
+            "stored": "http://old.example.test/&lt;b&gt;",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/&lt;b&gt;",
+            "stored": "https://old.example.test:8443/&lt;b&gt;",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?x=&quot;",
+            "stored": "http://old.example.test/?x=&quot;",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?x=&quot;",
+            "stored": "https://old.example.test:8443/?x=&quot;",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?x=&#x3c;",
+            "stored": "http://old.example.test/?x=&#x3c;",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?x=&#x3c;",
+            "stored": "https://old.example.test:8443/?x=&#x3c;",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?x=&",
+            "stored": "http://old.example.test/?x=&amp;",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?x=&",
+            "stored": "https://old.example.test:8443/?x=&amp;",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?x=&;",
+            "stored": "http://old.example.test/?x=&amp;;",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?x=&;",
+            "stored": "https://old.example.test:8443/?x=&amp;;",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?x=&&y",
+            "stored": "http://old.example.test/?x=&amp;&amp;y",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?x=&&y",
+            "stored": "https://old.example.test:8443/?x=&amp;&amp;y",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?x=1&",
+            "stored": "http://old.example.test/?x=1&amp;",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?x=1&",
+            "stored": "https://old.example.test:8443/?x=1&amp;",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?x=&unknown;y",
+            "stored": "http://old.example.test/?x=&amp;unknown;y",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?x=&unknown;y",
+            "stored": "https://old.example.test:8443/?x=&amp;unknown;y",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?x=&ampy",
+            "stored": "http://old.example.test/?x=&amp;ampy",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?x=&ampy",
+            "stored": "https://old.example.test:8443/?x=&amp;ampy",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?x=&AMP;y",
+            "stored": "http://old.example.test/?x=&amp;AMP;y",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?x=&AMP;y",
+            "stored": "https://old.example.test:8443/?x=&amp;AMP;y",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?x=&#0038;y",
+            "stored": "http://old.example.test/?x=&#038;y",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?x=&#0038;y",
+            "stored": "https://old.example.test:8443/?x=&#038;y",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?x=&#X26;y",
+            "stored": "http://old.example.test/?x=&#x26;y",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?x=&#X26;y",
+            "stored": "https://old.example.test:8443/?x=&#x26;y",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?x=% y",
+            "stored": "http://old.example.test/?x=%%20y",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?x=% y",
+            "stored": "https://old.example.test:8443/?x=%%20y",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/x.php?a=1",
+            "stored": "http://old.example.test/x.php?a=1",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/x.php?a=1",
+            "stored": "https://old.example.test:8443/x.php?a=1",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/wp-content/uploads/2019/03/photo.png",
+            "stored": "http://old.example.test/wp-content/uploads/2019/03/photo.png",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/wp-content/uploads/2019/03/photo.png",
+            "stored": "https://old.example.test:8443/wp-content/uploads/2019/03/photo.png",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/wp-content/uploads/2019/03/pho to.png",
+            "stored": "http://old.example.test/wp-content/uploads/2019/03/pho%20to.png",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/wp-content/uploads/2019/03/pho to.png",
+            "stored": "https://old.example.test:8443/wp-content/uploads/2019/03/pho%20to.png",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/wp-content/uploads/2019/03/ph&oto.png",
+            "stored": "http://old.example.test/wp-content/uploads/2019/03/ph&amp;oto.png",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/wp-content/uploads/2019/03/ph&oto.png",
+            "stored": "https://old.example.test:8443/wp-content/uploads/2019/03/ph&amp;oto.png",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/wp-content/uploads/2019/03/ph'oto.png",
+            "stored": "http://old.example.test/wp-content/uploads/2019/03/ph'oto.png",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/wp-content/uploads/2019/03/ph'oto.png",
+            "stored": "https://old.example.test:8443/wp-content/uploads/2019/03/ph'oto.png",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?p=5 ",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?p=5 ",
+            "stored": "https://old.example.test:8443/?p=5",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?p=5\n",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?p=5\n",
+            "stored": "https://old.example.test:8443/?p=5",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?p=5\t",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "https://old.example.test:8443/?p=5\t",
+            "stored": "https://old.example.test:8443/?p=5",
+            "generated": false
+        },
+        {
+            "given": " http://old.example.test/?p=5",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x ",
+            "stored": "http://old.example.test/x",
+            "generated": false
+        },
+        {
+            "given": "  http://old.example.test/?p=5",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?p=5  ",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x  ",
+            "stored": "http://old.example.test/x",
+            "generated": false
+        },
+        {
+            "given": "\thttp://old.example.test/?p=5",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x\t",
+            "stored": "http://old.example.test/x",
+            "generated": false
+        },
+        {
+            "given": "\nhttp://old.example.test/?p=5",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x\n",
+            "stored": "http://old.example.test/x",
+            "generated": false
+        },
+        {
+            "given": "\r\nhttp://old.example.test/?p=5",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?p=5\r\n",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x\r\n",
+            "stored": "http://old.example.test/x",
+            "generated": false
+        },
+        {
+            "given": "\u0000http://old.example.test/?p=5",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http://old.example.test/?p=5\u0000",
+            "stored": "http://old.example.test/?p=50",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x\u0000",
+            "stored": "http://old.example.test/x0",
+            "generated": false
+        },
+        {
+            "given": " http://old.example.test/?p=5",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http://old.example.test/?p=5 ",
+            "stored": "http://old.example.test/?p=5 ",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x ",
+            "stored": "http://old.example.test/x ",
+            "generated": false
+        },
+        {
+            "given": "<b>http://old.example.test/?p=5",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?p=5<b>",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x<b>",
+            "stored": "http://old.example.test/x",
+            "generated": false
+        },
+        {
+            "given": "<script>http://old.example.test/?p=5",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?p=5<script>",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x<script>",
+            "stored": "http://old.example.test/x",
+            "generated": false
+        },
+        {
+            "given": "&http://old.example.test/?p=5",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http://old.example.test/?p=5&",
+            "stored": "http://old.example.test/?p=5&amp;",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x&",
+            "stored": "http://old.example.test/x&amp;",
+            "generated": false
+        },
+        {
+            "given": "\"http://old.example.test/?p=5",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?p=5\"",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x\"",
+            "stored": "http://old.example.test/x",
+            "generated": false
+        },
+        {
+            "given": "'http://old.example.test/?p=5",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http://old.example.test/?p=5'",
+            "stored": "http://old.example.test/?p=5'",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x'",
+            "stored": "http://old.example.test/x'",
+            "generated": false
+        },
+        {
+            "given": "\\http://old.example.test/?p=5",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?p=5\\",
+            "stored": "http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x\\",
+            "stored": "http://old.example.test/x",
+            "generated": false
+        },
+        {
+            "given": "(http://old.example.test/?p=5",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http://old.example.test/?p=5(",
+            "stored": "http://old.example.test/?p=5(",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x(",
+            "stored": "http://old.example.test/x(",
+            "generated": false
+        },
+        {
+            "given": "-http://old.example.test/?p=5",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http://old.example.test/?p=5-",
+            "stored": "http://old.example.test/?p=5-",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x-",
+            "stored": "http://old.example.test/x-",
+            "generated": false
+        },
+        {
+            "given": "x http://old.example.test/?p=5",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http://old.example.test/?p=5x ",
+            "stored": "http://old.example.test/?p=5x",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/xx ",
+            "stored": "http://old.example.test/xx",
+            "generated": false
+        },
+        {
+            "given": "//http://old.example.test/?p=5",
+            "stored": "//http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?p=5//",
+            "stored": "http://old.example.test/?p=5//",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x//",
+            "stored": "http://old.example.test/x//",
+            "generated": false
+        },
+        {
+            "given": "/http://old.example.test/?p=5",
+            "stored": "/http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?p=5/",
+            "stored": "http://old.example.test/?p=5/",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x/",
+            "stored": "http://old.example.test/x/",
+            "generated": false
+        },
+        {
+            "given": "?http://old.example.test/?p=5",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http://old.example.test/?p=5?",
+            "stored": "http://old.example.test/?p=5?",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x?",
+            "stored": "http://old.example.test/x?",
+            "generated": false
+        },
+        {
+            "given": "#http://old.example.test/?p=5",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http://old.example.test/?p=5#",
+            "stored": "http://old.example.test/?p=5#",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x#",
+            "stored": "http://old.example.test/x#",
+            "generated": false
+        },
+        {
+            "given": "javascript:http://old.example.test/?p=5",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http://old.example.test/?p=5javascript:",
+            "stored": "http://old.example.test/?p=5javascript:",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/xjavascript:",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "feed:http://old.example.test/?p=5",
+            "stored": "feed:http://old.example.test/?p=5",
+            "generated": false
+        },
+        {
+            "given": "http://old.example.test/?p=5feed:",
+            "stored": "http://old.example.test/?p=5feed:",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/xfeed:",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "view-source:http://old.example.test/?p=5",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http://old.example.test/?p=5view-source:",
+            "stored": "http://old.example.test/?p=5view-source:",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/xview-source:",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "%20http://old.example.test/?p=5",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http://old.example.test/?p=5%20",
+            "stored": "http://old.example.test/?p=5%20",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x%20",
+            "stored": "http://old.example.test/x%20",
+            "generated": false
+        },
+        {
+            "given": "&#32;http://old.example.test/?p=5",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http://old.example.test/?p=5&#32;",
+            "stored": "http://old.example.test/?p=5&#032;",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x&#32;",
+            "stored": "http://old.example.test/x&#032;",
+            "generated": false
+        },
+        {
+            "given": "&nbsp;http://old.example.test/?p=5",
+            "stored": null,
+            "generated": true
+        },
+        {
+            "given": "http://old.example.test/?p=5&nbsp;",
+            "stored": "http://old.example.test/?p=5&nbsp;",
+            "generated": false
+        },
+        {
+            "given": "old.example.test/x&nbsp;",
+            "stored": "http://old.example.test/x&nbsp;",
+            "generated": false
+        }
+    ]
+}

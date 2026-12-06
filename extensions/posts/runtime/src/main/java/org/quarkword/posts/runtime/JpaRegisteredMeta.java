@@ -84,7 +84,10 @@ public class JpaRegisteredMeta implements RegisteredMeta {
     @PostConstruct
     void register() {
         List<MetaKeyDefinition> all = new ArrayList<>(BuiltInMetaKeys.all(
-                types, context -> capabilities.can(context.identity(), "unfiltered_html", Optional.empty())));
+                types,
+                // an import that forces the save filters forces this one too
+                context -> !ForcedSaveFilters.active()
+                        && capabilities.can(context.identity(), "unfiltered_html", Optional.empty())));
         List<InstanceHandle<MetaKeyProvider>> ordered = new ArrayList<>(providers);
         ordered.sort(
                 Comparator.comparing(handle -> handle.getBean().getBeanClass().getName()));

@@ -165,26 +165,27 @@ public class PostWrites {
                     password);
             PostDraft saved = filtered(
                     siteId, draft, new PostWriteContext(siteId, Optional.empty(), acting.user(), false), false);
-            // a given guid is checked against its column as the generated one is
-            changes.guid()
-                    .ifPresent(guid -> PostRules.requireStorable(
-                            saved.type(),
-                            saved.status(),
-                            saved.slug(),
-                            saved.title(),
-                            saved.excerpt(),
-                            saved.commentStatus(),
-                            saved.pingStatus(),
-                            saved.password(),
-                            guid,
-                            false));
+            // a given guid is sanitized for every caller; when nothing of it is left the post gets its own link
+            Optional<String> given = changes.guid().map(PostGuids::sanitize).filter(guid -> !guid.isEmpty());
+            // and it is checked against its column as the generated one is
+            given.ifPresent(guid -> PostRules.requireStorable(
+                    saved.type(),
+                    saved.status(),
+                    saved.slug(),
+                    saved.title(),
+                    saved.excerpt(),
+                    saved.commentStatus(),
+                    saved.pingStatus(),
+                    saved.password(),
+                    guid,
+                    false));
             PostEntity row = PostEntity.create(siteId);
             apply(row, saved);
             row.createdAt = clock.now().truncatedTo(ChronoUnit.MICROS);
             return written(() -> {
                 PostEntity stored = stored(row, changes);
                 lateSlug(siteId, stored);
-                stored.guid = changes.guid().orElseGet(() -> PostRules.guid(links.post(stored.toSnapshot())));
+                stored.guid = given.orElseGet(() -> PostRules.guid(links.post(stored.toSnapshot())));
                 posts.flush();
                 PostSnapshot after = stored.toSnapshot();
                 events.saved(siteId, now, "new", Optional.empty(), after, false);
