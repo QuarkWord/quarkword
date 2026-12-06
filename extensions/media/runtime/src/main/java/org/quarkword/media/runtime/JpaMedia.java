@@ -16,9 +16,14 @@ import jakarta.transaction.Transactional;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -26,6 +31,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 import org.jboss.logging.Logger;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteContext;
@@ -228,6 +234,97 @@ public class JpaMedia implements Media {
         return generator
                 .run(siteId, attachment, SizeGenerator.Options.DEFAULT)
                 .orElseThrow(() -> PostException.invalidPost(attachment));
+    }
+
+    @Override
+    public boolean backgroundProcessing() {
+        requireFeature(site);
+        return config.processing() == MediaConfig.ProcessingMode.ASYNC;
+    }
+
+    // the rows that name a key: as main file, as original, or, in the key's folder, in their metadata
+    private static final String NAMED = "select count(m) from MediaEntity m where m.siteId = ?1"
+            + " and (m.storageKey = ?2 or m.originalKey = ?2 or (m.storageKey like ?3 escape '!'"
+            + " and (lower(cast(m.sizes as String)) like ?4 escape '!'"
+            + " or lower(cast(m.extra as String)) like ?4 escape '!')))";
+
+    @Override
+    public boolean removeUnreferenced(String key, long size, String sha256) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(sha256, "sha256");
+        requireFeature(site);
+        SiteId siteId = site.siteId();
+        StoredKey.require(key);
+        boolean main = siteId.value() == runtimeConfig.mainSiteId();
+        if (main ? key.startsWith("sites/") : !key.startsWith("sites/" + siteId.value() + "/")) {
+            throw new IllegalArgumentException("the key is not inside the site's uploads: " + key);
+        }
+        int slash = key.lastIndexOf('/');
+        String folder = key.substring(0, slash + 1);
+        String name = key.substring(slash + 1).toLowerCase(Locale.ROOT);
+        // read in a transaction of its own: what another upload has committed by now counts. A refusal is answered
+        // from outside the transaction runner, which may wrap what it rethrows.
+        Object answer = QuarkusTransaction.requiringNew().call(() -> {
+            try {
+                acting.require(siteId, "import", Optional.empty());
+            } catch (RuntimeException refused) {
+                return refused;
+            }
+            Long count = mediaRows
+                    .getEntityManager()
+                    .createQuery(NAMED, Long.class)
+                    .setParameter(1, TenantIds.param(siteId))
+                    .setParameter(2, key)
+                    .setParameter(3, likeEscaped(folder) + "%")
+                    .setParameter(4, "%\"" + likeEscaped(name) + "\"%")
+                    .getSingleResult();
+            return count != null && count > 0;
+        });
+        if (answer instanceof RuntimeException refused) {
+            throw refused;
+        }
+        boolean named = (Boolean) answer;
+        if (named) {
+            return false;
+        }
+        MediaStorage files = storage.storage();
+        OptionalLong stored = files.size(key);
+        if (stored.isEmpty() || stored.getAsLong() != size) {
+            return false;
+        }
+        MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+        try (InputStream in = files.open(key)) {
+            byte[] buffer = new byte[64 * 1024];
+            for (int read = in.read(buffer); read >= 0; read = in.read(buffer)) {
+                digest.update(buffer, 0, read);
+            }
+        } catch (NoSuchFileException gone) {
+            return false;
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+        if (!HexFormat.of().formatHex(digest.digest()).equalsIgnoreCase(sha256)) {
+            return false;
+        }
+        return files.delete(key);
+    }
+
+    /** {@code text} matched as itself by {@code like ... escape '!'}. */
+    private static String likeEscaped(String text) {
+        StringBuilder escaped = new StringBuilder(text.length() + 8);
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '!' || c == '%' || c == '_') {
+                escaped.append('!');
+            }
+            escaped.append(c);
+        }
+        return escaped.toString();
     }
 
     @Override

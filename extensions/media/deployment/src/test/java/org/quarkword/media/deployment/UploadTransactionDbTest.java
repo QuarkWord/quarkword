@@ -191,6 +191,128 @@ class UploadTransactionDbTest {
     }
 
     @Test
+    void aKeptFileStaysWhenTheRowsRollBack() throws Exception {
+        long before = Jdbc.count(dataSource, "select count(*) from qw_post where type = 'attachment'");
+        List<String> told = new CopyOnWriteArrayList<>();
+        assertThatThrownBy(() -> store(jpeg("refused.jpg")
+                        .title("refused")
+                        .beforeWrite(told::add)
+                        .keepFileOnRollback()))
+                .isInstanceOfSatisfying(
+                        PostException.class, e -> assertThat(e.code()).isEqualTo("refused"));
+        // the rows are gone with their transaction; the file stays, for the caller that was told its key
+        assertThat(Jdbc.count(dataSource, "select count(*) from qw_post where type = 'attachment'"))
+                .isEqualTo(before);
+        assertThat(told).containsExactly("2026/11/refused.jpg");
+        assertThat(storage.keys()).containsExactly("2026/11/refused.jpg");
+        assertThat(storage.deletes()).isEmpty();
+        // sizes are made by whoever stores here: the library does not make them in the background
+        assertThat(Identities.onSite(TestData.MAIN, Identities.user(carol), () -> media.backgroundProcessing()))
+                .isFalse();
+    }
+
+    /** The SHA-256 of {@code bytes}, in hex. */
+    private static String sha256(byte[] bytes) throws Exception {
+        return java.util.HexFormat.of()
+                .formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+    }
+
+    private boolean removeUnreferenced(UserId user, String key, byte[] expected) throws Exception {
+        return Identities.onSite(
+                TestData.MAIN,
+                Identities.user(user),
+                () -> media.removeUnreferenced(key, expected.length, sha256(expected)));
+    }
+
+    @Test
+    void anUnreferencedFileIsRemovedOnlyWhenItIsTheExpectedOne() throws Exception {
+        UserId admin = TestData.memberOfMain(dataSource, "administrator");
+        byte[] bytes = MediaFixtures.jpeg(400, 300);
+        byte[] other = MediaFixtures.jpeg(300, 400);
+        // a file no row names, left by an upload whose rows rolled back
+        assertThatThrownBy(() -> store(Upload.builder("refused.jpg", file(bytes))
+                        .title("refused")
+                        .keepFileOnRollback()))
+                .isInstanceOf(PostException.class);
+        String key = "2026/11/refused.jpg";
+        assertThat(storage.keys()).containsExactly(key);
+
+        // another size, other bytes of the same size, another hash: left alone
+        assertThat(Identities.onSite(
+                        TestData.MAIN,
+                        Identities.user(admin),
+                        () -> media.removeUnreferenced(key, bytes.length + 1, sha256(bytes))))
+                .isFalse();
+        byte[] flipped = bytes.clone();
+        flipped[flipped.length - 1] ^= 1;
+        assertThat(removeUnreferenced(admin, key, flipped)).isFalse();
+        assertThat(removeUnreferenced(admin, key, other)).isFalse();
+        assertThat(storage.keys()).containsExactly(key);
+        // a user who may not import: refused, and nothing removed
+        assertThatThrownBy(() -> removeUnreferenced(carol, key, bytes))
+                .isInstanceOf(io.quarkus.security.ForbiddenException.class);
+        assertThat(storage.keys()).containsExactly(key);
+        // a key outside the site's uploads, and one that is no key
+        assertThatThrownBy(() -> removeUnreferenced(admin, "sites/9/2026/11/refused.jpg", bytes))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> removeUnreferenced(admin, "2026/11/../refused.jpg", bytes))
+                .isInstanceOf(IllegalArgumentException.class);
+        // no file under the key
+        assertThat(removeUnreferenced(admin, "2026/11/absent.jpg", bytes)).isFalse();
+
+        // the expected file, named by no row: removed; the hash in upper case is the same hash
+        assertThat(Identities.onSite(
+                        TestData.MAIN,
+                        Identities.user(admin),
+                        () -> media.removeUnreferenced(
+                                key, bytes.length, sha256(bytes).toUpperCase(java.util.Locale.ROOT))))
+                .isTrue();
+        assertThat(storage.keys()).isEmpty();
+        assertThat(removeUnreferenced(admin, key, bytes)).isFalse();
+    }
+
+    @Test
+    void aFileARowNamesIsNeverRemoved() throws Exception {
+        UserId admin = TestData.memberOfMain(dataSource, "administrator");
+        byte[] bytes = MediaFixtures.jpeg(400, 300);
+        MediaSnapshot stored = store(Upload.builder("named.jpg", file(bytes)));
+        String key = stored.storageKey();
+        assertThat(key).isEqualTo("2026/11/named.jpg");
+
+        // its main file, although it is the expected file
+        assertThat(removeUnreferenced(admin, key, bytes)).isFalse();
+        // a file its row names as the untouched original, and files its metadata lists, in its folder
+        for (String name : List.of("named-original.jpg", "named-150x150.jpg", "Named-Poster.JPG")) {
+            storage.put("2026/11/" + name, file(bytes), "image/jpeg", org.quarkword.media.WriteMode.CREATE_NEW);
+        }
+        Jdbc.update(
+                dataSource,
+                "update qw_media set original_key = ?, sizes = " + TestDb.json() + ", extra = " + TestDb.json()
+                        + " where post_id = ?",
+                "2026/11/named-original.jpg",
+                "{\"thumbnail\":{\"file\":\"named-150x150.jpg\",\"width\":150,\"height\":150}}",
+                "{\"animated_video_poster\":\"named-poster.jpg\"}",
+                stored.post().id().value());
+        assertThat(removeUnreferenced(admin, "2026/11/named-original.jpg", bytes))
+                .isFalse();
+        assertThat(removeUnreferenced(admin, "2026/11/named-150x150.jpg", bytes))
+                .isFalse();
+        // names are compared without their letter case, as the files of a deleted attachment are
+        assertThat(removeUnreferenced(admin, "2026/11/Named-Poster.JPG", bytes)).isFalse();
+        assertThat(storage.keys())
+                .containsExactlyInAnyOrder(
+                        key, "2026/11/named-original.jpg", "2026/11/named-150x150.jpg", "2026/11/Named-Poster.JPG");
+
+        // the same name in another folder is another file: no row names it
+        storage.put("2026/10/named-150x150.jpg", file(bytes), "image/jpeg", org.quarkword.media.WriteMode.CREATE_NEW);
+        assertThat(removeUnreferenced(admin, "2026/10/named-150x150.jpg", bytes))
+                .isTrue();
+        // and a name that only holds a listed name is another file too
+        storage.put("2026/11/d-150x150.jpg", file(bytes), "image/jpeg", org.quarkword.media.WriteMode.CREATE_NEW);
+        assertThat(removeUnreferenced(admin, "2026/11/d-150x150.jpg", bytes)).isTrue();
+    }
+
+    @Test
     void anErrorInTheChecksReachesTheCallerAsItself() throws Exception {
         StackOverflowError error = new StackOverflowError("a check overflowed");
         processor.errorOnSupports(error);

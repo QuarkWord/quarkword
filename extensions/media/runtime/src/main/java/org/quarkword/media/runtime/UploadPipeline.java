@@ -324,16 +324,19 @@ public class UploadPipeline {
 
     /**
      * Writes the attachment's rows in a transaction, the caller's when there is one. The stored file goes with that
-     * transaction when it rolls back; when it cannot even begin, the file is removed at once. Any failure once the
-     * transaction holds the file marks it for rollback (refusals of the posts module are {@link
-     * IllegalArgumentException}s, which would otherwise commit).
+     * transaction when it rolls back; when it cannot even begin, the file is removed at once; an upload that keeps its
+     * file on rollback keeps it in both cases, for its caller to remove. Any failure once the transaction holds the
+     * file marks it for rollback (refusals of the posts module are {@link IllegalArgumentException}s, which would
+     * otherwise commit).
      */
     private MediaSnapshot writeRows(Upload upload, Checked checked, FileWork file) {
         AtomicBoolean fileHandled = new AtomicBoolean();
         try {
             return QuarkusTransaction.joiningExisting().call(() -> {
                 fileHandled.set(true);
-                removeOnRollback(file.storage(), file.placed().key());
+                if (!upload.keepFileOnRollback()) {
+                    removeOnRollback(file.storage(), file.placed().key());
+                }
                 try {
                     return record(upload, checked, file);
                 } catch (RuntimeException | Error failure) {
@@ -342,7 +345,7 @@ public class UploadPipeline {
                 }
             });
         } catch (RuntimeException failure) {
-            if (!fileHandled.get()) {
+            if (!fileHandled.get() && !upload.keepFileOnRollback()) {
                 deleteQuietly(file, failure);
             }
             // the transaction runner wraps an error; the caller gets the error itself

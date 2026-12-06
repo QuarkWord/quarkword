@@ -126,7 +126,20 @@ MediaPage images = media.query(MediaQuery.builder().mimeTypes(List.of("image")).
   When another upload takes the name first, a new name is chosen and the callback is told again: the last key told is
   the stored file's. An exception it throws ends the upload with nothing written and reaches the caller unchanged. A
   caller that must find a file a crash left behind (stored, its rows never committed) records the key there, then on
-  its next run deletes a file under that key that no media row names and stores again, which chooses the same name.
+  its next run removes that file with `removeUnreferenced` and stores again, which chooses the same name.
+- `Upload.Builder.keepFileOnRollback()` leaves the stored file in place when the attachment's rows are not committed
+  (their transaction rolls back or cannot begin), where an upload otherwise removes it; the caller then owns the
+  clean-up. It is for a caller that may lose its right to the upload while its transaction is open, such as a job
+  another worker took over: the rollback of the worker that lost the job must not remove a file the new owner has
+  stored under the same key since.
+- `removeUnreferenced(key, size, sha256)` removes the file under a storage key of the current site when no media row
+  of the site names it (as its main file, as its untouched original, or, in the key's folder, as a file its metadata
+  lists) and the file holds exactly `size` bytes with that SHA-256; it answers whether it removed a file. Anything
+  else is left alone, so a file another upload wrote under the same name, its row not yet committed, is never removed
+  unless it holds the very same bytes. It needs the `import` capability; a key outside the site's uploads is refused
+  (`IllegalArgumentException`).
+- `backgroundProcessing()` says whether the library makes generated files itself once a `store` has committed (the
+  `async` mode); when it does not, the caller of `store` calls `process` after its commit.
 - `spool(InputStream)` copies a request body to a new file in the storage's temporary area
   (`MediaStorage.temporaryFile`) and answers it; the caller deletes it once done. `allowedTypes()` answers the
   caller's upload types on the site (extension patterns with their MIME types, in lookup order, the network's list and
@@ -149,9 +162,10 @@ the posts module's `invalid_post` for `update`, `process` and `missingSizes`; `f
 | `process` | `edit_post` on the attachment |
 | `update` | `edit_post` on the attachment, then the posts module's update rules |
 | `delete` | `delete_post` on the attachment |
+| `removeUnreferenced` | `import` |
 | `find`, `missingSizes`, `query` | the posts module's read rules |
 | `MediaQuery.unfiltered` | checks nothing: the caller decides per row what it shows |
-| `read`, `spool`, `allowedTypes`, `outputType`, `refusesImageType`, `maxUploadSize` | checks nothing |
+| `read`, `spool`, `allowedTypes`, `outputType`, `refusesImageType`, `maxUploadSize`, `backgroundProcessing` | checks nothing |
 
 Every call needs the site's `media` feature on.
 

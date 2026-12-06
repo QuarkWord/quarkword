@@ -153,6 +153,12 @@ class AsyncProcessingDbTest {
     }
 
     @Test
+    void theLibrarySaysItProcessesInTheBackground() throws Exception {
+        assertThat(Identities.onSite(TestData.MAIN, Identities.user(carol), () -> media.backgroundProcessing()))
+                .isTrue();
+    }
+
+    @Test
     void theUploadAnswersPendingAndTheSizesFollow() throws Exception {
         MediaSnapshot m = upload(jpeg("x.jpg", 4000, 3000));
         assertThat(m.processing()).isEqualTo(Processing.PENDING);

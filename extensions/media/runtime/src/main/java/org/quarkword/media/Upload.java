@@ -51,6 +51,8 @@ import org.quarkword.core.UserId;
  * @param importId the id the attachment post keeps when no post of the network has it; see {@link Builder#importId}
  * @param beforeWrite told the storage key of the file once its unique name is chosen and before any byte of it is
  *     written; see {@link Builder#beforeWrite}
+ * @param keepFileOnRollback whether the stored file stays when the attachment's rows are not committed; see
+ *     {@link Builder#keepFileOnRollback}
  */
 public record Upload(
         String clientName,
@@ -76,7 +78,8 @@ public record Upload(
         boolean sideloaded,
         Optional<YearMonth> folder,
         OptionalLong importId,
-        Optional<Consumer<String>> beforeWrite) {
+        Optional<Consumer<String>> beforeWrite,
+        boolean keepFileOnRollback) {
 
     public Upload {
         Objects.requireNonNull(clientName, "clientName");
@@ -106,7 +109,10 @@ public record Upload(
         }
     }
 
-    /** An upload stored in the folder of its parent's date or of now, with a new id and no callback. */
+    /**
+     * An upload stored in the folder of its parent's date or of now, with a new id and no callback, whose file goes
+     * with its rows.
+     */
     public Upload(
             String clientName,
             Optional<String> declaredType,
@@ -153,7 +159,8 @@ public record Upload(
                 sideloaded,
                 Optional.empty(),
                 OptionalLong.empty(),
-                Optional.empty());
+                Optional.empty(),
+                false);
     }
 
     /** A folder name holds the year in four digits, as WordPress writes it. */
@@ -198,6 +205,7 @@ public record Upload(
         private YearMonth folder;
         private OptionalLong importId = OptionalLong.empty();
         private Consumer<String> beforeWrite;
+        private boolean keepFileOnRollback;
 
         private Builder(String clientName, Path file) {
             this.clientName = Objects.requireNonNull(clientName, "clientName");
@@ -354,6 +362,19 @@ public record Upload(
             return this;
         }
 
+        /**
+         * Leaves the stored file in place when the attachment's rows are not committed (the rows' transaction rolls
+         * back, or cannot begin), where an upload otherwise removes it: the caller owns the clean-up. For a caller
+         * that records the file's key ({@link #beforeWrite}) and may lose its right to the upload while its
+         * transaction is open, such as a job another worker took over: a rollback of the worker that lost the job
+         * must not remove a file the new owner has stored under the same key since. The caller removes the file of
+         * an upload that failed with {@code Media.removeUnreferenced}.
+         */
+        public Builder keepFileOnRollback() {
+            this.keepFileOnRollback = true;
+            return this;
+        }
+
         public Upload build() {
             return new Upload(
                     clientName,
@@ -379,7 +400,8 @@ public record Upload(
                     sideloaded,
                     Optional.ofNullable(folder),
                     importId,
-                    Optional.ofNullable(beforeWrite));
+                    Optional.ofNullable(beforeWrite),
+                    keepFileOnRollback);
         }
     }
 }

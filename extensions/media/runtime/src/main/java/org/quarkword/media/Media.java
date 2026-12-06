@@ -62,6 +62,36 @@ public interface Media {
     MediaSnapshot upload(Upload upload, AfterStore afterStore);
 
     /**
+     * Whether the library makes an attachment's generated files itself, in the background, once the transaction that
+     * stored it has committed (the {@code async} processing mode). When it does not, a caller of {@link #store} makes
+     * them with {@link #process} after its transaction has committed.
+     */
+    boolean backgroundProcessing();
+
+    /**
+     * Removes the file under {@code key} when it is exactly the file the caller expects and no attachment of the
+     * current site names it: for a caller that stored a file with {@link Upload.Builder#keepFileOnRollback} (or lost
+     * its process between the write and the commit) and whose rows were never committed. The file is removed only
+     * when all of these hold, and is left alone otherwise:
+     *
+     * <ul>
+     *   <li>no media row of the site names the key: not as its main file, not as its untouched original, and not, in
+     *       the key's folder, as a file its metadata lists (a generated size, another file of its extra data);
+     *   <li>the file holds {@code size} bytes;
+     *   <li>the SHA-256 of its content is {@code sha256}, in hex, any letter case.
+     * </ul>
+     *
+     * <p>So a file another upload wrote under the same name, whose row is not committed yet, is never removed unless
+     * it holds the very same bytes. Needs the {@code import} capability. The key must be a valid storage key inside
+     * the current site's uploads (under {@code sites/<id>/} for a site other than the main one, outside {@code
+     * sites/} for the main site).
+     *
+     * @return whether a file was removed
+     * @throws IllegalArgumentException for a key that is no valid storage key or lies outside the site's uploads
+     */
+    boolean removeUnreferenced(String key, long size, String sha256);
+
+    /**
      * WordPress's post-process of an attachment: one without metadata, still {@link Processing#PENDING} or {@link
      * Processing#FAILED} (no run saved its metadata), is processed from scratch, as WordPress does; otherwise its
      * {@linkplain #missingSizes missing sizes} are made from the original file. With nothing missing, or nothing the
