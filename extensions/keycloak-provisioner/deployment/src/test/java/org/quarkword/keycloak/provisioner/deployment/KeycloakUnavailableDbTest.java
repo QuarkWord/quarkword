@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
 import java.time.Duration;
+import java.util.List;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.security.UserProvisioner;
@@ -36,5 +38,18 @@ class KeycloakUnavailableDbTest {
                     assertThat(Failures.messages(refused)).doesNotContain(name).doesNotContain(ProvisionerApp.PHPASS);
                 });
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(10));
+    }
+
+    @Test
+    void lookupsInAKeycloakThatCannotBeReachedAreUnavailable() {
+        String name = ProvisionerApp.username();
+        for (ThrowingCallable lookup : List.<ThrowingCallable>of(
+                () -> provisioner.subjectByUsername(name), () -> provisioner.subjectByEmail(name + "@example.com"))) {
+            assertThatThrownBy(lookup).isInstanceOfSatisfying(UserProvisioningException.class, refused -> {
+                assertThat(refused.reason()).isEqualTo(Reason.UNAVAILABLE);
+                assertThat(refused.getCause()).isInstanceOf(java.net.ConnectException.class);
+                assertThat(Failures.messages(refused)).doesNotContain(name);
+            });
+        }
     }
 }

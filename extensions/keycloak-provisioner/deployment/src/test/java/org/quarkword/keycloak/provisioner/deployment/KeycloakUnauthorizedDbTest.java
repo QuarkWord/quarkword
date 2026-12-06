@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
+import java.util.List;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.security.UserProvisioner;
@@ -34,5 +36,17 @@ class KeycloakUnauthorizedDbTest {
                             .doesNotContain(WRONG)
                             .doesNotContain(ProvisionerApp.PHPASS);
                 });
+    }
+
+    @Test
+    void lookupsWithAWrongAdminPasswordAreUnauthorized() {
+        String name = ProvisionerApp.username();
+        for (ThrowingCallable lookup : List.<ThrowingCallable>of(
+                () -> provisioner.subjectByUsername(name), () -> provisioner.subjectByEmail(name + "@example.com"))) {
+            assertThatThrownBy(lookup).isInstanceOfSatisfying(UserProvisioningException.class, refused -> {
+                assertThat(refused.reason()).isEqualTo(Reason.UNAUTHORIZED);
+                assertThat(Failures.messages(refused)).doesNotContain(name).doesNotContain(WRONG);
+            });
+        }
     }
 }

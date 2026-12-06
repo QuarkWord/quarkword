@@ -14,6 +14,7 @@ import java.net.NoRouteToHostException;
 import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.UnknownHostException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -25,6 +26,7 @@ import org.keycloak.admin.client.resource.UsersResource;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.quarkword.security.NewUser;
 import org.quarkword.security.ProvisionedIdentity;
+import org.quarkword.security.RequiredAction;
 import org.quarkword.security.UserProvisioner;
 import org.quarkword.security.UserProvisioningException;
 import org.quarkword.security.UserProvisioningException.Reason;
@@ -35,9 +37,12 @@ import org.quarkword.security.UserProvisioningException.Reason;
  * credential, which the quarkword-keycloak hash provider verifies at sign-in; Keycloak then re-hashes the password
  * with the realm's algorithm.
  *
- * <p>An existing user of the username is returned unchanged with its credentials, as WordPress's importers map an
- * existing login to its user. Failures carry fixed texts: neither the request, the user's fields, the hash nor
- * Keycloak's answer is put in a message or a log record. There is no retry; the call is idempotent, so the caller
+ * <p>An existing user of the username is returned unchanged with its credentials and required actions, as WordPress's
+ * importers map an existing login to its user. A created user gets the required actions the {@code NewUser} asks for
+ * ({@code UPDATE_PASSWORD} for {@link RequiredAction#UPDATE_PASSWORD}, except for a user with a password hash) and none
+ * otherwise. Users are looked up with the Admin API's exact search by username or e-mail, matched again ignoring case;
+ * only a verified e-mail address counts. Failures carry fixed texts:
+ * neither the request, the user's fields, the hash nor Keycloak's answer is put in a message or a log record. There is no retry; the call is idempotent, so the caller
  * retries.
  */
 @ApplicationScoped
@@ -62,6 +67,11 @@ public class KeycloakUserProvisioner implements UserProvisioner {
             "error-username-invalid-idn-homograph",
             "error-user-attribute-read-only");
 
+    /** What a failed call was doing, as its message says it. */
+    private static final String CREATE = "create the user";
+
+    private static final String SEARCH = "search the users";
+
     @Inject
     Keycloak keycloak;
 
@@ -73,13 +83,7 @@ public class KeycloakUserProvisioner implements UserProvisioner {
     @ActivateRequestContext
     public ProvisionedIdentity provision(NewUser user) {
         Objects.requireNonNull(user, "user");
-        String realm = config.realm()
-                .filter(name -> !name.isBlank())
-                .orElseThrow(() -> new UserProvisioningException(
-                        Reason.NOT_CONFIGURED,
-                        "quarkword.keycloak-provisioner.realm is not set: the Keycloak realm users are created in."));
-        authenticate();
-        UsersResource users = keycloak.realm(realm).users();
+        UsersResource users = users(CREATE);
         try (Response response = users.create(representation(user))) {
             int status = response.getStatus();
             LOG.debugf("Keycloak answered %d to a user creation", status);
@@ -91,12 +95,72 @@ public class KeycloakUserProvisioner implements UserProvisioner {
             }
             throw refusal(status, response);
         } catch (ProcessingException | WebApplicationException e) {
-            throw failure(e);
+            throw failure(e, CREATE);
         }
     }
 
+    /** Runs in a request context of its own when called outside one: the admin client is request-scoped. */
+    @Override
+    @ActivateRequestContext
+    public Optional<String> subjectByUsername(String username) {
+        Objects.requireNonNull(username, "username");
+        if (username.isBlank()) {
+            return Optional.empty();
+        }
+        UsersResource users = users(SEARCH);
+        try {
+            return find(users, username);
+        } catch (ProcessingException | WebApplicationException e) {
+            throw failure(e, SEARCH);
+        }
+    }
+
+    /** Runs in a request context of its own when called outside one: the admin client is request-scoped. */
+    @Override
+    @ActivateRequestContext
+    public Optional<String> subjectByEmail(String email) {
+        Objects.requireNonNull(email, "email");
+        if (email.isBlank()) {
+            return Optional.empty();
+        }
+        UsersResource users = users(SEARCH);
+        try {
+            return onlyByEmail(users.searchByEmail(email, true), email);
+        } catch (ProcessingException | WebApplicationException e) {
+            throw failure(e, SEARCH);
+        }
+    }
+
+    /** The users of the configured realm, after the admin client's token is obtained. */
+    private UsersResource users(String doing) {
+        String realm = config.realm()
+                .filter(name -> !name.isBlank())
+                .orElseThrow(() -> new UserProvisioningException(
+                        Reason.NOT_CONFIGURED,
+                        "quarkword.keycloak-provisioner.realm is not set: the Keycloak realm users are created in."));
+        authenticate(doing);
+        return keycloak.realm(realm).users();
+    }
+
+    /**
+     * The id of the one user in {@code found} whose verified e-mail address is {@code email}, ignoring case as Keycloak
+     * does; empty when none or several have it. An unverified address counts for nobody: anyone may register one.
+     */
+    static Optional<String> onlyByEmail(List<UserRepresentation> found, String email) {
+        String match = null;
+        for (UserRepresentation candidate : found) {
+            if (Boolean.TRUE.equals(candidate.isEmailVerified()) && email.equalsIgnoreCase(candidate.getEmail())) {
+                if (match != null) {
+                    return Optional.empty();
+                }
+                match = candidate.getId();
+            }
+        }
+        return Optional.ofNullable(match);
+    }
+
     /** Obtains the admin client's token first, so that a refusal of its credentials is told apart from the user's. */
-    private void authenticate() {
+    private void authenticate(String doing) {
         try {
             keycloak.tokenManager().getAccessTokenString();
         } catch (ProcessingException | WebApplicationException e) {
@@ -107,7 +171,7 @@ public class KeycloakUserProvisioner implements UserProvisioner {
                         Reason.UNAUTHORIZED,
                         "Keycloak refused the admin client's credentials (quarkus.keycloak.admin-client.*).");
             }
-            throw failure(e);
+            throw failure(e, doing);
         }
     }
 
@@ -121,10 +185,30 @@ public class KeycloakUserProvisioner implements UserProvisioner {
         user.firstName().ifPresent(representation::setFirstName);
         user.lastName().ifPresent(representation::setLastName);
         representation.setEnabled(true);
-        representation.setRequiredActions(List.of());
+        representation.setRequiredActions(requiredActions(user));
         user.password()
                 .ifPresent(hash -> representation.setCredentials(List.of(CredentialRepresentations.wordpress(hash))));
         return representation;
+    }
+
+    /**
+     * Keycloak's names of the user's required actions, in a fixed order. {@code UPDATE_PASSWORD} is left out for a
+     * user imported with their password hash: they keep their WordPress password.
+     */
+    static List<String> requiredActions(NewUser user) {
+        List<String> actions = new ArrayList<>();
+        for (RequiredAction action : RequiredAction.values()) {
+            if (action == RequiredAction.UPDATE_PASSWORD && user.password().isPresent()) {
+                continue;
+            }
+            if (user.requiredActions().contains(action)) {
+                actions.add(
+                        switch (action) {
+                            case UPDATE_PASSWORD -> "UPDATE_PASSWORD";
+                        });
+            }
+        }
+        return actions;
     }
 
     /** The id of the created user: the last segment of the answer's {@code Location}, else found by username. */
@@ -239,8 +323,11 @@ public class KeycloakUserProvisioner implements UserProvisioner {
         return null;
     }
 
-    /** A failure of the call itself: an HTTP answer by its status, anything else as unreachable. */
-    private static UserProvisioningException failure(RuntimeException e) {
+    /**
+     * A failure of the call itself: an HTTP answer by its status, anything else as unreachable. A search answered 404
+     * names the missing realm, as a creation's 404 answer does.
+     */
+    private static UserProvisioningException failure(RuntimeException e, String doing) {
         Optional<Integer> status = httpStatus(e);
         if (status.isPresent()) {
             int code = status.get();
@@ -249,8 +336,13 @@ public class KeycloakUserProvisioner implements UserProvisioner {
                         Reason.UNAUTHORIZED,
                         "Keycloak refused the admin client's credentials (quarkus.keycloak.admin-client.*).");
             }
+            if (code == 404 && doing.equals(SEARCH)) {
+                return new UserProvisioningException(
+                        Reason.NOT_CONFIGURED,
+                        "Keycloak has no realm of the name quarkword.keycloak-provisioner.realm sets.");
+            }
             return new UserProvisioningException(
-                    Reason.UNAVAILABLE, "Keycloak could not create the user: it answered HTTP " + code + ".");
+                    Reason.UNAVAILABLE, "Keycloak could not " + doing + ": it answered HTTP " + code + ".");
         }
         return new UserProvisioningException(Reason.UNAVAILABLE, "Keycloak cannot be reached.", connectionCause(e));
     }

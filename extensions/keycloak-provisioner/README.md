@@ -94,7 +94,9 @@ refusal of the user, then posts the user to `POST /admin/realms/<realm>/users`:
 - `username` as given (Keycloak stores it lower-cased); `email`, with `emailVerified` from
   `quarkword.keycloak-provisioner.email-verified`, when the user has one; `firstName` and `lastName` when the user has
   them. Absent names stay absent: none is invented.
-- `enabled` true and no required actions.
+- `enabled` true, and the required actions the `NewUser` asks for (`UPDATE_PASSWORD` for
+  `RequiredAction.UPDATE_PASSWORD`), else none. A user with a password hash never gets `UPDATE_PASSWORD`: they keep
+  their WordPress password.
 - With a password hash, one credential: see [The hash import](#the-hash-import).
 
 The outcomes:
@@ -102,7 +104,7 @@ The outcomes:
 | Keycloak's answer | Result |
 |---|---|
 | 201 Created | `ProvisionedIdentity(subject, created = true)`, the subject from the `Location` header (else found by username) |
-| 409 Conflict, and a user of that username exists | `ProvisionedIdentity(subject, created = false)`: the existing user, **unchanged**; its fields and credentials are left as they are, whatever the import says |
+| 409 Conflict, and a user of that username exists | `ProvisionedIdentity(subject, created = false)`: the existing user, **unchanged**; its fields, credentials and required actions are left as they are, whatever the import says |
 | 409 Conflict, and no user of that username | `EMAIL_TAKEN`: another user has the e-mail address |
 | 400 | `INVALID_USER`: Keycloak refused a field, such as a username it does not allow |
 | 404 | `NOT_CONFIGURED`: no such realm |
@@ -131,6 +133,8 @@ request, the user's fields, the hash or Keycloak's answer:
 | `EMAIL_TAKEN` | 409, and no user of that username | `Another Keycloak user has the user's e-mail address.` |
 | `INVALID_USER` | 400 | `Keycloak refused the user.`, with the field and Keycloak's message key added when they are known ones, such as `Keycloak refused the user's username: error-username-invalid-character.` |
 | `UNAVAILABLE` | another status, a 5xx to the token request included | `Keycloak could not create the user: it answered HTTP <status>.` |
+| `NOT_CONFIGURED` | 404 to a search | `Keycloak has no realm of the name quarkword.keycloak-provisioner.realm sets.` |
+| `UNAVAILABLE` | another status to a search or to its token request | `Keycloak could not search the users: it answered HTTP <status>.` |
 | `UNAVAILABLE` | no answer | `Keycloak cannot be reached.` |
 | `UNAVAILABLE` | 201, but the user is not found by its username | `Keycloak created the user but does not find it by its username.` |
 
@@ -144,6 +148,18 @@ route, TLS failure), which names the address only; any other cause is dropped, a
 
 A `NewUser` QuarkWord itself refuses (an empty or padded username, an invalid e-mail, a hash that is not a WordPress
 one) never reaches Keycloak: see the security README.
+
+## Finding users
+
+`subjectByUsername(username)` and `subjectByEmail(email)` (the security module's `UserLookups` uses them) search the
+realm with the Admin API's exact search (`GET /admin/realms/<realm>/users?username=…&exact=true`, and `email=…`), then
+keep only the users whose username or e-mail equals the one asked for ignoring case, as Keycloak stores both
+lower-cased. Only a verified e-mail address counts (`emailVerified` true): anyone who can register in the realm may
+claim an unverified one. Users the provisioner creates have their address verified unless
+`quarkword.keycloak-provisioner.email-verified` is off. An e-mail address several users have verified (a realm with
+*Duplicate emails* on) finds nobody. A blank value finds nobody without asking Keycloak. Searching needs the
+`view-users` role the provisioner's client already has. Failures are the reasons and texts of [Errors](#errors), with
+"search the users" in place of "create the user", and a 404 is the missing realm.
 
 ## The hash import
 
@@ -167,8 +183,9 @@ WordPress's exporter never writes password hashes: a WXR file's authors (`WxrAut
 display, first and last name only. Users imported from WXR are therefore created without a credential, and set a
 password through Keycloak (a reset e-mail, or a temporary password an administrator sets). The hash path is for
 callers that read WordPress's `wp_users.user_pass` themselves, such as a host application with access to the
-WordPress database. QuarkWord's WXR importer (a later milestone) calls `UserImports` once per author, without a hash;
-how such a user's first sign-in goes is decided there.
+WordPress database. A WXR importer calls `UserImports` once per author, without a hash, and can ask for
+`RequiredAction.UPDATE_PASSWORD`: Keycloak then makes the user choose a password at their first sign-in (after a
+reset e-mail, or a temporary password an administrator sets).
 
 ## Keycloak's user profile
 
@@ -218,8 +235,9 @@ run in CI only.
 ## Tests
 
 - `extensions/keycloak-provisioner/deployment`: the provisioner against Dev Services' Keycloak without the hash
-  provider (creation, the stored `wordpress` credential, an existing username, a taken e-mail, refused usernames, an
-  unknown realm, wrong admin credentials, an unreachable Keycloak, the logs), the start check and the declared keys.
+  provider (creation, the stored `wordpress` credential, required actions, an existing username, a taken e-mail,
+  refused usernames, the lookups by username and verified e-mail (shared addresses in a realm of their own), an unknown
+  realm, wrong admin credentials, an unreachable Keycloak, the logs), the start check and the declared keys.
 - `integration-tests/keycloak`: the end-to-end sign-in with the provider, in JVM mode, as the packaged application
   in production mode with the least-privilege client-credentials client, and natively in CI. The repository's
   CONTRIBUTING says how to give it the provider checkout.
