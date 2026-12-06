@@ -1,0 +1,258 @@
+{
+    "who": {
+        "user": 1,
+        "multisite": true,
+        "super_admin": true,
+        "unfiltered_html": true,
+        "edit_css": true,
+        "import": true,
+        "forced": true
+    },
+    "filters": {
+        "title_save_pre": [
+            "10:trim",
+            "10:wp_filter_kses"
+        ],
+        "content_save_pre": [
+            "8:wp_strip_custom_css_from_blocks",
+            "9:wp_filter_global_styles_post",
+            "10:convert_invalid_entities",
+            "10:wp_filter_post_kses",
+            "50:balanceTags"
+        ],
+        "excerpt_save_pre": [
+            "10:convert_invalid_entities",
+            "10:wp_filter_post_kses",
+            "50:balanceTags"
+        ],
+        "content_filtered_save_pre": [
+            "8:wp_strip_custom_css_from_blocks",
+            "9:wp_filter_global_styles_post",
+            "10:wp_filter_post_kses"
+        ],
+        "pre_term_name": [
+            "10:sanitize_text_field",
+            "10:wp_filter_kses",
+            "30:_wp_specialchars"
+        ],
+        "pre_term_description": [
+            "10:wp_filter_kses"
+        ],
+        "pre_comment_content": [
+            "10:convert_invalid_entities",
+            "10:wp_filter_post_kses",
+            "11:_wp_kses_sanitize_note_mention_classes",
+            "15:wp_rel_ugc",
+            "50:balanceTags"
+        ],
+        "sanitize_post_meta_footnotes": [
+            "10:_wp_filter_post_meta_footnotes"
+        ],
+        "pre_post_password": [],
+        "pre_post_guid": [
+            "10:wp_strip_all_tags",
+            "10:sanitize_url",
+            "10:wp_filter_kses"
+        ],
+        "pre_post_comment_status": [
+            "10:sanitize_key"
+        ]
+    },
+    "output": "<p>All done. <a href=\"http://127.0.0.1:8099/wp-admin/\">Have fun!</a></p><p>Remember to update the passwords and roles of imported users.</p>",
+    "posts": [
+        {
+            "ID": "8001",
+            "post_type": "post",
+            "post_status": "publish",
+            "post_author": "1",
+            "post_date": "2021-01-01 10:00:00",
+            "post_date_gmt": "2021-01-01 15:00:00",
+            "post_modified": "2021-01-01 10:00:00",
+            "post_modified_gmt": "2021-01-01 15:00:00",
+            "post_name": "kses-one",
+            "guid": "http://old.example.test/?p=8001&amp;x=",
+            "post_parent": "0",
+            "menu_order": "0",
+            "post_title": "Title alert(1)<b>bold</b> <a href=\"alert(1)\">l</a> &amp; plain",
+            "post_content": "<!-- wp:paragraph -->\n<p style=\"color:red;position:fixed\">c</p>\n<!-- /wp:paragraph -->\nContent alert(1)<b>bold</b> <a href=\"alert(1)\">l</a> &amp; plain",
+            "post_excerpt": "Excerpt alert(1)<b>bold</b> <a href=\"alert(1)\">l</a> &amp; plain",
+            "post_content_filtered": "",
+            "post_password": "pw<script>",
+            "comment_status": "openb",
+            "ping_status": "open",
+            "post_mime_type": "",
+            "to_ping": "",
+            "pinged": "",
+            "comment_count": "1"
+        },
+        {
+            "ID": "8002",
+            "post_type": "wp_global_styles",
+            "post_status": "publish",
+            "post_author": "1",
+            "post_date": "2021-01-02 10:00:00",
+            "post_date_gmt": "2021-01-02 15:00:00",
+            "post_modified": "2021-01-02 10:00:00",
+            "post_modified_gmt": "2021-01-02 15:00:00",
+            "post_name": "wp-global-styles-x",
+            "guid": "http://old.example.test/?p=8002",
+            "post_parent": "0",
+            "menu_order": "0",
+            "post_title": "Styles",
+            "post_content": "{\"version\":3,\"styles\":{\"css\":\"body{color:red}\",\"color\":{\"background\":\"#fff\"}},\"isGlobalStylesUserThemeJSON\":true}",
+            "post_excerpt": "",
+            "post_content_filtered": "",
+            "post_password": "",
+            "comment_status": "open",
+            "ping_status": "open",
+            "post_mime_type": "",
+            "to_ping": "",
+            "pinged": "",
+            "comment_count": "0"
+        },
+        {
+            "ID": "8003",
+            "post_type": "wp_block",
+            "post_status": "publish",
+            "post_author": "1",
+            "post_date": "2021-01-03 10:00:00",
+            "post_date_gmt": "2021-01-03 15:00:00",
+            "post_modified": "2021-01-03 10:00:00",
+            "post_modified_gmt": "2021-01-03 15:00:00",
+            "post_name": "kses-block",
+            "guid": "http://old.example.test/?p=8003",
+            "post_parent": "0",
+            "menu_order": "0",
+            "post_title": "Block alert(1)<b>bold</b> <a href=\"alert(1)\">l</a> &amp; plain",
+            "post_content": "<!-- wp:html -->\nalert(1)\n<!-- /wp:html -->",
+            "post_excerpt": "e",
+            "post_content_filtered": "",
+            "post_password": "",
+            "comment_status": "open",
+            "ping_status": "open",
+            "post_mime_type": "",
+            "to_ping": "",
+            "pinged": "",
+            "comment_count": "0"
+        }
+    ],
+    "postmeta": [
+        {
+            "post_id": "8001",
+            "meta_key": "footnotes",
+            "meta_value": "[{\"id\":\"a1b\",\"content\":\"note alert(1)<b>b<\\/b>\"}]",
+            "json": "\"[{\\\"id\\\":\\\"a1b\\\",\\\"content\\\":\\\"note alert(1)<b>b<\\\\/b>\\\"}]\""
+        },
+        {
+            "post_id": "8001",
+            "meta_key": "plain_meta",
+            "meta_value": "Meta <script>alert(1)</script><b onclick=\"x()\">bold</b> <a href=\"javascript:alert(1)\">l</a> &amp; plain",
+            "json": "\"Meta <script>alert(1)</script><b onclick=\\\"x()\\\">bold</b> <a href=\\\"javascript:alert(1)\\\">l</a> &amp; plain\""
+        },
+        {
+            "post_id": "8001",
+            "meta_key": "_wp_page_template",
+            "meta_value": "x<script>.php",
+            "json": "\"x<script>.php\""
+        },
+        {
+            "post_id": "8001",
+            "meta_key": "ser_meta",
+            "meta_value": "a:1:{s:1:\"h\";s:102:\"Ser <script>alert(1)</script><b onclick=\"x()\">bold</b> <a href=\"javascript:alert(1)\">l</a> &amp; plain\";}",
+            "json": "{\"h\":\"Ser <script>alert(1)</script><b onclick=\\\"x()\\\">bold</b> <a href=\\\"javascript:alert(1)\\\">l</a> &amp; plain\"}"
+        }
+    ],
+    "terms": [
+        {
+            "term_id": "1",
+            "name": "Uncategorized",
+            "slug": "uncategorized",
+            "taxonomy": "category",
+            "parent": "0",
+            "description": "",
+            "count": "0"
+        },
+        {
+            "term_id": "2",
+            "name": "Declared Kses",
+            "slug": "declared-kses",
+            "taxonomy": "category",
+            "parent": "0",
+            "description": "Description alert(1)<b>bold</b> <a href=\"alert(1)\">l</a> &amp; plain",
+            "count": "1"
+        },
+        {
+            "term_id": "3",
+            "name": "Declared Tag",
+            "slug": "declared-tag",
+            "taxonomy": "post_tag",
+            "parent": "0",
+            "description": "",
+            "count": "0"
+        },
+        {
+            "term_id": "4",
+            "name": "Declared Genre",
+            "slug": "declared-genre",
+            "taxonomy": "genre",
+            "parent": "0",
+            "description": "",
+            "count": "0"
+        },
+        {
+            "term_id": "5",
+            "name": "Cat bold l &amp; plain",
+            "slug": "kses-cat",
+            "taxonomy": "category",
+            "parent": "0",
+            "description": "",
+            "count": "1"
+        },
+        {
+            "term_id": "6",
+            "name": "Tag bold l &amp; plain",
+            "slug": "kses-tag",
+            "taxonomy": "post_tag",
+            "parent": "0",
+            "description": "",
+            "count": "1"
+        }
+    ],
+    "relationships": [
+        {
+            "object_id": "8001",
+            "taxonomy": "category",
+            "slug": "declared-kses"
+        },
+        {
+            "object_id": "8001",
+            "taxonomy": "category",
+            "slug": "kses-cat"
+        },
+        {
+            "object_id": "8001",
+            "taxonomy": "post_tag",
+            "slug": "kses-tag"
+        }
+    ],
+    "users": [
+        {
+            "ID": "1",
+            "user_login": "admin"
+        },
+        {
+            "ID": "2",
+            "user_login": "siteadmin"
+        }
+    ],
+    "comments": [
+        {
+            "comment_ID": "2",
+            "comment_post_ID": "8001",
+            "comment_content": "Comment alert(1)<b>bold</b> <a href=\"alert(1)\" rel=\"nofollow ugc\">l</a> &amp; plain",
+            "comment_type": "comment",
+            "comment_parent": "0"
+        }
+    ],
+    "sticky": []
+}

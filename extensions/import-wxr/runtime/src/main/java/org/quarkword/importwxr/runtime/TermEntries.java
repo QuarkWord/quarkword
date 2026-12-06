@@ -127,6 +127,14 @@ final class TermEntries {
         return key;
     }
 
+    /**
+     * The key of the row of a term that has no id in the export and is known by its slug alone: the form of a
+     * definition without an id, which a term an item names and the import creates shares.
+     */
+    static String slugKey(String taxonomy, String slug) {
+        return storable(taxonomy + ":slug:" + slug);
+    }
+
     /** {@code key} when a map row can hold it as it is, else its hash. */
     private static String storable(String key) {
         return plain(key) ? key : HASHED + ImportMap.hash(key);

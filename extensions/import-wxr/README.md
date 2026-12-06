@@ -192,6 +192,104 @@ stops, failed, instead of leaving out term after term.
 
 Names, slugs and taxonomies are cut to 80 characters in problems and counts.
 
+### Items
+
+The items phase goes through the export's items in file order, as WordPress's importer does, in batches of
+`batch-size` items. A batch has fewer when its items are large or name many terms: it holds no more text than one
+value of the export may, and closes once its items name half of `max-item-terms` terms. A batch is one transaction,
+so it has the time a transaction may take (`quarkus.transaction-manager.default-transaction-timeout`, 60 seconds
+unless set). Per item:
+
+1. a `nav_menu_item` (the item of a classic menu) and a `revision` are left out and counted as skipped, under their
+   type; so are global styles (`wp_global_styles`) while the import's saves are filtered, with a problem
+   (`post_global_styles_filtered`), because the filter WordPress has for them is not here yet;
+2. an item of a type the site does not have is reported with the line WordPress's importer prints (`Failed to import
+   “<title>”: Invalid post type <type>`, `post_invalid_type`) and counted under `unknown_type:<type>`. The type is
+   compared as written: `Post` is not `post`. Fifty types get a kind of their own; further ones are counted together,
+   under `unknown_type:(others)`;
+3. an item whose id this import already handled (an export that writes an id twice) is left out and counted
+   (`duplicate_id`): the first counts, as in WordPress. An item without an id counts as handled when an earlier
+   item was the same in type, title, date, slug, guid, content and excerpt. An item an earlier import of the same
+   export mapped, and whose post still exists, is left alone (`posts_mapped`): no line, no terms, no meta; on such
+   a second import every item of a repeated id is counted there. A mapped post that was deleted since is imported
+   again;
+4. an `auto-draft` is left out and counted (`auto_draft`);
+5. an attachment is left out and counted (`attachments`);
+6. an item whose date is no date is reported and left out (`Failed to import Post “<title>”: Invalid date.`);
+7. a post the site already has with the item's title, date and type is used (`posts_existing`), with the line
+   WordPress prints as a problem (`post_exists`: `Post “Dup” already exists.`). This is WordPress's `post_exists`: a
+   post of any status counts, and a title or date the item does not give is not compared, so an item without a title
+   is taken for the first post of its type with its date. The date is compared as the export writes it, and as a
+   post imported from the item is dated here (by its GMT date, and by its local date as the site's zone has it).
+   An item with the zero date, and one with neither title nor date, is no post the site has. The post gets a map row, the item's terms, and those of the item's meta rows it does not
+   hold yet; nothing else of it changes, and it is not made sticky;
+8. otherwise the post is created (`posts_created`), then gets its terms and its meta, and is made sticky when the
+   item says so, whatever its type, status or password.
+
+**The post.** It is created as the importing user would save it through the posts module. On a single site the
+save filters are that user's: an administrator keeps scripts and event handlers, a user without `unfiltered_html`
+does not (kses). In a network every save of an import is filtered, whoever imports, as WordPress forces its filters
+on every import there: kses on title, content and excerpt, custom CSS stripped from blocks (also for a user with
+`edit_css`), the `footnotes` meta sanitized, and the duplicate check's title filtered the same way. Term names and
+descriptions, every other meta value and the password are stored as for any save of that user. With `rewriteUrls`,
+content and excerpt go through the base URL rewrite first, so what it wrote is filtered too; the address written is
+the site's URL in the scheme its admin has (a job has no request to take the scheme from). The guid is the
+export's, never rewritten, and stored as WordPress stores a guid for every user: without tags, sanitized as a URL,
+a bare `&` as `&amp;`. An item without a guid, or with one nothing is left of (`javascript:alert(1)`), gets the
+post's own link. The status is stored as WordPress stores it: any text, as a key (`Pub lish!` is `publish`), a
+published post dated ahead is `future`, a private post loses its password. An empty slug is made from the title for
+a published post, and a taken slug gets a number. The author is the user the item's creator was mapped to (see
+Authors); the menu order is cut to what the column holds.
+
+**Ids.** With `preserveIds` (the default) a post keeps the item's id when no post of the network has it and it is at
+most `quarkword.posts.max-kept-id`; otherwise, and without the option, it gets a new id. An id that is taken costs
+no second try: the posts module gives the new id inside the same save. Every post created or used has a row in the
+map under the item's id. An item without an id that is a whole positive number has no id: its row's key is made of
+its type, title, date, slug, guid, content and excerpt, so the same item of the same export is known again, and
+two such items are one only when they repeat all of that. Items that differ in content alone are two items: the
+second then meets the first's post in the duplicate check, as in WordPress.
+
+**Dates.** The local date is `wp:post_date`, the GMT date `wp:post_date_gmt`, each as `2020-01-02 03:04:05`; the
+day alone, a `T` between day and time and a fraction of a second are read too, as WordPress's database reads them.
+An empty date, `0` and the zero date `0000-00-00 00:00:00` are no date: without a GMT date it comes from the local
+date in the site's time zone; without a local date from the GMT date; without both the post is dated when it is
+imported. A draft or pending post without a GMT date keeps a floating date. A local date that is no date fails the
+item; a GMT date that is no date counts as not given.
+
+**Parents and featured images.** A parent the import already has is set at once, under its new id. One that comes
+later in the export leaves the post without parent and noted in its map row (`pending.parent`, the export's id) for
+the fix-ups. The featured image (`_thumbnail_id`) is handled the same way: stored under the new id when the import
+has that post, else noted (`pending.thumbnail`) and not stored yet.
+
+**Terms.** Each `category` element of an item that carries a slug names a term: `domain` is the taxonomy (`tag`
+means `post_tag`), looked up by the slug as WordPress's `term_exists` looks up text (as a slug, then as a name). A
+term that is not there is created from the element's name and slug (`terms_created`) and gets a map row
+(`<taxonomy>:slug:<slug>`); one that cannot be created is reported with WordPress's line (`Failed to import
+<taxonomy> <name>`, `term_failed`). Per taxonomy the item's terms replace the post's, also in a taxonomy the post's
+type is not registered for. A `nav_menu` term is left out and counted, and a term of a taxonomy the site does not have
+is reported and counted, as their definitions are. An item's first `max-item-terms` terms are read; the others are
+left out, counted (`terms_over_limit`) and reported in one line (`post_terms_over_limit`).
+
+**Meta.** Rows are added in the export's order, duplicates included. As in WordPress's importer, the rows of
+`_edit_lock`, `_wp_attached_file`, `_wp_attachment_metadata` and `_wp_font_face_file` are left out, and `_edit_last`
+names the user its author was mapped to (the value is read as a number; a row that names no author of the export is
+left out). Values are read as term meta values are (see Terms). A key registered for the post's type is sanitized by
+its sanitizer, with the importing user's identity; a value it refuses, and a value longer than 16,777,216
+characters, is left out and reported (`post_meta_failed`), and the post is imported all the same.
+
+**Comments** are not imported; they are counted as skipped (`comments`) for every post created or used.
+
+**Failures.** An item the posts module refuses before it writes (no title, content and excerpt; a status, password,
+ping status or guid longer than its column; a type, status or author the importing user may not use) is reported
+with WordPress's line and the reason (`Failed to import Post “<title>”: <reason>`, `post_failed`, counted as
+`posts_failed`), and the batch goes on. A batch that fails for another reason (the database refuses a row, such as a post
+larger than a MySQL statement may be; an observer of the application throws) is done again item by item, and an item that fails on its own, twice, is
+reported and left out whole: its post, its terms' assignments, its meta and its row. Five items in a row failing
+that way is the server's failure, not theirs: the import then stops, failed.
+
+The phase's position is the number of items done, so `ImportStatus.done` compares with `total` while it runs. Titles,
+types and keys are cut to 80 characters in problems and counts.
+
 ## Configuration
 
 | Key | Default | Meaning |
@@ -204,6 +302,7 @@ Names, slugs and taxonomies are cut to 80 characters in problems and counts.
 | `quarkword.import.max-problems` | `1000` | Problems kept per job; further ones are counted in one final marker. |
 | `quarkword.import.resume-after` | `5m` | Heartbeat age after which another worker takes a running job over. |
 | `quarkword.import.poll-interval` | `2s` | How often an idle worker looks for jobs. |
+| `quarkword.import.max-item-terms` | `500` | How many terms one item may name; further ones are left out and reported. An item's terms are set inside its batch's transaction, and the time that takes grows faster than their number. |
 | `quarkword.import.max-authors` | `1000` | How many authors of an export users are looked up and created for, in file order; the content of any further author goes to the default author. |
 | `quarkword.import.users-csv.max-size` | `10M` | The largest users CSV read; a larger one brings no password. |
 | `quarkword.import.users-csv.max-rows` | `100000` | The most rows read from a users CSV, its header included; a longer one brings no password. |
@@ -237,7 +336,11 @@ Two tables, migration band 8, both deleted with their site:
   key is `<taxonomy>:<old term id>`, or `<taxonomy>:slug:<slug>` for a definition without an id; an id or slug the
   export writes again gets `<taxonomy>:again:<n>:<id>` (or `…:again:<n>:slug:<slug>`), `n` counting from 2, so every
   definition has a row of its own; a key the column cannot hold or tell apart is `sha256:` and the SHA-256 of that
-  key. A term's row carries `pending.termParent` while its parent is still to be set.
+  key. A term an item names and the import creates has the key `<taxonomy>:slug:<slug>` too. A term's row carries
+  `pending.termParent` while its parent is still to be set. A post's key is the item's id in the export, or, for an
+  item without a positive id, `noid:` and the SHA-256 of its type, title, date, slug, guid, content and excerpt. A post's row carries
+  `pending.parent` and `pending.thumbnail`, the export's ids, while its parent and its featured image are still to be
+  set.
 
 ## Content rewriting
 
@@ -300,7 +403,23 @@ nested deeper than the block parser's limit (1024 levels) keeps its block attrib
 | D31 | Term meta that looks like serialized PHP and cannot be read stays the text it was; WordPress stores an empty text. The text also stays for a value that reads as PHP's null (WordPress stores no value), for an enum (WordPress stores an empty text unless the site has the class), for a number beyond a double (WordPress stores `INF`), for a custom-serialized object inside an array (WordPress's import stops there with a fatal error), and for a value nested deeper than 64 levels, longer than 16,777,216 characters once written out, or whose back-references would copy more than that (WordPress stores the array). A value longer than 16,777,216 characters is left out and reported; WordPress stores it. |
 | D32 | A term of a taxonomy whose terms the importing user may not create is reported and left out. WordPress's importer creates terms without asking for a capability. |
 | D33 | A second import of the same export leaves every term the first one mapped alone, while that term exists. WordPress looks each definition up by slug and name again, so a term whose slug was changed in between is created a second time. |
-| D34 | A slug or a parent text that the slug rule reduces to nothing (`!!!`, `---`, `?`) names no term here: such a definition's term is created from its name, and such a parent is left out and reported. WordPress's lookup then takes the oldest term of the taxonomy: as the definition's term, so it creates none, or as the parent. A `wp:term` without a taxonomy is reported even when some term of the site has its slug; WordPress then finds that term, in whatever taxonomy, and says nothing. |
+| D34 | A slug or a parent text that the slug rule reduces to nothing (`!!!`, `---`, `?`) names no term here: such a definition's term is created from its name, such a parent is left out and reported, and an item's term with such a slug is created from its name and set on the post. WordPress's lookup then takes the oldest term of the taxonomy: as the definition's term, so it creates none; as the parent; or as the item's term, so the post gets a term it never had (`uncategorized`, the site's first tag). A `wp:term` without a taxonomy is reported even when some term of the site has its slug; WordPress then finds that term, in whatever taxonomy, and says nothing. |
+| D35 | Comments are not imported: the comments of every post created or used are counted as skipped. WordPress imports them. |
+| D36 | `nav_menu_item` items (the items of classic menus) are left out and counted, as is a `nav_menu` term an item names. WordPress imports the items into their menus. |
+| D37 | `revision` items are left out and counted: QuarkWord keeps revisions in a store of their own, not as posts. WordPress imports a revision as a post of the type `revision`; a post whose parent is a revision keeps that parent there and has none here. |
+| D38 | A post keeps its id when no post of the network has it and it is at most `quarkword.posts.max-kept-id` (posts D39); WordPress keeps it when its own site has no such post, whatever the id. So the second site of a network that imports an export gets new ids, and ids such as 2147483648 are not kept. An id that is not a whole positive number is no id, and the item gets a new one; WordPress reads the leading digits (`12abc` is 12). Without `preserveIds` every post gets a new id; WordPress has no such option. |
+| D39 | A second import of the same export skips every item the first one mapped, while its post exists: no "already exists" line, no terms, no meta. A post found only by title, date and type gets the item's terms and those meta rows it does not hold yet (posts D42). WordPress finds every post again by title, date and type, sets its terms again and adds every meta row again, so each import doubles a post's meta; and it does not find a post whose title holds a backslash, which it then makes again (posts D40). |
+| D40 | Post meta is read as term meta is (D31): a value that looks like serialized PHP and cannot be read stays the text it was, where WordPress stores an empty text; PHP's null as a whole value stays its text `N;`, where WordPress stores no value; a value longer than 16,777,216 characters is left out and reported. A number or a truth value read from serialized PHP is stored as that (`i:5;` as 5, `b:0;` as false); WordPress stores their text (`5`, an empty text). |
+| D41 | A batch of items is one transaction, and an item that fails is left out whole: its post, its terms, its meta and its row. WordPress has no transaction: an item that fails half-way leaves what was written before. Five items in a row that fail for no reason of their own stop the import; WordPress goes on. |
+| D42 | `fetchAttachments` is on unless it is turned off. In WordPress's import screen the box "Download and import file attachments" is not ticked. |
+| D43 | An item the importing user may not save is reported and left out: the type's capability to create posts, to publish them or to edit others' posts is checked as for any save, as are the capabilities to create and assign terms. WordPress's importer checks no capability. |
+| D44 | A featured image (`_thumbnail_id`) that names a post the import does not have is not stored until the import has that post, and stays unset when it never has; WordPress stores the export's id, which names another post of the new site, or none. Of several `_thumbnail_id` rows the last counts; WordPress stores each. A value that names no post (`abc`) is stored as it is; WordPress stores the id of whichever post it imported without an id, when there is one. |
+| D45 | An item that names itself as its parent gets no parent. WordPress stores the post as its own parent. |
+| D46 | A post's date is stored once (posts D3): when an item gives both dates and they disagree in the site's time zone, the GMT date counts and the local date follows it; WordPress stores both texts. A GMT date that is no date (`garbage`, `2020-02-31 00:00:00`) counts as not given and is computed from the local date; WordPress stores the zero GMT date for such a post, published or not. A local date with an hour beyond 23, a minute or a second beyond 59, fails the item (WordPress stores the zero date), as does a date before the year 1000 (posts D6; WordPress stores it). A fraction of a second is cut off; WordPress's database rounds the local date. |
+| D47 | The duplicate check compares an item's date as the export writes it and also as a post imported from that item is dated here (posts D3): its GMT date in the site's time zone, and its local date as the zone has it, a time the zone skips being the time after the gap. So a post an import made is found again. WordPress compares the date as written with the local date it stored. An item with neither a title nor a date (a title of `0` counts as none) is never a duplicate; WordPress takes whichever post of the type its database answers first and gives that post the item's terms and meta. |
+| D48 | `wp_global_styles` items are left out, counted and reported while the import's saves are filtered: in a network, and for an importing user without `unfiltered_html`. WordPress stores them through its global-styles filter, which drops unknown keys and, without `edit_css`, the custom CSS; QuarkWord has no such filter yet, and the skip goes when it arrives with global styles. An unfiltered import on a single site stores them as written, as WordPress does. |
+| D49 | An item's terms beyond `quarkword.import.max-item-terms` (500 unless set) are left out and reported. WordPress has no limit. |
+| D50 | An item without a positive id is known by its type, title, date, slug, guid, content and excerpt. A second item that repeats all of them is the first again: it is left out and counted (`duplicate_id`), also on a later import of the export. WordPress has no such key: it finds the first item's post by title, date and type and gives it the repeat's terms and meta once more, or, for an item with the zero date, makes a second post. |
 
 ## Source policy
 

@@ -58,6 +58,13 @@ public interface ImportConfig {
     @WithDefault("1000")
     int maxAuthors();
 
+    /**
+     * How many terms one item may name; further ones are left out and reported. An item's terms are looked up, created
+     * and set inside its batch's transaction, and the time that takes grows faster than their number.
+     */
+    @WithDefault("500")
+    int maxItemTerms();
+
     /** The users CSV that brings password hashes. */
     UsersCsv usersCsv();
 

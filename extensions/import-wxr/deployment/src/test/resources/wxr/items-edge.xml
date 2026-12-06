@@ -1,0 +1,1805 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0"
+	xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:wp="http://wordpress.org/export/1.2/"
+>
+<channel>
+	<title>Items edge</title>
+	<link>http://items.example.test</link>
+	<description>Item shapes</description>
+	<language>en-US</language>
+	<wp:wxr_version>1.2</wp:wxr_version>
+	<wp:base_site_url>http://items.example.test</wp:base_site_url>
+	<wp:base_blog_url>http://items.example.test</wp:base_blog_url>
+	<wp:author><wp:author_id>2</wp:author_id><wp:author_login><![CDATA[alice]]></wp:author_login><wp:author_email><![CDATA[alice@example.test]]></wp:author_email><wp:author_display_name><![CDATA[Alice]]></wp:author_display_name><wp:author_first_name><![CDATA[]]></wp:author_first_name><wp:author_last_name><![CDATA[]]></wp:author_last_name></wp:author>
+	<item>
+		<title><![CDATA[Zero dates]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=500]]></guid>
+		<content:encoded><![CDATA[content of 500]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>500</wp:post_id>
+		<wp:post_date><![CDATA[0000-00-00 00:00:00]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[0000-00-00 00:00:00]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-500]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Zero local, gmt given]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=501]]></guid>
+		<content:encoded><![CDATA[content of 501]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>501</wp:post_id>
+		<wp:post_date><![CDATA[0000-00-00 00:00:00]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-07-03 03:03:03]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-501]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Year zero]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=502]]></guid>
+		<content:encoded><![CDATA[content of 502]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>502</wp:post_id>
+		<wp:post_date><![CDATA[0000-01-01 00:00:00]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[0000-01-01 00:00:00]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-502]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Year 99999]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=503]]></guid>
+		<content:encoded><![CDATA[content of 503]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>503</wp:post_id>
+		<wp:post_date><![CDATA[99999-01-01 00:00:00]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[99999-01-01 00:00:00]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-503]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Date only]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=504]]></guid>
+		<content:encoded><![CDATA[content of 504]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>504</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-504]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[T separator]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=505]]></guid>
+		<content:encoded><![CDATA[content of 505]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>505</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02T03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-505]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Garbage dates]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=506]]></guid>
+		<content:encoded><![CDATA[content of 506]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>506</wp:post_id>
+		<wp:post_date><![CDATA[garbage]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[garbage]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-506]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Month 13]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=507]]></guid>
+		<content:encoded><![CDATA[content of 507]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>507</wp:post_id>
+		<wp:post_date><![CDATA[2020-13-01 00:00:00]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-13-01 00:00:00]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-507]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Hour 25]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=508]]></guid>
+		<content:encoded><![CDATA[content of 508]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>508</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 25:00:00]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-508]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Padded date]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=509]]></guid>
+		<content:encoded><![CDATA[content of 509]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>509</wp:post_id>
+		<wp:post_date><![CDATA[ 2020-01-02 03:04:05 ]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-509]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Garbage gmt]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=510]]></guid>
+		<content:encoded><![CDATA[content of 510]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>510</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[garbage]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-510]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Invalid gmt day]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=511]]></guid>
+		<content:encoded><![CDATA[content of 511]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>511</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-02-31 00:00:00]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-511]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Dates 0]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=512]]></guid>
+		<content:encoded><![CDATA[content of 512]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>512</wp:post_id>
+		<wp:post_date><![CDATA[0]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[0]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-512]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Year 999]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=513]]></guid>
+		<content:encoded><![CDATA[content of 513]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>513</wp:post_id>
+		<wp:post_date><![CDATA[0999-06-01 00:00:00]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[0999-06-01 00:00:00]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-513]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Year 9999]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=514]]></guid>
+		<content:encoded><![CDATA[content of 514]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>514</wp:post_id>
+		<wp:post_date><![CDATA[9999-12-31 23:59:59]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[9999-12-31 23:59:59]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-514]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Gmt 0]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=515]]></guid>
+		<content:encoded><![CDATA[content of 515]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>515</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[0]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-515]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Draft with gmt]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=516]]></guid>
+		<content:encoded><![CDATA[content of 516]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>516</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-516]]></wp:post_name>
+		<wp:status><![CDATA[draft]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Pending zero gmt]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=517]]></guid>
+		<content:encoded><![CDATA[content of 517]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>517</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[0000-00-00 00:00:00]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-517]]></wp:post_name>
+		<wp:status><![CDATA[pending]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Future in the past]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=518]]></guid>
+		<content:encoded><![CDATA[content of 518]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>518</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-518]]></wp:post_name>
+		<wp:status><![CDATA[future]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Fractional seconds]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=519]]></guid>
+		<content:encoded><![CDATA[content of 519]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>519</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05.789]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-519]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Year 1000]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=498]]></guid>
+		<content:encoded><![CDATA[content of 498]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>498</wp:post_id>
+		<wp:post_date><![CDATA[1000-01-01 00:00:00]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[1000-01-01 00:00:00]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-498]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Gmt only]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=499]]></guid>
+		<content:encoded><![CDATA[content of 499]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>499</wp:post_id>
+		<wp:post_date><![CDATA[]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-07-03 03:03:03]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-499]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Status Publish]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=520]]></guid>
+		<content:encoded><![CDATA[content of 520]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>520</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-520]]></wp:post_name>
+		<wp:status><![CDATA[Publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Status odd chars]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=521]]></guid>
+		<content:encoded><![CDATA[content of 521]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>521</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-521]]></wp:post_name>
+		<wp:status><![CDATA[pub lish!]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Status empty]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=522]]></guid>
+		<content:encoded><![CDATA[content of 522]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>522</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-522]]></wp:post_name>
+		<wp:status><![CDATA[]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Status missing]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=523]]></guid>
+		<content:encoded><![CDATA[content of 523]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>523</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-523]]></wp:post_name>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Status long]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=524]]></guid>
+		<content:encoded><![CDATA[content of 524]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>524</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-524]]></wp:post_name>
+		<wp:status><![CDATA[aaaaaaaaaaaaaaaaaaaaaaaaa]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Status inherit]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=525]]></guid>
+		<content:encoded><![CDATA[content of 525]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>525</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-525]]></wp:post_name>
+		<wp:status><![CDATA[inherit]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Status markup]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=526]]></guid>
+		<content:encoded><![CDATA[content of 526]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>526</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-526]]></wp:post_name>
+		<wp:status><![CDATA[<b>x</b>]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Status twenty]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=527]]></guid>
+		<content:encoded><![CDATA[content of 527]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>527</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-527]]></wp:post_name>
+		<wp:status><![CDATA[bbbbbbbbbbbbbbbbbbbb]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Status private sticky pw]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=528]]></guid>
+		<content:encoded><![CDATA[content of 528]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>528</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-528]]></wp:post_name>
+		<wp:status><![CDATA[private]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[pw]]></wp:post_password>
+		<wp:is_sticky>1</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Status publish pw sticky]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=529]]></guid>
+		<content:encoded><![CDATA[content of 529]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>529</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-529]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[pw2]]></wp:post_password>
+		<wp:is_sticky>1</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Type Post]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=530]]></guid>
+		<content:encoded><![CDATA[content of 530]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>530</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-530]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[Post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Type padded]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=531]]></guid>
+		<content:encoded><![CDATA[content of 531]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>531</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-531]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[ post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Type empty]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=532]]></guid>
+		<content:encoded><![CDATA[content of 532]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>532</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-532]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Type missing]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=533]]></guid>
+		<content:encoded><![CDATA[content of 533]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>533</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-533]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Type long]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=534]]></guid>
+		<content:encoded><![CDATA[content of 534]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>534</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-534]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Type markup]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=535]]></guid>
+		<content:encoded><![CDATA[content of 535]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>535</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-535]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[<script>alert(1)</script>]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Own parent]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=540]]></guid>
+		<content:encoded><![CDATA[content of 540]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>540</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-540]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>540</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[page]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Cycle a]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=541]]></guid>
+		<content:encoded><![CDATA[content of 541]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>541</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-541]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>542</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[page]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Cycle b]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=542]]></guid>
+		<content:encoded><![CDATA[content of 542]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>542</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-542]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>541</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[page]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Negative parent]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=543]]></guid>
+		<content:encoded><![CDATA[content of 543]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>543</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-543]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>-5</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[page]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Absent parent]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=544]]></guid>
+		<content:encoded><![CDATA[content of 544]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>544</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-544]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>99999</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[page]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Post under page]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=545]]></guid>
+		<content:encoded><![CDATA[content of 545]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>545</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-545]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>544</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Twice one]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=550]]></guid>
+		<content:encoded><![CDATA[content of 550]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>550</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-550]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Twice two]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=550]]></guid>
+		<content:encoded><![CDATA[content of 550]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>550</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-550]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[First of id is no type]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=551]]></guid>
+		<content:encoded><![CDATA[content of 551]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>551</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-551]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[product]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Second of id is a post]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=551]]></guid>
+		<content:encoded><![CDATA[content of 551]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>551</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-551]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Negative id]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=-7]]></guid>
+		<content:encoded><![CDATA[content of -7]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>-7</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p--7]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Above int]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=2147483648]]></guid>
+		<content:encoded><![CDATA[content of 2147483648]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>2147483648</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-2147483648]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Id with letters]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=12abc]]></guid>
+		<content:encoded><![CDATA[content of 12abc]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>12abc</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-12abc]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[No id element]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=none]]></guid>
+		<content:encoded><![CDATA[content of none]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-none]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[First of id is auto-draft]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=552]]></guid>
+		<content:encoded><![CDATA[content of 552]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>552</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-552]]></wp:post_name>
+		<wp:status><![CDATA[auto-draft]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Second of id after auto-draft]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=552]]></guid>
+		<content:encoded><![CDATA[content of 552]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>552</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-552]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Unknown author]]></title>
+		<dc:creator><![CDATA[nobody]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=560]]></guid>
+		<content:encoded><![CDATA[content of 560]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>560</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-560]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[No creator]]></title>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=561]]></guid>
+		<content:encoded><![CDATA[content of 561]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>561</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-561]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Empty creator]]></title>
+		<dc:creator><![CDATA[]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=562]]></guid>
+		<content:encoded><![CDATA[content of 562]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>562</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-562]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Creator ALICE]]></title>
+		<dc:creator><![CDATA[ALICE]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=563]]></guid>
+		<content:encoded><![CDATA[content of 563]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>563</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-563]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Menu order big]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=570]]></guid>
+		<content:encoded><![CDATA[content of 570]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>570</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-570]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>99999999999</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Menu order negative]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=571]]></guid>
+		<content:encoded><![CDATA[content of 571]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>571</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-571]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>-3</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Menu order text]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=572]]></guid>
+		<content:encoded><![CDATA[content of 572]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>572</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-572]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>abc</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Long password]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=573]]></guid>
+		<content:encoded><![CDATA[content of 573]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>573</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-573]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Long ping status]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=574]]></guid>
+		<content:encoded><![CDATA[content of 574]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>574</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[xxxxxxxxxxxxxxxxxxxxxxxxx]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-574]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Odd comment status]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=585]]></guid>
+		<content:encoded><![CDATA[content of 585]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>585</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[Weird One]]></wp:comment_status>
+		<wp:ping_status><![CDATA[Odd <b>Ping</b>]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-585]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[No guid]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<content:encoded><![CDATA[content of 575]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>575</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-575]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Empty guid]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[]]></guid>
+		<content:encoded><![CDATA[content of 576]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>576</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-576]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Long guid]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg]]></guid>
+		<content:encoded><![CDATA[content of 577]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>577</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-577]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Empty slug]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=578]]></guid>
+		<content:encoded><![CDATA[content of 578]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>578</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Slug odd]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=579]]></guid>
+		<content:encoded><![CDATA[content of 579]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>579</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[Hello World! Ünï]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=580]]></guid>
+		<content:encoded><![CDATA[]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>580</wp:post_id>
+		<wp:post_date><![CDATA[2031-03-03 03:03:03]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2031-03-03 03:03:03]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-580]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=581]]></guid>
+		<content:encoded><![CDATA[only content]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>581</wp:post_id>
+		<wp:post_date><![CDATA[2032-03-03 03:03:03]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2032-03-03 03:03:03]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-581]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Sticky 2]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=582]]></guid>
+		<content:encoded><![CDATA[content of 582]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>582</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-582]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>2</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Sticky draft]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=583]]></guid>
+		<content:encoded><![CDATA[content of 583]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>583</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-583]]></wp:post_name>
+		<wp:status><![CDATA[draft]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>1</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=584]]></guid>
+		<content:encoded><![CDATA[content of 584]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>584</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-584]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Bare category]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=590]]></guid>
+		<content:encoded><![CDATA[content of 590]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>590</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-590]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+		<category><![CDATA[Bare Cat]]></category>
+	</item>
+	<item>
+		<title><![CDATA[Empty nicename]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=591]]></guid>
+		<content:encoded><![CDATA[content of 591]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>591</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-591]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+		<category domain="category" nicename=""><![CDATA[Named Only]]></category>
+	</item>
+	<item>
+		<title><![CDATA[Tag on page]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=592]]></guid>
+		<content:encoded><![CDATA[content of 592]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>592</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-592]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[page]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+		<category domain="post_tag" nicename="page-tag"><![CDATA[Page Tag]]></category>
+	</item>
+	<item>
+		<title><![CDATA[Twice the same term]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=593]]></guid>
+		<content:encoded><![CDATA[content of 593]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>593</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-593]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+		<category domain="category" nicename="twice"><![CDATA[Twice]]></category>
+		<category domain="category" nicename="twice"><![CDATA[Twice]]></category>
+	</item>
+	<item>
+		<title><![CDATA[Name without slug match]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=594]]></guid>
+		<content:encoded><![CDATA[content of 594]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>594</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-594]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+		<category domain="category" nicename="new-slug-a"><![CDATA[Bare Cat]]></category>
+	</item>
+	<item>
+		<title><![CDATA[Empty name]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=595]]></guid>
+		<content:encoded><![CDATA[content of 595]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>595</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-595]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+		<category domain="category" nicename="empty-name"><![CDATA[]]></category>
+	</item>
+	<item>
+		<title><![CDATA[Format nonsense]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=596]]></guid>
+		<content:encoded><![CDATA[content of 596]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>596</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-596]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+		<category domain="post_format" nicename="post-format-nonsense"><![CDATA[Nonsense]]></category>
+	</item>
+	<item>
+		<title><![CDATA[Genre child by item]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=597]]></guid>
+		<content:encoded><![CDATA[content of 597]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>597</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-597]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+		<category domain="genre" nicename="jazz"><![CDATA[Jazz]]></category>
+	</item>
+	<item>
+		<title><![CDATA[Tag domain]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=598]]></guid>
+		<content:encoded><![CDATA[content of 598]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>598</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-598]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+		<category domain="tag" nicename="old-tag"><![CDATA[Old Tag]]></category>
+	</item>
+	<item>
+		<title><![CDATA[Encoded term name]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=599]]></guid>
+		<content:encoded><![CDATA[content of 599]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>599</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-599]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+		<category domain="category" nicename="amp-cat"><![CDATA[Amp & Cat <b>x</b>]]></category>
+	</item>
+	<item>
+		<title><![CDATA[Meta shapes]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=600]]></guid>
+		<content:encoded><![CDATA[content of 600]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>600</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-600]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+		<wp:postmeta><wp:meta_key><![CDATA[kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk]]></wp:meta_key><wp:meta_value><![CDATA[key 255]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk]]></wp:meta_key><wp:meta_value><![CDATA[key 256]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[0]]></wp:meta_key><wp:meta_value><![CDATA[key zero]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[_edit_last]]></wp:meta_key><wp:meta_value><![CDATA[ 2]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[_edit_last]]></wp:meta_key><wp:meta_value><![CDATA[2abc]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[_edit_last]]></wp:meta_key><wp:meta_value><![CDATA[02]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[_edit_last]]></wp:meta_key><wp:meta_value><![CDATA[2]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[_edit_last]]></wp:meta_key><wp:meta_value><![CDATA[77]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[_EDIT_LOCK]]></wp:meta_key><wp:meta_value><![CDATA[1:1]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[_edit_lock]]></wp:meta_key><wp:meta_value><![CDATA[1:1]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[_wp_attached_file]]></wp:meta_key><wp:meta_value><![CDATA[2019/03/x.png]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[_wp_attachment_metadata]]></wp:meta_key><wp:meta_value><![CDATA[a:0:{}]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[_wp_font_face_file]]></wp:meta_key><wp:meta_value><![CDATA[f.woff]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[null]]></wp:meta_key><wp:meta_value><![CDATA[N;]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[false]]></wp:meta_key><wp:meta_value><![CDATA[b:0;]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[true]]></wp:meta_key><wp:meta_value><![CDATA[b:1;]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[int]]></wp:meta_key><wp:meta_value><![CDATA[i:5;]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[float]]></wp:meta_key><wp:meta_value><![CDATA[d:1.5;]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[emptyarr]]></wp:meta_key><wp:meta_value><![CDATA[a:0:{}]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[nested]]></wp:meta_key><wp:meta_value><![CDATA[a:2:{s:1:"a";a:1:{i:0;s:1:"x";}s:1:"b";O:3:"Foo":1:{s:1:"p";i:1;}}]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[list]]></wp:meta_key><wp:meta_value><![CDATA[a:3:{i:0;s:1:"a";i:1;s:1:"b";i:2;s:1:"c";}]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[padded]]></wp:meta_key><wp:meta_value><![CDATA[  i:5;  ]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[empty]]></wp:meta_key><wp:meta_value><![CDATA[]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[_wp_old_slug]]></wp:meta_key><wp:meta_value><![CDATA[older]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[_wp_page_template]]></wp:meta_key><wp:meta_value><![CDATA[tpl.php]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[footnotes]]></wp:meta_key><wp:meta_value><![CDATA[[{"id":"a","content":"<script>x</script><b>b</b>"}]]]></wp:meta_value></wp:postmeta>
+	</item>
+	<item>
+		<title><![CDATA[Thumbnail text]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=601]]></guid>
+		<content:encoded><![CDATA[content of 601]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>601</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-601]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+		<wp:postmeta><wp:meta_key><![CDATA[_thumbnail_id]]></wp:meta_key><wp:meta_value><![CDATA[abc]]></wp:meta_value></wp:postmeta>
+	</item>
+	<item>
+		<title><![CDATA[Two thumbnails]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=602]]></guid>
+		<content:encoded><![CDATA[content of 602]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>602</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-602]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+		<wp:postmeta><wp:meta_key><![CDATA[_thumbnail_id]]></wp:meta_key><wp:meta_value><![CDATA[540]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[_thumbnail_id]]></wp:meta_key><wp:meta_value><![CDATA[544]]></wp:meta_value></wp:postmeta>
+	</item>
+	<item>
+		<title><![CDATA[Thumbnail absent]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=603]]></guid>
+		<content:encoded><![CDATA[content of 603]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>603</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-603]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+		<wp:postmeta><wp:meta_key><![CDATA[_thumbnail_id]]></wp:meta_key><wp:meta_value><![CDATA[88888]]></wp:meta_value></wp:postmeta>
+	</item>
+	<item>
+		<title><![CDATA[Thumbnail self]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=604]]></guid>
+		<content:encoded><![CDATA[content of 604]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>604</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-604]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+		<wp:postmeta><wp:meta_key><![CDATA[_thumbnail_id]]></wp:meta_key><wp:meta_value><![CDATA[604]]></wp:meta_value></wp:postmeta>
+	</item>
+	<item>
+		<title><![CDATA[Thumbnail later]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=605]]></guid>
+		<content:encoded><![CDATA[content of 605]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>605</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-605]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+		<wp:postmeta><wp:meta_key><![CDATA[_thumbnail_id]]></wp:meta_key><wp:meta_value><![CDATA[606]]></wp:meta_value></wp:postmeta>
+	</item>
+	<item>
+		<title><![CDATA[The later one]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=606]]></guid>
+		<content:encoded><![CDATA[content of 606]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>606</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-606]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[page]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+	<item>
+		<title><![CDATA[Huge id]]></title>
+		<dc:creator><![CDATA[alice]]></dc:creator>
+		<guid isPermaLink="false"><![CDATA[http://items.example.test/?p=99999999999999999999]]></guid>
+		<content:encoded><![CDATA[content of 99999999999999999999]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>99999999999999999999</wp:post_id>
+		<wp:post_date><![CDATA[2020-01-02 03:04:05]]></wp:post_date>
+		<wp:post_date_gmt><![CDATA[2020-01-02 01:04:05]]></wp:post_date_gmt>
+		<wp:comment_status><![CDATA[open]]></wp:comment_status>
+		<wp:ping_status><![CDATA[open]]></wp:ping_status>
+		<wp:post_name><![CDATA[p-99999999999999999999]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:menu_order>0</wp:menu_order>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<wp:post_password><![CDATA[]]></wp:post_password>
+		<wp:is_sticky>0</wp:is_sticky>
+	</item>
+</channel>
+</rss>

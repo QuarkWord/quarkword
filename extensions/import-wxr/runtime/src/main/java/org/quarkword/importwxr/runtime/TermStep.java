@@ -1,17 +1,12 @@
 package org.quarkword.importwxr.runtime;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.TextNode;
 import io.quarkus.security.ForbiddenException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
 import org.jboss.logging.Logger;
@@ -22,17 +17,7 @@ import org.quarkword.importwxr.ImportPhase;
 import org.quarkword.importwxr.ImportProblem;
 import org.quarkword.importwxr.runtime.TermEntries.Entry;
 import org.quarkword.importwxr.runtime.TermEntries.Group;
-import org.quarkword.lib.phpserialize.MaybeUnserializeResult;
-import org.quarkword.lib.phpserialize.ParseOptions;
-import org.quarkword.lib.phpserialize.PhpArray;
-import org.quarkword.lib.phpserialize.PhpCustomObject;
-import org.quarkword.lib.phpserialize.PhpEnum;
-import org.quarkword.lib.phpserialize.PhpFloat;
-import org.quarkword.lib.phpserialize.PhpObject;
-import org.quarkword.lib.phpserialize.PhpSerializeException;
-import org.quarkword.lib.phpserialize.PhpValue;
 import org.quarkword.lib.wxr.WxrMeta;
-import org.quarkword.persistence.runtime.JsonValues;
 import org.quarkword.taxonomy.Taxonomies;
 import org.quarkword.taxonomy.TermChanges;
 import org.quarkword.taxonomy.TermException;
@@ -107,23 +92,6 @@ public class TermStep implements ImportStep {
 
     /** A parent text longer than this names no term: it is looked up, but never marked for the fix-ups. */
     static final int MAX_PARENT = 1_000;
-
-    /** The longest meta key WordPress's column holds; a longer key is left out, as WordPress leaves it out. */
-    static final int MAX_META_KEY = 255;
-
-    /**
-     * The most characters a stored meta value holds, texts and names together, and the longest name of a field in
-     * it: the JSON reader the rows of the database go through reads no text beyond 20,000,000 characters and no name
-     * beyond 50,000, so more could be written but never read again.
-     */
-    static final int MAX_META_TEXT = 16 * 1024 * 1024;
-
-    static final int MAX_META_NAME = 32 * 1024;
-
-    private static final ObjectMapper JSON = new ObjectMapper();
-
-    /** How serialized meta is written out: the copies made for back-references hold no more than a value may. */
-    private static final ParseOptions EXPANSION = ParseOptions.PHP_COMPATIBLE.withMaxExpandedBytes(MAX_META_TEXT);
 
     @Inject
     ImportMap map;
@@ -315,11 +283,11 @@ public class TermStep implements ImportStep {
         List<TermImports.MetaEntry> rows = new ArrayList<>(entry.meta().size());
         for (WxrMeta meta : entry.meta()) {
             String key = meta.key();
-            if (key == null || phpEmpty(key) || key.codePointCount(0, key.length()) > MAX_META_KEY) {
+            if (!MetaRules.key(key)) {
                 // WordPress adds no row for such a key, and says nothing
                 continue;
             }
-            Optional<JsonNode> value = metaValue(meta);
+            Optional<JsonNode> value = MetaRules.value(meta);
             if (value.isPresent()) {
                 rows.add(new TermImports.MetaEntry(key, value.get()));
             } else {
@@ -414,106 +382,25 @@ public class TermStep implements ImportStep {
      * {@value #MAX_UNKNOWN_KINDS} taxonomies have a kind of their own, any further one is counted with the others.
      */
     static void skipUnknownTaxonomy(Counts counts, String taxonomy) {
-        String kind = UNKNOWN_TAXONOMY + AuthorNames.shortened(taxonomy);
+        skipKind(counts, UNKNOWN_TAXONOMY, OTHER_TAXONOMIES, taxonomy);
+    }
+
+    /**
+     * Counts one skipped thing under {@code prefix} and its {@code name}; once {@value #MAX_UNKNOWN_KINDS} names have
+     * a kind of their own under the prefix, any further one is counted under {@code others}, so an export cannot grow
+     * the job's row name by name.
+     */
+    static void skipKind(Counts counts, String prefix, String others, String name) {
+        String kind = prefix + AuthorNames.shortened(name);
         if (counts.skipped(kind) == 0) {
             long kinds = counts.skipped().keySet().stream()
-                    .filter(known -> known.startsWith(UNKNOWN_TAXONOMY) && !known.equals(OTHER_TAXONOMIES))
+                    .filter(known -> known.startsWith(prefix) && !known.equals(others))
                     .count();
             if (kinds >= MAX_UNKNOWN_KINDS) {
-                kind = OTHER_TAXONOMIES;
+                kind = others;
             }
         }
         counts.skip(kind);
-    }
-
-    /**
-     * A meta value as stored: plain text as it is; serialized PHP as the JSON of what it holds, an object as a JSON
-     * object whatever its class, a back-reference as a copy of what it points at. The text stays as it is when it
-     * looks serialized but cannot be read, and when it holds what JSON or a stored value cannot keep: PHP's null as
-     * the whole value, an enum or a custom-serialized object (whose class no site here has), a number that is not
-     * finite or beyond a double, more than {@value JsonValues#MAX_DEPTH} levels, a name longer than
-     * {@value #MAX_META_NAME} characters, more than {@value #MAX_META_TEXT} characters in all, or back-references
-     * whose copies would hold more than that many bytes. Empty when not even the text can be stored: it is longer
-     * than that.
-     */
-    static Optional<JsonNode> metaValue(WxrMeta meta) {
-        if (meta.unserialized() instanceof MaybeUnserializeResult.Parsed parsed && plainData(parsed.value())) {
-            try {
-                Object plain = parsed.value().toJavaObject(EXPANSION);
-                if (fits(plain, 0, new long[] {MAX_META_TEXT})) {
-                    return Optional.of(JsonValues.requireStorable(JSON.valueToTree(plain)));
-                }
-            } catch (PhpSerializeException | IllegalArgumentException unstorable) {
-                // a reference that loops or multiplies, or more than a stored value takes: the text stays what it is
-            }
-        }
-        String text = meta.value() == null ? "" : meta.value();
-        if (text.length() > MAX_META_TEXT) {
-            return Optional.empty();
-        }
-        try {
-            return Optional.of(JsonValues.requireStorable(TextNode.valueOf(text)));
-        } catch (IllegalArgumentException unstorable) {
-            return Optional.empty();
-        }
-    }
-
-    /** Whether JSON keeps everything the value holds: no enum, no custom-serialized object, no number but finite ones. */
-    private static boolean plainData(PhpValue root) {
-        Deque<PhpValue> pending = new ArrayDeque<>();
-        pending.push(root);
-        while (!pending.isEmpty()) {
-            switch (pending.pop()) {
-                case PhpEnum named -> {
-                    return false;
-                }
-                case PhpCustomObject custom -> {
-                    return false;
-                }
-                case PhpFloat number -> {
-                    if (!Double.isFinite(number.value())) {
-                        return false;
-                    }
-                }
-                case PhpArray array -> array.entries().values().forEach(pending::push);
-                case PhpObject object -> pending.push(object.properties());
-                default -> {}
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Whether a value read from serialized PHP, as plain lists, maps and scalars, nests no deeper than a stored value
-     * may and holds no more characters than {@code budget[0]}, which it counts down; a text a back-reference repeats
-     * counts every time.
-     */
-    private static boolean fits(Object value, int depth, long[] budget) {
-        budget[0]--;
-        if (value instanceof String text) {
-            budget[0] -= text.length();
-        } else if (value instanceof List<?> list) {
-            if (depth >= JsonValues.MAX_DEPTH) {
-                return false;
-            }
-            for (Object element : list) {
-                if (!fits(element, depth + 1, budget)) {
-                    return false;
-                }
-            }
-        } else if (value instanceof Map<?, ?> map) {
-            if (depth >= JsonValues.MAX_DEPTH) {
-                return false;
-            }
-            for (Map.Entry<?, ?> field : map.entrySet()) {
-                String name = (String) field.getKey();
-                budget[0] -= name.length();
-                if (name.length() > MAX_META_NAME || !fits(field.getValue(), depth + 1, budget)) {
-                    return false;
-                }
-            }
-        }
-        return budget[0] >= 0;
     }
 
     /** PHP's {@code empty()} for text: "" and "0". */

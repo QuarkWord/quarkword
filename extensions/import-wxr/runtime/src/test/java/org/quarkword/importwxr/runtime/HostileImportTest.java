@@ -6,13 +6,16 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import com.sun.management.ThreadMXBean;
+import java.io.BufferedInputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,10 +26,13 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import org.quarkword.core.UserId;
 import org.quarkword.importwxr.ImportProblem;
 import org.quarkword.importwxr.runtime.AttachmentUrlRemap.Entry;
+import org.quarkword.lib.wxr.WxrItem;
 import org.quarkword.lib.wxr.WxrMeta;
 import org.quarkword.lib.wxr.WxrReadOptions;
+import org.quarkword.lib.wxr.WxrReader;
 
 /**
  * Hostile content for the content rewriters and hostile term definitions and meta values: every case finishes within
@@ -569,7 +575,7 @@ class HostileImportTest {
         }
         values.put("wide", wide.append('}').toString());
         values.put("text 10,000,000", "s:10000000:\"" + "z".repeat(10_000_000) + "\";");
-        values.put("text beyond the limit", "t".repeat(TermStep.MAX_META_TEXT + 1));
+        values.put("text beyond the limit", "t".repeat(MetaRules.MAX_TEXT + 1));
         values.put("wrong length", "s:999999999:\"abc\";");
         values.put("huge count", "a:999999999:{i:0;i:1;}");
 
@@ -578,7 +584,7 @@ class HostileImportTest {
             WxrMeta meta = new WxrMeta("key", value.getValue());
             stored.put(
                     value.getKey(),
-                    bounded("meta " + value.getKey(), value.getValue().length(), () -> TermStep.metaValue(meta)));
+                    bounded("meta " + value.getKey(), value.getValue().length(), () -> MetaRules.value(meta)));
         }
 
         // what is too deep, loops or multiplies stays the text it was
@@ -601,6 +607,95 @@ class HostileImportTest {
         assertThat(stored.get("text 10,000,000"))
                 .hasValueSatisfying(value -> assertThat(value.asText()).hasSize(10_000_000));
         assertThat(stored.get("text beyond the limit")).isEmpty();
+    }
+
+    @Test
+    void anItemWithAHundredThousandMetaRows() throws IOException {
+        // an item of 100,000 rows, read from a file as a job reads it and turned into the rows a post gets
+        StringBuilder export = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n"
+                + "<rss version=\"2.0\" xmlns:wp=\"http://wordpress.org/export/1.2/\">\n<channel>\n"
+                + "<wp:wxr_version>1.2</wp:wxr_version>\n<item><title>Many rows</title><wp:post_id>7</wp:post_id>"
+                + "<wp:post_type>post</wp:post_type>\n");
+        for (int i = 0; i < 100_000; i++) {
+            String key = switch (i % 5) {
+                case 0 -> "_edit_lock";
+                case 1 -> "_edit_last";
+                case 2 -> "_thumbnail_id";
+                case 3 -> "many";
+                default -> "key-" + i;
+            };
+            String value = i % 10 == 3 ? "a:2:{i:0;i:" + i + ";i:1;s:1:\"x\";}" : Integer.toString(i % 1_000);
+            export.append("<wp:postmeta><wp:meta_key><![CDATA[")
+                    .append(key)
+                    .append("]]></wp:meta_key><wp:meta_value><![CDATA[")
+                    .append(value)
+                    .append("]]></wp:meta_value></wp:postmeta>\n");
+        }
+        export.append("</item>\n</channel>\n</rss>\n");
+        Path file = hostileFile(export);
+        Map<Long, UserId> authors = new HashMap<>();
+        for (long id = 0; id < 500; id++) {
+            authors.put(id, UserId.of(1_000 + id));
+        }
+
+        MetaRules.PostRows rows = bounded("item of 100,000 meta rows", export.length(), () -> {
+            try (WxrReader reader = WxrReader.open(new BufferedInputStream(Files.newInputStream(file)))) {
+                WxrItem item = null;
+                while (reader.hasNext()) {
+                    if (reader.next() instanceof WxrItem read) {
+                        item = read;
+                    }
+                }
+                assertThat(ItemStep.weight(item)).isGreaterThan(1_000_000);
+                return MetaRules.postMeta(item.postMeta(), authors);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        });
+
+        // a fifth is the lock; of the editors half are authors of the export; the featured image is one, the last
+        assertThat(rows.entries()).hasSize(20_000 + 20_000 + 10_000);
+        assertThat(rows.thumbnail()).isEqualTo(OptionalLong.of(997));
+        assertThat(rows.leftOut()).isEmpty();
+        assertThat(rows.entries().get(1).value().toString()).isEqualTo("[3,\"x\"]");
+    }
+
+    @Test
+    void hostileDatesAndNumbers() {
+        // a megabyte of text where a date or a number is expected
+        String digits = "9".repeat(1_000_000);
+        for (String text : List.of(
+                digits,
+                "2020-01-02 03:04:05." + digits,
+                "2020-01-02 " + " ".repeat(1_000_000),
+                "-".repeat(1_000_000),
+                "0000-00-00 00:00:00" + "0".repeat(1_000_000))) {
+            assertThat(bounded("date of " + text.length(), text.length(), () -> ItemDates.parse(text))
+                            .kind())
+                    .isEqualTo(ItemDates.Kind.INVALID);
+            assertThat(bounded("gmt date of " + text.length(), text.length(), () -> ItemDates.gmt(text)))
+                    .isEmpty();
+        }
+        assertThat(bounded("number", digits.length(), () -> MetaRules.phpInt(digits)))
+                .isZero();
+        assertThat(bounded("exponent", digits.length(), () -> MetaRules.phpInt("1e" + digits)))
+                .isZero();
+        assertThat(bounded("fraction", digits.length(), () -> MetaRules.phpInt("7." + "1".repeat(1_000_000))))
+                .isEqualTo(7);
+        assertThat(bounded("blanks", digits.length(), () -> MetaRules.phpInt(" ".repeat(1_000_000) + "12")))
+                .isEqualTo(12);
+        // a key of an item whose every field is a megabyte
+        WxrItem item = WxrItem.builder()
+                .title(digits)
+                .postType(digits)
+                .postDate(digits)
+                .postName(digits)
+                .guid(digits)
+                .content(digits)
+                .excerpt(digits)
+                .build();
+        assertThat(bounded("key", 7L * digits.length(), () -> ItemStep.key(item)))
+                .hasSize(69);
     }
 
     private static void category(StringBuilder export, int id, String slug, String parent) {
