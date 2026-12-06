@@ -26,8 +26,9 @@ import org.quarkword.taxonomy.Taxonomies;
  * publishing does, where WordPress gives it to any caller); then, when the save moved the post into or out of a counted
  * status, the counts of all its terms are recomputed. Attachments, whose creation and update are announced with events
  * of their own, get the same treatment on those events. The terms of attachments that inherit from the post are not
- * recounted, as in WordPress. Before a post is deleted, its assignments are removed and their counts recomputed. Runs
- * before application observers, so they see the result.
+ * recounted, as in WordPress. Before a post is deleted, its assignments are removed and their counts recomputed. Counts
+ * are left as they are while counting is deferred on the calling thread ({@link DeferredTermCounting}). Runs before
+ * application observers, so they see the result.
  */
 @ApplicationScoped
 public class PostTermObserver {
@@ -39,7 +40,7 @@ public class PostTermObserver {
     TermAssignments assignments;
 
     @Inject
-    TermCounts counts;
+    DeferredTermCounting counts;
 
     @Inject
     DefaultTerms defaults;
@@ -84,7 +85,7 @@ public class PostTermObserver {
             }
         }
         if (counted(from) != counted(to)) {
-            counts.recount(site, assignments.allTermsOf(site, post.id()));
+            counts.changed(site, assignments.allTermsOf(site, post.id()));
         }
     }
 

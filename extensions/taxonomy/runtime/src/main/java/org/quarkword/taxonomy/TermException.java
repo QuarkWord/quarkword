@@ -11,7 +11,8 @@ import org.quarkword.core.TermId;
  * {@code duplicate_term_slug}, {@code missing_parent}, {@code rest_taxonomy_not_hierarchical} (a parent in a flat
  * taxonomy), {@code db_insert_error} / {@code db_update_error} (a value its column cannot hold), or
  * {@code term_filter_too_large} (a post term filter whose children expansion passes the module's cap; QuarkWord's
- * own). The messages are WordPress's English ones.
+ * own), or {@code term_parent_loop} (an import's parent backfill that would make a loop; QuarkWord's own). The
+ * messages are WordPress's English ones, except for QuarkWord's own codes.
  */
 public class TermException extends IllegalArgumentException {
 
@@ -85,6 +86,11 @@ public class TermException extends IllegalArgumentException {
 
     public static TermException missingParent() {
         return new TermException("missing_parent", "Parent term does not exist.");
+    }
+
+    /** A parent that would make a term its own ancestor (QuarkWord's code: WordPress's API drops such a parent). */
+    public static TermException parentLoop() {
+        return new TermException("term_parent_loop", "A term cannot be its own ancestor.");
     }
 
     public static TermException notHierarchical() {

@@ -25,12 +25,19 @@ import org.quarkword.core.deployment.spi.SiteScopedTableBuildItem;
 import org.quarkword.core.deployment.spi.TaxonomyBuildItem;
 import org.quarkword.taxonomy.Taxonomies;
 import org.quarkword.taxonomy.Taxonomy;
+import org.quarkword.taxonomy.TermCounting;
+import org.quarkword.taxonomy.TermImports;
+import org.quarkword.taxonomy.TermMeta;
 import org.quarkword.taxonomy.TermPermissions;
 import org.quarkword.taxonomy.Terms;
 import org.quarkword.taxonomy.runtime.BuiltInTaxonomies;
 import org.quarkword.taxonomy.runtime.DefaultTerms;
+import org.quarkword.taxonomy.runtime.DeferredTermCounting;
+import org.quarkword.taxonomy.runtime.JpaTermImports;
+import org.quarkword.taxonomy.runtime.JpaTermMeta;
 import org.quarkword.taxonomy.runtime.JpaTerms;
 import org.quarkword.taxonomy.runtime.PostTermObserver;
+import org.quarkword.taxonomy.runtime.RegisteredTermMeta;
 import org.quarkword.taxonomy.runtime.RegisteredTermQueryVariables;
 import org.quarkword.taxonomy.runtime.TaxonomyJson;
 import org.quarkword.taxonomy.runtime.TaxonomyQueryVars;
@@ -64,7 +71,14 @@ class TaxonomyProcessor {
                 JpaTerms.class,
                 TermQueries.class,
                 TermPermissions.class,
-                RegisteredTermQueryVariables.class);
+                RegisteredTermQueryVariables.class,
+                TermMeta.class,
+                JpaTermMeta.class,
+                TermImports.class,
+                JpaTermImports.class,
+                TermCounting.class,
+                DeferredTermCounting.class,
+                RegisteredTermMeta.class);
     }
 
     @BuildStep

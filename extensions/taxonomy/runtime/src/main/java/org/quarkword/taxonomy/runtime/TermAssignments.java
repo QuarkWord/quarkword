@@ -20,7 +20,8 @@ import org.quarkword.persistence.runtime.TenantIds;
 
 /**
  * Assignments of terms to posts, without capability checks: the caller holds the site's post lock. Every change
- * recomputes the counts of the terms it adds or removes.
+ * recomputes the counts of the terms it adds or removes, unless counting is deferred on the calling thread
+ * ({@link DeferredTermCounting}).
  */
 @ApplicationScoped
 public class TermAssignments {
@@ -29,7 +30,7 @@ public class TermAssignments {
     TermAssignmentRepository rows;
 
     @Inject
-    TermCounts counts;
+    DeferredTermCounting counts;
 
     @Inject
     TermEvents events;
@@ -95,7 +96,7 @@ public class TermAssignments {
             }
         }
         rows.flush();
-        counts.recount(site, changed);
+        counts.changed(site, changed);
         events.assigned(site, now, post, taxonomy.key(), before, termsOf(site, post, taxonomy.key()));
     }
 
@@ -117,7 +118,7 @@ public class TermAssignments {
             return false;
         }
         rows.flush();
-        counts.recount(site, removed);
+        counts.changed(site, removed);
         events.assigned(site, now, post, taxonomy, before, termsOf(site, post, taxonomy));
         return true;
     }
@@ -131,6 +132,6 @@ public class TermAssignments {
         List<TermId> terms = assigned.stream().map(row -> TermId.of(row.termId)).toList();
         assigned.forEach(rows::delete);
         rows.flush();
-        counts.recount(site, terms);
+        counts.changed(site, terms);
     }
 }
