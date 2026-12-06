@@ -33,9 +33,9 @@ public final class DuplicateNames {
      * @param slug the slug before it is made unique: the given one, or the one generated from the name
      * @param slugProvided whether the caller gave a slug that is not empty in PHP's sense after sanitizing
      * @param parent the requested parent (empty: top level)
-     * @param sameParentCandidates the taxonomy's terms with that parent whose names have the new name's length, in
-     *     name order (lower-cased, by code point, then id): every possible match and every exact sibling name is among
-     *     them
+     * @param sameParentCandidates terms of the taxonomy with that parent, in the order the match is taken from: at
+     *     least the first term whose name matches (the one with the lowest id) and, when a sibling holds the exact
+     *     name, such a sibling; other terms with that parent may be among them
      * @param slugMatch the taxonomy's term (any parent) whose slug is {@code slug}
      */
     public static Optional<TermId> conflict(

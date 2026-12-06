@@ -4,11 +4,13 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.TypedQuery;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.function.Predicate;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.core.TermId;
@@ -19,6 +21,11 @@ import org.quarkword.taxonomy.Taxonomies;
 /**
  * The reads of the term write path. Names compare ignoring case through the databases' {@code lower()} (accents
  * count); slugs compare exactly; names are ordered by the code points of their lower-cased form, then by id.
+ *
+ * <p>Every lookup by name or slug is answered from an index: {@code (site_id, lower(name), taxonomy)} for names,
+ * the unique {@code (site_id, taxonomy, slug)} and {@code (site_id, slug)} for slugs, {@code (site_id, taxonomy,
+ * name)} for an exact name. A lookup by name reads the terms that hold the name, never the taxonomy: at most
+ * {@value #NAME_READ} of them at once, and in id order when more hold it.
  */
 @ApplicationScoped
 public class TermLookups {
@@ -36,28 +43,101 @@ public class TermLookups {
         return terms.findTerm(site, id, taxonomy);
     }
 
+    /** How many terms holding one name a lookup reads at once. */
+    public static final int NAME_READ = 1_000;
+
+    /** A term as a lookup by name reads it. */
+    private record Named(long id, String name, String slug, Long parentId) {
+
+        DuplicateNames.Stored stored() {
+            return new DuplicateNames.Stored(
+                    TermId.of(id), name, slug, Optional.ofNullable(parentId).map(TermId::of));
+        }
+    }
+
     /**
-     * The taxonomy's terms under {@code parent} (top level when empty) whose name has as many characters as
-     * {@code name}, in name order: the only terms whose name can equal it after lowering the letters A to Z.
+     * The terms the duplicate-name check of a new term needs, of the taxonomy's terms under {@code parent} (top level
+     * when empty): the term with the lowest id whose name equals {@code name} after lowering the letters A to Z, and
+     * the term with the lowest id that holds the exact name, when that is another one. Empty when no term under the
+     * parent has the name. The database's {@code lower()} finds the terms to compare, so it must lower A to Z, as
+     * every locale does but those with a dotless i.
      */
-    public List<DuplicateNames.Stored> sameLength(SiteId site, String taxonomy, Optional<TermId> parent, String name) {
-        TypedQuery<TermEntity> query = terms.getEntityManager()
+    public List<DuplicateNames.Stored> nameCandidates(
+            SiteId site, String taxonomy, Optional<TermId> parent, String name) {
+        OptionalLong under = OptionalLong.of(parent.map(TermId::value).orElse(0L));
+        String folded = TermText.asciiLower(name);
+        Optional<Named> match = lowestNamed(
+                site,
+                taxonomy,
+                name,
+                under,
+                term -> TermText.asciiLower(term.name()).equals(folded));
+        if (match.isEmpty()) {
+            return List.of();
+        }
+        if (match.get().name().equals(name)) {
+            return List.of(match.get().stored());
+        }
+        Optional<Named> exact =
+                lowestNamed(site, taxonomy, name, under, term -> term.name().equals(name));
+        return exact.isPresent()
+                ? List.of(match.get().stored(), exact.get().stored())
+                : List.of(match.get().stored());
+    }
+
+    /**
+     * The term with the lowest id among the taxonomy's terms whose lowered name is the lowered {@code name} and that
+     * {@code accepted} takes; with {@code parent}, only terms with that parent (0: the top level).
+     */
+    private Optional<Named> lowestNamed(
+            SiteId site, String taxonomy, String name, OptionalLong parent, Predicate<Named> accepted) {
+        Predicate<Named> wanted = underParent(parent).and(accepted);
+        // without an order the database finds the rows through the name's index, whatever it believes about the table
+        List<Named> holders = named(site, taxonomy, name, false, 0);
+        if (holders.size() < NAME_READ) {
+            return holders.stream().filter(wanted).min(Comparator.comparingLong(Named::id));
+        }
+        // more terms hold the name than one read takes: in id order, a read at a time
+        for (int from = 0; ; from += NAME_READ) {
+            List<Named> page = named(site, taxonomy, name, true, from);
+            Optional<Named> found = page.stream().filter(wanted).findFirst();
+            if (found.isPresent() || page.size() < NAME_READ) {
+                return found;
+            }
+        }
+    }
+
+    /** Whether a term has the parent a lookup asks for: any without one, none for 0, else that term. */
+    private static Predicate<Named> underParent(OptionalLong parent) {
+        if (parent.isEmpty()) {
+            return term -> true;
+        }
+        long wanted = parent.getAsLong();
+        return wanted > 0
+                ? term -> term.parentId() != null && term.parentId() == wanted
+                : term -> term.parentId() == null;
+    }
+
+    /**
+     * The taxonomy's terms whose lowered name is the lowered {@code name}, under any parent, at most
+     * {@value #NAME_READ} from {@code from} on. The parent is left to the caller on purpose: with the name as the
+     * only narrow condition, the name's index is the only way to the rows, also before the database has statistics
+     * about the table.
+     */
+    private List<Named> named(SiteId site, String taxonomy, String name, boolean inIdOrder, int from) {
+        TypedQuery<Object[]> query = terms.getEntityManager()
                 .createQuery(
-                        "select t from TermEntity t where t.siteId = :site and t.taxonomy = :taxonomy"
-                                + " and length(t.name) = :length and "
-                                + (parent.isPresent() ? "t.parentId = :parent" : "t.parentId is null")
-                                + " order by " + nameOrder("t") + ", t.id",
-                        TermEntity.class)
+                        "select t.id, t.name, t.slug, t.parentId from TermEntity t where t.siteId = :site"
+                                + " and t.taxonomy = :taxonomy and lower(t.name) = lower(:name)"
+                                + (inIdOrder ? " order by t.id" : ""),
+                        Object[].class)
                 .setParameter("site", TenantIds.param(site))
                 .setParameter("taxonomy", taxonomy)
-                .setParameter("length", name.codePointCount(0, name.length()));
-        parent.ifPresent(id -> query.setParameter("parent", id.value()));
+                .setParameter("name", name)
+                .setFirstResult(from)
+                .setMaxResults(NAME_READ);
         return query.getResultStream()
-                .map(term -> new DuplicateNames.Stored(
-                        TermId.of(term.id),
-                        term.name,
-                        term.slug,
-                        Optional.ofNullable(term.parentId).map(TermId::of)))
+                .map(row -> new Named((Long) row[0], (String) row[1], (String) row[2], (Long) row[3]))
                 .toList();
     }
 
@@ -116,17 +196,8 @@ public class TermLookups {
         if (name.isEmpty()) {
             return Optional.empty();
         }
-        TypedQuery<TermEntity> query = terms.getEntityManager()
-                .createQuery(
-                        "select t from TermEntity t where t.siteId = :site and t.taxonomy = :taxonomy"
-                                + " and lower(t.name) = lower(:name)" + parentCondition(parent) + " order by t.id",
-                        TermEntity.class)
-                .setParameter("site", TenantIds.param(site))
-                .setParameter("taxonomy", taxonomy)
-                .setParameter("name", name)
-                .setMaxResults(1);
-        bindParent(query, parent);
-        return query.getResultStream().findFirst();
+        return lowestNamed(site, taxonomy, name, parent, term -> true)
+                .flatMap(term -> terms.findTerm(site, TermId.of(term.id()), taxonomy));
     }
 
     private static String parentCondition(OptionalLong parent) {
@@ -163,13 +234,17 @@ public class TermLookups {
                 if (probe.isEmpty()) {
                     return false;
                 }
-                String name = TermText.probeName(probe);
+                // two reads, so that each is answered from its index
                 return terms.count(
-                                "siteId = ?1 and (slug = ?2 or lower(name) = lower(?3))",
-                                TenantIds.param(site),
-                                slugs.generate(site, taxonomy, probe),
-                                name)
-                        > 0;
+                                        "siteId = ?1 and slug = ?2",
+                                        TenantIds.param(site),
+                                        slugs.generate(site, taxonomy, probe))
+                                > 0
+                        || terms.count(
+                                        "siteId = ?1 and lower(name) = lower(?2)",
+                                        TenantIds.param(site),
+                                        TermText.probeName(probe))
+                                > 0;
             }
 
             @Override

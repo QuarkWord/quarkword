@@ -190,7 +190,9 @@ capability on the site; refusals come before any write and leave the caller's tr
 
 - `TermImports.addMeta(term, entries)` adds each entry in order, duplicates included, protected keys included, as the
   importer adds term meta (it drops no key); empty and "0" keys are skipped; registered keys are sanitized first.
-  It returns how many rows it added.
+  It returns how many rows it added. `TermImports.addAcceptedMeta(term, entries)` does the same but leaves out an
+  entry whose value is refused (by its key's sanitizer, or as a value that cannot be stored) instead of failing, adds
+  the others in one write, and returns the entries it left out.
 - `TermImports.setParent(term, parent)` gives a term the parent an import met only after it. The parent follows the
   rules of [Saving](#saving) (`missing_parent`, `rest_taxonomy_not_hierarchical`); a parent that is the term or one
   of its descendants is refused with `term_parent_loop` (D26). The change is announced with `TermUpdated`.
@@ -256,7 +258,10 @@ observers once it has committed:
 `qw_term` holds every term of every site (ids are unique across the network; a term's id is also its term-taxonomy
 id), with a unique key on site, taxonomy and slug, and its parent as the composite key `(site_id, parent_id)`.
 `qw_term_assignment` holds the assignments (`term_order` for sorted taxonomies). The module's migrations are the `V5_*`
-band.
+band. Lookups of a term by text are answered from
+indexes: the unique `(site_id, taxonomy, slug)`, `(site_id, slug)` for a slug in any taxonomy, `(site_id, taxonomy,
+name)` for an exact name, and `(site_id, lower(name), taxonomy)` for a name ignoring case (a functional key part on
+MySQL). So finding or creating a term costs the same in a taxonomy of a hundred thousand terms as in an empty one.
 
 ### Locks
 

@@ -92,7 +92,7 @@ public class TermWrites {
                 provided,
                 taxonomy.hierarchical(),
                 parent,
-                lookups.sameLength(site, taxonomy.key(), parent, name),
+                lookups.nameCandidates(site, taxonomy.key(), parent, name),
                 lookups.bySlug(site, taxonomy.key(), slug).map(TermWrites::stored));
         if (duplicate.isPresent()) {
             throw TermException.exists(duplicate.get(), taxonomy.hierarchical());

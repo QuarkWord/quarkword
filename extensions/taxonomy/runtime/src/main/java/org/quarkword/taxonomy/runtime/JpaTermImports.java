@@ -67,6 +67,23 @@ public class JpaTermImports implements TermImports {
     @Transactional(
             dontRollbackOn = {IllegalArgumentException.class, ForbiddenException.class, UnauthorizedException.class})
     public int addMeta(TermId term, List<MetaEntry> entries) {
+        return add(term, entries, null);
+    }
+
+    @Override
+    @Transactional(
+            dontRollbackOn = {IllegalArgumentException.class, ForbiddenException.class, UnauthorizedException.class})
+    public List<MetaEntry> addAcceptedMeta(TermId term, List<MetaEntry> entries) {
+        List<MetaEntry> refused = new ArrayList<>();
+        add(term, entries, refused);
+        return List.copyOf(refused);
+    }
+
+    /**
+     * Adds the entries in one write and answers how many. Without {@code refused}, a refused value fails the call
+     * before anything is written; with it, the entry is collected there and the others are added.
+     */
+    private int add(TermId term, List<MetaEntry> entries, List<MetaEntry> refused) {
         Objects.requireNonNull(term, "term");
         List<MetaEntry> given = new ArrayList<>(Objects.requireNonNull(entries, "entries"));
         given.forEach(entry -> Objects.requireNonNull(entry, "entry"));
@@ -75,8 +92,17 @@ public class JpaTermImports implements TermImports {
         TermSnapshot snapshot = unlocked.toSnapshot();
         List<MetaEntry> sanitized = new ArrayList<>(given.size());
         for (MetaEntry entry : given) {
-            if (MetaRows.validKey(entry.key())) {
+            if (!MetaRows.validKey(entry.key())) {
+                continue;
+            }
+            if (refused == null) {
                 sanitized.add(new MetaEntry(entry.key(), registered.sanitize(snapshot, entry.key(), entry.value())));
+                continue;
+            }
+            try {
+                sanitized.add(new MetaEntry(entry.key(), registered.sanitize(snapshot, entry.key(), entry.value())));
+            } catch (IllegalArgumentException refusal) {
+                refused.add(entry);
             }
         }
         if (sanitized.isEmpty()) {

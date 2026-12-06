@@ -32,6 +32,14 @@ public interface TermImports {
     int addMeta(TermId term, List<MetaEntry> entries);
 
     /**
+     * As {@link #addMeta}, except that an entry whose value is refused does not fail the call: a value its registered
+     * key's sanitizer refuses with {@link IllegalArgumentException}, or one that cannot be stored (JSON null, nested
+     * too deep, a number out of range), is left out, and the other entries are added in one write. Returns the
+     * entries left out, in the order given; an entry skipped for its key is not among them.
+     */
+    List<MetaEntry> addAcceptedMeta(TermId term, List<MetaEntry> entries);
+
+    /**
      * Sets the term's parent, for a parent that an import met only after the term. The parent must be a term of the
      * same taxonomy and site ({@code missing_parent}), the taxonomy must be hierarchical
      * ({@code rest_taxonomy_not_hierarchical}), and the parent must not be the term or one of its descendants

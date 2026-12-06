@@ -50,7 +50,18 @@ class SchemaDbTest {
                 .containsSubsequence(
                         "db/quarkword/" + TestDb.kind() + "/V4_001__posts_create_tables.sql",
                         "db/quarkword/" + TestDb.kind() + "/V5_001__taxonomy_create_tables.sql",
-                        "db/quarkword/" + TestDb.kind() + "/V5_002__taxonomy_default_category.sql");
+                        "db/quarkword/" + TestDb.kind() + "/V5_002__taxonomy_default_category.sql",
+                        "db/quarkword/" + TestDb.kind() + "/V5_003__taxonomy_lookup_indexes.sql");
+    }
+
+    @Test
+    void theLookupIndexesExist() {
+        String catalog = TestDb.kind().equals("postgresql")
+                ? "select indexname from pg_indexes where tablename = 'qw_term'"
+                : "select distinct index_name from information_schema.statistics where table_schema = database()"
+                        + " and table_name = 'qw_term'";
+        assertThat(Jdbc.strings(dataSource, catalog))
+                .contains("qw_term_lower_name_idx", "qw_term_site_slug_idx", "qw_term_name_idx", "qw_term_slug_uq");
     }
 
     @Test

@@ -41,20 +41,31 @@ class TermLookupsDbTest {
     }
 
     @Test
-    void duplicateCandidatesShareTheParentAndTheLengthInNameOrder() throws Exception {
+    void duplicateCandidatesShareTheParentAndTheName() throws Exception {
         SiteId site = TestData.site(dataSource);
         TermId world = TestData.term(dataSource, site, "category", "World", "world", null);
         TermId upper = TestData.term(dataSource, site, "category", "NEWS", "news", null);
         TermId lower = TestData.term(dataSource, site, "category", "news", "news-2", null);
         TestData.term(dataSource, site, "category", "News", "news-world", world);
         TestData.term(dataSource, site, "category", "Newsy", "newsy", null);
+        TestData.term(dataSource, site, "category", "Sewn", "sewn", null);
         TestData.term(dataSource, site, "post_tag", "News", "news", null);
+        // the match with the lowest id; no sibling holds the exact name
         List<DuplicateNames.Stored> top = Identities.onSite(
-                site, Identities.system(), () -> lookups.sameLength(site, "category", Optional.empty(), "News"));
-        assertThat(top.stream().map(DuplicateNames.Stored::id)).containsExactly(upper, lower);
+                site, Identities.system(), () -> lookups.nameCandidates(site, "category", Optional.empty(), "News"));
+        assertThat(top.stream().map(DuplicateNames.Stored::id)).containsExactly(upper);
+        // the match with the lowest id, then the sibling that holds the exact name
+        List<DuplicateNames.Stored> exact = Identities.onSite(
+                site, Identities.system(), () -> lookups.nameCandidates(site, "category", Optional.empty(), "news"));
+        assertThat(exact.stream().map(DuplicateNames.Stored::id)).containsExactly(upper, lower);
         List<DuplicateNames.Stored> under = Identities.onSite(
-                site, Identities.system(), () -> lookups.sameLength(site, "category", Optional.of(world), "News"));
+                site, Identities.system(), () -> lookups.nameCandidates(site, "category", Optional.of(world), "News"));
         assertThat(under).extracting(DuplicateNames.Stored::slug).containsExactly("news-world");
+        assertThat(Identities.onSite(
+                        site,
+                        Identities.system(),
+                        () -> lookups.nameCandidates(site, "category", Optional.of(world), "Sewn")))
+                .isEmpty();
     }
 
     @Test
@@ -212,35 +223,45 @@ class TermLookupsDbTest {
     }
 
     @Test
-    void candidatesComeInCodePointOrderOfTheLoweredName() throws Exception {
+    void candidatesFoldOnlyTheLettersAToZ() throws Exception {
         SiteId site = TestData.site(dataSource);
-        TermId accent = TestData.term(dataSource, site, "category", cp(0xE9) + "tre", "accent", null);
-        TermId zeta = TestData.term(dataSource, site, "category", "Zeta", "zeta", null);
-        TermId upper = TestData.term(dataSource, site, "category", "NEWS", "news", null);
-        TermId lower = TestData.term(dataSource, site, "category", "news", "news-2", null);
-        TermId abcd = TestData.term(dataSource, site, "category", "abcd", "abcd", null);
-        TermId underscore = TestData.term(dataSource, site, "category", "_abc", "underscore", null);
-        List<DuplicateNames.Stored> found =
-                on(site, () -> lookups.sameLength(site, "category", Optional.empty(), "News"));
-        assertThat(found.stream().map(DuplicateNames.Stored::id))
-                .containsExactly(underscore, abcd, upper, lower, zeta, accent);
+        // the database's lower() makes these two one name; the duplicate check does not
+        TermId accentUpper = TestData.term(dataSource, site, "category", cp(0xC9) + "T" + cp(0xC9), "ete-upper", null);
+        TermId accentLower = TestData.term(dataSource, site, "category", cp(0xE9) + "t" + cp(0xE9), "ete-lower", null);
+        assertThat(on(site, () -> lookups.nameCandidates(site, "category", Optional.empty(), cp(0xE9) + "T" + cp(0xE9)))
+                        .stream()
+                        .map(DuplicateNames.Stored::id))
+                .containsExactly(accentLower);
+        assertThat(on(site, () -> lookups.nameCandidates(site, "category", Optional.empty(), cp(0xC9) + "t" + cp(0xC9)))
+                        .stream()
+                        .map(DuplicateNames.Stored::id))
+                .containsExactly(accentUpper);
+        assertThat(on(
+                        site,
+                        () -> lookups.nameCandidates(site, "category", Optional.empty(), cp(0xC9) + "t" + cp(0xE9))))
+                .isEmpty();
     }
 
     @Test
-    void lengthsCountCharactersAndTiesGoToTheLowestId() throws Exception {
+    void namesCompareByCharactersAndTiesGoToTheLowestId() throws Exception {
         SiteId site = TestData.site(dataSource);
         TermId cafe = TestData.term(dataSource, site, "category", "Caf" + cp(0xE9), "cafe", null);
         TermId smile = TestData.term(dataSource, site, "category", cp(0x1F600) + "ab", "smile", null);
-        assertThat(on(site, () -> lookups.sameLength(site, "category", Optional.empty(), "CAF" + cp(0xE9))).stream()
+        assertThat(on(site, () -> lookups.nameCandidates(site, "category", Optional.empty(), "CAF" + cp(0xE9))).stream()
                         .map(DuplicateNames.Stored::id))
                 .containsExactly(cafe);
-        assertThat(on(site, () -> lookups.sameLength(site, "category", Optional.empty(), cp(0x1F600) + "AB")).stream()
-                        .map(DuplicateNames.Stored::id))
+        assertThat(
+                        on(site, () -> lookups.nameCandidates(site, "category", Optional.empty(), cp(0x1F600) + "AB"))
+                                .stream()
+                                .map(DuplicateNames.Stored::id))
                 .containsExactly(smile);
         // the lower id holds the name that MySQL's binary index puts second
         TermId first = TestData.term(dataSource, site, "post_tag", "qQ", "x1", null);
         TermId second = TestData.term(dataSource, site, "post_tag", "Qq", "x2", null);
-        assertThat(on(site, () -> lookups.sameLength(site, "post_tag", Optional.empty(), "QQ")).stream()
+        assertThat(on(site, () -> lookups.nameCandidates(site, "post_tag", Optional.empty(), "QQ")).stream()
+                        .map(DuplicateNames.Stored::id))
+                .containsExactly(first);
+        assertThat(on(site, () -> lookups.nameCandidates(site, "post_tag", Optional.empty(), "Qq")).stream()
                         .map(DuplicateNames.Stored::id))
                 .containsExactly(first, second);
         assertThat(on(site, () -> lookups.byName(site, "post_tag", "QQ").map(term -> term.id)))
@@ -250,6 +271,29 @@ class TermLookupsDbTest {
                         () -> lookups.exists(site, "post_tag", "QQ", OptionalLong.empty())
                                 .map(term -> term.id)))
                 .contains(first.value());
+    }
+
+    @Test
+    void aNameThatMoreTermsHoldThanOneReadTakesIsReadInIdOrder() throws Exception {
+        SiteId site = TestData.site(dataSource);
+        TermId top = TestData.term(dataSource, site, "category", "Top", "top", null);
+        // more terms named "same" in upper case under one parent than one read takes, then one in lower case
+        long firstId = TestData.term(dataSource, site, "category", "SAME", "same-0", top)
+                .value();
+        for (int i = 1; i <= TermLookups.NAME_READ + 200; i++) {
+            TestData.term(dataSource, site, "category", "SAME", "same-" + i, top);
+        }
+        TermId lowerCase = TestData.term(dataSource, site, "category", "same", "same-lower", top);
+
+        List<DuplicateNames.Stored> found =
+                on(site, () -> lookups.nameCandidates(site, "category", Optional.of(top), "same"));
+
+        assertThat(found.stream().map(DuplicateNames.Stored::id)).containsExactly(TermId.of(firstId), lowerCase);
+        assertThat(on(
+                        site,
+                        () -> lookups.exists(site, "category", "SAME", OptionalLong.of(top.value()))
+                                .map(term -> term.id)))
+                .contains(firstId);
     }
 
     @Test
@@ -279,7 +323,7 @@ class TermLookupsDbTest {
                 .isEmpty();
         assertThat(on(site, () -> lookups.exists(main, "category", "Only Here", OptionalLong.empty())))
                 .isEmpty();
-        assertThat(on(site, () -> lookups.sameLength(main, "category", Optional.empty(), "Only Here")))
+        assertThat(on(site, () -> lookups.nameCandidates(main, "category", Optional.empty(), "Only Here")))
                 .isEmpty();
         assertThat(on(site, () -> lookups.children(main, taxonomies.require("category"))))
                 .isEmpty();

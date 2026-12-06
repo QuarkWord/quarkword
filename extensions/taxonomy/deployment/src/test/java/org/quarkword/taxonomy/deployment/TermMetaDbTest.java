@@ -233,6 +233,46 @@ class TermMetaDbTest {
     }
 
     @Test
+    void importOfAcceptedMetaLeavesOutWhatIsRefusedAndAddsTheRestAtOnce() throws Exception {
+        JsonNode deep = TextNode.valueOf("leaf");
+        for (int level = 0; level <= 64; level++) {
+            deep = JSON.createArrayNode().add(deep);
+        }
+        TermImports.MetaEntry tooDeep = entry("deep", deep);
+        TermImports.MetaEntry noValue = entry("none", JSON.nullNode());
+        int versionBefore = Jdbc.strings(dataSource, "select version from qw_term where id = ?", rock.value()).stream()
+                .mapToInt(Integer::parseInt)
+                .sum();
+
+        List<TermImports.MetaEntry> refused = as(
+                admin,
+                () -> imports.addAcceptedMeta(
+                        rock,
+                        List.of(
+                                entry("color", TextNode.valueOf("red")),
+                                tooDeep,
+                                entry("", TextNode.valueOf("skipped")),
+                                entry("_edit_lock", TextNode.valueOf("123:1")),
+                                noValue,
+                                entry("color", TextNode.valueOf("blue")))));
+
+        // the refused entries come back in the order given; a key that is skipped is not one of them
+        assertThat(refused).containsExactly(tooDeep, noValue);
+        Map<String, List<JsonNode>> stored = all(rock);
+        assertThat(stored.keySet()).containsExactly("color", "_edit_lock");
+        assertThat(stored.get("color")).containsExactly(TextNode.valueOf("red"), TextNode.valueOf("blue"));
+        // one write for all of them
+        assertThat(Jdbc.strings(dataSource, "select version from qw_term where id = ?", rock.value()))
+                .containsExactly(Integer.toString(versionBefore + 1));
+        // nothing accepted: nothing written, nothing refused but the value
+        assertThat(as(admin, () -> imports.addAcceptedMeta(rock, List.of(noValue))))
+                .containsExactly(noValue);
+        assertThat(as(admin, () -> imports.addAcceptedMeta(rock, List.of()))).isEmpty();
+        assertThat(Jdbc.strings(dataSource, "select version from qw_term where id = ?", rock.value()))
+                .containsExactly(Integer.toString(versionBefore + 1));
+    }
+
+    @Test
     void protectedKeyRefusedThroughTermMeta() throws Exception {
         assertThatThrownBy(() -> as(admin, () -> meta.add(rock, "_edit_lock", TextNode.valueOf("1"), false)))
                 .isInstanceOf(ForbiddenException.class);
