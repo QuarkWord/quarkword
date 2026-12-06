@@ -9,8 +9,8 @@ import java.util.List;
 import javax.sql.DataSource;
 
 /**
- * Plain JDBC reads and writes that bypass Hibernate and its tenant filter. Same as the posts deployment test helper of that
- * name.
+ * Plain JDBC reads and writes that bypass Hibernate and its tenant filter. As the posts deployment test helper of that
+ * name, plus {@link #rows}.
  */
 public final class Jdbc {
 
@@ -28,6 +28,29 @@ public final class Jdbc {
             throw new IllegalStateException(e);
         }
         return values;
+    }
+
+    /** The rows of a query: numbers and booleans as the driver gives them, anything else (JSON too) as text. */
+    public static List<Object[]> rows(DataSource dataSource, String sql, Object... params) {
+        List<Object[]> found = new ArrayList<>();
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = prepare(connection, sql, params);
+                ResultSet rows = statement.executeQuery()) {
+            int columns = rows.getMetaData().getColumnCount();
+            while (rows.next()) {
+                Object[] row = new Object[columns];
+                for (int i = 0; i < columns; i++) {
+                    Object value = rows.getObject(i + 1);
+                    row[i] = value == null || value instanceof Number || value instanceof Boolean
+                            ? value
+                            : rows.getString(i + 1);
+                }
+                found.add(row);
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+        return found;
     }
 
     public static long count(DataSource dataSource, String sql, Object... params) {

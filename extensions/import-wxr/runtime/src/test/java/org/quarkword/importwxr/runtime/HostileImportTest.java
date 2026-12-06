@@ -3,20 +3,34 @@ package org.quarkword.importwxr.runtime;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 import com.sun.management.ThreadMXBean;
+import java.io.IOException;
 import java.lang.management.ManagementFactory;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import org.quarkword.importwxr.ImportProblem;
 import org.quarkword.importwxr.runtime.AttachmentUrlRemap.Entry;
+import org.quarkword.lib.wxr.WxrMeta;
+import org.quarkword.lib.wxr.WxrReadOptions;
 
 /**
- * Hostile content for the content rewriters: every case finishes within 10 seconds and allocates at most {@code 200 *
- * size + 10 MB}, where {@code size} is the input's size in characters.
+ * Hostile content for the content rewriters and hostile term definitions and meta values: every case finishes within
+ * 10 seconds and allocates at most {@code 200 * size + 10 MB}, where {@code size} is the input's size in characters.
  */
 class HostileImportTest {
 
@@ -394,6 +408,217 @@ class HostileImportTest {
                 "://".repeat(300_000))) {
             bounded("remap " + text.substring(0, 24), text.length(), () -> AttachmentUrlRemap.remap(text, plain));
         }
+    }
+
+    @Test
+    void aHundredThousandTermDefinitions() throws IOException {
+        // 40,000 categories: a chain of 10,000 whose parents come first, a chain of 10,000 whose parents come
+        // later, a ring of 10,000 in which every category names the next and the last names the first, and one
+        // id and slug written 10,000 times; then 30,000 tags and 30,000 terms of two taxonomies
+        StringBuilder export = new StringBuilder(16_000_000);
+        export.append("<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n")
+                .append("<rss version=\"2.0\" xmlns:wp=\"http://wordpress.org/export/1.2/\">\n<channel>\n")
+                .append("<wp:wxr_version>1.2</wp:wxr_version>\n")
+                .append("<wp:base_site_url>http://many.example.test</wp:base_site_url>\n");
+        for (int i = 0; i < 10_000; i++) {
+            category(export, i, "down-" + i, i == 0 ? "" : "down-" + (i - 1));
+        }
+        for (int i = 0; i < 10_000; i++) {
+            category(export, 10_000 + i, "up-" + i, i == 9_999 ? "" : "up-" + (i + 1));
+        }
+        for (int i = 0; i < 10_000; i++) {
+            category(export, 20_000 + i, "ring-" + i, "ring-" + (i + 1) % 10_000);
+        }
+        for (int i = 0; i < 10_000; i++) {
+            category(export, 30_000, "same", "same");
+        }
+        for (int i = 0; i < 30_000; i++) {
+            export.append("<wp:tag><wp:term_id>")
+                    .append(40_000 + i)
+                    .append("</wp:term_id><wp:tag_slug><![CDATA[tag-")
+                    .append(i)
+                    .append("]]></wp:tag_slug><wp:tag_name><![CDATA[Tag ")
+                    .append(i)
+                    .append(" &amp; more]]></wp:tag_name></wp:tag>\n");
+        }
+        for (int i = 0; i < 30_000; i++) {
+            export.append("<wp:term><wp:term_id>")
+                    .append(70_000 + i)
+                    .append("</wp:term_id><wp:term_taxonomy><![CDATA[")
+                    .append(i % 2 == 0 ? "genre" : "nav_menu")
+                    .append("]]></wp:term_taxonomy><wp:term_slug><![CDATA[term-")
+                    .append(i)
+                    .append(
+                            "]]></wp:term_slug><wp:term_parent><![CDATA[]]></wp:term_parent><wp:term_name><![CDATA[Term ")
+                    .append(i)
+                    .append("]]></wp:term_name><wp:termmeta><wp:meta_key><![CDATA[k]]></wp:meta_key>")
+                    .append(
+                            "<wp:meta_value><![CDATA[a:1:{i:0;s:1:\"x\";}]]></wp:meta_value></wp:termmeta></wp:term>\n");
+        }
+        export.append("</channel>\n</rss>\n");
+        Path file = hostileFile(export);
+
+        List<TermEntries.Entry> entries = bounded(
+                "100,000 term definitions",
+                export.length(),
+                () -> TermEntries.of(FirstPass.read(file, WxrReadOptions.LENIENT)));
+
+        assertThat(entries).hasSize(100_000);
+        assertThat(entries.get(0).key()).isEqualTo("category:0");
+        assertThat(entries.get(9_999).parent()).isEqualTo("down-9998");
+        assertThat(entries.get(10_000).parent()).isEqualTo("up-1");
+        assertThat(entries.get(29_999).parent()).isEqualTo("ring-0");
+        assertThat(entries.get(30_000).key()).isEqualTo("category:30000");
+        assertThat(entries.get(39_999).key()).isEqualTo("category:again:10000:30000");
+        assertThat(entries.get(40_000).group()).isEqualTo(TermEntries.Group.TAG);
+        assertThat(entries.get(40_000).name()).isEqualTo("Tag 0 &amp; more");
+        assertThat(entries.get(99_999).taxonomy()).isEqualTo("nav_menu");
+        // every entry has a key of its own that a map row holds
+        Set<String> keys = new HashSet<>();
+        for (TermEntries.Entry entry : entries) {
+            keys.add(entry.key());
+            assertThat(entry.key().length()).isLessThanOrEqualTo(TermEntries.MAX_KEY);
+        }
+        assertThat(keys).hasSize(100_000);
+    }
+
+    @Test
+    void hugeTermFields() throws IOException {
+        int size = 3_000_000;
+        StringBuilder export = new StringBuilder(8 * size);
+        export.append("<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n")
+                .append("<rss version=\"2.0\" xmlns:wp=\"http://wordpress.org/export/1.2/\">\n<channel>\n")
+                .append("<wp:wxr_version>1.2</wp:wxr_version>\n")
+                .append("<wp:category><wp:category_nicename><![CDATA[")
+                .append("s".repeat(size))
+                .append("]]></wp:category_nicename><wp:category_parent><![CDATA[")
+                .append("p".repeat(size))
+                .append("]]></wp:category_parent><wp:cat_name><![CDATA[")
+                .append("&amp;".repeat(size / 5))
+                .append("]]></wp:cat_name><wp:category_description><![CDATA[")
+                .append("<b>&lt;".repeat(size / 7))
+                .append("]]></wp:category_description></wp:category>\n")
+                .append("<wp:tag><wp:tag_slug><![CDATA[t]]></wp:tag_slug><wp:tag_name><![CDATA[")
+                .append("\uD83D\uDE00".repeat(size / 2))
+                .append("]]></wp:tag_name></wp:tag>\n")
+                .append("<wp:term><wp:term_id>1</wp:term_id><wp:term_taxonomy><![CDATA[")
+                .append("x".repeat(size))
+                .append("]]></wp:term_taxonomy><wp:term_slug><![CDATA[y]]></wp:term_slug><wp:term_name><![CDATA[")
+                .append("n".repeat(size))
+                .append("]]></wp:term_name></wp:term>\n")
+                .append("</channel>\n</rss>\n");
+        Path file = hostileFile(export);
+
+        List<ImportProblem> problems = bounded("huge term fields", export.length(), () -> {
+            List<ImportProblem> lines = new ArrayList<>();
+            Counts counts = Counts.empty();
+            for (TermEntries.Entry entry : TermEntries.of(FirstPass.read(file, WxrReadOptions.LENIENT))) {
+                assertThat(entry.key().length()).isLessThanOrEqualTo(TermEntries.MAX_KEY);
+                if (entry.group() != TermEntries.Group.TAG) {
+                    assertThat(entry.key()).hasSize(71).startsWith("sha256:");
+                }
+                lines.add(TermStep.problem(entry));
+                TermStep.skipUnknownTaxonomy(counts, entry.taxonomy());
+            }
+            assertThat(counts.skipped().keySet())
+                    .allSatisfy(kind -> assertThat(kind.length()).isLessThan(120));
+            return lines;
+        });
+
+        // what a problem shows of a name is cut, and never in the middle of a character
+        assertThat(problems).hasSize(3).allSatisfy(problem -> {
+            assertThat(problem.message().length()).isLessThan(200);
+            assertThat(problem.item().orElseThrow().length()).isLessThanOrEqualTo(81);
+        });
+        assertThat(problems.get(1).message())
+                .isEqualTo("Failed to import post tag " + "\uD83D\uDE00".repeat(40) + "\u2026");
+    }
+
+    @Test
+    void hostileMetaValues() {
+        Map<String, String> values = new LinkedHashMap<>();
+        // deeper than a stored value goes, and deeper than serialized data is read at all
+        values.put("deep 1,000", "a:1:{i:0;".repeat(1_000) + "i:1;" + "}".repeat(1_000));
+        values.put("deep 100,000", "a:1:{i:0;".repeat(100_000) + "i:1;" + "}".repeat(100_000));
+        values.put("open 1,000,000", "a:1:{i:0;".repeat(1_000_000));
+        values.put("objects 10,000", "O:1:\"A\":1:{s:1:\"p\";".repeat(10_000) + "i:1;" + "}".repeat(10_000));
+        // one text of 1,000,000 characters that 1,000 back-references repeat: a gigabyte if written out
+        StringBuilder repeated = new StringBuilder("a:1001:{i:0;s:1000000:\"" + "x".repeat(1_000_000) + "\";");
+        for (int i = 1; i <= 1_000; i++) {
+            repeated.append("i:").append(i).append(";R:2;");
+        }
+        values.put("repeated text", repeated.append('}').toString());
+        // back-references that multiply: each level repeats the level below a hundred times
+        StringBuilder fan = new StringBuilder("a:4:{i:0;s:5000:\"" + "y".repeat(5_000) + "\";");
+        int slot = 2;
+        for (int level = 1; level <= 3; level++) {
+            fan.append("i:").append(level).append(";a:100:{");
+            int target = slot;
+            slot++;
+            for (int i = 0; i < 100; i++) {
+                fan.append("i:").append(i).append(";R:").append(target).append(';');
+                slot++;
+            }
+            fan.append('}');
+        }
+        values.put("multiplying references", fan.append('}').toString());
+        values.put("a reference to itself", "a:2:{i:0;a:1:{i:0;R:2;}i:1;R:2;}");
+        StringBuilder wide = new StringBuilder("a:200000:{");
+        for (int i = 0; i < 200_000; i++) {
+            wide.append("i:").append(i).append(";i:").append(i).append(';');
+        }
+        values.put("wide", wide.append('}').toString());
+        values.put("text 10,000,000", "s:10000000:\"" + "z".repeat(10_000_000) + "\";");
+        values.put("text beyond the limit", "t".repeat(TermStep.MAX_META_TEXT + 1));
+        values.put("wrong length", "s:999999999:\"abc\";");
+        values.put("huge count", "a:999999999:{i:0;i:1;}");
+
+        Map<String, Optional<JsonNode>> stored = new LinkedHashMap<>();
+        for (Map.Entry<String, String> value : values.entrySet()) {
+            WxrMeta meta = new WxrMeta("key", value.getValue());
+            stored.put(
+                    value.getKey(),
+                    bounded("meta " + value.getKey(), value.getValue().length(), () -> TermStep.metaValue(meta)));
+        }
+
+        // what is too deep, loops or multiplies stays the text it was
+        for (String kept : List.of(
+                "deep 1,000",
+                "deep 100,000",
+                "open 1,000,000",
+                "objects 10,000",
+                "repeated text",
+                "multiplying references",
+                "a reference to itself",
+                "wrong length",
+                "huge count")) {
+            assertThat(stored.get(kept)).as(kept).contains(TextNode.valueOf(values.get(kept)));
+        }
+        assertThat(stored.get("wide")).hasValueSatisfying(value -> {
+            assertThat(value.size()).isEqualTo(200_000);
+            assertThat(value.get(199_999).asInt()).isEqualTo(199_999);
+        });
+        assertThat(stored.get("text 10,000,000"))
+                .hasValueSatisfying(value -> assertThat(value.asText()).hasSize(10_000_000));
+        assertThat(stored.get("text beyond the limit")).isEmpty();
+    }
+
+    private static void category(StringBuilder export, int id, String slug, String parent) {
+        export.append("<wp:category><wp:term_id>")
+                .append(id)
+                .append("</wp:term_id><wp:category_nicename><![CDATA[")
+                .append(slug)
+                .append("]]></wp:category_nicename><wp:category_parent><![CDATA[")
+                .append(parent)
+                .append("]]></wp:category_parent><wp:cat_name><![CDATA[")
+                .append(slug)
+                .append("]]></wp:cat_name></wp:category>\n");
+    }
+
+    /** Writes an export under {@code target}, for the reader to read from a file as a job reads its spooled one. */
+    private static Path hostileFile(CharSequence export) throws IOException {
+        Path directory = Files.createDirectories(Path.of("target", "hostile-exports"));
+        return Files.writeString(directory.resolve(UUID.randomUUID() + ".xml"), export, StandardCharsets.UTF_8);
     }
 
     private static <T> T bounded(String label, long size, Supplier<T> work) {

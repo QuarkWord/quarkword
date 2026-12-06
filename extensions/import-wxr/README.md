@@ -142,6 +142,56 @@ item's `dc:creator` (the login as written; a creator no author block has under t
 form of logins on both sides; anyone else goes to the default author), and `byOldId` answers the author ids that meta
 names.
 
+### Terms
+
+The terms phase goes through the export's term definitions as WordPress's importer does: every category, then every
+tag, then every other term (`wp:term`), each group in file order. Per definition:
+
+1. a term an earlier import of the same export mapped, and that still exists, is left alone (`terms_mapped`); a
+   mapped term that was deleted since is imported again;
+2. otherwise the definition's slug is looked up as WordPress's `term_exists` looks up text: as a slug, then as a
+   name. A term found is used as it is (`terms_reused`): its name, description, parent and meta stay what they were.
+   The name is compared as the taxonomy module compares names, ignoring case but not accents (its D3): `creme
+   brulee` finds `Crème Brûlée` in WordPress and not here;
+3. otherwise the term is created (`terms_created`) with the definition's name, slug and description, stored as a
+   term saved by hand is stored (the name with `&`, `<` and `>` as entities and never encoded twice, the description
+   through kses), and gets the definition's meta, every key, protected ones included.
+
+A new term's parent is looked up the same way, at that moment, by the text the export gives: the parent's slug, or
+its name in WXR 1.0 files. A parent that is not there yet leaves the term at the top level and marks its map row
+(`pending.termParent`, the text) for the fix-ups, which set the parent once every term exists. An empty parent and
+`0` mean none; a term that names its own slug is not marked, and neither is a parent text longer than 1,000
+characters. A parent text that the slug rule reduces to nothing (`!!!`, `---`) and that no term has as its name can
+never name a term: it is not marked but reported (`term_parent_failed`). Tags have no parent.
+
+Not imported, each with the line WordPress's importer prints as the problem's text (`term_failed`):
+
+- a term of a taxonomy the site does not have (`Failed to import <taxonomy> <name>`), counted as skipped under
+  `unknown_taxonomy:<taxonomy>`. Fifty taxonomies get a kind of their own; terms of any further one are counted
+  together, under `unknown_taxonomy:(others)`;
+- a term that cannot be created (`terms_failed`): it has no name, or its name or slug does not fit its column, or it
+  gives no slug and a sibling has its name, or the importing user may not create terms of its taxonomy. A category is
+  named by its slug in that line (`Failed to import category <slug>`), a tag by its name (`Failed to import post tag
+  <name>`).
+
+`nav_menu` terms are left out and counted as skipped (`nav_menu`), without a problem.
+
+Meta values are read as WordPress's importer reads them: plain text stays text, and serialized PHP becomes the JSON
+of what it holds (an object as a JSON object whatever its class, a back-reference as a copy of what it points at). The
+text stays what it was when it only looks serialized, and when it holds what a stored value cannot keep: PHP's null
+as the whole value, an enum or a custom-serialized object, a number that is not finite or beyond a double, more than
+64 levels, more than 16,777,216 characters in all, or back-references whose copies would hold more than that. A key that is empty, `0` or longer
+than 255 characters gets no row, as in WordPress. A value longer than 16,777,216 characters, which the database
+could not give back, is left out and reported (`term_meta_failed`), as is a value a registered key's sanitizer
+refuses; the term is imported all the same.
+
+A batch that fails for another reason (the database refuses a row, an observer of the application throws) is done
+again entry by entry, and an entry that fails on its own, twice, is reported (`term_failed`) and left out: one term
+never stops an import. Five entries in a row failing that way is the server's failure, not theirs: the import then
+stops, failed, instead of leaving out term after term.
+
+Names, slugs and taxonomies are cut to 80 characters in problems and counts.
+
 ## Configuration
 
 | Key | Default | Meaning |
@@ -183,7 +233,11 @@ Two tables, migration band 8, both deleted with their site:
   object, so a re-run of the same export skips what is mapped, and a resumed job never finds half a batch. An author's
   key is the login as the export writes it (the SHA-256 of a login the column cannot hold or tell apart: longer than
   255 characters, or ending in a space); an author no user could be made for has a row too, marked `unmapped`, which
-  stands for "the default author" of whichever import reads it, until a later import finds or makes a user.
+  stands for "the default author" of whichever import reads it, until a later import finds or makes a user. A term's
+  key is `<taxonomy>:<old term id>`, or `<taxonomy>:slug:<slug>` for a definition without an id; an id or slug the
+  export writes again gets `<taxonomy>:again:<n>:<id>` (or `…:again:<n>:slug:<slug>`), `n` counting from 2, so every
+  definition has a row of its own; a key the column cannot hold or tell apart is `sha256:` and the SHA-256 of that
+  key. A term's row carries `pending.termParent` while its parent is still to be set.
 
 ## Content rewriting
 
@@ -239,6 +293,14 @@ nested deeper than the block parser's limit (1024 levels) keeps its block attrib
 | D24 | An identity provider that cannot be reached, or that refuses QuarkWord's credentials, fails the import. WordPress has no identity provider: whatever keeps it from creating a user gives that author's content to the importing user. |
 | D25 | Users are made for the export's author blocks only, and an item's creator is looked up as written before the strict form of logins is compared. An export without author blocks (WXR 1.0) gives all its content to the default author. WordPress lists one author per creator of such a file and creates a user for each, and compares only strict forms, so two logins that differ only in characters the strict form drops are one author there. |
 | D26 | Users are looked up and created for the first `quarkword.import.max-authors` authors of an export (1000 unless set); the content of any further author goes to the default author, with a problem. WordPress has no limit: it creates a user for every author block. |
+| D27 | A term whose parent comes later in the export gets that parent in the fix-ups, once every term is there; a parent that would close a loop is not set. WordPress looks a parent up only when it creates the term, so such a term stays at the top level. |
+| D28 | `nav_menu` terms (classic menus) are left out and counted, and a term of `link_category`, a taxonomy QuarkWord does not have, is reported like a term of any unknown taxonomy. WordPress has both taxonomies and creates the terms. |
+| D29 | A term definition without a slug whose name a sibling already has is refused and reported, every time. WordPress refuses it only when that sibling was there before the import or term meta was written since the sibling was created; otherwise its term cache is stale and it creates a second term with a numbered slug (`alpha-2`). |
+| D30 | A term of a flat taxonomy gets no parent. WordPress's importer stores the parent it finds for one (a tag written as a `wp:term` with a parent), although a flat taxonomy shows no hierarchy. |
+| D31 | Term meta that looks like serialized PHP and cannot be read stays the text it was; WordPress stores an empty text. The text also stays for a value that reads as PHP's null (WordPress stores no value), for an enum (WordPress stores an empty text unless the site has the class), for a number beyond a double (WordPress stores `INF`), for a custom-serialized object inside an array (WordPress's import stops there with a fatal error), and for a value nested deeper than 64 levels, longer than 16,777,216 characters once written out, or whose back-references would copy more than that (WordPress stores the array). A value longer than 16,777,216 characters is left out and reported; WordPress stores it. |
+| D32 | A term of a taxonomy whose terms the importing user may not create is reported and left out. WordPress's importer creates terms without asking for a capability. |
+| D33 | A second import of the same export leaves every term the first one mapped alone, while that term exists. WordPress looks each definition up by slug and name again, so a term whose slug was changed in between is created a second time. |
+| D34 | A slug or a parent text that the slug rule reduces to nothing (`!!!`, `---`, `?`) names no term here: such a definition's term is created from its name, and such a parent is left out and reported. WordPress's lookup then takes the oldest term of the taxonomy: as the definition's term, so it creates none, or as the parent. A `wp:term` without a taxonomy is reported even when some term of the site has its slug; WordPress then finds that term, in whatever taxonomy, and says nothing. |
 
 ## Source policy
 
