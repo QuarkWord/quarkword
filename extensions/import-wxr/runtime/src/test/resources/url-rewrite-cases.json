@@ -226,7 +226,7 @@
     "base" : "http://127.0.0.1:8099/old/",
     "site" : "http://example.test/",
     "input" : "<p>a &amp; b &nbsp; http://127.0.0.1:8099/old/x &lt;c&gt;</p>",
-    "wordpress" : "<p>a &amp; b   http://example.test/x &lt;c&gt;</p>",
+    "wordpress" : "<p>a &amp; b \u00a0 http://example.test/x &lt;c&gt;</p>",
     "expected" : "<p>a &amp; b &nbsp; http://example.test/x &lt;c&gt;</p>"
   }, {
     "name" : "text_entity_untouched",
@@ -646,7 +646,7 @@
     "base" : "http://127.0.0.1:8099/old/",
     "site" : "http://example.test/",
     "input" : "<p>a&nbsp;http://127.0.0.1:8099/old/x&nbsp;b</p>",
-    "wordpress" : "<p>a http://example.test/x b</p>",
+    "wordpress" : "<p>a\u00a0http://example.test/x\u00a0b</p>",
     "expected" : "<p>a&nbsp;http://example.test/x&nbsp;b</p>"
   }, {
     "name" : "text_lt_after",
@@ -834,7 +834,7 @@
     "base" : "http://127.0.0.1:8099/old/",
     "site" : "http://example.test/blog/",
     "input" : "<p>a&nbsp;http://127.0.0.1:8099/old/x&nbsp;b</p>",
-    "wordpress" : "<p>a http://example.test/blog/x b</p>",
+    "wordpress" : "<p>a\u00a0http://example.test/blog/x\u00a0b</p>",
     "expected" : "<p>a&nbsp;http://example.test/blog/x&nbsp;b</p>"
   }, {
     "name" : "text_lt_after_site_path",
