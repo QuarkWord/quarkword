@@ -237,9 +237,31 @@ not given, as PHP's `empty()` says; all three missing find nothing), the lowest 
 compared as a save by the caller stores it (trimmed, filtered when the caller's saves are), ignoring case; the date is
 the post's local date in the site's zone, to the second.
 
+### Import writes
+
+`PostImports` makes the writes WordPress's importer makes below `wp_insert_post`. Each needs the `import` capability on
+the current site and a post of that site, joins the caller's transaction, and takes the site's post lock and the
+post's row lock. None changes the modification date, fires a save event or makes a revision. Meta, parent and text
+writes move the version, so an editor's save based on an older read is refused.
+
+- `addMeta(post, entries, skipIdentical)`: `add_post_meta` for each entry in order, protected keys and duplicates
+  included; an empty or `"0"` key is skipped. With `skipIdentical`, an entry is skipped when its key held an equal value
+  before the call, so a post the importer finds again does not get its rows twice. Returns how many rows were added.
+- `replaceMeta(post, key, values)`: the key's values become `values` (none removes the key), any key.
+- `stick(post)`: sticky for any type and password, as the importer's `stick_post` does.
+- `setParent(post, parent)` and `replaceText(post, content, excerpt)`: the parent and text backfills the importer writes
+  with plain SQL. The parent must be a post of the same site, with no loop check; the text is stored as given, with no
+  kses.
+
+A new post's modification date is its post date already (as `wp_insert_post` sets it for a new post with a date), so
+there is no write for it.
+
 ### Post types and statuses
 
-The built-in types are `post`, `page`, `attachment` and `wp_block`; the built-in statuses are WordPress's twelve
+The built-in types are `post`, `page`, `attachment`, `wp_block`, and the four types that store what the site editor
+writes: `wp_template`, `wp_template_part`, `wp_global_styles` and `wp_navigation`, with WordPress's labels, flags,
+supports and capabilities (all but `wp_global_styles`'s reading need `edit_theme_options`). Those four are not shown in
+REST yet (D43). The built-in statuses are WordPress's twelve
 (`publish`, `future`, `draft`, `pending`, `private`, `trash`, `auto-draft`, `inherit` and the four `request-*`
 statuses). Register a type with `@PostType` on any application class, or from an extension with core's
 `PostTypeBuildItem`, which takes every argument; register a status with `PostStatusBuildItem`. Arguments not given take
@@ -250,9 +272,10 @@ WordPress's defaults. A key registered twice, the built-in ones included, fails 
 public class Books {}
 ```
 
-`PostTypes` and `PostStatuses` answer what is registered. For every registered type that maps meta capabilities and
-is not built in, the module tells the security module its meta capability names, so `edit_book`, `read_book` and
-`delete_book` map as `edit_post`, `read_post` and `delete_post` do.
+`PostTypes` and `PostStatuses` answer what is registered. For every registered type that maps meta capabilities, the
+module tells the security module its meta capability names, so `edit_book`, `read_book` and `delete_book` map as
+`edit_post`, `read_post` and `delete_post` do, and so do the templates' `edit_template`, `read_template` and
+`delete_template`.
 
 ### Queries
 
@@ -465,9 +488,9 @@ for a save. A lock refresh therefore takes the site's post lock for a moment eve
 | D5 | A new post whose date floats (a draft, pending or auto-draft without a GMT date) has a real GMT modification date (its save time, or the local date it was given, in GMT); WordPress copies the zero GMT post date into the GMT modification date until the post is next updated. |
 | D6 | Dates are typed (`LocalDateTime`/`Instant`), so a time such as `24:00:00`, `25:00:00` or a minute of 60 cannot be given, and years outside 1000–9999 are refused with `invalid_date`; WordPress checks only the calendar part and stores any text MySQL accepts. |
 | D7 | Search, the exact-title condition and ordering by title ignore case and not accents, on both databases, and ordering by title, name or type follows code points on both (PostgreSQL compares those under `ucs_basic`, MySQL's columns are `utf8mb4_bin`); WordPress follows the database collation (on MySQL's defaults it ignores accents too). On PostgreSQL, case is ignored through `lower()`, which follows the database's locale: under the `C` locale only ASCII capitals are lowered. |
-| D8 | Only type `post` can be sticky, never a password-protected post; `stickyPosts` lists ids in id order. WordPress's `stick_post` accepts any id and keeps insertion order. |
+| D8 | `stick` makes only a post of type `post` without a password sticky; `PostImports.stick` (which needs the `import` capability) makes any post sticky, pages and password-protected posts included, as WordPress's importer does, and `unstick` unsticks any sticky post whatever its type. `stickyPosts` lists ids in id order. WordPress's `stick_post` accepts any id and keeps insertion order. |
 | D9 | A post type or status registered twice fails the build; WordPress replaces the earlier registration. Status names longer than 20 characters are refused when registered, as type keys are; WordPress fails only when a post is saved with one. |
-| D10 | The built-in types are `post`, `page`, `attachment` and `wp_block`; WordPress's other built-in types come with the modules that use them. |
+| D10 | The built-in types are `post`, `page`, `attachment`, `wp_block`, `wp_template`, `wp_template_part`, `wp_global_styles` and `wp_navigation`; WordPress's other built-in types come with the modules that use them. |
 | D11 | The guid is the permalink at insert time as WordPress writes it; it follows the link builder installed (plain without the front module), so without the front module a post published under a pretty permalink structure still gets the plain `home/?p=<id>` form. |
 | D12 | Post ids are unique across the network; WordPress numbers posts per site. |
 | D13 | No pingback or enclosure markers (`_pingme`, `_encloseme`) are written, and nothing about comments happens yet (deleting a post deletes no comments). |
@@ -499,6 +522,8 @@ for a save. A lock refresh therefore takes the site's post lock for a moment eve
 | D39 | A kept id (`importId`, WordPress's `import_id`) is kept only when no post of the network has it, since post ids are unique across sites; WordPress checks its site's own table. Ids above `quarkword.posts.max-kept-id` (2147483647 by default) are never kept, where WordPress keeps any free id: the identity is shared by the network, so keeping an id moves every later post of every site above it, and one imported item with a huge id would push all new ids past 2^53, which JavaScript clients (the admin among them) no longer read exactly. Keeping an id needs the `import` capability; `wp_insert_post` checks nothing. |
 | D40 | `PostLookups.exists` (`post_exists`) compares the title as given, so a title with a backslash is found; WordPress strips the backslash from the title it compares and never finds such a post, so its importer inserts it again on every run. The title comparison ignores case but not accents or other collation equivalences (`ß` and `ss`, full-width letters), and the type is compared exactly; WordPress's default MySQL collation ignores all of these. |
 | D41 | Of several posts `PostLookups.exists` matches, the lowest id is returned. WordPress's query has no order: it returns the first row of MySQL's plan, often by status, then date, then id, so which post it names can change with the table's size and statistics. |
+| D42 | `PostImports` writes need the `import` capability; WordPress's `add_post_meta`, `stick_post` and its importer's SQL backfills check nothing. With `skipIdentical`, `addMeta` leaves out a row whose key already holds an equal value, so importing a file again into a post it finds does not double the post's meta; WordPress's importer adds every row again. |
+| D43 | `wp_template`, `wp_template_part`, `wp_global_styles` and `wp_navigation` are registered with `show_in_rest` off until QuarkWord serves their routes: `/wp/v2/types` does not list them and there is no `/wp/v2/templates`, `/wp/v2/template-parts`, `/wp/v2/global-styles` or `/wp/v2/navigation`, which WordPress serves. |
 
 The parity tests (`-Pwp-parity`) compare slugs, slug truncation, keys, post type and status registration, local and
 GMT date conversions, the save filters of titles, content and excerpts, and the search tokenizer with WordPress

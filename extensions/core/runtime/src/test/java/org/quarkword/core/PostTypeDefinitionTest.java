@@ -177,6 +177,21 @@ class PostTypeDefinitionTest {
     }
 
     @Test
+    void aFeatureRemovedAfterRegistrationIsGoneEvenWhenTheDefaultsBringIt() {
+        assertThat(PostTypeDefinition.builder("styles")
+                        .supports(List.of("title", "editor", "revisions"))
+                        .withoutSupport("autosave")
+                        .build()
+                        .supports())
+                .containsExactly("title", "editor", "revisions");
+        assertThat(PostTypeDefinition.builder("plain")
+                        .withoutSupport("title")
+                        .build()
+                        .supports())
+                .containsExactly("editor", "autosave");
+    }
+
+    @Test
     void labelsOfATypeWithoutLabelsAreThePostDefaults() {
         Map<String, String> labels = PostTypeDefinition.builder("book").build().labels();
         assertThat(labels)

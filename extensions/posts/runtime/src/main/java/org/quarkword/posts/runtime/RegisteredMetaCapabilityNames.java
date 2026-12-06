@@ -10,9 +10,10 @@ import org.quarkword.security.MetaCapabilityNames;
 import org.quarkword.security.PostTypeCapabilities;
 
 /**
- * The meta capability names of the registered types that map meta capabilities and are not built in (the security
- * module knows the built-in ones): a book type's {@code edit_book}, {@code read_book} and {@code delete_book} map
- * as {@code edit_post}, {@code read_post} and {@code delete_post}.
+ * The meta capability names of the registered types that map meta capabilities, built-in ones included (the security
+ * module names the reusable blocks' too): a book type's {@code edit_book}, {@code read_book} and {@code delete_book}
+ * map as {@code edit_post}, {@code read_post} and {@code delete_post}, and so do the templates' {@code edit_template},
+ * {@code read_template} and {@code delete_template}.
  */
 @ApplicationScoped
 public class RegisteredMetaCapabilityNames implements MetaCapabilityNames {
@@ -24,7 +25,7 @@ public class RegisteredMetaCapabilityNames implements MetaCapabilityNames {
     public Map<String, String> metaCapabilities() {
         Map<String, String> names = new LinkedHashMap<>();
         for (PostTypeDefinition type : types.all()) {
-            if (type.builtIn() || !type.mapMetaCap()) {
+            if (!type.mapMetaCap()) {
                 continue;
             }
             PostTypeCapabilities capabilities = types.capabilitiesOrPost(type.key());

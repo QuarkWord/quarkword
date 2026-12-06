@@ -77,7 +77,15 @@ class PostsWithoutTaxonomyDevUiDbTest {
     void registriesAnswerPostTypesStatusesAndRolesWithoutTaxonomies() throws Exception {
         JsonNode registries = devUi.call("registries", Map.of("siteId", 1));
         assertThat(texts(registries.get("postTypes"), "key"))
-                .containsExactlyInAnyOrder("post", "page", "attachment", "wp_block");
+                .containsExactlyInAnyOrder(
+                        "post",
+                        "page",
+                        "attachment",
+                        "wp_block",
+                        "wp_template",
+                        "wp_template_part",
+                        "wp_global_styles",
+                        "wp_navigation");
         // every registered status, internal ones included, in registration order
         assertThat(texts(registries.get("statuses"), "name"))
                 .containsExactly(

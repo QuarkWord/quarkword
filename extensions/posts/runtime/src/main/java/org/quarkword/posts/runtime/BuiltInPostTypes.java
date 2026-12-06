@@ -15,7 +15,7 @@ public final class BuiltInPostTypes {
     private BuiltInPostTypes() {}
 
     public static List<PostTypeDefinition> all() {
-        return List.of(post(), page(), attachment(), block());
+        return List.of(post(), page(), attachment(), block(), template(), templatePart(), globalStyles(), navigation());
     }
 
     private static PostTypeDefinition post() {
@@ -139,6 +139,197 @@ public final class BuiltInPostTypes {
                 .rewrite(false)
                 .builtIn()
                 .build();
+    }
+
+    /*
+     * The four types below store what the site editor writes: templates, template parts, global styles and navigation
+     * menus. Until QuarkWord has their REST routes they are left out of the REST API: registered with
+     * showInRest(false), and with their REST base for when they are not.
+     */
+
+    private static PostTypeDefinition template() {
+        return PostTypeDefinition.builder("wp_template")
+                .labels(ordered(
+                        "name", "Templates",
+                        "singular_name", "Template",
+                        "add_new", "Add Template",
+                        "add_new_item", "Add Template",
+                        "edit_item", "Edit Template",
+                        "new_item", "New Template",
+                        "view_item", "View Template",
+                        "search_items", "Search Templates",
+                        "not_found", "No templates found.",
+                        "not_found_in_trash", "No templates found in Trash.",
+                        "parent_item_colon", "Parent Template:",
+                        "archives", "Template archives",
+                        "insert_into_item", "Insert into template",
+                        "uploaded_to_this_item", "Uploaded to this template",
+                        "filter_items_list", "Filter templates list",
+                        "items_list_navigation", "Templates list navigation",
+                        "items_list", "Templates list",
+                        "item_updated", "Template updated."))
+                .description("Templates to include in your theme.")
+                .publicly(false)
+                .hierarchical(false)
+                .showUi(false)
+                .capabilityType("template")
+                .capabilities(themeOptions(
+                        "read",
+                        "edit_posts",
+                        "edit_others_posts",
+                        "delete_posts",
+                        "publish_posts",
+                        "read_private_posts",
+                        "delete_private_posts",
+                        "delete_published_posts",
+                        "delete_others_posts",
+                        "edit_private_posts",
+                        "edit_published_posts",
+                        "create_posts"))
+                .mapMetaCap(true)
+                .supports(List.of("title", "slug", "excerpt", "editor", "revisions", "author"))
+                .showInRest(false)
+                .restBase("templates")
+                .noQueryVar()
+                .rewrite(false)
+                .builtIn()
+                .build();
+    }
+
+    private static PostTypeDefinition templatePart() {
+        return PostTypeDefinition.builder("wp_template_part")
+                .labels(ordered(
+                        "name", "Template Parts",
+                        "singular_name", "Template Part",
+                        "add_new", "Add Template Part",
+                        "add_new_item", "Add Template Part",
+                        "edit_item", "Edit Template Part",
+                        "new_item", "New Template Part",
+                        "view_item", "View Template Part",
+                        "search_items", "Search Template Parts",
+                        "not_found", "No template parts found.",
+                        "not_found_in_trash", "No template parts found in Trash.",
+                        "parent_item_colon", "Parent Template Part:",
+                        "archives", "Template part archives",
+                        "insert_into_item", "Insert into template part",
+                        "uploaded_to_this_item", "Uploaded to this template part",
+                        "filter_items_list", "Filter template parts list",
+                        "items_list_navigation", "Template parts list navigation",
+                        "items_list", "Template parts list",
+                        "item_updated", "Template part updated."))
+                .description("Template parts to include in your templates.")
+                .publicly(false)
+                .hierarchical(false)
+                .showUi(false)
+                .capabilityType("post")
+                .capabilities(themeOptions(
+                        "read",
+                        "edit_posts",
+                        "edit_others_posts",
+                        "delete_posts",
+                        "publish_posts",
+                        "read_private_posts",
+                        "delete_private_posts",
+                        "delete_published_posts",
+                        "delete_others_posts",
+                        "edit_private_posts",
+                        "edit_published_posts",
+                        "create_posts"))
+                .mapMetaCap(true)
+                .supports(List.of("title", "slug", "excerpt", "editor", "revisions", "author"))
+                .showInRest(false)
+                .restBase("template-parts")
+                .noQueryVar()
+                .rewrite(false)
+                .builtIn()
+                .build();
+    }
+
+    private static PostTypeDefinition globalStyles() {
+        Map<String, String> capabilities = themeOptions(
+                "edit_posts",
+                "edit_others_posts",
+                "delete_published_posts",
+                "delete_others_posts",
+                "edit_published_posts",
+                "create_posts");
+        capabilities.put("read", "edit_posts");
+        return PostTypeDefinition.builder("wp_global_styles")
+                .labels(ordered("name", "Global Styles"))
+                .description("Global styles to include in themes.")
+                .publicly(false)
+                .hierarchical(false)
+                .showUi(false)
+                .capabilityType("post")
+                .capabilities(capabilities)
+                .mapMetaCap(true)
+                .supports(List.of("title", "editor", "revisions"))
+                .withoutSupport("autosave")
+                .showInRest(false)
+                .restBase("global-styles")
+                .noQueryVar()
+                .rewrite(false)
+                .builtIn()
+                .build();
+    }
+
+    private static PostTypeDefinition navigation() {
+        return PostTypeDefinition.builder("wp_navigation")
+                .labels(ordered(
+                        "name", "Navigation Menus",
+                        "singular_name", "Navigation Menu",
+                        "add_new", "Add Navigation Menu",
+                        "add_new_item", "Add Navigation Menu",
+                        "edit_item", "Edit Navigation Menu",
+                        "new_item", "New Navigation Menu",
+                        "view_item", "View Navigation Menu",
+                        "search_items", "Search Navigation Menus",
+                        "not_found", "No Navigation Menu found.",
+                        "not_found_in_trash", "No Navigation Menu found in Trash.",
+                        "parent_item_colon", "Parent Navigation Menu:",
+                        "archives", "Navigation Menu archives",
+                        "insert_into_item", "Insert into Navigation Menu",
+                        "uploaded_to_this_item", "Uploaded to this Navigation Menu",
+                        "filter_items_list", "Filter Navigation Menu list",
+                        "items_list_navigation", "Navigation Menus list navigation",
+                        "items_list", "Navigation Menus list",
+                        "item_updated", "Navigation Menu updated."))
+                .description("Navigation menus that can be inserted into your site.")
+                .publicly(false)
+                .hierarchical(false)
+                .showUi(true)
+                .showInMenu(false)
+                .showInAdminBar(false)
+                .capabilityType("post")
+                .capabilities(themeOptions(
+                        "edit_posts",
+                        "edit_others_posts",
+                        "delete_posts",
+                        "publish_posts",
+                        "read_private_posts",
+                        "delete_private_posts",
+                        "delete_published_posts",
+                        "delete_others_posts",
+                        "edit_private_posts",
+                        "edit_published_posts",
+                        "create_posts"))
+                .mapMetaCap(true)
+                .supports(List.of("title", "editor", "revisions"))
+                .showInRest(false)
+                .restBase("navigation")
+                .noQueryVar()
+                .rewrite(false)
+                .builtIn()
+                .build();
+    }
+
+    /** Each of WordPress's generic capability names given, mapped to {@code edit_theme_options}. */
+    private static Map<String, String> themeOptions(String... names) {
+        Map<String, String> map = new LinkedHashMap<>();
+        for (String name : names) {
+            map.put(name, "edit_theme_options");
+        }
+        return map;
     }
 
     private static Map<String, String> ordered(String... keysAndValues) {

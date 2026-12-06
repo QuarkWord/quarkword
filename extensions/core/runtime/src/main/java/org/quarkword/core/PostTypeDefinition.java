@@ -147,6 +147,7 @@ public record PostTypeDefinition(
         private String capabilityTypePlural;
         private List<String> supports;
         private boolean noSupports;
+        private final Set<String> removedSupports = new LinkedHashSet<>();
         private boolean hasArchive;
         private String archiveSlug;
         private String queryVar;
@@ -266,6 +267,15 @@ public record PostTypeDefinition(
         public Builder noSupports() {
             this.supports = null;
             this.noSupports = true;
+            return this;
+        }
+
+        /**
+         * Removes a feature after the defaults apply, as WordPress's {@code remove_post_type_support} does once the
+         * type is registered: {@code autosave}, which {@code editor} always brings, goes only this way.
+         */
+        public Builder withoutSupport(String feature) {
+            this.removedSupports.add(Objects.requireNonNull(feature, "feature"));
             return this;
         }
 
@@ -408,18 +418,19 @@ public record PostTypeDefinition(
             if (noSupports) {
                 return List.of();
             }
-            if (supports == null || supports.isEmpty()) {
-                return List.of("title", "editor", "autosave");
-            }
             Set<String> features = new LinkedHashSet<>();
-            for (String feature : supports) {
-                features.add(Objects.requireNonNull(feature, "feature"));
+            if (supports == null || supports.isEmpty()) {
+                features.addAll(List.of("title", "editor"));
+            } else {
+                for (String feature : supports) {
+                    features.add(Objects.requireNonNull(feature, "feature"));
+                }
             }
-            List<String> result = new ArrayList<>(features);
-            if (features.contains("editor") && !features.contains("autosave")) {
-                result.add("autosave");
+            if (features.contains("editor")) {
+                features.add("autosave");
             }
-            return result;
+            features.removeAll(removedSupports);
+            return new ArrayList<>(features);
         }
     }
 }

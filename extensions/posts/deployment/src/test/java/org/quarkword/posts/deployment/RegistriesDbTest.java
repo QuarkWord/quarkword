@@ -75,7 +75,18 @@ class RegistriesDbTest {
     void builtInTypesComeFirstThenRegisteredOnes() {
         assertThat(types.all())
                 .extracting(PostTypeDefinition::key)
-                .containsExactly("post", "page", "attachment", "wp_block", "book", "gadget", "note");
+                .containsExactly(
+                        "post",
+                        "page",
+                        "attachment",
+                        "wp_block",
+                        "wp_template",
+                        "wp_template_part",
+                        "wp_global_styles",
+                        "wp_navigation",
+                        "book",
+                        "gadget",
+                        "note");
         assertThat(types.find("post").orElseThrow().builtIn()).isTrue();
         assertThat(types.find("book").orElseThrow().builtIn()).isFalse();
     }

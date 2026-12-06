@@ -84,7 +84,15 @@ class ContentDbTest {
         assertThat(registries.has("taxonomies")).isTrue();
         assertThat(registries.has("roles")).isTrue();
         assertThat(texts(registries.get("postTypes"), "key"))
-                .containsExactlyInAnyOrder("post", "page", "attachment", "wp_block");
+                .containsExactlyInAnyOrder(
+                        "post",
+                        "page",
+                        "attachment",
+                        "wp_block",
+                        "wp_template",
+                        "wp_template_part",
+                        "wp_global_styles",
+                        "wp_navigation");
         assertThat(find(registries.get("postTypes"), "key", "post").get("label").asText())
                 .isEqualTo("Posts");
         // every registered status, internal ones included, in registration order
