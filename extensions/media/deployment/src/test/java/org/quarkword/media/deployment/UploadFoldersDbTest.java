@@ -1,6 +1,7 @@
 package org.quarkword.media.deployment;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.agroal.api.AgroalDataSource;
@@ -14,7 +15,10 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +27,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.UserId;
 import org.quarkword.media.Media;
+import org.quarkword.media.MediaException;
 import org.quarkword.media.MediaSnapshot;
 import org.quarkword.media.Upload;
 import org.quarkword.media.runtime.UploadFolders;
@@ -32,7 +37,10 @@ import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
 import org.quarkword.testing.wprestparity.MediaFixtures;
 
-/** The folder an upload goes to: the parent's date or the site's local now, year and month folders, the site prefix. */
+/**
+ * The folder an upload goes to: a given year and month, else the parent's date or the site's local now; year and
+ * month folders, the site prefix; and the storage key announced before the file is written.
+ */
 class UploadFoldersDbTest {
 
     @RegisterExtension
@@ -189,5 +197,100 @@ class UploadFoldersDbTest {
         assertThat(stored.post().guid()).isEqualTo(stored.url());
         assertThat(stored.post().title()).isEqualTo(foto + " 1");
         assertThat(stored.post().slug()).isEqualTo("%d1%84%d0%be%d1%82%d0%be-1");
+    }
+
+    @Test
+    void folderKeepsTheOriginalYearMonth() throws Exception {
+        PostSnapshot later = post(PostChanges.builder()
+                .title("Later")
+                .status("publish")
+                .date(LocalDateTime.parse("2021-05-10T09:00:00")));
+        // the given year and month win over the parent's date and over now
+        MediaSnapshot underLater =
+                store(MAIN, photo("photo.jpg").parent(later.id()).folder(YearMonth.of(2019, 3)));
+        assertThat(underLater.storageKey()).isEqualTo("2019/03/photo.jpg");
+        assertThat(underLater.attachedFile()).isEqualTo("2019/03/photo.jpg");
+        assertThat(underLater.url()).isEqualTo("http://localhost/test-uploads/2019/03/photo.jpg");
+        // the attachment's own date is not the folder's
+        assertThat(underLater.post().localDate(ZoneOffset.UTC).toLocalDate()).isEqualTo(LocalDate.of(2026, 11, 5));
+        // the name is unique within that folder
+        assertThat(store(MAIN, photo("photo.jpg").folder(YearMonth.of(2019, 3))).storageKey())
+                .isEqualTo("2019/03/photo-1.jpg");
+        assertThat(store(MAIN, photo("photo.jpg").folder(YearMonth.of(2019, 4))).storageKey())
+                .isEqualTo("2019/04/photo.jpg");
+        assertThat(store(MAIN, photo("first.jpg").folder(YearMonth.of(0, 1))).storageKey())
+                .isEqualTo("0000/01/first.jpg");
+        assertThat(store(MAIN, photo("last.jpg").folder(YearMonth.of(9999, 12))).storageKey())
+                .isEqualTo("9999/12/last.jpg");
+        // another site's folder keeps its prefix
+        SiteId site = TestData.siteIn(dataSource, "UTC");
+        TestData.member(dataSource, site, bob, "[\"editor\"]");
+        assertThat(store(site, photo("photo.jpg").folder(YearMonth.of(2019, 3))).storageKey())
+                .isEqualTo("sites/" + site.value() + "/2019/03/photo.jpg");
+        // a year a folder name cannot hold in four digits is refused when the upload is built
+        for (YearMonth outside : List.of(YearMonth.of(10_000, 1), YearMonth.of(-1, 12))) {
+            assertThatThrownBy(() -> photo("x.jpg").folder(outside))
+                    .as(outside.toString())
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+        assertThatThrownBy(() -> photo("x.jpg").folder(null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void aGivenFolderIsFlatWithoutYearMonthFolders() throws Exception {
+        TestData.siteOption(dataSource, MAIN, "uploads_use_yearmonth_folders", "\"0\"");
+        MediaSnapshot flat = store(MAIN, photo("photo.jpg").folder(YearMonth.of(2019, 3)));
+        assertThat(flat.storageKey()).isEqualTo("photo.jpg");
+        assertThat(flat.attachedFile()).isEqualTo("photo.jpg");
+    }
+
+    @Test
+    void beforeWriteSeesTheFinalKey() throws Exception {
+        store(MAIN, photo("photo.jpg").folder(YearMonth.of(2019, 3)));
+        List<String> seen = new ArrayList<>();
+        List<Boolean> existed = new ArrayList<>();
+        MediaSnapshot second =
+                store(MAIN, photo("photo.jpg").folder(YearMonth.of(2019, 3)).beforeWrite(key -> {
+                    seen.add(key);
+                    existed.add(storage.exists(key));
+                }));
+        // the unique name is chosen before the callback, and nothing is written under it yet
+        assertThat(seen).containsExactly("2019/03/photo-1.jpg");
+        assertThat(existed).containsExactly(false);
+        assertThat(second.storageKey()).isEqualTo("2019/03/photo-1.jpg");
+
+        // another upload takes the chosen name before the write: the callback hears the next name too
+        storage.appearBeforeWrite("2019/03/photo-2.jpg", MediaFixtures.jpeg(4, 4));
+        seen.clear();
+        MediaSnapshot raced =
+                store(MAIN, photo("photo.jpg").folder(YearMonth.of(2019, 3)).beforeWrite(seen::add));
+        assertThat(seen).containsExactly("2019/03/photo-2.jpg", "2019/03/photo-3.jpg");
+        assertThat(raced.storageKey()).isEqualTo(seen.get(seen.size() - 1));
+
+        // a callback that throws stops the upload before the file is written
+        List<String> keys = storage.keys();
+        int puts = storage.puts();
+        long attachments = Jdbc.count(dataSource, "select count(*) from qw_post where type = 'attachment'");
+        IllegalStateException refusal = new IllegalStateException("the key could not be recorded");
+        assertThatThrownBy(() -> store(
+                        MAIN, photo("photo.jpg").folder(YearMonth.of(2019, 3)).beforeWrite(key -> {
+                            throw refusal;
+                        })))
+                .isSameAs(refusal);
+        assertThat(storage.keys()).isEqualTo(keys);
+        assertThat(storage.puts()).isEqualTo(puts);
+        assertThat(Jdbc.count(dataSource, "select count(*) from qw_post where type = 'attachment'"))
+                .isEqualTo(attachments);
+
+        // an upload refused before its file is placed never calls it
+        seen.clear();
+        assertThatThrownBy(() -> store(
+                        MAIN,
+                        Upload.builder(
+                                        "evil.php",
+                                        file("<?php echo 1;".getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                                .beforeWrite(seen::add)))
+                .isInstanceOf(MediaException.class);
+        assertThat(seen).isEmpty();
     }
 }

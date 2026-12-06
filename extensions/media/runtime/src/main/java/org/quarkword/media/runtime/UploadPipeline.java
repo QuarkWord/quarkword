@@ -25,6 +25,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import org.jboss.logging.Logger;
 import org.quarkword.core.Filters;
 import org.quarkword.core.QuarkWordClock;
@@ -228,6 +229,10 @@ public class UploadPipeline {
         if (upload.author().isPresent() && !upload.author().equals(acting.user())) {
             acting.require(siteId, postTypes.capabilitiesOrPost("attachment").editOthersPosts(), Optional.empty());
         }
+        // keeping an id needs the import capability, as the posts module checks it; here before anything is written
+        if (upload.importId().isPresent()) {
+            acting.require(siteId, "import", Optional.empty());
+        }
         Optional<PostSnapshot> parent = upload.parent()
                 .map(id -> postRows.findPost(siteId, id)
                         .map(PostEntity::toSnapshot)
@@ -250,7 +255,9 @@ public class UploadPipeline {
                 siteId,
                 runtimeConfig.mainSiteId(),
                 site.options().flag("uploads_use_yearmonth_folders", true),
-                UploadFolders.when(parent, zone, now));
+                upload.folder()
+                        .map(month -> month.atDay(1).atStartOfDay())
+                        .orElseGet(() -> UploadFolders.when(parent, zone, now)));
         long size = measured(upload);
         Optional<MemorySize> limit = config.maxUploadSize();
         if (limit.isPresent() && size > limit.get().asLongValue()) {
@@ -310,7 +317,8 @@ public class UploadPipeline {
                 allowed,
                 outputFormats,
                 upload.file(),
-                mimeType);
+                mimeType,
+                upload.beforeWrite());
         return new FileWork(storage, placed, mimeType, header, imageMeta);
     }
 
@@ -378,7 +386,7 @@ public class UploadPipeline {
 
     /**
      * Stores the file under a unique name of the folder, never replacing a file: a name another upload took meanwhile
-     * is chosen again from a fresh listing.
+     * is chosen again from a fresh listing. {@code beforeWrite} is told each chosen key before the write.
      */
     private Placed place(
             MediaStorage storage,
@@ -388,7 +396,8 @@ public class UploadPipeline {
             AllowedTypes allowed,
             Map<String, String> outputFormats,
             Path file,
-            String mimeType) {
+            String mimeType,
+            Optional<Consumer<String>> beforeWrite) {
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             List<String> entries;
             try {
@@ -410,6 +419,7 @@ public class UploadPipeline {
             if (url.codePointCount(0, url.length()) > MAX_GUID) {
                 throw moveRefused(folder, null);
             }
+            beforeWrite.ifPresent(callback -> callback.accept(key));
             try {
                 storage.put(key, file, mimeType, WriteMode.CREATE_NEW);
                 return new Placed(name, key, url);
@@ -489,6 +499,7 @@ public class UploadPipeline {
         upload.slug().ifPresent(changes::slug);
         upload.commentStatus().ifPresent(changes::commentStatus);
         upload.pingStatus().ifPresent(changes::pingStatus);
+        upload.importId().ifPresent(changes::importId);
         PostSnapshot post = posts.create(changes.build());
 
         MediaEntity row = MediaEntity.create(siteId, post.id());

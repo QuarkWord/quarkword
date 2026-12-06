@@ -113,6 +113,20 @@ MediaPage images = media.query(MediaQuery.builder().mimeTypes(List.of("image")).
   short embedded caption (under 80 bytes), as WordPress's image metadata reader gives it; an embedded caption goes to
   the description (`post_content`), not the caption; an embedded alternative text is stored; a title, caption or
   description the request gives wins as for any upload. Everything else is as `upload`.
+- `Upload.Builder.folder(YearMonth)` stores the file in that year and month's folder (`2019/03/`, under
+  `sites/<id>/` for a site other than the main one) instead of the folder of the parent's date or of now, as
+  WordPress's importer keeps an attachment's original folder; a site that turned year and month folders off stores it
+  at the root, as WordPress does. The attachment's own date is unchanged. The year is from 0 to 9999 (four digits in
+  the folder name); any other refuses the builder call.
+- `Upload.Builder.importId(long)` is the id the attachment post keeps when no post of the network has it, else it gets
+  a new one, as the posts module's `PostChanges.importId` (bounded by `quarkword.posts.max-kept-id`). It needs the
+  `import` capability, checked with the other refusals before the file is stored.
+- `Upload.Builder.beforeWrite(Consumer<String>)` is told the storage key of the file once its unique name is chosen
+  and before any byte is written under it, on the caller's thread (in the caller's transaction when there is one).
+  When another upload takes the name first, a new name is chosen and the callback is told again: the last key told is
+  the stored file's. An exception it throws ends the upload with nothing written and reaches the caller unchanged. A
+  caller that must find a file a crash left behind (stored, its rows never committed) records the key there, then on
+  its next run deletes a file under that key that no media row names and stores again, which chooses the same name.
 - `spool(InputStream)` copies a request body to a new file in the storage's temporary area
   (`MediaStorage.temporaryFile`) and answers it; the caller deletes it once done. `allowedTypes()` answers the
   caller's upload types on the site (extension patterns with their MIME types, in lookup order, the network's list and
@@ -187,7 +201,7 @@ required and checked.
 Keys are paths of `/`-separated segments: the main site's files are under `<year>/<month>/` (or directly at the root
 when the site turned year and month folders off), another site's under `sites/<id>/<year>/<month>/`, as WordPress
 lays out its uploads folder. The year and month are those of the upload, in the site's zone, or the parent's date when
-the parent is not a page. The main file, its sizes, the untouched original and any other derived file of an attachment
+the parent is not a page, or those the upload names (`Upload.Builder.folder`). The main file, its sizes, the untouched original and any other derived file of an attachment
 share its folder. A key is at most 1,024 UTF-8 bytes, never starts with `/`, and has no empty, `.` or `..` segment, no
 `\`, no control character below U+0020 and no unpaired surrogate; every storage method refuses any other key before it
 touches the storage.

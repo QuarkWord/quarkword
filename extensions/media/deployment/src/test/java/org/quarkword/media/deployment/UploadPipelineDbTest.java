@@ -492,6 +492,43 @@ class UploadPipelineDbTest {
     }
 
     @Test
+    void importIdIsKept() throws Exception {
+        UserId admin = TestData.memberOfMain(dataSource, "administrator");
+        long free = Jdbc.count(dataSource, "select coalesce(max(id), 0) from qw_post") + 100;
+        MediaSnapshot kept = as(
+                admin,
+                upload("kept.jpg", MediaFixtures.jpeg(8, 8), "image/jpeg").importId(free));
+        assertThat(kept.post().id()).isEqualTo(PostId.of(free));
+        assertThat(kept.post().type()).isEqualTo("attachment");
+        assertThat(Jdbc.count(dataSource, "select count(*) from qw_media where post_id = ?", free))
+                .isEqualTo(1);
+
+        // a taken id gives a new one, as for any post
+        long max = Jdbc.count(dataSource, "select coalesce(max(id), 0) from qw_post");
+        MediaSnapshot moved = as(
+                admin,
+                upload("moved.jpg", MediaFixtures.jpeg(8, 8), "image/jpeg").importId(free));
+        assertThat(moved.post().id().value()).isGreaterThan(max);
+        assertThat(moved.storageKey()).isEqualTo("2026/11/moved.jpg");
+
+        // keeping an id needs the import capability, checked before the file is stored
+        assertNothingWritten(
+                () -> asCarol(
+                        upload("c.jpg", MediaFixtures.jpeg(8, 8), "image/jpeg").importId(free + 1000)),
+                ForbiddenException.class,
+                null,
+                null);
+        assertThat(Jdbc.count(dataSource, "select count(*) from qw_post where id = ?", free + 1000))
+                .isZero();
+        assertThatThrownBy(() ->
+                        Upload.builder("x.jpg", file(MediaFixtures.jpeg(8, 8))).importId(0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() ->
+                        Upload.builder("x.jpg", file(MediaFixtures.jpeg(8, 8))).importId(-20))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void anUploadWhoseSizeIsNotItsFilesIsRefused() throws Exception {
         Upload built = upload("sized.txt", MediaFixtures.text("twelve bytes"), "text/plain")
                 .build();

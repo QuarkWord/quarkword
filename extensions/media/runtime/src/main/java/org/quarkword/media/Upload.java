@@ -6,8 +6,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.function.Consumer;
 import org.quarkword.core.PostId;
 import org.quarkword.core.UserId;
 
@@ -43,6 +46,11 @@ import org.quarkword.core.UserId;
  * @param sideloaded whether the server fetched the file itself (from a URL), which WordPress's sideload names as
  *     {@code clientNameTitle} false does and whose embedded caption becomes the description, not the caption, when
  *     the request gives no description
+ * @param folder the year and month whose folder the file goes to, when the site keeps year and month folders, in
+ *     place of the parent's date or now; see {@link Builder#folder}
+ * @param importId the id the attachment post keeps when no post of the network has it; see {@link Builder#importId}
+ * @param beforeWrite told the storage key of the file once its unique name is chosen and before any byte of it is
+ *     written; see {@link Builder#beforeWrite}
  */
 public record Upload(
         String clientName,
@@ -65,7 +73,10 @@ public record Upload(
         Optional<String> pingStatus,
         boolean imageTypeCheck,
         boolean clientNameTitle,
-        boolean sideloaded) {
+        boolean sideloaded,
+        Optional<YearMonth> folder,
+        OptionalLong importId,
+        Optional<Consumer<String>> beforeWrite) {
 
     public Upload {
         Objects.requireNonNull(clientName, "clientName");
@@ -83,8 +94,72 @@ public record Upload(
         Objects.requireNonNull(slug, "slug");
         Objects.requireNonNull(commentStatus, "commentStatus");
         Objects.requireNonNull(pingStatus, "pingStatus");
+        Objects.requireNonNull(folder, "folder");
+        Objects.requireNonNull(importId, "importId");
+        Objects.requireNonNull(beforeWrite, "beforeWrite");
         if (size < 0) {
             throw new IllegalArgumentException("a file size is not negative: " + size);
+        }
+        folder.ifPresent(Upload::requireFolderYear);
+        if (importId.isPresent() && importId.getAsLong() <= 0) {
+            throw new IllegalArgumentException("a kept id is positive: " + importId.getAsLong());
+        }
+    }
+
+    /** An upload stored in the folder of its parent's date or of now, with a new id and no callback. */
+    public Upload(
+            String clientName,
+            Optional<String> declaredType,
+            Path file,
+            long size,
+            Optional<PostId> parent,
+            Optional<String> title,
+            Optional<String> caption,
+            Optional<String> description,
+            Optional<String> altText,
+            Optional<String> status,
+            Optional<UserId> author,
+            boolean generateSubSizes,
+            boolean convertFormat,
+            Optional<LocalDateTime> date,
+            Optional<Instant> dateGmt,
+            Optional<String> slug,
+            Optional<String> commentStatus,
+            Optional<String> pingStatus,
+            boolean imageTypeCheck,
+            boolean clientNameTitle,
+            boolean sideloaded) {
+        this(
+                clientName,
+                declaredType,
+                file,
+                size,
+                parent,
+                title,
+                caption,
+                description,
+                altText,
+                status,
+                author,
+                generateSubSizes,
+                convertFormat,
+                date,
+                dateGmt,
+                slug,
+                commentStatus,
+                pingStatus,
+                imageTypeCheck,
+                clientNameTitle,
+                sideloaded,
+                Optional.empty(),
+                OptionalLong.empty(),
+                Optional.empty());
+    }
+
+    /** A folder name holds the year in four digits, as WordPress writes it. */
+    private static void requireFolderYear(YearMonth folder) {
+        if (folder.getYear() < 0 || folder.getYear() > 9999) {
+            throw new IllegalArgumentException("a folder's year is from 0 to 9999: " + folder);
         }
     }
 
@@ -120,6 +195,9 @@ public record Upload(
         private boolean imageTypeCheck = true;
         private boolean clientNameTitle = true;
         private boolean sideloaded;
+        private YearMonth folder;
+        private OptionalLong importId = OptionalLong.empty();
+        private Consumer<String> beforeWrite;
 
         private Builder(String clientName, Path file) {
             this.clientName = Objects.requireNonNull(clientName, "clientName");
@@ -233,6 +311,49 @@ public record Upload(
             return this;
         }
 
+        /**
+         * Stores the file in the folder of {@code value}'s year and month ({@code 2019/03}, under {@code sites/<id>}
+         * for a site other than the main one) instead of the folder of the parent's date or of now, as WordPress's
+         * importer keeps an attachment's original folder. A site that turned year and month folders off stores it
+         * at the root of its uploads, as WordPress does. The attachment's own date is not changed.
+         *
+         * @throws IllegalArgumentException for a year below 0 or above 9999, which no four-digit folder names
+         */
+        public Builder folder(YearMonth value) {
+            Objects.requireNonNull(value, "folder");
+            requireFolderYear(value);
+            this.folder = value;
+            return this;
+        }
+
+        /**
+         * The id the attachment post keeps when no post of the network has it, else a new one, as the posts module's
+         * {@code PostChanges.importId} keeps it (bounded by {@code quarkword.posts.max-kept-id}). Keeping an id needs
+         * the {@code import} capability, checked before the file is stored.
+         *
+         * @throws IllegalArgumentException for an id below 1
+         */
+        public Builder importId(long id) {
+            if (id <= 0) {
+                throw new IllegalArgumentException("a kept id is positive: " + id);
+            }
+            this.importId = OptionalLong.of(id);
+            return this;
+        }
+
+        /**
+         * Tells {@code callback} the storage key of the file (such as {@code 2019/03/photo-1.jpg}) once its unique
+         * name is chosen, before any byte is written under it, on the caller's thread (inside the caller's
+         * transaction when there is one, never inside the upload's own). When another upload takes the name before
+         * the write, a new name is chosen and the callback is told again: the last key it was told is the stored
+         * file's. An exception it throws ends the upload with nothing written under that key, and reaches the caller
+         * unchanged. A caller that must find a file a crash left behind records the key here, before the write.
+         */
+        public Builder beforeWrite(Consumer<String> callback) {
+            this.beforeWrite = Objects.requireNonNull(callback, "beforeWrite");
+            return this;
+        }
+
         public Upload build() {
             return new Upload(
                     clientName,
@@ -255,7 +376,10 @@ public record Upload(
                     Optional.ofNullable(pingStatus),
                     imageTypeCheck,
                     clientNameTitle,
-                    sideloaded);
+                    sideloaded,
+                    Optional.ofNullable(folder),
+                    importId,
+                    Optional.ofNullable(beforeWrite));
         }
     }
 }
