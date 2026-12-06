@@ -1,0 +1,76 @@
+package org.quarkword.importwxr;
+
+import io.quarkus.runtime.annotations.ConfigPhase;
+import io.quarkus.runtime.annotations.ConfigRoot;
+import io.quarkus.runtime.configuration.MemorySize;
+import io.smallrye.config.ConfigMapping;
+import io.smallrye.config.WithDefault;
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+
+/** Import settings, read when the application starts. */
+@ConfigMapping(prefix = "quarkword.import")
+@ConfigRoot(phase = ConfigPhase.RUN_TIME)
+public interface ImportConfig {
+
+    /**
+     * The largest export accepted, uploaded or read from a server path; unset, any size. An upload is also limited by
+     * {@code quarkus.http.limits.max-body-size}: a larger export goes through a server path.
+     */
+    Optional<MemorySize> maxSize();
+
+    /** How many entries a batch handles; each batch is one transaction followed by a checkpoint. */
+    @WithDefault("50")
+    int batchSize();
+
+    /**
+     * Where exports wait while their job runs, relative to the working directory unless absolute. A job resumed after
+     * a restart reads its file from here, so set a durable path that survives a restart and that every node running
+     * jobs shares.
+     */
+    @WithDefault("quarkword-import-spool")
+    String spoolDirectory();
+
+    /** The directories server paths may name, symbolic links resolved; none listed, server paths are refused. */
+    Optional<List<String>> allowedDirectories();
+
+    /** The longest single value (a post's content, a meta value) read from an export, in characters. */
+    @WithDefault("33554432")
+    int maxValueChars();
+
+    /** How many problems a job keeps; further ones are counted in one final marker. */
+    @WithDefault("1000")
+    int maxProblems();
+
+    /** How old a running job's heartbeat must be before another worker takes the job over. */
+    @WithDefault("5m")
+    Duration resumeAfter();
+
+    /** How often an idle worker looks for jobs. */
+    @WithDefault("2s")
+    Duration pollInterval();
+
+    /** Attachment downloads. */
+    Fetch fetch();
+
+    interface Fetch {
+
+        /** How long one download may take. */
+        @WithDefault("30s")
+        Duration timeout();
+
+        /** The largest file downloaded; unset, the media module's upload limit. */
+        Optional<MemorySize> maxSize();
+
+        /** How many downloads run at once. */
+        @WithDefault("4")
+        int parallelism();
+
+        /**
+         * Hosts downloads may reach although they resolve to a private or loopback address, as {@code host} or
+         * {@code host:port}.
+         */
+        Optional<List<String>> allowedHosts();
+    }
+}

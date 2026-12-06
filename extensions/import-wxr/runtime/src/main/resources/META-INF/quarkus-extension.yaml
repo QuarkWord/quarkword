@@ -1,0 +1,12 @@
+---
+name: "QuarkWord Import WXR"
+description: "Imports a WordPress export (WXR) into a site as a persisted background job that resumes after a restart"
+metadata:
+  keywords:
+    - "quarkword"
+    - "cms"
+    - "import"
+    - "wxr"
+  categories:
+    - "data"
+  status: "experimental"
