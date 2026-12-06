@@ -156,6 +156,31 @@ compare equal.
   `1`, `1e20` as `1.0e+20`) with backslash, `--`, `<`, `>`, `&` and quote written as `\u005c`,
   `\u002d\u002d`, `\u003c`, `\u003e`, `\u0026` and `\u0022`, so the text can never end the comment.
 
+## Mapping blocks
+
+`BlockMapper.map(blocks, fn)` rewrites a parsed tree and keeps the bytes of everything `fn` does not change:
+
+```java
+List<Block> remapped = BlockMapper.map(WpBlocks.parse(content), b -> "core/image".equals(b.name())
+        ? b.withAttribute("id", IntNode.valueOf(newId))
+        : b);
+String saved = WpBlocks.serialize(remapped);
+```
+
+- Every block is passed, depth first, children before their parent, freeform blocks included. A
+  block `fn` returns unchanged (the same instance) keeps its bytes, so `serialize(map(parse(x), b -> b))`
+  equals `x` for every `x`.
+- A parent whose children changed is rebuilt before `fn` sees it. It keeps its own delimiters
+  exactly as parsed (odd spacing, a closer with attributes, a missing closer), its attribute text
+  and the text between its children; only the changed children are written anew. A changed block
+  is written as `serialize` writes it, so `withAttribute` gives it canonical delimiters.
+- Recovered copies, and the blocks inside them, are never passed to `fn` and come back as they are.
+  Blocks inside a block still open at the end of the input exist only as such a copy, as in
+  WordPress's parser, so `fn` never sees them: in `<!-- wp:group --><!-- wp:quote -->q<!-- wp:image {"id":10} /-->`
+  the image is raw text to a mapper.
+- `fn` must not return `null`. Recursion follows the tree's depth, which `ParseOptions.maxDepth`
+  bounds for parsed trees.
+
 ## Differences from WordPress
 
 Checked by the `wp-parity` profile; each is listed in `src/test/resources/wp-parity-skip.txt` with

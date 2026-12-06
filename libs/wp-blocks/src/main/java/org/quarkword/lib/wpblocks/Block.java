@@ -493,6 +493,31 @@ public final class Block {
                 updated);
     }
 
+    /**
+     * A copy with {@code innerBlocks} in place of the current inner blocks, one for one, keeping everything else:
+     * the text between them, the raw attribute and delimiter text, and the extras. Unlike {@link #withInnerContent},
+     * the delimiters are written back as parsed, because the content keeps its shape. For {@link BlockMapper}.
+     *
+     * @throws IllegalArgumentException when the number of blocks differs
+     */
+    Block withInnerBlocksInPlace(List<Block> innerBlocks) {
+        if (innerBlocks.size() != this.innerBlocks.size()) {
+            throw new IllegalArgumentException(
+                    "expected " + this.innerBlocks.size() + " inner blocks, got " + innerBlocks.size());
+        }
+        return new Block(
+                name,
+                attributes,
+                attributesValid,
+                rawAttributes,
+                rawOpener,
+                rawCloser,
+                recoveredCopy,
+                innerBlocks,
+                innerContent,
+                extras);
+    }
+
     /** Opener or void delimiter text exactly as parsed; null for API-built or modified blocks. */
     String rawOpener() {
         return rawOpener;

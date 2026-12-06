@@ -159,7 +159,7 @@ class RoundTripPropertyTest {
     // ---- generators ----
 
     /** Serialized documents assembled from random trees plus random freeform text and junk. */
-    private static Gen<String> documents() {
+    static Gen<String> documents() {
         return trees().map(WpBlocks::serialize);
     }
 
