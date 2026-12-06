@@ -181,7 +181,8 @@ public class ImportRun implements ImportContext.Batches, AbortContext.SystemWork
                 JobJson.counts(job.counts),
                 JobJson.problems(job.problems, config.maxProblems()),
                 JobJson.authors(job.authors),
-                job.pendingStorageKey);
+                job.pendingStorageKey,
+                job.createdAt);
     }
 
     /**

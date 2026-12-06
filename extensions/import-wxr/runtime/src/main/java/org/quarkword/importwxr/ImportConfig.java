@@ -51,8 +51,29 @@ public interface ImportConfig {
     @WithDefault("2s")
     Duration pollInterval();
 
+    /**
+     * How many authors of an export users are looked up and created for, in file order; the content of any further
+     * author goes to the default author.
+     */
+    @WithDefault("1000")
+    int maxAuthors();
+
+    /** The users CSV that brings password hashes. */
+    UsersCsv usersCsv();
+
     /** Attachment downloads. */
     Fetch fetch();
+
+    interface UsersCsv {
+
+        /** The largest users CSV read; a larger one brings no password. */
+        @WithDefault("10M")
+        MemorySize maxSize();
+
+        /** The most rows read from a users CSV, its header included; a longer one brings no password. */
+        @WithDefault("100000")
+        int maxRows();
+    }
 
     interface Fetch {
 

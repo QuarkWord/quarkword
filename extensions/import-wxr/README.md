@@ -65,12 +65,82 @@ module's abort hooks (such as the term recount), which alone may write as the sy
 the job failed.
 
 A job that ends removes its spooled files; the users CSV is removed as soon as the authors are done. No password hash
-is ever written to the job's row or its problems. When the worker starts, it deletes spool files no job holds: only
+is ever written to the job's row, its problems or the log. When the worker starts, it deletes spool files no job holds: only
 names the spool gives (32 hex digits, `.wxr` or `.csv`), older than `resume-after` and at least an hour, and held by
 no job of any node. A warning is logged when an existing spool directory grants access to others than its owner.
 
 `ImportSource.Upload` and `ImportOptions.usersCsv` take files the server received (upload parts), read as they are:
 never pass a path a client named there; that is what `ImportSource.ServerPath` and its allowed directories are for.
+
+### Authors
+
+The authors phase decides, for each author block of the export, who gets that author's content, and records it in the
+map under the author's login. In file order, per author:
+
+1. the user an earlier import of the same export mapped the author to, while that user exists. Nobody is asked then,
+   and an `authorMapping` entry for that author is not looked at: once the map holds an author, it decides;
+2. the user the `authorMapping` option names for the login (`Existing`);
+3. the user who has the login in the identity provider;
+4. the user who has the author's e-mail address (a profile's address, or an address the identity provider holds as
+   confirmed; an address several users share finds nobody); `Create` skips this step;
+5. a new user, created through the identity provider (`UserImports.importUser`) with the author's login, address and
+   names, who gets the site's `default_role` (the subscriber role when the site has no such role).
+
+Only the first `max-authors` authors of the export are handled this way. The content of any further author goes to
+the default author; nobody is asked about them, and they get a problem (`author_over_limit`, one each for the first
+twenty and one line for the rest) but no row and no entry in `ImportStatus.authors`.
+
+WordPress stores names HTML-escaped and exports them as stored, so the login and the display, first and last name are
+decoded once (`&amp; &lt; &gt; &quot; &#039;`) before the user is made; the names are then plain text (security D8
+and D27), a backslash stays, and the login goes to the identity provider as it is (security D26). An address that is
+not a valid one is left out. A matched user gets the content and nothing else: no role on the site, and never a
+password.
+
+Creating a user by import needs, of the job's user and outside any site, `create_users` on a single site (an
+administrator has it) and `manage_network_users` in a network (a network administrator has it). That is WordPress's
+rule: in a network its importer creates users only for `manage_network_users`, also when the network option
+`add_new_users` gives site administrators `create_users`.
+
+An author no user can be made for goes to the default author (the `defaultAuthor` option, else the importing user),
+with the problem `author_create_failed`: the user may not create users, the identity provider refuses the login or
+takes no users at all (also when it says so on being asked whether a login exists), or the login cannot be a user's
+(empty, padded, longer than 60 characters). The problem's text is the line WordPress's importer prints for a user it
+failed to create; where creating users is not allowed, WordPress itself prints nothing. Such an author is not
+settled: the next import of the export tries again, and when a user can be found or made then, the map follows.
+Posts already imported keep the author they got.
+
+When the identity provider refuses the address as another user's, the author goes to that user; when QuarkWord can
+name no such user (the address is unconfirmed there, or shared), the author is created without it. An identity
+provider that cannot be reached, or that refuses QuarkWord's credentials, fails the import instead
+(`author_identity_provider_failed`): start it again once it answers, and the map carries on where it stopped.
+
+**Passwords.** WXR holds no passwords. Without more, every new user must choose a password at the first sign-in (the
+identity provider's *Update Password* action). `ImportOptions.usersCsv` adds the hashes: a CSV with a header row and
+the columns `user_login` and `user_pass` (WordPress's `ID,user_login,user_email,user_pass`; other columns and any
+column order are fine), such as `wp user list --fields=ID,user_login,user_email,user_pass --format=csv` writes. Only
+rows whose login the export lists are looked at, a login is compared exactly, and only a user the import creates
+gets the hash, with no action asked: a user who existed keeps their own credentials, and the report names them
+(`author_password_not_imported`). A hash WordPress's login could not check, and a login listed with two different
+hashes, give that login no hash (`users_csv_row`, with the row's number and the login). A file larger than
+`users-csv.max-size`, with more than `users-csv.max-rows` rows, without a header naming both columns once, or that is
+not well-formed CSV gives no hash at all (`users_csv_unreadable`), and the import goes on without it. No problem, log
+line or exception carries a cell of the file or its name.
+
+The identity provider is asked outside any batch, and what it did cannot be rolled back. So the job's claim, a cancel
+and the user's `import` capability are checked right before every question, and before a user is created the job
+notes that it is about to. A job that stops between the creation and the batch that records it shows that author as
+created, without a user; when the job is taken up again it completes that author instead of asking twice. A user it
+finds under the login then counts as created by the job only when the profile is not older than the job; anyone
+older was there before, and is a matched user. A job that ends there (cancelled, or its user lost `import`) leaves the
+user in the identity provider without a role, and a later import of the export finds that user by login.
+
+`ImportStatus.authors` lists what became of each author: the user, whether the import created it, and whether it got
+its password from the CSV; an author without a user went to the default author. Counts: `authors_created`,
+`authors_matched`, `authors_mapped` (settled by an earlier import of the same export, which asks nobody again),
+`authors_unmapped` and `authors_over_limit`. Later phases read the result with `AuthorMap.load` inside a batch: `userOf(creator)` answers an
+item's `dc:creator` (the login as written; a creator no author block has under that login is compared in the strict
+form of logins on both sides; anyone else goes to the default author), and `byOldId` answers the author ids that meta
+names.
 
 ## Configuration
 
@@ -84,6 +154,9 @@ never pass a path a client named there; that is what `ImportSource.ServerPath` a
 | `quarkword.import.max-problems` | `1000` | Problems kept per job; further ones are counted in one final marker. |
 | `quarkword.import.resume-after` | `5m` | Heartbeat age after which another worker takes a running job over. |
 | `quarkword.import.poll-interval` | `2s` | How often an idle worker looks for jobs. |
+| `quarkword.import.max-authors` | `1000` | How many authors of an export users are looked up and created for, in file order; the content of any further author goes to the default author. |
+| `quarkword.import.users-csv.max-size` | `10M` | The largest users CSV read; a larger one brings no password. |
+| `quarkword.import.users-csv.max-rows` | `100000` | The most rows read from a users CSV, its header included; a longer one brings no password. |
 | `quarkword.import.fetch.timeout` | `30s` | How long one attachment download may take. |
 | `quarkword.import.fetch.max-size` | the media upload limit | The largest attachment downloaded. |
 | `quarkword.import.fetch.parallelism` | `4` | Downloads at once. |
@@ -107,7 +180,10 @@ Two tables, migration band 8, both deleted with their site:
   file names, the heartbeat and the claim version). A deleted profile leaves its jobs without user.
 - `qw_import_map`: one row per object an import created or matched, keyed by site, source (the export's base site
   URL, through its SHA-256), kind (`author`, `term`, `post`) and old key. It is written in the same transaction as its
-  object, so a re-run of the same export skips what is mapped, and a resumed job never finds half a batch.
+  object, so a re-run of the same export skips what is mapped, and a resumed job never finds half a batch. An author's
+  key is the login as the export writes it (the SHA-256 of a login the column cannot hold or tell apart: longer than
+  255 characters, or ending in a space); an author no user could be made for has a row too, marked `unmapped`, which
+  stands for "the default author" of whichever import reads it, until a later import finds or makes a user.
 
 ## Content rewriting
 
@@ -125,7 +201,8 @@ Three rewriters work on a post's text, in this order, and keep every byte they d
    A URL is matched whole: it must end where the file name ends, which sentence punctuation (`…/photo.png.`) and CJK
    text right after the name do not prevent. After the base URL rewrite the map holds each attachment twice: under
    its original URL (which `srcset` keeps) and under that URL as the rewrite wrote it. A new URL that is not an http
-   or https URL of file-path characters is left out of the map and reported; it never fails the remap.
+   or https URL of file-path characters is not written and is reported; it never fails the remap. Such an
+   attachment, and one that has no new file at all, still owns its names: no other attachment's entry takes them.
 3. **Id remap**: post and term ids written into blocks, `wp-image-N` classes of images, `data-id` of gallery images
    and the id attributes of `[gallery]` point at the ids this import gave those objects.
 
@@ -147,14 +224,21 @@ nested deeper than the block parser's limit (1024 levels) keeps its block attrib
 | D9 | In text, a URL ends at `"`, `'` and `]`, so `[audio src="http://old/a.mp3"]` keeps its quotes and `?a='1'` its query text. WordPress takes them into the URL and writes `[audio src=&quot;http://new/a.mp3%22]`, which breaks the shortcode. |
 | D10 | In text, only the URL is replaced. WordPress writes the whole text node again: `&nbsp;` becomes a raw no-break space and `"` becomes `&quot;`. |
 | D11 | Values that are empty or begin with `#` or `?` are left as they are, in HTML attributes, in `url()` and in block attributes. WordPress resolves them against the old base and moves them to the site root: `#top` becomes `/#top`, `?p=5` becomes `/?p=5`, an empty `href` or `url()` becomes `/`. |
-| D12 | Blocks are read as the block parser reads them. So URL attributes are rewritten in the explicit `core/` namespace (`wp:core/image`) and in third-party blocks (`wp:acme/thing`), which WordPress's importer does not see as blocks; and they are left in what only the importer's own comment scanner takes for a block: a delimiter without its spaces (`<!--wp:image{…}-->`), a name with upper-case letters (`wp:Image`), and blocks inside two blocks left open at the end of the post. |
+| D12 | Blocks are read as the block parser reads them. So URL attributes are rewritten in the explicit `core/` namespace (`wp:core/image`) and in third-party blocks (`wp:acme/thing`), which WordPress's importer does not see as blocks; and they are left in what only the importer's own comment scanner takes for a block: a delimiter without its spaces (`<!--wp:image{…}-->`), a name with upper-case letters (`wp:Image`), and blocks inside two blocks left open at the end of the post. A block delimiter written inside an HTML tag (`<a title="<!-- wp:image {…} /-->">`) is a block to the block parser and part of the tag to WordPress's importer, so its attributes are rewritten here and not there. |
 | D13 | A closer that does not match the open block does not stop the base URL rewrite: HTML, text and blocks after it are still rewritten. That is a closer with another name (`<!-- wp:group -->…<!-- /wp:columns -->`), or the closer of a block whose attributes are not valid JSON, which WordPress's importer does not take for a block. In WordPress it ends the rewrite for the rest of the post. After a closer with no open block at all, the rest of the post is text to the block parser, so block attributes there are left while HTML and text are rewritten. |
 | D14 | A button's `linkTarget` is not read as a URL. WordPress reads it as a relative URL, so `"linkTarget":"_blank"` becomes `"/_blank"`. |
 | D15 | In a CSS string inside `style`, a backslash before a line break continues the string and adds nothing, as CSS defines: `url('…/a.png\⏎')` is `…/a.png`. WordPress keeps the backslash, which the URL then reads as a slash (`…/a.png/`). |
-| D16 | URL detection in plain text differs in edge shapes, and never corrupts the text. Glued to a word with `.` or `@` (`here.http://old/x`), the URL is rewritten cleanly (WordPress writes `here.http:http://new/x`); after `+` or a digit it is rewritten too (WordPress leaves it). The base host written without a scheme is left alone right after `-`, `.`, `/`, `:`, `@`, `\` or `_` (WordPress rewrites it and, after `/`, drops the slash), and rewritten after `%` or an emoji, as a punycode name, and when its last label is no public suffix such as `.local` (WordPress leaves those). A `\` right after a URL is not part of it, `http://@host/…` is read as the host's URL, and `http:host/…` without slashes is not a URL in text. |
+| D16 | URL detection in plain text differs in edge shapes, and never corrupts the text. Glued to a word with `.` or `@` (`here.http://old/x`), the URL is rewritten cleanly (WordPress writes `here.http:http://new/x`); after `+` or a digit it is rewritten too (WordPress leaves it). The base host written without a scheme is left alone right after `-`, `.`, `/`, `:`, `@`, `\` or `_` (WordPress rewrites it and, after `/`, drops the slash), and when `-`, a dot with more of a name (`.x`), `@` or a variation selector follows it (WordPress rewrites the host and keeps what follows, or drops the selector). It is rewritten as a punycode name and when its last label is no public suffix such as `.local` (WordPress leaves those). A `\` right after a URL is not part of it, `http://@host/…` is read as the host's URL, and `http:host/…` without slashes is not a URL in text. In one run without spaces that holds two URL-like parts (`xold.example/old/?#a}éhttp://old.example/old/a`), each part is read on its own, so the second is rewritten; WordPress reads the run as one URL of another host and leaves it. |
 | D17 | When the old base path holds percent-encoded bytes (`http://old/caf%C3%A9`), the rest of the path is kept: `…/café/x` becomes `http://new/x`. WordPress loses it and writes `http://new`. |
 | D18 | A relative value whose rewritten form would begin with `//` is written in full, with the site's scheme and host: `/old//evil.example/x` becomes `http://new//evil.example/x`. WordPress writes `//evil.example/x`, which a browser reads as another host. |
 | D19 | For an attachment whose name ends in `-scaled` or `-rotated` (WordPress's name for a large or turned upload), the sub-sizes WordPress named after the original (`photo-1024x683.jpg` for `photo-scaled.jpg`) are remapped to the new attachment's sub-sizes, unless another attachment is `photo.jpg` itself. WordPress's importer misses them. |
+| D20 | Authors are mapped without asking: to the user the author mapping names, else to the user who has the login, else to the user who has the e-mail address, else to a new user; an address the identity provider refuses as another user's maps the author to that user, or creates the author without the address when QuarkWord can name no such user. A second import of the same export finds its authors in the map. WordPress matches nobody: each author is mapped by hand in a form or created, creating a login that exists fails and gives the content to the importing user (so a second import loses the authors), and an address another user has is accepted a second time. |
+| D21 | An imported author's names keep their backslashes, and an author whose login holds a quote or a backslash keeps address and names. WordPress stores `Al\ice` as `Alice`, and creates `o'neil` as `oneil` without address or names. An address that is not a valid one is left out; WordPress changes or empties it. (The names are stored decoded, as plain text: security D8 and D27.) |
+| D22 | A new user must choose a password at the first sign-in (*Update Password*), or keeps the WordPress password whose hash a users CSV gives; a user who existed never gets a hash. WordPress gives every new user a random password and reminds the administrator to update them. |
+| D23 | An author's login goes to the identity provider as it is (security D26), and an author whose login it refuses, or whose login cannot be a user's, goes to the default author: the user the `defaultAuthor` option names, else the importing user. WordPress sanitizes the login first and creates that user (`José Ñ` as `Jose N`, `a&amp;b <i>` as `ab`), and knows no default author but the importing user. |
+| D24 | An identity provider that cannot be reached, or that refuses QuarkWord's credentials, fails the import. WordPress has no identity provider: whatever keeps it from creating a user gives that author's content to the importing user. |
+| D25 | Users are made for the export's author blocks only, and an item's creator is looked up as written before the strict form of logins is compared. An export without author blocks (WXR 1.0) gives all its content to the default author. WordPress lists one author per creator of such a file and creates a user for each, and compares only strict forms, so two logins that differ only in characters the strict form drops are one author there. |
+| D26 | Users are looked up and created for the first `quarkword.import.max-authors` authors of an export (1000 unless set); the content of any further author goes to the default author, with a problem. WordPress has no limit: it creates a user for every author block. |
 
 ## Source policy
 

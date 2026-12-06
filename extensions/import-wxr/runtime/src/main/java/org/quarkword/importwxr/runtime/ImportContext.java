@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -70,6 +71,8 @@ public final class ImportContext {
 
     private final String pendingStorageKey;
 
+    private final Instant createdAt;
+
     ImportContext(
             Batches batches,
             ImportId id,
@@ -85,9 +88,11 @@ public final class ImportContext {
             Counts counts,
             Problems problems,
             List<AuthorOutcome> authors,
-            String pendingStorageKey) {
+            String pendingStorageKey,
+            Instant createdAt) {
         this.batches = batches;
         this.pendingStorageKey = pendingStorageKey;
+        this.createdAt = createdAt;
         this.id = id;
         this.site = site;
         this.user = user;
@@ -114,6 +119,11 @@ public final class ImportContext {
     /** The user the job runs as. */
     public UserId user() {
         return user;
+    }
+
+    /** When the job was queued: nothing the job made is older. */
+    public Instant createdAt() {
+        return createdAt;
     }
 
     public ImportOptions options() {
@@ -204,6 +214,18 @@ public final class ImportContext {
     public <T> T batch(long nextPosition, Work<T> work) {
         Objects.requireNonNull(work, "work");
         return batches.batch(this, nextPosition, work);
+    }
+
+    /**
+     * Checks what a batch checks before its work, in a transaction of its own, and writes the checkpoint again where
+     * it stands: the job must still be this worker's, not cancelled, and its user must still exist and have
+     * {@code import} on the site. For work a step does outside a batch, such as a call to the identity provider, which
+     * no transaction can take back: call it right before.
+     *
+     * @throws ImportStopped when the job must stop
+     */
+    public void check() {
+        batches.batch(this, position, () -> null);
     }
 
     /**

@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import org.quarkword.core.SiteId;
@@ -85,6 +86,28 @@ public class ImportMap implements PanacheRepositoryBase<ImportMapEntity, Long> {
         persist(row);
         flush();
         return row;
+    }
+
+    /** Every row of {@code kind} this source mapped on the site, in the order they were written. */
+    public List<ImportMapEntity> list(SiteId site, String source, Kind kind) {
+        return list(
+                "siteId = ?1 and sourceHash = ?2 and kind = ?3 order by id",
+                TenantIds.param(site),
+                hash(source),
+                kind.value());
+    }
+
+    /**
+     * Points a row at another object: for a row whose object is gone, such as an author whose user was deleted. The
+     * change is written at once.
+     */
+    public void repoint(ImportMapEntity row, long newId, ImportId job, boolean created, JsonNode data) {
+        Objects.requireNonNull(row, "row");
+        row.newId = newId;
+        row.jobId = job == null ? null : job.value();
+        row.created = created;
+        row.data = data;
+        flush();
     }
 
     /** The SHA-256 of {@code source}'s UTF-8 bytes in lower-case hex, as the unique key holds it. */
