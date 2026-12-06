@@ -152,6 +152,92 @@ class AddressPolicyTest {
                 .isFalse();
     }
 
+    /** The private and loopback ranges at their edges, and the neighbours and other inside ranges that are not. */
+    @Test
+    void privateOrLoopbackIsTheListedRangesOnly() throws UnknownHostException {
+        List<String> yes = List.of(
+                "10.0.0.0",
+                "10.255.255.255",
+                "127.0.0.0",
+                "127.255.255.255",
+                "172.16.0.0",
+                "172.31.255.255",
+                "192.168.0.0",
+                "192.168.255.255",
+                "::1",
+                "fc00::",
+                "fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+                "fd00:ec1:ffff::1",
+                "fd00:ec3::254",
+                "fd20:cd::254",
+                "fd20:cf::254",
+                "::ffff:10.0.0.1");
+        List<String> no = List.of(
+                "9.255.255.255",
+                "11.0.0.0",
+                "126.255.255.255",
+                "128.0.0.0",
+                "172.15.255.255",
+                "172.32.0.0",
+                "192.167.255.255",
+                "192.169.0.0",
+                "0.0.0.0",
+                "0.0.0.1",
+                "100.64.0.1",
+                "169.254.0.0",
+                "169.254.169.254",
+                "169.254.255.255",
+                "192.0.0.1",
+                "198.18.0.1",
+                "224.0.0.1",
+                "239.255.255.250",
+                "240.0.0.1",
+                "255.255.255.255",
+                "8.8.8.8",
+                "::",
+                "::2",
+                "::7f00:1",
+                "::a00:1",
+                "fbff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+                "fe00::",
+                "fe80::1",
+                "febf::1",
+                "fd00:ec2::254",
+                "fd00:ec2::",
+                "fd00:ec2:ffff:ffff:ffff:ffff:ffff:ffff",
+                "fd20:ce::254",
+                "fd20:ce::",
+                "fd20:ce:ffff:ffff:ffff:ffff:ffff:ffff",
+                "fec0::1",
+                "ff02::1",
+                "64:ff9b::a00:1",
+                "64:ff9b:1::a00:1",
+                "2002:a00:1::",
+                "::ffff:0:a00:1",
+                "2001:0:4136:e378:8000:63bf:3fff:fdd2",
+                "2606:4700::1111");
+        List<String> wrong = new ArrayList<>();
+        for (String address : yes) {
+            if (!AddressPolicy.isPrivateOrLoopback(InetAddress.getByName(address))) {
+                wrong.add(address);
+            }
+        }
+        for (String address : no) {
+            if (AddressPolicy.isPrivateOrLoopback(InetAddress.getByName(address))) {
+                wrong.add(address);
+            }
+        }
+        assertThat(wrong).as("addresses judged wrongly").isEmpty();
+        assertThat(AddressPolicy.isPrivateOrLoopback(mapped(192, 168, 1, 1))).isTrue();
+        assertThat(AddressPolicy.isPrivateOrLoopback(mapped(127, 0, 0, 1))).isTrue();
+        assertThat(AddressPolicy.isPrivateOrLoopback(mapped(169, 254, 169, 254)))
+                .isFalse();
+        assertThat(AddressPolicy.isPrivateOrLoopback(mapped(0, 0, 0, 0))).isFalse();
+        assertThat(AddressPolicy.isPrivateOrLoopback(mapped(255, 255, 255, 255)))
+                .isFalse();
+        assertThat(AddressPolicy.isPrivateOrLoopback(mapped(8, 8, 8, 8))).isFalse();
+    }
+
     private static InetAddress mapped(int a, int b, int c, int d) throws UnknownHostException {
         byte[] bytes = new byte[16];
         bytes[10] = (byte) 0xff;

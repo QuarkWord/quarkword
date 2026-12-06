@@ -26,7 +26,8 @@ import org.quarkword.outbound.runtime.VertxFetch;
  *
  * <p>A URL may be fetched when its scheme is {@code http} or {@code https}, it names a host without user info, its
  * host is a name or an IPv4 address (no IPv6 literal), its port (or its scheme's) is among
- * {@code quarkword.outbound.allowed-ports}, and every address its host resolves to is public. Each hop resolves the
+ * {@code quarkword.outbound.allowed-ports}, and every address its host resolves to is public. A caller may list hosts
+ * that are allowed a private or loopback address ({@link FetchLimits#withPrivateHosts}). Each hop resolves the
  * host once and connects to the first of the checked addresses, so a host that resolves elsewhere a moment later is
  * not reached there; the {@code Host} header, TLS SNI and certificate verification still use the URL's host.
  * Redirects (301, 302, 303, 307, 308) are followed by hand, each target checked as a new URL; after the redirect
@@ -86,6 +87,17 @@ public class SafeFetcher {
      * @throws IllegalStateException on an event loop thread
      */
     public boolean allowed(String url) {
+        return allowed(url, defaults());
+    }
+
+    /**
+     * Whether {@code url} passes the URL test as {@link #get} with {@code limits} applies it to the first hop (its
+     * private hosts included), without a request. Resolves the host within the limits' timeout.
+     *
+     * @throws IllegalStateException on an event loop thread
+     */
+    public boolean allowed(String url, FetchLimits limits) {
+        Objects.requireNonNull(limits, "limits");
         requireBlockingAllowed();
         if (url == null) {
             return false;
@@ -94,7 +106,8 @@ public class SafeFetcher {
             check(
                     new URI(url),
                     FetchException.Kind.REFUSED_URL,
-                    System.nanoTime() + config.timeout().toNanos());
+                    System.nanoTime() + limits.timeout().toNanos(),
+                    limits);
             return true;
         } catch (URISyntaxException | FetchException e) {
             return false;
@@ -117,7 +130,7 @@ public class SafeFetcher {
         URI current = url;
         FetchException.Kind refusal = FetchException.Kind.REFUSED_URL;
         for (int redirects = 0; ; redirects++) {
-            Target target = check(current, refusal, deadline);
+            Target target = check(current, refusal, deadline, limits);
             VertxFetch.Answer answer = fetch.get(
                     target.address(),
                     target.host(),
@@ -164,8 +177,12 @@ public class SafeFetcher {
         }
     }
 
-    /** The URL test; resolves the host once, before {@code deadline}, and returns the address to connect to. */
-    private Target check(URI url, FetchException.Kind refusal, long deadline) throws FetchException {
+    /**
+     * The URL test; resolves the host once, before {@code deadline}, and returns the address to connect to. A host
+     * that {@code limits} lists may use a private or loopback address, and a listed {@code host:port} its port.
+     */
+    private Target check(URI url, FetchException.Kind refusal, long deadline, FetchLimits limits)
+            throws FetchException {
         String scheme = url.getScheme();
         boolean ssl;
         if ("http".equalsIgnoreCase(scheme)) {
@@ -180,7 +197,7 @@ public class SafeFetcher {
             throw FetchException.refused(refusal);
         }
         int port = url.getPort() == -1 ? (ssl ? 443 : 80) : url.getPort();
-        if (!config.allowedPorts().contains(port)) {
+        if (!config.allowedPorts().contains(port) && !limits.listsPort(host, port)) {
             throw FetchException.refused(refusal);
         }
         List<InetAddress> addresses = resolve(host, deadline);
@@ -188,8 +205,9 @@ public class SafeFetcher {
             throw new FetchException(FetchException.Kind.DNS, host);
         }
         if (!config.allowPrivateAddresses()) {
+            boolean listed = limits.lists(host, port);
             for (InetAddress address : addresses) {
-                if (!AddressPolicy.isPublic(address)) {
+                if (!AddressPolicy.isPublic(address) && !(listed && AddressPolicy.isPrivateOrLoopback(address))) {
                     throw FetchException.refused(refusal);
                 }
             }

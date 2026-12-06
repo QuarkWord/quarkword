@@ -44,6 +44,12 @@ public final class AddressPolicy {
         {bytes(0x01, 0x00, 0, 0, 0, 0, 0, 0), 64},
     };
 
+    /** {@code fd00:ec2::/32}, where AWS serves its instance metadata over IPv6 ({@code fd00:ec2::254}). */
+    private static final byte[] AWS_METADATA = bytes(0xfd, 0x00, 0x0e, 0xc2);
+
+    /** {@code fd20:ce::/32}, where Google Cloud serves its metadata over IPv6 ({@code fd20:ce::254}). */
+    private static final byte[] GCP_METADATA = bytes(0xfd, 0x20, 0x00, 0xce);
+
     private static final byte[] NAT64 = bytes(0x00, 0x64, 0xff, 0x9b, 0, 0, 0, 0, 0, 0, 0, 0);
 
     private static final byte[] NAT64_LOCAL = bytes(0x00, 0x64, 0xff, 0x9b, 0x00, 0x01);
@@ -84,6 +90,37 @@ public final class AddressPolicy {
             }
         }
         return true;
+    }
+
+    /**
+     * Whether {@code address} is a private or loopback address, the only kinds a caller's list of private hosts lets
+     * through: IPv4 {@code 10.0.0.0/8}, {@code 172.16.0.0/12}, {@code 192.168.0.0/16} and {@code 127.0.0.0/8}, the
+     * same written as IPv4-mapped IPv6 addresses, IPv6 {@code ::1} and {@code fc00::/7} except the cloud metadata
+     * prefixes {@code fd00:ec2::/32} (AWS) and {@code fd20:ce::/32} (Google Cloud). Link-local, unspecified,
+     * multicast, broadcast, shared, reserved and every other address are not, nor IPv6 forms that carry an IPv4
+     * address other than the mapped one.
+     */
+    public static boolean isPrivateOrLoopback(InetAddress address) {
+        byte[] bytes = address.getAddress();
+        if (address instanceof Inet4Address) {
+            return isPrivateOrLoopbackIpv4(bytes, 0);
+        }
+        if (allZeroBefore(bytes, 10) && bytes[10] == (byte) 0xff && bytes[11] == (byte) 0xff) {
+            return isPrivateOrLoopbackIpv4(bytes, 12); // IPv4-mapped
+        }
+        if (allZeroBefore(bytes, 15) && bytes[15] == 1) {
+            return true; // ::1
+        }
+        if (startsWith(bytes, AWS_METADATA, 32) || startsWith(bytes, GCP_METADATA, 32)) {
+            return false; // unique local, but where cloud hosts answer their metadata service
+        }
+        return (bytes[0] & 0xfe) == 0xfc; // fc00::/7
+    }
+
+    private static boolean isPrivateOrLoopbackIpv4(byte[] bytes, int offset) {
+        int a = bytes[offset] & 0xff;
+        int b = bytes[offset + 1] & 0xff;
+        return a == 10 || a == 127 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168);
     }
 
     private static boolean isPublicIpv4(byte[] bytes, int offset) {

@@ -42,6 +42,8 @@ try (FetchResponse response = fetcher.get(URI.create("https://example.com/photo.
 - `FetchResponse get(URI url, FetchLimits limits)` fetches the URL. `FetchLimits(timeout, maxRedirects, maxBytes)` bounds
   the whole exchange (redirects and body included; more than zero), the redirects followed and the body's bytes after
   decompression; `fetcher.defaults()` is the configured `timeout`, `max-redirects` and `max-response-size`.
+  `limits.withPrivateHosts(Set<String>)` adds the hosts this fetch may reach on a private address (see
+  [Private hosts](#private-hosts)); `boolean allowed(String url, FetchLimits limits)` runs the URL test with them.
 - `FetchResponse` (close it when done; an unread body closes the connection) has `status()`, `reason()`,
   `header(name)` (the values in order, name compared ignoring case; empty when absent), `url()` (the URL that
   answered: the one asked for, or the last redirect's target) and `body()`, an `InputStream` read as the bytes
@@ -68,6 +70,42 @@ A URL may be fetched when all of these hold; a hop that fails any is refused bef
 | Every address the host resolves to is public (`AddressPolicy.isPublic`) | `http://127.0.0.1/`, a host with one private address among public ones (`203.0.113.9, 10.0.0.1`) |
 
 `allow-private-addresses` lifts the address rule only; scheme, user information and port rules still apply.
+
+### Private hosts
+
+A caller that must fetch from a server on the local network (an importer reading a LAN copy of a site, say) lists it
+in its own `FetchLimits` with `withPrivateHosts`, for that fetch only; the global address rule stays on for everyone
+else. An entry is a host (`lan.example`, `192.168.1.20`) or a host and port (`127.0.0.1:8099`), compared ignoring
+case. The host is dot-separated labels of letters, digits and hyphens, a hyphen never first or last in a label, with
+no empty label (so no leading, trailing or doubled dot); the port is from 1 to 65535. Any other entry, `lan_test`
+among them (a URL naming such a host has no host to compare, so it could never match), refuses the
+`withPrivateHosts` call.
+For a URL whose host is listed:
+
+- its addresses may be private (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7` except the two cloud
+  metadata prefixes below) or loopback
+  (`127.0.0.0/8`, `::1`), or those written as IPv4-mapped IPv6 addresses (`::ffff:10.0.0.5`); public addresses pass
+  as always;
+- a `host:port` entry, matched with the URL's port, also lets that port through when it is not among `allowed-ports`;
+  a host entry alone does not;
+- link-local addresses (`169.254.0.0/16` with the cloud metadata address, `fe80::/10`), the IPv6 cloud metadata
+  prefixes `fd00:ec2::/32` (AWS, `fd00:ec2::254`) and `fd20:ce::/32` (Google Cloud, `fd20:ce::254`), unspecified (`0.0.0.0/8`,
+  `::`), multicast, broadcast and every other address the policy refuses (shared, reserved, documentation, NAT64,
+  6to4, IPv4-compatible) stay refused whatever the list says, and one such address among the host's answers refuses
+  the host;
+- scheme, user information and IPv6 literal rules apply as to any URL;
+- every redirect target is checked against the same list, so a listed host that redirects to an unlisted private
+  address, or that resolves to a link-local address at the next hop, is refused (`REFUSED_REDIRECT`).
+
+**Security note.** A listed host is trusted to be what its name says: the match is on the URL's host as written,
+not on the address, so `2130706433`, `0177.0.0.1` or `127.1` are other hosts than a listed `127.0.0.1`, and a
+subdomain is another host than its parent. Whoever can change what a listed name resolves to (its DNS, a hosts file)
+can point the fetch at any private or loopback service on the server's network: on the listed port for a
+`host:port` entry, on any allowed port for a host entry. List as few hosts as possible, prefer a `host:port` entry to a host entry, prefer an address to a name,
+and never list a name from a zone you do not control. The list lifts nothing for link-local addresses nor for the
+AWS and Google Cloud IPv6 metadata prefixes (`fd00:ec2::/32`, `fd20:ce::/32`), so those metadata services stay out of
+reach. Other providers that serve metadata on a unique local (`fc00::/7`) address are not known to the policy: on
+such a host, do not list names whose answers you do not control.
 
 The address rule refuses, for IPv4: `0.0.0.0/8` (this network), `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`
 (private), `100.64.0.0/10` (shared address space), `127.0.0.0/8` (loopback), `169.254.0.0/16` (link-local, the

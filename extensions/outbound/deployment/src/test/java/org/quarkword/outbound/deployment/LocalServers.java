@@ -228,6 +228,11 @@ final class LocalServers {
                 exchange.getResponseHeaders().add("Location", "/chain/" + (hop + 1));
                 exchange.getResponseHeaders().add("X-Hop", Integer.toString(hop));
                 exchange.sendResponseHeaders(302, -1);
+            } else if (path.equals("/redirect")) {
+                // the target is the whole raw query, so a test names any URL without encoding it
+                exchange.getResponseHeaders()
+                        .add("Location", exchange.getRequestURI().getRawQuery());
+                exchange.sendResponseHeaders(302, -1);
             } else if (path.equals("/to-ssh")) {
                 exchange.getResponseHeaders().add("Location", "http://127.0.0.1:22/");
                 exchange.sendResponseHeaders(302, -1);
