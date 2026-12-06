@@ -111,7 +111,13 @@ class ContentDbTest {
                         "request-failed",
                         "request-completed");
         assertThat(texts(registries.get("taxonomies"), "key"))
-                .containsExactlyInAnyOrder("category", "post_tag", "post_format", "wp_pattern_category");
+                .containsExactlyInAnyOrder(
+                        "category",
+                        "post_tag",
+                        "post_format",
+                        "wp_theme",
+                        "wp_template_part_area",
+                        "wp_pattern_category");
         assertThat(find(registries.get("taxonomies"), "key", "category")
                         .get("hierarchical")
                         .asBoolean())

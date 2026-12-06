@@ -7,15 +7,15 @@ import org.quarkword.core.TaxonomyDefinition;
 
 /**
  * WordPress's built-in taxonomies that QuarkWord registers, with the arguments WordPress registers them with, in its
- * order (before every taxonomy an application registers). The other built-ins (menus, link categories, block-theme
- * taxonomies) come with the modules that use them.
+ * order (before every taxonomy an application registers). The other built-ins (menus and link categories) come with
+ * the modules that use them.
  */
 public final class BuiltInTaxonomies {
 
     private BuiltInTaxonomies() {}
 
     public static List<TaxonomyDefinition> all() {
-        return List.of(category(), tag(), postFormat(), patternCategory());
+        return List.of(category(), tag(), postFormat(), theme(), templatePartArea(), patternCategory());
     }
 
     private static TaxonomyDefinition category() {
@@ -83,6 +83,41 @@ public final class BuiltInTaxonomies {
                 .showInRest(false)
                 .queryVar("post_format")
                 .rewrite("type", true, false)
+                .builtIn()
+                .build();
+    }
+
+    /**
+     * The theme a template, template part or global styles post belongs to, as WordPress registers it: not public,
+     * flat, without admin screens, query variable or rewrite rules, outside REST, with the default capabilities,
+     * labelled {@code Themes}/{@code Theme}.
+     */
+    private static TaxonomyDefinition theme() {
+        return storage("wp_theme", List.of("wp_template", "wp_template_part", "wp_global_styles"), "Themes", "Theme");
+    }
+
+    /** A template part's area (header, footer, ...), registered as {@link #theme()} is, for template parts only. */
+    private static TaxonomyDefinition templatePartArea() {
+        return storage(
+                "wp_template_part_area", List.of("wp_template_part"), "Template Part Areas", "Template Part Area");
+    }
+
+    /** A block-theme storage taxonomy with WordPress's arguments for one. */
+    private static TaxonomyDefinition storage(String key, List<String> types, String name, String singularName) {
+        return TaxonomyDefinition.builder(key, types)
+                .labels(Map.of("name", name, "singular_name", singularName))
+                .hierarchical(false)
+                .publicly(false)
+                .publiclyQueryable(false)
+                .showUi(false)
+                .showInMenu(false)
+                .showInNavMenus(false)
+                .showTagcloud(false)
+                .showInQuickEdit(false)
+                .showAdminColumn(false)
+                .showInRest(false)
+                .noQueryVar()
+                .rewrite(false)
                 .builtIn()
                 .build();
     }

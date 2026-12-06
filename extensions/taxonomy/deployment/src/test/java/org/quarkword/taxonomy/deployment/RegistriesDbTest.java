@@ -153,6 +153,8 @@ class RegistriesDbTest {
                         "category",
                         "post_tag",
                         "post_format",
+                        "wp_theme",
+                        "wp_template_part_area",
                         "wp_pattern_category",
                         "genre",
                         "lima",

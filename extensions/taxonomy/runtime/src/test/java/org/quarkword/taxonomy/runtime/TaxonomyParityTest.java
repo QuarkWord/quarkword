@@ -63,11 +63,17 @@ class TaxonomyParityTest {
     };
 
     /** The built-in taxonomies WordPress registers that QuarkWord registers too, in registration order. */
-    static final List<String> BUILT_IN_KEYS = List.of("category", "post_tag", "post_format", "wp_pattern_category");
+    static final List<String> BUILT_IN_KEYS =
+            List.of("category", "post_tag", "post_format", "wp_theme", "wp_template_part_area", "wp_pattern_category");
 
     /** The object types WordPress registers a built-in taxonomy for. */
     static List<String> builtInTypes(String key) {
-        return key.equals("wp_pattern_category") ? List.of("wp_block") : List.of("post");
+        return switch (key) {
+            case "wp_pattern_category" -> List.of("wp_block");
+            case "wp_theme" -> List.of("wp_template", "wp_template_part", "wp_global_styles");
+            case "wp_template_part_area" -> List.of("wp_template_part");
+            default -> List.of("post");
+        };
     }
 
     /** Half of the first green run's 7780 comparisons, rounded down to a multiple of 50. */
@@ -358,6 +364,24 @@ class TaxonomyParityTest {
      * The arguments create_initial_taxonomies passes for a built-in (labels not given; rewrite and query vars unused).
      */
     static ObjectNode builtInArgs(String key) {
+        if (key.equals("wp_theme") || key.equals("wp_template_part_area")) {
+            // the arguments that give WordPress 7.1.3's recorded registration of its block-theme storage taxonomies
+            boolean theme = key.equals("wp_theme");
+            ObjectNode args = OracleJson.MAPPER
+                    .createObjectNode()
+                    .put("public", false)
+                    .put("hierarchical", false)
+                    .put("show_ui", false)
+                    .put("show_in_nav_menus", false)
+                    .put("show_in_rest", false)
+                    .put("query_var", false)
+                    .put("rewrite", false)
+                    .put("_builtin", true);
+            args.putObject("labels")
+                    .put("name", theme ? "Themes" : "Template Part Areas")
+                    .put("singular_name", theme ? "Theme" : "Template Part Area");
+            return args;
+        }
         if (key.equals("wp_pattern_category")) {
             // the registration arguments of WordPress's wp_pattern_category taxonomy as the blocks behaviour
             // reference describes them (query variable and rewrite left out, as for the other built-ins)

@@ -74,7 +74,7 @@ class TaxonomyJsonTest {
         TaxonomyDefinition category = all.get(0);
         TaxonomyDefinition tag = all.get(1);
         TaxonomyDefinition format = all.get(2);
-        TaxonomyDefinition patterns = all.get(3);
+        TaxonomyDefinition patterns = all.get(5);
         assertThat(category.queryVar()).contains("category_name");
         assertThat(category.rewrite()).contains(new TaxonomyDefinition.Rewrite("category", true, true));
         assertThat(tag.queryVar()).contains("tag");
@@ -82,6 +82,10 @@ class TaxonomyJsonTest {
         assertThat(format.queryVar()).contains("post_format");
         assertThat(format.rewrite()).contains(new TaxonomyDefinition.Rewrite("type", true, false));
         assertThat(patterns.key()).isEqualTo("wp_pattern_category");
+        for (TaxonomyDefinition storage : all.subList(3, 5)) {
+            assertThat(storage.queryVar()).isEmpty();
+            assertThat(storage.rewrite()).isEmpty();
+        }
         assertThat(patterns.queryVar()).isEmpty();
         assertThat(patterns.rewrite()).isEmpty();
     }
