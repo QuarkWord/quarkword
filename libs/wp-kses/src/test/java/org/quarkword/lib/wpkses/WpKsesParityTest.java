@@ -56,7 +56,8 @@ class WpKsesParityTest {
             Map.entry("gen:esc_url", 1_500),
             Map.entry("gen:esc_url_raw", 1_500),
             Map.entry("gen:esc_attr", 800),
-            Map.entry("gen:decode_text", 800));
+            Map.entry("gen:decode_text", 800),
+            Map.entry("gen:specialchars_decode", 1_000));
 
     private record ParityCase(String id, ObjectNode input, JsonNode recorded, boolean generated) {}
 
@@ -338,6 +339,12 @@ class WpKsesParityTest {
         cases.addAll(simple("gen/esc-attr-", "esc_attr", KsesArbitraries.entityText(), "kses-esc-attr-20261127", 800));
         cases.addAll(simple(
                 "gen/decode-text-", "decode_text", KsesArbitraries.entityText(), "kses-decode-text-20261127", 800));
+        cases.addAll(simple(
+                "gen/specialchars-decode-",
+                "specialchars_decode",
+                KsesArbitraries.specialCharsText(),
+                "kses-specialchars-decode-20261205",
+                1_000));
         List<String> attributes = GeneratedCases.sample(KsesArbitraries.tags(), "kses-one-20261017", 800);
         for (int i = 0; i < attributes.size(); i++) {
             String tag = attributes.get(i);

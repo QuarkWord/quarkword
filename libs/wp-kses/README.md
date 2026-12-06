@@ -36,6 +36,7 @@ String norm = Kses.normalizeEntities(text);      // wp_kses_normalize_entities
 String href = kses.escUrl(link);                 // esc_url (display)
 String raw  = kses.escUrlRaw(link);              // esc_url_raw / sanitize_url (storage)
 String esc  = Kses.escAttr(text);                // esc_attr (and esc_html)
+String dec  = Kses.specialCharsDecode(text);     // wp_specialchars_decode($text, ENT_QUOTES)
 String val  = HtmlDecoder.decodeAttribute(raw);  // WP_HTML_Decoder::decode_attribute (the HTML API's attribute reads)
 String txt  = HtmlDecoder.decodeText(raw);       // WP_HTML_Decoder::decode_text_node (the HTML API's text reads)
 String one  = TextFields.textField(input);       // sanitize_text_field
@@ -89,6 +90,10 @@ The behaviour is WordPress's, including the parts that surprise:
   table with longest match, numeric references with or without `;`, and a legacy name without `;` (`&amp`, `&copy`)
   in text always, in an attribute only when not followed by `=`, a letter or a digit. It changes character
   references only; carriage returns and NUL are left to the caller.
+- `Kses.specialCharsDecode` is `wp_specialchars_decode` with `ENT_QUOTES`: it decodes only `&amp; &lt; &gt; &quot;`
+  (lowercase, with `;`), the decimal `&#38; &#60; &#62; &#34; &#39;` and the hexadecimal `&#x26; &#x22; &#x27;`
+  (`x` or `X`), numbers with any leading zeros. Each reference is decoded once, so `&amp;lt;` becomes `&lt;`. The
+  hexadecimal `&#x3C;` and `&#x3E;`, `&apos;`, `&AMP;` and every other reference are kept.
 
 ### E-mail addresses
 

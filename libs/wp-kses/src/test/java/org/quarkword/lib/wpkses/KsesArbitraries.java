@@ -380,4 +380,75 @@ final class KsesArbitraries {
                 "\r\n");
         return Gens.lists(piece, 0, 16).map(parts -> String.join("", parts));
     }
+
+    /**
+     * Text for wp_specialchars_decode: the five characters' references in every spelling (named in any case, decimal
+     * and hexadecimal with and without leading zeros, with and without ';'), their pieces, which concatenation can
+     * join into references, and other references and characters.
+     */
+    static Gen<String> specialCharsText() {
+        Gen<String> piece = Gens.elements(
+                "&",
+                "&amp;",
+                "&amp",
+                "&AMP;",
+                "&lt;",
+                "&LT;",
+                "&gt;",
+                "&gT;",
+                "&quot;",
+                "&QUOT;",
+                "&apos;",
+                "&nbsp;",
+                "&#",
+                "&#x",
+                "&#X",
+                "&#38;",
+                "&#038;",
+                "&#x26;",
+                "&#X0026;",
+                "&#60;",
+                "&#0060;",
+                "&#x3c;",
+                "&#x3C;",
+                "&#62;",
+                "&#062;",
+                "&#x3e;",
+                "&#34;",
+                "&#034;",
+                "&#x22;",
+                "&#X22;",
+                "&#39;",
+                "&#039;",
+                "&#0000039;",
+                "&#x27;",
+                "&#X027;",
+                "&#39",
+                "&#x27",
+                "&#;",
+                "&#x;",
+                "&#65;",
+                "0",
+                "00",
+                "3",
+                "9",
+                "2",
+                "7",
+                "26",
+                "39",
+                "27",
+                ";",
+                "x",
+                "#",
+                "amp",
+                "a",
+                " ",
+                "'",
+                "\"",
+                "<",
+                ">",
+                "\u00e9",
+                "\u0000");
+        return Gens.lists(piece, 0, 16).map(parts -> String.join("", parts));
+    }
 }

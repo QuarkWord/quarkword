@@ -130,6 +130,7 @@ function qw_kses_case(array $in): mixed
         'kses' => wp_kses($text, $in['allowed'] ?? $in['context'], $protocols),
         'one_attr' => wp_kses_one_attr($text, $in['element']),
         'strip_all_tags' => wp_strip_all_tags($text, $in['remove_breaks']),
+        'specialchars_decode' => wp_specialchars_decode($text, ENT_QUOTES),
         'tables' => qw_tables(),
         default => throw new InvalidArgumentException('unknown fn ' . $in['fn']),
     };

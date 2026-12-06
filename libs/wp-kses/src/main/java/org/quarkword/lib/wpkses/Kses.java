@@ -223,6 +223,17 @@ public final class Kses {
     }
 
     /**
+     * wp_specialchars_decode with ENT_QUOTES: decodes only the references for {@code & < > " '}, each once:
+     * {@code &amp; &lt; &gt; &quot;}, the decimal {@code &#38; &#60; &#62; &#34; &#39;} and the hexadecimal {@code
+     * &#x26; &#x22; &#x27;}, numbers with any leading zeros. Every other reference is kept ({@code &apos;}, {@code
+     * &nbsp;}, {@code &AMP;}, {@code &#x3C;}), and {@code &amp;lt;} becomes {@code &lt;}.
+     */
+    public static String specialCharsDecode(String text) {
+        Objects.requireNonNull(text, "text");
+        return SpecialCharsDecoder.decode(TextUtils.wellFormed(text));
+    }
+
+    /**
      * esc_attr, which is also esc_html for UTF-8 text: character references normalized as kses does, an {@code &}
      * that starts one not encoded again (except {@code &apos;}), and {@code & < > " '} written {@code &amp; &lt; &gt;
      * &quot; &#039;}.

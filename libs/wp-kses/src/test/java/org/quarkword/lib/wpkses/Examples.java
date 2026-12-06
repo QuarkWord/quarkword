@@ -131,6 +131,9 @@ final class Examples {
             case "esc_attr" -> {
                 return str(Kses.escAttr(text));
             }
+            case "specialchars_decode" -> {
+                return str(Kses.specialCharsDecode(text));
+            }
             case "bad_protocol" -> {
                 List<String> protocols = strings(e.get("protocols"));
                 return str(ProtocolFilter.filter(
