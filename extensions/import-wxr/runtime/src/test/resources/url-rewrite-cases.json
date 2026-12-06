@@ -1,0 +1,1708 @@
+{
+  "about" : "Inputs and WordPress outputs of the importer's URL rewrite, recorded from WordPress 7.1.3 with the WordPress Importer 0.9.6. A case with a difference label expects QuarkWord's value instead; the label is a row of the README's Differences from WordPress.",
+  "cases" : [ {
+    "name" : "attr_a_href",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old/x\">x</a>",
+    "wordpress" : "<a href=\"http://example.test/x\">x</a>"
+  }, {
+    "name" : "attr_img_src_longdesc_lowsrc",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<img src=\"http://127.0.0.1:8099/old/a.png\" longdesc=\"http://127.0.0.1:8099/old/d\" lowsrc=\"http://127.0.0.1:8099/old/l.png\" usemap=\"http://127.0.0.1:8099/old/m\">",
+    "wordpress" : "<img src=\"http://example.test/a.png\" longdesc=\"http://example.test/d\" lowsrc=\"http://example.test/l.png\" usemap=\"http://example.test/m\">"
+  }, {
+    "name" : "attr_img_srcset",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<img srcset=\"http://127.0.0.1:8099/old/a-300x200.png 300w, http://127.0.0.1:8099/old/a.png 600w\">",
+    "wordpress" : "<img srcset=\"http://127.0.0.1:8099/old/a-300x200.png 300w, http://127.0.0.1:8099/old/a.png 600w\">"
+  }, {
+    "name" : "attr_source_src_srcset",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<video poster=\"http://127.0.0.1:8099/old/p.png\" src=\"http://127.0.0.1:8099/old/v.mp4\"><source src=\"http://127.0.0.1:8099/old/v.webm\" srcset=\"http://127.0.0.1:8099/old/s.png\"><track src=\"http://127.0.0.1:8099/old/t.vtt\"></video>",
+    "wordpress" : "<video poster=\"http://example.test/p.png\" src=\"http://example.test/v.mp4\"><source src=\"http://example.test/v.webm\" srcset=\"http://127.0.0.1:8099/old/s.png\"><track src=\"http://example.test/t.vtt\"></video>"
+  }, {
+    "name" : "attr_iframe_embed_object",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<iframe src=\"http://127.0.0.1:8099/old/i\"></iframe><embed src=\"http://127.0.0.1:8099/old/e\"><object data=\"http://127.0.0.1:8099/old/o\" classid=\"http://127.0.0.1:8099/old/c\" codebase=\"http://127.0.0.1:8099/old/cb\"></object>",
+    "wordpress" : "<iframe src=\"http://example.test/i\"></iframe><embed src=\"http://example.test/e\"><object data=\"http://example.test/o\" classid=\"http://example.test/c\" codebase=\"http://example.test/cb\"></object>"
+  }, {
+    "name" : "attr_misc",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<blockquote cite=\"http://127.0.0.1:8099/old/q\"></blockquote><q cite=\"http://127.0.0.1:8099/old/q2\"></q><del cite=\"http://127.0.0.1:8099/old/d\"></del><ins cite=\"http://127.0.0.1:8099/old/i\"></ins><form action=\"http://127.0.0.1:8099/old/f\"><input src=\"http://127.0.0.1:8099/old/in\" formaction=\"http://127.0.0.1:8099/old/fa\"><button formaction=\"http://127.0.0.1:8099/old/b\"></button></form><area href=\"http://127.0.0.1:8099/old/ar\"><link href=\"http://127.0.0.1:8099/old/l\"><script src=\"http://127.0.0.1:8099/old/s.js\"></script>",
+    "wordpress" : "<blockquote cite=\"http://example.test/q\"></blockquote><q cite=\"http://example.test/q2\"></q><del cite=\"http://example.test/d\"></del><ins cite=\"http://example.test/i\"></ins><form action=\"http://example.test/f\"><input src=\"http://example.test/in\" formaction=\"http://example.test/fa\"><button formaction=\"http://example.test/b\"></button></form><area href=\"http://example.test/ar\"><link href=\"http://example.test/l\"><script src=\"http://example.test/s.js\"></script>"
+  }, {
+    "name" : "attr_svg_image",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<svg><image href=\"http://127.0.0.1:8099/old/svg.png\"></image></svg>",
+    "wordpress" : "<svg><image href=\"http://example.test/svg.png\"></image></svg>"
+  }, {
+    "name" : "attr_not_listed",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<div data-url=\"http://127.0.0.1:8099/old/x\" title=\"http://127.0.0.1:8099/old/t\"></div><meta content=\"http://127.0.0.1:8099/old/m\"><span src=\"http://127.0.0.1:8099/old/s\">",
+    "wordpress" : "<div data-url=\"http://127.0.0.1:8099/old/x\" title=\"http://127.0.0.1:8099/old/t\"></div><meta content=\"http://127.0.0.1:8099/old/m\"><span src=\"http://127.0.0.1:8099/old/s\">"
+  }, {
+    "name" : "attr_relative_root",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"/old/about\">a</a><img src=\"/wp-content/uploads/x.png\">",
+    "wordpress" : "<a href=\"/about\">a</a><img src=\"/wp-content/uploads/x.png\">"
+  }, {
+    "name" : "attr_relative_doc",
+    "rule" : "HTML URL attributes",
+    "difference" : "D11",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"about\">a</a><a href=\"../x\">b</a><a href=\"?p=5\">c</a><a href=\"#top\">d</a>",
+    "wordpress" : "<a href=\"/about\">a</a><a href=\"../x\">b</a><a href=\"/?p=5\">c</a><a href=\"/#top\">d</a>",
+    "expected" : "<a href=\"/about\">a</a><a href=\"../x\">b</a><a href=\"?p=5\">c</a><a href=\"#top\">d</a>"
+  }, {
+    "name" : "attr_entity",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old/?a=1&amp;b=2\">x</a>",
+    "wordpress" : "<a href=\"http://example.test/?a=1&#038;b=2\">x</a>"
+  }, {
+    "name" : "attr_uppercase_tag",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<A HREF=\"http://127.0.0.1:8099/old/x\">x</A>",
+    "wordpress" : "<A href=\"http://example.test/x\">x</A>"
+  }, {
+    "name" : "attr_other_port",
+    "rule" : "HTML URL attributes",
+    "difference" : "D7",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http://127.0.0.1:9000/old/x\">x</a>",
+    "wordpress" : "<a href=\"http://example.test/x\">x</a>",
+    "expected" : "<a href=\"http://127.0.0.1:9000/old/x\">x</a>"
+  }, {
+    "name" : "attr_https",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"https://127.0.0.1:8099/old/x\">x</a>",
+    "wordpress" : "<a href=\"https://127.0.0.1:8099/old/x\">x</a>"
+  }, {
+    "name" : "attr_case",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"HTTP://127.0.0.1:8099/old/X\">x</a><a href=\"http://127.0.0.1:8099/OLD/x\">y</a>",
+    "wordpress" : "<a href=\"http://example.test/X\">x</a><a href=\"http://127.0.0.1:8099/OLD/x\">y</a>"
+  }, {
+    "name" : "attr_base_exact",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old\">a</a><a href=\"http://127.0.0.1:8099/old/\">b</a><a href=\"http://127.0.0.1:8099/old/a/\">c</a><a href=\"http://127.0.0.1:8099/old/a?q=1\">d</a><a href=\"http://127.0.0.1:8099/old/a#f\">e</a>",
+    "wordpress" : "<a href=\"http://example.test\">a</a><a href=\"http://example.test/\">b</a><a href=\"http://example.test/a/\">c</a><a href=\"http://example.test/a?q=1\">d</a><a href=\"http://example.test/a#f\">e</a>"
+  }, {
+    "name" : "attr_space_unicode",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old/a b\">x</a><a href=\"http://127.0.0.1:8099/old/é.png\">y</a><a href=\"http://127.0.0.1:8099/old/a%20b\">z</a>",
+    "wordpress" : "<a href=\"http://example.test/a%20b\">x</a><a href=\"http://example.test/%C3%A9.png\">y</a><a href=\"http://example.test/a%20b\">z</a>"
+  }, {
+    "name" : "attr_child_of_path",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old-2/x\">x</a><a href=\"http://127.0.0.1:8099/older\">y</a>",
+    "wordpress" : "<a href=\"http://127.0.0.1:8099/old-2/x\">x</a><a href=\"http://127.0.0.1:8099/older\">y</a>"
+  }, {
+    "name" : "style_url",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<div style=\"background:url(http://127.0.0.1:8099/old/a.png); color:red\"></div><div style=\"background-image: url('http://127.0.0.1:8099/old/b.png')\"></div><div style=\"background:url(/old/c.png)\"></div><div style=\"background:url(data:image/png;base64,AAAA)\"></div>",
+    "wordpress" : "<div style=\"background:url(&quot;http://example.test/a.png&quot;); color:red\"></div><div style=\"background-image: url(&quot;http://example.test/b.png&quot;)\"></div><div style=\"background:url(&quot;/c.png&quot;)\"></div><div style=\"background:url(data:image/png;base64,AAAA)\"></div>"
+  }, {
+    "name" : "style_and_href",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old/x\" style=\"background:url(http://127.0.0.1:8099/old/y.png)\">x</a>",
+    "wordpress" : "<a href=\"http://example.test/x\" style=\"background:url(&quot;http://example.test/y.png&quot;)\">x</a>"
+  }, {
+    "name" : "text_plain",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>See http://127.0.0.1:8099/old/x and more.</p>",
+    "wordpress" : "<p>See http://example.test/x and more.</p>"
+  }, {
+    "name" : "text_trailing_dot",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>See http://127.0.0.1:8099/old/x.</p>",
+    "wordpress" : "<p>See http://example.test/x.</p>"
+  }, {
+    "name" : "text_paren",
+    "rule" : "URLs in text",
+    "difference" : "D8",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>(see http://127.0.0.1:8099/old/x)</p>",
+    "wordpress" : "<p>(see http://example.test/x</p>",
+    "expected" : "<p>(see http://example.test/x)</p>"
+  }, {
+    "name" : "text_paren_inside",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>see http://127.0.0.1:8099/old/plug(in)s now</p>",
+    "wordpress" : "<p>see http://example.test/plug(in)s now</p>"
+  }, {
+    "name" : "text_proto_relative",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>//127.0.0.1:8099/old/x</p>",
+    "wordpress" : "<p>http://example.test/x</p>"
+  }, {
+    "name" : "text_no_protocol_ip",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>127.0.0.1:8099/old/x</p>",
+    "wordpress" : "<p>127.0.0.1:8099/old/x</p>"
+  }, {
+    "name" : "text_no_protocol_domain",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>example.org/old/x and www.example.org/old/y</p>",
+    "wordpress" : "<p>example.org/old/x and www.example.org/old/y</p>"
+  }, {
+    "name" : "text_entity_near",
+    "rule" : "URLs in text",
+    "difference" : "D10",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>a &amp; b &nbsp; http://127.0.0.1:8099/old/x &lt;c&gt;</p>",
+    "wordpress" : "<p>a &amp; b   http://example.test/x &lt;c&gt;</p>",
+    "expected" : "<p>a &amp; b &nbsp; http://example.test/x &lt;c&gt;</p>"
+  }, {
+    "name" : "text_entity_untouched",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>a &amp; b &nbsp; no url &lt;c&gt;</p>",
+    "wordpress" : "<p>a &amp; b &nbsp; no url &lt;c&gt;</p>"
+  }, {
+    "name" : "text_script_style",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<script>var u=\"http://127.0.0.1:8099/old/s\";</script><style>a{background:url(http://127.0.0.1:8099/old/st.png)}</style>",
+    "wordpress" : "<script>var u=\"http://127.0.0.1:8099/old/s\";</script><style>a{background:url(http://127.0.0.1:8099/old/st.png)}</style>"
+  }, {
+    "name" : "text_comment",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- see http://127.0.0.1:8099/old/c -->",
+    "wordpress" : "<!-- see http://127.0.0.1:8099/old/c -->"
+  }, {
+    "name" : "text_textarea_title",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<textarea>http://127.0.0.1:8099/old/ta</textarea><title>http://127.0.0.1:8099/old/ti</title>",
+    "wordpress" : "<textarea>http://127.0.0.1:8099/old/ta</textarea><title>http://127.0.0.1:8099/old/ti</title>"
+  }, {
+    "name" : "text_bare",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "http://127.0.0.1:8099/old/bare",
+    "wordpress" : "http://example.test/bare"
+  }, {
+    "name" : "text_query_quote",
+    "rule" : "URLs in text",
+    "difference" : "D9",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http://127.0.0.1:8099/old/x?a='1'&b=2</p>",
+    "wordpress" : "<p>http://example.test/x?a=%271%27&amp;b=2</p>",
+    "expected" : "<p>http://example.test/x?a='1'&b=2</p>"
+  }, {
+    "name" : "text_credentials",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http://u:p@127.0.0.1:8099/old/x</p>",
+    "wordpress" : "<p>http://u:p@127.0.0.1:8099/old/x</p>"
+  }, {
+    "name" : "block_image_url",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:image {\"id\":10,\"url\":\"http://127.0.0.1:8099/old/a.png\",\"alt\":\"é <b> & \\\"q\\\"\"} /-->",
+    "wordpress" : "<!-- wp:image {\"id\":10,\"url\":\"http:\\/\\/example.test\\/a.png\",\"alt\":\"\\u00e9 \\u003Cb\\u003E \\u0026 \\\"q\\\"\"} /-->",
+    "expected" : "<!-- wp:image {\"id\":10,\"url\":\"http://example.test/a.png\",\"alt\":\"é \\u003cb\\u003e \\u0026 \\u0022q\\u0022\"} /-->"
+  }, {
+    "name" : "block_image_rel",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:image {\"url\":\"/old/a.png\"} /-->",
+    "wordpress" : "<!-- wp:image {\"url\":\"\\/a.png\"} /-->",
+    "expected" : "<!-- wp:image {\"url\":\"/a.png\"} /-->"
+  }, {
+    "name" : "block_image_rel_outside",
+    "rule" : "block attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:image {\"url\":\"/wp-content/a.png\"} /-->",
+    "wordpress" : "<!-- wp:image {\"url\":\"/wp-content/a.png\"} /-->"
+  }, {
+    "name" : "block_unknown_attr_abs",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:paragraph {\"caption\":\"http://127.0.0.1:8099/old/x\",\"className\":\"/old/x\"} /-->",
+    "wordpress" : "<!-- wp:paragraph {\"caption\":\"http:\\/\\/example.test\\/x\",\"className\":\"\\/old\\/x\"} /-->",
+    "expected" : "<!-- wp:paragraph {\"caption\":\"http://example.test/x\",\"className\":\"/old/x\"} /-->"
+  }, {
+    "name" : "block_nested",
+    "rule" : "block attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:group {\"style\":{\"background\":{\"backgroundImage\":{\"url\":\"http://127.0.0.1:8099/old/bg.png\"}}}} /-->",
+    "wordpress" : "<!-- wp:group {\"style\":{\"background\":{\"backgroundImage\":{\"url\":\"http://127.0.0.1:8099/old/bg.png\"}}}} /-->"
+  }, {
+    "name" : "block_spacing",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:image   {\"a\" : 1, \"url\" : \"http://127.0.0.1:8099/old/a.png\"}   /-->",
+    "wordpress" : "<!-- wp:image {\"a\":1,\"url\":\"http:\\/\\/example.test\\/a.png\"} /-->",
+    "expected" : "<!-- wp:image {\"a\":1,\"url\":\"http://example.test/a.png\"} /-->"
+  }, {
+    "name" : "block_spacing_untouched",
+    "rule" : "block attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:image   {\"a\" : 1}   /-->",
+    "wordpress" : "<!-- wp:image   {\"a\" : 1}   /-->"
+  }, {
+    "name" : "block_namespaced_core",
+    "rule" : "block attributes",
+    "difference" : "D12",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:core/image {\"url\":\"http://127.0.0.1:8099/old/a.png\"} /-->",
+    "wordpress" : "<!-- wp:core/image {\"url\":\"http://127.0.0.1:8099/old/a.png\"} /-->",
+    "expected" : "<!-- wp:image {\"url\":\"http://example.test/a.png\"} /-->"
+  }, {
+    "name" : "block_third_party",
+    "rule" : "block attributes",
+    "difference" : "D12",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:acme/thing {\"url\":\"http://127.0.0.1:8099/old/a.png\"} /-->",
+    "wordpress" : "<!-- wp:acme/thing {\"url\":\"http://127.0.0.1:8099/old/a.png\"} /-->",
+    "expected" : "<!-- wp:acme/thing {\"url\":\"http://example.test/a.png\"} /-->"
+  }, {
+    "name" : "block_button_linktarget",
+    "rule" : "block attributes",
+    "difference" : "D14",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:button {\"linkTarget\":\"/old/t\",\"url\":\"/old/u\"} /-->",
+    "wordpress" : "<!-- wp:button {\"linkTarget\":\"\\/t\",\"url\":\"\\/u\"} /-->",
+    "expected" : "<!-- wp:button {\"linkTarget\":\"/old/t\",\"url\":\"/u\"} /-->"
+  }, {
+    "name" : "block_media_text",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:media-text {\"mediaUrl\":\"/old/m.png\",\"href\":\"/old/h\",\"mediaLink\":\"/old/ml\"} /-->",
+    "wordpress" : "<!-- wp:media-text {\"mediaUrl\":\"\\/m.png\",\"href\":\"\\/h\",\"mediaLink\":\"\\/old\\/ml\"} /-->",
+    "expected" : "<!-- wp:media-text {\"mediaUrl\":\"/m.png\",\"href\":\"/h\",\"mediaLink\":\"/old/ml\"} /-->"
+  }, {
+    "name" : "block_nav_link",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:navigation-link {\"url\":\"/old/about\",\"id\":100,\"kind\":\"post-type\"} /-->",
+    "wordpress" : "<!-- wp:navigation-link {\"url\":\"\\/about\",\"id\":100,\"kind\":\"post-type\"} /-->",
+    "expected" : "<!-- wp:navigation-link {\"url\":\"/about\",\"id\":100,\"kind\":\"post-type\"} /-->"
+  }, {
+    "name" : "block_rss",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:rss {\"feedURL\":\"/old/feed\"} /-->",
+    "wordpress" : "<!-- wp:rss {\"feedURL\":\"\\/feed\"} /-->",
+    "expected" : "<!-- wp:rss {\"feedURL\":\"/feed\"} /-->"
+  }, {
+    "name" : "block_gallery",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:gallery {\"ids\":[10,20],\"url\":\"/old/g\",\"fullUrl\":\"/old/f\"} -->\n<figure></figure>\n<!-- /wp:gallery -->",
+    "wordpress" : "<!-- wp:gallery {\"ids\":[10,20],\"url\":\"\\/g\",\"fullUrl\":\"\\/f\"} -->\n<figure></figure>\n<!-- /wp:gallery -->",
+    "expected" : "<!-- wp:gallery {\"ids\":[10,20],\"url\":\"/g\",\"fullUrl\":\"/f\"} -->\n<figure></figure>\n<!-- /wp:gallery -->"
+  }, {
+    "name" : "block_empty_object_rewrite",
+    "rule" : "block attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:paragraph {} --><p><a href=\"http://127.0.0.1:8099/old/x\">x</a></p><!-- /wp:paragraph -->",
+    "wordpress" : "<!-- wp:paragraph {} --><p><a href=\"http://example.test/x\">x</a></p><!-- /wp:paragraph -->"
+  }, {
+    "name" : "block_list_object",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:image {\"0\":\"a\",\"url\":\"http://127.0.0.1:8099/old/a.png\"} /-->",
+    "wordpress" : "<!-- wp:image {\"0\":\"a\",\"url\":\"http:\\/\\/example.test\\/a.png\"} /-->",
+    "expected" : "<!-- wp:image {\"0\":\"a\",\"url\":\"http://example.test/a.png\"} /-->"
+  }, {
+    "name" : "block_mismatched_closer",
+    "rule" : "block attributes",
+    "difference" : "D13",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:group --><a href=\"http://127.0.0.1:8099/old/before\">x</a><!-- /wp:columns --><a href=\"http://127.0.0.1:8099/old/after\">y</a>",
+    "wordpress" : "<!-- wp:group --><a href=\"http://example.test/before\">x</a><!-- /wp:columns --><a href=\"http://127.0.0.1:8099/old/after\">y</a>",
+    "expected" : "<!-- wp:group --><a href=\"http://example.test/before\">x</a><!-- /wp:columns --><a href=\"http://example.test/after\">y</a>"
+  }, {
+    "name" : "block_escaped_slash_in",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:image {\"url\":\"http:\\/\\/127.0.0.1:8099\\/old\\/a.png\"} /-->",
+    "wordpress" : "<!-- wp:image {\"url\":\"http:\\/\\/example.test\\/a.png\"} /-->",
+    "expected" : "<!-- wp:image {\"url\":\"http://example.test/a.png\"} /-->"
+  }, {
+    "name" : "block_unicode_untouched_attr",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:image {\"alt\":\"ünï\",\"url\":\"http://127.0.0.1:8099/old/a.png\"} /-->",
+    "wordpress" : "<!-- wp:image {\"alt\":\"\\u00fcn\\u00ef\",\"url\":\"http:\\/\\/example.test\\/a.png\"} /-->",
+    "expected" : "<!-- wp:image {\"alt\":\"ünï\",\"url\":\"http://example.test/a.png\"} /-->"
+  }, {
+    "name" : "block_closer_spacing",
+    "rule" : "block attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:group {\"tagName\":\"div\"} --><div><a href=\"http://127.0.0.1:8099/old/x\">x</a></div><!--   /wp:group   -->",
+    "wordpress" : "<!-- wp:group {\"tagName\":\"div\"} --><div><a href=\"http://example.test/x\">x</a></div><!--   /wp:group   -->"
+  }, {
+    "name" : "shortcode",
+    "rule" : "URLs in text",
+    "difference" : "D9",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "[caption id=\"attachment_10\"]<img src=\"http://127.0.0.1:8099/old/a.png\"> cap[/caption] [embed]http://127.0.0.1:8099/old/e[/embed] [audio src=\"http://127.0.0.1:8099/old/a.mp3\"]",
+    "wordpress" : "[caption id=\"attachment_10\"]<img src=\"http://example.test/a.png\"> cap[/caption] [embed]http://example.test/e[/embed] [audio src=&quot;http://example.test/a.mp3%22]",
+    "expected" : "[caption id=\"attachment_10\"]<img src=\"http://example.test/a.png\"> cap[/caption] [embed]http://example.test/e[/embed] [audio src=\"http://example.test/a.mp3\"]"
+  }, {
+    "name" : "site_path_abs",
+    "rule" : "a site URL with a path",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old/x\">x</a>",
+    "wordpress" : "<a href=\"http://example.test/blog/x\">x</a>"
+  }, {
+    "name" : "site_path_rel",
+    "rule" : "a site URL with a path",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<a href=\"/old/x\">x</a>",
+    "wordpress" : "<a href=\"/blog/x\">x</a>"
+  }, {
+    "name" : "site_path_text",
+    "rule" : "a site URL with a path",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>http://127.0.0.1:8099/old/x</p>",
+    "wordpress" : "<p>http://example.test/blog/x</p>"
+  }, {
+    "name" : "site_path_block_rel",
+    "rule" : "a site URL with a path",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<!-- wp:image {\"url\":\"/old/a.png\"} /-->",
+    "wordpress" : "<!-- wp:image {\"url\":\"\\/blog\\/a.png\"} /-->",
+    "expected" : "<!-- wp:image {\"url\":\"/blog/a.png\"} /-->"
+  }, {
+    "name" : "base_exact_text",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>http://127.0.0.1:8099/old end</p>",
+    "wordpress" : "<p>http://example.test/blog end</p>"
+  }, {
+    "name" : "rel_base_noslash",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"/old\">a</a><a href=\"/old/\">b</a>",
+    "wordpress" : "<a href=\"/\">a</a><a href=\"/\">b</a>"
+  }, {
+    "name" : "proto_rel_attr",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"//127.0.0.1:8099/old/x\">x</a>",
+    "wordpress" : "<a href=\"/x\">x</a>"
+  }, {
+    "name" : "cred_attr",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http://u:p@127.0.0.1:8099/old/x\">x</a>",
+    "wordpress" : "<a href=\"http://u:p@example.test/x\">x</a>"
+  }, {
+    "name" : "dots_attr",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old/a/../b\">x</a><a href=\"http://127.0.0.1:8099/old/../x\">y</a><a href=\"http://127.0.0.1:8099/old/%2e%2e/x\">z</a>",
+    "wordpress" : "<a href=\"http://example.test/b\">x</a><a href=\"http://127.0.0.1:8099/old/../x\">y</a><a href=\"http://127.0.0.1:8099/old/%2e%2e/x\">z</a>"
+  }, {
+    "name" : "ws_attr",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\" http://127.0.0.1:8099/old/x \">x</a>",
+    "wordpress" : "<a href=\"http://example.test/x\">x</a>"
+  }, {
+    "name" : "text_amp",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>see http://127.0.0.1:8099/old/x?a=1&amp;b=2 ok</p>",
+    "wordpress" : "<p>see http://example.test/x?a=1&amp;b=2 ok</p>"
+  }, {
+    "name" : "text_https",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>https://127.0.0.1:8099/old/x</p>",
+    "wordpress" : "<p>https://127.0.0.1:8099/old/x</p>"
+  }, {
+    "name" : "text_trail",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http://127.0.0.1:8099/old/x, http://127.0.0.1:8099/old/y! http://127.0.0.1:8099/old/z; http://127.0.0.1:8099/old/q? http://127.0.0.1:8099/old/h# http://127.0.0.1:8099/old/s/</p>",
+    "wordpress" : "<p>http://example.test/x, http://example.test/y! http://example.test/z; http://example.test/q? http://example.test/h# http://example.test/s/</p>"
+  }, {
+    "name" : "text_enc",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http://127.0.0.1:8099/old/a%20b http://127.0.0.1:8099/old/é</p>",
+    "wordpress" : "<p>http://example.test/a%20b http://example.test/%C3%A9</p>"
+  }, {
+    "name" : "text_oldx",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http://127.0.0.1:8099/oldx http://127.0.0.1:8099/old http://127.0.0.1:8099 x</p>",
+    "wordpress" : "<p>http://127.0.0.1:8099/oldx http://example.test http://127.0.0.1:8099 x</p>"
+  }, {
+    "name" : "style_spaces",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<div style=\"background: URL( 'http://127.0.0.1:8099/old/a.png' )\"></div><div style=\"background:url( http://127.0.0.1:8099/old/b.png )\"></div>",
+    "wordpress" : "<div style=\"background: URL( &quot;http://example.test/a.png&quot; )\"></div><div style=\"background:url( &quot;http://example.test/b.png&quot; )\"></div>"
+  }, {
+    "name" : "single_quoted",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<img SRC='http://127.0.0.1:8099/old/a.png'>",
+    "wordpress" : "<img src=\"http://example.test/a.png\">"
+  }, {
+    "name" : "block_protorel",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:image {\"url\":\"//127.0.0.1:8099/old/x\",\"caption\":\"//127.0.0.1:8099/old/y\"} /-->",
+    "wordpress" : "<!-- wp:image {\"url\":\"\\/x\",\"caption\":\"\\/\\/127.0.0.1:8099\\/old\\/y\"} /-->",
+    "expected" : "<!-- wp:image {\"url\":\"/x\",\"caption\":\"//127.0.0.1:8099/old/y\"} /-->"
+  }, {
+    "name" : "text_upper",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>HTTP://127.0.0.1:8099/old/x http://127.0.0.1:8099/OLD/x</p>",
+    "wordpress" : "<p>http://example.test/x http://127.0.0.1:8099/OLD/x</p>"
+  }, {
+    "name" : "attr_query_frag",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old/x?q=a b'é#f g'é\">x</a>",
+    "wordpress" : "<a href=\"http://example.test/x?q=a%20b%27%C3%A9#f%20g&#039;%C3%A9\">x</a>"
+  }, {
+    "name" : "attr_backslash",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old/a\\b\">x</a><a href=\"http://127.0.0.1:8099/old/x{y}`|^\">y</a>",
+    "wordpress" : "<a href=\"http://example.test/a/b\">x</a><a href=\"http://example.test/x%7By%7D%60|\">y</a>"
+  }, {
+    "name" : "text_nbsp_before",
+    "rule" : "URLs in text",
+    "difference" : "D10",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>a&nbsp;http://127.0.0.1:8099/old/x&nbsp;b</p>",
+    "wordpress" : "<p>a http://example.test/x b</p>",
+    "expected" : "<p>a&nbsp;http://example.test/x&nbsp;b</p>"
+  }, {
+    "name" : "text_lt_after",
+    "rule" : "URLs in text",
+    "difference" : "D9",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http://127.0.0.1:8099/old/x&lt;b http://127.0.0.1:8099/old/y&quot;c</p>",
+    "wordpress" : "<p>http://example.test/x&lt;b http://example.test/y%22c</p>",
+    "expected" : "<p>http://example.test/x&lt;b http://example.test/y&quot;c</p>"
+  }, {
+    "name" : "text_hex_host",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http://0x7f.0.0.1:8099/old/x</p><a href=\"http://0x7f.0.0.1:8099/old/x\">h</a>",
+    "wordpress" : "<p>http://example.test/x</p><a href=\"http://example.test/x\">h</a>"
+  }, {
+    "name" : "attr_port_default",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old/x\">x</a>",
+    "wordpress" : "<a href=\"http://example.test/x\">x</a>"
+  }, {
+    "name" : "text_in_quote_attr_like",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>[audio src=http://127.0.0.1:8099/old/a.mp3]</p>",
+    "wordpress" : "<p>[audio src=http://example.test/a.mp3]</p>"
+  }, {
+    "name" : "attr_empty_rel",
+    "rule" : "HTML URL attributes",
+    "difference" : "D11",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"\">e</a><a href=\"/old?x=1\">q</a>",
+    "wordpress" : "<a href=\"/\">e</a><a href=\"/?x=1\">q</a>",
+    "expected" : "<a href=\"\">e</a><a href=\"/?x=1\">q</a>"
+  }, {
+    "name" : "text_tab",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http://127.0.0.1:8099/old/x\ty</p>",
+    "wordpress" : "<p>http://example.test/x\ty</p>"
+  }, {
+    "name" : "rel_base_noslash_site_path",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<a href=\"/old\">a</a><a href=\"/old/\">b</a>",
+    "wordpress" : "<a href=\"/blog\">a</a><a href=\"/blog/\">b</a>"
+  }, {
+    "name" : "proto_rel_attr_site_path",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<a href=\"//127.0.0.1:8099/old/x\">x</a>",
+    "wordpress" : "<a href=\"/blog/x\">x</a>"
+  }, {
+    "name" : "cred_attr_site_path",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<a href=\"http://u:p@127.0.0.1:8099/old/x\">x</a>",
+    "wordpress" : "<a href=\"http://u:p@example.test/blog/x\">x</a>"
+  }, {
+    "name" : "dots_attr_site_path",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old/a/../b\">x</a><a href=\"http://127.0.0.1:8099/old/../x\">y</a><a href=\"http://127.0.0.1:8099/old/%2e%2e/x\">z</a>",
+    "wordpress" : "<a href=\"http://example.test/blog/b\">x</a><a href=\"http://127.0.0.1:8099/old/../x\">y</a><a href=\"http://127.0.0.1:8099/old/%2e%2e/x\">z</a>"
+  }, {
+    "name" : "ws_attr_site_path",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<a href=\" http://127.0.0.1:8099/old/x \">x</a>",
+    "wordpress" : "<a href=\"http://example.test/blog/x\">x</a>"
+  }, {
+    "name" : "text_amp_site_path",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>see http://127.0.0.1:8099/old/x?a=1&amp;b=2 ok</p>",
+    "wordpress" : "<p>see http://example.test/blog/x?a=1&amp;b=2 ok</p>"
+  }, {
+    "name" : "text_https_site_path",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>https://127.0.0.1:8099/old/x</p>",
+    "wordpress" : "<p>https://127.0.0.1:8099/old/x</p>"
+  }, {
+    "name" : "text_trail_site_path",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>http://127.0.0.1:8099/old/x, http://127.0.0.1:8099/old/y! http://127.0.0.1:8099/old/z; http://127.0.0.1:8099/old/q? http://127.0.0.1:8099/old/h# http://127.0.0.1:8099/old/s/</p>",
+    "wordpress" : "<p>http://example.test/blog/x, http://example.test/blog/y! http://example.test/blog/z; http://example.test/blog/q? http://example.test/blog/h# http://example.test/blog/s/</p>"
+  }, {
+    "name" : "text_enc_site_path",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>http://127.0.0.1:8099/old/a%20b http://127.0.0.1:8099/old/é</p>",
+    "wordpress" : "<p>http://example.test/blog/a%20b http://example.test/blog/%C3%A9</p>"
+  }, {
+    "name" : "text_oldx_site_path",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>http://127.0.0.1:8099/oldx http://127.0.0.1:8099/old http://127.0.0.1:8099 x</p>",
+    "wordpress" : "<p>http://127.0.0.1:8099/oldx http://example.test/blog http://127.0.0.1:8099 x</p>"
+  }, {
+    "name" : "style_spaces_site_path",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<div style=\"background: URL( 'http://127.0.0.1:8099/old/a.png' )\"></div><div style=\"background:url( http://127.0.0.1:8099/old/b.png )\"></div>",
+    "wordpress" : "<div style=\"background: URL( &quot;http://example.test/blog/a.png&quot; )\"></div><div style=\"background:url( &quot;http://example.test/blog/b.png&quot; )\"></div>"
+  }, {
+    "name" : "single_quoted_site_path",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<img SRC='http://127.0.0.1:8099/old/a.png'>",
+    "wordpress" : "<img src=\"http://example.test/blog/a.png\">"
+  }, {
+    "name" : "block_protorel_site_path",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<!-- wp:image {\"url\":\"//127.0.0.1:8099/old/x\",\"caption\":\"//127.0.0.1:8099/old/y\"} /-->",
+    "wordpress" : "<!-- wp:image {\"url\":\"\\/blog\\/x\",\"caption\":\"\\/\\/127.0.0.1:8099\\/old\\/y\"} /-->",
+    "expected" : "<!-- wp:image {\"url\":\"/blog/x\",\"caption\":\"//127.0.0.1:8099/old/y\"} /-->"
+  }, {
+    "name" : "text_upper_site_path",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>HTTP://127.0.0.1:8099/old/x http://127.0.0.1:8099/OLD/x</p>",
+    "wordpress" : "<p>http://example.test/blog/x http://127.0.0.1:8099/OLD/x</p>"
+  }, {
+    "name" : "attr_query_frag_site_path",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old/x?q=a b'é#f g'é\">x</a>",
+    "wordpress" : "<a href=\"http://example.test/blog/x?q=a%20b%27%C3%A9#f%20g&#039;%C3%A9\">x</a>"
+  }, {
+    "name" : "attr_backslash_site_path",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old/a\\b\">x</a><a href=\"http://127.0.0.1:8099/old/x{y}`|^\">y</a>",
+    "wordpress" : "<a href=\"http://example.test/blog/a/b\">x</a><a href=\"http://example.test/blog/x%7By%7D%60|\">y</a>"
+  }, {
+    "name" : "text_nbsp_before_site_path",
+    "rule" : "URLs in text",
+    "difference" : "D10",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>a&nbsp;http://127.0.0.1:8099/old/x&nbsp;b</p>",
+    "wordpress" : "<p>a http://example.test/blog/x b</p>",
+    "expected" : "<p>a&nbsp;http://example.test/blog/x&nbsp;b</p>"
+  }, {
+    "name" : "text_lt_after_site_path",
+    "rule" : "URLs in text",
+    "difference" : "D9",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>http://127.0.0.1:8099/old/x&lt;b http://127.0.0.1:8099/old/y&quot;c</p>",
+    "wordpress" : "<p>http://example.test/blog/x&lt;b http://example.test/blog/y%22c</p>",
+    "expected" : "<p>http://example.test/blog/x&lt;b http://example.test/blog/y&quot;c</p>"
+  }, {
+    "name" : "text_hex_host_site_path",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>http://0x7f.0.0.1:8099/old/x</p><a href=\"http://0x7f.0.0.1:8099/old/x\">h</a>",
+    "wordpress" : "<p>http://example.test/blog/x</p><a href=\"http://example.test/blog/x\">h</a>"
+  }, {
+    "name" : "attr_port_default_site_path",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old/x\">x</a>",
+    "wordpress" : "<a href=\"http://example.test/blog/x\">x</a>"
+  }, {
+    "name" : "text_in_quote_attr_like_site_path",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>[audio src=http://127.0.0.1:8099/old/a.mp3]</p>",
+    "wordpress" : "<p>[audio src=http://example.test/blog/a.mp3]</p>"
+  }, {
+    "name" : "attr_empty_rel_site_path",
+    "rule" : "HTML URL attributes",
+    "difference" : "D11",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<a href=\"\">e</a><a href=\"/old?x=1\">q</a>",
+    "wordpress" : "<a href=\"/blog/\">e</a><a href=\"/blog/?x=1\">q</a>",
+    "expected" : "<a href=\"\">e</a><a href=\"/blog/?x=1\">q</a>"
+  }, {
+    "name" : "text_tab_site_path",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>http://127.0.0.1:8099/old/x\ty</p>",
+    "wordpress" : "<p>http://example.test/blog/x\ty</p>"
+  }, {
+    "name" : "dom_text",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>example.org/old/x and www.example.org/old/y and http://EXAMPLE.org/old/z and example.org:80/old/w and http://example.org:80/old/v</p>",
+    "wordpress" : "<p>example.test/x and www.example.org/old/y and http://example.test/z and example.test/w and http://example.test/v</p>"
+  }, {
+    "name" : "dom_attr",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http://EXAMPLE.ORG./old/x\">x</a><a href=\"http://example.org:80/old/y\">y</a>",
+    "wordpress" : "<a href=\"http://EXAMPLE.ORG./old/x\">x</a><a href=\"http://example.test/y\">y</a>"
+  }, {
+    "name" : "dom_bare",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>example.org/old</p>",
+    "wordpress" : "<p>example.test</p>"
+  }, {
+    "name" : "root_text",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/",
+    "site" : "http://example.test/blog/",
+    "input" : "<p>http://127.0.0.1:8099 and http://127.0.0.1:8099/ and http://127.0.0.1:8099/x</p>",
+    "wordpress" : "<p>http://example.test/blog/ and http://example.test/blog/ and http://example.test/blog/x</p>"
+  }, {
+    "name" : "root_attr",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/",
+    "site" : "http://example.test/blog/",
+    "input" : "<a href=\"http://127.0.0.1:8099\">a</a><a href=\"/x\">b</a><a href=\"/\">c</a>",
+    "wordpress" : "<a href=\"http://example.test/blog/\">a</a><a href=\"/blog/x\">b</a><a href=\"/blog/\">c</a>"
+  }, {
+    "name" : "button_blank",
+    "rule" : "block attributes",
+    "difference" : "D14",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:button {\"linkTarget\":\"_blank\",\"url\":\"x\"} /-->",
+    "wordpress" : "<!-- wp:button {\"linkTarget\":\"\\/_blank\",\"url\":\"\\/x\"} /-->",
+    "expected" : "<!-- wp:button {\"linkTarget\":\"_blank\",\"url\":\"/x\"} /-->"
+  }, {
+    "name" : "image_href_rel",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:image {\"href\":\"about\",\"url\":\"a.png\"} /-->",
+    "wordpress" : "<!-- wp:image {\"href\":\"\\/about\",\"url\":\"\\/a.png\"} /-->",
+    "expected" : "<!-- wp:image {\"href\":\"/about\",\"url\":\"/a.png\"} /-->"
+  }, {
+    "name" : "button_hash",
+    "rule" : "block attributes",
+    "difference" : "D11",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:button {\"url\":\"#top\"} /-->",
+    "wordpress" : "<!-- wp:button {\"url\":\"\\/#top\"} /-->",
+    "expected" : "<!-- wp:button {\"url\":\"#top\"} /-->"
+  }, {
+    "name" : "button_empty",
+    "rule" : "block attributes",
+    "difference" : "D11",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:button {\"url\":\"\"} /-->",
+    "wordpress" : "<!-- wp:button {\"url\":\"\\/\"} /-->",
+    "expected" : "<!-- wp:button {\"url\":\"\"} /-->"
+  }, {
+    "name" : "nav_link_mailto",
+    "rule" : "block attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:navigation-link {\"url\":\"mailto:a@b.c\"} /-->",
+    "wordpress" : "<!-- wp:navigation-link {\"url\":\"mailto:a@b.c\"} /-->"
+  }, {
+    "name" : "attr_mailto",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"mailto:x@127.0.0.1\">m</a><a href=\"javascript:void(0)\">j</a>",
+    "wordpress" : "<a href=\"mailto:x@127.0.0.1\">m</a><a href=\"javascript:void(0)\">j</a>"
+  }, {
+    "name" : "unclosed_outer",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:group {\"url\":\"http://127.0.0.1:8099/old/g\"} --><p>x</p>",
+    "wordpress" : "<!-- wp:group {\"url\":\"http:\\/\\/example.test\\/g\"} --><p>x</p>",
+    "expected" : "<!-- wp:group {\"url\":\"http://example.test/g\"} --><p>x</p>"
+  }, {
+    "name" : "fuzz_a28",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<img src=\"old/`&amp;[$[{a?\">",
+    "wordpress" : "<img src=\"/old/%60&#038;%5B$%5B%7Ba\">"
+  }, {
+    "name" : "fuzz_a72",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<img src=\"%zz#\">",
+    "wordpress" : "<img src=\"/%zz\">"
+  }, {
+    "name" : "fuzz_a339",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"/old/é)bé+\\`?\">x</a>",
+    "wordpress" : "<a href=\"/%C3%A9)b%C3%A9+/%60\">x</a>"
+  }, {
+    "name" : "fuzz_a641",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"old/? ü#\">x</a>",
+    "wordpress" : "<a href=\"/old/?%20%C3%BC\">x</a>"
+  }, {
+    "name" : "fuzz_a650",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"/old#\">x</a>",
+    "wordpress" : "<a href=\"/\">x</a>"
+  }, {
+    "name" : "fuzz_a1001",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<img src=\"old/#\">",
+    "wordpress" : "<img src=\"/old/\">"
+  }, {
+    "name" : "fuzz_a1312",
+    "rule" : "HTML URL attributes",
+    "difference" : "D18",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"/old//^ü{#\">x</a>",
+    "wordpress" : "<a href=\"//%C3%BC%7B\">x</a>",
+    "expected" : "<a href=\"http://example.test//%C3%BC%7B\">x</a>"
+  }, {
+    "name" : "fuzz_a123",
+    "rule" : "HTML URL attributes",
+    "difference" : "D18",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"//127.0.0.1:8099/old/\\+^~#\">x</a>",
+    "wordpress" : "<a href=\"//+~\">x</a>",
+    "expected" : "<a href=\"http://example.test//+~\">x</a>"
+  }, {
+    "name" : "fuzz_b29",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<a href=\"http://127.1:8099/old%2Fx/.#=é\\\\.a*\">x</a>",
+    "wordpress" : "<a href=\"http://example.test/blog/x/#=%C3%A9.a*\">x</a>"
+  }, {
+    "name" : "fuzz_b36",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<img src=\"http://0x7f.0.0.1:8099/old%2Fx/&amp;Z+0%41!*((\">",
+    "wordpress" : "<img src=\"http://example.test/blog/x/&#038;Z+0%41!*((\">"
+  }, {
+    "name" : "fuzz_b47",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<div style=\"background:url('http://%31%32%37.0.0.1:8099/x/../old/\\&amp;/0}é##')\"></div>",
+    "wordpress" : "<div style=\"background:url(&quot;http://example.test/blog/&amp;/0%7D%C3%A9##&quot;)\"></div>"
+  }, {
+    "name" : "fuzz_b65",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<a href=\"http://127.1:8099/old%2Fx/Z\">x</a>",
+    "wordpress" : "<a href=\"http://example.test/blog/x/Z\">x</a>"
+  }, {
+    "name" : "fuzz_b68",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<div style=\"background:url('http://%31%32%37.0.0.1:8099/old%2Fx/@%41Z:$\\;}$?')\"></div>",
+    "wordpress" : "<div style=\"background:url(&quot;http://example.test/blog/x/@%41Z:$;%7D$?&quot;)\"></div>"
+  }, {
+    "name" : "fuzz_b76",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<img src=\"http://u@127.0.0.1:8099/old%2Fx/@€Z&amp;|%$€..;\">",
+    "wordpress" : "<img src=\"http://u@example.test/blog/x/@%E2%82%ACZ&#038;|%$%E2%82%AC..;\">"
+  }, {
+    "name" : "fuzz_b151",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<a href=\"http://127.1:8099/old%2Fx//&amp; ?;)%20`&amp;%2e\">x</a>",
+    "wordpress" : "<a href=\"http://example.test/blog/x//&#038;%20?;)%20&#038;%2e\">x</a>"
+  }, {
+    "name" : "fuzz_b46",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/blog/",
+    "input" : "<div style=\"background:url('/old%2Fx/ ')\"></div>",
+    "wordpress" : "<div style=\"background:url(&quot;/blog/x/&quot;)\"></div>"
+  }, {
+    "name" : "abs_empty",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old/x?\">a</a><a href=\"http://127.0.0.1:8099/old/x#\">b</a><a href=\"http://127.0.0.1:8099/old?\">c</a><a href=\"http://127.0.0.1:8099/old#\">d</a>",
+    "wordpress" : "<a href=\"http://example.test/x?\">a</a><a href=\"http://example.test/x#\">b</a><a href=\"http://example.test/?\">c</a><a href=\"http://example.test/#\">d</a>"
+  }, {
+    "name" : "rel_empty",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"/old?\">a</a><a href=\"/old/x?#\">b</a><a href=\"/old?#f\">c</a>",
+    "wordpress" : "<a href=\"/\">a</a><a href=\"/x\">b</a><a href=\"/#f\">c</a>"
+  }, {
+    "name" : "block_rel_empty",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:image {\"url\":\"/old/x?\",\"href\":\"http://127.0.0.1:8099/old/y#\"} /-->",
+    "wordpress" : "<!-- wp:image {\"url\":\"\\/x\",\"href\":\"http:\\/\\/example.test\\/y#\"} /-->",
+    "expected" : "<!-- wp:image {\"url\":\"/x\",\"href\":\"http://example.test/y#\"} /-->"
+  }, {
+    "name" : "tag_body",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<body background=\"http://127.0.0.1:8099/old/b.png\" style=\"background:url(http://127.0.0.1:8099/old/c.png)\"><p style=\"background:url(http://127.0.0.1:8099/old/c.png)\">",
+    "wordpress" : "<body background=\"http://127.0.0.1:8099/old/b.png\" style=\"background:url(http://127.0.0.1:8099/old/c.png)\"><p style=\"background:url(&quot;http://example.test/c.png&quot;)\">"
+  }, {
+    "name" : "tag_head_html",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<html manifest=\"http://127.0.0.1:8099/old/m\"><head profile=\"http://127.0.0.1:8099/old/p\"><p>x</p><body background=\"http://127.0.0.1:8099/old/x\">y http://127.0.0.1:8099/old/t</body>",
+    "wordpress" : "<html manifest=\"http://127.0.0.1:8099/old/m\"><head profile=\"http://127.0.0.1:8099/old/p\"><p>x</p><body background=\"http://127.0.0.1:8099/old/x\">y http://example.test/t</body>"
+  }, {
+    "name" : "scheme_one_slash",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http:/127.0.0.1:8099/old/x\">x</a><a href=\"http:/old/x\">x</a><a href=\"HTTP:/old/y\">x</a><a href=\"http:/x\">x</a>",
+    "wordpress" : "<a href=\"http:/127.0.0.1:8099/old/x\">x</a><a href=\"http://example.test/x\">x</a><a href=\"http://example.test/y\">x</a><a href=\"http:/x\">x</a>"
+  }, {
+    "name" : "scheme_no_slash",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http:x\">x</a><a href=\"http:old/x\">x</a><a href=\"http:../x\">x</a><a href=\"https:x\">x</a>",
+    "wordpress" : "<a href=\"http://example.test/x\">x</a><a href=\"http://example.test/old/x\">x</a><a href=\"http:../x\">x</a><a href=\"https:x\">x</a>"
+  }, {
+    "name" : "scheme_only_relative",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http:#f\">x</a><a href=\"http:?q\">x</a><a href=\"http:\">x</a>",
+    "wordpress" : "<a href=\"/#f\">x</a><a href=\"/?q\">x</a><a href=\"/\">x</a>"
+  }, {
+    "name" : "scheme_backslashes",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http:\\\\127.0.0.1:8099/old/x\">x</a><a href=\"http:///127.0.0.1:8099/old/y\">x</a><a href=\"http://127.0.0.1:8099\\old\\z\">x</a>",
+    "wordpress" : "<a href=\"http://example.test/x\">x</a><a href=\"http://example.test/y\">x</a><a href=\"http://example.test/z\">x</a>"
+  }, {
+    "name" : "dots_after_base",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"/old%2f..\">x</a><a href=\"/old%2F%2e%2e/z\">x</a><a href=\"http://127.0.0.1:8099/old%2f..\">x</a><a href=\"/old/a/%2e%2e/%2e%2e/x\">x</a>",
+    "wordpress" : "<a href=\"/\">x</a><a href=\"/z\">x</a><a href=\"http://example.test\">x</a><a href=\"/old/a/%2e%2e/%2e%2e/x\">x</a>"
+  }, {
+    "name" : "css_string_skipped",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<i style=\"content:'url(http://127.0.0.1:8099/old/a.png)'\"><i style=\"font-family:&quot;url(http://127.0.0.1:8099/old/a.png)&quot;\"><i style=\"content:'a\\'url(http://127.0.0.1:8099/old/a.png)'; background:url(http://127.0.0.1:8099/old/a.png)\">",
+    "wordpress" : "<i style=\"content:'url(http://127.0.0.1:8099/old/a.png)'\"><i style=\"font-family:&quot;url(http://127.0.0.1:8099/old/a.png)&quot;\"><i style=\"content:&apos;a\\&apos;url(http://127.0.0.1:8099/old/a.png)&apos;; background:url(&quot;http://example.test/a.png&quot;)\">"
+  }, {
+    "name" : "css_comment_skipped",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<i style=\"/* url(http://127.0.0.1:8099/old/a.png) */ color:red\"><i style=\"/* x */background:url(http://127.0.0.1:8099/old/a.png)\"><i style=\"/* url(http://127.0.0.1:8099/old/a.png) \">",
+    "wordpress" : "<i style=\"/* url(http://127.0.0.1:8099/old/a.png) */ color:red\"><i style=\"/* x */background:url(&quot;http://example.test/a.png&quot;)\"><i style=\"/* url(http://127.0.0.1:8099/old/a.png) \">"
+  }, {
+    "name" : "css_end_closes",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<i style=\"background:url('http://127.0.0.1:8099/old/a.png'\"><i style=\"background:url(http://127.0.0.1:8099/old/a.png\"><i style=\"background:url('http://127.0.0.1:8099/old/a.png\"><i style=\"background:url( http://127.0.0.1:8099/old/a.png \"><i style=\"a:url(http://127.0.0.1:8099/old/a.png\\\">",
+    "wordpress" : "<i style=\"background:url(&quot;http://example.test/a.png&quot;\"><i style=\"background:url(&quot;http://example.test/a.png&quot;\"><i style=\"background:url(&quot;http://example.test/a.png&quot;\"><i style=\"background:url( &quot;http://example.test/a.png&quot; \"><i style=\"a:url(&quot;http://example.test/a.png%EF%BF%BD&quot;\">"
+  }, {
+    "name" : "css_backslash",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<i style=\"background:url(http://127.0.0.1:8099/old/a.png?a=\\\\)\"><i style=\"background:url('http://127.0.0.1:8099/old/a.png#\\\\x')\">",
+    "wordpress" : "<i style=\"background:url(&quot;http://example.test/a.png?a=\\5C &quot;)\"><i style=\"background:url(&quot;http://example.test/a.png#\\5C x&quot;)\">"
+  }, {
+    "name" : "css_escaped_name",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<i style=\"background:u\\72l(http://127.0.0.1:8099/old/a.png)\"><i style=\"background:\\55 RL(http://127.0.0.1:8099/old/a.png)\"><i style=\"a:xurl(http://127.0.0.1:8099/old/a.png)\"><i style=\"a:-url(http://127.0.0.1:8099/old/a.png)\"><i style=\"a:1url(http://127.0.0.1:8099/old/a.png)\"><i style=\"a:#url(http://127.0.0.1:8099/old/a.png)\"><i style=\"a:url (http://127.0.0.1:8099/old/a.png)\">",
+    "wordpress" : "<i style=\"background:u\\72l(&quot;http://example.test/a.png&quot;)\"><i style=\"background:\\55 RL(&quot;http://example.test/a.png&quot;)\"><i style=\"a:xurl(http://127.0.0.1:8099/old/a.png)\"><i style=\"a:-url(http://127.0.0.1:8099/old/a.png)\"><i style=\"a:1url(http://127.0.0.1:8099/old/a.png)\"><i style=\"a:#url(http://127.0.0.1:8099/old/a.png)\"><i style=\"a:url (http://127.0.0.1:8099/old/a.png)\">"
+  }, {
+    "name" : "css_escapes_in_value",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<i style=\"background:url(http://127.0.0.1:8099/old/a.png\\29 b)\"><i style=\"background:url('http://127.0.0.1:8099/old/a.png\\20 b')\"><i style=\"background:url(\\68ttp://127.0.0.1:8099/old/e.png)\">",
+    "wordpress" : "<i style=\"background:url(&quot;http://example.test/a.png)b&quot;)\"><i style=\"background:url(&quot;http://example.test/a.png%20b&quot;)\"><i style=\"background:url(&quot;http://example.test/e.png&quot;)\">"
+  }, {
+    "name" : "css_bad_url",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<i style=\"background:url(a b) url(http://127.0.0.1:8099/old/a.png)\"><i style=\"background:url(http://127.0.0.1:8099/old/a.png a)\"><i style=\"background:url(http://127.0.0.1:8099/old/a.png(x))\"><i style=\"background:url(url(http://127.0.0.1:8099/old/a.png))\">",
+    "wordpress" : "<i style=\"background:url(a b) url(&quot;http://example.test/a.png&quot;)\"><i style=\"background:url(http://127.0.0.1:8099/old/a.png a)\"><i style=\"background:url(http://127.0.0.1:8099/old/a.png(x))\"><i style=\"background:url(url(http://127.0.0.1:8099/old/a.png))\">"
+  }, {
+    "name" : "css_quoted_with_more",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<i style=\"background:url('http://127.0.0.1:8099/old/a.png' foo)\"><i style=\"background:image-set(url(http://127.0.0.1:8099/old/a.png) 1x, 'http://127.0.0.1:8099/old/a.png' 2x)\">",
+    "wordpress" : "<i style=\"background:url(&quot;http://example.test/a.png&quot; foo)\"><i style=\"background:image-set(url(&quot;http://example.test/a.png&quot;) 1x, &apos;http://127.0.0.1:8099/old/a.png&apos; 2x)\">"
+  }, {
+    "name" : "css_raw_newline_in_string",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<i style=\"a:'x\n; background:url(http://127.0.0.1:8099/old/a.png)\"><i style=\"a:'x\n' ; background:url(http://127.0.0.1:8099/old/a.png)\"><i style=\"a:url(http://127.0.0.1:8099/old/a.png) url('x\n') url(http://127.0.0.1:8099/old/a.png)\">",
+    "wordpress" : "<i style=\"a:&apos;x\n; background:url(&quot;http://example.test/a.png&quot;)\"><i style=\"a:'x\n' ; background:url(http://127.0.0.1:8099/old/a.png)\"><i style=\"a:url(&quot;http://example.test/a.png&quot;) url(&apos;x\n&apos;) url(http://127.0.0.1:8099/old/a.png)\">"
+  }, {
+    "name" : "css_escaped_newline_in_string",
+    "rule" : "url() in style attributes",
+    "difference" : "D15",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<i style=\"background:url('http://127.0.0.1:8099/old/a.png\\\n')\">",
+    "wordpress" : "<i style=\"background:url(&quot;http://example.test/a.png/&quot;)\">",
+    "expected" : "<i style=\"background:url(&quot;http://example.test/a.png&quot;)\">"
+  }, {
+    "name" : "css_escaped_newline_in_other_string",
+    "rule" : "url() in style attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<i style=\"content:'a\\\nb'; background:url(http://127.0.0.1:8099/old/a.png)\">",
+    "wordpress" : "<i style=\"content:&apos;a\\\nb&apos;; background:url(&quot;http://example.test/a.png&quot;)\">"
+  }, {
+    "name" : "css_empty_url",
+    "rule" : "url() in style attributes",
+    "difference" : "D11",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<i style=\"background:url() url(http://127.0.0.1:8099/old/a.png)\"><i style=\"background:url('')\">",
+    "wordpress" : "<i style=\"background:url(&quot;/&quot;) url(&quot;http://example.test/a.png&quot;)\"><i style=\"background:url(&quot;/&quot;)\">",
+    "expected" : "<i style=\"background:url() url(&quot;http://example.test/a.png&quot;)\"><i style=\"background:url('')\">"
+  }, {
+    "name" : "text_glued_after_dot",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>Read more here.http://127.0.0.1:8099/old/post and 1.http://127.0.0.1:8099/old/two and a@http://127.0.0.1:8099/old/three</p>",
+    "wordpress" : "<p>Read more here.http:http://example.test/post and 1.http:http://example.test/two and a@http:http://example.test/three</p>",
+    "expected" : "<p>Read more here.http://example.test/post and 1.http://example.test/two and a@http://example.test/three</p>"
+  }, {
+    "name" : "text_glued_after_plus_or_digit",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>+http://127.0.0.1:8099/old/x and 1http://127.0.0.1:8099/old/y</p>",
+    "wordpress" : "<p>+http://127.0.0.1:8099/old/x and 1http://127.0.0.1:8099/old/y</p>",
+    "expected" : "<p>+http://example.test/x and 1http://example.test/y</p>"
+  }, {
+    "name" : "text_backslash_after_url",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http://127.0.0.1:8099/old/x\\ and http://127.0.0.1:8099/old/y\\z</p>",
+    "wordpress" : "<p>http://example.test/x/ and http://example.test/y/z</p>",
+    "expected" : "<p>http://example.test/x\\ and http://example.test/y/z</p>"
+  }, {
+    "name" : "text_empty_userinfo",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http://@127.0.0.1:8099/old/x</p>",
+    "wordpress" : "<p>http://@127.0.0.1:8099/old/x</p>",
+    "expected" : "<p>http://example.test/x</p>"
+  }, {
+    "name" : "block_no_spaces",
+    "rule" : "block attributes",
+    "difference" : "D12",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!--wp:image{\"url\":\"http://127.0.0.1:8099/old/a.png\"}-->x<!--/wp:image-->",
+    "wordpress" : "<!-- wp:image {\"url\":\"http:\\/\\/example.test\\/a.png\"} -->x<!--/wp:image-->",
+    "expected" : "<!--wp:image{\"url\":\"http://127.0.0.1:8099/old/a.png\"}-->x<!--/wp:image-->"
+  }, {
+    "name" : "block_upper_case_name",
+    "rule" : "block attributes",
+    "difference" : "D12",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:Image {\"url\":\"http://127.0.0.1:8099/old/a.png\"} /-->",
+    "wordpress" : "<!-- wp:Image {\"url\":\"http:\\/\\/example.test\\/a.png\"} /-->",
+    "expected" : "<!-- wp:Image {\"url\":\"http://127.0.0.1:8099/old/a.png\"} /-->"
+  }, {
+    "name" : "block_in_two_open_blocks",
+    "rule" : "block attributes",
+    "difference" : "D12",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:group --><!-- wp:quote -->q<!-- wp:image {\"url\":\"http://127.0.0.1:8099/old/a.png\"} /-->",
+    "wordpress" : "<!-- wp:group --><!-- wp:quote -->q<!-- wp:image {\"url\":\"http:\\/\\/example.test\\/a.png\"} /-->",
+    "expected" : "<!-- wp:group --><!-- wp:quote -->q<!-- wp:image {\"url\":\"http://127.0.0.1:8099/old/a.png\"} /-->"
+  }, {
+    "name" : "block_in_one_open_block",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:group --><!-- wp:image {\"url\":\"http://127.0.0.1:8099/old/a.png\"} /-->",
+    "wordpress" : "<!-- wp:group --><!-- wp:image {\"url\":\"http:\\/\\/example.test\\/a.png\"} /-->",
+    "expected" : "<!-- wp:group --><!-- wp:image {\"url\":\"http://example.test/a.png\"} /-->"
+  }, {
+    "name" : "block_after_stray_closer",
+    "rule" : "block attributes",
+    "difference" : "D13",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- /wp:rss --><!-- wp:image {\"url\":\"http://127.0.0.1:8099/old/a.png\"} /--><a href=\"http://127.0.0.1:8099/old/x\">x</a>",
+    "wordpress" : "<!-- /wp:rss --><!-- wp:image {\"url\":\"http://127.0.0.1:8099/old/a.png\"} /--><a href=\"http://127.0.0.1:8099/old/x\">x</a>",
+    "expected" : "<!-- /wp:rss --><!-- wp:image {\"url\":\"http://127.0.0.1:8099/old/a.png\"} /--><a href=\"http://example.test/x\">x</a>"
+  }, {
+    "name" : "block_after_stray_closer_inside",
+    "rule" : "block attributes",
+    "difference" : "D13",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:group --><p>a</p><!-- /wp:rss --><!-- wp:image {\"url\":\"http://127.0.0.1:8099/old/a.png\"} /--><!-- /wp:group -->",
+    "wordpress" : "<!-- wp:group --><p>a</p><!-- /wp:rss --><!-- wp:image {\"url\":\"http://127.0.0.1:8099/old/a.png\"} /--><!-- /wp:group -->",
+    "expected" : "<!-- wp:group --><p>a</p><!-- /wp:rss --><!-- wp:image {\"url\":\"http://example.test/a.png\"} /--><!-- /wp:group -->"
+  }, {
+    "name" : "block_empty_written_void",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:image {\"url\":\"http://127.0.0.1:8099/old/x.png\"} --><!-- /wp:image -->",
+    "wordpress" : "<!-- wp:image {\"url\":\"http:\\/\\/example.test\\/x.png\"} --><!-- /wp:image -->",
+    "expected" : "<!-- wp:image {\"url\":\"http://example.test/x.png\"} /-->"
+  }, {
+    "name" : "block_core_prefix_dropped",
+    "rule" : "block attributes",
+    "difference" : "D12",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:core/image {\"url\":\"http://127.0.0.1:8099/old/x.png\"} -->x<!-- /wp:core/image -->",
+    "wordpress" : "<!-- wp:core/image {\"url\":\"http://127.0.0.1:8099/old/x.png\"} -->x<!-- /wp:core/image -->",
+    "expected" : "<!-- wp:image {\"url\":\"http://example.test/x.png\"} -->x<!-- /wp:image -->"
+  }, {
+    "name" : "relative_two_slashes",
+    "rule" : "HTML URL attributes",
+    "difference" : "D18",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"/old//evil.example/x\">x</a><a href=\"/old/\\\\evil.example/y\">x</a><a href=\"//127.0.0.1:8099/old//e/z\">x</a><!-- wp:image {\"url\":\"/old//evil.example/b.png\"} /-->",
+    "wordpress" : "<a href=\"//evil.example/x\">x</a><a href=\"///evil.example/y\">x</a><a href=\"//e/z\">x</a><!-- wp:image {\"url\":\"\\/\\/evil.example\\/b.png\"} /-->",
+    "expected" : "<a href=\"http://example.test//evil.example/x\">x</a><a href=\"http://example.test///evil.example/y\">x</a><a href=\"http://example.test//e/z\">x</a><!-- wp:image {\"url\":\"http://example.test//evil.example/b.png\"} /-->"
+  }, {
+    "name" : "absolute_two_slashes",
+    "rule" : "HTML URL attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http://127.0.0.1:8099/old//evil.example/x\">x</a>",
+    "wordpress" : "<a href=\"http://example.test//evil.example/x\">x</a>"
+  }, {
+    "name" : "text_bare_host",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>see old.example.org/old/x, OLD.Example.org/old/X and www.old.example.org/old/y</p>",
+    "wordpress" : "<p>see example.test/x, example.test/X and www.old.example.org/old/y</p>"
+  }, {
+    "name" : "text_host_after_name_and_hyphen",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>Site-old.example.org/old/x end</p>",
+    "wordpress" : "<p>Site-old.example.org/old/x end</p>"
+  }, {
+    "name" : "text_host_after_name_and_dot",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>Site.old.example.org/old/x end</p>",
+    "wordpress" : "<p>Site.old.example.org/old/x end</p>"
+  }, {
+    "name" : "text_host_after_name_and_slash",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>Site/old.example.org/old/x end</p>",
+    "wordpress" : "<p>Siteexample.test/x end</p>",
+    "expected" : "<p>Site/old.example.org/old/x end</p>"
+  }, {
+    "name" : "text_host_after_name_and_colon",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>Site:old.example.org/old/x end</p>",
+    "wordpress" : "<p>Site:old.example.org/old/x end</p>"
+  }, {
+    "name" : "text_host_after_name_and_at",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>Site@old.example.org/old/x end</p>",
+    "wordpress" : "<p>Site@old.example.org/old/x end</p>"
+  }, {
+    "name" : "text_host_after_name_and_backslash",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>Site\\old.example.org/old/x end</p>",
+    "wordpress" : "<p>Site\\example.test/x end</p>",
+    "expected" : "<p>Site\\old.example.org/old/x end</p>"
+  }, {
+    "name" : "text_host_after_name_and_underscore",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>Site_old.example.org/old/x end</p>",
+    "wordpress" : "<p>Site_example.test/x end</p>",
+    "expected" : "<p>Site_old.example.org/old/x end</p>"
+  }, {
+    "name" : "text_bare_host_after_percent",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>50%old.example.org/old/x end</p>",
+    "wordpress" : "<p>50%old.example.org/old/x end</p>",
+    "expected" : "<p>50%example.test/x end</p>"
+  }, {
+    "name" : "text_bare_host_after_emoji",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>😀old.example.org/old/x end</p>",
+    "wordpress" : "<p>😀old.example.org/old/x end</p>",
+    "expected" : "<p>😀example.test/x end</p>"
+  }, {
+    "name" : "text_scheme_without_slashes",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http:old.example.org/old/x end</p>",
+    "wordpress" : "<p>http://example.test/old.example.org/old/x end</p>",
+    "expected" : "<p>http:old.example.org/old/x end</p>"
+  }, {
+    "name" : "text_host_trailing_dot",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http://old.example.org./old/x and old.example.org./old/y</p>",
+    "wordpress" : "<p>http://old.example.org./old/x and old.example.org./old/y</p>"
+  }, {
+    "name" : "text_bare_host_other_port",
+    "rule" : "URLs in text",
+    "difference" : "D7",
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>old.example.org:8080/old/p old.example.org:80/old/q</p>",
+    "wordpress" : "<p>example.test/p example.test/q</p>",
+    "expected" : "<p>old.example.org:8080/old/p example.test/q</p>"
+  }, {
+    "name" : "text_bare_host_not_public_suffix",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://site.local/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>see site.local/old/x and http://site.local/old/y</p>",
+    "wordpress" : "<p>see site.local/old/x and http://example.test/y</p>",
+    "expected" : "<p>see example.test/x and http://example.test/y</p>"
+  }, {
+    "name" : "text_bare_punycode_host",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://xn--bcher-kva.example/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>xn--bcher-kva.example/old/v and bücher.example/old/w and http://BÜCHER.example/old/z</p>",
+    "wordpress" : "<p>xn--bcher-kva.example/old/v and bücher.example/old/w and http://example.test/z</p>",
+    "expected" : "<p>example.test/v and bücher.example/old/w and http://example.test/z</p>"
+  }, {
+    "name" : "base_path_percent_encoded",
+    "rule" : "HTML URL attributes",
+    "difference" : "D17",
+    "base" : "http://old.example.org/caf%C3%A9/",
+    "site" : "http://example.test/",
+    "input" : "<a href=\"http://old.example.org/café/x\">x</a> <a href=\"http://old.example.org/caf%C3%A9/y\">y</a> http://old.example.org/café/w",
+    "wordpress" : "<a href=\"http://example.test\">x</a> <a href=\"http://example.test\">y</a> http://example.test",
+    "expected" : "<a href=\"http://example.test/x\">x</a> <a href=\"http://example.test/y\">y</a> http://example.test/w"
+  }, {
+    "name" : "text_bare_host_after_space_and_hyphen",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>see -old.example.org/old/x end</p>",
+    "wordpress" : "<p>see -example.test/x end</p>",
+    "expected" : "<p>see -old.example.org/old/x end</p>"
+  }, {
+    "name" : "text_bare_host_after_space_and_dot",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>see .old.example.org/old/x end</p>",
+    "wordpress" : "<p>see .example.test/x end</p>",
+    "expected" : "<p>see .old.example.org/old/x end</p>"
+  }, {
+    "name" : "text_bare_host_after_space_and_slash",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>see /old.example.org/old/x end</p>",
+    "wordpress" : "<p>see example.test/x end</p>",
+    "expected" : "<p>see /old.example.org/old/x end</p>"
+  }, {
+    "name" : "text_bare_host_after_space_and_colon",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>see :old.example.org/old/x end</p>",
+    "wordpress" : "<p>see :example.test/x end</p>",
+    "expected" : "<p>see :old.example.org/old/x end</p>"
+  }, {
+    "name" : "text_bare_host_after_space_and_at",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>see @old.example.org/old/x end</p>",
+    "wordpress" : "<p>see @example.test/x end</p>",
+    "expected" : "<p>see @old.example.org/old/x end</p>"
+  }, {
+    "name" : "text_bare_host_after_space_and_backslash",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>see \\old.example.org/old/x end</p>",
+    "wordpress" : "<p>see \\example.test/x end</p>",
+    "expected" : "<p>see \\old.example.org/old/x end</p>"
+  }, {
+    "name" : "text_bare_host_after_space_and_underscore",
+    "rule" : "URLs in text",
+    "difference" : "D16",
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>see _old.example.org/old/x end</p>",
+    "wordpress" : "<p>see _example.test/x end</p>",
+    "expected" : "<p>see _old.example.org/old/x end</p>"
+  }, {
+    "name" : "text_host_ends_at_punctuation",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>见http://old.example.org/old。好 and http://old.example.org/old… and http://old.example.org!x/y and http://old.example.org:80, z</p>",
+    "wordpress" : "<p>见http://old.example.org/old。好 and http://old.example.org/old… and http://old.example.org!x/y and http://old.example.org:80, z</p>"
+  }, {
+    "name" : "text_bare_host_ends_at_punctuation",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>see old.example.org, old.example.org! and old.example.org。 x</p>",
+    "wordpress" : "<p>see old.example.org, old.example.org! and old.example.org。 x</p>"
+  }, {
+    "name" : "text_bare_host_then_hyphen_or_dot",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>a old.example.org-x and old.example.org.x z</p>",
+    "wordpress" : "<p>a old.example.org-x and old.example.org.x z</p>"
+  }, {
+    "name" : "text_bare_host_as_user_part",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>a old.example.org@x z</p>",
+    "wordpress" : "<p>a old.example.org@x z</p>"
+  }, {
+    "name" : "text_port_then_letters",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http://old.example.org:8a/old/x z</p>",
+    "wordpress" : "<p>http://old.example.org:8a/old/x z</p>"
+  }, {
+    "name" : "text_control_characters_in_url",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http://old.example.org/old/ab and http://old.example.org/old/c\u0001 z</p>",
+    "wordpress" : "<p>http://example.test/a%7Fb and http://example.test/c z</p>"
+  }, {
+    "name" : "text_percent_escape_in_host",
+    "rule" : "URLs in text",
+    "difference" : null,
+    "base" : "http://old.example.org/old/",
+    "site" : "http://example.test/",
+    "input" : "<p>http://old%2Eexample.org/old/x and http://old.example.org%2Fx z</p>",
+    "wordpress" : "<p>http://example.test/x and http://old.example.org%2Fx z</p>"
+  }, {
+    "name" : "block_invalid_json_then_more",
+    "rule" : "block attributes",
+    "difference" : "D13",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:image {url:\"http://127.0.0.1:8099/old/a.png\"} -->x<!-- /wp:image --><!-- wp:image {\"url\":\"http://127.0.0.1:8099/old/b.png\"} /--><a href=\"http://127.0.0.1:8099/old/c\">c</a> http://127.0.0.1:8099/old/d",
+    "wordpress" : "<!-- wp:image {url:\"http://127.0.0.1:8099/old/a.png\"} -->x<!-- /wp:image --><!-- wp:image {\"url\":\"http://127.0.0.1:8099/old/b.png\"} /--><a href=\"http://127.0.0.1:8099/old/c\">c</a> http://127.0.0.1:8099/old/d",
+    "expected" : "<!-- wp:image {url:\"http://127.0.0.1:8099/old/a.png\"} -->x<!-- /wp:image --><!-- wp:image {\"url\":\"http://example.test/b.png\"} /--><a href=\"http://example.test/c\">c</a> http://example.test/d"
+  }, {
+    "name" : "block_invalid_json_only",
+    "rule" : "block attributes",
+    "difference" : null,
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:image {\"url\":\"http://127.0.0.1:8099/old/a.png\",} /--><a href=\"http://127.0.0.1:8099/old/c\">c</a>",
+    "wordpress" : "<!-- wp:image {\"url\":\"http://127.0.0.1:8099/old/a.png\",} /--><a href=\"http://example.test/c\">c</a>"
+  }, {
+    "name" : "block_other_attribute_is_read_without_the_base",
+    "rule" : "block attributes",
+    "difference" : "D6",
+    "base" : "http://127.0.0.1:8099/old/",
+    "site" : "http://example.test/",
+    "input" : "<!-- wp:paragraph {\"caption\":\"http:x\"} /--><!-- wp:paragraph {\"caption\":\"http:/old/x\"} /--><!-- wp:paragraph {\"caption\":\"http:/127.0.0.1:8099/old/z\"} /--><!-- wp:image {\"url\":\"http:/127.0.0.1:8099/old/z\"} /--><!-- wp:image {\"url\":\"http:x\"} /-->",
+    "wordpress" : "<!-- wp:paragraph {\"caption\":\"http:x\"} /--><!-- wp:paragraph {\"caption\":\"http:/old/x\"} /--><!-- wp:paragraph {\"caption\":\"http:\\/\\/example.test\\/z\"} /--><!-- wp:image {\"url\":\"http:/127.0.0.1:8099/old/z\"} /--><!-- wp:image {\"url\":\"http:\\/\\/example.test\\/x\"} /-->",
+    "expected" : "<!-- wp:paragraph {\"caption\":\"http:x\"} /--><!-- wp:paragraph {\"caption\":\"http:/old/x\"} /--><!-- wp:paragraph {\"caption\":\"http://example.test/z\"} /--><!-- wp:image {\"url\":\"http:/127.0.0.1:8099/old/z\"} /--><!-- wp:image {\"url\":\"http://example.test/x\"} /-->"
+  } ]
+}
