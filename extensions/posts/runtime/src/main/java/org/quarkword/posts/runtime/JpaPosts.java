@@ -259,7 +259,8 @@ public class JpaPosts implements Posts {
             acting.require(siteId, names.editOthersPosts(), Optional.empty());
             acting.require(siteId, names.publishPosts(), Optional.empty());
         });
-        if (!row.type.equals("post")) {
+        // a sticky post of another type (an import makes them) can always be unstuck
+        if (!row.type.equals("post") && !(row.sticky && !sticky)) {
             throw new PostException(
                     "rest_invalid_field",
                     "only posts of type post can be sticky; post " + post.value() + " is a " + row.type);
