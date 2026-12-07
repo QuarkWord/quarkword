@@ -557,8 +557,9 @@ class PostFields {
      * none), {@code post-password-required} when the post has a password (a REST lift never changes the list),
      * {@code has-post-thumbnail} for a featured image on a post without password, {@code hentry}, then one class per
      * term of every public taxonomy of the type ({@code category-<slug>}, {@code tag-<slug>}, else
-     * {@code <taxonomy>-<slug>}; a slug that is empty or reads as a PHP number is replaced by the term's id), each
-     * class once.
+     * {@code <taxonomy>-<slug>}, the slug cleaned as WordPress cleans an HTML class: percent-encoded bytes and every
+     * character but ASCII letters, digits, {@code _} and {@code -} dropped; a cleaned slug that is empty, only dashes
+     * or reads as a PHP number is replaced by the term's id), each class once.
      *
      * @param format the post's format slug, or empty for none; ignored for a type without post formats
      * @param publicTerms the post's terms by public taxonomy of the type, in registration order
@@ -592,8 +593,8 @@ class PostFields {
                 default -> taxonomy;
             };
             for (TermSnapshot term : terms) {
-                String slug = term.slug();
-                String name = slug.isEmpty() || phpNumeric(slug)
+                String slug = htmlClass(term.slug());
+                String name = onlyDashes(slug) || phpNumeric(slug)
                         ? Long.toString(term.id().value())
                         : slug;
                 classes.add(prefix + "-" + name);
@@ -603,12 +604,45 @@ class PostFields {
     }
 
     /**
-     * Whether PHP's {@code is_numeric} holds for a slug: digits, or digits with one {@code e} exponent that may carry
-     * a sign (the other numeric forms hold characters a slug never has).
+     * {@code text} as WordPress's {@code sanitize_html_class} cleans it: each {@code %} followed by two hexadecimal
+     * digits dropped (left to right), then every character other than ASCII letters, digits, {@code _} and {@code -}.
+     */
+    static String htmlClass(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        int length = text.length();
+        for (int i = 0; i < length; i++) {
+            char c = text.charAt(i);
+            if (c == '%' && i + 2 < length && isHex(text.charAt(i + 1)) && isHex(text.charAt(i + 2))) {
+                i += 2;
+            } else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || isDigit(c) || c == '_' || c == '-') {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
+    /** Whether {@code text} is empty or holds dashes only (PHP's {@code trim($text, '-')} is empty). */
+    private static boolean onlyDashes(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) != '-') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isHex(char c) {
+        return isDigit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+    }
+
+    /**
+     * Whether PHP's {@code is_numeric} holds for a cleaned slug: digits after an optional {@code -}, or such digits
+     * with one {@code e} exponent that may carry a sign (the other numeric forms hold characters a cleaned slug never
+     * has).
      */
     static boolean phpNumeric(String slug) {
-        int i = 0;
         int length = slug.length();
+        int i = length > 0 && slug.charAt(0) == '-' ? 1 : 0;
         int digits = 0;
         while (i < length && isDigit(slug.charAt(i))) {
             i++;

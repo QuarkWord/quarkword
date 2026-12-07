@@ -170,6 +170,42 @@ class PostFieldsTest {
     }
 
     @Test
+    void termSlugsAreCleanedAsHtmlClasses() {
+        // as WordPress lists them: percent-encoded bytes and other characters are dropped, and a slug left empty, of
+        // dashes only or numeric is named by the term's id
+        Map<String, List<TermSnapshot>> terms = new LinkedHashMap<>();
+        terms.put(
+                "category",
+                List.of(
+                        term(11, "category", "%e6%97%a5%e6%9c%ac%e8%aa%9e%e3%82%ab%e3%83%86%e3%82%b4%e3%83%aa"),
+                        term(12, "category", "caf%c3%a9-menu")));
+        terms.put(
+                "post_tag",
+                List.of(
+                        term(21, "post_tag", "emoji-%f0%9f%98%80"),
+                        term(22, "post_tag", "%e2%80%94-%e2%80%94"),
+                        term(23, "post_tag", "%c3%a9-5"),
+                        term(24, "post_tag", "a.b%2")));
+        assertThat(PostFields.classList(published(7, "post"), POSTS, "standard", false, false, terms))
+                .containsExactly(
+                        "post-7",
+                        "post",
+                        "type-post",
+                        "status-publish",
+                        "format-standard",
+                        "hentry",
+                        "category-11",
+                        "category-caf-menu",
+                        "tag-emoji-",
+                        "tag-22",
+                        "tag-23",
+                        "tag-ab2");
+        assertThat(PostFields.htmlClass("%zz%4")).isEqualTo("zz4");
+        assertThat(PostFields.phpNumeric("-5")).isTrue();
+        assertThat(PostFields.phpNumeric("--5")).isFalse();
+    }
+
+    @Test
     void duplicateClassesAreListedOnce() {
         // a taxonomy named like a term prefix could repeat a class: each is kept once, at its first place
         Map<String, List<TermSnapshot>> terms = new LinkedHashMap<>();
