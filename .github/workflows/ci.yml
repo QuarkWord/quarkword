@@ -103,6 +103,7 @@ jobs:
           bash .github/scripts/require-tests-ran.sh \
             integration-tests/rest-wp-v2/target/surefire-reports/TEST-org.quarkword.it.restwp.RestParityDbTest.xml \
             integration-tests/media/target/surefire-reports/TEST-org.quarkword.it.media.MediaParityDbTest.xml \
+            integration-tests/import-wxr/target/surefire-reports/TEST-org.quarkword.it.importwxr.ImportParityDbTest.xml \
             libs/wp-formatting/target/surefire-reports/TEST-org.quarkword.lib.wpformatting.FormattingParityTest.xml \
             libs/wp-style-engine/target/surefire-reports/TEST-org.quarkword.lib.wpstyleengine.StyleEngineParityTest.xml \
             libs/wp-html/target/surefire-reports/TEST-org.quarkword.lib.wphtml.HtmlTagProcessorParityTest.xml \
@@ -127,14 +128,16 @@ jobs:
       - name: WordPress parity on MySQL
         if: matrix.java == 21 && matrix.db == 'mysql'
         # the upstream modules have none of the named tests, hence failIfNoSpecifiedTests=false; the reports, removed
-        # first (the step before wrote skipped ones), must then show that both parity tests ran
+        # first (the step before wrote skipped ones), must then show that the three parity tests ran
         run: |
           rm -f integration-tests/rest-wp-v2/target/surefire-reports/TEST-*ParityDbTest.xml \
-            integration-tests/media/target/surefire-reports/TEST-*ParityDbTest.xml
-          mvn -B -ntp -pl integration-tests/rest-wp-v2,integration-tests/media -am verify -Pwp-parity -Dtest='RestParityDbTest,MediaParityDbTest' -Dsurefire.failIfNoSpecifiedTests=false -Dwp.media.require-editor=true -DtestDb=mysql
+            integration-tests/media/target/surefire-reports/TEST-*ParityDbTest.xml \
+            integration-tests/import-wxr/target/surefire-reports/TEST-*ParityDbTest.xml
+          mvn -B -ntp -pl integration-tests/rest-wp-v2,integration-tests/media,integration-tests/import-wxr -am verify -Pwp-parity -Dtest='RestParityDbTest,MediaParityDbTest,ImportParityDbTest' -Dsurefire.failIfNoSpecifiedTests=false -Dwp.media.require-editor=true -DtestDb=mysql
           bash .github/scripts/require-tests-ran.sh \
             integration-tests/rest-wp-v2/target/surefire-reports/TEST-org.quarkword.it.restwp.RestParityDbTest.xml \
-            integration-tests/media/target/surefire-reports/TEST-org.quarkword.it.media.MediaParityDbTest.xml
+            integration-tests/media/target/surefire-reports/TEST-org.quarkword.it.media.MediaParityDbTest.xml \
+            integration-tests/import-wxr/target/surefire-reports/TEST-org.quarkword.it.importwxr.ImportParityDbTest.xml
       - name: WordPress libvips media parity
         if: matrix.java == 25
         # as the JDK 21 step above: the report, removed first (the build wrote a skipped one), must show the test ran;
