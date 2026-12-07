@@ -17,7 +17,7 @@ class TermEntriesTest {
 
     private static FirstPass first(List<WxrCategory> categories, List<WxrTag> tags, List<WxrTerm> terms) {
         WxrSite site = new WxrSite(null, null, null, null, null, "1.2", "http://old.example.test", null, null);
-        return new FirstPass(site, List.of(), categories, tags, terms, 0);
+        return new FirstPass(site, List.of(), categories, tags, terms, 0, List.of());
     }
 
     @Test

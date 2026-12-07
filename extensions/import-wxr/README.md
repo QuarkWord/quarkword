@@ -263,7 +263,8 @@ item; a GMT date that is no date counts as not given.
 **Parents and featured images.** A parent the import already has is set at once, under its new id. One that comes
 later in the export leaves the post without parent and noted in its map row (`pending.parent`, the export's id) for
 the fix-ups. The featured image (`_thumbnail_id`) is handled the same way: stored under the new id when the import
-has that post, else noted (`pending.thumbnail`) and not stored yet.
+has that post, else noted (`pending.thumbnail`) and not stored yet. Every post the import creates is noted for the
+rewrite of its texts (`pending.text`).
 
 **Terms.** Each `category` element of an item that carries a slug names a term: `domain` is the taxonomy (`tag`
 means `post_tag`), looked up by the slug as WordPress's `term_exists` looks up text (as a slug, then as a name). A
@@ -398,6 +399,91 @@ run of the job makes them (where `quarkword.media.processing` is `async`, the me
 cancelled or fails in that moment leaves those images without sizes; the media library's post-process makes them. A
 size file left by a process that died while it made sizes is the media library's to deal with, as for any upload.
 
+### Fix-ups
+
+Once every term and every post of the export is there, the fix-ups phase does what the earlier phases had to leave
+open. Its writes are the direct ones WordPress's importer makes: no save, no revision, and the post keeps its
+modification date.
+
+1. **Parents and featured images of posts.** A post whose row names a parent (`pending.parent`) gets the post the
+   import has for that id. A parent the import does not have (it is not in the export, was left out or failed)
+   leaves the post without parent, as in WordPress. A parent that would make the post its own ancestor, as with two
+   items that name each other or a longer ring, is not set and is reported (`post_parent_loop`): the ring then lacks
+   that one link. To see that, the import reads the posts above the parent, each once per run, and remembers the
+   links it set itself. A check that would have to read more than 20,000 posts it has not read before is not made:
+   that parent is not set and is reported (`post_parent_failed`). So the limit is on the posts one check reads, not
+   on how deep a chain may be: a chain the import links itself is followed to any depth. A featured image
+   (`pending.thumbnail`) is set the same way, to whatever post the import has for the id, an attachment or not, as
+   in WordPress; one the import does not have stays unset.
+2. **Parents of terms.** A term whose row names a parent (`pending.termParent`) gets the term that text names now,
+   looked up in the term's own taxonomy as `term_exists` looks up text. A text that names no term leaves the term at
+   the top level; a parent that would make the term its own ancestor is not set and is reported
+   (`term_parent_loop`).
+3. **Texts.** In every post an import of this export created whose texts are still to rewrite (`pending.text`, set
+   on each post the items phase creates), and in no other post of the site, the attachment URL map and the id remap
+   (see [Content rewriting](#content-rewriting)) run over the content, and the map also over the excerpt and the
+   values of the `enclosure` meta. The map is built once per run from the map rows of the export's attachments,
+   those of earlier imports of the same export included: an attachment that has a new file is listed under its
+   original URL, its guid and the URL that answered after redirects, and, when URLs are rewritten, under each of
+   those as the base URL rewrite writes it. Every other attachment URL of the export only owns its names (see
+   Content rewriting): the URLs of a row without a new file, and of an attachment item that has no row at all, for
+   which the export is read once more. A new URL the map cannot write is reported (`attachment_url_refused`), and so
+   is, once per attachment, an old URL it does not look for (`attachment_url_unmatched`; see Content rewriting). The
+   ids a text names are looked up in the map rows of the export: a post by its old id; a term by its old id in
+   whichever taxonomy has it, and not at all when terms of two taxonomies share that id in the export.
+
+The rewritten text is stored as it is, without the save filters: it is text a save filtered, in which only URLs made
+of file-path characters and numbers were exchanged, so it holds no markup the filters would take out.
+
+A mark is cleared in the batch that follows it, whether its fix-up was made or could not be. So each is tried once,
+also when the job is resumed, and the marks of an import that failed or was cancelled before its fix-ups are
+followed by the next import of the same export: the parents and featured images it had still to set, and the texts
+of the posts it created. A row whose marks a job followed becomes that job's row. The texts are rewritten once per
+post, in the batch that clears the post's `pending.text`. That matters where an attachment's new URL is another
+attachment's old one, as when the old and the new site share a host: a second pass would move such a link on to the
+other file.
+
+The phase counts `post_parents_set`, `term_parents_set`, `featured_images_set` and `posts_rewritten` (posts whose
+content, excerpt or `enclosure` changed). A batch that fails is done again row by row, and a row that fails on its
+own, twice, is reported (`fixup_failed`) and left as it is; five such rows in a row stop the import, failed. A post
+the importing user may not read is reported and left (`post_parent_failed`, `post_rewrite_failed`).
+
+### Recount
+
+Term counting is deferred while a batch runs, as WordPress defers it during an import. The recount phase then
+computes the counts again, of:
+
+- every term the export has a map row for on the site: the terms of its definitions, created or used, and the terms
+  created for its items;
+- every term, of any taxonomy, assigned to a post or an attachment the job has a map row for: created or found
+  there by the job, or created by an earlier import of the export whose marks the job followed in its fix-ups. That
+  is the default category a post without categories got, a taxonomy's default term, post formats, and the terms of
+  an attachment that got its parent only now.
+
+Both sets are read from what is stored, by the job's id, so a job that was resumed recounts what all its runs did. The
+terms of the job's posts come from the taxonomy module (`TermCounting.assigned`), read once per run. The phase comes
+after the fix-ups, so an attachment is counted under the parent it ended with. It counts `terms_recounted`; its
+position is the id of the last term recounted.
+
+A post the site already had (`posts_existing`) may lose terms when the item's terms replace them. No row of the
+import leads to those, so their counts are computed again at once, in the item's batch.
+
+A job that fails or is cancelled recounts the same terms as it ends, as the system, from its map rows alone: what its
+committed batches did is counted although the job never reached this phase.
+
+### Report
+
+The counts, the skipped kinds and the problems of every phase are stored with each batch and are the job's report
+(`ImportStatus.counts`, `skipped`, `problems`). The last phase adds what the reader had to repair or noticed in the
+file, each with its line and column and the code `wxr:` and the kind in lower case: `wxr:bare_ampersand`,
+`wxr:illegal_character`, `wxr:unknown_namespace`, and, for an export that was cut off or breaks before its end,
+`wxr:truncated` or `wxr:malformed` at the place where reading stopped. What was read up to there is imported. The
+reader keeps its first thousand repairs and a marker for the rest. They come after the problems of the other phases,
+but their places are kept free from the start: once the other phases' problems reach `max-problems` less those
+places, further ones are only counted, and the repairs are still listed. When the repairs alone are more than
+`max-problems`, those that say where reading stopped come first. A job that fails or is cancelled never reaches this
+phase, and its problems may then use those places.
+
 ## Configuration
 
 | Key | Default | Meaning |
@@ -449,7 +535,7 @@ Two tables, migration band 8, both deleted with their site:
   `pending.termParent` while its parent is still to be set. A post's key is the item's id in the export, or, for an
   item without a positive id, `noid:` and the SHA-256 of its type, title, date, slug, guid, content and excerpt. A post's row carries
   `pending.parent` and `pending.thumbnail`, the export's ids, while its parent and its featured image are still to be
-  set. An attachment's row carries `data.urls`, `data.redirect` and `data.url` (see Attachments).
+  set, and, for a post the import created, `pending.text` while its texts are still to be rewritten. An attachment's row carries `data.urls`, `data.redirect` and `data.url` (see Attachments).
 
 ## Content rewriting
 
@@ -465,7 +551,13 @@ Three rewriters work on a post's text, in this order, and keep every byte they d
 2. **Attachment URL map**: each imported attachment's original URL, and the sub-size names of that file
    (`photo-300x200.png` for `photo.png`), point at its new file, in plain and in escaped-slash (`http:\/\/…`) form.
    A URL is matched whole: it must end where the file name ends, which sentence punctuation (`…/photo.png.`) and CJK
-   text right after the name do not prevent. After the base URL rewrite the map holds each attachment twice: under
+   text right after the name do not prevent. An old URL with a query (`…/photo.png?ver=2`, or a guid
+   `…/?attachment_id=207`) is matched exactly, with no sub-sizes, and must end where the query ends (`?ver=2` is not
+   in `?ver=23` or `?ver=2&x=1`). An old URL with any other character a path or query cannot hold here (a bracket, a
+   comma, a quote, a space) is not looked for and is reported once per attachment. In the escaped form, block
+   attributes write `--` as `\u002d\u002d` and `&` as `\u0026`: those are read as the characters they stand for, and
+   a `--` of a new URL is written back escaped, so a URL on a punycode host (`xn--…`) is found in a block's
+   attributes as in its markup. After the base URL rewrite the map holds each attachment twice: under
    its original URL (which `srcset` keeps) and under that URL as the rewrite wrote it. A new URL that is not an http
    or https URL of file-path characters is not written and is reported; it never fails the remap. Such an
    attachment, and one that has no new file at all, still owns its names: no other attachment's entry takes them.
@@ -482,7 +574,7 @@ nested deeper than the block parser's limit (1024 levels) keeps its block attrib
 | D1 | An import is a background job that commits after every batch and resumes after a restart, and a site runs one import at a time (a second start answers 409). WordPress imports inside the admin request, records no progress, and lets two imports of one site run at once. |
 | D2 | The importing user's `import` capability is checked before every batch: a user who loses it, or is deleted, stops the job at its next batch (failed, `quarkword_import_forbidden`). WordPress checks it once, when the request starts. |
 | D3 | Post and term ids in imported content follow the ids the import gave: the `id` of image, cover, file, video and audio blocks, media-text `mediaId`, gallery `ids`, block and navigation `ref`, query `include`/`exclude`, navigation-link and navigation-submenu `id` (a post id for `kind` `post-type`, a term id for `kind` `taxonomy`; a link with another kind or with none is left, because its id could be either), `wp-image-N` classes on `img` tags, `data-id` on the `img` tags of a gallery block and of the image blocks directly inside it, and `ids`, `include`, `exclude` and `id` of `[gallery]`. WordPress never remaps them, so an id that was taken on the new site points at another post. |
-| D4 | Attachment URLs are remapped exactly: only an attachment's own URL and the `-WxH` sub-sizes of that file, in plain and escaped-slash form, and only in what the import created. WordPress replaces each old URL and its name stem as plain text in every post of the site and in `enclosure` meta, so `photo2.png` becomes `photo-12.png`, and escaped-slash URLs in blocks are missed. |
+| D4 | Attachment URLs are remapped exactly: only an attachment's own URL and the `-WxH` sub-sizes of that file, in plain and escaped form, and only in what the import created. WordPress replaces each old URL and its name stem as plain text in every post of the site and in `enclosure` meta, so `photo2.png` becomes `photo-12.png`, and escaped-slash URLs in blocks are missed. The sub-sizes of an attachment's guid and of the URL that answered after redirects are remapped as those of its URL; WordPress replaces those two URLs alone. An old URL with a query (`photo.png?ver=2`, a guid `?attachment_id=207`) is replaced only where it stands whole, as WordPress replaces it. An old URL holding a bracket, a comma or another character a URL path or query cannot hold here is not looked for at all, and each such attachment is reported (`attachment_url_unmatched`); WordPress replaces it as text. |
 | D5 | The base URL rewrite runs before the attachment map, and the map also holds the rewritten URLs, so sub-size URLs are remapped with the default "rewrite URLs" setting. WordPress's map keeps the old base, so the rewritten sub-size URLs keep pointing at the old names. |
 | D6 | A block the import changes is written as lib-wp-blocks writes it: slashes and non-ASCII as they are, `<`, `>`, `&`, `"` and `--` as `\u` escapes, canonical spacing, the `core/` prefix dropped (`wp:core/image` becomes `wp:image`), and a block without content in the self-closing form. WordPress's importer writes the comment with escaped slashes (`http:\/\/…`), non-ASCII as `\u00e9` and `<` as `\u003C`, and keeps the name and the closer as they were. Other blocks keep their bytes in both. |
 | D7 | The base URL rewrite compares the port: `http://host:9000/old/x` is not under `http://host:8099/old`. WordPress ignores the port and rewrites it. |
@@ -541,6 +633,9 @@ nested deeper than the block parser's limit (1024 levels) keeps its block attrib
 | D60 | An attachment URL longer than 2,048 characters is not fetched (`A valid URL was not provided.`); its post is created without a file. WordPress fetches a URL of any length. |
 | D61 | An answer that carries a control character in a header (a `Content-Disposition` name such as `ab\x01c.png`) fails the download (`The download failed.`). WordPress takes the answer and cleans the name (`ab-c.png`). |
 | D62 | After `quarkword.import.fetch.host-failure-limit` downloads in a row (5 unless set) that could not connect to a host or got no answer in time, the host's remaining downloads of that run are not tried: each is a problem, and its attachment post is created without a file. WordPress tries every attachment, for up to 300 seconds each. |
+| D63 | A parent that would make a post its own ancestor is not set, and is reported: of two items that name each other the first stays at the top level, and a longer ring lacks the one link that would close it. WordPress stores the ring. A parent whose check would have to read more than 20,000 posts above it that the run has not read before is not set either, and is reported; WordPress sets it. Posts the run read before and links it set itself are not read again, so a chain the import links is followed to any depth. |
+| D64 | The attachment URL map also runs over the excerpts of the posts the import created. WordPress replaces the URLs in content and in `enclosure` meta only. |
+| D65 | An import that ends early, failed or cancelled, recounts the terms its committed batches touched as it ends, and a job taken up after a crash goes on where it stood. The next import of the same export then sets the parents and featured images the first had still to set, rewrites the texts of the posts the first created, and recounts their terms. WordPress, when an import dies, leaves the term counts it had deferred stale (a category of three published posts counted as two, one of one counted as none) and the parents it had still to set unset; a second import of the same file does not set those parents, and a term whose posts it only finds there keeps its stale count. |
 
 ## Source policy
 

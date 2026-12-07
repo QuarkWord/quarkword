@@ -73,6 +73,29 @@ public final class Jdbc {
         }
     }
 
+    /** Runs an update once per row of parameters, a thousand rows to a statement batch, in one transaction. */
+    public static void batch(DataSource dataSource, String sql, List<Object[]> rows) {
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            connection.setAutoCommit(false);
+            int pending = 0;
+            for (Object[] row : rows) {
+                for (int i = 0; i < row.length; i++) {
+                    statement.setObject(i + 1, row[i]);
+                }
+                statement.addBatch();
+                if (++pending == 1_000) {
+                    statement.executeBatch();
+                    pending = 0;
+                }
+            }
+            statement.executeBatch();
+            connection.commit();
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /**
      * Runs an update in a transaction it leaves open, and answers the connection: the caller commits or rolls back
      * and closes it.

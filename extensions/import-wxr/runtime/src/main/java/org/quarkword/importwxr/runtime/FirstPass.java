@@ -11,6 +11,7 @@ import org.quarkword.lib.wxr.WxrAuthor;
 import org.quarkword.lib.wxr.WxrCategory;
 import org.quarkword.lib.wxr.WxrEntry;
 import org.quarkword.lib.wxr.WxrItem;
+import org.quarkword.lib.wxr.WxrProblem;
 import org.quarkword.lib.wxr.WxrReadOptions;
 import org.quarkword.lib.wxr.WxrReader;
 import org.quarkword.lib.wxr.WxrSite;
@@ -19,8 +20,12 @@ import org.quarkword.lib.wxr.WxrTerm;
 
 /**
  * What the first pass over an export finds: the channel fields, the authors and the three term groups in file order,
- * and how many items follow. Terms are few, so they are kept; items are only counted, and the item pass reads them
- * again from the file. A job computes it again from its spooled file whenever it starts or resumes.
+ * how many items follow, and what the reader had to repair on the way. Terms are few, so they are kept; items are only
+ * counted, and the item pass reads them again from the file. A job computes it again from its spooled file whenever it
+ * starts or resumes.
+ *
+ * @param repairs what the reader repaired or noticed in the whole file, in file order: at most the thousand it keeps,
+ *     then its marker for the rest
  */
 public record FirstPass(
         WxrSite site,
@@ -28,13 +33,15 @@ public record FirstPass(
         List<WxrCategory> categories,
         List<WxrTag> tags,
         List<WxrTerm> terms,
-        long items) {
+        long items,
+        List<WxrProblem> repairs) {
 
     public FirstPass {
         authors = List.copyOf(authors);
         categories = List.copyOf(categories);
         tags = List.copyOf(tags);
         terms = List.copyOf(terms);
+        repairs = List.copyOf(repairs);
     }
 
     /** The export's base site URL, or an empty string when it names none: the source of the job's map rows. */
@@ -65,7 +72,7 @@ public record FirstPass(
                     case WxrItem item -> items++;
                 }
             }
-            return new FirstPass(reader.site(), authors, categories, tags, terms, items);
+            return new FirstPass(reader.site(), authors, categories, tags, terms, items, reader.problems());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

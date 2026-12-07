@@ -207,7 +207,7 @@ class AttachmentStepDbTest {
         assertThat(stored.get(photo).meta().has("_wp_attached_file")).isFalse();
         assertThat(stored.get(photo).meta().has("_wp_attachment_metadata")).isFalse();
         // its parent comes later in the export: noted for the fix-ups
-        assertThat(rows.get("10").pending()).isEqualTo(TermWorld.json("{\"parent\":100}"));
+        assertThat(rows.get("10").pending()).isEqualTo(TermWorld.json("{\"parent\":100,\"text\":true}"));
         // the featured image of post 100 is the photo under its new id, as in WordPress
         assertThat(ItemWorld.wordpressMeta(wordpress, 100)).contains(Map.entry("_thumbnail_id", "12"));
         assertThat(stored.get(100L).meta().path("_thumbnail_id").path(0).asLong())

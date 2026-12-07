@@ -113,6 +113,8 @@ public class ImportRun implements ImportContext.Batches, AbortContext.SystemWork
             if (!jobs.inOwnTransaction(() -> jobs.firstPass(id, job.version, first.items(), first.baseSiteUrl()))) {
                 throw new ImportStopped(ImportStopped.Reason.LOST);
             }
+            // the report adds what the reader repaired last: its slots are kept free from the start
+            ReportStep.reserve(context);
             // before any step runs (a step may act before its first batch): the claim, cancel and the capability
             transact(context, context.phase, context.position, null);
             ImportPhase[] phases = ImportPhase.values();
@@ -427,8 +429,12 @@ public class ImportRun implements ImportContext.Batches, AbortContext.SystemWork
      * {@code context} is null when the job's stored state could not be read.
      */
     private void abort(ImportContext context, ImportJobEntity job, ImportState state, ImportProblem problem) {
-        if (context != null && problem != null) {
-            context.problems.add(problem);
+        if (context != null) {
+            // the report will not run: the slots kept for it are free again
+            context.problems.reserve(0);
+            if (problem != null) {
+                context.problems.add(problem);
+            }
         }
         AbortContext aborting = new AbortContext(this, ImportId.of(job.id), job.site(), job.version, state);
         for (ImportAbortHook hook : abortHooks) {

@@ -193,7 +193,7 @@ class ItemEdgeCasesDbTest {
         assertThat(stored).doesNotContainKey(406L);
         // its child keeps waiting for a parent the import will not have (WordPress: parent 406)
         assertThat(stored.get(414L).parent()).isNull();
-        assertThat(rows.get("414").pending()).isEqualTo(TermWorld.json("{\"parent\":406}"));
+        assertThat(rows.get("414").pending()).isEqualTo(TermWorld.json("{\"parent\":406,\"text\":true}"));
         assertThat(theirs.get(414L).path("post_parent").asText()).isEqualTo("406");
 
         // a day the calendar does not have fails the item alone, with WordPress's line
@@ -334,17 +334,17 @@ class ItemEdgeCasesDbTest {
 
         // parents: none for a post that names itself (WordPress stores it as its own parent)
         assertThat(byTitle.get("Own parent").parent()).isNull();
-        assertThat(rows.get("540").pending()).isNull();
+        assertThat(rows.get("540").pending()).isEqualTo(TermWorld.json("{\"text\":true}"));
         assertThat(ItemWorld.wordpressPost(wordpress, "Own parent")
                         .path("post_parent")
                         .asText())
                 .isEqualTo("540");
         // of two posts that name each other, the second gets the first at once and the first waits for the fix-ups
         assertThat(byTitle.get("Cycle b").parent()).isEqualTo(541);
-        assertThat(rows.get("541").pending()).isEqualTo(TermWorld.json("{\"parent\":542}"));
+        assertThat(rows.get("541").pending()).isEqualTo(TermWorld.json("{\"parent\":542,\"text\":true}"));
         assertThat(byTitle.get("Negative parent").parent()).isNull();
-        assertThat(rows.get("543").pending()).isNull();
-        assertThat(rows.get("544").pending()).isEqualTo(TermWorld.json("{\"parent\":99999}"));
+        assertThat(rows.get("543").pending()).isEqualTo(TermWorld.json("{\"text\":true}"));
+        assertThat(rows.get("544").pending()).isEqualTo(TermWorld.json("{\"parent\":99999,\"text\":true}"));
         // a parent of another type is kept, as in WordPress
         assertThat(byTitle.get("Post under page").parent())
                 .isEqualTo(544)
@@ -456,12 +456,12 @@ class ItemEdgeCasesDbTest {
         assertThat(byTitle.get("Two thumbnails").meta()).isEqualTo(TermWorld.json("{\"_thumbnail_id\":[544]}"));
         // an image the import does not have is no image yet: WordPress keeps the export's id, 88888
         assertThat(byTitle.get("Thumbnail absent").meta()).isEqualTo(TermWorld.json("{}"));
-        assertThat(rows.get("603").pending()).isEqualTo(TermWorld.json("{\"thumbnail\":88888}"));
+        assertThat(rows.get("603").pending()).isEqualTo(TermWorld.json("{\"thumbnail\":88888,\"text\":true}"));
         assertThat(ItemWorld.wordpressMeta(wordpress, 603))
                 .extracting(Map.Entry::getValue)
                 .containsExactly("88888");
-        assertThat(rows.get("604").pending()).isEqualTo(TermWorld.json("{\"thumbnail\":604}"));
-        assertThat(rows.get("605").pending()).isEqualTo(TermWorld.json("{\"thumbnail\":606}"));
+        assertThat(rows.get("604").pending()).isEqualTo(TermWorld.json("{\"thumbnail\":604,\"text\":true}"));
+        assertThat(rows.get("605").pending()).isEqualTo(TermWorld.json("{\"thumbnail\":606,\"text\":true}"));
     }
 
     @Test

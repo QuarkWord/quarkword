@@ -122,13 +122,16 @@ class AttachmentUrlRemapTest {
 
     @Test
     void entries() {
-        // an old URL that can never be found is ignored and not reported; the first of two equal keys wins
+        // an old URL that is no URL is ignored and not reported, one that is not looked for is listed; the first of
+        // two equal keys wins
+        Entry twice = new Entry("http://h.test/u/http://x.png", NEW_PHOTO);
         AttachmentUrlRemap remap = AttachmentUrlRemap.of(List.of(
                 new Entry("/a.png", NEW_PHOTO),
-                new Entry("http://h.test/u/http://x.png", NEW_PHOTO),
+                twice,
                 new Entry(OLD_PHOTO, NEW_PHOTO),
                 new Entry(OLD_PHOTO, "http://h.test/other.png")));
         assertThat(remap.refused()).isEmpty();
+        assertThat(remap.unmatched()).containsExactly(twice);
         assertThat(remap.remap("/a.png http://h.test/u/http://x.png " + OLD_PHOTO))
                 .isEqualTo("/a.png http://h.test/u/http://x.png " + NEW_PHOTO);
         assertThat(AttachmentUrlRemap.remap("", PHOTO)).isEmpty();
@@ -138,6 +141,131 @@ class AttachmentUrlRemapTest {
                         "http://h.test/u/a^b.png http://h.test/u/a^b-10x20.png",
                         List.of(new Entry("http://h.test/u/a^b.png", "http://n.test/u/a^b-1.png"))))
                 .isEqualTo("http://n.test/u/a^b-1.png http://n.test/u/a^b-1-10x20.png");
+    }
+
+    /**
+     * An attachment URL with a query, and a guid that is a query on the old site, are looked for as they are: WordPress's
+     * importer writes the new file's URL for both, and leaves the URL without the query to its rewrite by name.
+     */
+    @Test
+    void anOldUrlWithAQueryIsLookedForExactly() {
+        String up = "http://127.0.0.1:8099/old/wp-content/uploads/2019/03/";
+        String now = "http://127.0.0.1:8099/wp-content/uploads/2019/03/";
+        String guid = "http://127.0.0.1:8099/old/?attachment_id=207";
+        AttachmentUrlRemap remap = AttachmentUrlRemap.of(List.of(
+                new Entry(up + "q.png?ver=2", now + "q.png"),
+                new Entry(guid, now + "r.png"),
+                new Entry(up + "a.png?v=1&w=2", now + "a.png")));
+        assertThat(remap.unmatched()).isEmpty();
+        assertThat(remap.refused()).isEmpty();
+
+        assertThat(remap.remap(up + "q.png?ver=2 " + guid + " " + up + "q.png"))
+                .isEqualTo(now + "q.png " + now + "r.png " + up + "q.png");
+        // where it ends: a quote, a fragment, a bracket, a comma, sentence punctuation, the end
+        assertThat(remap.remap("\"" + up + "q.png?ver=2\" " + up + "q.png?ver=2#top (" + guid + ") " + up
+                        + "q.png?ver=2, " + guid + ". " + up + "a.png?v=1&w=2"))
+                .isEqualTo("\"" + now + "q.png\" " + now + "q.png#top (" + now + "r.png) " + now + "q.png, " + now
+                        + "r.png. " + now + "a.png");
+        // another value, more of the query, a sub-size, the other half of a query: not the attachment's URL
+        String others = up + "q.png?ver=23 " + up + "q.png?ver=2&x=1 " + up + "q.png?ver=2;x " + up
+                + "q-150x150.png?ver=2 " + guid + "0 " + guid + "&x " + up + "a.png?v=1 " + up + "a.png?v=1&amp;w=2 "
+                + up + "q.png?ver=2.5";
+        assertThat(remap.remap(others)).isEqualTo(others);
+        // the escaped form of block attributes, with an ampersand as they write it
+        String escapedUp = up.replace("/", "\\/");
+        assertThat(remap.remap(
+                        "{\"url\":\"" + escapedUp + "a.png?v=1\\u0026w=2\",\"q\":\"" + escapedUp + "q.png?ver=2\"}"))
+                .isEqualTo("{\"url\":\"" + now.replace("/", "\\/") + "a.png\",\"q\":\"" + now.replace("/", "\\/")
+                        + "q.png\"}");
+    }
+
+    @Test
+    void anOldUrlWithABracketOrACommaIsNotLookedForAndIsListed() {
+        String up = "http://h.test/u/";
+        String now = "http://n.test/u/";
+        Entry bracket = new Entry(up + "p(1).png", now + "p1.png");
+        Entry comma = new Entry(up + "a,b.png", now + "ab.png");
+        Entry queryBracket = new Entry(up + "q.png?v=(1)", now + "q.png");
+        Entry neither = new Entry(up + "x y.png", "javascript:alert(1)");
+        Entry fine = new Entry(up + "f.png", now + "f-1.png");
+        AttachmentUrlRemap remap = AttachmentUrlRemap.of(List.of(bracket, comma, queryBracket, neither, fine));
+
+        // listed once each, for the caller to report; an entry whose new URL is refused is listed there instead
+        assertThat(remap.unmatched()).containsExactly(bracket, comma, queryBracket);
+        assertThat(remap.refused()).containsExactly(neither);
+        String text = up + "p(1).png " + up + "a,b.png " + up + "q.png?v=(1) " + up + "f.png";
+        assertThat(remap.remap(text)).isEqualTo(text.replace(up + "f.png", now + "f-1.png"));
+    }
+
+    /**
+     * A block attribute holds a {@code --} as two escaped dashes, as WordPress writes it: a URL on a punycode host, or
+     * with a double dash in its name, is found there as in the block's markup, and written back the same way.
+     */
+    @Test
+    void escapedDashesInBlockAttributes() {
+        String old = "http://xn--bcher-kva.example/wp-content/uploads/a--b.png";
+        String moved = "http://xn--n-site.example/wp-content/uploads/a--b-1.png";
+        String oldEscaped = "http:\\/\\/xn\\u002d\\u002dbcher-kva.example\\/wp-content\\/uploads\\/a\\u002d\\u002db";
+        String movedEscaped = "http:\\/\\/xn\\u002d\\u002dn-site.example\\/wp-content\\/uploads\\/a\\u002d\\u002db-1";
+        List<Entry> entries = List.of(new Entry(old, moved));
+
+        assertThat(AttachmentUrlRemap.remap(
+                        "<!-- wp:image {\"url\":\"" + oldEscaped + ".png\",\"s\":\"" + oldEscaped
+                                + "-300x200.png\"} -->\n<img src=\"" + old + "\">",
+                        entries))
+                .isEqualTo("<!-- wp:image {\"url\":\"" + movedEscaped + ".png\",\"s\":\"" + movedEscaped
+                        + "-300x200.png\"} -->\n<img src=\"" + moved + "\">");
+        // upper-case hex too; a slash-only escaped form that holds the dashes as they are is written back escaped
+        assertThat(AttachmentUrlRemap.remap(oldEscaped.replace("u002d", "u002D") + ".png", entries))
+                .isEqualTo(movedEscaped + ".png");
+        assertThat(AttachmentUrlRemap.remap(old.replace("/", "\\/"), entries)).isEqualTo(movedEscaped + ".png");
+        // a longer name, an escaped dash after the name, or a plain text escape: untouched
+        String others =
+                oldEscaped + "\\u002dx.png " + oldEscaped + ".png\\u002d " + old.replace("--", "\\u002d\\u002d");
+        assertThat(AttachmentUrlRemap.remap(others, entries)).isEqualTo(others);
+    }
+
+    /**
+     * Text with entries that map each URL to itself means what it meant, whatever it holds: a URL found in the escaped
+     * form of JSON is written back with only its slashes and double dashes escaped.
+     */
+    @Test
+    void entriesToThemselvesKeepEveryByte() {
+        String q = "http://h.test/u/q.png?ver=2";
+        String d = "http://h.test/u/a-b.png";
+        Gen<String> piece = Gens.elements(
+                "http://",
+                "http:\\/\\/",
+                "h.test",
+                "/u/",
+                "\\/u\\/",
+                "q",
+                "a-b",
+                "a\\u002db",
+                ".png",
+                "?ver=2",
+                "&",
+                "\\u0026",
+                "-150x150",
+                "#",
+                "\"",
+                " ",
+                ".",
+                "(");
+        Gen<String> text = Gens.lists(piece, 0, 40).map(list -> String.join("", list));
+        AttachmentUrlRemap remap = AttachmentUrlRemap.of(List.of(new Entry(q, q), new Entry(d, d)));
+        Properties.check("attachment remap to the same URLs", 2000, text, t -> {
+            String out = remap.remap(t);
+            assertThat(meaning(out)).isEqualTo(meaning(t));
+            if (t.indexOf('\\') < 0) {
+                assertThat(out).isEqualTo(t);
+            }
+        });
+    }
+
+    /** What a text means with the escapes of JSON this class reads resolved. */
+    private static String meaning(String text) {
+        return text.replace("\\u002d", "-").replace("\\u0026", "&").replace("\\/", "/");
     }
 
     @Test

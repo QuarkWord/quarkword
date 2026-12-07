@@ -87,11 +87,11 @@ public class AttachmentStep implements Attachments, ImportAbortHook {
     static final String SIZES_FAILED = "attachment_sizes_failed";
 
     /** The fields of a row's data: the old URLs, which of them answered after redirects, and the new file's URL. */
-    static final String URLS = "urls";
+    static final String URLS = Attachments.URLS;
 
-    static final String REDIRECT = "redirect";
+    static final String REDIRECT = Attachments.REDIRECT;
 
-    static final String URL = "url";
+    static final String URL = Attachments.URL;
 
     /** The reason of an attachment whose file was not fetched before its batch. */
     static final String NOT_FETCHED = "Request failed due to an error: The file was not fetched. (http_request_failed)";
@@ -617,14 +617,7 @@ public class AttachmentStep implements Attachments, ImportAbortHook {
      * and more) under {@code baseUrl}, the export's base site URL. Empty when the item has neither.
      */
     static String remoteUrl(WxrItem item, String baseUrl) {
-        String url = item.attachmentUrl();
-        if (url == null || url.isEmpty()) {
-            url = item.guid() == null ? "" : item.guid();
-        }
-        if (url.length() > 1 && url.charAt(0) == '/') {
-            url = (baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl) + url;
-        }
-        return url;
+        return Attachments.remoteUrl(item, baseUrl);
     }
 
     /**
@@ -682,13 +675,8 @@ public class AttachmentStep implements Attachments, ImportAbortHook {
     static ObjectNode data(String url, String guid, String finalUrl) {
         ObjectNode data = JsonNodeFactory.instance.objectNode();
         ArrayNode urls = data.putArray(URLS);
-        List<String> seen = new ArrayList<>(3);
-        for (String one : new String[] {url, guid, finalUrl}) {
-            if (one != null && web(one) && one.length() <= AttachmentFetcher.MAX_URL && !seen.contains(one)) {
-                seen.add(one);
-                urls.add(one);
-            }
-        }
+        List<String> seen = Attachments.oldUrls(url, guid, finalUrl);
+        seen.forEach(urls::add);
         if (finalUrl != null && !finalUrl.equals(url) && seen.contains(finalUrl)) {
             data.put(REDIRECT, finalUrl);
         }
@@ -698,9 +686,5 @@ public class AttachmentStep implements Attachments, ImportAbortHook {
     /** PHP's {@code empty()} for text: "" and "0". */
     private static boolean phpEmpty(String text) {
         return text.isEmpty() || text.equals("0");
-    }
-
-    private static boolean web(String url) {
-        return url.regionMatches(true, 0, "http://", 0, 7) || url.regionMatches(true, 0, "https://", 0, 8);
     }
 }

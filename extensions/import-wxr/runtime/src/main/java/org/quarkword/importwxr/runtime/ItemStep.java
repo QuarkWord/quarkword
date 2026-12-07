@@ -52,6 +52,7 @@ import org.quarkword.security.UserProfiles;
 import org.quarkword.security.runtime.InstallMode;
 import org.quarkword.taxonomy.Taxonomies;
 import org.quarkword.taxonomy.TermChanges;
+import org.quarkword.taxonomy.TermCounting;
 import org.quarkword.taxonomy.TermException;
 import org.quarkword.taxonomy.TermRef;
 import org.quarkword.taxonomy.TermSnapshot;
@@ -90,7 +91,8 @@ import org.quarkword.taxonomy.Terms;
  * and the duplicate check compares the title filtered the same way.
  *
  * <p>A parent the import does not have yet, and a featured image it does not have yet, are noted in the post's map
- * row ({@code pending.parent}, {@code pending.thumbnail}: the export's ids) for the fix-ups. Every post created or
+ * row ({@code pending.parent}, {@code pending.thumbnail}: the export's ids) for the fix-ups, and every post it creates
+ * is marked for the rewrite of its texts ({@code pending.text}). Every post created or
  * used gets a map row under the item's id; an item without a positive id gets one under a key made of its type,
  * title, date, slug, guid, content and excerpt.
  *
@@ -215,6 +217,9 @@ public class ItemStep implements ImportStep {
 
     @Inject
     Taxonomies taxonomies;
+
+    @Inject
+    TermCounting counting;
 
     @Inject
     UserProfiles profiles;
@@ -613,7 +618,7 @@ public class ItemStep implements ImportStep {
             // a post the importing user may not read is known from now on, and gets nothing
             Optional<PostSnapshot> post = find(existing.get());
             if (post.isPresent()) {
-                assign(context, batch, item, post.get(), title);
+                assign(context, batch, item, post.get(), title, true);
                 addMeta(context, post.get(), title, meta.entries(), true);
                 if (thumbnail.isPresent()) {
                     postImports.replaceMeta(
@@ -657,8 +662,10 @@ public class ItemStep implements ImportStep {
             if (post.isEmpty()) {
                 return;
             }
+            // its texts are rewritten in the fix-ups, by this job or, when it stops first, by the next import
+            pending.put(FixupStep.PENDING_TEXT, true);
             record(context, key, row, post.get().id(), true, pending, data);
-            assign(context, batch, item, post.get(), title);
+            assign(context, batch, item, post.get(), title, false);
             thumbnail.ifPresent(image ->
                     entries.add(new PostImports.MetaEntry(MetaRules.THUMBNAIL, LongNode.valueOf(image.value()))));
             addMeta(context, post.get(), title, entries, false);
@@ -856,8 +863,13 @@ public class ItemStep implements ImportStep {
         return Optional.empty();
     }
 
-    /** Sets the item's terms on the post, taxonomy by taxonomy, replacing what the post had there. */
-    private void assign(ImportContext context, Batch batch, WxrItem item, PostSnapshot post, String title) {
+    /**
+     * Sets the item's terms on the post, taxonomy by taxonomy, replacing what the post had there. A post that was
+     * there before the import ({@code existed}) may lose terms that way: their counts are computed again at once,
+     * since no row of the import leads the recount to them.
+     */
+    private void assign(
+            ImportContext context, Batch batch, WxrItem item, PostSnapshot post, String title, boolean existed) {
         Map<String, List<TermRef>> byTaxonomy = new LinkedHashMap<>();
         int limit = Math.max(0, context.config().maxItemTerms());
         int read = 0;
@@ -900,7 +912,14 @@ public class ItemStep implements ImportStep {
         }
         for (Map.Entry<String, List<TermRef>> assignment : byTaxonomy.entrySet()) {
             try {
-                terms.setPostTerms(post.id(), assignment.getKey(), assignment.getValue(), false);
+                List<TermId> before = new ArrayList<>();
+                if (existed) {
+                    terms.postTerms(post.id(), assignment.getKey()).forEach(term -> before.add(term.id()));
+                }
+                before.removeAll(terms.setPostTerms(post.id(), assignment.getKey(), assignment.getValue(), false));
+                if (!before.isEmpty()) {
+                    counting.recount(context.site(), before);
+                }
             } catch (TermException | ForbiddenException refused) {
                 if (QuarkusTransaction.isRollbackOnly()) {
                     throw refused;
@@ -1125,6 +1144,11 @@ public class ItemStep implements ImportStep {
      * import is an admin's doing and no request is at hand to take the scheme from.
      */
     private String siteUrl() {
+        return siteUrl(links);
+    }
+
+    /** As {@link #siteUrl()}, for the fix-ups, which move the attachments' URLs the same way. */
+    static String siteUrl(LinkBuilder links) {
         String admin = links.admin("");
         return admin.endsWith(ADMIN_PATH) ? admin.substring(0, admin.length() - ADMIN_PATH.length()) : links.siteUrl();
     }

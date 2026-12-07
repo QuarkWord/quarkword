@@ -2,6 +2,7 @@ package org.quarkword.importwxr.runtime;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.IntNode;
 import com.fasterxml.jackson.databind.node.LongNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import java.util.ArrayDeque;
@@ -283,5 +284,12 @@ final class MetaRules {
             }
         }
         return budget[0] >= 0;
+    }
+
+    /** A whole number as a JSON column reads it back: an int when it fits one, a long otherwise. */
+    static JsonNode number(long value) {
+        return value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE
+                ? IntNode.valueOf((int) value)
+                : LongNode.valueOf(value);
     }
 }

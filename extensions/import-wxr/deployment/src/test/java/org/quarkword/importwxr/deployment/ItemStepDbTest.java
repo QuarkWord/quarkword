@@ -206,7 +206,7 @@ class ItemStepDbTest {
 
         // a page whose parent comes later in the export has none yet, and says which it waits for
         assertThat(stored.get(104L).parent()).isNull();
-        assertThat(rows.get("104").pending()).isEqualTo(TermWorld.json("{\"parent\":105}"));
+        assertThat(rows.get("104").pending()).isEqualTo(TermWorld.json("{\"parent\":105,\"text\":true}"));
         assertThat(theirs.get(104L).path("post_parent").asText()).isEqualTo("105");
 
         // the id written twice is imported once: the first item of the two
@@ -418,7 +418,7 @@ class ItemStepDbTest {
         // the keys WordPress's importer leaves out, and the row without a key
         assertThat(post.meta().has("_edit_lock")).isFalse();
         assertThat(post.meta().has("")).isFalse();
-        assertThat(rows.get("100").pending()).isNull();
+        assertThat(rows.get("100").pending()).isEqualTo(TermWorld.json("{\"text\":true}"));
 
         // WordPress holds the same rows, except the two it emptied; it imported no attachment, so its featured image
         // keeps the export's id, which names a post of its own
@@ -623,7 +623,7 @@ class ItemStepDbTest {
         assertThat(hello.title()).isEqualTo("Hello <em>World</em>");
         assertThat(hello.sticky()).isTrue();
         // the parent that comes later is still marked by its id in the export
-        assertThat(rows.get("104").pending()).isEqualTo(TermWorld.json("{\"parent\":105}"));
+        assertThat(rows.get("104").pending()).isEqualTo(TermWorld.json("{\"parent\":105,\"text\":true}"));
         // ids written in content are left for the fix-ups
         assertThat(hello.content()).contains("<!-- wp:block {\"ref\":113} /-->");
         assertThat(status(site, id).counts()).containsEntry("posts_created", 16L);
@@ -647,10 +647,10 @@ class ItemStepDbTest {
         assertThat(parent).isNotEqualTo(700);
         // the parent's new id, although no id was kept
         assertThat(stored.get(rows.get("701").post()).parent()).isEqualTo(parent);
-        assertThat(rows.get("701").pending()).isNull();
+        assertThat(rows.get("701").pending()).isEqualTo(TermWorld.json("{\"text\":true}"));
         // a post is never its own parent (WordPress stores it as its own)
         assertThat(stored.get(rows.get("702").post()).parent()).isNull();
-        assertThat(rows.get("702").pending()).isNull();
+        assertThat(rows.get("702").pending()).isEqualTo(TermWorld.json("{\"text\":true}"));
         JsonNode wordpress = ItemWorld.wordpress("items-edge");
         assertThat(ItemWorld.wordpressPost(wordpress, "Own parent")
                         .path("post_parent")
@@ -660,11 +660,11 @@ class ItemStepDbTest {
                         .asText());
         // a parent the export does not have stays marked: the fix-ups find nothing for it
         assertThat(stored.get(rows.get("703").post()).parent()).isNull();
-        assertThat(rows.get("703").pending()).isEqualTo(TermWorld.json("{\"parent\":999}"));
+        assertThat(rows.get("703").pending()).isEqualTo(TermWorld.json("{\"parent\":999,\"text\":true}"));
         // a featured image the import already has is stored under its new id
         assertThat(stored.get(rows.get("704").post()).meta())
                 .isEqualTo(TermWorld.json("{\"_thumbnail_id\":[" + parent + "]}"));
-        assertThat(rows.get("704").pending()).isNull();
+        assertThat(rows.get("704").pending()).isEqualTo(TermWorld.json("{\"text\":true}"));
     }
 
     @Test
@@ -682,7 +682,7 @@ class ItemStepDbTest {
         assertThat(stored.get(711L).title()).isEqualTo("Deleted");
         assertThat(stored.get(711L).meta()).isEqualTo(TermWorld.json("{\"k\":[\"v\"]}"));
         assertThat(ItemWorld.rows(dataSource, site).get("711"))
-                .isEqualTo(new ItemWorld.Row("711", 711, true, null, id.value()));
+                .isEqualTo(new ItemWorld.Row("711", 711, true, TermWorld.json("{\"text\":true}"), id.value()));
         ImportStatus status = status(site, id);
         assertThat(status.counts()).containsEntry("posts_mapped", 1L).containsEntry("posts_created", 1L);
     }

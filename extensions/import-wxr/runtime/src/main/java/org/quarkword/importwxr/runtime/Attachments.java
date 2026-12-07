@@ -3,6 +3,7 @@ package org.quarkword.importwxr.runtime;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -19,6 +20,54 @@ import org.quarkword.posts.PostSnapshot;
  * no bean of this type, and its imports leave attachments out.
  */
 public interface Attachments {
+
+    /**
+     * The fields of what an attachment's map row keeps for the fix-ups: the old URLs content may name it by, which
+     * of them answered after redirects, and the new file's URL. A row without the last is an attachment without a
+     * new file.
+     */
+    String URLS = "urls";
+
+    String REDIRECT = "redirect";
+
+    String URL = "url";
+
+    /** The longest URL an import fetches, and keeps as a URL content may name an attachment by. */
+    int MAX_URL = 2048;
+
+    /**
+     * The URL an attachment is fetched from: its {@code attachment_url}, else its guid; one that is a path (a slash
+     * and more) under {@code baseUrl}, the export's base site URL. Empty when the item has neither.
+     */
+    static String remoteUrl(WxrItem item, String baseUrl) {
+        String url = item.attachmentUrl();
+        if (url == null || url.isEmpty()) {
+            url = item.guid() == null ? "" : item.guid();
+        }
+        if (url.length() > 1 && url.charAt(0) == '/') {
+            url = (baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl) + url;
+        }
+        return url;
+    }
+
+    /**
+     * The old URLs content may name an attachment by, each once: the URL it was fetched from, its guid, and the URL
+     * that answered after redirects; any of them may be null. Only http and https URLs of a length the fetcher takes
+     * are kept.
+     */
+    static List<String> oldUrls(String url, String guid, String finalUrl) {
+        List<String> urls = new ArrayList<>(3);
+        for (String one : new String[] {url, guid, finalUrl}) {
+            if (one != null && web(one) && one.length() <= MAX_URL && !urls.contains(one)) {
+                urls.add(one);
+            }
+        }
+        return urls;
+    }
+
+    private static boolean web(String url) {
+        return url.regionMatches(true, 0, "http://", 0, 7) || url.regionMatches(true, 0, "https://", 0, 8);
+    }
 
     /**
      * What an attachment's post is made of, as the items phase read it from the item: texts after the base URL

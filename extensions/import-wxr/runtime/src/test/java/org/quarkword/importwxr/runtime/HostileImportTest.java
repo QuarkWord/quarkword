@@ -831,6 +831,65 @@ class HostileImportTest {
                 .startsWith(OLD + "/p");
     }
 
+    @Test
+    void aPostWithTenThousandImagesThroughTheThreeRewriters() {
+        // ten thousand attachments, each named by its URL, a generated size, its id in a class, a data-id and twice
+        // in a list of ids: the base URL rewrite, then the map with each attachment under both URLs, then the ids
+        int images = 10_000;
+        List<Entry> entries = new ArrayList<>(2 * images);
+        StringBuilder in = new StringBuilder("<!-- wp:gallery {\"ids\":[");
+        StringBuilder expected = new StringBuilder("<!-- wp:gallery {\"ids\":[");
+        for (int i = 1; i <= images; i++) {
+            in.append(i == 1 ? "" : ",").append(i);
+            expected.append(i == 1 ? "" : ",").append(i + 1);
+            String old = OLD + "/wp-content/uploads/2019/03/img-" + i + ".png";
+            String now = SITE + "/wp-content/uploads/sites/2/2019/03/pic-" + i + ".png";
+            entries.add(new Entry(old, now));
+            entries.add(new Entry(BaseUrlRewriter.rewriteUrl(old, OLD, SITE), now));
+        }
+        in.append("]} -->\n<figure class=\"wp-block-gallery\">");
+        expected.append("]} -->\n<figure class=\"wp-block-gallery\">");
+        for (int i = 1; i <= images; i++) {
+            in.append("<img src=\"" + OLD + "/wp-content/uploads/2019/03/img-" + i + "-150x150.png\" srcset=\"" + OLD
+                    + "/wp-content/uploads/2019/03/img-" + i + ".png 40w\" data-id=\"" + i + "\" class=\"wp-image-" + i
+                    + "\"/>");
+            expected.append("<img src=\"" + SITE + "/wp-content/uploads/sites/2/2019/03/pic-" + i
+                    + "-150x150.png\" srcset=\"" + SITE + "/wp-content/uploads/sites/2/2019/03/pic-" + i
+                    + ".png 40w\" data-id=\"" + (i + 1) + "\" class=\"wp-image-" + (i + 1) + "\"/>");
+        }
+        in.append("</figure>\n<!-- /wp:gallery -->\n[gallery ids=\"1,2,3\"]");
+        expected.append("</figure>\n<!-- /wp:gallery -->\n[gallery ids=\"2,3,4\"]");
+        String content = in.toString();
+        AttachmentUrlRemap remap = AttachmentUrlRemap.of(entries);
+
+        String out = bounded(
+                "ten thousand images",
+                content.length(),
+                () -> BlockIdRemap.remap(remap.remap(BaseUrlRewriter.rewrite(content, OLD, SITE)), PLUS_ONE));
+
+        assertThat(out).isEqualTo(expected.toString());
+        // a text that was rewritten holds nothing the three would change again, but the ids, which only count on
+        assertThat(remap.remap(BaseUrlRewriter.rewrite(out, OLD, SITE))).isEqualTo(out);
+    }
+
+    @Test
+    void aRepairWithAHugeDetail() {
+        String detail = "x".repeat(2_000_000);
+        ImportProblem problem = bounded(
+                "repair",
+                detail.length(),
+                () -> ReportStep.problem(new org.quarkword.lib.wxr.WxrProblem(
+                        org.quarkword.lib.wxr.WxrProblem.Kind.ILLEGAL_CHARACTER, 7, 9, detail)));
+        assertThat(problem.code()).isEqualTo("wxr:illegal_character");
+        assertThat(problem.line()).isEqualTo(7);
+        assertThat(problem.column()).isEqualTo(9);
+        assertThat(problem.message()).hasSize(ReportStep.MAX_DETAIL);
+        assertThat(ReportStep.problem(new org.quarkword.lib.wxr.WxrProblem(
+                                org.quarkword.lib.wxr.WxrProblem.Kind.TRUNCATED, -1, -1, null))
+                        .message())
+                .isEmpty();
+    }
+
     private static <T> T bounded(String label, long size, Supplier<T> work) {
         return assertTimeoutPreemptively(LIMIT, () -> {
             var threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();

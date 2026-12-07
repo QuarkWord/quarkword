@@ -3,6 +3,7 @@ package org.quarkword.importwxr.runtime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.LongNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import java.util.ArrayList;
@@ -62,6 +63,18 @@ class MetaRulesTest {
     void theLastEditorIsTheUserTheAuthorWasMappedTo() {
         assertThat(rows("_edit_last", "2").entries())
                 .containsExactly(new PostImports.MetaEntry("_edit_last", LongNode.valueOf(71)));
+    }
+
+    @Test
+    void aNumberIsBuiltAsItReadsBackFromAJsonColumn() throws Exception {
+        // the featured image the fix-ups set is stored as a JSON column reads it back
+        for (long value :
+                new long[] {0, 71, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MAX_VALUE + 1L, -9_000_000_000L}) {
+            JsonNode built = MetaRules.number(value);
+            assertThat(built).as("%d", value).isEqualTo(new ObjectMapper().readTree(built.toString()));
+            assertThat(built.longValue()).isEqualTo(value);
+        }
+        assertThat(LongNode.valueOf(71)).isNotEqualTo(new ObjectMapper().readTree("71"));
     }
 
     @Test

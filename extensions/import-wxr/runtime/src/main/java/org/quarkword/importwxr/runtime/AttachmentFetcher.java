@@ -61,7 +61,7 @@ public class AttachmentFetcher {
     static final int MAX_REDIRECTS = 5;
 
     /** The longest URL fetched, and kept for the fix-ups, in characters. */
-    static final int MAX_URL = 2048;
+    static final int MAX_URL = Attachments.MAX_URL;
 
     static final String ZERO_SIZE = "Zero size file downloaded";
 
