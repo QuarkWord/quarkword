@@ -16,9 +16,13 @@ commits after every batch, and resumes after a restart from its last batch. It w
 The extension brings the posts, taxonomy, outbound and security modules and the libraries lib-wxr, lib-php-serialize,
 lib-wp-blocks, lib-wp-html, lib-wp-shortcode and lib-wp-kses. The media, rest-wp-v2 and front modules are optional:
 without media, attachments are left out and counted; without rest-wp-v2, there are no import routes; without front, the
-site URL comes from the site option. Public API lives in `org.quarkword.importwxr`; `org.quarkword.importwxr.runtime`
-is implementation and may change, except `ImportStep`, `ImportAbortHook`, `ImportContext`, `AbortContext` and the types they use, which
-the module's own phases build on.
+site URL comes from the site option. Users are looked up and created through the security module's `UserProvisioner`,
+such as `quarkword-keycloak-provisioner`; without one, lookups find nobody, no user is created, and authors no profile
+of the application matches go to the default author (see Authors).
+
+Public API lives in `org.quarkword.importwxr`; `org.quarkword.importwxr.runtime` is implementation and may change,
+except `ImportStep`, `ImportAbortHook`, `ImportContext`, `AbortContext` and the types they use, which the module's own
+phases build on.
 
 ## Usage
 
@@ -47,6 +51,39 @@ ImportStatus stopping = imports.cancel(id);
 Each problem of a job carries a QuarkWord code and, where WordPress's importer reports the same problem, WordPress's
 message text.
 
+Options other than the defaults, such as an author mapped by hand, one created whatever matches, and the users CSV:
+
+```java
+ImportOptions options = new ImportOptions(
+        true, // fetchAttachments
+        true, // rewriteUrls
+        true, // preserveIds
+        Map.of("alice", new AuthorChoice.Existing(alice), "bob", new AuthorChoice.Create()),
+        Optional.of(uploadedCsv), // usersCsv
+        Optional.of(editor)); // defaultAuthor
+ImportId id = imports.start(site, new ImportSource.ServerPath(Path.of("/srv/exports/site.xml")), options);
+```
+
+Besides the Java API, an import is started and followed:
+- over REST, with the routes under `quarkword/v1/imports` (see [REST routes](#rest-routes));
+- in dev mode, on the Dev UI's Import page (the dev-ui module): a site's imports with their reports, a form that
+  starts an import of a file under `allowed-directories` as a user of the site, and a cancel button;
+- in the admin (`quarkword-admin-gutenberg`), on Tools → Import, WordPress's importer screen: an upload with an optional
+  users CSV and the three options, then the job's progress and its report, through the REST routes.
+
+### What is imported
+
+Authors become users (see Authors); categories, tags and the terms of every taxonomy the site has, with their term meta;
+and items of every post type the site has, in file order: posts, pages, custom types, attachments with their files,
+synced patterns (`wp_block`), navigation menus (`wp_navigation`), templates and template parts, and global styles (see
+Items for when those are left out), each with its meta, terms, format and sticky flag. Then the fix-ups set what had to
+wait (parents, featured images, term parents) and rewrite the texts (attachment URLs and the ids in blocks), and the
+terms are counted again.
+
+Left out and counted as skipped: comments, the items and terms of classic menus (`nav_menu_item`, `nav_menu`),
+`revision` items, auto-drafts, and items and terms of types and taxonomies the site does not have (those with a
+problem). The report lists them by kind.
+
 ### The job
 
 One worker per node, a virtual thread started with the application, takes one job at a time: the oldest queued job,
@@ -65,9 +102,10 @@ module's abort hooks (such as the term recount), which alone may write as the sy
 the job failed.
 
 A job that ends removes its spooled files; the users CSV is removed as soon as the authors are done. No password hash
-is ever written to the job's row, its problems or the log. When the worker starts, it deletes spool files no job holds: only
-names the spool gives (32 hex digits, `.wxr` or `.csv`), older than `resume-after` and at least an hour, and held by
-no job of any node. A warning is logged when an existing spool directory grants access to others than its owner.
+is ever written to the job's row, its problems or the log. When the worker starts, it deletes spool files no job
+holds: only names the spool gives (32 hex digits, `.wxr` or `.csv`), older than `resume-after` and at least an hour,
+and held by no job of any node. A warning is logged when an existing spool directory grants access to others than its
+owner.
 
 **Files that are no export.** The first read of the file refuses, before anything is written, what WordPress's importer
 refuses: a file that is not an RSS channel; one without a `wp:wxr_version`, or with a version that is not digits, a
@@ -166,10 +204,10 @@ user in the identity provider without a role, and a later import of the export f
 `ImportStatus.authors` lists what became of each author: the user, whether the import created it, and whether it got
 its password from the CSV; an author without a user went to the default author. Counts: `authors_created`,
 `authors_matched`, `authors_mapped` (settled by an earlier import of the same export, which asks nobody again),
-`authors_unmapped` and `authors_over_limit`. Later phases read the result with `AuthorMap.load` inside a batch: `userOf(creator)` answers an
-item's `dc:creator` (the login as written; a creator no author block has under that login is compared in the strict
-form of logins on both sides; anyone else goes to the default author), and `byOldId` answers the author ids that meta
-names.
+`authors_unmapped` and `authors_over_limit`. Later phases read the result with `AuthorMap.load` inside a batch:
+`userOf(creator)` answers an item's `dc:creator` (the login as written; a creator no author block has under that login
+is compared in the strict form of logins on both sides; anyone else goes to the default author), and `byOldId` answers
+the author ids that meta names.
 
 ### Terms
 
@@ -209,10 +247,10 @@ Meta values are read as WordPress's importer reads them: plain text stays text, 
 of what it holds (an object as a JSON object whatever its class, a back-reference as a copy of what it points at). The
 text stays what it was when it only looks serialized, and when it holds what a stored value cannot keep: PHP's null
 as the whole value, an enum or a custom-serialized object, a number that is not finite or beyond a double, more than
-64 levels, more than 16,777,216 characters in all, or back-references whose copies would hold more than that. A key that is empty, `0` or longer
-than 255 characters gets no row, as in WordPress. A value longer than 16,777,216 characters, which the database
-could not give back, is left out and reported (`term_meta_failed`), as is a value a registered key's sanitizer
-refuses; the term is imported all the same.
+64 levels, more than 16,777,216 characters in all, or back-references whose copies would hold more than that. A key
+that is empty, `0` or longer than 255 characters gets no row, as in WordPress. A value longer than 16,777,216
+characters, which the database could not give back, is left out and reported (`term_meta_failed`), as is a value a
+registered key's sanitizer refuses; the term is imported all the same.
 
 A batch that fails for another reason (the database refuses a row, an observer of the application throws) is done
 again entry by entry, and an entry that fails on its own, twice, is reported (`term_failed`) and left out: one term
@@ -226,9 +264,8 @@ Names, slugs and taxonomies are cut to 80 characters in problems and counts.
 The items phase goes through the export's items in file order, as WordPress's importer does, in batches of
 `batch-size` items. A batch has fewer when its items are large or name many terms: it holds no more text than one
 value of the export may, and closes once its items name half of `max-item-terms` terms. A batch also begins anew at
-each attachment whose file it stores (see Attachments). A batch is one transaction,
-so it has the time a transaction may take (`quarkus.transaction-manager.default-transaction-timeout`, 60 seconds
-unless set). Per item:
+each attachment whose file it stores (see Attachments). A batch is one transaction, so it has the time a transaction
+may take (`quarkus.transaction-manager.default-transaction-timeout`, 60 seconds unless set). Per item:
 
 1. a `nav_menu_item` (the item of a classic menu) and a `revision` are left out and counted as skipped, under their
    type; so are global styles (`wp_global_styles`) while the import's saves are filtered, with a problem
@@ -253,8 +290,9 @@ unless set). Per item:
    post of any status counts, and a title or date the item does not give is not compared, so an item without a title
    is taken for the first post of its type with its date. The date is compared as the export writes it, and as a
    post imported from the item is dated here (by its GMT date, and by its local date as the site's zone has it).
-   An item with the zero date, and one with neither title nor date, is no post the site has. The post gets a map row, the item's terms, and those of the item's meta rows it does not
-   hold yet; nothing else of it changes, and it is not made sticky;
+   An item with the zero date, and one with neither title nor date, is no post the site has. The post gets a map
+   row, the item's terms, and those of the item's meta rows it does not hold yet; nothing else of it changes, and it
+   is not made sticky;
 8. otherwise the post is created (`posts_created`; an attachment counts as `attachments_created` with its file, as
    `attachments_without_file` without), then gets its terms and its meta, and is made sticky when the item says so,
    whatever its type, status or password.
@@ -316,10 +354,10 @@ characters, is left out and reported (`post_meta_failed`), and the post is impor
 **Failures.** An item the posts module refuses before it writes (no title, content and excerpt; a status, password,
 ping status or guid longer than its column; a type, status or author the importing user may not use) is reported
 with WordPress's line and the reason (`Failed to import Post “<title>”: <reason>`, `post_failed`, counted as
-`posts_failed`), and the batch goes on. A batch that fails for another reason (the database refuses a row, such as a post
-larger than a MySQL statement may be; an observer of the application throws) is done again item by item, and an item that fails on its own, twice, is
-reported and left out whole: its post, its terms' assignments, its meta and its row. Five items in a row failing
-that way is the server's failure, not theirs: the import then stops, failed.
+`posts_failed`), and the batch goes on. A batch that fails for another reason (the database refuses a row, such as a
+post larger than a MySQL statement may be; an observer of the application throws) is done again item by item, and an
+item that fails on its own, twice, is reported and left out whole: its post, its terms' assignments, its meta and its
+row. Five items in a row failing that way is the server's failure, not theirs: the import then stops, failed.
 
 The phase's position is the number of items done, so `ImportStatus.done` compares with `total` while it runs. Titles,
 types and keys are cut to 80 characters in problems and counts.
@@ -507,14 +545,13 @@ The counts, the skipped kinds and the problems of every phase are stored with ea
 file, each with its line and column and the code `wxr:` and the kind in lower case: `wxr:bare_ampersand`,
 `wxr:illegal_character`, `wxr:unknown_namespace`, and, for an export that was cut off or breaks before its end,
 `wxr:truncated` or `wxr:malformed` at the place where reading stopped. What was read up to there is imported, as in
-WordPress's importer: an item the break cut in two is imported when the break came after the start of its first meta
-row or comment, with its complete meta rows and comments (the row the break split is left out); any other entry the
-break cut in two is left out. The
-reader keeps its first thousand repairs and a marker for the rest. They come after the problems of the other phases,
-but their places are kept free from the start: once the other phases' problems reach `max-problems` less those
-places, further ones are only counted, and the repairs are still listed. When the repairs alone are more than
-`max-problems`, those that say where reading stopped come first. A job that fails or is cancelled never reaches this
-phase, and its problems may then use those places.
+WordPress's importer: an item the break cut in two is imported when the break came after the start of its first meta row
+or comment, with its complete meta rows and comments (the row the break split is left out); any other entry the break
+cut in two is left out. The reader keeps its first thousand repairs and a marker for the rest. They come after the
+problems of the other phases, but their places are kept free from the start: once the other phases' problems reach
+`max-problems` less those places, further ones are only counted, and the repairs are still listed. When the repairs
+alone are more than `max-problems`, those that say where reading stopped come first. A job that fails or is cancelled
+never reaches this phase, and its problems may then use those places.
 
 ## REST routes
 
@@ -589,9 +626,10 @@ Two tables, migration band 8, both deleted with their site:
   definition has a row of its own; a key the column cannot hold or tell apart is `sha256:` and the SHA-256 of that
   key. A term an item names and the import creates has the key `<taxonomy>:slug:<slug>` too. A term's row carries
   `pending.termParent` while its parent is still to be set. A post's key is the item's id in the export, or, for an
-  item without a positive id, `noid:` and the SHA-256 of its type, title, date, slug, guid, content and excerpt. A post's row carries
-  `pending.parent` and `pending.thumbnail`, the export's ids, while its parent and its featured image are still to be
-  set, and, for a post the import created, `pending.text` while its texts are still to be rewritten. An attachment's row carries `data.urls`, `data.redirect` and `data.url` (see Attachments).
+  item without a positive id, `noid:` and the SHA-256 of its type, title, date, slug, guid, content and excerpt. A
+  post's row carries `pending.parent` and `pending.thumbnail`, the export's ids, while its parent and its featured
+  image are still to be set, and, for a post the import created, `pending.text` while its texts are still to be
+  rewritten. An attachment's row carries `data.urls`, `data.redirect` and `data.url` (see Attachments).
 
 ## Content rewriting
 
@@ -622,6 +660,44 @@ Three rewriters work on a post's text, in this order, and keep every byte they d
 
 A block whose attributes change is written again as lib-wp-blocks writes it; other blocks keep their bytes. Content
 nested deeper than the block parser's limit (1024 levels) keeps its block attributes; its HTML is still rewritten.
+
+## Security notes
+
+- **Who imports.** Every call and route needs `import` on the site, and the job writes as its user, checked again
+  before every batch and before every question to the identity provider (see The job). The saves are that user's: kses
+  and `unfiltered_html` apply as when the user writes, and in a network every import save is filtered (see Items).
+  Users are created only by a user who may create them (see Authors). An import never stores an HTML or script file.
+- **Server paths.** Only files under `allowed-directories` are read, and only directories that untrusted users cannot
+  write to belong in that list (see Configuration). An uploaded file part is never a path a client names.
+- **Downloads.** Attachments are fetched through the outbound module's safe fetcher: private and loopback addresses
+  only for hosts `fetch.allowed-hosts` names, link-local and cloud metadata addresses never, every redirect checked,
+  bounded in time and size (see Attachments).
+- **The export.** The reader never processes a DOCTYPE, defines no entity and fetches nothing an export names; values,
+  nesting depth and names are bounded (see The job).
+- **The users CSV.** Its hashes reach only the identity provider, for users the import creates. The spooled copy is
+  deleted when the authors are done, and when the job is cancelled or fails; no job row, problem, log line, REST
+  answer or Dev UI view holds a cell of it, its name or its path (see Authors).
+- **REST.** Only a Bearer token names the caller, so a cross-site form cannot start an import (see REST routes).
+
+## Parity testing
+
+`integration-tests/import-wxr` holds the comparison with WordPress: `ImportParityDbTest`, with `-Pwp-parity`, imports
+each test export, with several option sets, into new sites of a WordPress 7.1.3 network running the WordPress Importer
+0.9.6 (its files pinned by hash in `testing/wp-oracle`) and of QuarkWord's network, attachments fetched from the same
+local server on both sides. It then reads both sites through the REST API (posts, pages, media, synced patterns,
+navigation menus, terms and users) and compares them field by field. Every difference it finds must be listed in
+`src/test/resources/wp-import-parity-known-differences.txt` under a label of the table below, and every listed
+difference must still differ. `ImportKnownDifferenceLabelsTest` checks that the file and the table name the same
+labels, both ways. A few differences no REST field shows are listed with the export `none` and the reason.
+
+```bash
+mvn -pl integration-tests/import-wxr -am verify -Pwp-parity -Dtest=ImportParityDbTest \
+  -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=postgresql
+```
+
+It needs PHP 8.4 with `mysqli` and a container runtime for WordPress's MySQL, as the REST parity run does (see
+`testing/wp-rest-parity/README.md`), and runs on both databases in CI. The rules of the rewriters are compared with
+WordPress's importer case by case in the module's own tests, from recorded runs.
 
 ## Differences from WordPress
 
