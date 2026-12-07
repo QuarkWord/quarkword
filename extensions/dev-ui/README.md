@@ -1,10 +1,10 @@
 # QuarkWord Dev UI
 
-QuarkWord's pages in the Quarkus Dev UI. In `quarkus dev` the Dev UI (`/q/dev-ui`) gets a QuarkWord card with pages
-for the installed modules, the sites of the network, the per-site feature switches, the registries, content counts, the
-scheduler, the persistence unit and the users of the dev realm. Nothing of it exists in a production build, a test
-build, a remote dev session or a native executable: the extension adds no page, no bean and no endpoint outside local
-dev mode.
+QuarkWord's pages in the Quarkus Dev UI. In `quarkus dev` the Dev UI (`/q/dev-ui`) gets a QuarkWord card with pages for
+the installed modules, the sites of the network, the per-site feature switches, the registries, content counts, the
+scheduler, the persistence unit, the users of the dev realm and imports of WordPress exports. Nothing of it exists in a
+production build, a test build, a remote dev session or a native executable: the extension adds no page, no bean and no
+endpoint outside local dev mode.
 
 ## Installation
 
@@ -17,9 +17,9 @@ dev mode.
 
 The scope can stay at its default: the extension's build steps run only in local dev mode, so a production build
 leaves it out. It needs `quarkword-core`; the other QuarkWord modules (persistence, multisite, security, posts,
-taxonomy, revisions, scheduling) are optional and a page appears only for the modules the application has. The
-extension adds no HTTP server: the Dev UI appears only in applications that already serve HTTP, so an application
-without `quarkus-vertx-http` (through REST or another HTTP extension) declares it itself.
+taxonomy, revisions, scheduling, import-wxr) are optional and a page appears only for the modules the application
+has. The extension adds no HTTP server: the Dev UI appears only in applications that already serve HTTP, so an
+application without `quarkus-vertx-http` (through REST or another HTTP extension) declares it itself.
 
 ## Try it
 
@@ -63,13 +63,21 @@ needs one goes back to site 1, keeps that, and says so in a line above its conte
   published since start, last failure and last housekeeping.
 - **Dev users** (security): the users of the dev realm, each with its realm roles, whether QuarkWord has a profile for
   it (found by subject), its roles per site and whether it is a network administrator.
+- **Import** (import-wxr, with security): a site's imports, newest first (`WxrImports.list`), each with its status,
+  phase, progress, counts, problems and authors, refreshed while one is queued or running; a form starts an import
+  of a file on the server, which must lie under `quarkword.import.allowed-directories`, as a user of the site who has
+  the `import` capability (through `RunAs`, so the job runs as that user); a queued or running import can be
+  cancelled. For local use only: an upload goes through the REST route `POST /quarkword/v1/imports`. No answer holds a
+  job's users CSV.
 
 ## Writes
 
-Exactly three, as the system identity when the security module is present and as an anonymous identity without it:
-creating a site (`Sites.create`), switching a site feature (`FeatureToggles.setForSite`, as the site's own switch) and
-removing a site's switch of a feature (`FeatureToggles.clearForSite`). A refusal of the service (an address in use, an
-unknown feature) is shown with the service's message. Everything else the pages do is a read.
+Three as the system identity when the security module is present and as an anonymous identity without it: creating a
+site (`Sites.create`), switching a site feature (`FeatureToggles.setForSite`, as the site's own switch) and removing a
+site's switch of a feature (`FeatureToggles.clearForSite`). With the import module two more: starting an import
+(`WxrImports.start`, as the user named) and cancelling one (`WxrImports.cancel`, as the system identity). A refusal of
+the service (an address in use, an unknown feature, a path not allowed) is shown with the service's message.
+Everything else the pages do is a read.
 
 ## Dev users and tokens
 
@@ -86,9 +94,10 @@ In the realm shipped with the security extension a dev user's password is its us
 - Every build step of the extension runs only in local dev mode. No bean of the extension exists in any other mode: the
   runtime jar has no bean index, and its classes reach the container only through the build steps.
 - A provider class (the group of JSON-RPC methods of a module) is registered only when its module is installed, so
-  the methods of an absent module do not exist: calling one answers "method not found". There are five: persistence
+  the methods of an absent module do not exist: calling one answers "method not found". There are six: persistence
   (`features`, `setFeature`, `clearFeature`, `siteExists`, `persistence`), multisite (`sites`, `createSite`), posts
-  (`registries`, `counts`), scheduling (`scheduler`) and security (`devUsers`).
+  (`registries`, `counts`), scheduling (`scheduler`), security (`devUsers`) and import-wxr (`importJobs`,
+  `startImport`, `cancelImport`). The import module's class is loaded only when that module is installed.
 - The work of each call on the QuarkWord services runs on a thread of its own, started with nothing of the caller's
   context, as the system identity when the security module is present and as an anonymous identity without it. (The
   users call reads the realm files first, on the Dev UI's worker thread.) Work on one site runs in that site's scope; a

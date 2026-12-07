@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.quarkword.devui.runtime.AnonymousDevIdentity;
 import org.quarkword.devui.runtime.ContentDevJsonRpc;
 import org.quarkword.devui.runtime.DevCalls;
+import org.quarkword.devui.runtime.ImportDevJsonRpc;
 import org.quarkword.devui.runtime.QuarkWordDevJsonRpc;
 import org.quarkword.devui.runtime.RevisionReadsBean;
 import org.quarkword.devui.runtime.SchedulerDevJsonRpc;
@@ -170,19 +171,43 @@ class DevUiPlanTest {
                         "qwc-quarkword-registries.js",
                         "qwc-quarkword-counts.js",
                         "qwc-quarkword-scheduler.js",
-                        "qwc-quarkword-users.js");
+                        "qwc-quarkword-users.js",
+                        "qwc-quarkword-import.js");
         assertThat(plan.methods())
                 .containsExactly(
+                        "cancelImport",
                         "clearFeature",
                         "counts",
                         "createSite",
                         "devUsers",
                         "features",
+                        "importJobs",
                         "persistence",
                         "registries",
                         "scheduler",
                         "setFeature",
                         "siteExists",
-                        "sites");
+                        "sites",
+                        "startImport");
+    }
+
+    @Test
+    void importPageOnlyWithTheModule() {
+        Set<String> without = Set.of(DevUiPlan.PERSISTENCE, DevUiPlan.SECURITY, DevUiPlan.POSTS);
+        DevUiPlan plan = DevUiPlan.of(without::contains);
+        assertThat(plan.pages()).extracting(DevUiPlan.PagePlan::component).doesNotContain("qwc-quarkword-import.js");
+        assertThat(plan.providers()).doesNotContain(ImportDevJsonRpc.class);
+        assertThat(plan.beans()).doesNotContain(DevUiPlan.IMPORT_CALLS);
+        assertThat(plan.methods()).doesNotContain("importJobs", "startImport", "cancelImport");
+
+        Set<String> with = Set.of(DevUiPlan.PERSISTENCE, DevUiPlan.SECURITY, DevUiPlan.POSTS, DevUiPlan.IMPORT_WXR);
+        DevUiPlan imports = DevUiPlan.of(with::contains);
+        assertThat(imports.pages()).extracting(DevUiPlan.PagePlan::component).contains("qwc-quarkword-import.js");
+        assertThat(imports.providers()).contains(ImportDevJsonRpc.class);
+        assertThat(imports.beans()).contains(DevUiPlan.IMPORT_CALLS);
+        assertThat(imports.methods()).contains("importJobs", "startImport", "cancelImport");
+        // the module needs persistence and security; the provider's class loads without the module (this test's
+        // class path has none of it), as its methods are read for the plan
+        assertThat(DevUiPlan.of(DevUiPlan.IMPORT_WXR::equals).providers()).isEmpty();
     }
 }

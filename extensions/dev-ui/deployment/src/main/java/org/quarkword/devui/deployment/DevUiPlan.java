@@ -11,6 +11,7 @@ import java.util.function.UnaryOperator;
 import org.quarkword.devui.runtime.AnonymousDevIdentity;
 import org.quarkword.devui.runtime.ContentDevJsonRpc;
 import org.quarkword.devui.runtime.DevCalls;
+import org.quarkword.devui.runtime.ImportDevJsonRpc;
 import org.quarkword.devui.runtime.QuarkWordDevJsonRpc;
 import org.quarkword.devui.runtime.RevisionReadsBean;
 import org.quarkword.devui.runtime.SchedulerDevJsonRpc;
@@ -34,6 +35,11 @@ record DevUiPlan(List<PagePlan> pages, List<Class<?>> providers, List<String> be
     static final String TAXONOMY = "org.quarkword.taxonomy";
     static final String REVISIONS = "org.quarkword.revisions";
     static final String SCHEDULING = "org.quarkword.scheduling";
+    static final String IMPORT_WXR = "org.quarkword.import-wxr";
+
+    /** The bean doing the import page's work, which names the import module's types: named only with that module. */
+    static final String IMPORT_CALLS = "org.quarkword.devui.runtime.ImportDevCalls";
+
     static final String OIDC = "io.quarkus.oidc";
 
     /** The web component of the Modules page, the one page every application gets. */
@@ -96,6 +102,12 @@ record DevUiPlan(List<PagePlan> pages, List<Class<?>> providers, List<String> be
         if (persistence && capabilityPresent.test(SECURITY)) {
             pages.add(new PagePlan("Dev users", "font-awesome-solid:users", "qwc-quarkword-users.js"));
             providers.add(UsersDevJsonRpc.class);
+        }
+        // the import module needs persistence and security
+        if (persistence && capabilityPresent.test(SECURITY) && capabilityPresent.test(IMPORT_WXR)) {
+            pages.add(new PagePlan("Import", "font-awesome-solid:file-import", "qwc-quarkword-import.js"));
+            providers.add(ImportDevJsonRpc.class);
+            beans.add(IMPORT_CALLS);
         }
         return new DevUiPlan(pages, providers, beans, methodsOf(providers));
     }

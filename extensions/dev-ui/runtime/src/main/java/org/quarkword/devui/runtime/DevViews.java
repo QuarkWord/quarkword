@@ -1,5 +1,7 @@
 package org.quarkword.devui.runtime;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -166,6 +168,43 @@ public final class DevViews {
         public DevUserView {
             realmRoles = List.copyOf(realmRoles);
             siteRoles = List.copyOf(siteRoles);
+        }
+    }
+
+    /** A problem of an import: its code, its place in the file (-1 when it has none), what it is about, its text. */
+    public record ImportProblemView(String code, long line, long column, String item, String message) {}
+
+    /**
+     * An author of an import: the login in the export, the user who got the content (null when none), and its
+     * outcome ({@code created}, {@code matched}, {@code creating}, {@code unfinished} or {@code default_author}).
+     */
+    public record ImportAuthorView(String login, Long user, String outcome, boolean passwordImported) {}
+
+    /**
+     * An import job; {@code status} and {@code phase} in lower case, the dates ISO-8601 instants ({@code finished}
+     * null while it runs). It never holds the job's users CSV or anything read from it but the outcome of each author.
+     */
+    public record ImportJobView(
+            long id,
+            long site,
+            Long user,
+            String status,
+            String phase,
+            long done,
+            long total,
+            Map<String, Long> counts,
+            Map<String, Long> skipped,
+            List<ImportProblemView> problems,
+            List<ImportAuthorView> authors,
+            boolean cancelRequested,
+            String created,
+            String finished) {
+
+        public ImportJobView {
+            counts = Collections.unmodifiableMap(new LinkedHashMap<>(counts));
+            skipped = Collections.unmodifiableMap(new LinkedHashMap<>(skipped));
+            problems = List.copyOf(problems);
+            authors = List.copyOf(authors);
         }
     }
 }
