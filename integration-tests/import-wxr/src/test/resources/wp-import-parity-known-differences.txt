@@ -234,3 +234,5 @@ none * D64 no excerpt of the exports holds an attachment URL
 none * D65 every import of the run ends done
 none * D66 no export nests elements that deep
 none * D67 no name in the exports is that long
+none * D68 no export lists that many authors and terms
+none * D69 no attachment of the exports has alternative text that holds a tag

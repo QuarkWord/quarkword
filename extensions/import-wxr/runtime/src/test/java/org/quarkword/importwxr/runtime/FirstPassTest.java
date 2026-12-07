@@ -29,8 +29,8 @@ import org.quarkword.lib.wxr.WxrReadOptions;
 
 /**
  * The first read of an export: what it refuses before anything is written (as WordPress's importer refuses it, with
- * the line and column the reader found), the entry a cut-off file broke in two, and the memory it takes over a file of
- * a million items. The refusals each end within ten seconds.
+ * the line and column the reader found), the entry a cut-off file broke in two, the memory it takes over a file of
+ * a million items, and the limit on authors and term definitions. The refusals each end within ten seconds.
  */
 class FirstPassTest {
 
@@ -318,6 +318,42 @@ class FirstPassTest {
         assertThat(highest.get() - before)
                 .as("the heap the first pass took above where it began, after a collection")
                 .isLessThan(64L * 1024 * 1024);
+    }
+
+    @Test
+    void authorsAndTermDefinitionsOverTheLimitAreRefused() throws IOException {
+        String definitions =
+                "<wp:author><wp:author_id>1</wp:author_id><wp:author_login>a</wp:author_login></wp:author>\n"
+                        + "<wp:category><wp:term_id>2</wp:term_id><wp:category_nicename>c</wp:category_nicename>"
+                        + "<wp:cat_name>C</wp:cat_name></wp:category>\n"
+                        + "<wp:tag><wp:term_id>3</wp:term_id><wp:tag_slug>t</wp:tag_slug><wp:tag_name>T</wp:tag_name></wp:tag>\n"
+                        + "<wp:term><wp:term_id>4</wp:term_id><wp:term_taxonomy>genre</wp:term_taxonomy>"
+                        + "<wp:term_slug>g</wp:term_slug><wp:term_name>G</wp:term_name></wp:term>\n";
+        Path four = file(HEAD + RSS + VERSION + definitions + item(1, "a") + item(2, "b") + TAIL);
+        // items do not count: four definitions pass a limit of four
+        FirstPass read = FirstPass.read(four, OPTIONS, 4);
+        assertThat(read.authors()).hasSize(1);
+        assertThat(read.categories().size() + read.tags().size() + read.terms().size())
+                .isEqualTo(3);
+        assertThat(read.items()).isEqualTo(2);
+        assertThatThrownBy(() -> FirstPass.read(four, OPTIONS, 3))
+                .isInstanceOfSatisfying(
+                        FirstPass.TooManyDefinitions.class,
+                        refused -> assertThat(refused.limit()).isEqualTo(3));
+        // a long list stops at the limit, without reading on
+        StringBuilder many = new StringBuilder(HEAD + RSS + VERSION);
+        for (int i = 0; i < 200_000; i++) {
+            many.append("<wp:tag><wp:term_id>")
+                    .append(i)
+                    .append("</wp:term_id><wp:tag_slug>t")
+                    .append(i)
+                    .append("</wp:tag_slug></wp:tag>\n");
+        }
+        Path big = file(many.append(TAIL).toString());
+        assertTimeoutPreemptively(
+                LIMIT,
+                () -> assertThatThrownBy(() -> FirstPass.read(big, OPTIONS, 100_000))
+                        .isInstanceOf(FirstPass.TooManyDefinitions.class));
     }
 
     @Test

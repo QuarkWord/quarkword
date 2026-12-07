@@ -39,7 +39,7 @@ ImportStatus stopping = imports.cancel(id);
 - `start` copies the file into the spool and queues the job; the caller may delete its file afterwards. An
   `ImportSource.ServerPath` names a file on the server instead, which must lie under one of
   `quarkword.import.allowed-directories` once symbolic links are resolved: use it for exports larger than an upload may
-  be. A site has at most one queued or running import; another `start` is refused with `quarkword_import_running`.
+  be. In a network, only a network administrator may start one (see Security notes). A site has at most one queued or running import; another `start` is refused with `quarkword_import_running`.
 - `status` answers the job as it stands, or empty when the caller lacks `import` on its site; `list` answers the site's
   jobs, newest first.
 - `cancel` ends a job no worker took yet at once, and asks a running job to stop before its next batch
@@ -414,7 +414,8 @@ A site without year and month folders stores the file at the root of its uploads
 transaction: with the item's title, description (content), caption (excerpt), slug, status, comment and ping status,
 dates and mapped author, the item's id when ids are kept and it is free, and the parent when the import has it and it
 is no attachment itself (else noted for the fix-ups, as for any post). Its guid is the new file's URL, as in
-WordPress. The `_wp_attachment_image_alt` row of its meta becomes the media row's alternative text;
+WordPress. The `_wp_attachment_image_alt` row of its meta becomes the media row's alternative text, cleaned as the media
+library cleans it (tags stripped, D69);
 `_wp_attached_file` and `_wp_attachment_metadata` are left out, as in WordPress, and the image's sizes are made anew
 after the batch has committed. Nothing embedded in the file becomes its title, its description or its alternative
 text. What an upload does not take from the item is set right after it, in the same batch, by a save of the post: a
@@ -563,7 +564,7 @@ cookie alone is anonymous, so a cross-site form cannot start an import. Without 
 
 | Route | Method | What it does |
 |---|---|---|
-| `/quarkword/v1/imports` | POST | Starts an import into the site: 202 with the job and `Location: <API root>quarkword/v1/imports/<id>`. The export is either the multipart file part `file` (with the optional file part `users_csv`, a users CSV `ID,user_login,user_email,user_pass`), or `path`, a file on the server under `quarkword.import.allowed-directories` (symbolic links resolved; anything else is 400 `quarkword_import_path_not_allowed`). Options as parameters (form fields of a multipart body, or members of a JSON body): `fetch_attachments`, `rewrite_urls`, `preserve_ids` (booleans, true by default), `author_mapping` (an object, or its JSON text: login to a user id or `"create"`; at most 10,000 logins of 1 to 60 characters) and `default_author` (a user id). A parameter or file part of any other name, two `file` parts, both `file` and `path`, neither, a users CSV without an uploaded export, or a mapping that is no such object is 400 `quarkword_import_invalid_option`; a value of the wrong type is 400 `rest_invalid_param`. A site with a queued or running import answers 409 `quarkword_import_running`, a file over `max-size` 413 `quarkword_import_too_large`, and a body over `quarkus.http.limits.max-body-size` Quarkus's own 413. An uploaded file is copied into the spool, within `max-size`, while the request runs. |
+| `/quarkword/v1/imports` | POST | Starts an import into the site: 202 with the job and `Location: <API root>quarkword/v1/imports/<id>`. The export is either the multipart file part `file` (with the optional file part `users_csv`, a users CSV `ID,user_login,user_email,user_pass`), or `path`, a file on the server under `quarkword.import.allowed-directories` (symbolic links resolved; anything else is 400 `quarkword_import_path_not_allowed`; in a network, only for a network administrator, anyone else gets 403 `quarkword_import_forbidden` whatever the path). Options as parameters (form fields of a multipart body, or members of a JSON body): `fetch_attachments`, `rewrite_urls`, `preserve_ids` (booleans, true by default), `author_mapping` (an object, or its JSON text: login to a user id or `"create"`; at most 10,000 logins of 1 to 60 characters) and `default_author` (a user id). A parameter or file part of any other name, two `file` parts, both `file` and `path`, neither, a users CSV without an uploaded export, or a mapping that is no such object is 400 `quarkword_import_invalid_option`; a value of the wrong type is 400 `rest_invalid_param`. A site with a queued or running import answers 409 `quarkword_import_running`, a file over `max-size` 413 `quarkword_import_too_large`, and a body over `quarkus.http.limits.max-body-size` Quarkus's own 413. An uploaded file is copied into the spool, within `max-size`, while the request runs. |
 | `/quarkword/v1/imports` | GET | The site's imports, newest first, at most `per_page` (1 to 100, default 10), so a page that was reloaded finds its running import again. |
 | `/quarkword/v1/imports/<id>` | GET | One import of the site. An id of another site's import is 404 `quarkword_import_not_found`, as an id no import has. |
 | `/quarkword/v1/imports/<id>` | DELETE | Cancels the import: a queued one ends `cancelled` at once, a running one is asked to stop at its next batch (`running` with `cancel_requested` true); an ended one is answered as it is. 200 with the job. |
@@ -591,6 +592,7 @@ name, its path or its password hashes, nor the spooled export's path.
 | `quarkword.import.poll-interval` | `2s` | How often an idle worker looks for jobs. |
 | `quarkword.import.max-item-terms` | `500` | How many terms one item may name; further ones are left out and reported. An item's terms are set inside its batch's transaction, and the time that takes grows faster than their number. |
 | `quarkword.import.max-authors` | `1000` | How many authors of an export users are looked up and created for, in file order; the content of any further author goes to the default author. |
+| `quarkword.import.max-definitions` | `100000` | How many authors and term definitions (categories, tags and other terms) an export may list. They are all kept in memory while the job runs, so a file that lists more fails before anything is written (`quarkword_import_too_many_definitions`). |
 | `quarkword.import.users-csv.max-size` | `10M` | The largest users CSV read; a larger one brings no password. |
 | `quarkword.import.users-csv.max-rows` | `100000` | The most rows read from a users CSV, its header included; a longer one brings no password. |
 | `quarkword.import.fetch.timeout` | `30s` | How long one attachment download may take, redirects and body included. |
@@ -668,7 +670,10 @@ nested deeper than the block parser's limit (1024 levels) keeps its block attrib
   and `unfiltered_html` apply as when the user writes, and in a network every import save is filtered (see Items).
   Users are created only by a user who may create them (see Authors). An import never stores an HTML or script file.
 - **Server paths.** Only files under `allowed-directories` are read, and only directories that untrusted users cannot
-  write to belong in that list (see Configuration). An uploaded file part is never a path a client names.
+  write to belong in that list (see Configuration). In a network, only a network administrator (who holds
+  `manage_network_options`) may name a server path, since its files may belong to any site: a site administrator is
+  refused with 403 `quarkword_import_forbidden`, the same answer whatever the path names, so nothing tells whether a
+  file exists. An uploaded file part is never a path a client names.
 - **Downloads.** Attachments are fetched through the outbound module's safe fetcher: private and loopback addresses
   only for hosts `fetch.allowed-hosts` names, link-local and cloud metadata addresses never, every redirect checked,
   bounded in time and size (see Attachments).
@@ -770,6 +775,8 @@ WordPress's importer case by case in the module's own tests, from recorded runs.
 | D65 | An import that ends early, failed or cancelled, recounts the terms its committed batches touched as it ends, and a job taken up after a crash goes on where it stood. The next import of the same export then sets the parents and featured images the first had still to set, rewrites the texts of the posts the first created, and recounts their terms. WordPress, when an import dies, leaves the term counts it had deferred stale (a category of three published posts counted as two, one of one counted as none) and the parents it had still to set unset; a second import of the same file does not set those parents, and a term whose posts it only finds there keeps its stale count. |
 | D66 | Elements nest at most 10,000 deep, counted from `<rss>`, so an item holds at most 9,997 levels of markup; deeper nesting ends the reading there, as a break in the file does (`wxr:malformed`, see Report): nothing after it is imported. WordPress's importer reads such an item, ever more slowly (10,000 levels took it 6 s; 100,000 did not end within five minutes). |
 | D67 | A name in the export (of an element, an attribute or a namespace) may be 1,000 characters long; a longer one ends the reading there, as a break in the file does (`wxr:malformed`, see Report): nothing after it is imported. WordPress's importer takes any length. |
+| D68 | An export that lists more than `quarkword.import.max-definitions` authors and term definitions together (100,000 unless set) fails before anything is written (`quarkword_import_too_many_definitions`). WordPress has no limit: it reads any number into memory. |
+| D69 | An attachment's alternative text (its `_wp_attachment_image_alt` meta) is stored as the media library stores alternative text, cleaned as a text field: tags are stripped (`Alt <b>&</b>` becomes `Alt &`). WordPress's importer stores the meta as the export has it. |
 
 ## Source policy
 

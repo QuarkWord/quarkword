@@ -31,8 +31,8 @@ import org.quarkword.core.UserId;
 import org.quarkword.importwxr.runtime.ImportWorker;
 
 /**
- * The import routes over HTTP, on a network (site administrators keep {@code import}): starting from an upload or a
- * server path, polling, listing, cancelling, the refusals, and what the answers never show. Requests carry
+ * The import routes over HTTP, on a network (site administrators keep {@code import}; only a network administrator may
+ * name a server path): starting from an upload or a server path, polling, listing, cancelling, the refusals, and what the answers never show. Requests carry
  * {@code Authorization: Bearer test-<user id>}; the request body limit is 200 KB and the import limit 1 MB, so the
  * application warns at start that uploads stop at the body limit.
  */
@@ -82,6 +82,9 @@ class ImportRoutesDbTest {
 
     static UserId editor;
 
+    /** A network administrator, who is no member of the site. */
+    static UserId networkAdmin;
+
     @BeforeEach
     void members() throws IOException {
         if (admin != null) {
@@ -93,6 +96,8 @@ class ImportRoutesDbTest {
         TestData.member(data, TestData.MAIN, admin, "[\"administrator\"]");
         editor = TestData.profile(data, "editor");
         TestData.member(data, TestData.MAIN, editor, "[\"editor\"]");
+        networkAdmin = TestData.profile(data, "network-admin");
+        Jdbc.update(data, "insert into qw_network_admin (user_id) values (?)", networkAdmin.value());
         Files.createDirectories(ALLOWED);
         Files.write(ALLOWED.resolve("export.xml"), fixture());
     }
@@ -172,14 +177,14 @@ class ImportRoutesDbTest {
 
     @Test
     void aServerPathOutsideTheAllowedDirectoriesIs400() throws IOException {
-        long before = jobsOf(admin);
+        long before = jobsOf(networkAdmin);
         for (String path : List.of(
                 "/etc/passwd",
                 ALLOWED.resolve("../../pom.xml").toString(),
                 ALLOWED.resolve("missing.xml").toString(),
                 "relative/export.xml")) {
             refused(
-                    as(admin)
+                    as(networkAdmin)
                             .contentType("application/json")
                             .body("{\"path\":" + MAPPER.writeValueAsString(path) + "}")
                             .post(IMPORTS),
@@ -190,24 +195,51 @@ class ImportRoutesDbTest {
         Path link = ALLOWED.resolve("link-" + UUID.randomUUID() + ".xml");
         Files.createSymbolicLink(link, Path.of("/etc/hostname"));
         refused(
-                as(admin)
+                as(networkAdmin)
                         .contentType("application/json")
                         .body("{\"path\":" + MAPPER.writeValueAsString(link.toString()) + "}")
                         .post(IMPORTS),
                 400,
                 "quarkword_import_path_not_allowed");
+        assertThat(jobsOf(networkAdmin)).isEqualTo(before);
+    }
+
+    @Test
+    void aSiteAdministratorMayNotNameAServerPathWhateverItNames() throws IOException {
+        long before = jobsOf(admin);
+        Path link = ALLOWED.resolve("link-" + UUID.randomUUID() + ".xml");
+        Files.createSymbolicLink(link, Path.of("/etc/hostname"));
+        // a file that exists and may be read, one that does not exist, one outside, a link out: one answer for all
+        List<String> bodies = new ArrayList<>();
+        for (String path : List.of(
+                ALLOWED.resolve("export.xml").toString(),
+                ALLOWED.resolve("missing.xml").toString(),
+                "/etc/passwd",
+                link.toString())) {
+            JsonNode body = refused(
+                    as(admin)
+                            .contentType("application/json")
+                            .body("{\"path\":" + MAPPER.writeValueAsString(path) + "}")
+                            .post(IMPORTS),
+                    403,
+                    "quarkword_import_forbidden");
+            bodies.add(body.toString());
+        }
+        assertThat(bodies).containsOnly(bodies.get(0));
+        assertThat(bodies.get(0)).contains("not allowed to import a file from the server");
+        // the same site administrator uploads (see multipartStartsAndPolls); the network administrator names paths
         assertThat(jobsOf(admin)).isEqualTo(before);
     }
 
     @Test
     void aSecondImportIs409AndDeleteCancelsAQueuedOneAtOnce() throws Exception {
         worker.stopForTest();
-        Response first = serverPath(admin);
+        Response first = serverPath(networkAdmin);
         assertThat(first.statusCode()).as(first.asString()).isEqualTo(202);
         long id = json(first).get("id").longValue();
         assertThat(json(first).get("status").asText()).isEqualTo("queued");
 
-        refused(serverPath(admin), 409, "quarkword_import_running");
+        refused(serverPath(networkAdmin), 409, "quarkword_import_running");
         refused(
                 as(admin)
                         .multiPart("file", "a.xml", fixture(), "application/xml")
@@ -219,7 +251,7 @@ class ImportRoutesDbTest {
         assertThat(cancelled.get("status").asText()).isEqualTo("cancelled");
         assertThat(cancelled.get("finished").isNull()).isFalse();
         // the site is free again
-        Response again = serverPath(admin);
+        Response again = serverPath(networkAdmin);
         assertThat(again.statusCode()).as(again.asString()).isEqualTo(202);
         ok(as(admin).delete(IMPORTS + "/" + json(again).get("id").longValue()));
     }

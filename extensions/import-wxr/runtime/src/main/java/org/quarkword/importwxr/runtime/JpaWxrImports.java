@@ -32,6 +32,7 @@ import org.quarkword.persistence.SiteScope;
 import org.quarkword.security.Capabilities;
 import org.quarkword.security.QuarkWordPrincipal;
 import org.quarkword.security.UserProfiles;
+import org.quarkword.security.runtime.InstallMode;
 
 /** The import service: spools and queues jobs, answers their status and cancels them. */
 @ApplicationScoped
@@ -43,8 +44,14 @@ public class JpaWxrImports implements WxrImports {
     /** The marker of the unique index that lets a site have one active job. */
     private static final String ACTIVE_INDEX = "qw_import_job_active_uq";
 
+    /** The capability a caller needs in a network to import a file from the server: a network administrator's. */
+    static final String MANAGE_NETWORK_OPTIONS = "manage_network_options";
+
     @Inject
     ImportJobs jobs;
+
+    @Inject
+    InstallMode mode;
 
     @Inject
     ImportSpool spool;
@@ -80,6 +87,13 @@ public class JpaWxrImports implements WxrImports {
                 QuarkWordPrincipal.of(identity).map(QuarkWordPrincipal::user).orElseThrow(ImportException::forbidden);
         if (!capabilities.canForSite(identity, site, ImportRun.IMPORT, Optional.empty())) {
             throw ImportException.forbidden();
+        }
+        // a server file may belong to any site of the network: only a network administrator may name one, and the
+        // refusal comes before the path is looked at, so it tells nothing about the file
+        if (source instanceof ImportSource.ServerPath
+                && mode.multisite()
+                && !capabilities.canForSite(identity, site, MANAGE_NETWORK_OPTIONS, Optional.empty())) {
+            throw ImportException.serverPathForbidden();
         }
         checkUsers(options);
         if (jobs.inOwnTransaction(() -> jobs.activeOn(site))) {

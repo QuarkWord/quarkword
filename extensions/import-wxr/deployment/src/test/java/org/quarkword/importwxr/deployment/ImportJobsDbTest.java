@@ -317,11 +317,24 @@ class ImportJobsDbTest {
                     assertThat(refused.code()).isEqualTo("quarkword_import_invalid_option");
                     assertThat(refused.status()).isEqualTo(400);
                 });
-        // no directory is allowed in the test applications
+        // on a network only a network administrator may name a server path; the site's administrator is refused first
         Path export = Exports.file(Exports.ONE_ITEM);
         assertThatThrownBy(() -> as(
                         site,
                         alice,
+                        () -> imports.start(site, new ImportSource.ServerPath(export), ImportOptions.defaults())))
+                .isInstanceOfSatisfying(ImportException.class, refused -> {
+                    assertThat(refused.code()).isEqualTo("quarkword_import_forbidden");
+                    assertThat(refused.status()).isEqualTo(403);
+                    assertThat(refused.getMessage())
+                            .isEqualTo("Sorry, you are not allowed to import a file from the server.");
+                });
+        // no directory is allowed in the test applications
+        UserId root = TestData.profile(dataSource, "root");
+        Jdbc.update(dataSource, "insert into qw_network_admin (user_id) values (?)", root.value());
+        assertThatThrownBy(() -> as(
+                        site,
+                        root,
                         () -> imports.start(site, new ImportSource.ServerPath(export), ImportOptions.defaults())))
                 .isInstanceOfSatisfying(ImportException.class, refused -> {
                     assertThat(refused.code()).isEqualTo("quarkword_import_path_not_allowed");

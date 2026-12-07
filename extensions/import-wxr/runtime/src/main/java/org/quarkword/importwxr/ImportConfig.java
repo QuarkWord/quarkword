@@ -65,6 +65,13 @@ public interface ImportConfig {
     @WithDefault("500")
     int maxItemTerms();
 
+    /**
+     * How many authors and term definitions (categories, tags and other terms) an export may list. The first pass
+     * keeps them all in memory, so a file that lists more is refused before anything is written.
+     */
+    @WithDefault("100000")
+    int maxDefinitions();
+
     /** The users CSV that brings password hashes. */
     UsersCsv usersCsv();
 

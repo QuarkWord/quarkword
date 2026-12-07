@@ -39,6 +39,14 @@ public class ImportException extends RuntimeException {
         return new ImportException(FORBIDDEN, "Sorry, you are not allowed to import into this site.", 403);
     }
 
+    /**
+     * In a network, a caller who is no network administrator named a server path: refused the same way whatever the
+     * path names.
+     */
+    public static ImportException serverPathForbidden() {
+        return new ImportException(FORBIDDEN, "Sorry, you are not allowed to import a file from the server.", 403);
+    }
+
     public static ImportException tooLarge(long limit) {
         return new ImportException(TOO_LARGE, "The file is larger than the import limit of " + limit + " bytes.", 413);
     }

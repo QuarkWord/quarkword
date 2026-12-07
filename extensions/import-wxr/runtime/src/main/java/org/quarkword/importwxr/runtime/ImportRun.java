@@ -51,6 +51,9 @@ public class ImportRun implements ImportContext.Batches, AbortContext.SystemWork
     /** The problem of a job whose file could not be read. */
     static final String UNREADABLE = "quarkword_import_unreadable";
 
+    /** The problem of a job whose file lists more authors and term definitions than the limit. */
+    static final String TOO_MANY_DEFINITIONS = "quarkword_import_too_many_definitions";
+
     /** What the worker tells a run. */
     public interface Signal {
         /** Whether the worker is stopping: the run stops before its next batch. */
@@ -149,6 +152,18 @@ public class ImportRun implements ImportContext.Batches, AbortContext.SystemWork
                                 repair.column(),
                                 Optional.empty(),
                                 FirstPass.NotWxr.MESSAGE));
+            }
+        } catch (FirstPass.TooManyDefinitions refused) {
+            if (!leftForLater(signal, job, refused)) {
+                abort(
+                        context,
+                        job,
+                        ImportState.FAILED,
+                        ImportProblem.of(
+                                TOO_MANY_DEFINITIONS,
+                                "The export lists more than " + refused.limit()
+                                        + " authors and term definitions, the most an import reads"
+                                        + " (quarkword.import.max-definitions): nothing was imported."));
             }
         } catch (WxrException unreadable) {
             if (!leftForLater(signal, job, unreadable)) {

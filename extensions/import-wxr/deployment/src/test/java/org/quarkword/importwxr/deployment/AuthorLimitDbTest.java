@@ -32,14 +32,17 @@ import org.quarkword.security.UserProfiles;
 
 /**
  * An export with more author blocks than {@code quarkword.import.max-authors}, here 5: the authors beyond the limit
- * go to the default author, and the identity provider is never asked about them.
+ * go to the default author, and the identity provider is never asked about them. An export that lists more authors
+ * and term definitions than {@code quarkword.import.max-definitions}, here 5,100, is refused before anything is
+ * written.
  */
 class AuthorLimitDbTest {
 
     @RegisterExtension
     static final QuarkusExtensionTest app = ImportWxrApp.multisite(
                     AuthorLimitDbTest.class, AuthorPhaseSteps.class, AuthorWorld.class, AuthorWorld.Log.class)
-            .overrideConfigKey("quarkword.import.max-authors", "5");
+            .overrideConfigKey("quarkword.import.max-authors", "5")
+            .overrideConfigKey("quarkword.import.max-definitions", "5100");
 
     @Inject
     @DataSource("quarkword")
@@ -153,6 +156,31 @@ class AuthorLimitDbTest {
                 .isEqualTo("4980 more authors beyond the limit of 5 go to the default author as well.");
         // the job's row stays small
         assertThat(AuthorWorld.jobRow(dataSource, id).length()).isLessThan(20_000);
+    }
+
+    @Test
+    void anExportOverTheDefinitionLimitIsRefusedBeforeAnyWrite() throws Exception {
+        ImportId id = Identities.onSite(
+                site,
+                Identities.user(importer),
+                () -> imports.start(site, AuthorWorld.manyAuthors(5_101), ImportOptions.defaults()));
+        assertThat(AuthorWorld.awaitEnd(dataSource, id)).isEqualTo("FAILED");
+
+        ImportStatus status = status(id);
+        assertThat(status.problems())
+                .extracting(ImportProblem::code, ImportProblem::message)
+                .containsExactly(Tuple.tuple(
+                        "quarkword_import_too_many_definitions",
+                        "The export lists more than 5100 authors and term definitions, the most an import reads"
+                                + " (quarkword.import.max-definitions): nothing was imported."));
+        assertThat(status.authors()).isEmpty();
+        assertThat(idp.calls()).isEmpty();
+        assertThat(idp.asked()).isEmpty();
+        assertThat(AuthorWorld.mapRows(dataSource, site)).isEmpty();
+        // one fewer is read and imported
+        run(
+                AuthorWorld.manyAuthors(5_100),
+                new ImportOptions(false, false, true, Map.of(), Optional.empty(), Optional.empty()));
     }
 
     private ImportId run(ImportSource export, ImportOptions options) throws Exception {

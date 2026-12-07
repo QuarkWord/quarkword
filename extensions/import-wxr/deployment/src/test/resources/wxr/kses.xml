@@ -7,9 +7,9 @@
 	xmlns:wp="http://wordpress.org/export/1.2/"
 >
 <channel>
-	<title>Review eleven</title>
+	<title>Kses filters</title>
 	<link>http://old.example.test</link>
-	<description>Reviewer items</description>
+	<description>Markup the saves filter</description>
 	<language>en-US</language>
 	<wp:wxr_version>1.2</wp:wxr_version>
 	<wp:base_site_url>http://old.example.test</wp:base_site_url>

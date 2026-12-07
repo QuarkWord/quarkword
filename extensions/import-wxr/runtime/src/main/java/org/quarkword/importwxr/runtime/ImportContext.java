@@ -154,7 +154,7 @@ public final class ImportContext {
     /** The authors and terms of the export and its item count, read from the spooled file once per run. */
     public FirstPass firstPass() {
         if (firstPass == null) {
-            firstPass = FirstPass.read(spoolFile, readOptions());
+            firstPass = FirstPass.read(spoolFile, readOptions(), config.maxDefinitions());
         }
         return firstPass;
     }

@@ -33,7 +33,8 @@ import org.quarkword.lib.wxr.WxrTerm;
  * there (see {@link ImportContext#readOptions()}). An entry that the end of a cut-off file broke in two is left out, as
  * that importer leaves it out, except an item whose first meta row or comment had begun, which it imports. The
  * authors and the base site URL get U+FFFD for bytes that are not UTF-8; items and terms are sorted out where they
- * are imported.
+ * are imported. A file that lists more authors and term definitions than the job allows is refused too, before
+ * anything is written ({@link TooManyDefinitions}), as they are all kept.
  *
  * @param repairs what the reader repaired or noticed in the whole file, in file order: at most the thousand it keeps,
  *     then its marker for the rest
@@ -68,6 +69,19 @@ public record FirstPass(
      * @throws UncheckedIOException when the file cannot be read
      */
     public static FirstPass read(Path file, WxrReadOptions options) {
+        return read(file, options, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Reads {@code file} once, keeping at most {@code maxDefinitions} authors and term definitions.
+     *
+     * @throws NotWxr when the file is not an export WordPress's importer reads
+     * @throws TooManyDefinitions when the file lists more than {@code maxDefinitions} authors and term definitions
+     * @throws org.quarkword.lib.wxr.WxrException when a limit of {@code options} is exceeded
+     * @throws UncheckedIOException when the file cannot be read
+     */
+    public static FirstPass read(Path file, WxrReadOptions options, int maxDefinitions) {
+        long definitions = 0;
         List<WxrAuthor> authors = new ArrayList<>();
         List<WxrCategory> categories = new ArrayList<>();
         List<WxrTag> tags = new ArrayList<>();
@@ -80,6 +94,9 @@ public record FirstPass(
             while (more) {
                 WxrEntry entry = reader.next();
                 if (!reader.cutOff() || (entry instanceof WxrItem && reader.cutAfterRows())) {
+                    if (!(entry instanceof WxrItem) && ++definitions > maxDefinitions) {
+                        throw new TooManyDefinitions(maxDefinitions);
+                    }
                     switch (entry) {
                         case WxrAuthor author -> authors.add(replaced(author));
                         case WxrCategory category -> categories.add(category);
@@ -196,6 +213,25 @@ public record FirstPass(
             }
         }
         return true;
+    }
+
+    /**
+     * A file that lists more authors and term definitions than {@code quarkword.import.max-definitions}: refused by the
+     * first pass, before any phase writes. WordPress's importer has no such limit.
+     */
+    public static final class TooManyDefinitions extends RuntimeException {
+
+        private final int limit;
+
+        TooManyDefinitions(int limit) {
+            super("more than " + limit + " authors and term definitions", null, false, false);
+            this.limit = limit;
+        }
+
+        /** The most authors and term definitions the job allowed. */
+        public int limit() {
+            return limit;
+        }
     }
 
     /**
