@@ -66,7 +66,7 @@ needs one goes back to site 1, keeps that, and says so in a line above its conte
 - **Import** (import-wxr, with security): a site's imports, newest first (`WxrImports.list`), each with its status,
   phase, progress, counts, problems and authors, refreshed while one is queued or running; a form starts an import
   of a file on the server, which must lie under `quarkword.import.allowed-directories`, as a user of the site who has
-  the `import` capability (through `RunAs`, so the job runs as that user); a queued or running import can be
+  the `import` capability, in a network a network administrator (through `RunAs`, so the job runs as that user); a queued or running import can be
   cancelled. For local use only: an upload goes through the REST route `POST /quarkword/v1/imports`. No answer holds a
   job's users CSV.
 

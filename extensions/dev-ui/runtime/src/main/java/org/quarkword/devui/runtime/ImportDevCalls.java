@@ -59,7 +59,8 @@ public class ImportDevCalls {
 
     /**
      * Starts an import into site {@code siteId} of the file at {@code path} on the server, as user {@code userId}, who
-     * needs {@code import} on the site; the other options are the defaults.
+     * needs {@code import} on the site and, in a network, must be a network administrator; the other options are the
+     * defaults.
      */
     public ImportJobView startImport(long siteId, String path, long userId, boolean fetchAttachments) {
         Path file = serverPath(path);
