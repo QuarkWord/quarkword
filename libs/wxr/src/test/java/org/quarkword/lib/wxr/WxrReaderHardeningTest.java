@@ -167,13 +167,20 @@ class WxrReaderHardeningTest {
     }
 
     @Test
-    void namesLongerThanTheJdkDefaultRead() {
-        // The JDK refuses names over 1000 chars by default; names are held to the per-value limit instead.
-        String name = "n".repeat(5000);
+    void namesUpToAThousandCharsReadAndLongerOnesAreABreak() {
+        // the JDK's default limit, set on every JDK: the parser keeps the name of each open element
+        String name = "n".repeat(1000);
         String xml = TestWxr.doc("<item><" + name + ">v</" + name + "><title>T</title></item>");
         WxrItem item = TestWxr.read(xml, WxrReadOptions.STRICT).items().get(0);
         assertThat(item.rawFields()).containsEntry(name, "v");
         assertThat(item.title()).isEqualTo("T");
+        String longer = "n".repeat(1001);
+        String broken = TestWxr.doc("<item><title>T</title><" + longer + ">v</" + longer + "></item>");
+        TestWxr.Result lenient = TestWxr.read(broken, WxrReadOptions.LENIENT);
+        assertThat(lenient.kinds()).containsExactly(WxrProblem.Kind.MALFORMED);
+        assertThatThrownBy(() -> TestWxr.read(broken, WxrReadOptions.STRICT))
+                .isInstanceOfSatisfying(
+                        WxrException.class, e -> assertThat(e.kind()).isEqualTo(WxrProblem.Kind.MALFORMED));
     }
 
     @Test

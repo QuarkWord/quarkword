@@ -66,6 +66,84 @@ class TruncationTest {
     }
 
     @Test
+    void onlyTheEntryTheBreakCutOffSaysSo() {
+        // cut inside an item: the entries before it are complete, the item is the cut one
+        assertThat(cutOffFlags(cutAfter("<content:encoded><![CDATA[<p>Use"), WxrReadOptions.LENIENT))
+                .containsExactly(false, false, false, true);
+        assertThat(cutOffFlags(cutAfter("<wp:meta_value><![CDATA[a:1:{i:0;s:3:"), WxrReadOptions.LENIENT))
+                .endsWith(true)
+                .containsOnlyOnce(true);
+        // cut inside a category: the author before it is complete
+        assertThat(cutOffFlags(cutAfter("<wp:cat_name>"), WxrReadOptions.LENIENT))
+                .containsExactly(false, true);
+        // cut between entries, a whole file, a broken file whose break is outside any entry, strict mode: none
+        assertThat(cutOffFlags(cutAfter("</wp:category>"), WxrReadOptions.LENIENT))
+                .containsExactly(false, false);
+        assertThat(cutOffFlags(EXAMPLE_A.getBytes(StandardCharsets.UTF_8), WxrReadOptions.LENIENT))
+                .isNotEmpty()
+                .containsOnly(false);
+        assertThat(cutOffFlags(
+                        (EXAMPLE_A.replace("</rss>", "") + "<junk>").getBytes(StandardCharsets.UTF_8),
+                        WxrReadOptions.LENIENT))
+                .isNotEmpty()
+                .containsOnly(false);
+        try (WxrReader reader = WxrReader.open(
+                new ByteArrayInputStream(cutAfter("<content:encoded><![CDATA[<p>Use")), WxrReadOptions.STRICT)) {
+            assertThat(reader.cutOff()).isFalse();
+            for (int i = 0; i < 3; i++) {
+                reader.next();
+                assertThat(reader.cutOff()).isFalse();
+            }
+            assertThatThrownBy(reader::hasNext).isInstanceOf(WxrException.class);
+            assertThat(reader.cutOff()).isFalse();
+        }
+    }
+
+    @Test
+    void theCutSaysWhetherItFellAfterTheItemsFirstRow() {
+        // before the first meta row's start tag: the item is cut before its rows
+        assertThat(cut(cutAfter("<content:encoded><![CDATA[<p>Use"))).isEqualTo("cut");
+        assertThat(cut(cutAfter("<wp:p"))).isEqualTo("cut");
+        // after it: inside the first meta value, between rows, inside a comment, after the comment
+        assertThat(cut(cutAfter("<wp:postmeta>"))).isEqualTo("cut after rows");
+        assertThat(cut(cutAfter("<wp:meta_value><![CDATA[a:1:{i:0;s:3:"))).isEqualTo("cut after rows");
+        assertThat(cut(cutAfter("<wp:comment_content><![CDATA[Nice"))).isEqualTo("cut after rows in a comment");
+        assertThat(cut(cutAfter("</wp:comment>"))).isEqualTo("cut after rows");
+        // a category is never cut after rows
+        assertThat(cut(cutAfter("<wp:cat_name>"))).isEqualTo("cut");
+    }
+
+    /** How the last entry of {@code bytes} was cut, as words. */
+    private static String cut(byte[] bytes) {
+        String said = "";
+        try (WxrReader reader = WxrReader.open(new ByteArrayInputStream(bytes), WxrReadOptions.LENIENT)) {
+            while (reader.hasNext()) {
+                reader.next();
+                said = (reader.cutOff() ? "cut" : "whole")
+                        + (reader.cutAfterRows() ? " after rows" : "")
+                        + (reader.cutInComment() ? " in a comment" : "");
+                if (reader.cutAfterRows() || reader.cutInComment()) {
+                    assertThat(reader.cutOff()).isTrue();
+                }
+            }
+        }
+        return said;
+    }
+
+    /** Whether each entry of {@code bytes}, in order, is the one a break cut off. */
+    private static List<Boolean> cutOffFlags(byte[] bytes, WxrReadOptions options) {
+        List<Boolean> flags = new java.util.ArrayList<>();
+        try (WxrReader reader = WxrReader.open(new ByteArrayInputStream(bytes), options)) {
+            assertThat(reader.cutOff()).isFalse();
+            while (reader.hasNext()) {
+                reader.next();
+                flags.add(reader.cutOff());
+            }
+        }
+        return flags;
+    }
+
+    @Test
     void cutInTheChannelHeaderKeepsTheSiteFields() {
         TestWxr.Result r = TestWxr.read(cutAfter("<wp:wxr_version>1.2</wp:wxr_version>"), WxrReadOptions.LENIENT);
         assertThat(r.entries()).isEmpty();

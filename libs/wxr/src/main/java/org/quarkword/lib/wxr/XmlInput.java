@@ -4,7 +4,6 @@ import java.io.BufferedInputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.Reader;
 import java.nio.charset.Charset;
 import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CodingErrorAction;
@@ -36,7 +35,7 @@ final class XmlInput {
      * The decoded input. When this throws after the decompressor was created, the decompressor is closed, which ends
      * its inflater and closes the given stream.
      */
-    static Reader decode(InputStream in, WxrReadOptions options, ProblemLog log) throws IOException {
+    static DecodingReader decode(InputStream in, WxrReadOptions options, ProblemLog log) throws IOException {
         BufferedInputStream bytes = new BufferedInputStream(new Guarded(in, true), BUFFER);
         GZIPInputStream gzip = null;
         try {
@@ -44,11 +43,14 @@ final class XmlInput {
                 gzip = new GZIPInputStream(bytes, BUFFER);
                 bytes = new BufferedInputStream(new Guarded(gzip, false), BUFFER);
             }
-            Charset charset = charset(bytes, log);
+            boolean[] byteOrderMark = new boolean[1];
+            Charset charset = charset(bytes, log, byteOrderMark);
             CharsetDecoder decoder = charset.newDecoder()
                     .onMalformedInput(CodingErrorAction.REPORT)
                     .onUnmappableCharacter(CodingErrorAction.REPORT);
-            return new DecodingReader(bytes, decoder, log);
+            DecodingReader reader = new DecodingReader(bytes, decoder, log, options.byteEscapes());
+            reader.byteOrderMark = byteOrderMark[0];
+            return reader;
         } catch (IOException | RuntimeException e) {
             if (gzip != null) {
                 try {
@@ -69,7 +71,8 @@ final class XmlInput {
         return first == 0x1F && second == 0x8B;
     }
 
-    private static Charset charset(BufferedInputStream in, ProblemLog log) throws IOException {
+    /** The input's charset; {@code byteOrderMark[0]} is set when a byte-order mark named it (and was skipped). */
+    private static Charset charset(BufferedInputStream in, ProblemLog log, boolean[] byteOrderMark) throws IOException {
         in.mark(4);
         int b0 = in.read();
         int b1 = in.read();
@@ -78,22 +81,27 @@ final class XmlInput {
         in.reset();
         if (b0 == 0xEF && b1 == 0xBB && b2 == 0xBF) {
             in.skipNBytes(3);
+            byteOrderMark[0] = true;
             return StandardCharsets.UTF_8;
         }
         if (b0 == 0xFF && b1 == 0xFE && b2 == 0x00 && b3 == 0x00) {
             in.skipNBytes(4);
+            byteOrderMark[0] = true;
             return Charset.forName("UTF-32LE");
         }
         if (b0 == 0x00 && b1 == 0x00 && b2 == 0xFE && b3 == 0xFF) {
             in.skipNBytes(4);
+            byteOrderMark[0] = true;
             return Charset.forName("UTF-32BE");
         }
         if (b0 == 0xFE && b1 == 0xFF) {
             in.skipNBytes(2);
+            byteOrderMark[0] = true;
             return StandardCharsets.UTF_16BE;
         }
         if (b0 == 0xFF && b1 == 0xFE) {
             in.skipNBytes(2);
+            byteOrderMark[0] = true;
             return StandardCharsets.UTF_16LE;
         }
         if (b0 == 0x3C && b1 == 0x00 && b2 == 0x00 && b3 == 0x00) {

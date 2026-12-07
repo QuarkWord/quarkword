@@ -123,6 +123,14 @@ final class RepairingReader extends Reader {
     private int boundPrefixes;
     /** The last char of the root start tag outside whitespace, so far ('/' when it closes itself). */
     private char rootLast;
+    /** The DOCTYPEs met so far, at most {@value #MAX_DOCTYPES}; the last one's subset is set while it is skipped. */
+    private final java.util.List<WxrDoctype> doctypes = new java.util.ArrayList<>();
+
+    private static final int MAX_DOCTYPES = 100;
+    /** Whether the DOCTYPE being skipped has an internal subset. */
+    private boolean doctypeSubset;
+    /** Whether a DOCTYPE after the root's start tag is passed on to the parser, which then stops there. */
+    private boolean doctypeInDocumentEnds;
 
     RepairingReader(Reader in, ProblemLog log) {
         this(in, log, WxrReadOptions.DEFAULT_MAX_CHARS_PER_VALUE);
@@ -142,6 +150,19 @@ final class RepairingReader extends Reader {
         this.maxValue = maxCharsPerValue;
         this.valueCap = maxCharsPerValue;
         this.rootPending = bindPrefixes;
+    }
+
+    /** Makes a DOCTYPE after the root's start tag reach the parser, which reports the document broken there. */
+    void doctypeInDocumentEnds(boolean ends) {
+        this.doctypeInDocumentEnds = ends;
+    }
+
+    /** The DOCTYPEs met so far, with {@code byteOrderMark} for whether the file began with one. */
+    java.util.List<WxrDoctype> doctypes(boolean byteOrderMark) {
+        return doctypes.stream()
+                .map(d -> new WxrDoctype(
+                        d.line(), d.column(), d.internalSubset(), d.upperCase(), byteOrderMark, d.inDocument()))
+                .toList();
     }
 
     /** True when the underlying input ended without a read error and every char of it has been consumed. */
@@ -485,6 +506,15 @@ final class RepairingReader extends Reader {
             state = State.CDATA;
         } else if (startsWithIgnoreCase("<!DOCTYPE")) {
             log.repair(WxrProblem.Kind.DOCTYPE, line, column, "DOCTYPE (DTDs are never processed)");
+            if (doctypes.size() < MAX_DOCTYPES) {
+                doctypes.add(new WxrDoctype(line, column, false, startsWith("<!DOCTYPE"), false, startTagSeen));
+            }
+            if (startTagSeen && doctypeInDocumentEnds) {
+                // passed on as it is: the parser cannot take a DOCTYPE here, and reading ends at it
+                emit(9);
+                return;
+            }
+            doctypeSubset = false;
             skipDoctype(9);
             doctypeBrackets = 0;
             doctypeQuote = 0;
@@ -909,6 +939,15 @@ final class RepairingReader extends Reader {
             } else if (c == '"' || c == '\'') {
                 doctypeQuote = (char) c;
             } else if (c == '[') {
+                if (doctypeBrackets == 0 && !doctypeSubset) {
+                    doctypeSubset = true;
+                    int last = doctypes.size() - 1;
+                    if (last >= 0) {
+                        WxrDoctype d = doctypes.get(last);
+                        doctypes.set(
+                                last, new WxrDoctype(d.line(), d.column(), true, d.upperCase(), false, d.inDocument()));
+                    }
+                }
                 doctypeBrackets++;
             } else if (c == ']') {
                 doctypeBrackets--;

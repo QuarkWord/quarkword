@@ -66,11 +66,24 @@ public final class WxrReader implements AutoCloseable {
     private final SiteFields site = new SiteFields();
     /** The decoded input, set when reading starts; it remembers a read error the parser does not pass on. */
     private WatchedReader decoded;
+    /** The decoder under {@link #decoded}: whether the file began with a byte-order mark. */
+    private DecodingReader decoding;
 
     private RepairingReader repairing;
 
     private XMLStreamReader xml;
     private WxrEntry pending;
+    /** The entry a break cut off, once read; {@link #next()} hands it out last. */
+    private WxrEntry cut;
+    /** Whether the entry {@link #next()} returned last is {@link #cut}. */
+    private boolean lastCutOff;
+    /** Whether the break fell after the start tag of the cut item's first meta row or comment. */
+    private boolean cutRows;
+    /** Whether the break fell inside one of the cut item's comments. */
+    private boolean cutComment;
+    /** Whether a comment of an item is being read. */
+    private boolean inComment;
+
     private boolean started;
     private boolean finished;
     private boolean versionChecked;
@@ -143,7 +156,43 @@ public final class WxrReader implements AutoCloseable {
         }
         WxrEntry entry = pending;
         pending = null;
+        lastCutOff = entry == cut;
         return entry;
+    }
+
+    /**
+     * Whether the entry {@link #next()} returned last is the one a break cut off (lenient mode): the entry that was
+     * being read when the file ended or broke, with only the fields completed before that (see the class comment).
+     * Always false for the complete entries before it, in strict mode, and before the first {@link #next()}.
+     */
+    public boolean cutOff() {
+        return lastCutOff;
+    }
+
+    /**
+     * Whether the break that cut off the entry {@link #next()} returned last fell after the start tag of the first
+     * {@code wp:postmeta} or {@code wp:comment} of that item. The WordPress Importer imports such an item, with its
+     * complete meta rows and comments; it leaves out an item cut before that point, and every other cut entry. False
+     * when {@link #cutOff()} is.
+     */
+    public boolean cutAfterRows() {
+        return lastCutOff && cutRows;
+    }
+
+    /**
+     * Whether the break that cut off the entry {@link #next()} returned last fell inside one of its comments: its last
+     * comment then holds only the fields completed before the break. False when {@link #cutOff()} is.
+     */
+    public boolean cutInComment() {
+        return lastCutOff && cutComment;
+    }
+
+    /**
+     * The DOCTYPEs read so far (at most 100), in file order, with what the WordPress Importer makes of each (see
+     * {@link WxrDoctype}). None is ever processed.
+     */
+    public List<WxrDoctype> doctypes() {
+        return repairing == null ? List.of() : repairing.doctypes(decoding != null && decoding.byteOrderMark);
     }
 
     /** Recoveries and notices so far; at most 1001 are kept (see {@link #problemCount()}). */
@@ -197,8 +246,10 @@ public final class WxrReader implements AutoCloseable {
         try {
             if (!started) {
                 started = true;
-                decoded = new WatchedReader(XmlInput.decode(source, options, log));
+                decoding = XmlInput.decode(source, options, log);
+                decoded = new WatchedReader(decoding);
                 repairing = new RepairingReader(decoded, log, options.maxCharsPerValue(), options.lenient());
+                repairing.doctypeInDocumentEnds(options.doctypeInDocumentEnds());
                 xml = StaxFactory.create().createXMLStreamReader(repairing);
                 openChannel();
             }
@@ -337,6 +388,9 @@ public final class WxrReader implements AutoCloseable {
         log.note(kind, lineOf(at), columnOf(at), message);
         checkVersion();
         WxrEntry partial = current == null ? null : EntityBuilders.build(currentName, current);
+        cut = partial;
+        cutRows = current != null && current.rowsStarted;
+        cutComment = inComment;
         current = null;
         currentName = null;
         return partial;
@@ -488,15 +542,23 @@ public final class WxrReader implements AutoCloseable {
                         leaf(into, child);
                     }
                 }
-                case "wp:postmeta" -> meta(into, "item".equals(owner));
+                case "wp:postmeta" -> {
+                    if ("item".equals(owner)) {
+                        into.rowsStarted = true;
+                    }
+                    meta(into, "item".equals(owner));
+                }
                 case "wp:commentmeta" -> meta(into, "wp:comment".equals(owner));
                 case "wp:termmeta" ->
                     meta(into, "wp:category".equals(owner) || "wp:tag".equals(owner) || "wp:term".equals(owner));
                 case "wp:comment" -> {
                     if ("item".equals(owner)) {
+                        into.rowsStarted = true;
                         Fields comment = new Fields();
                         into.comments.add(comment);
+                        inComment = true;
                         readChildren(comment, child);
+                        inComment = false;
                     } else {
                         skipElement();
                     }
@@ -508,7 +570,7 @@ public final class WxrReader implements AutoCloseable {
 
     private void leaf(Fields into, String child) throws XMLStreamException {
         if ("guid".equals(child)) {
-            String permaLink = xml.getAttributeValue(null, "isPermaLink");
+            String permaLink = attribute("isPermaLink");
             if (permaLink != null) {
                 into.values.putIfAbsent("guid@isPermaLink", permaLink);
             }
@@ -520,10 +582,16 @@ public final class WxrReader implements AutoCloseable {
     }
 
     private WxrItemTerm itemTerm() throws XMLStreamException {
-        String domain = xml.getAttributeValue(null, "domain");
-        String nicename = xml.getAttributeValue(null, "nicename");
+        String domain = attribute("domain");
+        String nicename = attribute("nicename");
         String text = readLeaf();
         return new WxrItemTerm(domain, nicename, text == null ? "" : text);
+    }
+
+    /** An attribute of the current element, byte escapes resolved; null when absent. */
+    private String attribute(String name) {
+        String value = xml.getAttributeValue(null, name);
+        return value != null && options.byteEscapes() ? ByteEscapes.resolve(value) : value;
     }
 
     private void meta(Fields into, boolean belongs) throws XMLStreamException {
@@ -557,7 +625,7 @@ public final class WxrReader implements AutoCloseable {
 
     /** The text of a leaf element, CDATA and text joined, entities decoded, untrimmed; null if it had children. */
     private String readLeaf() throws XMLStreamException {
-        TextBuffer text = new TextBuffer(options.maxCharsPerValue());
+        TextBuffer text = new TextBuffer(options.maxCharsPerValue(), options.byteEscapes());
         int depth = 1;
         boolean children = false;
         while (true) {

@@ -96,6 +96,17 @@ class LenientFuzzTest {
                 assertThat(got.get(complete).getClass())
                         .isEqualTo(expected.get(complete).getClass());
             }
+            // the entry after the complete ones, and only that one, says that the break cut it off
+            List<Boolean> flags = new java.util.ArrayList<>();
+            try (WxrReader reader = WxrReader.open(new java.io.ByteArrayInputStream(d.bytes), WxrReadOptions.LENIENT)) {
+                while (reader.hasNext()) {
+                    reader.next();
+                    flags.add(reader.cutOff());
+                }
+            }
+            for (int i = 0; i < flags.size(); i++) {
+                assertThat(flags.get(i)).as("entry %d of %d", i, flags.size()).isEqualTo(i >= complete);
+            }
             assertThat(r.kinds())
                     .containsAnyOf(WxrProblem.Kind.TRUNCATED, WxrProblem.Kind.MALFORMED, WxrProblem.Kind.NOT_WXR);
         });

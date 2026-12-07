@@ -57,6 +57,12 @@ try (WxrReader reader = WxrReader.open(Files.newInputStream(path), WxrReadOption
   (`WxrItemTerm.taxonomy()` gives `post_tag`), parents may be names.
 - `withAcceptAnyWpNamespace(boolean)` controls whether any URI bound to `wp`/`excerpt` counts as WordPress's.
 - A gzip stream is detected and decompressed (`withGzipAutoDetect(false)` turns that off).
+- `withByteEscapes(true)` (lenient mode) keeps bytes that are not valid in the file's encoding: each byte `b`
+  arrives in the value that held it as the char `U+DC00 + b`, an unpaired low surrogate no valid text holds, instead
+  of U+FFFD. `WxrBytes.invalid(value)` finds them, `WxrBytes.latin1(value)` reads them as Latin-1 and
+  `WxrBytes.replaced(value)` as U+FFFD. The `INVALID_ENCODING` repairs are recorded either way.
+- `withDoctypeInDocumentEnds(true)` (lenient mode) ends the reading at a DOCTYPE after the root's start tag, as
+  the WordPress Importer's XML-processor parser stops there: it is a `MALFORMED` break. Otherwise it is skipped.
 
 ### Lenient and strict
 
@@ -86,7 +92,16 @@ list may include positions the entries never covered. Lines end
 at a line feed, a carriage return or both together, as in XML. A gzip stream that is cut off or corrupt is a
 content problem (`TRUNCATED` or `MALFORMED`); any other `IOException` of the stream surfaces as
 `UncheckedIOException` in both modes. A file that ends inside a tag opener or a reference (`<!-`, `&am`) is
-`TRUNCATED`, not a repair.
+`TRUNCATED`, not a repair. After `next()`, `cutOff()` says whether that entry is the one the break cut off;
+`cutAfterRows()` whether the break fell after the start tag of that item's first `wp:postmeta` or `wp:comment`, and
+`cutInComment()` whether it fell inside a comment (whose fields completed before it are then the item's last
+comment). The WordPress Importer imports an item cut after its first row, with its complete meta rows and comments,
+and leaves out every other cut entry.
+
+`doctypes()` lists the DOCTYPEs read (none is ever processed): where each is, whether it has an internal subset,
+whether it is written in upper case, whether it is inside the document and whether the file began with a
+byte-order mark. The WordPress Importer reads past one without an internal subset before the root, written
+`<!DOCTYPE` in a file without a byte-order mark, and refuses the others.
 
 ### Limits and security
 
@@ -99,6 +114,12 @@ content problem (`TRUNCATED` or `MALFORMED`); any other `IOException` of the str
 - A start tag may carry at most 1000 attributes, namespace declarations included. Strict mode throws
   `VALUE_TOO_LARGE`; lenient mode drops the extra attributes and records one problem. WXR elements carry about
   five.
+- Elements may nest 10,000 deep, on every JDK (the JDK's own limit is none up to JDK 24 and 100 since JDK 25).
+  Deeper nesting is a parse error: `MALFORMED` in lenient mode, where reading stops, so the state the parser keeps
+  per open element stays bounded. WordPress's exports nest five deep.
+- Names (of elements, attributes, prefixes and namespace URIs) may be 1000 chars long, the JDK's default, set on
+  every JDK; a longer one is a parse error (`MALFORMED` in lenient mode). With the nesting limit, the names the
+  parser keeps for open elements stay below about 20 MB.
 - No DTD is ever processed and no external entity or DTD is ever fetched. Entity expansion is not a risk: only
   the five predefined references exist.
 - The repairs run in a streaming pre-filter with bounded lookahead; its cost is linear in the input.

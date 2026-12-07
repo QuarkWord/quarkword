@@ -44,6 +44,29 @@ class HostileInputTest {
     }
 
     @Test
+    void nestingIsReadToTenThousandLevelsAndStopsBeyond() {
+        // the same limit on every JDK: none up to JDK 24, 100 since JDK 25 unless the reader sets its own
+        for (int depth : new int[] {2_000, 9_990}) {
+            String xml = TestWxr.doc("<item><title>Deep</title>" + "<x>".repeat(depth) + "</x>".repeat(depth)
+                    + "</item>\n<item><title>After</title></item>");
+            TestWxr.Result r = assertTimeoutPreemptively(LIMIT, () -> TestWxr.read(xml, WxrReadOptions.LENIENT));
+            assertThat(r.items())
+                    .extracting(WxrItem::title)
+                    .as("%d deep", depth)
+                    .containsExactly("Deep", "After");
+            assertThat(r.problems()).as("%d deep", depth).isEmpty();
+        }
+        // a hundred thousand levels: reading stops where the limit is passed, quickly, with its place
+        String deep = TestWxr.doc("<item><title>Deep</title>" + "<x>".repeat(100_000) + "</x>".repeat(100_000)
+                + "</item>\n<item><title>After</title></item>");
+        TestWxr.Result r = assertTimeoutPreemptively(LIMIT, () -> TestWxr.read(deep, WxrReadOptions.LENIENT));
+        assertThat(r.kinds()).containsExactly(WxrProblem.Kind.MALFORMED);
+        assertThat(r.problems().get(0).line()).isEqualTo(5);
+        assertThat(r.problems().get(0).column()).isPositive();
+        assertThat(r.items()).extracting(WxrItem::title).containsExactly("Deep");
+    }
+
+    @Test
     void gzipBombStopsAtTheValueLimit() throws IOException {
         ByteArrayOutputStream gz = new ByteArrayOutputStream();
         try (GZIPOutputStream out = new GZIPOutputStream(gz)) {
@@ -124,15 +147,15 @@ class HostileInputTest {
                 .isInstanceOfSatisfying(
                         WxrException.class,
                         e -> assertThat(e.getMessage()).hasSizeLessThan(400).contains("\u2026"));
-        // namespace URI of an accepted foreign wp prefix
-        String uri = "http://example.com/" + "u".repeat(100_000);
+        // namespace URI of an accepted foreign wp prefix (a URI is a name to the parser: at most 1000 chars)
+        String uri = "http://example.com/" + "u".repeat(900);
         TestWxr.Result ns = TestWxr.read(
                 "<rss version=\"2.0\" xmlns:wp=\"" + uri + "\"><channel><wp:wxr_version>1.2</wp:wxr_version>"
                         + "<item/></channel></rss>",
                 WxrReadOptions.LENIENT);
         assertClipped(ns.problems(), WxrProblem.Kind.UNKNOWN_NAMESPACE);
-        // the root element's name
-        String name = "r".repeat(100_000);
+        // the root element's name (as long as a name may be; a longer one breaks the document)
+        String name = "r".repeat(1_000);
         TestWxr.Result root = TestWxr.read("<" + name + "/>", WxrReadOptions.LENIENT);
         assertClipped(root.problems(), WxrProblem.Kind.NOT_WXR);
         // a declared encoding (entity names are too short to need it: longer than the filter window they are bare

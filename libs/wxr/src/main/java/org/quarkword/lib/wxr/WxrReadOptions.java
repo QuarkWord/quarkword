@@ -17,32 +17,38 @@ public final class WxrReadOptions {
      * any URI bound to {@code wp} or {@code excerpt} accepted, gzip detected.
      */
     public static final WxrReadOptions LENIENT =
-            new WxrReadOptions(true, DEFAULT_MAX_CHARS_PER_VALUE, Long.MAX_VALUE, true, true);
+            new WxrReadOptions(true, DEFAULT_MAX_CHARS_PER_VALUE, Long.MAX_VALUE, true, true, false, false);
 
     /**
      * Throws {@link WxrException} where lenient mode would repair. Same limits as {@link #LENIENT}; only WordPress's
      * own namespace URIs are accepted; gzip detected.
      */
     public static final WxrReadOptions STRICT =
-            new WxrReadOptions(false, DEFAULT_MAX_CHARS_PER_VALUE, Long.MAX_VALUE, false, true);
+            new WxrReadOptions(false, DEFAULT_MAX_CHARS_PER_VALUE, Long.MAX_VALUE, false, true, false, false);
 
     private final boolean lenient;
     private final int maxCharsPerValue;
     private final long maxItems;
     private final boolean acceptAnyWpNamespace;
     private final boolean gzipAutoDetect;
+    private final boolean byteEscapes;
+    private final boolean doctypeInDocumentEnds;
 
     private WxrReadOptions(
             boolean lenient,
             int maxCharsPerValue,
             long maxItems,
             boolean acceptAnyWpNamespace,
-            boolean gzipAutoDetect) {
+            boolean gzipAutoDetect,
+            boolean byteEscapes,
+            boolean doctypeInDocumentEnds) {
         this.lenient = lenient;
         this.maxCharsPerValue = maxCharsPerValue;
         this.maxItems = maxItems;
         this.acceptAnyWpNamespace = acceptAnyWpNamespace;
         this.gzipAutoDetect = gzipAutoDetect;
+        this.byteEscapes = byteEscapes;
+        this.doctypeInDocumentEnds = doctypeInDocumentEnds;
     }
 
     /** True when problems are repaired and recorded, false when they throw {@link WxrException}. */
@@ -87,7 +93,14 @@ public final class WxrReadOptions {
         if (maxCharsPerValue <= 0) {
             throw new IllegalArgumentException("maxCharsPerValue must be positive: " + maxCharsPerValue);
         }
-        return new WxrReadOptions(lenient, maxCharsPerValue, maxItems, acceptAnyWpNamespace, gzipAutoDetect);
+        return new WxrReadOptions(
+                lenient,
+                maxCharsPerValue,
+                maxItems,
+                acceptAnyWpNamespace,
+                gzipAutoDetect,
+                byteEscapes,
+                doctypeInDocumentEnds);
     }
 
     /**
@@ -99,17 +112,82 @@ public final class WxrReadOptions {
         if (maxItems < 0) {
             throw new IllegalArgumentException("maxItems must not be negative: " + maxItems);
         }
-        return new WxrReadOptions(lenient, maxCharsPerValue, maxItems, acceptAnyWpNamespace, gzipAutoDetect);
+        return new WxrReadOptions(
+                lenient,
+                maxCharsPerValue,
+                maxItems,
+                acceptAnyWpNamespace,
+                gzipAutoDetect,
+                byteEscapes,
+                doctypeInDocumentEnds);
     }
 
     /** A copy that does or does not accept any URI bound to {@code wp} or {@code excerpt} as WordPress's. */
     public WxrReadOptions withAcceptAnyWpNamespace(boolean acceptAnyWpNamespace) {
-        return new WxrReadOptions(lenient, maxCharsPerValue, maxItems, acceptAnyWpNamespace, gzipAutoDetect);
+        return new WxrReadOptions(
+                lenient,
+                maxCharsPerValue,
+                maxItems,
+                acceptAnyWpNamespace,
+                gzipAutoDetect,
+                byteEscapes,
+                doctypeInDocumentEnds);
     }
 
     /** A copy that does or does not decompress a stream starting with the gzip magic bytes. */
     public WxrReadOptions withGzipAutoDetect(boolean gzipAutoDetect) {
-        return new WxrReadOptions(lenient, maxCharsPerValue, maxItems, acceptAnyWpNamespace, gzipAutoDetect);
+        return new WxrReadOptions(
+                lenient,
+                maxCharsPerValue,
+                maxItems,
+                acceptAnyWpNamespace,
+                gzipAutoDetect,
+                byteEscapes,
+                doctypeInDocumentEnds);
+    }
+
+    /**
+     * Whether bytes that are not valid in the file's encoding are kept (lenient mode): each such byte {@code b}
+     * arrives in values as the char {@code U+DC00 + b}, an unpaired low surrogate no valid file can hold, instead of
+     * U+FFFD, so a caller can tell which values held them and still has the bytes (see {@link WxrBytes}). The
+     * {@link WxrProblem.Kind#INVALID_ENCODING} repairs are recorded either way. Off by default.
+     */
+    public boolean byteEscapes() {
+        return byteEscapes;
+    }
+
+    /** A copy that does or does not keep invalid bytes as escapes (see {@link #byteEscapes()}). */
+    public WxrReadOptions withByteEscapes(boolean byteEscapes) {
+        return new WxrReadOptions(
+                lenient,
+                maxCharsPerValue,
+                maxItems,
+                acceptAnyWpNamespace,
+                gzipAutoDetect,
+                byteEscapes,
+                doctypeInDocumentEnds);
+    }
+
+    /**
+     * Whether a DOCTYPE after the root element's start tag ends the reading there (lenient mode), as a break in the
+     * file does ({@link WxrProblem.Kind#MALFORMED}), as the WordPress Importer's XML-processor parser stops at it.
+     * Off by default: it is skipped and reading goes on. Either way it is recorded as {@link
+     * WxrProblem.Kind#DOCTYPE} and never processed.
+     */
+    public boolean doctypeInDocumentEnds() {
+        return doctypeInDocumentEnds;
+    }
+
+    /** A copy that does or does not end the reading at a DOCTYPE inside the document. */
+    public WxrReadOptions withDoctypeInDocumentEnds(boolean doctypeInDocumentEnds) {
+        return new WxrReadOptions(
+                lenient,
+                maxCharsPerValue,
+                maxItems,
+                acceptAnyWpNamespace,
+                gzipAutoDetect,
+                byteEscapes,
+                doctypeInDocumentEnds);
     }
 
     /** Equal when every setting is equal. */
@@ -120,18 +198,27 @@ public final class WxrReadOptions {
                 && maxCharsPerValue == other.maxCharsPerValue
                 && maxItems == other.maxItems
                 && acceptAnyWpNamespace == other.acceptAnyWpNamespace
-                && gzipAutoDetect == other.gzipAutoDetect;
+                && gzipAutoDetect == other.gzipAutoDetect
+                && byteEscapes == other.byteEscapes
+                && doctypeInDocumentEnds == other.doctypeInDocumentEnds;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(lenient, maxCharsPerValue, maxItems, acceptAnyWpNamespace, gzipAutoDetect);
+        return Objects.hash(
+                lenient,
+                maxCharsPerValue,
+                maxItems,
+                acceptAnyWpNamespace,
+                gzipAutoDetect,
+                byteEscapes,
+                doctypeInDocumentEnds);
     }
 
     @Override
     public String toString() {
         return "WxrReadOptions[lenient=" + lenient + ", maxCharsPerValue=" + maxCharsPerValue + ", maxItems="
                 + maxItems + ", acceptAnyWpNamespace=" + acceptAnyWpNamespace + ", gzipAutoDetect=" + gzipAutoDetect
-                + "]";
+                + ", byteEscapes=" + byteEscapes + ", doctypeInDocumentEnds=" + doctypeInDocumentEnds + "]";
     }
 }

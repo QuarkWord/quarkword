@@ -7,10 +7,17 @@ import javax.xml.stream.XMLStreamReader;
 final class TextBuffer {
 
     private final int max;
+    private final boolean escapes;
     private final StringBuilder text = new StringBuilder();
 
     TextBuffer(int max) {
+        this(max, false);
+    }
+
+    /** {@code escapes}: the input carries byte escapes, resolved when the value is handed out. */
+    TextBuffer(int max, boolean escapes) {
         this.max = max;
+        this.escapes = escapes;
     }
 
     void append(XMLStreamReader xml) {
@@ -28,6 +35,6 @@ final class TextBuffer {
 
     @Override
     public String toString() {
-        return text.toString();
+        return escapes ? ByteEscapes.resolve(text.toString()) : text.toString();
     }
 }

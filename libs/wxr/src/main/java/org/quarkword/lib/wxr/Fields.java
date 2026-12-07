@@ -12,6 +12,8 @@ final class Fields {
     final List<WxrItemTerm> terms = new ArrayList<>();
     final List<WxrMeta> meta = new ArrayList<>();
     final List<Fields> comments = new ArrayList<>();
+    /** Whether the start tag of an item's first meta row or comment has been read. */
+    boolean rowsStarted;
 
     String get(String name) {
         return values.get(name);
