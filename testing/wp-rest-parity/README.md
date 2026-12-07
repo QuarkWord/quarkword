@@ -187,9 +187,10 @@ mvn -pl integration-tests/import-wxr -am test -Pwp-parity -Dtest=ImportParityDbT
 `WordPressRestSite.installImporter()` copies every file of the WordPress Importer 0.9.6 pin
 (testing/wp-oracle's `wordpress-importer-0.9.6.sha256`, downloaded and checked by `WordPressSources`) into the tree's
 `wp-content/plugins/wordpress-importer/`, with a marker file, and removes the copy when the JVM's last site on the tree
-closes (a directory without the marker is never replaced or removed). The pin lists the files PHP loaded while the
-importer ran whole imports inside WordPress (testing/wp-oracle's `wordpress-importer-0.9.6.run-files.txt`), and the
-run fails when an import loads a file the pin does not list. The setup operation `import_wxr {site, as, file, fetch,
+closes (a directory without the marker is never replaced or removed). The pin lists every PHP file under the plugin's
+`src/` that the importer may load (tests and build scripts left out) and the plugin's main file, so any export runs;
+the files PHP loaded while the importer ran whole imports inside WordPress (testing/wp-oracle's
+`wordpress-importer-0.9.6.run-files.txt`) are a part of it. The setup operation `import_wxr {site, as, file, fetch,
 rewrite, authors, author_map}` runs the importer's second step as `wp-admin/admin.php` runs it: the request is one for
 `<site>wp-admin/admin.php?import=wordpress&step=2` (`WP_ADMIN`, `WP_LOAD_IMPORTERS`), the author form is in `$_POST`
 before WordPress loads (so WordPress slashes it), the current user is `as`, `WP_IMPORTING` is defined and kses is

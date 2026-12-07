@@ -68,6 +68,25 @@ class PinnedRepositoryTest {
         assertThat(importer.sha256ByPath().keySet()).containsAll(loaded);
     }
 
+    /**
+     * Beyond what the recorded run loaded, the pin holds every PHP file of the importer's {@code src/} that its
+     * autoloader may reach on other exports, and the plugin's main file; never a test or a build script.
+     */
+    @Test
+    void importerPinCoversEveryLoadableFile() {
+        PinnedRepository importer = PinnedRepository.load("wordpress-importer-0.9.6");
+        assertThat(importer.sha256ByPath())
+                .hasSize(192)
+                .containsKeys(
+                        "wordpress-importer.php",
+                        "src/php-toolkit/DataLiberation/URL/class-cssurlprocessor.php",
+                        "src/php-toolkit/DataLiberation/vendor-patched/brick/math/src/BigInteger.php");
+        assertThat(importer.sha256ByPath().keySet())
+                .allMatch(path -> path.endsWith(".php"))
+                .allMatch(path -> path.equals("wordpress-importer.php") || path.startsWith("src/"))
+                .noneMatch(path -> path.contains("/tests/") || path.contains("/bin/"));
+    }
+
     @Test
     void unknownNameFails() {
         assertThatThrownBy(() -> PinnedRepository.load("nope-1.0"))
