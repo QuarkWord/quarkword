@@ -1,0 +1,236 @@
+# Deliberate differences of the import parity run (ImportParityDbTest) from WordPress's importer, one per line:
+#   <export>/<options> <aspect> <label> <reason>
+# <export> is main, f2 or blocks (src/test/resources/wxr/fixture-<export>.xml); <options> is fetch-rewrite (attachments
+# fetched, links rewritten), fetch (fetched only), nofetch (neither) or again (fetch-rewrite, imported twice into one
+# site). <aspect> is <route>/<ref>/<field path> of an
+# object read in the edit context, or <route>/list for a route's listing. Both may use the globs * and ?. <label> is a
+# row of the "Differences from WordPress" table of extensions/import-wxr/README.md. An export of "none" documents a
+# difference no REST field of the run shows. Every entry is asserted: one whose comparisons all match WordPress, or that
+# covers none, fails the run.
+# Every entry names exactly the comparisons that differ: one whose comparison matches WordPress fails the run too.
+# Raw content and excerpts are compared line by line (<route>/<ref>/content/raw/<n>, counted from 1).
+
+# Authors. bob and carol are users of the network on both sides, and so is admin from the main export's second
+# compared site on (the first creates it): QuarkWord maps such an author to the user, WordPress's "create" fails.
+main/* posts/p:101/author D20 the author exists (bob, carol; admin on the export's second to fourth site): mapped to that user here, where WordPress's "create" fails and gives the post to alice
+main/* posts/p:102/author D20 the author exists (bob, carol; admin on the export's second to fourth site): mapped to that user here, where WordPress's "create" fails and gives the post to alice
+main/* posts/p:109/author D20 the author exists (bob, carol; admin on the export's second to fourth site): mapped to that user here, where WordPress's "create" fails and gives the post to alice
+main/fetch posts/p:103/author D20 the author exists (bob, carol; admin on the export's second to fourth site): mapped to that user here, where WordPress's "create" fails and gives the post to alice
+main/nofetch posts/p:103/author D20 the author exists (bob, carol; admin on the export's second to fourth site): mapped to that user here, where WordPress's "create" fails and gives the post to alice
+main/again posts/p:103/author D20 the author exists (bob, carol; admin on the export's second to fourth site): mapped to that user here, where WordPress's "create" fails and gives the post to alice
+main/fetch-rewrite users/list D23 WordPress creates this user from a sanitized login (ab, Jose N, oneil); the identity provider refuses it here
+main/fetch-rewrite pages/p:104/author D23 WordPress creates this author from the sanitized login; the identity provider refuses it, so the post goes to the default author, alice
+main/fetch-rewrite pages/p:105/author D23 WordPress creates this author from the sanitized login; the identity provider refuses it, so the post goes to the default author, alice
+main/fetch-rewrite posts/p:115/author D23 WordPress creates this author from the sanitized login; the identity provider refuses it, so the post goes to the default author, alice
+main/fetch-rewrite users/u:ab D23 WordPress creates this user from a sanitized login (ab, Jose N, oneil); the identity provider refuses it here
+main/fetch-rewrite users/u:jose?n D23 WordPress creates this user from a sanitized login (ab, Jose N, oneil); the identity provider refuses it here
+main/fetch-rewrite users/u:oneil D23 WordPress creates this user from a sanitized login (ab, Jose N, oneil); the identity provider refuses it here
+
+# Dates. The exports' local dates disagree with their GMT dates (03:04:05 local against 01:04:05 GMT in a UTC site;
+# in the Europe/Paris site the GMT date is 02:04:05 local).
+main/* posts/p:100/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+main/* posts/p:100/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+main/* posts/p:103/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+main/* posts/p:103/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+main/* pages/p:104/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+main/* pages/p:104/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+main/* pages/p:105/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+main/* pages/p:105/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+main/* posts/p:109/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+main/* posts/p:109/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+main/* posts/p:110/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+main/* posts/p:110/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+main/* posts/p:112/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+main/* posts/p:112/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+main/* blocks/p:113/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+main/* blocks/p:113/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+main/* posts/p:115/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+main/* posts/p:115/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+main/* posts/p:116/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+main/* posts/p:116/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+main/* pages/p:300/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+main/* pages/p:300/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+main/* posts/p:new-post-10/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+main/* posts/p:new-post-10/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+main/* posts/p:new-post-9/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+main/* posts/p:new-post-9/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+f2/* posts/p:402/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+f2/* posts/p:402/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+f2/* pages/p:403/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+f2/* pages/p:403/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+f2/* pages/p:404/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+f2/* pages/p:404/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+f2/* posts/p:405/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+f2/* posts/p:405/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+f2/* posts/p:407/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+f2/* posts/p:407/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+f2/* posts/p:410/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+f2/* posts/p:410/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+f2/* posts/p:411/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+f2/* posts/p:411/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+f2/* posts/p:412/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+f2/* posts/p:412/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+f2/* posts/p:413/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+f2/* posts/p:413/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+f2/* pages/p:414/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+f2/* pages/p:414/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+f2/* posts/p:415/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+f2/* posts/p:415/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+
+# Terms whose parent comes later in the export.
+main/* categories/t:category/news/link D27 the parent comes later in the export: set in the fix-ups here, never in WordPress
+main/* categories/t:category/news/parent D27 the parent comes later in the export: set in the fix-ups here, never in WordPress
+main/* genre/t:genre/rock-sub/parent D27 the parent comes later in the export: set in the fix-ups here, never in WordPress
+
+# A page whose parent is a revision item.
+f2/* pages/p:414/link D37 the parent is a revision item, which WordPress imports as a post and QuarkWord leaves out
+f2/* pages/p:414/parent D37 the parent is a revision item, which WordPress imports as a post and QuarkWord leaves out
+f2/* pages/p:414/permalink_template D37 the parent is a revision item, which WordPress imports as a post and QuarkWord leaves out
+
+# A second import of the same export into the same site.
+f2/again posts/list D39 WordPress does not find the post whose title holds a backslash and makes a second one (407-2), which its map then names
+f2/again posts/p:407/link D39 WordPress does not find the post whose title holds a backslash and makes a second one (407-2), which its map then names
+f2/again posts/p:407/slug D39 WordPress does not find the post whose title holds a backslash and makes a second one (407-2), which its map then names
+f2/again categories/t:category/uncategorized/count D39 WordPress does not find the post whose title holds a backslash and makes a second one (407-2), which its map then names
+
+# Attachments. Five of the main export's downloads fail (404, a refused type, an empty file, two refused URLs).
+main/fetch-rewrite media/list D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/fetch media/list D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/again media/list D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/fetch-rewrite media/p:22 D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/fetch media/p:22 D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/again media/p:22 D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/fetch-rewrite media/p:24 D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/fetch media/p:24 D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/again media/p:24 D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/fetch-rewrite media/p:25 D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/fetch media/p:25 D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/again media/p:25 D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/fetch-rewrite media/p:28 D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/fetch media/p:28 D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/again media/p:28 D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/fetch-rewrite media/p:29 D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/fetch media/p:29 D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/again media/p:29 D51 the download failed: QuarkWord imports the attachment without a file, WordPress imports nothing
+main/nofetch media/list D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+blocks/nofetch media/list D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+main/nofetch media/p:10 D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+main/nofetch posts/p:100/content/raw/1 D52 the ids name the attachment imported without a file here; WordPress has none, and its id 10 is the filler post's
+main/nofetch posts/p:100/content/raw/2 D52 the ids name the attachment imported without a file here; WordPress has none, and its id 10 is the filler post's
+main/nofetch posts/p:100/content/raw/6 D52 the ids name the attachment imported without a file here; WordPress has none, and its id 10 is the filler post's
+main/nofetch posts/p:100/featured_media D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+main/nofetch media/p:20 D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+main/nofetch media/p:21 D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+main/nofetch media/p:22 D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+main/nofetch media/p:23 D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+main/nofetch media/p:24 D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+main/nofetch media/p:25 D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+main/nofetch media/p:26 D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+main/nofetch media/p:27 D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+main/nofetch media/p:28 D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+main/nofetch media/p:29 D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+blocks/nofetch media/p:501 D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+blocks/nofetch media/p:502 D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+blocks/nofetch media/p:503 D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+blocks/nofetch blocks/p:510/content/raw/1 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch blocks/p:510/content/raw/2 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch posts/p:520/content/raw/1 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch posts/p:520/content/raw/10 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch posts/p:520/content/raw/11 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch posts/p:520/content/raw/15 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch posts/p:520/content/raw/16 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch posts/p:520/content/raw/19 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch posts/p:520/content/raw/2 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch posts/p:520/content/raw/23 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch posts/p:520/content/raw/24 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch posts/p:520/content/raw/27 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch posts/p:520/content/raw/31 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch posts/p:520/content/raw/44 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch posts/p:520/content/raw/5 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch posts/p:520/content/raw/6 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch posts/p:520/content/raw/7 D52 the ids name the attachments imported without a file here; WordPress has none of them
+blocks/nofetch posts/p:520/featured_media D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+blocks/nofetch posts/p:521/featured_media D52 attachments are not fetched: QuarkWord imports each without a file, WordPress imports none (a featured image then names whatever post has the id)
+
+# Ids and links in content. On the main export's WordPress site a filler post holds the id 10, so the export's
+# attachment 10 gets another id there; QuarkWord's compared sites give every item a new id (see the test).
+main/fetch-rewrite posts/p:100/content/raw/1 D3 the export's attachment 10 got another id on WordPress's site, where a filler post holds 10: WordPress keeps 10, QuarkWord names the attachment
+main/fetch posts/p:100/content/raw/1 D3 the export's attachment 10 got another id on WordPress's site, where a filler post holds 10: WordPress keeps 10, QuarkWord names the attachment
+main/again posts/p:100/content/raw/1 D3 the export's attachment 10 got another id on WordPress's site, where a filler post holds 10: WordPress keeps 10, QuarkWord names the attachment
+main/fetch-rewrite posts/p:100/content/raw/2 D3 wp-image-10 names the filler post on WordPress's site, the attachment here; the rewritten sub-size URL is also remapped here (D5)
+main/again posts/p:100/content/raw/2 D3 wp-image-10 names the filler post on WordPress's site, the attachment here; the rewritten sub-size URL is also remapped here (D5)
+main/fetch-rewrite posts/p:100/content/raw/6 D3 the export's attachment 10 got another id on WordPress's site, where a filler post holds 10: WordPress keeps 10, QuarkWord names the attachment
+main/fetch posts/p:100/content/raw/6 D3 the export's attachment 10 got another id on WordPress's site, where a filler post holds 10: WordPress keeps 10, QuarkWord names the attachment
+main/again posts/p:100/content/raw/6 D3 the export's attachment 10 got another id on WordPress's site, where a filler post holds 10: WordPress keeps 10, QuarkWord names the attachment
+main/fetch posts/p:100/content/raw/2 D3 wp-image-10 names the filler post on WordPress's site, the attachment here
+blocks/* navigation/p:511/content/raw/1 D3 the navigation link of kind taxonomy gets the category's new id here; WordPress keeps the export's id 60
+main/fetch posts/p:100/content/raw/4 D4 WordPress replaces the old URL's name stem as text, so photo2.png and photo-1.png move to the new folder; here only the attachment's own URLs are remapped
+blocks/fetch-rewrite posts/p:520/content/raw/2 D5 the rewritten sub-size URL of blk-a is remapped to the new attachment's folder here; WordPress misses it
+blocks/again posts/p:520/content/raw/2 D5 the rewritten sub-size URL of blk-a is remapped to the new attachment's folder here; WordPress misses it
+main/fetch-rewrite posts/p:100/content/raw/4 D38 the rewritten ?p=104 link names the export's id, which WordPress's site kept and QuarkWord's did not
+main/again posts/p:100/content/raw/4 D38 the rewritten ?p=104 link names the export's id, which WordPress's site kept and QuarkWord's did not
+main/fetch-rewrite navigation/p:114/content/raw/1 D38 the rewritten ?p=100 link names the export's id, which WordPress's site kept and QuarkWord's did not
+main/again navigation/p:114/content/raw/1 D38 the rewritten ?p=100 link names the export's id, which WordPress's site kept and QuarkWord's did not
+blocks/fetch-rewrite posts/p:520/content/raw/23 D38 the rewritten link names the export's id, which WordPress's site kept and QuarkWord's did not
+blocks/again posts/p:520/content/raw/23 D38 the rewritten link names the export's id, which WordPress's site kept and QuarkWord's did not
+blocks/fetch-rewrite posts/p:520/content/raw/48 D38 the rewritten link names the export's id, which WordPress's site kept and QuarkWord's did not
+blocks/again posts/p:520/content/raw/48 D38 the rewritten link names the export's id, which WordPress's site kept and QuarkWord's did not
+blocks/fetch-rewrite posts/p:521/content/raw/2 D38 the rewritten link names the export's id, which WordPress's site kept and QuarkWord's did not
+blocks/again posts/p:521/content/raw/2 D38 the rewritten link names the export's id, which WordPress's site kept and QuarkWord's did not
+
+# Differences no REST field of this run shows.
+none * D1 how an import runs (a job, its batches, a restart, one import per site) leaves no trace in the imported content; ImportJobsDbTest and ResumeDbTest cover it
+none * D2 the importing user keeps the import capability throughout the run
+none * D6 the REST API writes every block delimiter of a raw content again on both sides (WordPress's block hooks do), so how an import serialized a changed block does not show
+none * D7 the exports' links name the old site with its own port only
+none * D8 no export text holds a URL in parentheses under the old base
+none * D9 no export text holds a quoted URL in a shortcode under the old base
+none * D10 no export text holds an entity next to a URL under the old base
+none * D11 no export holds an empty, # or ? URL value under the old base
+none * D12 the exports' blocks are written as the block parser and WordPress's importer both read them
+none * D13 every block of the exports closes as it opens
+none * D14 no export holds a button with a linkTarget
+none * D15 no export holds a CSS string with a line continuation
+none * D16 no export text holds a URL in the edge shapes this row names
+none * D17 the old base path holds no percent-encoded bytes
+none * D18 no relative value under the old base starts with a second slash
+none * D19 no attachment of the exports is named -scaled or -rotated
+none * D21 the authors whose names hold backslashes or quotes are users that exist, or that the identity provider refuses, on these sites; AuthorStepDbTest pins the names QuarkWord stores
+none * D22 passwords are not in any REST answer
+none * D24 the identity provider is reachable throughout the run
+none * D25 every export has author blocks
+none * D26 the exports have fewer authors than the limit
+none * D28 classic menus (nav_menu terms) have no route the run compares; QuarkWord's REST API does not serve menus yet
+none * D29 no term definition of the exports lacks a slug
+none * D30 no flat taxonomy's term of the exports names a parent
+none * D31 term meta is in no REST answer of the compared taxonomies (none registers meta for REST)
+none * D32 the importing user, a network administrator, may create terms of every taxonomy
+none * D33 no term's slug changes between the two imports of the same export
+none * D34 no slug or parent of the exports reduces to nothing
+none * D35 comments have no route the run compares; QuarkWord's REST API does not serve comments yet
+none * D36 nav_menu_item items have no route the run compares; QuarkWord's REST API does not serve menu items yet
+none * D40 post meta of the exports is not registered for REST
+none * D41 no item of the exports fails half-way
+none * D42 the run passes fetch_attachments to both sides
+none * D43 the importing user, a network administrator, may save every item of the exports
+none * D44 every featured image of the exports names an item the import has; the run without downloads is D52's
+none * D45 no item of the exports names itself as its parent
+none * D47 the duplicate check finds the pre-existing Dup post on both sides; no item lacks both title and date
+none * D48 the exports hold no wp_global_styles item
+none * D49 no item of the exports has more terms than the limit
+none * D50 the items without an id are not repeated in an export
+none * D53 both sides are allowed the file server's host and port by configuration
+none * D54 every download is small and quick
+none * D55 no attachment path of the exports names a month that is none
+none * D56 no attachment of the exports is an HTML file
+none * D57 the problems' words are in the job's report, which no WordPress REST answer has
+none * D58 the attachments of the exports have no menu order, no password and a title
+none * D59 every attachment of the exports has a date or a path
+none * D60 no attachment URL of the exports is longer than 2,048 characters
+none * D61 no download answer of the run carries a control character in a header
+none * D62 no download of the run fails to connect
+none * D63 no item of the exports closes a ring of parents
+none * D64 no excerpt of the exports holds an attachment URL
+none * D65 every import of the run ends done
+none * D66 no export nests elements that deep
+none * D67 no name in the exports is that long
