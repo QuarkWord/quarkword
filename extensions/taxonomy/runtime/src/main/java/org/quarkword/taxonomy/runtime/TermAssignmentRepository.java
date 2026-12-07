@@ -32,6 +32,21 @@ public class TermAssignmentRepository implements PanacheRepositoryBase<TermAssig
                 .toList();
     }
 
+    /** The ids of the terms, of any taxonomy, that any of the posts is in, each once. */
+    public List<Long> termsOf(SiteId site, List<PostId> posts) {
+        if (posts.isEmpty()) {
+            return List.of();
+        }
+        return getEntityManager()
+                .createQuery(
+                        "select distinct a.termId from TermAssignmentEntity a where a.siteId = :site"
+                                + " and a.postId in :posts",
+                        Long.class)
+                .setParameter("site", TenantIds.param(site))
+                .setParameter("posts", posts.stream().map(PostId::value).toList())
+                .getResultList();
+    }
+
     /** The post's assignment to the term. */
     public Optional<TermAssignmentEntity> find(SiteId site, PostId post, TermId term) {
         return find("siteId = ?1 and postId = ?2 and termId = ?3", TenantIds.param(site), post.value(), term.value())

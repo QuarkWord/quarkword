@@ -9,7 +9,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.TreeSet;
 import java.util.function.Supplier;
+import org.quarkword.core.PostId;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TermId;
@@ -38,6 +40,12 @@ public class DeferredTermCounting implements TermCounting {
 
     @Inject
     TermCounts counts;
+
+    @Inject
+    TermAssignmentRepository assignments;
+
+    /** How many posts one query of {@link #assigned} names. */
+    static final int ASSIGNED_CHUNK = 1_000;
 
     @Override
     public <T> T deferred(Supplier<T> work) {
@@ -76,6 +84,25 @@ public class DeferredTermCounting implements TermCounting {
         }
         locks.lock(current);
         counts.recount(current, ids);
+    }
+
+    @Override
+    @Transactional(
+            dontRollbackOn = {IllegalArgumentException.class, ForbiddenException.class, UnauthorizedException.class})
+    public List<TermId> assigned(SiteId siteId, Collection<PostId> posts) {
+        Objects.requireNonNull(siteId, "site");
+        List<PostId> ids = List.copyOf(Objects.requireNonNull(posts, "posts"));
+        SiteId current = site.siteId();
+        if (!current.equals(siteId)) {
+            throw new IllegalArgumentException(
+                    "assignments are read on the current site " + current.value() + ", not on " + siteId.value());
+        }
+        acting.require(current, "import", Optional.empty());
+        TreeSet<Long> found = new TreeSet<>();
+        for (int from = 0; from < ids.size(); from += ASSIGNED_CHUNK) {
+            found.addAll(assignments.termsOf(current, ids.subList(from, Math.min(ids.size(), from + ASSIGNED_CHUNK))));
+        }
+        return found.stream().map(TermId::of).toList();
     }
 
     /** Recomputes the counts of {@code terms} unless counting is deferred on this thread; the caller holds the locks. */

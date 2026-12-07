@@ -200,7 +200,9 @@ capability on the site; refusals come before any write and leave the caller's tr
   assignments, removals, status changes and post deletes leave the stored counts as they were. The deferral belongs
   to the calling thread, so set it inside `SiteScope`, after the identity is in place; work on another thread counts
   as usual. It ends with the work, and recounts nothing (D27). `TermCounting.recount(site, terms)` then recounts the
-  given terms of the current site.
+  given terms of the current site. `TermCounting.assigned(site, posts)` gives the terms, of any taxonomy, that any
+  of the given posts is in, read from the assignments as stored whoever's posts they are: what an import recounts
+  for the posts it touched.
 
 ```java
 scope.call(site, () -> runAs.call(user, () -> counting.deferred(() -> importBatch())));

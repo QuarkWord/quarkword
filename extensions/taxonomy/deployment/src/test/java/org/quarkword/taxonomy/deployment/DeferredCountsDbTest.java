@@ -175,6 +175,66 @@ class DeferredCountsDbTest {
     }
 
     @Test
+    void assignedGivesTheTermsOfThePostsInEveryTaxonomyEachOnce() throws Exception {
+        PostId one = TestData.post(dataSource, site, "post", "publish", "one", "One");
+        PostId two = TestData.post(dataSource, site, "post", "draft", "two", "Two");
+        PostId bare = TestData.post(dataSource, site, "post", "publish", "bare", "Bare");
+        PostId elsewhere = TestData.post(dataSource, site, "post", "publish", "elsewhere", "Elsewhere");
+        TermId tag = TestData.term(dataSource, site, "post_tag", "t", "t", null);
+        TermId shared = TestData.term(dataSource, site, "post_tag", "shared", "shared", null);
+        TermId category = TestData.term(dataSource, site, "category", "c", "c", null);
+        TermId other = TestData.term(dataSource, site, "post_tag", "other", "other", null);
+        TestData.assign(dataSource, site, one, tag);
+        TestData.assign(dataSource, site, one, shared);
+        TestData.assign(dataSource, site, two, shared);
+        TestData.assign(dataSource, site, two, category);
+        TestData.assign(dataSource, site, elsewhere, other);
+
+        // by ascending id, a term two of the posts are in once, a draft's terms too, nothing of a post not asked for
+        List<TermId> ascending = new java.util.ArrayList<>(List.of(tag, shared, category));
+        ascending.sort(java.util.Comparator.comparingLong(TermId::value));
+        assertThat(asAdmin(() -> counting.assigned(site, List.of(two, one, bare, one))))
+                .containsExactlyElementsOf(ascending);
+        assertThat(asAdmin(() -> counting.assigned(site, List.of(bare)))).isEmpty();
+        assertThat(asAdmin(() -> counting.assigned(site, List.of()))).isEmpty();
+        // more posts than one query names, most of them posts the site does not have
+        List<PostId> many = new java.util.ArrayList<>();
+        for (long id = 1; id <= 2_500; id++) {
+            many.add(PostId.of(9_000_000 + id));
+        }
+        many.add(1_700, elsewhere);
+        many.add(one);
+        List<TermId> ofMany = new java.util.ArrayList<>(List.of(tag, shared, other));
+        ofMany.sort(java.util.Comparator.comparingLong(TermId::value));
+        assertThat(asAdmin(() -> counting.assigned(site, many))).containsExactlyElementsOf(ofMany);
+    }
+
+    @Test
+    void assignedReadsItsOwnSiteAndNeedsTheImportCapability() throws Exception {
+        PostId post = TestData.post(dataSource, site, "post", "publish", "p", "P");
+        TermId tag = TestData.term(dataSource, site, "post_tag", "t", "t", null);
+        TestData.assign(dataSource, site, post, tag);
+        SiteId other = TestData.site(dataSource);
+        PostId theirs = TestData.post(dataSource, other, "post", "publish", "theirs", "Theirs");
+        TermId theirTag = TestData.term(dataSource, other, "post_tag", "t", "t", null);
+        TestData.assign(dataSource, other, theirs, theirTag);
+
+        // another site's post gives nothing, and another site cannot be asked for
+        assertThat(asAdmin(() -> counting.assigned(site, List.of(post, theirs))))
+                .containsExactly(tag);
+        assertThatThrownBy(() -> asAdmin(() -> counting.assigned(other, List.of(theirs))))
+                .isInstanceOf(IllegalArgumentException.class);
+        var user = TestData.profile(dataSource, "editor");
+        TestData.member(dataSource, site, user, "[\"editor\"]");
+        assertThatThrownBy(() ->
+                        Identities.onSite(site, Identities.user(user), () -> counting.assigned(site, List.of(post))))
+                .isInstanceOf(ForbiddenException.class);
+        // the system has every capability
+        assertThat(Identities.onSite(site, Identities.system(), () -> counting.assigned(site, List.of(post))))
+                .containsExactly(tag);
+    }
+
+    @Test
     void recountRefusesAnotherSite() throws Exception {
         SiteId other = TestData.site(dataSource);
         TermId t = TestData.term(dataSource, other, "post_tag", "t", "t", null);
