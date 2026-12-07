@@ -1,0 +1,72 @@
+{
+ "output": "<p>All done. <a href=\"http://127.0.0.1:8099/wp-admin/\">Have fun!</a></p><p>Remember to update the passwords and roles of imported users.</p>",
+ "posts": [
+  {
+   "ID": "621",
+   "post_type": "post",
+   "post_status": "publish",
+   "post_author": "1",
+   "post_date": "2020-01-01 00:00:00",
+   "post_date_gmt": "2020-01-01 00:00:00",
+   "post_modified": "2020-01-01 00:00:00",
+   "post_name": "r-621",
+   "guid": "http://127.0.0.1:8099/old/?p=621",
+   "post_parent": "0",
+   "menu_order": "0",
+   "post_title": "Whole",
+   "post_content": "w",
+   "post_excerpt": "",
+   "post_password": "",
+   "comment_status": "open",
+   "ping_status": "open",
+   "post_mime_type": "",
+   "comment_count": "0"
+  },
+  {
+   "ID": "622",
+   "post_type": "post",
+   "post_status": "publish",
+   "post_author": "1",
+   "post_date": "2020-01-02 00:00:00",
+   "post_date_gmt": "2020-01-02 00:00:00",
+   "post_modified": "2020-01-02 00:00:00",
+   "post_name": "r-622",
+   "guid": "http://127.0.0.1:8099/old/?p=622",
+   "post_parent": "0",
+   "menu_order": "0",
+   "post_title": "Cut in meta",
+   "post_content": "c",
+   "post_excerpt": "",
+   "post_password": "",
+   "comment_status": "open",
+   "ping_status": "open",
+   "post_mime_type": "",
+   "comment_count": "0"
+  }
+ ],
+ "postmeta": [],
+ "terms": [
+  {
+   "term_id": "1",
+   "name": "Uncategorized",
+   "slug": "uncategorized",
+   "taxonomy": "category",
+   "parent": "0",
+   "description": "",
+   "count": "2"
+  }
+ ],
+ "relationships": [
+  {
+   "object_id": "621",
+   "taxonomy": "category",
+   "slug": "uncategorized"
+  },
+  {
+   "object_id": "622",
+   "taxonomy": "category",
+   "slug": "uncategorized"
+  }
+ ],
+ "comments": []
+}

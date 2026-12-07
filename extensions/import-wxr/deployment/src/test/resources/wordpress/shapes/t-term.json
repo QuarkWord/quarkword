@@ -1,0 +1,27 @@
+{
+ "output": "<p>All done. <a href=\"http://127.0.0.1:8099/wp-admin/\">Have fun!</a></p><p>Remember to update the passwords and roles of imported users.</p>",
+ "posts": [],
+ "postmeta": [],
+ "terms": [
+  {
+   "term_id": "1",
+   "name": "Uncategorized",
+   "slug": "uncategorized",
+   "taxonomy": "category",
+   "parent": "0",
+   "description": "",
+   "count": "0"
+  },
+  {
+   "term_id": "2",
+   "name": "Whole cat",
+   "slug": "c-seven",
+   "taxonomy": "category",
+   "parent": "0",
+   "description": "",
+   "count": "0"
+  }
+ ],
+ "relationships": [],
+ "comments": []
+}

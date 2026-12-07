@@ -1,0 +1,46 @@
+{
+ "output": "<p>All done. <a href=\"http://127.0.0.1:8099/wp-admin/\">Have fun!</a></p><p>Remember to update the passwords and roles of imported users.</p>",
+ "posts": [
+  {
+   "ID": "602",
+   "post_type": "post",
+   "post_status": "publish",
+   "post_author": "1",
+   "post_date": "2020-01-09 00:00:00",
+   "post_date_gmt": "2020-01-09 00:00:00",
+   "post_modified": "2020-01-09 00:00:00",
+   "post_name": "r-602",
+   "guid": "http://127.0.0.1:8099/old/?p=602",
+   "post_parent": "0",
+   "menu_order": "0",
+   "post_title": "Good after",
+   "post_content": "ok",
+   "post_excerpt": "",
+   "post_password": "",
+   "comment_status": "open",
+   "ping_status": "open",
+   "post_mime_type": "",
+   "comment_count": "0"
+  }
+ ],
+ "postmeta": [],
+ "terms": [
+  {
+   "term_id": "1",
+   "name": "Uncategorized",
+   "slug": "uncategorized",
+   "taxonomy": "category",
+   "parent": "0",
+   "description": "",
+   "count": "1"
+  }
+ ],
+ "relationships": [
+  {
+   "object_id": "602",
+   "taxonomy": "category",
+   "slug": "uncategorized"
+  }
+ ],
+ "comments": []
+}
