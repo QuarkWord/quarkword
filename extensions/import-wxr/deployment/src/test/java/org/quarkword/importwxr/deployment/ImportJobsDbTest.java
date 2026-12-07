@@ -130,6 +130,108 @@ class ImportJobsDbTest {
     }
 
     @Test
+    void aStartThatLosesTheRaceAtTheUniqueIndexIs409AndKeepsNoFile() throws Exception {
+        SiteId site = TestData.site(dataSource);
+        UserId alice = admin(site, "alice");
+        worker.stopForTest();
+        long spooled = spoolFiles();
+        // another start's row, inserted but not committed: the start sees no active job, then meets that row in the
+        // unique index once it commits
+        String name = "racing-" + java.util.UUID.randomUUID();
+        java.sql.Connection other = Jdbc.uncommitted(
+                dataSource,
+                "insert into qw_import_job (site_id, user_id, state, phase, source_name, options, counts, problems,"
+                        + " active_site_id, created_at) values (?, ?, 'QUEUED', 'AUTHORS', ?, " + TestDb.json() + ", "
+                        + TestDb.json() + ", " + TestDb.json() + ", ?, " + TestDb.now() + ")",
+                site.value(),
+                alice.value(),
+                name,
+                "{}",
+                "{}",
+                "[]",
+                site.value());
+        java.util.concurrent.CompletableFuture<Object> racing;
+        try (other) {
+            racing = java.util.concurrent.CompletableFuture.supplyAsync(
+                    () -> {
+                        try {
+                            return start(site, alice);
+                        } catch (Exception e) {
+                            return e;
+                        }
+                    },
+                    threads());
+            // let the start reach its insert, which waits on the uncommitted row
+            Thread.sleep(1500);
+            other.commit();
+        }
+        Object outcome = racing.get(30, TimeUnit.SECONDS);
+        assertThat(outcome).isInstanceOfSatisfying(ImportException.class, refused -> {
+            assertThat(refused.code()).isEqualTo("quarkword_import_running");
+            assertThat(refused.status()).isEqualTo(409);
+        });
+        assertThat(Jdbc.count(
+                        dataSource,
+                        "select count(*) from qw_import_job where site_id = ? and active_site_id is not null",
+                        site.value()))
+                .isOne();
+        // the loser's spooled copy is deleted
+        assertThat(spoolFiles()).isEqualTo(spooled);
+        Jdbc.update(
+                dataSource,
+                "update qw_import_job set state = 'CANCELLED', active_site_id = null where source_name = ?",
+                name);
+    }
+
+    @Test
+    void twoStartsAtOnceGiveOneJobAndOne409() throws Exception {
+        worker.stopForTest();
+        long spooled = spoolFiles();
+        for (int round = 0; round < 10; round++) {
+            SiteId site = TestData.site(dataSource);
+            UserId alice = admin(site, "alice");
+            UserId erin = admin(site, "erin");
+            CountDownLatch go = new CountDownLatch(1);
+            List<java.util.concurrent.CompletableFuture<Object>> starts = new java.util.ArrayList<>();
+            for (UserId user : List.of(alice, erin)) {
+                starts.add(java.util.concurrent.CompletableFuture.supplyAsync(
+                        () -> {
+                            try {
+                                go.await();
+                                return start(site, user);
+                            } catch (Exception e) {
+                                return e;
+                            }
+                        },
+                        threads()));
+            }
+            go.countDown();
+            List<Object> outcomes = new java.util.ArrayList<>();
+            for (java.util.concurrent.CompletableFuture<Object> start : starts) {
+                outcomes.add(start.get(30, TimeUnit.SECONDS));
+            }
+            assertThat(outcomes).filteredOn(ImportId.class::isInstance).hasSize(1);
+            assertThat(outcomes)
+                    .filteredOn(ImportException.class::isInstance)
+                    .singleElement()
+                    .satisfies(refused ->
+                            assertThat(((ImportException) refused).code()).isEqualTo("quarkword_import_running"));
+            assertThat(Jdbc.count(
+                            dataSource,
+                            "select count(*) from qw_import_job where site_id = ? and active_site_id is not null",
+                            site.value()))
+                    .isOne();
+            ImportId winner = (ImportId) outcomes.stream()
+                    .filter(ImportId.class::isInstance)
+                    .findFirst()
+                    .orElseThrow();
+            assertThat(cancel(site, alice, winner).state()).isEqualTo(ImportState.CANCELLED);
+        }
+        // the losers' copies were deleted, and the cancelled winners' too
+        assertThat(spoolFiles()).isEqualTo(spooled);
+    }
+
+    @Test
     void secondStartOnTheSameSiteIs409() throws Exception {
         SiteId site = TestData.site(dataSource);
         SiteId other = TestData.site(dataSource);
@@ -757,6 +859,16 @@ class ImportJobsDbTest {
     }
 
     // --- helpers
+
+    /** A new thread per task, with the application's class loader, as the test thread has it. */
+    private static java.util.concurrent.Executor threads() {
+        ClassLoader loader = Thread.currentThread().getContextClassLoader();
+        return task -> {
+            Thread thread = new Thread(task);
+            thread.setContextClassLoader(loader);
+            thread.start();
+        };
+    }
 
     private UserId admin(SiteId site, String label) {
         UserId user = TestData.profile(dataSource, label);

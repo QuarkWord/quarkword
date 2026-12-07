@@ -484,6 +484,30 @@ places, further ones are only counted, and the repairs are still listed. When th
 `max-problems`, those that say where reading stopped come first. A job that fails or is cancelled never reaches this
 phase, and its problems may then use those places.
 
+## REST routes
+
+With the REST module (`quarkword-rest-wp-v2`) in the application, imports are driven over REST, in the namespace
+`quarkword/v1`. Every route needs the `import` capability on the request's site (on a network, site administrators
+have it); without it the answer is WordPress's `rest_forbidden` "Sorry, you are not allowed to do that.", 401 for an
+anonymous caller and 403 otherwise. As every REST route, only a Bearer token names the caller: a request with a session
+cookie alone is anonymous, so a cross-site form cannot start an import. Without the REST module there are no routes.
+
+| Route | Method | What it does |
+|---|---|---|
+| `/quarkword/v1/imports` | POST | Starts an import into the site: 202 with the job and `Location: <API root>quarkword/v1/imports/<id>`. The export is either the multipart file part `file` (with the optional file part `users_csv`, a users CSV `ID,user_login,user_email,user_pass`), or `path`, a file on the server under `quarkword.import.allowed-directories` (symbolic links resolved; anything else is 400 `quarkword_import_path_not_allowed`). Options as parameters (form fields of a multipart body, or members of a JSON body): `fetch_attachments`, `rewrite_urls`, `preserve_ids` (booleans, true by default), `author_mapping` (an object, or its JSON text: login to a user id or `"create"`; at most 10,000 logins of 1 to 60 characters) and `default_author` (a user id). A parameter or file part of any other name, two `file` parts, both `file` and `path`, neither, a users CSV without an uploaded export, or a mapping that is no such object is 400 `quarkword_import_invalid_option`; a value of the wrong type is 400 `rest_invalid_param`. A site with a queued or running import answers 409 `quarkword_import_running`, a file over `max-size` 413 `quarkword_import_too_large`, and a body over `quarkus.http.limits.max-body-size` Quarkus's own 413. An uploaded file is copied into the spool, within `max-size`, while the request runs. |
+| `/quarkword/v1/imports` | GET | The site's imports, newest first, at most `per_page` (1 to 100, default 10), so a page that was reloaded finds its running import again. |
+| `/quarkword/v1/imports/<id>` | GET | One import of the site. An id of another site's import is 404 `quarkword_import_not_found`, as an id no import has. |
+| `/quarkword/v1/imports/<id>` | DELETE | Cancels the import: a queued one ends `cancelled` at once, a running one is asked to stop at its next batch (`running` with `cancel_requested` true); an ended one is answered as it is. 200 with the job. |
+
+A job is answered as `{"id", "status", "phase", "progress": {"done", "total"}, "counts", "skipped", "problems":
+[{"code", "line", "column", "item", "message"}], "authors": [{"login", "user", "outcome", "password_imported"}],
+"cancel_requested", "created", "finished"}`. `status` is `queued`, `running`, `done`, `failed` or `cancelled`;
+`phase` is `authors`, `terms`, `items`, `fixups`, `recount` or `report`; `created` and `finished` (null until the job
+ends) are REST dates, the site's local time as `Y-m-d\TH:i:s`. An author's `outcome` is `created` or `matched` (with
+its `user`), `creating` while the job is creating its user, `unfinished` when the job ended while creating it, or
+`default_author` when its content went to the default author (`user` null). No answer holds the users CSV, its file
+name, its path or its password hashes, nor the spooled export's path.
+
 ## Configuration
 
 | Key | Default | Meaning |
@@ -491,7 +515,7 @@ phase, and its problems may then use those places.
 | `quarkword.import.max-size` | unset (no limit) | The largest export accepted, uploaded or read from a server path. |
 | `quarkword.import.batch-size` | `50` | Entries per batch (one transaction and one checkpoint). |
 | `quarkword.import.spool-directory` | `quarkword-import-spool` | Where exports wait while their job runs, relative to the working directory unless absolute. **Set a durable path** that survives a restart and that every node running jobs shares: a resumed job reads its file from here. |
-| `quarkword.import.allowed-directories` | none | Directories server paths may name; none listed, server paths are refused. |
+| `quarkword.import.allowed-directories` | none | Directories server paths may name; none listed, server paths are refused. A path is checked with its symbolic links resolved, then opened without following a link at its end, and refused when the file opened is not the one checked. Only list directories that untrusted users cannot write to: a user who can write in one could still swap a directory of the path between the check and the opening. |
 | `quarkword.import.max-value-chars` | `33554432` | The longest single value read from an export, in characters. |
 | `quarkword.import.max-problems` | `1000` | Problems kept per job; further ones are counted in one final marker. |
 | `quarkword.import.resume-after` | `5m` | Heartbeat age after which another worker takes a running job over. |

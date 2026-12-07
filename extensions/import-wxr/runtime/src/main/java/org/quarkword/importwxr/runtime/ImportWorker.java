@@ -211,20 +211,21 @@ public class ImportWorker {
 
     /** An upload cannot be larger than the request body limit: say so when the import limit is above it. */
     private void warnAboutTheBodyLimit() {
-        if (config.maxSize().isEmpty()) {
-            return;
-        }
         long body = ConfigProvider.getConfig()
                 .getOptionalValue("quarkus.http.limits.max-body-size", MemorySize.class)
                 .map(MemorySize::asLongValue)
                 .orElse(DEFAULT_BODY_LIMIT);
-        long importLimit = config.maxSize().get().asLongValue();
-        if (importLimit > body) {
-            LOG.warnf(
-                    "quarkword.import.max-size (%d bytes) is above quarkus.http.limits.max-body-size (%d bytes):"
-                            + " uploads stop at the body limit; import larger files from a server path"
-                            + " (quarkword.import.allowed-directories)",
-                    importLimit, body);
+        bodyLimitWarning(config.maxSize().map(MemorySize::asLongValue), body).ifPresent(LOG::warn);
+    }
+
+    /** The warning for an import limit above the request body limit {@code body}; none when it is not above it. */
+    static Optional<String> bodyLimitWarning(Optional<Long> importLimit, long body) {
+        if (importLimit.isEmpty() || importLimit.get() <= body) {
+            return Optional.empty();
         }
+        return Optional.of("quarkword.import.max-size (" + importLimit.get()
+                + " bytes) is above quarkus.http.limits.max-body-size (" + body
+                + " bytes): uploads stop at the body limit; import larger files from a server path"
+                + " (quarkword.import.allowed-directories)");
     }
 }

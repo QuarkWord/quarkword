@@ -9,7 +9,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -91,12 +93,7 @@ public class JpaWxrImports implements WxrImports {
                 Path real = spool.allowedServerPath(server.path());
                 name = real.getFileName().toString();
                 // only reading the named file is the caller's problem; a failure to write the copy is the server's
-                InputStream in;
-                try {
-                    in = Files.newInputStream(real);
-                } catch (IOException e) {
-                    throw ImportException.pathNotAllowed();
-                }
+                InputStream in = openChecked(real);
                 try (in) {
                     file = spool.spool(in, maxBytes, ".wxr");
                 } catch (IOException e) {
@@ -131,6 +128,41 @@ public class JpaWxrImports implements WxrImports {
             spool.delete(file.toString());
             spool.delete(csv == null ? null : csv.toString());
             throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * Opens the checked file without following a link at its end, and refuses it when the file opened is not the one
+     * checked: a regular file whose identity (its file key, where the file system has one) is the same before and after
+     * the opening. So a name swapped for a link or another file between the check and the opening is refused.
+     */
+    static InputStream openChecked(Path real) {
+        InputStream in = null;
+        try {
+            BasicFileAttributes before =
+                    Files.readAttributes(real, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            if (!before.isRegularFile()) {
+                throw ImportException.pathNotAllowed();
+            }
+            in = Files.newInputStream(real, LinkOption.NOFOLLOW_LINKS);
+            BasicFileAttributes after =
+                    Files.readAttributes(real, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            if (!after.isRegularFile() || !Objects.equals(before.fileKey(), after.fileKey())) {
+                throw ImportException.pathNotAllowed();
+            }
+            return in;
+        } catch (IOException | RuntimeException e) {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (IOException closing) {
+                    e.addSuppressed(closing);
+                }
+            }
+            if (e instanceof ImportException refused) {
+                throw refused;
+            }
+            throw ImportException.pathNotAllowed();
         }
     }
 

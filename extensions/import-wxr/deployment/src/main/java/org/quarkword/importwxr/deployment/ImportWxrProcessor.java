@@ -39,7 +39,7 @@ class ImportWxrProcessor {
             "org.quarkword.importwxr.runtime.AttachmentStep", "org.quarkword.importwxr.runtime.AttachmentFetcher");
 
     /** The beans typed on the REST module: without it, there are no import routes. */
-    static final List<String> REST_BEANS = List.of();
+    static final List<String> REST_BEANS = List.of("org.quarkword.importwxr.runtime.rest.ImportRoutes");
 
     /** The beans typed on the front module: without it, the site URL comes from the site option. */
     static final List<String> FRONT_BEANS = List.of();
