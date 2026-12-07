@@ -40,6 +40,46 @@ final class WxrParity {
         "wp-includes/html-api/class-wp-html-span.php",
         "wp-admin/includes/export.php"
     };
+    /**
+     * The importer's files the parser driver loads: its parsers and the php-toolkit pieces they need. The pin holds
+     * more (the files a whole import run inside WordPress loads), which the parser does not use.
+     */
+    static final String[] IMPORTER_FILES = {
+        "src/class-wp-import.php",
+        "src/parsers/class-wxr-parser.php",
+        "src/parsers/class-wxr-parser-regex.php",
+        "src/parsers/class-wxr-parser-simplexml.php",
+        "src/parsers/class-wxr-parser-xml.php",
+        "src/parsers/class-wxr-parser-xml-processor.php",
+        "src/php-toolkit/ByteStream/ReadStream/class-basebytereadstream.php",
+        "src/php-toolkit/ByteStream/ReadStream/class-filereadstream.php",
+        "src/php-toolkit/ByteStream/ReadStream/interface-bytereadstream.php",
+        "src/php-toolkit/DataLiberation/class-importentity.php",
+        "src/php-toolkit/DataLiberation/EntityReader/class-wxrentityreader.php",
+        "src/php-toolkit/DataLiberation/EntityReader/entity-reader.php",
+        "src/php-toolkit/DataLiberation/URL/functions.php",
+        "src/php-toolkit/DataLiberation/vendor-patched/symfony/polyfill-ctype/bootstrap80.php",
+        "src/php-toolkit/DataLiberation/vendor-patched/symfony/polyfill-ctype/bootstrap.php",
+        "src/php-toolkit/DataLiberation/vendor-patched/symfony/polyfill-intl-normalizer/bootstrap80.php",
+        "src/php-toolkit/DataLiberation/vendor-patched/symfony/polyfill-intl-normalizer/bootstrap.php",
+        "src/php-toolkit/DataLiberation/vendor-patched/symfony/polyfill-intl-normalizer/Normalizer.php",
+        "src/php-toolkit/DataLiberation/vendor-patched/symfony/polyfill-intl-normalizer/Resources/stubs/Normalizer.php",
+        "src/php-toolkit/DataLiberation/vendor-patched/symfony/polyfill-php80/bootstrap.php",
+        "src/php-toolkit/Encoding/compat-utf8.php",
+        "src/php-toolkit/Encoding/utf8-encoder.php",
+        "src/php-toolkit/Encoding/utf8.php",
+        "src/php-toolkit/load.php",
+        "src/php-toolkit/vendor/autoload.php",
+        "src/php-toolkit/vendor/composer/autoload_real.php",
+        "src/php-toolkit/vendor/composer/autoload_static.php",
+        "src/php-toolkit/vendor/composer/ClassLoader.php",
+        "src/php-toolkit/XML/class-xmlattributetoken.php",
+        "src/php-toolkit/XML/class-xmldecoder.php",
+        "src/php-toolkit/XML/class-xmlelement.php",
+        "src/php-toolkit/XML/class-xmlprocessor.php",
+        "src/php-toolkit/XML/class-xmlunsupportedexception.php"
+    };
+
     static final String ABSENT = "<absent>";
 
     record FileCase(String id, byte[] bytes, boolean generated) {}
@@ -49,8 +89,7 @@ final class WxrParity {
     static PhpOracle oracle() throws IOException, InterruptedException {
         Path wordpress = WordPressSources.ensure(WordPressRelease.fromSystemProperty(), WORDPRESS_FILES);
         PinnedRepository importer = PinnedRepository.load(IMPORTER);
-        Path importerDir = WordPressSources.ensure(
-                importer, importer.sha256ByPath().keySet().toArray(String[]::new));
+        Path importerDir = WordPressSources.ensure(importer, IMPORTER_FILES);
         return PhpOracle.create(wordpress)
                 .withEnvironment("QW_WXR_IMPORTER", importerDir.toAbsolutePath().toString());
     }

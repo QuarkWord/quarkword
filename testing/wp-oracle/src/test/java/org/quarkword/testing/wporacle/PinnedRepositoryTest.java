@@ -3,7 +3,11 @@ package org.quarkword.testing.wporacle;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class PinnedRepositoryTest {
@@ -35,6 +39,33 @@ class PinnedRepositoryTest {
         assertThat(importer.uri("src/parsers/class-wxr-parser.php"))
                 .isEqualTo(URI.create("https://raw.githubusercontent.com/WordPress/wordpress-importer/"
                         + "3ca8839a2af470a81395bdfe0fc76d5c7beac071/src/parsers/class-wxr-parser.php"));
+    }
+
+    /**
+     * The pin lists every file of the importer that PHP loaded while the importer ran a whole import inside WordPress
+     * (the recorded list {@code wordpress-importer-0.9.6.run-files.txt}), so the parity run can install the importer
+     * from pinned files alone.
+     */
+    @Test
+    void importerPinCoversTheRunnableImporter() throws IOException {
+        PinnedRepository importer = PinnedRepository.load("wordpress-importer-0.9.6");
+        List<String> loaded;
+        try (InputStream in =
+                PinnedRepositoryTest.class.getResourceAsStream("wordpress-importer-0.9.6.run-files.txt")) {
+            assertThat(in).as("the recorded run's file list").isNotNull();
+            loaded = new String(in.readAllBytes(), StandardCharsets.UTF_8)
+                    .lines()
+                    .map(String::strip)
+                    .filter(line -> !line.isEmpty() && !line.startsWith("#"))
+                    .toList();
+        }
+        assertThat(loaded)
+                .contains("src/wordpress-importer.php", "src/compat.php", "src/class-wp-import.php")
+                .anyMatch(path -> path.startsWith("src/php-toolkit/DataLiberation/BlockMarkup/"))
+                .anyMatch(path -> path.startsWith("src/php-toolkit/DataLiberation/URL/"))
+                .anyMatch(path -> path.startsWith("src/php-toolkit/DataLiberation/vendor-patched/rowbot/url/"))
+                .doesNotHaveDuplicates();
+        assertThat(importer.sha256ByPath().keySet()).containsAll(loaded);
     }
 
     @Test
