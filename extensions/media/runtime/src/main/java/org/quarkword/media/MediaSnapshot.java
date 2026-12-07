@@ -1,9 +1,11 @@
 package org.quarkword.media;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -78,6 +80,37 @@ public record MediaSnapshot(
         sizeUrls = Collections.unmodifiableMap(urls);
         imageMeta = imageMeta.map(ObjectNode::deepCopy);
         extra = extra.deepCopy();
+    }
+
+    /**
+     * An attachment post the media module holds no file for (one written through the posts module alone, or an
+     * imported attachment whose download failed), read as WordPress reads an attachment without file data: no type,
+     * storage key, attached file, dimensions, sizes or metadata, its stored alternative text (none when it has none),
+     * its guid as its URL.
+     */
+    public static MediaSnapshot withoutFile(PostSnapshot post) {
+        List<JsonNode> alt = post.meta("_wp_attachment_image_alt");
+        return new MediaSnapshot(
+                post,
+                "",
+                "",
+                "",
+                Optional.empty(),
+                0,
+                OptionalInt.empty(),
+                OptionalInt.empty(),
+                Map.of(),
+                Optional.empty(),
+                JsonNodeFactory.instance.objectNode(),
+                alt.isEmpty() || !alt.get(0).isTextual() ? "" : alt.get(0).textValue(),
+                Processing.NONE,
+                post.guid(),
+                Map.of());
+    }
+
+    /** Whether the media module holds a file for the attachment: false for {@link #withoutFile}. */
+    public boolean hasFile() {
+        return !storageKey.isEmpty();
     }
 
     /** A copy of the embedded data. */

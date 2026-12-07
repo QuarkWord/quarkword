@@ -528,6 +528,21 @@ class MediaDeleteDbTest {
     }
 
     @Test
+    void anAttachmentWithoutAMediaRowIsDeleted() throws Exception {
+        // WordPress deletes an attachment that has no file data like any other
+        PostId rowless = TestData.post(dataSource, MAIN, "attachment", "inherit", "", "No file");
+        int files = storage.keys().size();
+
+        MediaSnapshot deleted = delete(rowless).orElseThrow();
+
+        assertThat(deleted.hasFile()).isFalse();
+        assertThat(deleted.post().id()).isEqualTo(rowless);
+        assertThat(deleted.url()).isEqualTo(deleted.post().guid());
+        assertThat(postRows(rowless)).isZero();
+        assertThat(storage.keys()).hasSize(files);
+    }
+
+    @Test
     void aLegacyThumbIsKeptWhileAnotherAttachmentNamesIt() throws Exception {
         String unique = UUID.randomUUID().toString().substring(0, 8);
         String thumb = "old_" + unique + ".thumbnail.jpg";

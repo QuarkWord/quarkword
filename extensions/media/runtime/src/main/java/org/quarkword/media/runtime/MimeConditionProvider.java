@@ -14,12 +14,13 @@ import org.quarkword.posts.PostConditionProvider;
 import org.quarkword.posts.TermCondition;
 
 /**
- * The media condition of post queries, {@value #KEY}: a post matches when it has a media row on the site and, when
- * the argument (an array of texts read as {@link MimeFilter} reads them) restricts the type, the row's type matches one
- * of the patterns. With no text, or a filter dropped, only the media row is required. Types and patterns are compared
- * in lower case on every database, as WordPress's default collation compares them. In the exact mode (the argument an
- * object whose {@value #EXACT} member is an array of texts) the row's type must equal one of the texts, case included;
- * an empty array then requires the media row only.
+ * The media condition of post queries, {@value #KEY}: when the argument (an array of texts read as {@link MimeFilter}
+ * reads them) restricts the type, a post matches when it has a media row on the site whose type matches one of the
+ * patterns. With no text, or a filter dropped, the condition is skipped, so an attachment without a media row (whose
+ * type is empty, as WordPress's {@code post_mime_type} of an attachment without a file) matches as WordPress lists it.
+ * Types and patterns are compared in lower case on every database, as WordPress's default collation compares them. In
+ * the exact mode (the argument an object whose {@value #EXACT} member is an array of texts) the row's type must equal
+ * one of the texts, case included; an empty array skips the condition.
  */
 @ApplicationScoped
 public class MimeConditionProvider implements PostConditionProvider {
@@ -48,14 +49,14 @@ public class MimeConditionProvider implements PostConditionProvider {
                 + paramPrefix + "site";
         if (exact) {
             if (values.isEmpty()) {
-                return new TermCondition.Jpql(row + ")", params);
+                return new TermCondition.None();
             }
             params.put(paramPrefix + "exact", values);
             return new TermCondition.Jpql(row + " and m.mimeType in :" + paramPrefix + "exact)", params);
         }
         Optional<List<MimeFilter.MimeClause>> clauses = MimeFilter.parse(values);
         if (clauses.isEmpty()) {
-            return new TermCondition.Jpql(row + ")", params);
+            return new TermCondition.None();
         }
         List<String> matches = new ArrayList<>();
         int i = 0;

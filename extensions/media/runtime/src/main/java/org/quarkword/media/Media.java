@@ -181,9 +181,10 @@ public interface Media {
      * the post; once the delete has committed, every file of it is removed (the sizes, the untouched original, the
      * editor's backups and the main file last). A file already missing is skipped and a storage failure is logged,
      * never raised; a delete that rolls back keeps every file. Deleting the attachment through {@code Posts.delete}
-     * removes its files alike.
+     * removes its files alike. An attachment without a media row is deleted alike and has no file to remove.
      *
-     * @return the attachment as it was; empty when {@code attachment} is no attachment of the site
+     * @return the attachment as it was ({@link MediaSnapshot#withoutFile} for one without a media row); empty when
+     *     {@code attachment} is no attachment of the site
      */
     Optional<MediaSnapshot> delete(PostId attachment);
 
@@ -191,8 +192,9 @@ public interface Media {
      * The attachments of the current site matching {@code query}, read as {@code Posts.query} reads a post query of
      * type {@code attachment} (its capability and read rules included, unless the query is {@linkplain
      * MediaQuery#unfiltered() unfiltered}), each with its media row (none at all for a {@linkplain
-     * MediaQuery#countOnly() count-only} query). An attachment without a media row is not media: it is neither listed
-     * nor counted.
+     * MediaQuery#countOnly() count-only} query). An attachment without a media row is listed and counted as WordPress
+     * lists an attachment without a file, as {@link MediaSnapshot#withoutFile}, unless the query restricts the type: its
+     * type is empty, so no type filter matches it.
      */
     MediaPage query(MediaQuery query);
 }

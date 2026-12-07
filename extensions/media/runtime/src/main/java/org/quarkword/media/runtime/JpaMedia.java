@@ -500,12 +500,11 @@ public class JpaMedia implements Media {
             return Optional.empty();
         }
         Optional<MediaEntity> row = mediaRows.findMedia(siteId, attachment);
-        if (row.isEmpty()) {
-            return Optional.empty();
-        }
         // the deletion reads the row again under its lock, so the snapshot is the attachment as it was deleted
         return posts.delete(attachment, true)
-                .map(before -> snapshot(before, row.get(), storage.storage(), site.site(), runtimeConfig.mainSiteId()));
+                .map(before -> row.map(found ->
+                                snapshot(before, found, storage.storage(), site.site(), runtimeConfig.mainSiteId()))
+                        .orElseGet(() -> MediaSnapshot.withoutFile(before)));
     }
 
     /** The most ids one query of media rows binds, so that an unpaged query stays within the databases' limits. */
@@ -546,9 +545,10 @@ public class JpaMedia implements Media {
         List<MediaSnapshot> items = new ArrayList<>(ids.size());
         for (PostSnapshot post : page.posts()) {
             MediaEntity row = rows.get(post.id().value());
-            if (row != null) {
-                items.add(snapshot(post, row, files, site.site(), mainSiteId));
-            }
+            items.add(
+                    row == null
+                            ? MediaSnapshot.withoutFile(post)
+                            : snapshot(post, row, files, site.site(), mainSiteId));
         }
         return new MediaPage(items, page.found(), page.maxPages());
     }
@@ -569,7 +569,7 @@ public class JpaMedia implements Media {
         } else {
             builder.statuses("inherit");
         }
-        // always: an attachment without a media row is no media, neither listed nor counted
+        // without a type filter the condition is skipped: an attachment without a media row is listed too
         ArrayNode types = JsonNodeFactory.instance.arrayNode();
         if (query.exactMimeTypes().isEmpty()) {
             query.mimeTypes().forEach(types::add);

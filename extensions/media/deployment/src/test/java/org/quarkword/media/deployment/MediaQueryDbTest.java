@@ -271,7 +271,7 @@ class MediaQueryDbTest {
     }
 
     @Test
-    void attachmentsWithoutAMediaRowAreNotInTheLibrary() throws Exception {
+    void attachmentsWithoutAMediaRowAreListedWithoutAType() throws Exception {
         PostId rowless = as(
                         bob,
                         () -> posts.create(PostChanges.builder()
@@ -280,17 +280,28 @@ class MediaQueryDbTest {
                                 .title("IMG without a file")
                                 .build()))
                 .id();
-        assertThat(ids(query())).doesNotContain(rowless).hasSize(5);
+        // WordPress lists an attachment without file data, with an empty type and its guid as the URL
+        assertThat(ids(query())).contains(rowless).hasSize(6);
+        MediaSnapshot listed =
+                page(bob, query().include(List.of(rowless))).items().get(0);
+        assertThat(listed.hasFile()).isFalse();
+        assertThat(listed.mimeType()).isEmpty();
+        assertThat(listed.storageKey()).isEmpty();
+        assertThat(listed.url()).isEqualTo(listed.post().guid());
         MediaPage paged = page(bob, query().perPage(2));
-        assertThat(paged.found()).isEqualTo(5);
+        assertThat(paged.found()).isEqualTo(6);
         assertThat(paged.maxPages()).isEqualTo(3);
-        assertThat(page(bob, query().perPage(2).page(3)).items()).hasSize(1);
-        assertThat(page(bob, query().perPage(-1)).found()).isEqualTo(5);
-        // a dropped MIME filter still asks for the media row
+        assertThat(page(bob, query().perPage(2).page(3)).items()).hasSize(2);
+        assertThat(page(bob, query().perPage(-1)).found()).isEqualTo(6);
+        // a dropped MIME filter filters nothing
         assertThat(page(bob, query().mimeTypes(List.of("image", "")).perPage(2)).found())
-                .isEqualTo(5);
-        assertThat(ids(query().search("IMG"))).containsExactlyInAnyOrder(carolJpeg, jpeg);
-        assertThat(ids(query().parent(0))).containsExactlyInAnyOrder(jpeg, png, pdf, mp4);
+                .isEqualTo(6);
+        // its type is empty: no type filter matches it, as none matches WordPress's empty post_mime_type
+        assertThat(ids(query().mimeTypes(List.of("image")))).doesNotContain(rowless);
+        assertThat(ids(query().exactMimeTypes(List.of("image/jpeg", "")))).doesNotContain(rowless);
+        assertThat(ids(query().exactMimeTypes(List.of())).contains(rowless)).isTrue();
+        assertThat(ids(query().search("IMG"))).containsExactlyInAnyOrder(carolJpeg, jpeg, rowless);
+        assertThat(ids(query().parent(0))).containsExactlyInAnyOrder(jpeg, png, pdf, mp4, rowless);
     }
 
     @Test
