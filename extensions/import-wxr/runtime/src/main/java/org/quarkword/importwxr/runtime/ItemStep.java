@@ -242,8 +242,18 @@ public class ItemStep implements ImportStep {
         return ImportPhase.ITEMS;
     }
 
-    /** An item and how many items of the export are done once it is. */
-    private record Pending(long after, WxrItem item) {}
+    /**
+     * An item and how many items of the export are done once it is.
+     *
+     * @param item the item as it is imported: without invalid bytes (see {@link InvalidBytes})
+     * @param sorted what its invalid bytes leave out
+     */
+    private record Pending(long after, WxrItem item, InvalidBytes sorted) {
+
+        Pending(long after, InvalidBytes sorted) {
+            this(after, sorted.item(), sorted);
+        }
+    }
 
     /** What a run of the phase reads once, inside its first batch, and keeps: nothing of it changes while it runs. */
     private final class Run {
@@ -306,8 +316,12 @@ public class ItemStep implements ImportStep {
                 long weight = 0;
                 long named = 0;
                 while (window.size() < size && weight < budget && named < termBudget && reader.hasNext()) {
-                    if (reader.next() instanceof WxrItem item) {
-                        window.add(new Pending(++items, item));
+                    // an item the end of a cut-off file broke in two is left out, as WordPress's importer leaves it,
+                    // unless the break came after its first meta row or comment began: then it is imported with its
+                    // whole rows, and a comment the break split is left out
+                    if (reader.next() instanceof WxrItem read && (!reader.cutOff() || reader.cutAfterRows())) {
+                        WxrItem item = reader.cutInComment() ? withoutLastComment(read) : read;
+                        window.add(new Pending(++items, InvalidBytes.of(item)));
                         weight += weight(item);
                         named += Math.min(item.terms().size(), maxTerms);
                     }
@@ -368,7 +382,9 @@ public class ItemStep implements ImportStep {
         boolean any = false;
         for (Pending pending : rest) {
             items.add(pending.item());
-            any |= ATTACHMENT.equals(pending.item().postType());
+            // an attachment whose post cannot be stored fetches nothing
+            any |= ATTACHMENT.equals(pending.item().postType())
+                    && !pending.sorted().postInvalid();
         }
         if (!any) {
             return rest.size();
@@ -421,7 +437,7 @@ public class ItemStep implements ImportStep {
                         run.load(context);
                         Batch state = new Batch(postImports.saveFilters(), files);
                         for (Pending pending : batch) {
-                            handle(context, run, state, pending.item());
+                            handle(context, run, state, pending);
                         }
                     }));
         } catch (ImportStopped stopped) {
@@ -481,7 +497,11 @@ public class ItemStep implements ImportStep {
                             pending.after());
                     context.batch(pending.after(), () -> {
                         WxrItem item = pending.item();
-                        failed(context, label(text(item.postType())), text(item.title()), null);
+                        failed(
+                                context,
+                                label(text(item.postType())),
+                                pending.sorted().shownTitle(),
+                                null);
                         return null;
                     });
                 }
@@ -517,7 +537,7 @@ public class ItemStep implements ImportStep {
                 pending.after(),
                 () -> filtered(() -> {
                     run.load(context);
-                    handle(context, run, new Batch(postImports.saveFilters(), files), pending.item());
+                    handle(context, run, new Batch(postImports.saveFilters(), files), pending);
                 }));
         if (files != null) {
             files.committed();
@@ -540,7 +560,9 @@ public class ItemStep implements ImportStep {
     }
 
     /** Handles one item inside a batch. */
-    private void handle(ImportContext context, Run run, Batch batch, WxrItem item) {
+    private void handle(ImportContext context, Run run, Batch batch, Pending next) {
+        WxrItem item = next.item();
+        InvalidBytes sorted = next.sorted();
         String type = text(item.postType());
         String title = text(item.title());
         if (type.equals(NAV_MENU_ITEM)) {
@@ -629,6 +651,12 @@ public class ItemStep implements ImportStep {
             }
             context.counts().add(EXISTING);
         } else {
+            if (sorted.postInvalid()) {
+                // bytes that are not UTF-8 in its title, content, excerpt or guid: WordPress cannot store the post,
+                // and leaves it out with its meta, terms and comments; a title with them is shown empty
+                failed(context, label(type), sorted.shownTitle(), null);
+                return;
+            }
             List<PostImports.MetaEntry> entries = new ArrayList<>(meta.entries());
             Fields fields = fields(context, run, item, type, title, date, gmt, pending);
             Optional<PostSnapshot> post;
@@ -676,6 +704,14 @@ public class ItemStep implements ImportStep {
         }
         for (String leftOut : meta.leftOut()) {
             context.problems().add(metaProblem(type, title, leftOut));
+        }
+        // the rows and terms that held bytes that are not UTF-8 were left out: WordPress drops a meta row silently, and
+        // fails a term with its line, the name shown empty when it held them
+        for (String leftOut : sorted.droppedMeta()) {
+            context.problems().add(metaProblem(type, title, leftOut));
+        }
+        for (Map.Entry<String, String> term : sorted.droppedTerms()) {
+            context.problems().add(termProblem(term.getKey(), term.getValue()));
         }
         if (!item.comments().isEmpty()) {
             context.counts().skip(COMMENTS, item.comments().size());
@@ -1193,6 +1229,16 @@ public class ItemStep implements ImportStep {
         String shown = AuthorNames.shortened(name);
         return ImportProblem.about(
                 TermStep.FAILED, shown, "Failed to import " + AuthorNames.shortened(taxonomy) + " " + shown);
+    }
+
+    /** {@code item} without its last comment: the one a break split. */
+    private static WxrItem withoutLastComment(WxrItem item) {
+        List<WxrComment> comments = item.comments();
+        return comments.isEmpty()
+                ? item
+                : item.toBuilder()
+                        .comments(comments.subList(0, comments.size() - 1))
+                        .build();
     }
 
     /**

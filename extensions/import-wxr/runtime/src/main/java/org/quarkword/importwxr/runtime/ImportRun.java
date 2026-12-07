@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.Semaphore;
@@ -23,6 +24,7 @@ import org.quarkword.importwxr.ImportPhase;
 import org.quarkword.importwxr.ImportProblem;
 import org.quarkword.importwxr.ImportState;
 import org.quarkword.lib.wxr.WxrException;
+import org.quarkword.lib.wxr.WxrProblem;
 import org.quarkword.persistence.SiteScope;
 import org.quarkword.security.Capabilities;
 import org.quarkword.security.RunAs;
@@ -134,6 +136,20 @@ public class ImportRun implements ImportContext.Batches, AbortContext.SystemWork
             finish(context, job, ImportState.DONE, null);
         } catch (ImportStopped stopped) {
             stop(context, job, signal, stopped.reason());
+        } catch (FirstPass.NotWxr refused) {
+            if (!leftForLater(signal, job, refused)) {
+                WxrProblem repair = refused.problem();
+                abort(
+                        context,
+                        job,
+                        ImportState.FAILED,
+                        new ImportProblem(
+                                ReportStep.WXR + repair.kind().name().toLowerCase(Locale.ROOT),
+                                repair.line(),
+                                repair.column(),
+                                Optional.empty(),
+                                FirstPass.NotWxr.MESSAGE));
+            }
         } catch (WxrException unreadable) {
             if (!leftForLater(signal, job, unreadable)) {
                 abort(

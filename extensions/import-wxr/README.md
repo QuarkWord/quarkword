@@ -69,6 +69,35 @@ is ever written to the job's row, its problems or the log. When the worker start
 names the spool gives (32 hex digits, `.wxr` or `.csv`), older than `resume-after` and at least an hour, and held by
 no job of any node. A warning is logged when an existing spool directory grants access to others than its owner.
 
+**Files that are no export.** The first read of the file refuses, before anything is written, what WordPress's importer
+refuses: a file that is not an RSS channel; one without a `wp:wxr_version`, or with a version that is not digits, a
+dot and digits (a plain RSS feed); and one whose DOCTYPE has an internal subset (even an empty `[]`), is not written
+`<!DOCTYPE` in upper case, or follows a byte-order mark. The job fails with WordPress's words, `This does not appear
+to be a WXR file, missing/invalid WXR version number`, under the code `wxr:not_wxr`, `wxr:version_missing`,
+`wxr:version_invalid` or `wxr:doctype`, with the line and column where the reader found it. As in WordPress, a version
+written after the first entry counts, and a plain DOCTYPE before the root (`<!DOCTYPE rss>`, with any root name, with
+`SYSTEM` or `PUBLIC` identifiers, after a comment or an instruction) is read past and reported (`wxr:doctype`). A
+DOCTYPE inside the document ends the reading there, as WordPress's importer stops at it: what came before is imported
+(`wxr:doctype`, then `wxr:malformed`). No DOCTYPE is ever processed: no entity is defined, nothing it names is
+fetched or read. A compressed file is not inflated (WordPress does not read gzip either), so a compressed bomb is
+refused as not WXR. A value longer than `max-value-chars` fails the job in that first read too
+(`quarkword_import_unreadable`). Elements nested deeper than the reader takes, or with a name longer than 1,000
+characters, stop the reading there, as a break in the file does (`wxr:malformed`, see Report). The reader holds one
+entry at a time, so the memory a job takes follows its largest item and the export's terms, not the file's size.
+
+**Bytes that are not UTF-8** are sorted out per object, as WordPress's importer (and its database) sorts them; each
+place is also reported as `wxr:invalid_encoding` with its line and column:
+- in an item's title, content, excerpt or guid (overlong forms and encoded surrogates included), the post is left
+  out, with its meta, terms and comments, with WordPress's line `Failed to import Post “<title>”` (`post_failed`;
+  the quotes are empty when the title holds them);
+- in a meta row or a comment, only that row is left out (a meta row with a `post_meta_failed` problem, where
+  WordPress says nothing);
+- in a term an item names, or in the name or description of a category, tag or term definition, that term is not
+  created, with WordPress's line (`Failed to import post_tag `, `Failed to import category <nicename>`), the name
+  shown empty when it holds them;
+- in a slug, the bytes are read as Latin-1 characters, which the slug rule turns into letters (`s\xFF` is `sy`);
+- anywhere else (the channel's title, an author's names) they become U+FFFD.
+
 `ImportSource.Upload` and `ImportOptions.usersCsv` take files the server received (upload parts), read as they are:
 never pass a path a client named there; that is what `ImportSource.ServerPath` and its allowed directories are for.
 
@@ -477,7 +506,10 @@ The counts, the skipped kinds and the problems of every phase are stored with ea
 (`ImportStatus.counts`, `skipped`, `problems`). The last phase adds what the reader had to repair or noticed in the
 file, each with its line and column and the code `wxr:` and the kind in lower case: `wxr:bare_ampersand`,
 `wxr:illegal_character`, `wxr:unknown_namespace`, and, for an export that was cut off or breaks before its end,
-`wxr:truncated` or `wxr:malformed` at the place where reading stopped. What was read up to there is imported. The
+`wxr:truncated` or `wxr:malformed` at the place where reading stopped. What was read up to there is imported, as in
+WordPress's importer: an item the break cut in two is imported when the break came after the start of its first meta
+row or comment, with its complete meta rows and comments (the row the break split is left out); any other entry the
+break cut in two is left out. The
 reader keeps its first thousand repairs and a marker for the rest. They come after the problems of the other phases,
 but their places are kept free from the start: once the other phases' problems reach `max-problems` less those
 places, further ones are only counted, and the repairs are still listed. When the repairs alone are more than
@@ -660,6 +692,8 @@ nested deeper than the block parser's limit (1024 levels) keeps its block attrib
 | D63 | A parent that would make a post its own ancestor is not set, and is reported: of two items that name each other the first stays at the top level, and a longer ring lacks the one link that would close it. WordPress stores the ring. A parent whose check would have to read more than 20,000 posts above it that the run has not read before is not set either, and is reported; WordPress sets it. Posts the run read before and links it set itself are not read again, so a chain the import links is followed to any depth. |
 | D64 | The attachment URL map also runs over the excerpts of the posts the import created. WordPress replaces the URLs in content and in `enclosure` meta only. |
 | D65 | An import that ends early, failed or cancelled, recounts the terms its committed batches touched as it ends, and a job taken up after a crash goes on where it stood. The next import of the same export then sets the parents and featured images the first had still to set, rewrites the texts of the posts the first created, and recounts their terms. WordPress, when an import dies, leaves the term counts it had deferred stale (a category of three published posts counted as two, one of one counted as none) and the parents it had still to set unset; a second import of the same file does not set those parents, and a term whose posts it only finds there keeps its stale count. |
+| D66 | Elements nest at most 10,000 deep, counted from `<rss>`, so an item holds at most 9,997 levels of markup; deeper nesting ends the reading there, as a break in the file does (`wxr:malformed`, see Report): nothing after it is imported. WordPress's importer reads such an item, ever more slowly (10,000 levels took it 6 s; 100,000 did not end within five minutes). |
+| D67 | A name in the export (of an element, an attribute or a namespace) may be 1,000 characters long; a longer one ends the reading there, as a break in the file does (`wxr:malformed`, see Report): nothing after it is imported. WordPress's importer takes any length. |
 
 ## Source policy
 

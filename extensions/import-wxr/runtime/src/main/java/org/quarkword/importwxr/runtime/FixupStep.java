@@ -650,7 +650,11 @@ public class FixupStep implements ImportStep {
                 // the attachments of the export that have no row at all: left out, refused or failed
                 try (WxrReader reader = context.openReader()) {
                     while (reader.hasNext()) {
-                        if (reader.next() instanceof WxrItem item && ItemStep.ATTACHMENT.equals(item.postType())) {
+                        if (reader.next() instanceof WxrItem read
+                                && (!reader.cutOff() || reader.cutAfterRows())
+                                && ItemStep.ATTACHMENT.equals(
+                                        InvalidBytes.of(read).item().postType())) {
+                            WxrItem item = InvalidBytes.of(read).item();
                             String fetched = Attachments.remoteUrl(item, source);
                             for (String old : Attachments.oldUrls(fetched, item.guid(), null)) {
                                 for (String form : forms(old, source, siteUrl)) {

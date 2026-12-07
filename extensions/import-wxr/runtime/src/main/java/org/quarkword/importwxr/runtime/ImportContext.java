@@ -168,9 +168,18 @@ public final class ImportContext {
         }
     }
 
-    /** The options the job reads the export with. */
+    /**
+     * The options the job reads the export with: lenient, with the configured value limit; without gzip, which
+     * WordPress's importer does not read either (a compressed file is refused as not WXR, and never inflated); with
+     * bytes that are not UTF-8 kept, so that each object that holds them is sorted out as WordPress sorts it (see
+     * {@link InvalidBytes}); and ending at a DOCTYPE inside the document, where WordPress's importer stops.
+     */
     public WxrReadOptions readOptions() {
-        return WxrReadOptions.LENIENT.withMaxCharsPerValue(config.maxValueChars());
+        return WxrReadOptions.LENIENT
+                .withMaxCharsPerValue(config.maxValueChars())
+                .withGzipAutoDetect(false)
+                .withByteEscapes(true)
+                .withDoctypeInDocumentEnds(true);
     }
 
     /** The spooled users CSV while the authors phase runs; empty without one and once that phase ended. */

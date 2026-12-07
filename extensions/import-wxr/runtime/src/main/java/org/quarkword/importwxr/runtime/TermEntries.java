@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.quarkword.lib.wxr.WxrBytes;
 import org.quarkword.lib.wxr.WxrCategory;
 import org.quarkword.lib.wxr.WxrMeta;
 import org.quarkword.lib.wxr.WxrTag;
@@ -45,6 +46,9 @@ final class TermEntries {
      * @param slug the slug as written; may be empty
      * @param parent the parent as written, a slug or a name; empty for tags and for top-level terms
      * @param key the key of the entry's map row
+     * @param invalidBytes whether its name or description held bytes that are not UTF-8: WordPress cannot create such a
+     *     term. The name is then empty (as WordPress shows it), and the description has U+FFFD for them; the slug and
+     *     the parent read them as Latin-1 chars, and a meta row that holds them is left out where meta is added.
      */
     record Entry(
             Group group,
@@ -54,7 +58,21 @@ final class TermEntries {
             String description,
             String parent,
             List<WxrMeta> meta,
-            String key) {}
+            String key,
+            boolean invalidBytes) {
+
+        Entry(
+                Group group,
+                String taxonomy,
+                String slug,
+                String name,
+                String description,
+                String parent,
+                List<WxrMeta> meta,
+                String key) {
+            this(group, taxonomy, slug, name, description, parent, meta, key, false);
+        }
+    }
 
     private TermEntries() {}
 
@@ -64,43 +82,67 @@ final class TermEntries {
                 first.categories().size() + first.tags().size() + first.terms().size());
         Map<String, Integer> seen = new HashMap<>();
         for (WxrCategory category : first.categories()) {
-            String slug = text(category.nicename());
-            entries.add(new Entry(
+            String slug = WxrBytes.latin1(text(category.nicename()));
+            entries.add(entry(
                     Group.CATEGORY,
                     CATEGORY,
                     slug,
-                    text(category.name()),
-                    text(category.description()),
-                    text(category.parent()),
+                    category.name(),
+                    category.description(),
+                    category.parent(),
                     category.termMeta(),
                     key(seen, CATEGORY, category.termId(), slug)));
         }
         for (WxrTag tag : first.tags()) {
-            String slug = text(tag.slug());
-            entries.add(new Entry(
+            String slug = WxrBytes.latin1(text(tag.slug()));
+            entries.add(entry(
                     Group.TAG,
                     POST_TAG,
                     slug,
-                    text(tag.name()),
-                    text(tag.description()),
+                    tag.name(),
+                    tag.description(),
                     "",
                     tag.termMeta(),
                     key(seen, POST_TAG, tag.termId(), slug)));
         }
         for (WxrTerm term : first.terms()) {
-            String taxonomy = text(term.taxonomy());
-            String slug = text(term.slug());
-            entries.add(new Entry(
+            String taxonomy = WxrBytes.replaced(text(term.taxonomy()));
+            String slug = WxrBytes.latin1(text(term.slug()));
+            entries.add(entry(
                     Group.TERM,
                     taxonomy,
                     slug,
-                    text(term.name()),
-                    text(term.description()),
-                    text(term.parent()),
+                    term.name(),
+                    term.description(),
+                    term.parent(),
                     term.termMeta(),
                     key(seen, taxonomy, term.termId(), slug)));
         }
         return entries;
+    }
+
+    /** An entry, its bytes that are not UTF-8 sorted out (see {@link Entry#invalidBytes()}). */
+    private static Entry entry(
+            Group group,
+            String taxonomy,
+            String slug,
+            String name,
+            String description,
+            String parent,
+            List<WxrMeta> meta,
+            String key) {
+        boolean badName = WxrBytes.invalid(name);
+        boolean invalid = badName || WxrBytes.invalid(description);
+        return new Entry(
+                group,
+                taxonomy,
+                slug,
+                badName ? "" : text(name),
+                WxrBytes.replaced(text(description)),
+                WxrBytes.latin1(text(parent)),
+                meta,
+                key,
+                invalid);
     }
 
     private static String text(String field) {

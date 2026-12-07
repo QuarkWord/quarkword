@@ -17,6 +17,7 @@ import org.quarkword.importwxr.ImportPhase;
 import org.quarkword.importwxr.ImportProblem;
 import org.quarkword.importwxr.runtime.TermEntries.Entry;
 import org.quarkword.importwxr.runtime.TermEntries.Group;
+import org.quarkword.lib.wxr.WxrBytes;
 import org.quarkword.lib.wxr.WxrMeta;
 import org.quarkword.taxonomy.Taxonomies;
 import org.quarkword.taxonomy.TermChanges;
@@ -208,7 +209,7 @@ public class TermStep implements ImportStep {
         Settled settled;
         try {
             settled = settle(context.site(), entry, taxonomy.get(), row);
-        } catch (TermException | ForbiddenException refused) {
+        } catch (TermException | ForbiddenException | InvalidBytesRefused refused) {
             // refused before anything was written: the batch goes on
             failed(context, entry);
             return;
@@ -228,6 +229,14 @@ public class TermStep implements ImportStep {
                 : JsonNodeFactory.instance.objectNode().put(PENDING_PARENT, settled.pendingParent());
         record(context, entry, row, settled.term(), settled.created(), pending);
         context.counts().add(settled.created() ? CREATED : REUSED);
+    }
+
+    /** The refusal of an entry WordPress cannot create, for its bytes that are not UTF-8. */
+    private static final class InvalidBytesRefused extends RuntimeException {
+
+        InvalidBytesRefused() {
+            super(null, null, false, false);
+        }
     }
 
     /**
@@ -251,6 +260,10 @@ public class TermStep implements ImportStep {
         Optional<TermSnapshot> existing = terms.exists(taxonomy.key(), entry.slug(), OptionalLong.empty());
         if (existing.isPresent()) {
             return new Settled(existing.get().id(), false, null, false);
+        }
+        if (entry.invalidBytes()) {
+            // a name or description with bytes that are not UTF-8: WordPress cannot create the term
+            throw new InvalidBytesRefused();
         }
         TermChanges.Builder changes =
                 TermChanges.builder().name(entry.name()).slug(entry.slug()).description(entry.description());
@@ -282,6 +295,11 @@ public class TermStep implements ImportStep {
     private void addMeta(ImportContext context, Entry entry, TermId term) {
         List<TermImports.MetaEntry> rows = new ArrayList<>(entry.meta().size());
         for (WxrMeta meta : entry.meta()) {
+            if (WxrBytes.invalid(meta.key()) || WxrBytes.invalid(meta.value())) {
+                // a row with bytes that are not UTF-8 is left out: WordPress cannot store it
+                context.problems().add(metaProblem(entry, WxrBytes.replaced(meta.key() == null ? "" : meta.key())));
+                continue;
+            }
             String key = meta.key();
             if (!MetaRules.key(key)) {
                 // WordPress adds no row for such a key, and says nothing
