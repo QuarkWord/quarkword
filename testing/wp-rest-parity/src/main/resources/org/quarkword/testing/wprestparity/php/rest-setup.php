@@ -94,6 +94,25 @@
  *   image_files {site, id}         the attachment's own files: size, getimagesize, wp_getimagesize,
  *                                  wp_get_image_mime, WebP chunk types and, with Imagick, format, frames, width,
  *                                  height, compression quality, orientation, profile names and channel means
+ * Import operation (ImportParityDbTest; WordPressRestSite.installImporter puts the pinned WordPress Importer 0.9.6 into
+ * wp-content/plugins/wordpress-importer/ first):
+ *   import_wxr {site, as, file, fetch, rewrite, authors, author_map}  imports the WXR file into the site at path
+ *                                  "site" with WP_Import::import, as wp-admin/admin.php runs an importer's second step:
+ *                                  the request is one for <site>wp-admin/admin.php?import=wordpress&step=2 (WP_ADMIN,
+ *                                  WP_LOAD_IMPORTERS), the author form is in $_POST before WordPress loads (so WordPress
+ *                                  slashes it as in a real request), the current user is "as", WP_IMPORTING is defined
+ *                                  and kses is turned on when force_filtered_html_on_import answers true (a network
+ *                                  always does). "authors" lists the export's author logins in the export's order (the
+ *                                  form's imported_authors); "author_map" maps a login to "create" (the form's empty
+ *                                  choice and empty new login: WordPress creates the user from the export's author) or
+ *                                  to an existing user's login (the form's user_map). "fetch" is the form's "Download and
+ *                                  import file attachments" box, "rewrite" its "rewrite URLs" box. HTTP requests are
+ *                                  allowed (no qw_offline block): WP_ACCESSIBLE_HOSTS names 127.0.0.1, the address the
+ *                                  test's file server listens on, which the site switch qw_parity_import_hosts lets
+ *                                  through WordPress's own URL checks. Answers {processed_posts, processed_terms,
+ *                                  processed_authors (old id to new id each), output (the importer's printed text, one
+ *                                  line per <br> or paragraph), included (the importer's files PHP loaded, relative to
+ *                                  the plugin directory)}
  * The script calls WordPress functions; every rule it applies itself is marked "Harness rule" where it happens.
  */
 
@@ -237,6 +256,9 @@ function qw_register_site_types(): void
 {
     if (function_exists('qw_parity_register_book')) {
         qw_parity_register_book();
+    }
+    if (function_exists('qw_parity_register_genre')) {
+        qw_parity_register_genre();
     }
 }
 
@@ -1414,6 +1436,107 @@ function qw_write_upload(array $input): array
     return ['file' => $name, 'url' => $url];
 }
 
+/** The plugin directory the pinned importer is installed into (WordPressRestSite.installImporter). */
+const QW_IMPORTER_DIR = 'wp-content/plugins/wordpress-importer/';
+
+/**
+ * Harness rule: the request wp-admin/admin.php would see for the importer's second step on the site at path "site", set
+ * up before WordPress loads, with the author form in $_POST (WordPress slashes it while it loads, as in a request).
+ */
+function qw_import_request(array $input): void
+{
+    $path = (string) $input['site'];
+    if (1 !== preg_match('#^/[a-z0-9-]+/$#', $path)) {
+        throw new InvalidArgumentException("not a subdirectory site path: $path");
+    }
+    $_SERVER['REQUEST_METHOD'] = 'POST';
+    $_SERVER['REQUEST_URI'] = $path . 'wp-admin/admin.php?import=wordpress&step=2';
+    $_SERVER['SCRIPT_NAME'] = $path . 'wp-admin/admin.php';
+    $_SERVER['PHP_SELF'] = $path . 'wp-admin/admin.php';
+    $_GET = ['import' => 'wordpress', 'step' => '2'];
+    $_REQUEST = $_GET;
+    $imported = [];
+    $map = [];
+    $new = [];
+    foreach ($input['authors'] as $login) {
+        $choice = $input['author_map'][$login] ?? 'create';
+        $imported[] = (string) $login;
+        $map[] = 'create' === $choice ? '0' : (string) $choice;
+        $new[] = '';
+    }
+    $_POST = ['imported_authors' => $imported, 'user_map' => $map, 'user_new' => $new];
+    define('WP_ADMIN', true);
+    define('WP_LOAD_IMPORTERS', true);
+    // Harness rule: the site's configuration blocks external HTTP; the test's file server listens on 127.0.0.1.
+    if (!defined('WP_ACCESSIBLE_HOSTS')) {
+        define('WP_ACCESSIBLE_HOSTS', '127.0.0.1');
+    }
+}
+
+function qw_import_wxr(array $input): array
+{
+    $site = qw_site_id((string) $input['site']);
+    if (get_current_blog_id() !== $site) {
+        throw new RuntimeException('the request did not load the site ' . $input['site']);
+    }
+    $plugin = ABSPATH . QW_IMPORTER_DIR;
+    if (!is_file($plugin . 'src/wordpress-importer.php')) {
+        throw new RuntimeException("the importer is not installed in $plugin");
+    }
+    $file = (string) $input['file'];
+    if (!is_file($file)) {
+        throw new InvalidArgumentException("no such export: $file");
+    }
+    require_once ABSPATH . 'wp-admin/includes/admin.php';
+    // The author form's user_map names users by id; the input names them by login.
+    foreach ($_POST['user_map'] as $n => $choice) {
+        if ('0' !== $choice) {
+            $_POST['user_map'][$n] = (string) qw_user_id(['user' => wp_unslash($choice)]);
+        }
+    }
+    wp_set_current_user(qw_user_id($input, 'as'));
+    // What wp-admin/admin.php does before it runs an importer.
+    define('WP_IMPORTING', true);
+    if (apply_filters('force_filtered_html_on_import', false)) {
+        kses_init_filters();
+    }
+    require $plugin . 'src/wordpress-importer.php';
+    if (!class_exists('WP_Import')) {
+        throw new RuntimeException('the importer did not load (WP_LOAD_IMPORTERS)');
+    }
+    $importer = new WP_Import();
+    $importer->fetch_attachments = !empty($input['fetch']);
+    ob_start();
+    try {
+        $importer->import($file, ['rewrite_urls' => !empty($input['rewrite'])]);
+    } finally {
+        $printed = (string) ob_get_clean();
+    }
+    $lines = preg_split('#<br\s*/?>|</?p>|\R#i', $printed);
+    $output = array_values(array_filter(array_map('trim', $lines), static fn(string $line) => '' !== $line));
+    $root = realpath($plugin) . '/';
+    $included = [];
+    foreach (get_included_files() as $loaded) {
+        if (str_starts_with($loaded, $root)) {
+            $included[] = substr($loaded, strlen($root));
+        }
+    }
+    $ids = static function ($map): object {
+        $out = [];
+        foreach ((array) $map as $old => $new) {
+            $out[(string) $old] = (int) $new;
+        }
+        return (object) $out;
+    };
+    return [
+        'processed_posts' => $ids($importer->processed_posts),
+        'processed_terms' => $ids($importer->processed_terms),
+        'processed_authors' => $ids($importer->processed_authors),
+        'output' => $output,
+        'included' => $included,
+    ];
+}
+
 $qw_input = json_decode((string) file_get_contents($qw_input_file), true, 512, JSON_THROW_ON_ERROR);
 try {
     if ('prepare' === $qw_mode) {
@@ -1428,8 +1551,16 @@ try {
     $_SERVER['REQUEST_URI'] = '/';
     $_SERVER['SCRIPT_NAME'] = '/index.php';
     $_SERVER['PHP_SELF'] = '/index.php';
+    if ('import_wxr' === $qw_mode) {
+        qw_import_request($qw_input);
+    }
     require qw_env('QW_REST_CONFIG');
-    qw_offline();
+    if ('import_wxr' === $qw_mode) {
+        // Harness rule: no mail leaves the site; the import's downloads do (to the test's file server).
+        add_filter('pre_wp_mail', '__return_true');
+    } else {
+        qw_offline();
+    }
     $qw_out = match ($qw_mode) {
         'prepare' => qw_prepare_site(),
         'option' => qw_option($qw_input),
@@ -1478,6 +1609,7 @@ try {
         'write_upload' => qw_write_upload($qw_input),
         'imagick_info' => qw_imagick_info(),
         'image_files' => qw_image_files($qw_input),
+        'import_wxr' => qw_import_wxr($qw_input),
         default => throw new InvalidArgumentException("unknown operation $qw_mode"),
     };
     qw_write($qw_output_file, ['out' => $qw_out]);

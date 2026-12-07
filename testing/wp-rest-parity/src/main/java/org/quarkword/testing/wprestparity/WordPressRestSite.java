@@ -26,10 +26,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.quarkword.testing.wporacle.OracleJson;
+import org.quarkword.testing.wporacle.PinnedRepository;
+import org.quarkword.testing.wporacle.WordPressSources;
 import org.quarkword.testing.wpscenario.NetworkVariant;
 import org.quarkword.testing.wpscenario.ScenarioDatabase;
 import org.quarkword.testing.wpscenario.WordPressScenarioOracle;
@@ -47,7 +51,9 @@ import org.quarkword.testing.wpscenario.WordPressScenarioOracle;
  * {@code qw_parity_quarkword_theme}) is written into {@code wp-content/themes/quarkword/} beside it and removed with
  * it. {@code php -S} runs one worker unless {@link #start(Path, ScenarioDatabase, String, int)} asks for more; with
  * two or more, a request WordPress makes to its own host reaches the server (the plugin's loopback rule) instead of
- * blocking the only worker. Because the plugin, the theme and the uploads folders live in the shared tree, one process
+ * blocking the only worker. {@link #installImporter()} copies the pinned WordPress Importer 0.9.6 into the tree's
+ * {@code wp-content/plugins/wordpress-importer/} for rest-setup.php's {@code import_wxr} operation; it is removed with
+ * the plugin. Because the plugin, the theme, the importer and the uploads folders live in the shared tree, one process
  * at a time serves a tree: a site waits for the tree's lock file ({@code wp-content/qw-rest-site.lock}) while another
  * process's sites are open, as in a parallel Maven build where two modules' parity tests run at once.
  */
@@ -109,6 +115,8 @@ public final class WordPressRestSite implements AutoCloseable {
         final FileChannel channel;
         final FileLock lock;
         int users;
+        /** The importer plugin a site of this JVM installed in the tree; removed with the lease. */
+        Path importer;
 
         TreeLease(FileChannel channel, FileLock lock) {
             this.channel = channel;
@@ -280,7 +288,33 @@ public final class WordPressRestSite implements AutoCloseable {
         operation("option", args);
     }
 
-    /** Stops php -S, drops the site's database and removes the must-use plugin from the tree. */
+    /** The pin of the importer {@link #installImporter()} installs. */
+    public static final String IMPORTER = "wordpress-importer-0.9.6";
+
+    /**
+     * Harness rule: copies every file of the pinned WordPress Importer 0.9.6 (testing/wp-oracle's
+     * {@code wordpress-importer-0.9.6.sha256}, downloaded and checked by {@link WordPressSources}) into the tree's
+     * {@code wp-content/plugins/wordpress-importer/}, where rest-setup.php's {@code import_wxr} loads it, and answers
+     * the paths it copied. The plugin is not activated: the operation loads it as {@code wp-admin/admin.php} loads an
+     * importer. It is removed when the last site of this JVM on the tree closes; a second call reuses the copy.
+     */
+    public Set<String> installImporter() throws IOException, InterruptedException {
+        PinnedRepository pin = PinnedRepository.load(IMPORTER);
+        Set<String> files = new TreeSet<>(pin.sha256ByPath().keySet());
+        synchronized (LEASES) {
+            TreeLease lease = LEASES.get(wordpress);
+            if (lease == null || !leased) {
+                throw new IllegalStateException("the site is closed");
+            }
+            if (lease.importer == null) {
+                Path source = WordPressSources.ensure(pin, files.toArray(String[]::new));
+                lease.importer = ImporterPlugin.install(wordpress, source, files);
+            }
+        }
+        return files;
+    }
+
+    /** Stops php -S, drops the site's database and removes the must-use plugin and the importer from the tree. */
     @Override
     public void close() {
         if (closed) {
@@ -350,7 +384,13 @@ public final class WordPressRestSite implements AutoCloseable {
             }
             LEASES.remove(tree);
             try {
-                lastOut.run();
+                try {
+                    lastOut.run();
+                } finally {
+                    if (lease.importer != null) {
+                        ImporterPlugin.remove(lease.importer);
+                    }
+                }
             } finally {
                 try {
                     lease.lock.release();

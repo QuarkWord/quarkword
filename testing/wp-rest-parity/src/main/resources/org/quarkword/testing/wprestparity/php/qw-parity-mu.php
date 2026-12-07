@@ -71,6 +71,12 @@
  *     first PUT /wp/v2/posts/<id> after the switch was set by 403 rest_cookie_invalid_nonce "Cookie check failed"
  *     (the option qw_parity_nonce_403_done records that it happened; "always": every such PUT);
  *     qw_parity_block_styles adds the theme support wp-block-styles at after_setup_theme (priority 100).
+ *   - import switches (ImportParityDbTest): qw_parity_import_hosts, a site option holding "host:port" entries
+ *     separated by spaces (the test's file server), makes http_request_host_is_external answer true for those hosts
+ *     and http_allowed_safe_ports allow their ports, so the importer's downloads from that server pass WordPress's
+ *     URL checks as downloads from a public host would; qw_parity_genre "1" registers the hierarchical taxonomy
+ *     "genre" on posts (labelled Genre, in REST under "genre"), the taxonomy QuarkWord's import test application
+ *     registers too.
  *   - loopback: when the environment variable QW_PARITY_LOOPBACK holds php -S's port (WordPressRestSite sets it for a
  *     server with two workers or more), a request WordPress makes to its own host (http://localhost/...) is sent to
  *     127.0.0.1 (the address php -S binds) on that port instead of port 80, where nothing listens; WP_ACCESSIBLE_HOSTS
@@ -651,3 +657,38 @@ add_filter('pre_http_request', static function ($response, $args, $url) {
     $args['qw_parity_loopback'] = true;
     return wp_remote_request($target, $args);
 }, 10, 3);
+
+/** The entries of the site switch qw_parity_import_hosts, as [host => [ports]]. */
+function qw_parity_import_hosts(): array
+{
+    $hosts = [];
+    foreach (preg_split('/\s+/', trim((string) get_option('qw_parity_import_hosts', ''))) as $entry) {
+        $colon = strrpos($entry, ':');
+        if (false !== $colon) {
+            $hosts[substr($entry, 0, $colon)][] = (int) substr($entry, $colon + 1);
+        }
+    }
+    return $hosts;
+}
+
+add_filter('http_request_host_is_external', static function ($external, $host) {
+    return array_key_exists((string) $host, qw_parity_import_hosts()) ? true : $external;
+}, 10, 2);
+
+add_filter('http_allowed_safe_ports', static function ($ports, $host) {
+    $allowed = qw_parity_import_hosts();
+    return array_key_exists((string) $host, $allowed) ? array_merge((array) $ports, $allowed[$host]) : $ports;
+}, 10, 2);
+
+/**
+ * Registers "genre" when the current site's switch is set. Called at init for the served site, and by rest-setup.php
+ * for an operation on another site (as qw_parity_register_book).
+ */
+function qw_parity_register_genre(): void
+{
+    if ('1' === get_option('qw_parity_genre') && !taxonomy_exists('genre')) {
+        register_taxonomy('genre', 'post', ['hierarchical' => true, 'label' => 'Genre', 'show_in_rest' => true]);
+    }
+}
+
+add_action('init', 'qw_parity_register_genre', 10);

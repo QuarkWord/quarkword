@@ -175,6 +175,56 @@ is not kept in the repository); then take the same fields from the artifact's `v
 `ImagickFactsSide` refuses a step whose bytes or declared type differ from the recorded upload's, so a changed fixture
 fails the run instead of comparing against another file.
 
+## The import run
+
+`ImportParityDbTest` in `integration-tests/import-wxr` compares QuarkWord's WXR import with WordPress's importer:
+
+```bash
+mvn -pl integration-tests/import-wxr -am test -Pwp-parity -Dtest=ImportParityDbTest \
+  -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=postgresql
+```
+
+`WordPressRestSite.installImporter()` copies every file of the WordPress Importer 0.9.6 pin
+(testing/wp-oracle's `wordpress-importer-0.9.6.sha256`, downloaded and checked by `WordPressSources`) into the tree's
+`wp-content/plugins/wordpress-importer/`, with a marker file, and removes the copy when the JVM's last site on the tree
+closes (a directory without the marker is never replaced or removed). The pin lists the files PHP loaded while the
+importer ran whole imports inside WordPress (testing/wp-oracle's `wordpress-importer-0.9.6.run-files.txt`), and the
+run fails when an import loads a file the pin does not list. The setup operation `import_wxr {site, as, file, fetch,
+rewrite, authors, author_map}` runs the importer's second step as `wp-admin/admin.php` runs it: the request is one for
+`<site>wp-admin/admin.php?import=wordpress&step=2` (`WP_ADMIN`, `WP_LOAD_IMPORTERS`), the author form is in `$_POST`
+before WordPress loads (so WordPress slashes it), the current user is `as`, `WP_IMPORTING` is defined and kses is
+turned on when `force_filtered_html_on_import` answers true (a network always does). Each author maps to `create` (the
+form's empty choice: WordPress creates the user from the export's author block) or to a user's login. It answers the
+importer's `processed_posts`, `processed_terms` and `processed_authors`, its printed lines and the importer files PHP
+loaded. Unlike the other operations it lets HTTP requests out: `WP_ACCESSIBLE_HOSTS` names `127.0.0.1`, and the site
+switch `qw_parity_import_hosts` (a site option of `host:port` entries) makes `http_request_host_is_external` and
+`http_allowed_safe_ports` accept the test's file server, as downloads from a public host would be. The switch
+`qw_parity_genre` registers the hierarchical taxonomy `genre` on posts, in REST, which the test application registers
+too.
+
+Each export of `integration-tests/import-wxr/src/test/resources/wxr/` (`fixture-main.xml` and `fixture-f2.xml`, the
+exports the importer's behaviour was recorded with, and `fixture-blocks.xml`, every block whose ids an import
+remaps) is imported with each option set (attachments fetched and links rewritten; fetched only; neither; and the
+first imported twice into one site) into a new subdirectory site on both sides, as alice, every author created, the
+attachments fetched from the test's file server. Before it, each site gets what the recorded imports' site had (a post
+Dup, the tag t1 and filler posts until WordPress's site gives one the id 10, which the export's attachment 10 names, for
+the main export; Europe/Paris and a post holding the slug `same` for the second). QuarkWord's
+side is the test application with the network turned on by a test profile; each export is first imported once into a
+site of it that is not compared, so every compared import gives new ids there (keeping free ids is covered by the
+import extension's DbTests, not here). Both sites are then read through
+REST in the edit context: the posts, pages, media, synced patterns and navigation menus of the export (QuarkWord does
+not serve `/wp/v2/navigation` yet: its menus are read through the test application, cut to the fields both answer),
+the listings of those routes, the categories, tags and `genre` terms, and the users. Items are paired by their export
+id through each side's map (WordPress's `processed_posts`, QuarkWord's import map), items without one by type and
+title, terms by taxonomy and slug, users by login; ids become refs (`Normalizer`, plus the ids inside content), the
+old site's host becomes `old.invalid`, dates of the run `{now}`, and `_links` and rendered fields are left out; raw
+content and excerpts are compared line by line. An object neither side answers fails the run.
+Every difference is written to `integration-tests/import-wxr/target/import-parity/differences.tsv`, with each case's
+answers beside it. The known differences are `src/test/resources/wp-import-parity-known-differences.txt` there,
+labelled with the rows of `extensions/import-wxr/README.md`'s table, which `ImportKnownDifferenceLabelsTest` checks
+both ways. An entry must name only comparisons that differ: one that also covers a comparison matching WordPress
+fails the run. The run needs at least 8,100 comparisons (known differences are not counted).
+
 ## The WordPress side
 
 `WordPressRestSite.start` clones the template network into a database of its own, prepares it and starts `php -S` on a
