@@ -1,19 +1,14 @@
 package org.quarkword.restwp.runtime.wpv2;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteContext;
 import org.quarkword.media.Media;
 import org.quarkword.media.MediaSnapshot;
-import org.quarkword.media.Processing;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.runtime.PostEntity;
 import org.quarkword.posts.runtime.PostRepository;
@@ -79,31 +74,7 @@ public class MediaReads {
         return rows.findPost(site.siteId(), id)
                 .map(PostEntity::toSnapshot)
                 .filter(post -> post.type().equals("attachment"))
-                .map(MediaReads::fileless);
-    }
-
-    /**
-     * An attachment post without a stored file: no type, storage key or attached file, no dimensions, sizes or
-     * metadata, its stored alternative text (none when it has none), its guid as its URL.
-     */
-    static MediaSnapshot fileless(PostSnapshot post) {
-        List<JsonNode> alt = post.meta("_wp_attachment_image_alt");
-        return new MediaSnapshot(
-                post,
-                "",
-                "",
-                "",
-                Optional.empty(),
-                0,
-                OptionalInt.empty(),
-                OptionalInt.empty(),
-                Map.of(),
-                Optional.empty(),
-                JsonNodeFactory.instance.objectNode(),
-                alt.isEmpty() || !alt.get(0).isTextual() ? "" : alt.get(0).textValue(),
-                Processing.NONE,
-                post.guid(),
-                Map.of());
+                .map(MediaSnapshot::withoutFile);
     }
 
     /** The answer to a request whose attachment is not found: WordPress's invalid post id, 404. */

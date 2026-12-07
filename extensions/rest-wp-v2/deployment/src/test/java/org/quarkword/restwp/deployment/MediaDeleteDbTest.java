@@ -165,19 +165,31 @@ class MediaDeleteDbTest {
     }
 
     @Test
-    void anAttachmentTheMediaModuleCannotDeleteIs500() {
-        // an attachment post written through the posts module alone: no media row, nothing for the media delete
+    void anAttachmentWithoutAFileIsDeletedAsWordPressDeletesIt() {
+        // an attachment post written through the posts module alone, or imported without its file: no media row
         PostId fileless = PostFixtures.builder(TestData.MAIN)
                 .type("attachment")
                 .status("inherit")
                 .author(carol.value())
                 .title("fileless " + suffix())
                 .insert(data);
+        // WordPress refuses to trash it, then deletes it for good and answers it as it was, without file data
         error(
-                delete(carol, MEDIA + "/" + fileless.value() + "?force=1"),
-                500,
-                "rest_cannot_delete",
-                "The post cannot be deleted.");
+                delete(carol, MEDIA + "/" + fileless.value()),
+                501,
+                "rest_trash_not_supported",
+                "The post does not support trashing. Set 'force=true' to delete.");
+        Response deleted = delete(carol, MEDIA + "/" + fileless.value() + "?force=1");
+        assertThat(deleted.statusCode()).as(deleted.asString()).isEqualTo(200);
+        JsonNode body = json(deleted.asString());
+        assertThat(body.get("deleted").booleanValue()).isTrue();
+        JsonNode previous = body.get("previous");
+        assertThat(previous.get("id").longValue()).isEqualTo(fileless.value());
+        assertThat(previous.get("media_type").asText()).isEqualTo("file");
+        assertThat(previous.get("mime_type").asText()).isEmpty();
+        assertThat(previous.get("media_details").toString()).isEqualTo("{}");
+        assertThat(previous.get("missing_image_sizes").toString()).isEqualTo("[]");
+        assertThat(exists(fileless.value())).isFalse();
     }
 
     // ---- helpers

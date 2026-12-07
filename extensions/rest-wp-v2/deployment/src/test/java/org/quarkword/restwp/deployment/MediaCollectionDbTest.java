@@ -92,6 +92,50 @@ class MediaCollectionDbTest {
     }
 
     @Test
+    void attachmentsWithoutAFileAreListedAsWordPressListsThem() {
+        Library site = library();
+        PostId parent = site.post("publish", "parent");
+        long image = site.upload(carol, "real.jpg", 1, upload -> upload);
+        // an attachment post written through the posts module alone, or imported without its file: no media row
+        String guid = "http://old.example/wp-content/uploads/2019/03/bare.png";
+        PostId bare = PostFixtures.builder(site.id())
+                .type("attachment")
+                .status("inherit")
+                .author(bob.value())
+                .parent(parent)
+                .title("bare " + suffix())
+                .insert(data);
+        Jdbc.update(data, "update qw_post set guid = ? where id = ?", guid, bare.value());
+
+        // WordPress lists it with the others, with no type and its guid as the file URL
+        Response all = site.get(bob, "?_fields=id,media_type,mime_type,source_url,media_details");
+        assertThat(ids(all)).containsExactlyInAnyOrder(bare.value(), image);
+        assertThat(all.header("X-WP-Total")).isEqualTo("2");
+        JsonNode listed = null;
+        for (JsonNode item : json(all)) {
+            if (item.get("id").longValue() == bare.value()) {
+                listed = item;
+            }
+        }
+        assertThat(listed).isNotNull();
+        assertThat(listed.get("media_type").asText()).isEqualTo("file");
+        assertThat(listed.get("mime_type").asText()).isEmpty();
+        assertThat(listed.get("source_url").asText()).isEqualTo(guid);
+        assertThat(listed.get("media_details").toString()).isEqualTo("{}");
+        assertThat(ids(site.get(null, "?_fields=id&context=view"))).contains(bare.value());
+        assertThat(ids(site.get(bob, "?_fields=id&context=edit"))).contains(bare.value());
+        // a type filter does not match its empty type, as WordPress's does not
+        Response images = site.get(bob, "?_fields=id&media_type=image");
+        assertThat(ids(images)).containsExactly(image);
+        assertThat(images.header("X-WP-Total")).isEqualTo("1");
+        assertThat(ids(site.get(bob, "?_fields=id&mime_type=image/jpeg"))).containsExactly(image);
+        assertThat(ids(site.get(bob, "?_fields=id&parent=" + parent.value()))).containsExactly(bare.value());
+        // HEAD counts it too
+        Response head = Http.at(site.host(), "test-" + bob.value()).head(MEDIA);
+        assertThat(head.header("X-WP-Total")).isEqualTo("2");
+    }
+
+    @Test
     void hiddenRowsAreCountedButNeverShown() {
         Library site = library();
         PostId draft = site.post("draft", "draft");
