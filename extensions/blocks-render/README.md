@@ -645,7 +645,8 @@ otherwise a `<div>` 10 pixels wider whose images (after the nested shortcodes ra
 one that shows nothing. The attachments come from `RenderMedia.galleryAttachments(GalleryQuery)`: an `ids` or
 `include` list (`wp_parse_id_list`; a list that names no id at all reads every image of the site, one page of
 `posts_per_page`, as WordPress's query does), else the images attached to `id` (the current post by default, `0` for
-the unattached ones) minus `exclude`, always images of status `inherit`, read whoever asks. A parent other than the
+the unattached ones) minus `exclude`, always images of status `inherit`, read whoever asks. A `GalleryQuery` may
+carry a limit (the gallery block's attached media shows at most 100), applied after `exclude`. A parent other than the
 post being rendered must be readable by the viewer (the posts module's read rules) and have no password, else the
 gallery is empty, unless the render context says the visitor gave that password (`RenderContext.passwordGiven`: the
 REST API and the front page answer it from the request's `wp-postpass_` cookie, as WordPress reads it; a password of
@@ -801,7 +802,9 @@ true) is `wp_lazy_loading_enabled`. The `template` context gets no loading attri
 dimensions.
 
 Attachments come from `RenderMedia`: `attachment(id)` and `attachments(ids)` give the view the content tags read
-(sizes, srcset, dimensions from a file name, the edit marker), `attachmentImage(id, size, attr, loading)` is
+(sizes, srcset, dimensions from a file name, the edit marker); `attachments(ids)` reads the list together, as
+WordPress primes its post cache (one query for the posts and one for their media rows, in the order given, missing ids
+left out), `attachmentImage(id, size, attr, loading)` is
 `wp_get_attachment_image` through the media module's `AttachmentImage`, with the loading attributes the caller computed
 (empty inside another content filter, as WordPress gives nothing there). `MediaRenderMedia` serves them from the media
 module's stored attachments, with the site's image sizes and the theme's content width; without the media module the

@@ -180,6 +180,9 @@ final class FixtureRenderMedia implements RenderMedia {
         if (query.include().isPresent() && include.isEmpty() && rows.size() > 10) {
             rows = rows.subList(0, 10);
         }
+        if (query.limit().isPresent() && rows.size() > query.limit().getAsInt()) {
+            rows = rows.subList(0, query.limit().getAsInt());
+        }
         List<GalleryAttachment> out = new ArrayList<>();
         for (JsonNode row : rows) {
             AttachmentData a = data(row.get("ID").asLong()).orElseThrow();

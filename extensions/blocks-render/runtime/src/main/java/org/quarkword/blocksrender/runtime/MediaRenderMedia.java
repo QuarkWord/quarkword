@@ -83,8 +83,17 @@ public class MediaRenderMedia implements RenderMedia {
         if (!present()) {
             return out;
         }
+        List<PostId> wanted = new ArrayList<>();
         for (Long id : new LinkedHashSet<>(Objects.requireNonNull(ids, "ids"))) {
-            attachment(id).ifPresent(view -> out.put(id, view));
+            if (id != null && id > 0) {
+                wanted.add(PostId.of(id));
+            }
+        }
+        if (wanted.isEmpty()) {
+            return out;
+        }
+        for (MediaSnapshot snapshot : media.read(wanted)) {
+            out.put(snapshot.post().id().value(), view(data(snapshot)));
         }
         return out;
     }
@@ -122,10 +131,13 @@ public class MediaRenderMedia implements RenderMedia {
         } else if (query.include().isPresent()) {
             // an id list naming no id: every image, one page of the site's posts_per_page
             MediaQuery.Builder builder = images();
+            query.limit().ifPresent(builder::perPage);
             query.order().forEach(order -> builder.orderBy(order.key(), order.ascending()));
             rows = media.query(builder.build()).items();
         } else {
-            MediaQuery.Builder builder = images().parent(query.parent()).perPage(-1);
+            // without exclusions a limit is the query's page; with them it is applied once they are left out
+            MediaQuery.Builder builder = images().parent(query.parent())
+                    .perPage(query.exclude().isEmpty() ? query.limit().orElse(-1) : -1);
             query.order().forEach(order -> builder.orderBy(order.key(), order.ascending()));
             Set<Long> excluded = new HashSet<>(query.exclude());
             rows = new ArrayList<>();
@@ -135,8 +147,9 @@ public class MediaRenderMedia implements RenderMedia {
                 }
             }
         }
-        List<GalleryAttachment> out = new ArrayList<>(rows.size());
-        rows.forEach(snapshot -> out.add(galleryAttachment(snapshot)));
+        int limit = query.limit().orElse(Integer.MAX_VALUE);
+        List<GalleryAttachment> out = new ArrayList<>(Math.min(rows.size(), limit));
+        rows.stream().limit(limit).forEach(snapshot -> out.add(galleryAttachment(snapshot)));
         return out;
     }
 

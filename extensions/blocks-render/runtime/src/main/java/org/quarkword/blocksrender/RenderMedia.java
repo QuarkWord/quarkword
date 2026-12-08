@@ -21,7 +21,10 @@ public interface RenderMedia {
     /** The attachment with this id on the current site, as the markup needs it; empty for any other id. */
     Optional<AttachmentView> attachment(long id);
 
-    /** The attachments among {@code ids} that exist, read together; a missing id has no entry. */
+    /**
+     * The attachments among {@code ids} that exist, read together as WordPress primes its post cache for a list of
+     * ids (one query for the posts and one for their stored data), in the order given; a missing id has no entry.
+     */
     Map<Long, AttachmentView> attachments(Collection<Long> ids);
 
     /**
@@ -67,6 +70,8 @@ public interface RenderMedia {
      * @param parentMustBeVisible whether the parent must be one the current viewer may read and whose password, if it
      *     has one, the visitor gave, else the gallery shows nothing
      * @param parentPasswordGiven whether the visitor gave the parent's password
+     * @param limit the most attachments shown, when present (a positive number), as WordPress's
+     *     {@code posts_per_page}; the gallery block's attached media shows at most 100
      */
     record GalleryQuery(
             Optional<List<Long>> include,
@@ -74,12 +79,28 @@ public interface RenderMedia {
             List<Long> exclude,
             List<PostOrder> order,
             boolean parentMustBeVisible,
-            boolean parentPasswordGiven) {
+            boolean parentPasswordGiven,
+            OptionalInt limit) {
 
         public GalleryQuery {
             include = Objects.requireNonNull(include, "include").map(List::copyOf);
             exclude = List.copyOf(exclude);
             order = List.copyOf(order);
+            Objects.requireNonNull(limit, "limit");
+            if (limit.isPresent() && limit.getAsInt() <= 0) {
+                throw new IllegalArgumentException("a gallery limit is a positive number: " + limit.getAsInt());
+            }
+        }
+
+        /** A gallery query without a limit, as the gallery shortcode reads it. */
+        public GalleryQuery(
+                Optional<List<Long>> include,
+                long parent,
+                List<Long> exclude,
+                List<PostOrder> order,
+                boolean parentMustBeVisible,
+                boolean parentPasswordGiven) {
+            this(include, parent, exclude, order, parentMustBeVisible, parentPasswordGiven, OptionalInt.empty());
         }
     }
 
