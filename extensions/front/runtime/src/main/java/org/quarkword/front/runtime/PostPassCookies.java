@@ -190,12 +190,16 @@ public class PostPassCookies implements PostPassCookie {
      * name loses its leading whitespace and has its spaces and dots turned into underscores, a value is percent-decoded
      * ({@code +} stays), a pair without {@code =} has an empty value, and the first pair of a name counts. A name with
      * a bracket makes PHP's value an array, whatever came before; that reads as an empty value here (present, and no
-     * hash). The value is a byte string (one character per byte).
+     * hash). A NUL byte ends the cookies, as it ends PHP's cookie string. The value is a byte string (one character
+     * per byte).
      */
     static Optional<String> value(List<String> headers, String name) {
         Optional<String> found = Optional.empty();
         int pairs = 0;
-        for (String header : headers) {
+        for (String full : headers) {
+            // PHP reads the cookies as one C string: a NUL byte ends it, and nothing after it counts
+            int nul = full.indexOf('\0');
+            String header = nul < 0 ? full : full.substring(0, nul);
             int start = 0;
             while (start <= header.length() && pairs < MAX_PAIRS) {
                 int end = header.indexOf(';', start);
@@ -227,6 +231,9 @@ public class PostPassCookies implements PostPassCookie {
                     String raw = equals < 0 ? "" : pair.substring(equals + 1);
                     found = Optional.of(PhpUrls.rawurldecode(PhpUrls.bytes(raw)));
                 }
+            }
+            if (nul >= 0) {
+                break;
             }
         }
         return found;

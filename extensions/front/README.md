@@ -21,8 +21,8 @@ The extension brings `quarkword-core`, `quarkword-persistence`, `quarkword-secur
 `quarkword-taxonomy`, `quarkword-lib-wp-password` (the portable phpass hash of the post-password cookie) and Quarkus
 REST. It uses, when the application has them, the multisite module (a network's sites), the media module (an
 attachment's file, see D12), the revisions module (the autosave a preview shows) and, through the core rendering SPIs
-only, the blocks-render module (`quarkword-blocks-render`: WordPress's block, content and title rendering and the
-styles it collects, see [Rendering](#rendering)). The REST module
+and its main-query view, the blocks-render module (`quarkword-blocks-render`: WordPress's block, content and title
+rendering and the styles it collects, see [Rendering](#rendering)). The REST module
 (`quarkword-rest-wp-v2`) opens the preview sessions that name a preview's viewer and, with this module installed, writes
 its front-end links (`link`, `permalink_template`, `preview_link`, ...) in the site's permalink structure.
 
@@ -112,6 +112,17 @@ styles, `core-block-supports-inline-css` and `wp-style-engine-*-inline-css` with
 WordPress 7.1.3's classic-theme template buffer hoists them) and its footer markup (the bare support style tags and the
 duotone SVG filters) right before `</body>`.
 
+With the blocks-render module, the module fills that module's main-query view (`MainQueryView`, through
+`FrontMainQueryView`; left out of an application without blocks-render) before it calls the renderer, so the blocks a
+renderer renders read the page's main query as WordPress's blocks read the global one: its posts, `found_posts` and
+`max_num_pages` (0 for a single post, as in WordPress), `paged` and `page`, the conditional tags by WordPress name
+(`is_front_page` computed from `show_on_front`, `page_on_front` and the queried object), the queried object (the posts
+page as the page it is; a term by its id and taxonomy), the query variables after the query ran, the shown post as the
+global post (so a block at the top of the page gets its `postId`), the request URI as sent and its query string as
+PHP's `$_GET`. `get_pagenum_link` is built from the page's own address, `wp_login_url()` is `FrontUrls.login()`, and
+the password form's invalid-password notice follows the rule below for whichever post the form is for. A request that
+is not a front-end page (a REST request) gets no main query.
+
 The post-password cookie is read for any post through the posts module's `org.quarkword.posts.PostPassCookie`
 (`unlocks(post, cookieHeaders)`, served by `PostPassCookies`; a post without a password, or with `0`, always is
 unlocked), as WordPress's `post_password_required` answers for every post a theme shows: a theme renderer asks it
@@ -133,8 +144,9 @@ set, `X-Robots-Tag: noindex, nofollow` and `Content-Security-Policy: frame-ances
 
 Password-protected posts work as in WordPress, and with WordPress's own cookies. A singular post with a password shows
 its title (the heading prefixed `Protected: `, as WordPress's `get_the_title` prefixes it whatever the cookie, and
-a private post's `Private: `; the document's `<title>` unprefixed) and, in place of its content, WordPress's form
-(`org.quarkword.front.runtime.PasswordForm`, the 7.1.3 classic-theme markup), to every visitor, logged-in or previewing
+a private post's `Private: `, through the posts module's `PostTitles`; the document's `<title>` unprefixed) and, in
+place of its content, WordPress's form (the posts module's `PasswordForms`, the 7.1.3 classic-theme markup, which the
+blocks share), to every visitor, logged-in or previewing
 alike; the renderer is told the post's `PasswordState`. The form posts the password to `wp-login.php?action=postpass`
 on the site's path (the `siteurl` of a site must therefore be served by the same application). That endpoint, a
 `POST` the catch-all route also takes, sets the `wp-postpass_<md5 of the network's siteurl>` cookie with a fresh

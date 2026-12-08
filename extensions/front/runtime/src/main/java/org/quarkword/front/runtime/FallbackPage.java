@@ -39,6 +39,7 @@ import org.quarkword.posts.FeaturedImages;
 import org.quarkword.posts.PostPassCookie;
 import org.quarkword.posts.PostPasswords;
 import org.quarkword.posts.PostSnapshot;
+import org.quarkword.posts.PostTitles;
 import org.quarkword.posts.runtime.PostEntity;
 import org.quarkword.posts.runtime.PostRepository;
 import org.quarkword.taxonomy.PostFormats;
@@ -282,18 +283,11 @@ public class FallbackPage implements FrontRenderer {
     }
 
     /**
-     * WordPress's {@code get_the_title} on the front end: {@code Protected: } before the title of a post with a
-     * password (neither empty nor {@code 0}), whatever the visitor's cookie, else {@code Private: } before a private
-     * post's; the document's title ({@code single_post_title}) takes neither.
+     * WordPress's {@code get_the_title} prefixes on the front end, as {@link PostTitles} adds them; the document's title
+     * ({@code single_post_title}) takes neither.
      */
     static String entryTitle(String title, String password, String status) {
-        if (!password.isEmpty() && !password.equals("0")) {
-            return "Protected: " + title;
-        }
-        if (status.equals("private")) {
-            return "Private: " + title;
-        }
-        return title;
+        return PostTitles.prefixed(title, password, status);
     }
 
     private static String bodyClass(FrontFlags flags) {

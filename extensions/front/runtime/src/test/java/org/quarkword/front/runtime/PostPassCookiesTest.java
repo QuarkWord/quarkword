@@ -1,6 +1,7 @@
 package org.quarkword.front.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.quarkword.front.runtime.Bounded.bounded;
 
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -196,5 +197,47 @@ class PostPassCookiesTest {
         }
         assertThat(read("=x; =x; =x; =x; =x; " + named + "wp-postpass_x=y")).contains("y");
         assertThat(read(named + "v999=1; wp-postpass_x=y")).isEmpty();
+    }
+
+    @Test
+    void oddBytesAreReadAsPhpReadsThem() {
+        // php -S probe: $_COOKIE as bytes
+        assertThat(read("wp-postpass_x=%00%ff%FEz")).contains("\u0000\u00ff\u00fez");
+        assertThat(read("wp-postpass_x=%D8%00%ZZ%")).contains("\u00d8\u0000%ZZ%");
+        assertThat(read("wp-postpass_x=\u007f")).contains("\u007f");
+        // a NUL byte ends PHP's cookie string: nothing after it counts, in that header or a later one
+        assertThat(read("a=\u0000b; wp-postpass_x=v")).isEmpty();
+        assertThat(read("wp-postpass_x=a\u0000b")).contains("a");
+        assertThat(PostPassCookies.value(List.of("a=\u0000b", "wp-postpass_x=v"), "wp-postpass_x"))
+                .isEmpty();
+        var post = PasswordFormTest.post(9, "s3");
+        assertThat(PostPassCookies.unlocked(post, read("a=\u0000; wp-postpass_x=" + S3_HASH)))
+                .isFalse();
+        assertThat(PostPassCookies.unlocked(post, read("wp-postpass_x=" + S3_HASH + "\u0000junk")))
+                .isTrue();
+        assertThat(PostPassCookies.unlocked(post, read("wp-postpass_x=%00" + S3_HASH)))
+                .isFalse();
+        assertThat(PostPassCookies.unlocked(post, read("wp-postpass_x=" + S3_HASH + "%ff")))
+                .isFalse();
+    }
+
+    @Test
+    void hugeHostileCookiesAreReadWithinBounds() {
+        var post = PasswordFormTest.post(9, "s3");
+        String escapes = "wp-postpass_x=" + "%ff%00%".repeat(150_000);
+        assertThat(bounded(
+                        "a cookie of escapes", escapes.length(), () -> PostPassCookies.unlocked(post, read(escapes))))
+                .isFalse();
+        String pairs = "\u0001=\u0002;%ff=;=;".repeat(50_000) + "wp-postpass_x=" + S3_HASH;
+        assertThat(bounded("many odd pairs", pairs.length(), () -> read(pairs))).isEmpty();
+        String nulFirst = "\u0000" + ("wp-postpass_x=" + S3_HASH + ";").repeat(20_000);
+        assertThat(bounded("a NUL first", nulFirst.length(), () -> read(nulFirst)))
+                .isEmpty();
+        String valueThenJunk = "wp-postpass_x=" + S3_HASH + ";" + "\uffff\ud800;".repeat(200_000);
+        assertThat(bounded(
+                        "a hash, then junk",
+                        valueThenJunk.length(),
+                        () -> PostPassCookies.unlocked(post, read(valueThenJunk))))
+                .isTrue();
     }
 }
