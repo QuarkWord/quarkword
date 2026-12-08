@@ -98,11 +98,12 @@ class CoreBlockFixturesTest {
     }
 
     @Test
-    void fixturesShipTheRawFilesWithoutAssetHandles() {
-        // BlockType.fromBlockJson ignores the asset keys, so no fixture queues a style handle
+    void fixturesCarryTheirBlockStyleHandles() {
+        // as WordPress 7.1.3 registers them (recorded in php): the block's style and editor style, no view assets
         for (BlockType type : CoreBlockFixtures.types()) {
-            assertThat(type.styleHandles()).as(type.name()).isEmpty();
-            assertThat(type.editorStyleHandles()).as(type.name()).isEmpty();
+            String block = "wp-block-" + type.name().substring("core/".length());
+            assertThat(type.styleHandles()).as(type.name()).containsExactly(block);
+            assertThat(type.editorStyleHandles()).as(type.name()).containsExactly(block + "-editor");
             assertThat(type.viewStyleHandles()).as(type.name()).isEmpty();
             assertThat(type.viewScriptModuleIds()).as(type.name()).isEmpty();
         }
