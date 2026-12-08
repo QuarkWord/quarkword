@@ -10,6 +10,8 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import org.quarkword.lib.phpurl.ParsedUrl;
+import org.quarkword.lib.phpurl.PhpUrls;
 import org.quarkword.lib.wpkses.Kses;
 import org.quarkword.media.runtime.DefaultMimeTypes;
 
@@ -201,11 +203,14 @@ public final class MediaPlayers {
 
         if (!phpEmpty(atts.get("src"))) {
             if (youtube) {
-                atts.put("src", PhpUrl.httpsScheme(PhpUrl.removeQueryArg("feature", atts.get("src"))));
+                atts.put("src", httpsScheme(removeQueryArg("feature", atts.get("src"))));
             } else if (vimeo) {
-                String[] parts = PhpUrl.hostAndPath(atts.get("src"));
+                // the host and path of parse_url, each empty when absent, both empty where it answers false
+                Optional<ParsedUrl> parts = PhpUrls.parseUrl(PhpUrls.bytes(atts.get("src")));
+                String hostAndPath = PhpUrls.text(parts.flatMap(ParsedUrl::host).orElse("")
+                        + parts.flatMap(ParsedUrl::path).orElse(""));
                 String loop = phpTruthy(atts.get("loop")) ? "1" : "0";
-                atts.put("src", PhpUrl.addQueryArg("loop", loop, "https://" + parts[0] + parts[1]));
+                atts.put("src", addQueryArg("loop", loop, "https://" + hostAndPath));
             }
         }
 
@@ -242,7 +247,7 @@ public final class MediaPlayers {
             if (inner.indexOf('\n') >= 0) {
                 inner = inner.replace("\r\n", "").replace("\n", "").replace("\t", "");
             }
-            html.append(PhpUrl.phpTrim(inner));
+            html.append(phpTrim(inner));
         }
         fallback(html, fileUrl);
         html.append("</video>");
@@ -299,7 +304,7 @@ public final class MediaPlayers {
         html.append("<source type=\"")
                 .append(type)
                 .append("\" src=\"")
-                .append(KSES.escUrl(PhpUrl.addQueryArg("_", Integer.toString(instance), url)))
+                .append(KSES.escUrl(addQueryArg("_", Integer.toString(instance), url)))
                 .append("\" />");
     }
 
@@ -477,6 +482,56 @@ public final class MediaPlayers {
             return "9.2233720368548E+18";
         }
         return Long.toString(Math.abs(v));
+    }
+
+    /** WordPress's {@code add_query_arg(name, value, uri)} on text. */
+    private static String addQueryArg(String name, String value, String uri) {
+        return PhpUrls.text(PhpUrls.addQueryArg(PhpUrls.bytes(name), PhpUrls.bytes(value), PhpUrls.bytes(uri)));
+    }
+
+    /** WordPress's {@code remove_query_arg(name, uri)} on text. */
+    private static String removeQueryArg(String name, String uri) {
+        return PhpUrls.text(PhpUrls.removeQueryArg(PhpUrls.bytes(name), PhpUrls.bytes(uri)));
+    }
+
+    /**
+     * WordPress's {@code set_url_scheme(url, 'https')}: the URL trimmed as PHP's {@code trim} does, a leading
+     * {@code //} given the scheme, and any leading {@code word://} replaced by {@code https://}.
+     */
+    private static String httpsScheme(String url) {
+        String trimmed = phpTrim(url);
+        if (trimmed.startsWith("//")) {
+            return "https:" + trimmed;
+        }
+        int i = 0;
+        while (i < trimmed.length() && isWord(trimmed.charAt(i))) {
+            i++;
+        }
+        if (i > 0 && trimmed.startsWith("://", i)) {
+            return "https://" + trimmed.substring(i + 3);
+        }
+        return trimmed;
+    }
+
+    private static boolean isWord(char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+    }
+
+    /** PHP's {@code trim}: spaces, tabs, line feeds, carriage returns, NUL and vertical tabs off both ends. */
+    private static String phpTrim(String text) {
+        int from = 0;
+        int to = text.length();
+        while (from < to && trimmed(text.charAt(from))) {
+            from++;
+        }
+        while (to > from && trimmed(text.charAt(to - 1))) {
+            to--;
+        }
+        return text.substring(from, to);
+    }
+
+    private static boolean trimmed(char c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\u0000' || c == '\u000B';
     }
 
     /** PHP's {@code empty()} of a value: {@code ""}, {@code "0"} or a zero number. */
