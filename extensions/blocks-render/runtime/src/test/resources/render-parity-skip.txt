@@ -9,31 +9,8 @@ t3-notes-s2001 result D17 WordPress leaves the 1,002nd marker pair in place abov
 t3-notes-n999 result D17 WordPress leaves one </mark> behind on 999 nested notes; every marker is unwrapped here
 t3-notes-n1000 result D17 WordPress leaves one </mark> behind on 1,000 nested notes; every marker is unwrapped here
 t3-notes-n1500 result D17 WordPress leaves one whole marker behind on 1,500 nested notes; every marker is unwrapped here
-# These pipeline hand cases predate the block supports and still run the pipeline without the support beans, so the
-# layout classes, the classic theme's group inner container and the stored layout CSS WordPress adds are missing; the
-# block-supports families render the same blocks with the supports (README D1).
-t3-rp-g2 do_blocks D1 core/group renders its layout classes and the classic inner container
-t3-rp-g20 do_blocks D1 core/group renders its layout classes and the classic inner container
-t3-rp-g21 do_blocks D1 core/group renders its layout classes and the classic inner container
-t3-bs-g1 do_blocks D1 core/group renders its layout classes and the classic inner container
-t3-bs-g11 do_blocks D1 core/columns renders its layout classes and stores layout CSS
-t3-bs-g12 do_blocks D1 core/buttons renders its layout classes
-t4-rp-g14 do_blocks D1 core/group renders its layout classes and the classic inner container
-t4-rp-g16 do_blocks D1 core/group renders its layout classes and the classic inner container
-t4-rp-g17 do_blocks D1 core/group renders its layout classes and the classic inner container
-t4-rp-g27 do_blocks D1 core/group renders its layout classes and the classic inner container
-t4-rp-g31-nested do_blocks D1 core/group renders its layout classes and the classic inner container
-t4-rp-g34-nested do_blocks D1 core/group renders its layout classes and the classic inner container
-t4-rp-g35 do_blocks D1 core/group renders its layout classes and the classic inner container
-t4-rp-g60 do_blocks D1 core/group renders its layout classes and the classic inner container
-t3-bs-g11 styles D1 the layout support stores the columns' flex-wrap rule
-t3-bs-g12 styles D1 the stored CSS of the request's earlier columns case
-t3-bs-g13 styles D1 the stored CSS of the request's earlier columns case
-t3-bs-g11 queued D9 core block asset handles are registered in M3f: the core/columns and core/column fixture types carry none, so their style handles are not queued
-t3-bs-g12 queued D9 core block asset handles are registered in M3f: the core/buttons and core/button fixture types carry none, so their style handles are not queued
-t3-bs-g13 queued D9 core block asset handles are registered in M3f: the handles of the request's earlier columns and buttons cases
 # The block-hooks pass writes attributes through lib-wp-blocks, whose own differences carry over (README D5).
-t5-bigint apply_block_hooks D5 an integer beyond 64 bits stays exact; WordPress writes the float 1.2345678901234567e+19
+none apply_block_hooks D5 the re-serialised attributes keep lib-wp-blocks's differences (an API-built integer beyond 64 bits stays exact, an overflow is written as null, {"0":"x"} and {} keep their shape); the parsed big integer of t5-bigint is a float in both
 # The stored styles print as WordPress does; one PHP size artefact is documented only (README D8), its 16 KB
 # neighbour t6-pcre-neighbour is a recorded case.
 none stored_styles D8 about 1.6 MB of </style> followed by <style>x repeats makes wp_add_inline_style's preg_replace hit the PCRE backtrack limit and WordPress drops the inline CSS; QuarkWord keeps it
@@ -50,22 +27,6 @@ bt-40 html D13 no block_default_classname filter: WordPress's filter renames the
 bt-152 html D1 core/navigation-link has no renderer before M3f (M3f core renderers); Navigation link :hover (selector-less block: root selector falls back to the instance class)
 bt-152 css D1 core/navigation-link has no renderer before M3f (M3f core renderers); Navigation link :hover (selector-less block: root selector falls back to the instance class)
 bt-171 html D1 core/site-title has no renderer before M3f (M3f core renderers); Group with a wp-elements class: dynamic blocks like core/site-title nested inside are unaffected
-# The excerpt cases render the core fixture types, whose style handles are M3f's (README D9), through the pipeline
-# without the support beans (README D1).
-t8-rp-g105 queued D9 the core/heading fixture type carries no style handle
-t8-ex-g105-get queued D9 the core/heading fixture type carries no style handle
-t8-ex-g105 queued D9 the core/heading fixture type carries no style handle
-t8-rp-g106 excerpt_remove_blocks D1 core/quote renders its layout classes
-t8-rp-g106 queued D9 the core/quote fixture type carries no style handle
-t8-ex-g106-get queued D9 the core/quote fixture type carries no style handle
-t8-ex-g106 queued D9 the core/quote fixture type carries no style handle
-t8-rp-g112 excerpt_remove_blocks D1 an empty core/group renders its layout classes and the classic inner container
-t8-rp-g113 queued D9 the core/heading, html, preformatted and verse types carry no style handles (html, preformatted and verse are not registered at all)
-t8-ex-g113-get queued D9 the core/heading, html, preformatted and verse types carry no style handles
-t8-ex-g113 queued D9 the core/heading, html, preformatted and verse types carry no style handles
-t8-rp-pullquote-table queued D9 the core/pullquote, table and media-text types are not registered, so their style handles are not queued
-t8-ex-pullquote-table-get queued D9 the core/pullquote, table and media-text types are not registered, so their style handles are not queued
-t8-ex-pullquote-table queued D9 the core/pullquote, table and media-text types are not registered, so their style handles are not queued
 none excerpt_remove_blocks D14 no excerpt_allowed_blocks and excerpt_allowed_wrapper_blocks filters: the allowed lists are WordPress's constants
 none the_content D15 a shortcode handler re-entering the_content inside a block post: WordPress leaves wpautop at priority -1 and corrupts later posts; QuarkWord keeps the request's order
 none the_content D16 the playlist shortcode is registered but not rendered (M3f)
@@ -130,20 +91,17 @@ t11-fix-div-zero av_players D35 WordPress stops with a PHP DivisionByZeroError o
 none duotone D37 an array colour, an array selector or a theme preset that is not an object or has an array slug: WordPress stops with a type error; QuarkWord leaves it out and logs it
 # [embed], autoembed and the oEmbed post-meta cache. QuarkWord asks only allow-listed providers and never
 # discovers (README D38), embeds none of this site's own URLs (D39), and asks at most max-fetches providers per request
-# (D41). The embed block's style handle and the content tags' auto-sizes style are D9 and D21.
+# (D41). The content tags' auto-sizes style is D21.
 t12-g120 the_content D38 WordPress discovers the page's oEmbed endpoint and embeds it; QuarkWord asks no provider and leaves the URL
 t12-g152 the_content D38 WordPress asks again with format=xml after a 501; QuarkWord makes one request and falls back
 none the_content D38 WordPress ships 55 trusted providers; QuarkWord's are the allow-listed ones (oembed D1), filtered unless trusted
 t12-g142 the_content D39 WordPress embeds this site's own post (its embed template, two random secrets); QuarkWord leaves the URL
 none the_content D40 WordPress caches an embed rendered without a post in an oembed_cache post; QuarkWord asks again on every call
 t12-cap the_content D41 the 21st provider exchange of one request gets the fallback in QuarkWord; WordPress asks every provider
-t12-blocks queued D9 the core/embed fixture type carries no style handle
 t12-g137 queued D21 the content tags queue wp-img-auto-sizes-contain where WordPress enqueues it in the page head
 # Block-level presets and block visibility. A preset value or slug that holds a brace, a semicolon or a
 # CSS escape of one is dropped (README D43): WordPress prints bt-116's palette colour and its injected rule.
 bt-116 after D43 a preset value holding a semicolon or a brace is dropped; WordPress prints it and its injected body{display:none} rule
-e3t10-ex-hidden-in-quote-get queued D9 the core/quote fixture type carries no style handle
-e3t10-ex-hidden-in-quote queued D9 the core/quote fixture type carries no style handle
 none presets D44 a text preset entry or a list or map slug stops WordPress with a PHP type error; QuarkWord leaves the entry out
 # prepend_attachment and wp_replace_insecure_home_url. The content tags of an attachment page queue the
 # auto-sizes style (README D21).
@@ -158,11 +116,11 @@ t16-own-home-slash with_options D39 WordPress discovers and asks its own page's 
 t16-own-home-backslash with_options D39 WordPress discovers and asks its own page's endpoint and caches {{unknown}}; QuarkWord leaves its own URLs alone
 # Differences no oracle case can show: the harness has no input that reaches them (regular-expression schema keywords,
 # PHP type errors on scalar hook lists), WordPress extension points QuarkWord has no SPI for, or state the harness
-# does not model (the style registry, the running hooks, the fresh_site option, an HTTPS request's home_url).
+# does not model (printed asset tags, the running hooks, the fresh_site option, an HTTPS request's home_url).
 none attributes D2 a pattern or patternProperties keyword of a block attribute schema is not evaluated: the value is accepted where WordPress checks it; no core block declares either
 none apply_block_hooks D3 a scalar metadata.ignoredHookedBlocks or _wp_ignored_hooked_blocks is a PHP type error in WordPress and a stored PHP-serialised array fails json_decode; QuarkWord reads the first as an empty list and uses the second
 none apply_block_hooks D4 no hooked_block_types, hooked_block and hooked_block_{type} filters: the hooked blocks are the registered types' blockHooks
-none queued D6 no style registry: every enqueued handle is queued, where WordPress drops a handle nobody registered and keeps a handle's ?args
+none queued D6 registered handles are known but nothing prints <link> or <script> until the assets module; script handles are queued unchecked, addInlineStyle registers an unknown handle and a handle's ?args are dropped
 none supports_call D19 a text, number or list settings argument of fontSizeValue counts as no override; WordPress reads a text as a query string through wp_parse_args
 none content_tags D22 the running hooks are not tracked: content filtered in another context during the_content and the block theme's header contexts are decided by the caller
 none content_tags D23 no content-tag, loading-optimisation, srcset or attachment-image filters; lazy loading is one switch and the threshold a configuration value

@@ -49,7 +49,6 @@ import org.quarkword.lib.wpshortcode.ShortcodeHandler;
 import org.quarkword.media.markup.AttachmentData;
 import org.quarkword.media.markup.AttachmentImage;
 import org.quarkword.media.runtime.PrependAttachmentFilter;
-import org.quarkword.testing.wpcoreblocks.CoreBlockFixtures;
 import org.quarkword.testing.wpcoreblocks.TestHeadingRenderer;
 
 /**
@@ -173,7 +172,7 @@ final class TestChain {
     }
 
     /**
-     * The harness types, the WordPress core types of {@code testing/wp-core-blocks} (the harness types win on a
+     * The harness types, every WordPress core type of {@code testing/wp-core-blocks} (the harness types win on a
      * clash) with the heading renderer that adds {@code wp-block-heading}, plus {@code test/nested}, whose renderer
      * runs this chain on the {@code content} attribute, and {@code core/freeform} (the wrapper the block-hooks pass
      * leaves around classic text with odd-spaced delimiters; WordPress gives a core block without a {@code style}
@@ -184,7 +183,7 @@ final class TestChain {
         for (BlockType type : TestBlocks.all()) {
             types.put(type.name(), type);
         }
-        for (BlockType type : CoreBlockFixtures.types()) {
+        for (BlockType type : RenderFunctions.CoreTypes.ALL) {
             types.putIfAbsent(type.name(), type);
         }
         types.put(

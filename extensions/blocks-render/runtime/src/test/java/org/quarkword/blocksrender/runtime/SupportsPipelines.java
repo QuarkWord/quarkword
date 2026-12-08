@@ -1,6 +1,7 @@
 package org.quarkword.blocksrender.runtime;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,6 +55,22 @@ public final class SupportsPipelines {
                 theme, t -> new Pipeline(RenderFunctions.supportsTypes(), filterSet(filters(t))));
     }
 
+    private static final Map<String, Pipeline> WITH_TEST_FILTERS = new ConcurrentHashMap<>();
+
+    /**
+     * The pipeline for {@code theme} with the php harness's test filters {@code testFilters} added after the support
+     * filters ({@link TestBlocks#filters}), as the driver adds them for one case.
+     */
+    public static Pipeline pipeline(String theme, Collection<String> testFilters) {
+        if (testFilters.isEmpty()) {
+            return pipeline(theme);
+        }
+        List<String> names = List.copyOf(testFilters);
+        return WITH_TEST_FILTERS.computeIfAbsent(
+                theme + "|" + String.join(",", names),
+                k -> new Pipeline(RenderFunctions.supportsTypes(), filterSet(filters(theme), names)));
+    }
+
     /**
      * A pipeline for {@code theme} whose variation filter asks {@code variationCss} for the instance
      * stylesheets (the shared pipelines ask the shipped {@code NoVariationCss}); not cached.
@@ -67,6 +84,11 @@ public final class SupportsPipelines {
      * {@code render_block_<name>} for the names it lists, after the harness's own filters for that name.
      */
     static Pipeline.FilterSet filterSet(List<Object> filters) {
+        return filterSet(filters, List.of());
+    }
+
+    /** {@link #filterSet(List)} with the harness's named test filters after the support filters. */
+    static Pipeline.FilterSet filterSet(List<Object> filters, Collection<String> testFilters) {
         List<Object> plain = new ArrayList<>();
         Map<String, List<BlockOutputFilter>> named = new LinkedHashMap<>();
         for (Object filter : filters) {
@@ -79,7 +101,7 @@ public final class SupportsPipelines {
                 plain.add(filter);
             }
         }
-        Pipeline.FilterSet base = TestBlocks.filters(List.of(), plain);
+        Pipeline.FilterSet base = TestBlocks.filters(testFilters, plain);
         Map<String, List<BlockOutputFilter>> all = new LinkedHashMap<>(base.named());
         named.forEach((name, list) -> all.merge(name, list, (a, b) -> {
             List<BlockOutputFilter> joined = new ArrayList<>(a);

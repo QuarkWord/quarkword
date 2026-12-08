@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.concurrent.ConcurrentHashMap;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockSupports;
 import org.quarkword.blocks.BlockType;
@@ -80,22 +81,25 @@ final class RenderFunctions {
     private final GlobalSettings settings;
     private final Map<String, RequestRenderScope> scopes = new HashMap<>();
     private final Map<Long, String> fixturePostTypes = fixturePostTypes();
+    /** The theme of the case being answered; a request group's scope takes its style registry. */
+    private String caseTheme = THEME;
 
     RenderFunctions(GlobalSettings settings) {
         this.settings = settings;
     }
 
     Optional<JsonNode> ours(RecordedRenderCase c) {
+        caseTheme = c.theme();
         return switch (c.fn()) {
             case "settings" -> Optional.of(settings());
-            case "do_blocks", "render_block" -> Optional.of(blocks(c.fn(), c.request(), c.in()));
+            case "do_blocks", "render_block" -> Optional.of(blocks(c.fn(), c.request(), c.theme(), c.in()));
             case "apply_block_hooks" -> Optional.of(blockHooks(c.request(), c.in()));
             case "unique_ids" -> Optional.of(uniqueIds(c.request(), c.in()));
             case "stored_styles" -> Optional.of(storedStyles(c.in()));
             case "the_content" -> Optional.of(theContent(c.request(), c.in()));
             case "the_title" -> Optional.of(theTitle(c.request(), c.in()));
             case "get_the_excerpt", "the_excerpt", "excerpt_remove_blocks" ->
-                Optional.of(excerpt(c.fn(), c.request(), c.in()));
+                Optional.of(excerpt(c.fn(), c.request(), c.theme(), c.in()));
             case "content_tags" -> Optional.of(TextNode.valueOf(contentTags(c.request(), c.in())));
             case "attachment_image" -> Optional.of(attachmentImage(c.request(), c.in()));
             case "do_shortcode" -> Optional.of(TextNode.valueOf(doShortcode(c.request(), c.theme(), c.in())));
@@ -121,30 +125,37 @@ final class RenderFunctions {
         return out;
     }
 
-    /** {@code do_blocks} or {@code render_block} with the test filters and the post the case names. */
-    private ObjectNode blocks(String fn, String request, ObjectNode in) {
+    /**
+     * {@code do_blocks} or {@code render_block} with the block supports of the case's theme, the test filters and the
+     * post the case names, then the request's {@code block-supports} store.
+     */
+    private ObjectNode blocks(String fn, String request, String theme, ObjectNode in) {
         List<String> filters = new ArrayList<>();
         for (JsonNode name : in.path("filters")) {
             filters.add(name.asText());
         }
-        Pipeline pipeline = TestBlocks.pipeline(filters);
+        Pipeline pipeline = SupportsPipelines.pipeline(theme, filters);
         Optional<RenderPost> post = post(in.get("post"));
         String content = in.path("content").asText("");
-        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
+        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> newScope());
         return ScopeAccess.runIn(scope, () -> {
-            String html;
-            if ("render_block".equals(fn)) {
-                Block first = WpBlocks.parse(content).get(0);
-                html = post.isPresent()
-                        ? scope.withPost(post, () -> pipeline.renderBlock(first))
-                        : pipeline.renderBlock(first);
-            } else {
-                html = pipeline.doBlocks(content, new TestBlocks.Context(post));
-            }
+            String html = SupportsHarness.inTheme(theme, () -> {
+                if ("render_block".equals(fn)) {
+                    Block first = WpBlocks.parse(content).get(0);
+                    return post.isPresent()
+                            ? scope.withPost(post, () -> pipeline.renderBlock(first))
+                            : pipeline.renderBlock(first);
+                }
+                return pipeline.doBlocks(content, new TestBlocks.Context(post));
+            });
             ObjectNode out = OracleJson.MAPPER.createObjectNode();
             out.put("out", html);
-            // the block-supports store is written by the supports; nothing stores CSS yet
-            out.put("styles", "");
+            out.put(
+                    "styles",
+                    StyleEngine.stylesheetFromContext(
+                            scope.styleStores(),
+                            "block-supports",
+                            StylesheetOptions.defaults().withPrettify(false)));
             ArrayNode queued = out.putArray("queued");
             scope.assets().styles().forEach(queued::add);
             return out;
@@ -182,6 +193,24 @@ final class RenderFunctions {
             throw new UncheckedIOException(e);
         }
     }
+    /** A request group's scope, whose style queue takes the handles the case's theme registers. */
+    private RequestRenderScope newScope() {
+        return new RequestRenderScope(styleRegistry(caseTheme));
+    }
+
+    /**
+     * The style handles WordPress registers on {@code theme}: the core blocks' (a block theme's include the
+     * {@code -theme} handles) and the php harness's own. The themes without a fixture ({@code quarkword}) are classic.
+     */
+    static FixtureStyleRegistry styleRegistry(String theme) {
+        return FixtureStyleRegistry.of(BLOCK_THEMES.computeIfAbsent(
+                theme,
+                t -> ThemeFixture.THEMES.contains(t)
+                        && ThemeFixture.load(t).themeSupports().blockTheme()));
+    }
+
+    private static final Map<String, Boolean> BLOCK_THEMES = new ConcurrentHashMap<>();
+
     /** The driver's theme: {@code QW_THEME}, by default {@code qwclassic}. */
     static final String THEME = Optional.ofNullable(System.getenv("QW_THEME")).orElse("qwclassic");
 
@@ -207,7 +236,7 @@ final class RenderFunctions {
             post = Optional.of(TestBlocks.post(p.id().value(), p.type(), meta));
         }
         String content = in.path("content").asText("");
-        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
+        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> newScope());
         Optional<RenderPost> current = post;
         return ScopeAccess.runIn(scope, () -> {
             ObjectNode out = OracleJson.MAPPER.createObjectNode();
@@ -225,7 +254,7 @@ final class RenderFunctions {
      * counter.
      */
     private ArrayNode uniqueIds(String request, ObjectNode in) {
-        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
+        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> newScope());
         ArrayNode out = OracleJson.MAPPER.createArrayNode();
         for (JsonNode call : in.path("calls")) {
             JsonNode prefix = call.path("prefix");
@@ -245,8 +274,9 @@ final class RenderFunctions {
      * {@code prettify}: the rules stored through the style engine with the context, the inline css and the enqueues
      * on the collector, then the printed stored styles and the bare support tags.
      */
-    private static ObjectNode storedStyles(ObjectNode in) {
-        RequestRenderScope scope = new RequestRenderScope(in.path("prettify").asBoolean(false));
+    private ObjectNode storedStyles(ObjectNode in) {
+        RequestRenderScope scope = new RequestRenderScope(
+                in.path("prettify").asBoolean(false), ScopeContentMedia.DEFAULT_THRESHOLD, styleRegistry(caseTheme));
         for (JsonNode batch : in.path("rules")) {
             List<CssRuleEntry> entries = new ArrayList<>();
             for (JsonNode rule : batch.path("rules")) {
@@ -298,7 +328,7 @@ final class RenderFunctions {
         TestChain chain = chains.computeIfAbsent(remove, RenderFunctions::chain);
         Optional<RenderPost> post = post(in.get("post"));
         String content = in.path("content").asText("");
-        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
+        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> newScope());
         return ScopeAccess.runIn(scope, () -> {
             ObjectNode out = OracleJson.MAPPER.createObjectNode();
             out.put("out", chain.run(content, new TestBlocks.Context(post)));
@@ -317,7 +347,7 @@ final class RenderFunctions {
     private ObjectNode theTitle(String request, ObjectNode in) {
         TestExcerpts excerpts = excerpts(List.of());
         Optional<RenderPost> post = post(in.get("post"));
-        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
+        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> newScope());
         return ScopeAccess.runIn(scope, () -> {
             ObjectNode out = OracleJson.MAPPER.createObjectNode();
             out.put(
@@ -332,11 +362,12 @@ final class RenderFunctions {
 
     /**
      * The driver's {@code get_the_excerpt}, {@code the_excerpt} and {@code excerpt_remove_blocks}: the excerpt chains
-     * of {@link TestExcerpts} over the chain whose beans the case's {@code remove} list leaves out, for an ad-hoc post
+     * of {@link TestExcerpts} over the chain whose beans the case's {@code remove} list leaves out, its blocks rendered
+     * with the block supports of the case's theme ({@link SupportsPipelines}), for an ad-hoc post
      * with the case's content and excerpt ({@code null}: no post), with the case's {@code excerpt_length}, on the
      * request group's scope.
      */
-    private ObjectNode excerpt(String fn, String request, ObjectNode in) {
+    private ObjectNode excerpt(String fn, String request, String theme, ObjectNode in) {
         List<String> remove = new ArrayList<>();
         for (JsonNode name : in.path("remove")) {
             remove.add(name.asText());
@@ -345,7 +376,7 @@ final class RenderFunctions {
         for (JsonNode name : in.path("remove_excerpt")) {
             removeExcerpt.add(name.asText());
         }
-        TestExcerpts excerpts = excerpts(remove, removeExcerpt);
+        TestExcerpts excerpts = excerpts(remove, removeExcerpt, theme);
         String content = in.path("content").asText("");
         String excerpt = in.path("excerpt").asText("");
         JsonNode postNode = in.get("post");
@@ -363,17 +394,17 @@ final class RenderFunctions {
         JsonNode length = in.get("excerpt_length");
         TestExcerpts.Ctx ctx = new TestExcerpts.Ctx(
                 post, length == null || length.isNull() ? OptionalInt.empty() : OptionalInt.of(length.asInt()));
-        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
+        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> newScope());
         return ScopeAccess.runIn(scope, () -> {
             ObjectNode out = OracleJson.MAPPER.createObjectNode();
-            String answer = switch (fn) {
+            String answer = SupportsHarness.inTheme(theme, () -> switch (fn) {
                 case "get_the_excerpt" -> excerpts.getTheExcerpt(excerpt, ctx);
                 case "the_excerpt" -> excerpts.rendered(excerpt, ctx);
                 default ->
                     post.isPresent()
                             ? scope.withPost(post, () -> excerpts.blocks().remove(content))
                             : excerpts.blocks().remove(content);
-            };
+            });
             out.put("out", answer);
             // the block-supports store's CSS (block visibility inside a kept block stores its rules)
             out.put(
@@ -394,7 +425,20 @@ final class RenderFunctions {
 
     /** The excerpt chains, with {@code wp_filter_content_tags} on the_excerpt unless the case removes it. */
     private TestExcerpts excerpts(List<String> remove, List<String> removeExcerpt) {
-        TestChain chain = chains.computeIfAbsent(remove, RenderFunctions::chain);
+        return excerpts(chains.computeIfAbsent(remove, RenderFunctions::chain), removeExcerpt);
+    }
+
+    /** {@link #excerpts(List, List)} over a chain whose blocks render with the block supports of {@code theme}. */
+    private TestExcerpts excerpts(List<String> remove, List<String> removeExcerpt, String theme) {
+        TestChain chain = supportsChains.computeIfAbsent(
+                theme + "|" + remove,
+                k -> chainBuilder(remove)
+                        .pipeline(SupportsPipelines.pipeline(theme))
+                        .build());
+        return excerpts(chain, removeExcerpt);
+    }
+
+    private TestExcerpts excerpts(TestChain chain, List<String> removeExcerpt) {
         return excerptChains
                 .computeIfAbsent(chain, k -> new HashMap<>())
                 .computeIfAbsent(
@@ -406,13 +450,19 @@ final class RenderFunctions {
 
     /** The chain without the beans {@code remove} names; {@code wp_filter_content_tags} unless named. */
     private static TestChain chain(List<String> remove) {
+        return chainBuilder(remove).build();
+    }
+
+    private static TestChain.Builder chainBuilder(List<String> remove) {
         // the options of a with_options case
         TestChain.Builder builder = TestChain.builder().remove(remove).options(CASE_OPTIONS);
         if (!remove.contains("wp_filter_content_tags")) {
             builder.contentTags(FixtureRenderMedia.standard());
         }
-        return builder.build();
+        return builder;
     }
+
+    private final Map<String, TestChain> supportsChains = new HashMap<>();
 
     private final Map<TestChain, Map<Boolean, TestExcerpts>> excerptChains = new HashMap<>();
 
@@ -421,14 +471,15 @@ final class RenderFunctions {
     /**
      * The block types of the supports parity: the harness types of {@link TestBlocks} (their {@code core/paragraph}
      * and {@code core/group} carry the style handles the php harness queues, so they win over the fixture copies), the
-     * WordPress core types of {@code testing/wp-core-blocks} and the probe types of {@link SupportTestBlocks}.
+     * WordPress core types of {@code testing/wp-core-blocks} (all of them, as WordPress registers them) and the probe
+     * types of {@link SupportTestBlocks}.
      */
     static BlockTypes supportsTypes() {
         Map<String, BlockType> types = new LinkedHashMap<>();
         for (BlockType type : TestBlocks.all()) {
             types.put(type.name(), type);
         }
-        for (BlockType type : CoreBlockFixtures.types()) {
+        for (BlockType type : CoreTypes.ALL) {
             types.putIfAbsent(type.name(), type);
         }
         for (BlockType type : SupportTestBlocks.types()) {
@@ -446,6 +497,13 @@ final class RenderFunctions {
                 type -> attributes.get(type.name()).deepCopy());
     }
 
+    /** Every WordPress core block type, as WordPress registers them all; built once. */
+    static final class CoreTypes {
+        static final List<BlockType> ALL = CoreBlockFixtures.all().blockTypes();
+
+        private CoreTypes() {}
+    }
+
     private static final BlockTypes SUPPORTS_TYPES = supportsTypes();
 
     static {
@@ -460,7 +518,7 @@ final class RenderFunctions {
      * further fields.
      */
     private ObjectNode supportsRender(String request, String theme, ObjectNode in) {
-        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
+        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> newScope());
         JsonNode extra = in.get("extra");
         SupportTestBlocks.extra = extra instanceof ObjectNode o ? o.deepCopy() : OracleJson.MAPPER.createObjectNode();
         String markup = in.path("markup").asText("");
@@ -1003,7 +1061,10 @@ final class RenderFunctions {
     private RequestRenderScope mediaScope(String request, ObjectNode in) {
         return scopes.computeIfAbsent(
                 request,
-                k -> new RequestRenderScope(false, in.path("threshold").asInt(ScopeContentMedia.DEFAULT_THRESHOLD)));
+                k -> new RequestRenderScope(
+                        false,
+                        in.path("threshold").asInt(ScopeContentMedia.DEFAULT_THRESHOLD),
+                        styleRegistry(caseTheme)));
     }
 
     /**
@@ -1267,7 +1328,7 @@ final class RenderFunctions {
             return builder.build();
         });
         String content = in.path("content").asText("");
-        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
+        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> newScope());
         return ScopeAccess.runIn(scope, () -> {
             String html = chain.run(content, new TestBlocks.Context(post));
             ObjectNode answer = OracleJson.MAPPER.createObjectNode();
@@ -1466,7 +1527,7 @@ final class RenderFunctions {
         }
         boolean loop = in.path("loop").asBoolean(true);
         RenderContext ctx = new AttachmentContext(Optional.of(TestBlocks.post(id, "attachment")), loop);
-        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> new RequestRenderScope());
+        RequestRenderScope scope = scopes.computeIfAbsent(request, k -> newScope());
         return ScopeAccess.runIn(scope, () -> {
             ObjectNode out = OracleJson.MAPPER.createObjectNode();
             out.put("out", chain.run(in.path("content").asText(""), ctx));
@@ -1582,7 +1643,7 @@ final class RenderFunctions {
         boolean secure = in.path("secure").asBoolean(false);
         JsonNode postpass = in.get("postpass");
         PageContext context = new PageContext(Optional.of(post), secure, postpass == null ? null : postpass.asText());
-        RequestRenderScope scope = new RequestRenderScope();
+        RequestRenderScope scope = new RequestRenderScope(styleRegistry(theme));
         return ScopeAccess.runIn(scope, () -> {
             String content = SupportsHarness.inTheme(PAGE_SUPPORTS_THEME, () -> chain.run(post.content(), context))
                     .replace("]]>", "]]&gt;");
