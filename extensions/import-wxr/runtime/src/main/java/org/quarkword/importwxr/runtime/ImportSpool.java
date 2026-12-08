@@ -35,7 +35,7 @@ import org.quarkword.importwxr.ImportException;
 @Singleton
 public class ImportSpool {
 
-    private static final SecureRandom RANDOM = new SecureRandom();
+    private final SecureRandom random = new SecureRandom();
 
     private static final int BUFFER = 64 * 1024;
 
@@ -161,7 +161,7 @@ public class ImportSpool {
             createDirectory();
             while (true) {
                 byte[] name = new byte[16];
-                RANDOM.nextBytes(name);
+                random.nextBytes(name);
                 Path file = directory.resolve(HexFormat.of().formatHex(name) + extension);
                 try {
                     return Files.createFile(file, ownerOnly(false));
