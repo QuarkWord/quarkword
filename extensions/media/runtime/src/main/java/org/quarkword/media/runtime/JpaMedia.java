@@ -23,8 +23,11 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -376,6 +379,46 @@ public class JpaMedia implements Media {
         Objects.requireNonNull(attachment, "attachment");
         requireFeature(site);
         return unchecked(site.siteId(), attachment);
+    }
+
+    @Override
+    @Transactional(
+            dontRollbackOn = {IllegalArgumentException.class, ForbiddenException.class, UnauthorizedException.class})
+    public List<MediaSnapshot> read(Collection<PostId> attachments) {
+        Objects.requireNonNull(attachments, "attachments");
+        requireFeature(site);
+        LinkedHashSet<Long> wanted = new LinkedHashSet<>();
+        for (PostId attachment : attachments) {
+            wanted.add(Objects.requireNonNull(attachment, "attachment").value());
+        }
+        if (wanted.isEmpty()) {
+            return List.of();
+        }
+        SiteId siteId = site.siteId();
+        Map<Long, PostEntity> found = new HashMap<>();
+        for (List<Long> chunk : chunks(List.copyOf(wanted), ROW_CHUNK)) {
+            postRows.find("siteId = ?1 and id in ?2", TenantIds.param(siteId), chunk).list().stream()
+                    .filter(post -> post.type.equals("attachment"))
+                    .forEach(post -> found.put(post.id, post));
+        }
+        Map<Long, MediaEntity> rows = new HashMap<>();
+        List<Long> foundIds = wanted.stream().filter(found::containsKey).toList();
+        for (List<Long> chunk : chunks(foundIds, ROW_CHUNK)) {
+            mediaRows
+                    .find("siteId = ?1 and postId in ?2", TenantIds.param(siteId), chunk)
+                    .list()
+                    .forEach(row -> rows.put(row.postId, row));
+        }
+        MediaStorage files = storage.storage();
+        long mainSiteId = runtimeConfig.mainSiteId();
+        List<MediaSnapshot> out = new ArrayList<>(foundIds.size());
+        for (long id : foundIds) {
+            MediaEntity row = rows.get(id);
+            if (row != null) {
+                out.add(snapshot(found.get(id).toSnapshot(), row, files, site.site(), mainSiteId));
+            }
+        }
+        return out;
     }
 
     @Override

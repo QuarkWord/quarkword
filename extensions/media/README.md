@@ -79,9 +79,12 @@ MediaPage images = media.query(MediaQuery.builder().mimeTypes(List.of("image")).
   `missingSizes(id)` lists the registered sizes it lacks, as WordPress lists them for its REST view.
 - `find(id)` reads an attachment with its media row, with the posts module's read rules; `read(id)` reads it with no
   capability check, as WordPress's own lookup, for a caller that decides access itself (empty for an attachment
-  without a media row). `update(id, MediaChanges)` saves the title, caption, description,
-  parent, author and status through `Posts.update` and the alternative text (cleaned as a text field) into the media
-  row; the post is saved even when only the alternative text changes, as WordPress saves it.
+  without a media row). `read(ids)` reads a list of attachments the same way, together, as WordPress primes its post
+  cache for a list of ids: one query for the posts and one for their media rows per thousand ids, in the order given,
+  each id once, the ids that are no attachment with a media row left out. `update(id, MediaChanges)` saves the
+  title, caption, description, parent, author and status through `Posts.update` and the alternative text (cleaned as
+  a text field) into the media row; the post is saved even when only the alternative text changes, as WordPress
+  saves it.
 - `delete(id)` deletes an attachment for good through `Posts.delete` with `force` (`delete_post` needed): featured
   images that name it are cleared and its media row goes with the post; once the delete has committed, its files are
   removed (a legacy thumbnail no other attachment names, the sizes, the untouched original, the files of the

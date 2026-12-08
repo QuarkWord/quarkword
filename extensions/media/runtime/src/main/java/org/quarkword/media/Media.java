@@ -3,6 +3,7 @@ package org.quarkword.media;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -121,6 +122,14 @@ public interface Media {
      * post, and for an attachment without a media row.
      */
     Optional<MediaSnapshot> read(PostId attachment);
+
+    /**
+     * The attachments among {@code attachments} with their media rows, as {@link #read(PostId)} reads each one (no
+     * capability is checked), read together as WordPress primes its post cache for a list of ids: one query for the
+     * posts and one for their media rows, for every thousand ids. In the order given, each id once (at its first
+     * place); an id that is no attachment of the current site, or one without a media row, is left out.
+     */
+    List<MediaSnapshot> read(Collection<PostId> attachments);
 
     /**
      * Copies {@code body} to a new file in the active storage's temporary area ({@link MediaStorage#temporaryFile})
