@@ -319,6 +319,31 @@ identity counts as logged out. A query by id or slug is never paged and checks e
 single post. `PostPage` holds the posts, the number of matching posts and the number of pages. The Javadoc of
 `PostQuery`, `OrderKey`, `DateCondition` and `DateBound` gives the full rules.
 
+### Adjacent posts, archives, titles and the password form
+
+These serve the front end and the dynamic blocks, so every module that prints posts uses one implementation.
+
+- `AdjacentPosts.adjacent` is WordPress's `get_adjacent_post`: the nearest post of the same type before or after a
+  post by post date, a post with the same date counting as before when its id is lower. Visitors who are not logged in
+  see published posts; logged-in users also see private posts, all of them with the type's `read_private_posts`, else
+  their own. Password-protected posts are adjacent, as in WordPress. Excluded terms skip every post that has one, in any
+  taxonomy; "in the same term" asks for a post sharing one of the post's terms of the taxonomy that is not excluded. An
+  unregistered taxonomy finds nothing. Term facts come from the taxonomy module's `TermConditionProvider`; without that
+  module no taxonomy is checked, no post has terms and exclusions exclude nothing.
+- `PostArchives` holds the counts behind `wp_get_archives` and `get_calendar`. It counts published posts of one type
+  by their local post date. `groups` gives yearly, monthly, weekly or daily groups, newest first or oldest first, with
+  an optional limit; weeks are numbered under the site's `start_of_week` as WordPress's archives number them, and a
+  weekly group names its oldest post's date, as WordPress does, from which the week's first and last days follow. Calendars use
+  `daysWithPosts`, `previousMonthWithPosts` and `nextMonthWithPosts`. The calendar block's guard is
+  `hasPublishedPosts`. The database counts the groups (by local day for days and weeks), moving each stored date by
+  the zone's offset, which the statement holds for every zone transition between the first and the last post. The calendar's days take at most one query per
+  day of the month, so a month of many posts costs no more than one of a few.
+- `PostTitles.prefixed` adds `get_the_title`'s front-end prefixes: `Protected: ` for a post with a password (neither
+  empty nor `0`), else `Private: ` for a private post. The `the_title` filters run on the result.
+- `PasswordForms.html` writes `get_the_password_form`'s classic markup, with the invalid-password notice on request.
+  `PasswordForms.PROTECTED_EXCERPT` is the excerpt of a protected post. `PostPasswords.required` and the front module's
+  `PostPassCookie` decide when the form replaces the content.
+
 ### Events
 
 Events are `SiteEvent`s, fired synchronously inside the transaction that caused them (an observer that throws marks
@@ -530,12 +555,13 @@ for a save. A lock refresh therefore takes the site's post lock for a moment eve
 | D35 | With the media module, only attachments of an image type can be featured images; any other attachment removes the featured image, as WordPress does. Without it, any attachment counts as an image. `PostLocks.release` answers `false` when the stored value no longer equals the expected one, where WordPress's `wp-remove-post-lock` answers `1`; and the release value is `"<now - window + 5>:<user>"` as WordPress writes it, with QuarkWord's window. |
 | D36 | Preview links carry a computed token: HMAC-SHA256 over the site, the post, the user and a tick of half `quarkword.posts.preview-lifetime` with a per-site secret (`quarkword_preview_secret`), valid for the current and the previous tick and only for the user it was issued to, who must hold `edit_post` now. WordPress's `preview_nonce` (10 hexadecimal characters) is derived from the action `post_preview_{id}`, the user id, the user's login session token and a tick of half the nonce life (one day by default), and is likewise valid for the current and the previous tick, 12 to 24 hours; QuarkWord's token has no session token in its message, so logging out does not revoke a token by itself (the preview session's user still has to be the token's user and hold `edit_post` now), while deleting the option revokes every link of the site at once, which WordPress has no counterpart for. |
 | D37 | The viewer of the front module's preview pages comes from a QuarkWord preview session (`PreviewSessions`, a random token stored as a hash and bound to the site) rather than WordPress's login cookie, and the editor's unlock nonce is a one-time `LockReleaseTokens` token bound to the post, the user and the lock value, consumed on first use whatever the outcome; WordPress's unlock nonce (`update-post_{id}`) is an ordinary nonce, reusable any number of times within its 12 to 24 hours and not bound to a lock value (the release itself compares the stored lock with the value sent). |
-| D38 | A week or date unit condition that would need more than `quarkword.posts.query-date-spans` ranges of dates compares the local post date the database computes, as WordPress compares `post_date`: PostgreSQL's `timezone` with the site's zone; MySQL's `CONVERT_TZ`, which needs MySQL's time-zone tables for a named zone (without them, the zone's standard offset applies, so the summer hour is off) and converts only dates from 1970 to 3000 (outside them, the zone's standard offset of 1970 or 3001 applies). On PostgreSQL a date before 15 October 1582 is written through the JDBC driver's Julian calendar, so the database reads it some days off the date QuarkWord shows. Within the limit, the ranges are computed in Java and give the same rows on both databases. |
+| D38 | A week or date unit condition that would need more than `quarkword.posts.query-date-spans` ranges of dates compares the local post date the database computes, as WordPress compares `post_date`: PostgreSQL's `timezone` with the site's zone; MySQL's `CONVERT_TZ`, which needs MySQL's time-zone tables for a named zone (without them, the zone's standard offset applies, so the summer hour is off) and converts only dates from 1970 to 3000 (outside them, the zone's standard offset of 1970 or 3001 applies). Within the limit, the ranges are computed in Java and give the same rows on both databases. |
 | D39 | A kept id (`importId`, WordPress's `import_id`) is kept only when no post of the network has it, since post ids are unique across sites; WordPress checks its site's own table. Ids above `quarkword.posts.max-kept-id` (2147483647 by default) are never kept, where WordPress keeps any free id: the identity is shared by the network, so keeping an id moves every later post of every site above it, and one imported item with a huge id would push all new ids past 2^53, which JavaScript clients (the admin among them) no longer read exactly. Keeping an id needs the `import` capability; `wp_insert_post` checks nothing. |
 | D40 | `PostLookups.exists` (`post_exists`) compares the title as given, so a title with a backslash is found; WordPress strips the backslash from the title it compares and never finds such a post, so its importer inserts it again on every run. The title comparison ignores case but not accents or other collation equivalences (`ß` and `ss`, full-width letters), and the type is compared exactly; WordPress's default MySQL collation ignores all of these. |
 | D41 | Of several posts `PostLookups.exists` matches, the lowest id is returned. WordPress's query has no order: it returns the first row of MySQL's plan, often by status, then date, then id, so which post it names can change with the table's size and statistics. |
 | D42 | `PostImports` writes need the `import` capability; WordPress's `add_post_meta`, `stick_post` and its importer's SQL backfills check nothing. With `skipIdentical`, `addMeta` leaves out a row whose key already holds an equal value, so importing a file again into a post it finds does not double the post's meta; WordPress's importer adds every row again. |
 | D43 | `wp_template`, `wp_template_part`, `wp_global_styles` and `wp_navigation` are registered with `show_in_rest` off until QuarkWord serves their routes: `/wp/v2/types` does not list them and there is no `/wp/v2/templates`, `/wp/v2/template-parts`, `/wp/v2/global-styles` or `/wp/v2/navigation`, which WordPress serves. |
+| D44 | Adjacent posts compare the stored GMT dates, so two posts dated within the hour a daylight-saving change repeats can be ordered differently from WordPress, which compares local date texts. Archive and calendar counts group by the local date the site's current zone gives (see D3), with the zone's offsets written into the statement, so MySQL needs no time-zone tables. A limit of 0 lists no group, as WordPress lists none, but without WordPress's database error. |
 
 The parity tests (`-Pwp-parity`) compare slugs, slug truncation, keys, post type and status registration, local and
 GMT date conversions, the save filters of titles, content and excerpts, and the search tokenizer with WordPress

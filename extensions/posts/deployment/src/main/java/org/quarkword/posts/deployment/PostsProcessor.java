@@ -26,6 +26,8 @@ import org.quarkword.core.deployment.spi.PostStatusBuildItem;
 import org.quarkword.core.deployment.spi.PostTypeBuildItem;
 import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
 import org.quarkword.core.deployment.spi.SiteScopedTableBuildItem;
+import org.quarkword.posts.AdjacentPosts;
+import org.quarkword.posts.PostArchives;
 import org.quarkword.posts.PostAuthors;
 import org.quarkword.posts.PostMeta;
 import org.quarkword.posts.PostPermissions;
@@ -55,7 +57,13 @@ class PostsProcessor {
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
         return UnremovableBeanBuildItem.beanTypes(
-                PostCapabilityFacts.class, PostMeta.class, Posts.class, PostPermissions.class, PostAuthors.class);
+                PostCapabilityFacts.class,
+                PostMeta.class,
+                Posts.class,
+                PostPermissions.class,
+                PostAuthors.class,
+                AdjacentPosts.class,
+                PostArchives.class);
     }
 
     @BuildStep

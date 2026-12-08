@@ -1,5 +1,6 @@
 package org.quarkword.posts;
 
+import java.util.List;
 import java.util.function.Supplier;
 import org.quarkword.core.SiteId;
 
@@ -23,5 +24,30 @@ public interface TermConditionProvider {
      */
     default <T> T forQuery(Supplier<T> clauses) {
         return clauses.get();
+    }
+
+    /**
+     * Whether {@code taxonomy} is registered; {@link AdjacentPosts} finds no post for one that is not. By default
+     * every taxonomy counts as registered.
+     */
+    default boolean registered(String taxonomy) {
+        return true;
+    }
+
+    /**
+     * The ids of {@code post}'s terms of {@code taxonomy}, in id order, as {@link AdjacentPosts} reads them for a post
+     * in the same term; empty when the taxonomy is not registered or not registered for the post's type. By default
+     * none.
+     */
+    default List<Long> assignedTerms(SiteId site, PostSnapshot post, String taxonomy) {
+        return List.of();
+    }
+
+    /**
+     * The condition for posts of {@code site} that have none of {@code termIds}, whatever their taxonomy, as
+     * {@link #condition} answers one ({@link TermCondition.None} when no post can have them). By default no condition.
+     */
+    default TermCondition withoutTerms(SiteId site, List<Long> termIds, String postId, String paramPrefix) {
+        return new TermCondition.None();
     }
 }
