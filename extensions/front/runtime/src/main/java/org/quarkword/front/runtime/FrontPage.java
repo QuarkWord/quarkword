@@ -28,6 +28,7 @@ import org.quarkword.front.FrontResolver;
 import org.quarkword.front.Permalinks;
 import org.quarkword.front.QueryVars;
 import org.quarkword.front.Viewer;
+import org.quarkword.lib.phpurl.PhpUrls;
 import org.quarkword.posts.PostPasswords;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PreviewTokens;

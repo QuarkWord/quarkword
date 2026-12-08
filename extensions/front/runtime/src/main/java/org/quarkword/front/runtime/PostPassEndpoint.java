@@ -15,6 +15,8 @@ import org.quarkword.core.QuarkWordClock;
 import org.quarkword.core.SiteContext;
 import org.quarkword.front.FrontAnswer;
 import org.quarkword.front.FrontUrls;
+import org.quarkword.lib.phpurl.ParsedUrl;
+import org.quarkword.lib.phpurl.PhpUrls;
 
 /**
  * WordPress's {@code wp-login.php?action=postpass}: a request to {@code wp-login.php} on the site's path whose
@@ -112,9 +114,7 @@ public class PostPassEndpoint {
             return Optional.empty();
         }
         String requestUri = entry.target();
-        String homeHost = PhpUrls.parseUrl(urls.home())
-                .map(parts -> parts.host == null ? "" : parts.host)
-                .orElse("");
+        String homeHost = PhpUrls.parseUrl(urls.home()).flatMap(ParsedUrl::host).orElse("");
         String fallback = urls.admin("");
         Map<String, List<String>> headers = loginHeaders();
         if (urls.forceSslAdmin() && !urls.isSsl()) {
@@ -135,7 +135,7 @@ public class PostPassEndpoint {
         }
         boolean secure = target.filter(value -> !phpEmpty(value))
                 .flatMap(PhpUrls::parseUrl)
-                .map(parts -> "https".equals(parts.scheme))
+                .map(parts -> parts.scheme().filter("https"::equals).isPresent())
                 .orElse(false);
         if (post.get("post_password") instanceof String password) {
             Optional<String> cookie =

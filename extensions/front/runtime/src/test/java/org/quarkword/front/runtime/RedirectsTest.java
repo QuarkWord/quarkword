@@ -3,13 +3,15 @@ package org.quarkword.front.runtime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.quarkword.lib.phpurl.PhpUrls;
 
 /**
- * The pieces WordPress builds its redirects from, each with WordPress 7.1.3's answer (redirects.out in the slice
- * folder): the {@code Location} sanitising, PHP's query-string handling, and the end-of-URL normalisations of the
- * canonical redirect.
+ * The pieces WordPress builds its redirects from, each with WordPress 7.1.3's answer: the {@code Location}
+ * sanitising, the query-argument handling of the canonical redirect, and its end-of-URL normalisations. PHP's own URL
+ * functions are tested in lib-php-url.
  */
 class RedirectsTest {
 
@@ -24,85 +26,28 @@ class RedirectsTest {
     }
 
     @Test
-    void parseStr() {
-        assertThat(PhpUrls.parseStr("p=1&utm_source=x"))
-                .containsExactly(Map.entry("p", "1"), Map.entry("utm_source", "x"));
-        assertThat(PhpUrls.parseStr("x=a+b&y=&z"))
-                .containsExactly(Map.entry("x", "a b"), Map.entry("y", ""), Map.entry("z", ""));
-        assertThat(PhpUrls.parseStr("a%5B%5D=1&a%5B%5D=2&b.c=3").toString()).isEqualTo("{a={0=1, 1=2}, b_c=3}");
-        assertThat(PhpUrls.parseStr("a[x]=1&a[y][z]=2").toString()).isEqualTo("{a={x=1, y={z=2}}}");
-        assertThat(PhpUrls.parseStr(" lead=1&a b=2").toString()).isEqualTo("{lead=1, a_b=2}");
-        assertThat(PhpUrls.parseStr("a[=1").toString()).isEqualTo("{a_=1}");
-        assertThat(PhpUrls.parseStr("a]=1").toString()).isEqualTo("{a]=1}");
-        assertThat(PhpUrls.parseStr("=x&k").toString()).isEqualTo("{k=}");
-        assertThat(PhpUrls.parseStr("p=1&p=2").toString()).isEqualTo("{p=2}");
-        assertThat(PhpUrls.parseStr("a=1&a[]=2").toString()).isEqualTo("{a={0=2}}");
-        assertThat(PhpUrls.parseStr("q=%zz").toString()).isEqualTo("{q=%zz}");
-        assertThat(PhpUrls.text((String) PhpUrls.parseStr("n=%C3%A9").get("n"))).isEqualTo("é");
-    }
-
-    @Test
-    void parseStrNestingLimit() {
-        // PHP's max_input_nesting_level (64): a deeper name drops the whole variable, values set before it included,
-        // and later pairs go on (PHP 8 parse_str)
-        assertThat(depth(PhpUrls.parseStr("a" + "[x]".repeat(64) + "=1&b=2").get("a")))
-                .isEqualTo(64);
-        assertThat(PhpUrls.parseStr("a" + "[x]".repeat(65) + "=1&b=2").toString())
-                .isEqualTo("{b=2}");
-        assertThat(PhpUrls.parseStr("a" + "[x]".repeat(70) + "=1&b=2").toString())
-                .isEqualTo("{b=2}");
-        assertThat(PhpUrls.parseStr("a" + "[]".repeat(65) + "=1&b=2").toString())
-                .isEqualTo("{b=2}");
-        assertThat(PhpUrls.parseStr("a=1&a" + "[x]".repeat(65) + "=1&b=2").toString())
-                .isEqualTo("{b=2}");
-        assertThat(PhpUrls.parseStr("a[x]=1&a" + "[x]".repeat(65) + "=1").toString())
-                .isEqualTo("{}");
-        assertThat(PhpUrls.parseStr("a" + "[x]".repeat(65) + "=1&a[y]=2").toString())
-                .isEqualTo("{a={y=2}}");
-        assertThat(PhpUrls.parseStr("a b" + "[x]".repeat(65) + "=1&a_b=3&c=1").toString())
-                .isEqualTo("{a_b=3, c=1}");
-        // an unclosed bracket is a level too; what follows a closing bracket is ignored
-        assertThat(PhpUrls.parseStr("a" + "[x]".repeat(64) + "[=1").toString()).isEqualTo("{}");
-        assertThat(PhpUrls.parseStr("a" + "[x]".repeat(64) + "[x]z=1").toString())
-                .isEqualTo("{}");
-        assertThat(depth(PhpUrls.parseStr("a" + "[x]".repeat(64) + "]=1").get("a")))
-                .isEqualTo(64);
-        assertThat(depth(PhpUrls.parseStr("a" + "[x]".repeat(64) + "z[x]=1").get("a")))
-                .isEqualTo(64);
-    }
-
-    private static int depth(Object value) {
-        int depth = 0;
-        while (value instanceof Map<?, ?> map) {
-            depth++;
-            value = map.get("x");
-        }
-        return depth;
-    }
-
-    @Test
     void queryArguments() {
-        assertThat(PhpUrls.removeQueryArgs("p=1&utm_source=x&x=a b", "p")).isEqualTo("utm_source=x&x=a+b");
-        assertThat(PhpUrls.removeQueryArgs("p=1&x=a+b&y=&z", "p")).isEqualTo("x=a+b&y&z");
-        assertThat(PhpUrls.removeQueryArgs("foo", "p")).isEqualTo("foo");
-        assertThat(PhpUrls.removeQueryArgs("a=b?c&p=1", "p")).isEqualTo("a=b?c");
-        assertThat(PhpUrls.removeQueryArgs("p=1&post_type=book&a%5B%5D=1", "p", "post_type"))
+        assertThat(PhpUrls.removeQueryArg("p", "p=1&utm_source=x&x=a b")).isEqualTo("utm_source=x&x=a+b");
+        assertThat(PhpUrls.removeQueryArg("p", "p=1&x=a+b&y=&z")).isEqualTo("x=a+b&y&z");
+        assertThat(PhpUrls.removeQueryArg("p", "foo")).isEqualTo("foo");
+        assertThat(PhpUrls.removeQueryArg("p", "a=b?c&p=1")).isEqualTo("a=b?c");
+        assertThat(PhpUrls.removeQueryArg(List.of("p", "post_type"), "p=1&post_type=book&a%5B%5D=1"))
                 .isEqualTo("a%5B0%5D=1");
-        assertThat(PhpUrls.removeQueryArgs("p=1&preview=true", "preview")).isEqualTo("p=1");
-        assertThat(PhpUrls.removeQueryArgs("", "x")).isEqualTo("");
+        assertThat(PhpUrls.removeQueryArg("preview", "p=1&preview=true")).isEqualTo("p=1");
+        assertThat(PhpUrls.removeQueryArg("x", "")).isEqualTo("");
         Map<String, Object> args = new LinkedHashMap<>();
         args.put("utm_source", "nl");
         args.put("x", "a%20b");
-        assertThat(PhpUrls.addQueryArgs(args, "http://wp.test/2025/11/20/hello-world/"))
+        assertThat(PhpUrls.addQueryArg(args, "http://wp.test/2025/11/20/hello-world/"))
                 .isEqualTo("http://wp.test/2025/11/20/hello-world/?utm_source=nl&x=a%20b");
-        assertThat(PhpUrls.addQueryArgs(Map.of("x", "1"), "http://wp.test/?p=16"))
+        assertThat(PhpUrls.addQueryArg(Map.of("x", "1"), "http://wp.test/?p=16"))
                 .isEqualTo("http://wp.test/?p=16&x=1");
-        assertThat(PhpUrls.addQueryArgs(Map.of("x", "1"), "http://wp.test/a/#top"))
+        assertThat(PhpUrls.addQueryArg(Map.of("x", "1"), "http://wp.test/a/#top"))
                 .isEqualTo("http://wp.test/a/?x=1#top");
-        assertThat(PhpUrls.addQueryArgs(Map.of("y", ""), "http://wp.test/a/")).isEqualTo("http://wp.test/a/?y");
-        assertThat(PhpUrls.removeQueryArgsNotIn("p=16&utm=1", "http://wp.test/?p=16", "p", "name"))
+        assertThat(PhpUrls.addQueryArg(Map.of("y", ""), "http://wp.test/a/")).isEqualTo("http://wp.test/a/?y");
+        assertThat(CanonicalRedirects.removeQueryArgsNotIn("p=16&utm=1", "http://wp.test/?p=16", "p", "name"))
                 .isEqualTo("p=16&utm=1");
-        assertThat(PhpUrls.removeQueryArgsNotIn("p=16&utm=1", "http://wp.test/x/", "p", "name"))
+        assertThat(CanonicalRedirects.removeQueryArgsNotIn("p=16&utm=1", "http://wp.test/x/", "p", "name"))
                 .isEqualTo("utm=1");
     }
 
@@ -118,7 +63,7 @@ class RedirectsTest {
     }
 
     private static String reattached(String query, String url) {
-        return PhpUrls.addQueryArgs(PhpUrls.rawurlencodeDeep(PhpUrls.parseStr(query)), url);
+        return PhpUrls.addQueryArg(CanonicalRedirects.rawurlencodeKeysAndValues(PhpUrls.parseStr(query)), url);
     }
 
     @Test
@@ -175,32 +120,8 @@ class RedirectsTest {
 
     private static String query(String query) {
         String result = CanonicalRedirects.withoutQueryPunctuation(query);
-        result = PhpUrls.trim(CanonicalRedirects.withoutEmptyArgs(result), '&');
+        result = PhpStrings.trim(CanonicalRedirects.withoutEmptyArgs(result), '&');
         result = CanonicalRedirects.withRss2(result);
         return CanonicalRedirects.withoutLeadingQuestionMark(result);
-    }
-
-    @Test
-    void parseUrl() {
-        PhpUrls.Url ported = PhpUrls.parseUrl("http://localhost:8080/x").orElseThrow();
-        assertThat(ported.host).isEqualTo("localhost");
-        assertThat(ported.port).isEqualTo(8080);
-        assertThat(ported.path).isEqualTo("/x");
-        assertThat(PhpUrls.parseUrl("http://wp.test").orElseThrow().path).isNull();
-        assertThat(PhpUrls.parseUrl("http://wp.test//2025//").orElseThrow().path)
-                .isEqualTo("//2025//");
-        PhpUrls.Url hostPort = PhpUrls.parseUrl("localhost:80/x").orElseThrow();
-        assertThat(hostPort.scheme).isNull();
-        assertThat(hostPort.host).isEqualTo("localhost");
-        assertThat(hostPort.port).isEqualTo(80);
-        assertThat(PhpUrls.parseUrl("http:///x")).isEmpty();
-        assertThat(PhpUrls.parseUrl("http://:80/x")).isEmpty();
-        PhpUrls.Url schemePath = PhpUrls.parseUrl("a:b").orElseThrow();
-        assertThat(schemePath.scheme).isEqualTo("a");
-        assertThat(schemePath.path).isEqualTo("b");
-        PhpUrls.Url relative = PhpUrls.parseUrl("//h/p?q#f").orElseThrow();
-        assertThat(relative.host).isEqualTo("h");
-        assertThat(relative.query).isEqualTo("q");
-        assertThat(relative.fragment).isEqualTo("f");
     }
 }

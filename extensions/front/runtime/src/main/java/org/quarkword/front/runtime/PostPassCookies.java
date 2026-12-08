@@ -19,6 +19,7 @@ import java.util.concurrent.Callable;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
+import org.quarkword.lib.phpurl.PhpUrls;
 import org.quarkword.lib.wppassword.WpPasswords;
 import org.quarkword.persistence.SiteScope;
 import org.quarkword.persistence.runtime.QuarkWordRuntimeConfig;

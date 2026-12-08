@@ -4,6 +4,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import org.quarkword.lib.phpurl.ParsedUrl;
+import org.quarkword.lib.phpurl.PhpUrls;
 
 /**
  * The {@code Location} of a redirect as WordPress cleans it ({@code wp_sanitize_redirect}) and checks it before
@@ -89,35 +91,39 @@ public final class RedirectUrls {
         }
         int cut = location.indexOf('?');
         String test = cut > 0 ? location.substring(0, cut) : location;
-        Optional<PhpUrls.Url> parsed = PhpUrls.parseUrl(test);
+        Optional<ParsedUrl> parsed = PhpUrls.parseUrl(test);
         if (parsed.isEmpty()) {
             return fallback;
         }
-        PhpUrls.Url parts = parsed.get();
-        if (parts.scheme != null && !(parts.scheme.equals("http") || parts.scheme.equals("https"))) {
+        ParsedUrl parts = parsed.get();
+        String scheme = parts.scheme().orElse(null);
+        String user = parts.user().orElse(null);
+        String pass = parts.pass().orElse(null);
+        String host = parts.host().orElse(null);
+        String path = parts.path().orElse(null);
+        if (scheme != null && !(scheme.equals("http") || scheme.equals("https"))) {
             return fallback;
         }
         // PHP's empty(): a path of "0" is left as it is
-        if (parts.host == null
-                && parts.path != null
-                && !parts.path.isEmpty()
-                && !parts.path.equals("0")
-                && parts.path.charAt(0) != '/') {
+        if (host == null && path != null && !path.isEmpty() && !path.equals("0") && path.charAt(0) != '/') {
             String directory = directory(requestUri);
-            location = "/" + PhpUrls.ltrim(directory + "/", '/') + location;
+            location = "/" + PhpStrings.ltrim(directory + "/", '/') + location;
         }
-        if (parts.host == null
-                && (parts.scheme != null || parts.user != null || parts.pass != null || parts.port != null)) {
+        if (host == null
+                && (scheme != null
+                        || user != null
+                        || pass != null
+                        || parts.port().isPresent())) {
             return fallback;
         }
-        for (String component : new String[] {parts.user, parts.pass, parts.host}) {
+        for (String component : new String[] {user, pass, host}) {
             if (component != null && containsAny(component, ":/?#@")) {
                 return fallback;
             }
         }
-        if (parts.host != null
-                && !parts.host.equals(homeHost)
-                && !homeHost.toLowerCase(Locale.ROOT).equals(parts.host)) {
+        if (host != null
+                && !host.equals(homeHost)
+                && !homeHost.toLowerCase(Locale.ROOT).equals(host)) {
             return fallback;
         }
         return location;
@@ -126,7 +132,7 @@ public final class RedirectUrls {
     /** PHP's {@code dirname} of the request's path with a {@code ?} after it, backslashes as slashes. */
     private static String directory(String requestUri) {
         String path = PhpUrls.parseUrl("http://placeholder" + requestUri)
-                .map(parts -> parts.path == null ? "" : parts.path)
+                .flatMap(ParsedUrl::path)
                 .orElse("");
         String withMark = path + "?";
         int slash = withMark.lastIndexOf('/');
@@ -136,7 +142,7 @@ public final class RedirectUrls {
         } else if (slash == 0) {
             directory = "/";
         } else {
-            directory = PhpUrls.rtrim(withMark.substring(0, slash), '/');
+            directory = PhpStrings.rtrim(withMark.substring(0, slash), '/');
             if (directory.isEmpty()) {
                 directory = "/";
             }

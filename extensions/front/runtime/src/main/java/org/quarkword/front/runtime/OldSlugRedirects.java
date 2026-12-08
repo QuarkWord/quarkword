@@ -12,6 +12,7 @@ import org.quarkword.front.FrontRequest;
 import org.quarkword.front.Permalinks;
 import org.quarkword.front.QueryVars;
 import org.quarkword.front.Viewer;
+import org.quarkword.lib.phpurl.PhpUrls;
 import org.quarkword.posts.PostLookups;
 import org.quarkword.posts.PostLookups.DateParts;
 import org.quarkword.posts.PostTypes;

@@ -8,6 +8,8 @@ import java.util.Optional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.quarkword.core.SiteContext;
 import org.quarkword.front.FrontUrls;
+import org.quarkword.lib.phpurl.ParsedUrl;
+import org.quarkword.lib.phpurl.PhpUrls;
 
 /**
  * The URLs of the current request's site from its {@code home} and {@code siteurl} options; a site without such an
@@ -53,7 +55,10 @@ public class RequestFrontUrls implements FrontUrls {
      */
     @Override
     public String homePath() {
-        String path = PhpUrls.parseUrl(home()).map(parts -> parts.path).orElse(null);
+        String path = PhpUrls.parseUrl(home())
+                .flatMap(ParsedUrl::path)
+                .map(PhpUrls::text)
+                .orElse(null);
         if (path == null) {
             return "";
         }

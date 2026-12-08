@@ -34,6 +34,8 @@ import org.quarkword.front.Permalinks;
 import org.quarkword.front.QueriedObject;
 import org.quarkword.front.QueryVars;
 import org.quarkword.front.Viewer;
+import org.quarkword.lib.phpurl.ParsedUrl;
+import org.quarkword.lib.phpurl.PhpUrls;
 import org.quarkword.persistence.runtime.TenantIds;
 import org.quarkword.posts.PostLookups;
 import org.quarkword.posts.PostPermissions;
@@ -190,13 +192,13 @@ public class CanonicalRedirects {
         String path = "";
         String query = "";
 
-        static Parts of(PhpUrls.Url url) {
+        static Parts of(ParsedUrl url) {
             Parts parts = new Parts();
-            parts.scheme = url.scheme == null ? "" : url.scheme;
-            parts.host = url.host == null ? "" : url.host;
-            parts.port = url.port;
-            parts.path = url.path == null ? "" : url.path;
-            parts.query = url.query == null ? "" : url.query;
+            parts.scheme = url.scheme().orElse("");
+            parts.host = url.host().orElse("");
+            parts.port = url.port().isPresent() ? url.port().getAsInt() : null;
+            parts.path = url.path().orElse("");
+            parts.query = url.query().orElse("");
             return parts;
         }
     }
@@ -238,7 +240,7 @@ public class CanonicalRedirects {
         // ---- the decision -----------------------------------------------------------------------------------------
 
         Optional<String> once(String requested) {
-            Optional<PhpUrls.Url> parsedOriginal = PhpUrls.parseUrl(requested);
+            Optional<ParsedUrl> parsedOriginal = PhpUrls.parseUrl(requested);
             if (parsedOriginal.isEmpty()) {
                 return Optional.empty();
             }
@@ -249,7 +251,7 @@ public class CanonicalRedirects {
 
             r.path = withoutTrailingNonBreakingSpaces(r.path);
             if (truthy(qv.get("preview").orElse(""))) {
-                r.query = PhpUrls.removeQueryArgs(r.query, "preview");
+                r.query = PhpUrls.removeQueryArg("preview", r.query);
             }
             long postId = number("p");
 
@@ -264,7 +266,7 @@ public class CanonicalRedirects {
                     redirectUrl = target.map(this::permalink).orElse(null);
                     redirectPost = target.orElse(null);
                     if (redirectUrl != null) {
-                        r.query = PhpUrls.removeQueryArgsNotIn(r.query, redirectUrl, SINGULAR_ARGS);
+                        r.query = removeQueryArgsNotIn(r.query, redirectUrl, SINGULAR_ARGS);
                     }
                 }
             }
@@ -281,7 +283,7 @@ public class CanonicalRedirects {
                     if (publicType && !found.status().equals("auto-draft")) {
                         redirectUrl = permalink(found);
                         redirectPost = found;
-                        r.query = PhpUrls.removeQueryArgsNotIn(r.query, redirectUrl, SINGULAR_ARGS);
+                        r.query = removeQueryArgsNotIn(r.query, redirectUrl, SINGULAR_ARGS);
                     }
                 }
                 long year = number("year");
@@ -290,11 +292,11 @@ public class CanonicalRedirects {
                 if (year != 0 && month != 0 && day != 0) {
                     if (!checkdate(month, day, year)) {
                         redirectUrl = monthLink(year, month);
-                        r.query = PhpUrls.removeQueryArgsNotIn(r.query, redirectUrl, "year", "monthnum", "day");
+                        r.query = removeQueryArgsNotIn(r.query, redirectUrl, "year", "monthnum", "day");
                     }
                 } else if (year != 0 && month != 0 && month > 12) {
                     redirectUrl = yearLink(year);
-                    r.query = PhpUrls.removeQueryArgsNotIn(r.query, redirectUrl, "year", "monthnum");
+                    r.query = removeQueryArgsNotIn(r.query, redirectUrl, "year", "monthnum");
                 }
                 if (truthy(qv.get("page").orElse(""))) {
                     long pageOf = 0;
@@ -308,13 +310,13 @@ public class CanonicalRedirects {
                         redirectUrl = target.map(this::permalink).orElse(null);
                         redirectPost = target.orElse(null);
                         r.path = rtrimMask(r.path, Long.toString(number("page")) + "/");
-                        r.query = PhpUrls.removeQueryArgs(r.query, "page");
+                        r.query = PhpUrls.removeQueryArg("page", r.query);
                     }
                 }
                 if (redirectUrl == null) {
                     redirectUrl = guess().orElse(null);
                     if (redirectUrl != null) {
-                        r.query = PhpUrls.removeQueryArgsNotIn(r.query, redirectUrl, GUESS_ARGS);
+                        r.query = removeQueryArgsNotIn(r.query, redirectUrl, GUESS_ARGS);
                     }
                 }
             } else if (pretty) {
@@ -337,7 +339,7 @@ public class CanonicalRedirects {
                         String base = PhpUrls.trailingslashit(redirectUrl == null ? "" : redirectUrl);
                         redirectUrl = base + userTrailingSlash(isFrontPage ? "page/" + page : Long.toString(page));
                     }
-                    r.query = PhpUrls.removeQueryArgs(r.query, "page");
+                    r.query = PhpUrls.removeQueryArg("page", r.query);
                 }
                 // list paging
                 long paged = number("paged");
@@ -345,7 +347,7 @@ public class CanonicalRedirects {
                     r.path = withoutPagingSuffixes(r.path);
                     String additional = "";
                     if (paged > 0) {
-                        r.query = PhpUrls.removeQueryArgs(r.query, "paged");
+                        r.query = PhpUrls.removeQueryArg("paged", r.query);
                         if (!flags.single() && paged > 1) {
                             additional = userTrailingSlash("page/" + paged);
                         }
@@ -381,31 +383,35 @@ public class CanonicalRedirects {
             r.query = withoutLeadingQuestionMark(r.query);
             if (redirectUrl != null && !r.query.isEmpty()) {
                 Map<String, Object> carried = PhpUrls.parseStr(r.query);
-                Optional<PhpUrls.Url> target = PhpUrls.parseUrl(redirectUrl);
-                String targetQuery = target.map(parts -> parts.query).orElse(null);
+                Optional<ParsedUrl> target = PhpUrls.parseUrl(redirectUrl);
+                String targetQuery = target.flatMap(ParsedUrl::query).orElse(null);
                 if (nonEmpty(carried.get("name")) && targetQuery != null && !targetQuery.isEmpty()) {
                     if (!nonEmpty(PhpUrls.parseStr(targetQuery).get("name"))) {
                         carried.remove("name");
                     }
                 }
-                redirectUrl = PhpUrls.addQueryArgs(PhpUrls.rawurlencodeDeep(carried), redirectUrl);
+                redirectUrl = PhpUrls.addQueryArg(rawurlencodeKeysAndValues(carried), redirectUrl);
             }
             if (redirectUrl != null) {
                 r = PhpUrls.parseUrl(redirectUrl).map(Parts::of).orElseGet(Parts::new);
             }
 
-            PhpUrls.Url home = PhpUrls.parseUrl(PhpUrls.bytes(urls.home())).orElseGet(PhpUrls.Url::new);
-            if (home.host != null && !home.host.isEmpty()) {
-                r.host = home.host;
+            Optional<ParsedUrl> home = PhpUrls.parseUrl(PhpUrls.bytes(urls.home()));
+            String homeHost = home.flatMap(ParsedUrl::host).orElse("");
+            if (!homeHost.isEmpty()) {
+                r.host = homeHost;
             }
-            String homePath = home.path == null || home.path.isEmpty() ? "/" : home.path;
-            r.port = home.port != null && home.port != 0 ? home.port : null;
+            String homePath = home.flatMap(ParsedUrl::path)
+                    .filter(path -> !path.isEmpty())
+                    .orElse("/");
+            int homePort = home.map(parts -> parts.port().orElse(0)).orElse(0);
+            r.port = homePort != 0 ? homePort : null;
 
             r.path = withoutTrailingIndex(r.path, true);
             r.path = withoutTrailingPunctuation(r.path);
             if (!r.query.isEmpty()) {
                 r.query = withoutQueryPunctuation(r.query);
-                r.query = PhpUrls.trim(withoutEmptyArgs(r.query), '&');
+                r.query = PhpStrings.trim(withoutEmptyArgs(r.query), '&');
                 r.query = withRss2(r.query);
                 r.query = withoutLeadingQuestionMark(r.query);
             }
@@ -465,7 +471,7 @@ public class CanonicalRedirects {
                     Optional<PostSnapshot> attachment = post(number("attachment_id"));
                     String link = attachment.map(this::permalink).orElse(null);
                     if (link != null) {
-                        r.query = PhpUrls.removeQueryArgs(r.query, "attachment_id");
+                        r.query = PhpUrls.removeQueryArg("attachment_id", r.query);
                     }
                     return new Rule(link, attachment.orElse(null));
                 }
@@ -476,7 +482,7 @@ public class CanonicalRedirects {
                 Optional<PostSnapshot> post = post(number("p"));
                 String link = post.map(this::permalink).orElse(null);
                 if (link != null) {
-                    r.query = PhpUrls.removeQueryArgs(r.query, "p", "post_type");
+                    r.query = PhpUrls.removeQueryArg(List.of("p", "post_type"), r.query);
                 }
                 return new Rule(link, post.orElse(null));
             }
@@ -484,7 +490,7 @@ public class CanonicalRedirects {
                 Optional<PostSnapshot> post = queriedPost();
                 String link = post.map(this::permalink).orElse(null);
                 if (link != null) {
-                    r.query = PhpUrls.removeQueryArgs(r.query, "name");
+                    r.query = PhpUrls.removeQueryArg("name", r.query);
                 }
                 return new Rule(link, post.orElse(null));
             }
@@ -492,7 +498,7 @@ public class CanonicalRedirects {
                 Optional<PostSnapshot> page = post(number("page_id"));
                 String link = page.map(this::permalink).orElse(null);
                 if (link != null) {
-                    r.query = PhpUrls.removeQueryArgs(r.query, "page_id");
+                    r.query = PhpUrls.removeQueryArg("page_id", r.query);
                 }
                 return new Rule(link, page.orElse(null));
             }
@@ -505,7 +511,7 @@ public class CanonicalRedirects {
                 Optional<PostSnapshot> page = post(pageForPosts);
                 String link = page.map(this::permalink).orElse(null);
                 if (link != null) {
-                    r.query = PhpUrls.removeQueryArgs(r.query, "page_id");
+                    r.query = PhpUrls.removeQueryArg("page_id", r.query);
                 }
                 return new Rule(link, page.orElse(null));
             }
@@ -522,7 +528,7 @@ public class CanonicalRedirects {
                     default -> null;
                 };
                 if (link != null) {
-                    r.query = PhpUrls.removeQueryArgs(r.query, "m");
+                    r.query = PhpUrls.removeQueryArg("m", r.query);
                 }
                 return new Rule(link, null);
             }
@@ -533,21 +539,21 @@ public class CanonicalRedirects {
                 String link = null;
                 if (flags.day() && year != 0 && month != 0 && nonEmpty(get.get("day"))) {
                     link = dayLink(year, month, day);
-                    r.query = PhpUrls.removeQueryArgs(r.query, "year", "monthnum", "day");
+                    r.query = PhpUrls.removeQueryArg(List.of("year", "monthnum", "day"), r.query);
                 } else if (flags.month() && year != 0 && nonEmpty(get.get("monthnum"))) {
                     link = monthLink(year, month);
-                    r.query = PhpUrls.removeQueryArgs(r.query, "year", "monthnum");
+                    r.query = PhpUrls.removeQueryArg(List.of("year", "monthnum"), r.query);
                 } else if (flags.year() && nonEmpty(get.get("year"))) {
                     link = yearLink(year);
-                    r.query = PhpUrls.removeQueryArgs(r.query, "year");
+                    r.query = PhpUrls.removeQueryArg("year", r.query);
                 }
                 return new Rule(link, null);
             }
-            if (flags.author() && get.get("author") instanceof String author && PhpUrls.digits(author)) {
+            if (flags.author() && get.get("author") instanceof String author && PhpStrings.digits(author)) {
                 long id = number("author");
                 Optional<UserProfile> user = id > 0 ? profiles.find(UserId.of(id)) : Optional.empty();
                 if (user.isPresent() && hasPublishedPost(user.get().id())) {
-                    r.query = PhpUrls.removeQueryArgs(r.query, "author");
+                    r.query = PhpUrls.removeQueryArg("author", r.query);
                     return new Rule(PhpUrls.bytes(permalinks.author(user.get())), null);
                 }
                 return new Rule(null, null);
@@ -605,15 +611,14 @@ public class CanonicalRedirects {
                 // WordPress then looks the removable names up as keys of a list: none is ever found
                 return;
             }
-            r.query = PhpUrls.removeQueryArgs(r.query, remove.toArray(String[]::new));
-            Optional<PhpUrls.Url> target = PhpUrls.parseUrl(link);
-            String targetQuery = target.map(parts -> parts.query).orElse(null);
+            r.query = PhpUrls.removeQueryArg(remove, r.query);
+            Optional<ParsedUrl> target = PhpUrls.parseUrl(link);
+            String targetQuery = target.flatMap(ParsedUrl::query).orElse(null);
             if (targetQuery != null && !targetQuery.isEmpty()) {
                 Map<String, Object> vars = PhpUrls.parseStr(targetQuery);
-                r.query = PhpUrls.addQueryArgs(vars, r.query);
+                r.query = PhpUrls.addQueryArg(vars, r.query);
             } else {
-                r.path = target.map(parts -> parts.path == null ? "" : parts.path)
-                        .orElse("");
+                r.path = target.flatMap(ParsedUrl::path).orElse("");
             }
         }
 
@@ -706,7 +711,7 @@ public class CanonicalRedirects {
 
         private boolean usingIndexPermalinks() {
             String structure = options.string("permalink_structure", "");
-            return PhpUrls.ltrim(structure, '/').startsWith("index.php");
+            return PhpStrings.ltrim(structure, '/').startsWith("index.php");
         }
 
         private String userTrailingSlash(String text) {
@@ -754,7 +759,7 @@ public class CanonicalRedirects {
             String path = PhpUrls.rawurlencode(PhpUrls.urldecode(PhpUrls.bytes(rawPath)))
                     .replace("%2F", "/")
                     .replace("%20", " ");
-            String paths = "/" + PhpUrls.trim(path, '/');
+            String paths = "/" + PhpStrings.trim(path, '/');
             List<String> segments = segments(paths);
             String leaf = Slugs.sanitizeTitle(PhpUrls.text(segments.get(segments.size() - 1)));
             StringBuilder full = new StringBuilder();
@@ -907,7 +912,7 @@ public class CanonicalRedirects {
 
     /** The start of a trailing {@code /page/N} (slash before N optional) with any trailing slashes, or -1. */
     private static int pagingSuffix(String path) {
-        int end = PhpUrls.rtrim(path, '/').length();
+        int end = PhpStrings.rtrim(path, '/').length();
         int digits = end;
         while (digits > 0 && path.charAt(digits - 1) >= '0' && path.charAt(digits - 1) <= '9') {
             digits--;
@@ -924,7 +929,7 @@ public class CanonicalRedirects {
 
     /** The start of a trailing {@code /comment-page-N} with any trailing slashes, or -1. */
     private static int commentPageSuffix(String path) {
-        int end = PhpUrls.rtrim(path, '/').length();
+        int end = PhpStrings.rtrim(path, '/').length();
         int digits = end;
         while (digits > 0 && path.charAt(digits - 1) >= '0' && path.charAt(digits - 1) <= '9') {
             digits--;
@@ -940,7 +945,7 @@ public class CanonicalRedirects {
 
     /** The start of a trailing feed segment ({@code /comments/feed} and the like) with trailing slashes, or -1. */
     private static int feedSuffix(String path) {
-        int end = PhpUrls.rtrim(path, '/').length();
+        int end = PhpStrings.rtrim(path, '/').length();
         for (String name : FEED_NAMES) {
             int start = end - name.length() - 1;
             if (start >= 0 && path.startsWith("/" + name, start)) {
@@ -1008,8 +1013,9 @@ public class CanonicalRedirects {
      * most one.
      */
     static String withoutTrailingIndex(String path, boolean slashes) {
-        String trimmed =
-                slashes ? PhpUrls.rtrim(path, '/') : path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
+        String trimmed = slashes
+                ? PhpStrings.rtrim(path, '/')
+                : path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
         if (trimmed.endsWith("/index.php")) {
             return trimmed.substring(0, trimmed.length() - "/index.php".length()) + "/";
         }
@@ -1158,7 +1164,9 @@ public class CanonicalRedirects {
     static String lowerOctets(String url) {
         StringBuilder out = new StringBuilder(url);
         for (int i = 0; i + 2 < out.length(); i++) {
-            if (out.charAt(i) == '%' && PhpUrls.hex(out.charAt(i + 1)) >= 0 && PhpUrls.hex(out.charAt(i + 2)) >= 0) {
+            if (out.charAt(i) == '%'
+                    && PhpStrings.hex(out.charAt(i + 1)) >= 0
+                    && PhpStrings.hex(out.charAt(i + 2)) >= 0) {
                 out.setCharAt(i + 1, Character.toLowerCase(out.charAt(i + 1)));
                 out.setCharAt(i + 2, Character.toLowerCase(out.charAt(i + 2)));
                 i += 2;
@@ -1167,26 +1175,55 @@ public class CanonicalRedirects {
         return out.toString();
     }
 
+    /**
+     * WordPress's {@code _remove_qs_args_if_not_in_url}: {@code query} without each of {@code names} that the query
+     * of {@code url} lacks.
+     */
+    static String removeQueryArgsNotIn(String query, String url, String... names) {
+        String urlQuery = PhpUrls.parseUrl(url).flatMap(ParsedUrl::query).orElse(null);
+        if (urlQuery == null || urlQuery.isEmpty()) {
+            return PhpUrls.removeQueryArg(List.of(names), query);
+        }
+        Map<String, Object> carried = PhpUrls.parseStr(urlQuery);
+        String result = query;
+        for (String name : names) {
+            if (carried.get(name) == null) {
+                result = PhpUrls.removeQueryArg(name, result);
+            }
+        }
+        return result;
+    }
+
+    /** {@code data} with every name and value (nested ones too) passed through {@code rawurlencode}. */
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> rawurlencodeKeysAndValues(Map<String, Object> data) {
+        Map<String, Object> encoded = new LinkedHashMap<>();
+        data.forEach((key, value) -> encoded.put(
+                PhpUrls.rawurlencode(key),
+                value instanceof Map<?, ?> map
+                        ? rawurlencodeKeysAndValues((Map<String, Object>) map)
+                        : PhpUrls.rawurlencode((String) value)));
+        return encoded;
+    }
+
     /** WordPress's {@code strip_fragment_from_url}. */
     static String withoutFragment(String url) {
-        Optional<PhpUrls.Url> parsed = PhpUrls.parseUrl(url);
-        if (parsed.isEmpty() || parsed.get().host == null || parsed.get().host.isEmpty()) {
+        Optional<ParsedUrl> parsed = PhpUrls.parseUrl(url);
+        if (parsed.isEmpty() || parsed.get().host().orElse("").isEmpty()) {
             return url;
         }
-        PhpUrls.Url parts = parsed.get();
+        ParsedUrl parts = parsed.get();
         StringBuilder out = new StringBuilder();
-        if (parts.scheme != null && !parts.scheme.isEmpty()) {
-            out.append(parts.scheme).append(':');
+        if (!parts.scheme().orElse("").isEmpty()) {
+            out.append(parts.scheme().get()).append(':');
         }
-        out.append("//").append(parts.host);
-        if (parts.port != null && parts.port != 0) {
-            out.append(':').append(parts.port);
+        out.append("//").append(parts.host().get());
+        if (parts.port().isPresent() && parts.port().getAsInt() != 0) {
+            out.append(':').append(parts.port().getAsInt());
         }
-        if (parts.path != null) {
-            out.append(parts.path);
-        }
-        if (parts.query != null && !parts.query.isEmpty()) {
-            out.append('?').append(parts.query);
+        parts.path().ifPresent(out::append);
+        if (!parts.query().orElse("").isEmpty()) {
+            out.append('?').append(parts.query().get());
         }
         return out.toString();
     }
