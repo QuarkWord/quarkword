@@ -44,6 +44,7 @@ import org.quarkword.persistence.runtime.QuarkWordBuildTimeConfig;
 import org.quarkword.persistence.runtime.QuarkWordJsonJdbcType;
 import org.quarkword.persistence.runtime.QuarkWordRuntimeConfig;
 import org.quarkword.persistence.runtime.SiteStampListener;
+import org.quarkword.persistence.runtime.UtcTimestampJdbcType;
 
 class PersistenceProcessor {
 
@@ -77,13 +78,16 @@ class PersistenceProcessor {
     }
 
     /**
-     * Hibernate creates the site filter's parameter supplier, the entity listener and the JSON column type
-     * reflectively, also natively.
+     * Hibernate creates the site filter's parameter supplier, the entity listener, the JSON column type and the UTC
+     * timestamp type reflectively, also natively.
      */
     @BuildStep
     ReflectiveClassBuildItem isolationClasses() {
         return ReflectiveClassBuildItem.builder(
-                        CurrentSiteIdSupplier.class, SiteStampListener.class, QuarkWordJsonJdbcType.class)
+                        CurrentSiteIdSupplier.class,
+                        SiteStampListener.class,
+                        QuarkWordJsonJdbcType.class,
+                        UtcTimestampJdbcType.class)
                 .constructors()
                 .methods()
                 .reason(PersistenceProcessor.class.getName())

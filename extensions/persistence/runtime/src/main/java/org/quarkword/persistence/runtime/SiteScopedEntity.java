@@ -5,7 +5,9 @@ import jakarta.persistence.EntityListeners;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.Transient;
 import org.hibernate.annotations.FilterDef;
+import org.hibernate.annotations.JdbcTypeRegistration;
 import org.hibernate.annotations.ParamDef;
+import org.hibernate.type.SqlTypes;
 import org.quarkword.core.SiteId;
 
 /**
@@ -16,8 +18,11 @@ import org.quarkword.core.SiteId;
  *
  * <p>The site of a stored row cannot change: the field is private, {@link #assignSite} only works on new rows, and
  * the listener compares writes with the site the row had when it was loaded or stored, not with the field.
+ *
+ * <p>It also registers {@link UtcTimestampJdbcType} for every {@code Instant} column of the unit, site-scoped or not.
  */
 @MappedSuperclass
+@JdbcTypeRegistration(value = UtcTimestampJdbcType.class, registrationCode = SqlTypes.TIMESTAMP_UTC)
 @FilterDef(
         name = SiteScopedEntity.FILTER,
         autoEnabled = true,

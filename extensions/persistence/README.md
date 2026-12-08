@@ -369,3 +369,7 @@ string cannot be traced counts every string of its method, so it fails the build
 - Site options and network options in separate tables.
 - Option values in text-preserving JSON columns (`json` / `longtext`), so key order survives.
 - Blocking Hibernate ORM with Panache repositories.
+- Every `Instant` column is read and written through java.time in UTC (`UtcTimestampJdbcType`, registered for the
+  whole unit): an `OffsetDateTime` on PostgreSQL's `timestamp with time zone`, the UTC wall time as a `LocalDateTime`
+  on MySQL's `datetime`. Hibernate's default for MySQL reads through `java.sql.Timestamp`, whose Julian calendar before
+  15 October 1582 moved such a date some days on every read, and so on every save.
