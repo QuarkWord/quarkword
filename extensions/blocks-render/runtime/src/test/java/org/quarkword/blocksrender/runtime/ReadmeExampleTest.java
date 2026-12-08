@@ -3,6 +3,7 @@ package org.quarkword.blocksrender.runtime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -18,10 +19,12 @@ import org.quarkword.blocks.BlockRenderContext;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockType;
 import org.quarkword.blocksrender.BlockOutputFilter;
+import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.ForBlock;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.ShortcodeProvider;
 import org.quarkword.blocksrender.supports.BlockWrapper;
+import org.quarkword.core.RenderPost;
 import org.quarkword.core.WordPressPriority;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wphtml.HtmlTagProcessor;
@@ -77,6 +80,71 @@ class ReadmeExampleTest {
         public String render(BlockRenderContext context) {
             return "<div " + wrapper.attributes(Map.of("class", "x")) + ">" + context.content() + "</div>";
         }
+    }
+
+    // README "Usage": a renderer that renders its inner blocks once per post, as post-template does
+    @ApplicationScoped
+    public static class PostListRenderer implements BlockRenderer {
+
+        @Inject
+        BlockRenders renders;
+
+        List<RenderPost> posts = List.of(); // the posts to list, from a query
+
+        @Override
+        public String blockName() {
+            return "acme/post-list";
+        }
+
+        @Override
+        public boolean skipInnerBlocks() {
+            return true;
+        }
+
+        @Override
+        public String render(BlockRenderContext context) {
+            BlockInstance block = context.block().orElseThrow();
+            StringBuilder items = new StringBuilder();
+            for (RenderPost post : posts) {
+                ObjectNode item = JsonNodeFactory.instance
+                        .objectNode()
+                        .put("postId", post.id().value())
+                        .put("postType", post.type());
+                items.append("<li>")
+                        .append(renders.withLoopPost(post, () -> renders.renderInner(block, item)))
+                        .append("</li>");
+            }
+            return "<ul>" + items + "</ul>";
+        }
+    }
+
+    @Test
+    void theListRendersItsInnerBlocksOncePerPost() throws IOException {
+        PostListRenderer list = new PostListRenderer();
+        list.posts = List.of(TestBlocks.post(7, "post"), TestBlocks.post(8, "page"));
+        // an inner block that reads the context (postId) and one that reads the current post, as post-title does
+        BlockType reader =
+                BlockType.builder("acme/reader").usesContext(List.of("postId")).build();
+        BlockRenderer readerRenderer = new TestBlocks.Renderer(
+                "acme/reader",
+                false,
+                c -> c.blockContext().path("postId").asText() + "/"
+                        + ScopeAccess.current().currentPost().orElseThrow().id().value());
+        Pipeline pipeline = new Pipeline(
+                BlockRendersTest.typesWith(
+                        List.of(BlockType.builder("acme/post-list").build(), reader),
+                        Map.of("acme/post-list", list, "acme/reader", readerRenderer)),
+                TestBlocks.filters(List.of(), List.of()));
+        list.renders = new PipelineBlockRenders(pipeline);
+        String out = ScopeAccess.run(() -> pipeline.doBlocks(
+                "<!-- wp:acme/post-list --><!-- wp:acme/reader /--><!-- /wp:acme/post-list -->",
+                TestBlocks.Context.of(1, "page")));
+        assertThat(out).isEqualTo("<ul><li>7/7</li><li>8/8</li></ul>");
+        // the README prints this renderer
+        String readme = Files.readString(KnownDifferenceLabelsTest.README, StandardCharsets.UTF_8);
+        assertThat(readme)
+                .contains("renders.withLoopPost(post, () -> renders.renderInner(block, item))")
+                .contains("public class PostListRenderer implements BlockRenderer");
     }
 
     @Test

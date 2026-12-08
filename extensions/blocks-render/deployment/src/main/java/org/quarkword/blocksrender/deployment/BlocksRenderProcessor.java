@@ -13,6 +13,7 @@ import org.quarkword.blocksrender.BlockContextFilter;
 import org.quarkword.blocksrender.BlockDataFilter;
 import org.quarkword.blocksrender.BlockOutputFilter;
 import org.quarkword.blocksrender.BlockPreRender;
+import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.ShortcodeProvider;
@@ -75,6 +76,7 @@ class BlocksRenderProcessor {
                 BlockContextFilter.class,
                 BlockOutputFilter.class,
                 BlockRendering.class,
+                BlockRenders.class,
                 ShortcodeProvider.class,
                 WrapperSupport.class,
                 RenderedAssets.class,

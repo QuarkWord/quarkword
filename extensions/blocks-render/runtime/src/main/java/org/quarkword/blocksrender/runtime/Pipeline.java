@@ -28,6 +28,7 @@ import org.quarkword.blocksrender.ForBlock;
 import org.quarkword.core.Filters;
 import org.quarkword.core.RenderContext;
 import org.quarkword.lib.wpblocks.Block;
+import org.quarkword.lib.wpblocks.BlockParseException;
 import org.quarkword.lib.wpblocks.ParseOptions;
 import org.quarkword.lib.wpblocks.WpBlocks;
 
@@ -43,6 +44,15 @@ public class Pipeline {
 
     /** The free-text key of the named output filters. */
     static final String FREE_TEXT = "";
+
+    /**
+     * The levels a render started from inside a running render takes, its block's own level included: sixteen
+     * re-entries at the default depth of 512. A renderer that re-enters the pipeline puts its own frames, the API's,
+     * the content chain's and its data reads on the stack, many times what one more nested block needs, and a cold
+     * (interpreted) frame is several times a compiled one; real content re-enters six to eight times (template, template
+     * part, query, post template, post content, synced pattern, a nested loop).
+     */
+    static final int REENTRY_LEVELS = 32;
 
     /** The filter beans in running order. */
     record FilterSet(
@@ -112,6 +122,37 @@ public class Pipeline {
     }
 
     /**
+     * The request-wide render depth: how many levels the block renders running nested in one another in one request
+     * may take, whoever starts them (the pipeline, a renderer through {@code BlockInstance.render} or the render API,
+     * a renderer's own {@code doBlocks}). Each block render takes one level and a re-entry {@link #REENTRY_LEVELS}. It
+     * is the parser's nesting cap, so content the parser accepts at the top level renders in full.
+     */
+    int maxDepth() {
+        return parseOptions.maxDepth();
+    }
+
+    /**
+     * Runs a render that may have been started from inside a running render: at the top of the request as it is;
+     * otherwise with {@link #REENTRY_LEVELS} levels taken for its duration (the block render itself takes the last
+     * one), or {@code ""} without running it when they would go past the limit.
+     */
+    String reentered(RequestRenderScope scope, Supplier<String> work) {
+        if (scope.renderDepth() == 0) {
+            return work.get();
+        }
+        if (scope.atDepthLimit(maxDepth(), REENTRY_LEVELS)) {
+            return "";
+        }
+        int reserved = REENTRY_LEVELS - 1;
+        scope.takeLevels(reserved);
+        try {
+            return work.get();
+        } finally {
+            scope.releaseLevels(reserved);
+        }
+    }
+
+    /**
      * The filter beans by priority; an output filter with {@link ForBlock} goes to the names it lists, once per name.
      *
      * @throws IllegalStateException for an output filter with {@code @ForBlock({})}, which would never run
@@ -166,7 +207,12 @@ public class Pipeline {
     /**
      * WordPress's {@code do_blocks}: the content's top-level blocks rendered and joined, nothing trimmed and nothing
      * added. When {@code ctx} names a post, it is the current post for the duration; otherwise the scope's current
-     * post stands.
+     * post stands. Called from inside a render (a renderer's own {@code do_blocks}), it re-enters the pipeline
+     * ({@link #reentered}): the content is parsed with what is left of the request's render depth as its nesting cap
+     * (at least one level), its blocks render on top of the running ones, and content the parser refuses there
+     * renders as {@code ""}, as any render past the depth limit does.
+     *
+     * @throws BlockParseException when the parser refuses the content at the top of the request
      */
     public String doBlocks(String content, RenderContext ctx) {
         Objects.requireNonNull(content, "content");
@@ -174,27 +220,74 @@ public class Pipeline {
         return ScopeAccess.run(() -> {
             RequestRenderScope scope = ScopeAccess.currentImpl();
             Supplier<String> work = () -> {
+                List<Block> blocks = parseBlocks(content, scope);
                 StringBuilder out = new StringBuilder(content.length());
-                for (Block block : ZeroChunks.normalise(WpBlocks.parse(content, parseOptions))) {
+                for (Block block : blocks) {
                     out.append(renderTopLevel(block, scope));
                 }
                 return out.toString();
             };
-            return ctx.post().isPresent() ? scope.withPost(ctx.post(), work) : work.get();
+            return reentered(scope, () -> ctx.post().isPresent() ? scope.withPost(ctx.post(), work) : work.get());
         });
+    }
+
+    /**
+     * WordPress's {@code parse_blocks} as this pipeline parses: the parser's limits with the render depth left as the
+     * nesting cap (at least one level), then the {@code 0} chunks WordPress's parser drops dropped. Inside a render a
+     * refusal gives no blocks, with the depth warning; at the top of the request it throws.
+     *
+     * @throws BlockParseException when the parser refuses the content at the top of the request
+     */
+    List<Block> parseBlocks(String content, RequestRenderScope scope) {
+        int depth = scope.renderDepth();
+        if (depth == 0) {
+            return ZeroChunks.normalise(WpBlocks.parse(content, parseOptions));
+        }
+        try {
+            return ZeroChunks.normalise(
+                    WpBlocks.parse(content, parseOptions.withMaxDepth(Math.max(1, maxDepth() - depth))));
+        } catch (BlockParseException refused) {
+            scope.warnDepthLimit(maxDepth());
+            return List.of();
+        }
     }
 
     /** WordPress's {@code render_block} of one parsed block, top level, for the scope's current post. */
     public String renderBlock(Block parsed) {
         Objects.requireNonNull(parsed, "parsed");
-        return ScopeAccess.run(() -> renderTopLevel(ZeroChunks.normalise(parsed, false), ScopeAccess.currentImpl()));
+        return ScopeAccess.run(() -> {
+            RequestRenderScope scope = ScopeAccess.currentImpl();
+            return reentered(scope, () -> renderTopLevel(ZeroChunks.normalise(parsed, false), scope));
+        });
     }
 
-    RequestRenderScope scope() {
-        return ScopeAccess.currentImpl();
+    /**
+     * WordPress's {@code new WP_Block(parsed, availableContext)}: an instance of {@code parsed} as given, with exactly
+     * that available context (copied), whose render runs no block filter for the block itself.
+     */
+    RenderedBlock instance(Block parsed, ObjectNode availableContext) {
+        Objects.requireNonNull(parsed, "parsed");
+        Objects.requireNonNull(availableContext, "availableContext");
+        return new RenderedBlock(parsed, availableContext.deepCopy(), types, this);
     }
 
+    /**
+     * One top-level block: the block takes its level before its filters run and keeps it until its render is done, so
+     * a filter that renders blocks itself re-enters the pipeline.
+     */
     private String renderTopLevel(Block parsed, RequestRenderScope scope) {
+        if (scope.atDepthLimit(maxDepth(), 1)) {
+            return "";
+        }
+        scope.takeLevels(1);
+        try {
+            return renderTopLevelAtItsLevel(parsed, scope);
+        } finally {
+            scope.releaseLevels(1);
+        }
+    }
+
+    private String renderTopLevelAtItsLevel(Block parsed, RequestRenderScope scope) {
         Optional<String> pre = preRender(parsed, Optional.empty(), scope);
         if (pre.isPresent()) {
             return pre.get();
@@ -206,12 +299,27 @@ public class Pipeline {
             context.put("postType", post.type());
         });
         ObjectNode filtered = filterContext(context, block, Optional.empty(), scope);
-        return new RenderedBlock(block, filtered, types, this).render(true);
+        return new RenderedBlock(block, filtered, types, this).renderAtItsLevel(scope, true);
     }
 
-    /** One inner block of {@code parent}, in place of a {@code null} chunk of its inner content. */
-    String renderInner(RenderedBlock parent, RenderedBlock inner) {
-        RequestRenderScope scope = scope();
+    /**
+     * One inner block of {@code parent}, in place of a {@code null} chunk of its inner content; at the request's
+     * render depth limit {@code ""} before any filter runs. The block holds its level across its filters and its
+     * render.
+     */
+    String renderInner(RenderedBlock parent, RenderedBlock inner, RequestRenderScope scope) {
+        if (scope.atDepthLimit(maxDepth(), 1)) {
+            return "";
+        }
+        scope.takeLevels(1);
+        try {
+            return renderInnerAtItsLevel(parent, inner, scope);
+        } finally {
+            scope.releaseLevels(1);
+        }
+    }
+
+    private String renderInnerAtItsLevel(RenderedBlock parent, RenderedBlock inner, RequestRenderScope scope) {
         Optional<BlockInstance> parentInstance = Optional.of(parent);
         Optional<String> pre = preRender(inner.parsedBlock(), parentInstance, scope);
         if (pre.isPresent()) {
@@ -228,7 +336,7 @@ public class Pipeline {
         } else if (!block.equals(source)) {
             inner.refreshParsedBlockDependents();
         }
-        return inner.render(true);
+        return inner.renderAtItsLevel(scope, true);
     }
 
     /** {@code pre_render_block}: every bean sees the answer so far; the last answer, when present, is the output. */
@@ -244,15 +352,23 @@ public class Pipeline {
                 filters.data(), parsed, (filter, current) -> filter.filter(current, source, parent, scope));
     }
 
+    /**
+     * {@code render_block_context}: first the context layers of the running inner renders (post-template's
+     * {@code postId} and {@code postType} per item, WordPress's filter at priority 1, the innermost last), then the
+     * context filter beans.
+     */
     private ObjectNode filterContext(
             ObjectNode context, Block parsed, Optional<BlockInstance> parent, RequestRenderScope scope) {
+        List<ObjectNode> layers = scope.contextLayers();
+        for (int i = 0; i < layers.size(); i++) {
+            context.setAll(layers.get(i));
+        }
         return Filters.apply(
                 filters.context(), context, (filter, current) -> filter.filter(current, parsed, parent, scope));
     }
 
     /** {@code render_block}, then {@code render_block_{name}}. */
-    String filterOutput(String content, Block parsed, RenderedBlock block) {
-        RequestRenderScope scope = scope();
+    String filterOutput(String content, Block parsed, RenderedBlock block, RequestRenderScope scope) {
         String filtered = Filters.apply(
                 filters.output(), content, (filter, current) -> filter.filter(current, parsed, block, scope));
         List<BlockOutputFilter> named = filters.named().get(parsed.name() == null ? FREE_TEXT : parsed.name());

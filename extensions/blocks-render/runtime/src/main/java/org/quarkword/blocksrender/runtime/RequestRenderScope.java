@@ -1,14 +1,18 @@
 package org.quarkword.blocksrender.runtime;
 
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
+import org.jboss.logging.Logger;
 import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.ContentMedia;
 import org.quarkword.blocksrender.RenderScope;
@@ -24,6 +28,8 @@ import org.quarkword.lib.wpstyleengine.StyleStores;
 @RequestScoped
 public class RequestRenderScope implements RenderScope {
 
+    private static final Logger LOG = Logger.getLogger(RequestRenderScope.class);
+
     private final StyleStores styleStores = new StyleStores();
     private final ScopeContentMedia contentMedia;
     private final Ids ids = new Ids();
@@ -33,6 +39,10 @@ public class RequestRenderScope implements RenderScope {
     private final Map<Class<?>, Object> slots = new LinkedHashMap<>();
     private final boolean scriptDebug;
     private Optional<Block> blockToRender = Optional.empty();
+    private int renderDepth;
+    private boolean depthLimitWarned;
+    private boolean inTheLoop;
+    private final List<ObjectNode> contextLayers = new ArrayList<>();
 
     /** A scope outside the container, with the configuration defaults and every style handle registered. */
     RequestRenderScope() {
@@ -135,6 +145,78 @@ public class RequestRenderScope implements RenderScope {
             slots.put(type, held);
         }
         return type.cast(held);
+    }
+
+    /** How many block renders are running in this request, nested in one another, whoever started them. */
+    int renderDepth() {
+        return renderDepth;
+    }
+
+    /**
+     * Whether {@code levels} more levels would go past {@code maxDepth}: true at the limit, with the one warning of the
+     * request, and then the render asked for gives {@code ""}.
+     */
+    boolean atDepthLimit(int maxDepth, int levels) {
+        if (renderDepth + levels <= maxDepth) {
+            return false;
+        }
+        warnDepthLimit(maxDepth);
+        return true;
+    }
+
+    /** The warning that the render stopped at the depth limit, once per request. */
+    void warnDepthLimit(int maxDepth) {
+        if (!depthLimitWarned) {
+            depthLimitWarned = true;
+            LOG.warnf("QuarkWord: block rendering stopped at the depth limit of %d levels", maxDepth);
+        }
+    }
+
+    /** Takes {@code levels} levels of the render depth; the caller gives them back with {@link #releaseLevels}. */
+    void takeLevels(int levels) {
+        renderDepth += levels;
+    }
+
+    /** Gives back levels {@link #takeLevels} took. */
+    void releaseLevels(int levels) {
+        renderDepth -= levels;
+    }
+
+    /** The context layers of the running inner renders, outermost first; the pipeline applies them in this order. */
+    List<ObjectNode> contextLayers() {
+        return contextLayers;
+    }
+
+    /** Runs {@code work} with {@code layer} as the innermost context layer, removed afterwards whatever happens. */
+    <T> T withContextLayer(ObjectNode layer, Supplier<T> work) {
+        Objects.requireNonNull(layer, "layer");
+        contextLayers.add(layer);
+        try {
+            return work.get();
+        } finally {
+            contextLayers.remove(contextLayers.size() - 1);
+        }
+    }
+
+    /** True inside {@link #withLoopPost}, WordPress's {@code in_the_loop()}. */
+    boolean inTheLoop() {
+        return inTheLoop;
+    }
+
+    /**
+     * Runs {@code work} as one loop item, WordPress's {@code the_post()}: {@code post} is the current post and
+     * {@link #inTheLoop()} is true; both are restored afterwards, whatever happens.
+     */
+    <T> T withLoopPost(RenderPost post, Supplier<T> work) {
+        Objects.requireNonNull(post, "post");
+        Objects.requireNonNull(work, "work");
+        boolean wasInTheLoop = inTheLoop;
+        inTheLoop = true;
+        try {
+            return withPost(Optional.of(post), work);
+        } finally {
+            inTheLoop = wasInTheLoop;
+        }
     }
 
     /** The state of the {@code the_content} chain in this request: the wpautop guard's flags. */

@@ -119,6 +119,88 @@ ThemeSupports theme;       // current_theme_supports: theme.has("html5", "captio
   same handles at `init`. Nothing prints `<link>` or `<script>` tags yet (D6).
 - The configuration is described under "Configuration".
 
+A renderer renders blocks of its own through `BlockRenders` (`@ApplicationScoped`), as WordPress's core renderers do,
+and its block instance renders itself again with `BlockInstance.render()`:
+
+```java
+@ApplicationScoped
+public class PostListRenderer implements BlockRenderer {
+
+    @Inject
+    BlockRenders renders;
+
+    List<RenderPost> posts = List.of(); // the posts to list, from a query
+
+    @Override
+    public String blockName() {
+        return "acme/post-list";
+    }
+
+    @Override
+    public boolean skipInnerBlocks() {
+        return true;
+    }
+
+    @Override
+    public String render(BlockRenderContext context) {
+        BlockInstance block = context.block().orElseThrow();
+        StringBuilder items = new StringBuilder();
+        for (RenderPost post : posts) {
+            ObjectNode item = JsonNodeFactory.instance.objectNode()
+                    .put("postId", post.id().value())
+                    .put("postType", post.type());
+            items.append("<li>")
+                    .append(renders.withLoopPost(post, () -> renders.renderInner(block, item)))
+                    .append("</li>");
+        }
+        return "<ul>" + items + "</ul>";
+    }
+}
+```
+
+Each item renders the block's inner blocks again with the post's `postId` and `postType` in their context and the
+post as the current post, as post-template does with `the_post()`: blocks that read the context and blocks that read
+the global post (post-title, post-content) see the same post (`ReadmeExampleTest`). As in WordPress, the item's blocks
+get only that: the context the list block and its ancestors provide (`queryId`, `query`) is not passed on.
+
+- `instance(parsed, availableContext)` is `new WP_Block(parsed, availableContext)`: the parsed block as given, with
+  exactly that context available. Its render runs no `pre_render_block`, `render_block_data` or
+  `render_block_context` bean for the block itself; its inner blocks get them, and the output filters run as for any
+  block. `render(parsed, availableContext, dynamic)` renders such an instance at once.
+- `renderInner(block, overrides)` renders the inner blocks of a block again, in its saved markup, as post-template
+  renders one item: a `core/null` copy of the block, not dynamic, with an empty available context, while `overrides`
+  go into the context of every block rendered meanwhile before the `BlockContextFilter` beans run (WordPress's
+  `render_block_context` callback at priority 1), whether a block's type uses the keys or not. A loop nested in an
+  item puts its overrides over the outer ones, and a top-level block of a `doBlocks` run inside the item keeps only
+  the keys it uses. With an outer block providing `qw/outer` and the loop providing `qw/q`, a probe using `qw/q`,
+  `qw/outer` and `postId` sees `{"postId":10,"postType":"post"}` in the item for post 10, as a php run of
+  WordPress 7.1.3 shows (`BlockRendersTest`).
+- `parseBlocks(content)` is `parse_blocks` as the pipeline parses: the parser's limits, the render depth left as the
+  nesting cap inside a render (a refusal there gives no blocks), and the `0` chunks WordPress's parser drops dropped.
+  Parse with it, not with lib-wp-blocks directly, before rendering a list of blocks through `instance`.
+- `withLoopPost(post, work)` is one loop item: the post is `RenderScope.currentPost()` and the scope is in the loop
+  for the duration, both restored afterwards.
+- `BlockInstance.render()` and `render(dynamic)` (`WP_Block::render`) render the instance again as it is prepared;
+  every call renders anew, so ids and counters advance.
+
+Every block render of a request counts against one depth, `quarkword.blocks-render.max-depth` levels (default 512),
+whoever starts it: a nested block takes one level, held from before its block filters run until its render ends, and
+a render started from inside a render (a renderer's or a block filter's own `Pipeline.doBlocks`,
+`BlockInstance.render`, a `BlockRenders` call) takes 32, so sixteen re-entries fit the default; real content re-enters
+six to eight times (template, template part, query, post template, post content, synced pattern, a nested loop). A
+render past the limit gives `""` and logs one warning per request,
+`QuarkWord: block rendering stopped at the depth limit of N levels`; a renderer's `doBlocks` parses with the levels left
+as its nesting cap and renders content the parser refuses there as `""`. So a post that reaches itself through
+renderers (a synced pattern holding a post-content block for its own post, a template part including itself, inside
+loops) renders with the recursive part empty, within a 1 MB worker stack (D11).
+
+Why 32: a re-entry puts the renderer's frames, the API's, the content chain's and its data reads on the stack, and
+code that has not been compiled yet (the first requests after start-up) uses interpreted frames several times larger
+than compiled ones. Measured on a fresh JVM that only interprets (`-Xint`), sixteen re-entries of the test renderers
+need between 128 KB and 192 KB of stack; with a modest content chain (40 more frames per re-entry), 64 re-entries
+already needed 512 to 768 KB, and with 120 more frames they overflowed 1 MB. `DepthBudgetTest` runs the self-rendering
+case cold on 512 KB and 1 MB threads, so the default keeps at least half of a 1 MB worker stack spare.
+
 The block supports have SPIs of their own in `org.quarkword.blocksrender.supports`; the module ships a default bean
 for each, and an application or a theme module replaces one by declaring its own bean:
 
@@ -705,7 +787,7 @@ theme module's (M3g). Outside a request and outside `ScopeAccess.run` both are e
 | `quarkword.blocks-render.script-debug` | `false` | WordPress's `SCRIPT_DEBUG`: prettified stored styles, unminified duotone SVG. |
 | `quarkword.blocks-render.omit-loading-threshold` | `3` | `wp_omit_loading_attr_threshold`: how many images and iframes of the main loop load eagerly. |
 | `quarkword.blocks-render.lazy-loading` | `true` | `wp_lazy_loading_enabled`, for every context. |
-| `quarkword.blocks-render.max-depth` | `512` | How deep blocks may nest in parsed content (1 to 1,024). Deeper content is left as stored (D11). |
+| `quarkword.blocks-render.max-depth` | `512` | How deep blocks may nest in parsed content (1 to 1,024), and the render depth of one request: a nested block takes one level, a re-entry from a renderer or a block filter 32. Deeper content is left as stored, and a render past the request's depth gives `""` (D11). |
 | `quarkword.blocks-render.embed.max-fetches` | `20` | oEmbed provider exchanges one request may start (D41). |
 | `quarkword.blocks-render.theme.html5` | `comment-form,comment-list,search-form,gallery,caption,style,script` | The theme's `html5` support. |
 | `quarkword.blocks-render.theme.responsive-embeds` | `true` | `responsive-embeds`. |
@@ -748,6 +830,7 @@ priority is WordPress's, the position the order of the callbacks registered at t
 | `ExcerptContentTagsFilter` | `wp_filter_content_tags` | `the_excerpt`, 12 |
 | `Pipeline.renderBlock`, `RenderedBlock` | `render_block`, `WP_Block` | |
 | `PipelineBlockRendering` | `render_block` for `/wp/v2/block-renderer` | |
+| `PipelineBlockRenders`, `BlockInstance.render` | `new WP_Block(...)`, `WP_Block::render`, post-template's `core/null` inner render, `the_post()` for one loop item | |
 | `BlockAttributes` (validating through `RestSchema` of `quarkword-lib-wp-rest-schema`) | `WP_Block::prepare_attributes_for_render`, `rest_validate_value_from_schema` | |
 | `ZeroChunks` | the parser's `0` chunk rule | |
 | `ParagraphClassFilter` | `block_core_paragraph_add_class` | `render_block_core/paragraph` |
@@ -820,6 +903,9 @@ priority is WordPress's, the position the order of the callbacks registered at t
   their markup (only the loading attributes are added).
 - **Content the parser refuses** (deeper than `quarkword.blocks-render.max-depth`, more than a million blocks) is
   left as stored by every block pass, with a warning: WordPress's parser has no limit (D11).
+- **Renders past the request's depth are empty.** A block render beyond `quarkword.blocks-render.max-depth` levels of
+  the whole request (re-entries from renderers and block filters included, 32 levels each) gives `""`, with one warning per request: a
+  page that reaches itself through renderers keeps its other blocks (D11).
 - **Embeds and HTTPS follow the render context**: a context that says the page is secure turns attachment URLs,
   attachment page links and the smilies' base to `https`, as `is_ssl()` does in WordPress.
 - **Raw attributes for the render filters, prepared ones for the wrapper.** The `render_block` and `render_block_data`
@@ -853,7 +939,9 @@ priority is WordPress's, the position the order of the callbacks registered at t
   difference is a D-row (D8, D18, D26).
 - Rendering recurses once per block nesting level. `quarkword.blocks-render.max-depth` (default 512) bounds it so a
   render fits a 1 MB worker thread (`HostileRenderTest.theDefaultRenderDepthFitsAOneMegabyteThread`); the parser's
-  own cap is 1,024 levels and a million blocks.
+  own cap is 1,024 levels and a million blocks. The same levels bound renderers that render blocks themselves, for the
+  whole request: a re-entry takes 32, and a post that renders itself through renderers stops at the limit on a
+  512 KB thread in a fresh interpreting JVM and on a 1 MB thread (`DepthBudgetTest`).
 - `wpautop` output is bounded by lib-wp-formatting's limit (D10), shortcode expansion to 64 levels (D12), and embeds to
   `quarkword.blocks-render.embed.max-fetches` provider exchanges per request (D41); the oEmbed fetch itself has the
   oembed module's timeouts and size limits. A post's `_oembed_*` meta is read once per render scope and written once.
@@ -960,7 +1048,7 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D8 | `wp_add_inline_style` cuts a wrapping `<style>` tag out of CSS that holds `</style>` with a backtracking regular expression; on about 1.6 MB of `</style>` followed by `<style>x` repeats PCRE gives up (backtrack limit) and WordPress silently drops the whole inline CSS. QuarkWord's linear scan keeps the CSS, cut as the expression would have cut it. A size artefact of PCRE, not a rule; 160 KB of the same shape is kept by both. |
 | D9 | (no longer a difference: the core block types carry WordPress's style handles and the style registry knows the handles WordPress registers, so the queued handles match WordPress) |
 | D10 | `wpautop` whose output would exceed the configured limit (lib-wp-formatting's `AutopOptions`, 16 MB or 64 × the input by default): WordPress keeps going until PHP runs out of memory and the page fails; QuarkWord's `AutopFilter` (and `ExcerptAutopFilter` on `the_excerpt`) passes the step's input on without paragraphs, logs a warning, and the rest of the chain runs; the same holds for `TrimExcerptFilter` when the excerpt generation hits that limit, which passes the stored excerpt on. |
-| D11 | A post whose blocks nest more than `quarkword.blocks-render.max-depth` levels deep (default 512, at most lib-wp-blocks's parse cap of 1,024), or that holds more than a million blocks (the parser's other limit); the block-hooks wrapper takes one level, so a post exactly that deep renders through `do_blocks` but not through the hooks pass: WordPress's parser has no limit; QuarkWord's `BlockHooksFilter`, `DoBlocksFilter` and `ExcerptBlocks` each leave the content as stored, with a warning, and the wpautop guard still applies to it. The bound is a deliberate safety bound, as WordPress has no limit: the default keeps a render within a 1 MB thread stack; the parity harness parses to 1,024 levels. |
+| D11 | A post whose blocks nest more than `quarkword.blocks-render.max-depth` levels deep (default 512, at most lib-wp-blocks's parse cap of 1,024), or that holds more than a million blocks (the parser's other limit); the block-hooks wrapper takes one level, so a post exactly that deep renders through `do_blocks` but not through the hooks pass: WordPress's parser has no limit; QuarkWord's `BlockHooksFilter`, `DoBlocksFilter` and `ExcerptBlocks` each leave the content as stored, with a warning, and the wpautop guard still applies to it. The bound is a deliberate safety bound, as WordPress has no limit: the default keeps a render within a 1 MB thread stack; the parity harness parses to 1,024 levels. Renderer re-entry: every block render of a request, however started (the pipeline, a renderer's `Pipeline.doBlocks`, `BlockInstance.render`, `BlockRenders`), counts against one request-wide depth of `max-depth` levels, one per nested block and 32 per re-entry from a renderer or a block filter; a render past it gives `""` with one warning per request, and a renderer's `doBlocks` renders content the parser refuses as `""`: WordPress has no such limit (its own guards against a post rendering itself come with the renderers that need them). |
 | D12 | Shortcode handlers that expand their content more than 64 levels deep (lib-wp-shortcode's `ShortcodeOptions.maxDepth`): WordPress has no limit; QuarkWord's `DoShortcodeFilter` leaves the content as it arrived at that step, with a warning. |
 | D13 | There is no `block_default_classname` filter: the generated wrapper class of a dynamic block is always `wp-block-` plus the block name (`/` as `-`, a leading `core-` dropped), where a WordPress plugin can rename or remove it through that filter. QuarkWord offers no SPI for that; a type without `supports.className` gets no generated class in both. |
 | D14 | The allowed blocks of a generated excerpt are WordPress's constants: there are no `excerpt_allowed_blocks` and `excerpt_allowed_wrapper_blocks` filters, so a plugin cannot add a block type to excerpts (QuarkWord offers no SPI for that yet). |

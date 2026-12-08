@@ -34,7 +34,10 @@ public interface BlocksRenderConfig {
      * How deep blocks may nest in the content the renderer parses (1 to 1,024, the parser's own cap). Rendering
      * recurses once per level, so the depth bounds the thread stack a render needs: about 384 KB at the default,
      * which fits a 1 MB worker thread. Content nested deeper is left as stored, with a warning, by the block-hooks
-     * pass (whose wrapper takes one level), {@code do_blocks} and the excerpt's block removal.
+     * pass (whose wrapper takes one level), {@code do_blocks} and the excerpt's block removal. The same number of
+     * levels bounds every block render of one request, however started: a nested block takes one, a renderer's
+     * re-entry (its own {@code do_blocks}, {@code BlockInstance.render}, {@code BlockRenders}) 32, and a render past
+     * the limit gives {@code ""} with one warning per request.
      */
     @WithDefault("512")
     int maxDepth();

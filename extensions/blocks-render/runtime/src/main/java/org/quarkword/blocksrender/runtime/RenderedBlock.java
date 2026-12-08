@@ -83,19 +83,7 @@ final class RenderedBlock implements BlockInstance {
     /** Rebuilds the inner HTML, the inner content and the children's context from the parsed block. */
     void refreshParsedBlockDependents() {
         if (!parsed.innerBlocks().isEmpty()) {
-            childContext = shallowCopy(availableContext);
-            if (type != null) {
-                ObjectNode provides = type.providesContext();
-                if (!provides.isEmpty()) {
-                    ObjectNode prepared = preparedAttributes();
-                    for (Map.Entry<String, JsonNode> provided : provides.properties()) {
-                        String attribute = provided.getValue().asText();
-                        if (prepared.has(attribute)) {
-                            childContext.set(provided.getKey(), prepared.get(attribute));
-                        }
-                    }
-                }
-            }
+            childContext = buildChildContext();
             childrenStale = true;
         }
         String html = parsed.innerHtml();
@@ -105,6 +93,24 @@ final class RenderedBlock implements BlockInstance {
         if (!parsed.innerContent().isEmpty()) {
             innerContent = parsed.innerContent();
         }
+    }
+
+    /** The available context with what the type provides from its prepared attributes: the children's context. */
+    private ObjectNode buildChildContext() {
+        ObjectNode built = shallowCopy(availableContext);
+        if (type != null) {
+            ObjectNode provides = type.providesContext();
+            if (!provides.isEmpty()) {
+                ObjectNode prepared = preparedAttributes();
+                for (Map.Entry<String, JsonNode> provided : provides.properties()) {
+                    String attribute = provided.getValue().asText();
+                    if (prepared.has(attribute)) {
+                        built.set(provided.getKey(), prepared.get(attribute));
+                    }
+                }
+            }
+        }
+        return built;
     }
 
     /** The inner block instances, built from the parsed block the first time they are needed after a refresh. */
@@ -193,19 +199,76 @@ final class RenderedBlock implements BlockInstance {
     }
 
     /**
+     * {@code WP_Block::render()} for a caller outside the pipeline, in the request's render scope: from inside a render
+     * it re-enters the pipeline ({@link Pipeline#reentered}).
+     */
+    @Override
+    public String render(boolean dynamic) {
+        return ScopeAccess.run(() -> {
+            RequestRenderScope scope = ScopeAccess.currentImpl();
+            return pipeline.reentered(scope, () -> render(scope, dynamic));
+        });
+    }
+
+    /**
      * Renders the block: the inner content with the inner blocks rendered in place (unless a dynamic renderer skips
      * them), the renderer when the block is dynamic, the type's assets enqueued, the output filters, and the assets
-     * taken back when the result is white space only.
+     * taken back when the result is white space only. The render takes one level of the request's render depth for
+     * its duration; at the pipeline's depth limit it renders {@code ""} and nothing else runs.
      */
-    String render(boolean dynamic) {
-        RequestRenderScope scope = pipeline.scope();
+    String render(RequestRenderScope scope, boolean dynamic) {
+        if (scope.atDepthLimit(pipeline.maxDepth(), 1)) {
+            return "";
+        }
+        scope.takeLevels(1);
+        try {
+            return renderAtItsLevel(scope, dynamic);
+        } finally {
+            scope.releaseLevels(1);
+        }
+    }
+
+    /**
+     * WordPress's post-template item render: a {@code core/null} copy of this block's parsed block (its saved markup
+     * and inner blocks, no type and no renderer) rendered non-dynamically with an empty available context, while
+     * {@code overrides} are a context layer every block rendered meanwhile receives before the context filter beans,
+     * as post-template's {@code render_block_context} callback at priority 1. The block's own context and its
+     * ancestors' are not passed on. From inside a render it re-enters the pipeline.
+     */
+    String renderInnerWith(ObjectNode overrides, RequestRenderScope scope) {
+        RenderedBlock copy = new RenderedBlock(nullCopy(parsed), NODES.objectNode(), types, pipeline);
+        return pipeline.reentered(
+                scope, () -> scope.withContextLayer(overrides.deepCopy(), () -> copy.render(scope, false)));
+    }
+
+    /** {@code parsed} renamed {@code core/null}, with the same attributes, inner content and extras. */
+    private static Block nullCopy(Block parsed) {
+        Block.Builder copy = Block.builder("core/null").attributes(parsed.attributes());
+        int index = 0;
+        for (String chunk : parsed.innerContent()) {
+            if (chunk == null) {
+                if (index < parsed.innerBlocks().size()) {
+                    copy.inner(parsed.innerBlocks().get(index++));
+                }
+            } else {
+                copy.text(chunk);
+            }
+        }
+        for (Map.Entry<String, JsonNode> extra : parsed.extras().properties()) {
+            copy.extra(extra.getKey(), extra.getValue());
+        }
+        return copy.build();
+    }
+
+    /** The render of a block whose level the caller has taken. */
+    String renderAtItsLevel(RequestRenderScope scope, boolean dynamic) {
         CollectedAssets assets = scope.assets();
         AssetCollector.Snapshot snapshot = assets.snapshot();
         BlockRenderer renderer =
                 dynamic && name != null && type != null ? types.renderer(name).orElse(null) : null;
         String content = "";
         if (renderer == null || !renderer.skipInnerBlocks()) {
-            content = renderInnerContent();
+            content = renderInnerContent(scope);
         }
         if (renderer != null) {
             content = callRenderer(renderer, content, scope);
@@ -227,14 +290,14 @@ final class RenderedBlock implements BlockInstance {
                 assets.enqueueStyle(handle);
             }
         }
-        content = pipeline.filterOutput(content, parsed, this);
+        content = pipeline.filterOutput(content, parsed, this, scope);
         if (assets.changedSince(snapshot) && Formatting.phpTrim(content).isEmpty()) {
             assets.rollbackTo(snapshot);
         }
         return content;
     }
 
-    private String renderInnerContent() {
+    private String renderInnerContent(RequestRenderScope scope) {
         if (innerContent.isEmpty()) {
             return "";
         }
@@ -248,7 +311,7 @@ final class RenderedBlock implements BlockInstance {
             if (chunk != null) {
                 out.append(chunk);
             } else if (index < inner.size()) {
-                out.append(pipeline.renderInner(this, inner.get(index++)));
+                out.append(pipeline.renderInner(this, inner.get(index++), scope));
             }
         }
         return out.toString();
