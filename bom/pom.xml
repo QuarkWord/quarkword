@@ -35,6 +35,11 @@
       <!-- Standalone libraries -->
       <dependency>
         <groupId>org.quarkword.lib</groupId>
+        <artifactId>quarkword-lib-php-date</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.quarkword.lib</groupId>
         <artifactId>quarkword-lib-php-serialize</artifactId>
         <version>${project.version}</version>
       </dependency>

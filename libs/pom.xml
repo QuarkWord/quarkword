@@ -16,6 +16,7 @@
   <description>Plain Java libraries with zero Quarkus dependency</description>
 
   <modules>
+    <module>php-date</module>
     <module>php-serialize</module>
     <module>wp-blocks</module>
     <module>wp-formatting</module>

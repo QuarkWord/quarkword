@@ -69,3 +69,5 @@ e07fece0cd8cb70aaacb9f6aea251041cd5706a711122bf947c24242d780da3b  wp-includes/Re
 ddbe22b3f5ed77f3dd522cac31404298cee44a61b9acc30d449c1edd0577c4e1  wp-includes/Requests/src/Utility/InputValidator.php
 cd22791b14895b1e9bb2c28953e65c400c6433109bbeeea925cbab650075c582  wp-includes/Requests/src/Ipv6.php
 9c4af1341e37de253323cf7c28da1424f41decc2154904e2b71a4e71c9cdd70c  wp-includes/rest-api.php
+# lib-php-date
+379d5ebc2a3434ec22459f5d9e032a1c1f2986f5485cf4eb4a8bebf2f160d856  wp-includes/class-wp-locale.php
