@@ -30,7 +30,7 @@ if ($qw_alarm) {
 qw_run(function (array $in) use ($qw_alarm): array {
     try {
         if ($qw_alarm) {
-            pcntl_alarm(QW_CASE_SECONDS);
+            pcntl_alarm((int) ($in['seconds'] ?? QW_CASE_SECONDS));
         }
         return ['out' => qw_kses_case($in)];
     } catch (QwTimeout) {

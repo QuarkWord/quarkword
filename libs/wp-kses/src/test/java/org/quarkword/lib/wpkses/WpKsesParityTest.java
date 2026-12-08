@@ -33,6 +33,8 @@ import org.quarkword.testing.wporacle.WordPressSources;
 @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
 class WpKsesParityTest {
 
+    private static final int LARGE_CASE_SECONDS = 30;
+
     static final Path RULINGS = Path.of("src/test/resources/wp-parity-cases.json");
     static final Path SKIPS = Path.of("src/test/resources/wp-parity-skip.txt");
     static final Path FAILURES = Path.of("target/wp-parity-failures.json");
@@ -267,16 +269,16 @@ class WpKsesParityTest {
         cases.add(css("ruling-12-css-many-urls", urls + " uurl(a0.png)rl(a0.png)"));
         cases.add(css("ruling-12-css-many-gradients", gradients + " llinear-gradient(a0)inear-gradient(a0)"));
         // m3e: the shapes of lib-wp-html's HostileInputTest.escUrlAndDecoderAreLinear
-        cases.add(text("m3e-escurl-amps-1mb", "esc_url", "http://e.com/" + "a&".repeat(500_000)));
-        cases.add(text("m3e-escurl-breaks-1mb", "esc_url", "http://e.com/" + "%0%0dd".repeat(200_000)));
-        cases.add(text("m3e2-escurlraw-amps-1mb", "esc_url_raw", "http://e.com/" + "a&".repeat(500_000)));
-        cases.add(text("m3e2-escattr-amps-1mb", "esc_attr", "&amp;<'\"".repeat(200_000)));
+        cases.add(largeText("m3e-escurl-amps-1mb", "esc_url", "http://e.com/" + "a&".repeat(500_000)));
+        cases.add(largeText("m3e-escurl-breaks-1mb", "esc_url", "http://e.com/" + "%0%0dd".repeat(200_000)));
+        cases.add(largeText("m3e2-escurlraw-amps-1mb", "esc_url_raw", "http://e.com/" + "a&".repeat(500_000)));
+        cases.add(largeText("m3e2-escattr-amps-1mb", "esc_attr", "&amp;<'\"".repeat(200_000)));
         // 1 MB: WordPress needs several seconds on 5 MB of this shape on slow runners, past the per-case limit; the
         // linear-time pin at larger sizes is lib-wp-html's hostile test.
-        cases.add(text("m3e-decode-text-amps-1mb", "decode_text", "&amp;".repeat(200_000)));
+        cases.add(largeText("m3e-decode-text-amps-1mb", "decode_text", "&amp;".repeat(200_000)));
         // WordPress's decoder takes about 2 s on 1 MB of this shape, the driver's per-case limit; the 1 MB linear-time
         // pin is lib-wp-html's hostile test, the parity case stays under the limit on slow runners.
-        cases.add(text("m3e-decode-attribute-notin-360kb", "decode_attribute", "&notin".repeat(60_000)));
+        cases.add(largeText("m3e-decode-attribute-notin-360kb", "decode_attribute", "&notin".repeat(60_000)));
         int depth = 1025;
         cases.add(kses(
                 "ruling-10-nesting-beyond-parser-limit",
@@ -289,6 +291,19 @@ class WpKsesParityTest {
 
     private static ParityCase text(String id, String fn, String text) {
         ObjectNode input = OracleJson.MAPPER.createObjectNode().put("fn", fn).put("text", text);
+        return new ParityCase(id, input, null, false);
+    }
+
+    /**
+     * A large input whose WordPress run is finite but slow on shared CI runners: the driver gives it a longer alarm than
+     * the two seconds that catch WordPress's endless comment recursion.
+     */
+    private static ParityCase largeText(String id, String fn, String text) {
+        ObjectNode input = OracleJson.MAPPER
+                .createObjectNode()
+                .put("fn", fn)
+                .put("text", text)
+                .put("seconds", LARGE_CASE_SECONDS);
         return new ParityCase(id, input, null, false);
     }
 
