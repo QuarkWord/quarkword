@@ -112,16 +112,28 @@ styles, `core-block-supports-inline-css` and `wp-style-engine-*-inline-css` with
 WordPress 7.1.3's classic-theme template buffer hoists them) and its footer markup (the bare support style tags and the
 duotone SVG filters) right before `</body>`.
 
-With the blocks-render module, the module fills that module's main-query view (`MainQueryView`, through
-`FrontMainQueryView`; left out of an application without blocks-render) before it calls the renderer, so the blocks a
-renderer renders read the page's main query as WordPress's blocks read the global one: its posts, `found_posts` and
-`max_num_pages` (0 for a single post, as in WordPress), `paged` and `page`, the conditional tags by WordPress name
-(`is_front_page` computed from `show_on_front`, `page_on_front` and the queried object), the queried object (the posts
-page as the page it is; a term by its id and taxonomy), the query variables after the query ran, the shown post as the
-global post (so a block at the top of the page gets its `postId`), the request URI as sent and its query string as
-PHP's `$_GET`. `get_pagenum_link` is built from the page's own address, `wp_login_url()` is `FrontUrls.login()`, and
-the password form's invalid-password notice follows the rule below for whichever post the form is for. A request that
-is not a front-end page (a REST request) gets no main query.
+When the application has the blocks-render module, the front module fills blocks-render's main-query view
+(`MainQueryView`, through `FrontMainQueryView`; left out of an application without blocks-render) before it calls the
+renderer, so the blocks a renderer renders read the page's main query as WordPress's blocks read the global one:
+
+- its posts, `found_posts` and `max_num_pages` (a query for one post counts that post even when the viewer may not
+  see it, and has no pages, as in WordPress), `paged` and `page`;
+- the conditional tags by WordPress name (`is_front_page` computed from `show_on_front`, `page_on_front` and the
+  queried object);
+- the queried object: the posts page as the page it is, a term by its id and taxonomy; on a 404 only the page a
+  `pagename` path named or the posts page, as WordPress's `get_queried_object` gives it, and never a page the viewer
+  may not read (D21);
+- the query variables after the query ran, with WordPress's write-backs (`cat` and `category_name`, `tag_id`,
+  `taxonomy` and `term`, `author` of an `author_name`, `post_type=any` of a search);
+- the shown post as the global post, else (a 404 that found posts) the first post found, so a block at the top of the
+  page gets its `postId`;
+- the request URI and its query string as PHP's `$_GET`, both slashed as WordPress's `wp_magic_quotes` slashes them
+  (`$_GET` empty for a request outside the bounds, whose query is never read, see D4).
+
+`get_pagenum_link` is built from the page's own address, read slashed as WordPress reads it (`Permalinks.paged` too),
+`wp_login_url()` is `FrontUrls.login()`, and the password form's invalid-password notice follows the rule below for
+whichever post the form is for. A request that is not a front-end page (a REST request) gets no main query and no
+invalid-password notice (blocks-render D49).
 
 The post-password cookie is read for any post through the posts module's `org.quarkword.posts.PostPassCookie`
 (`unlocks(post, cookieHeaders)`, served by `PostPassCookies`; a post without a password, or with `0`, always is
@@ -249,3 +261,4 @@ never stored (D18). The preview sessions are the posts module's; the post-passwo
 | D18 | The rewrite table is built for each request and never stored: no `rewrite_rules` option to flush, no `.htaccess` or other server rewrite configuration; a change of the structure, a base or a registration applies to the next request. |
 | D19 | The front end answers `GET` and `HEAD` only (and a `POST` to `wp-login.php`); any other method on a front-end path is left to the server's own 404 or 405, and no query variable is read from a form body. WordPress serves its front controller for every method, also reads public query variables from a form body, and answers 400 "A variable mismatch has been detected." when the query and the form give one variable different values, an answer that cannot arise here. |
 | D20 | A host application that registers a JAX-RS `ExceptionMapper` for `NotFoundException` or one of its supertypes (up to `Throwable`) makes Quarkus REST answer unmatched paths itself, so the front end's route never runs and the application's mapper answers the site's pages. |
+| D21 | On a 404 whose `pagename` path names a page the viewer may not read (a private page for a visitor), the blocks' main-query view has no queried object; WordPress's `get_queried_object()` still gives that page, so a block could print the title of a page the visitor may not see. |

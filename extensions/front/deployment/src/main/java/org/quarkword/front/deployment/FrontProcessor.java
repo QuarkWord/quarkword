@@ -23,6 +23,7 @@ import org.quarkword.front.FrontResolver;
 import org.quarkword.front.FrontUrls;
 import org.quarkword.front.Permalinks;
 import org.quarkword.front.runtime.CanonicalRedirects;
+import org.quarkword.front.runtime.CurrentPage;
 import org.quarkword.front.runtime.DefaultFrontResolver;
 import org.quarkword.front.runtime.DefaultPermalinks;
 import org.quarkword.front.runtime.FallbackPage;
@@ -73,7 +74,8 @@ class FrontProcessor {
                 FallbackPage.class,
                 PreviewViewer.class,
                 PostPassCookies.class,
-                PostPassEndpoint.class);
+                PostPassEndpoint.class,
+                CurrentPage.class);
     }
 
     /** The capability the media module provides. */
@@ -87,6 +89,20 @@ class FrontProcessor {
     void withoutMedia(Capabilities capabilities, BuildProducer<ExcludedTypeBuildItem> excluded) {
         if (!capabilities.isPresent(MEDIA)) {
             excluded.produce(new ExcludedTypeBuildItem(MEDIA_BEAN));
+        }
+    }
+
+    /** The capability the blocks-render module provides. */
+    static final String BLOCKS_RENDER = "org.quarkword.blocks-render";
+
+    /** The main-query view typed on the blocks-render module, named as a text so this processor loads without it. */
+    static final String MAIN_QUERY_VIEW_BEAN = "org.quarkword.front.runtime.FrontMainQueryView";
+
+    /** Without the blocks-render module, the main-query view is left out: no block renderer reads it. */
+    @BuildStep
+    void withoutBlocksRender(Capabilities capabilities, BuildProducer<ExcludedTypeBuildItem> excluded) {
+        if (!capabilities.isPresent(BLOCKS_RENDER)) {
+            excluded.produce(new ExcludedTypeBuildItem(MAIN_QUERY_VIEW_BEAN));
         }
     }
 

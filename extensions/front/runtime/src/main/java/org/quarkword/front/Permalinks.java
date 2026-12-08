@@ -55,8 +55,10 @@ public interface Permalinks {
     String postFormat(String format);
 
     /**
-     * {@code get_pagenum_link}: page {@code n} of the list the request shows, from the request's path and query
-     * string (the home path and any {@code paged} argument removed, a trailing {@code page/N} replaced).
+     * {@code get_pagenum_link(n, false)}: page {@code n} of the list the request shows, from the request's path and
+     * query string as received, slashed as WordPress's {@code wp_magic_quotes} leaves {@code REQUEST_URI} (the home
+     * path and any {@code paged} argument removed, a trailing {@code page/N} replaced), not escaped for HTML
+     * ({@code esc_url_raw}).
      */
     String paged(String requestPathAndQuery, int n);
 

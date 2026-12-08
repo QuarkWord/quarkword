@@ -51,4 +51,24 @@ final class PhpStrings {
         }
         return -1;
     }
+
+    /**
+     * PHP's {@code addslashes}, as WordPress's {@code wp_magic_quotes} applies it to {@code $_GET} and {@code
+     * $_SERVER}: a backslash before every {@code '}, {@code "} and backslash, and a NUL byte written {@code \0}.
+     */
+    static String addslashes(String text) {
+        StringBuilder out = null;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\'' || c == '"' || c == '\\' || c == '\u0000') {
+                if (out == null) {
+                    out = new StringBuilder(text.length() + 8).append(text, 0, i);
+                }
+                out.append('\\').append(c == '\u0000' ? '0' : c);
+            } else if (out != null) {
+                out.append(c);
+            }
+        }
+        return out == null ? text : out.toString();
+    }
 }

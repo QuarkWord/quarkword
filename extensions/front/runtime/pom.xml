@@ -71,6 +71,13 @@
       <version>${project.version}</version>
       <optional>true</optional>
     </dependency>
+    <!-- The main-query view the block renderers read; the bean filling it is left out without this module. -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-blocks-render</artifactId>
+      <version>${project.version}</version>
+      <optional>true</optional>
+    </dependency>
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-rest</artifactId>

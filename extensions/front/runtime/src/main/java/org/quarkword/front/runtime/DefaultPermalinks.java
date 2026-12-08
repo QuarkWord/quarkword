@@ -19,6 +19,7 @@ import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.core.TermId;
 import org.quarkword.front.FrontUrls;
 import org.quarkword.front.Permalinks;
+import org.quarkword.lib.phpurl.PagenumLinks;
 import org.quarkword.posts.PostPermissions;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PostStatuses;
@@ -45,8 +46,6 @@ import org.quarkword.taxonomy.Terms;
 public class DefaultPermalinks implements Permalinks {
 
     private static final String POST_FORMAT_PREFIX = "post-format-";
-    private static final String INDEX = "index.php";
-    private static final String PAGINATION = "page/";
 
     @Inject
     SiteContext site;
@@ -415,98 +414,9 @@ public class DefaultPermalinks implements Permalinks {
 
     @Override
     public String paged(String requestPathAndQuery, int n) {
-        String request = withoutLeadingSlashes(withoutHomePath(withoutPagedArgument(requestPathAndQuery)));
-        if (plain()) {
-            String result = urls.home("/") + request;
-            return n > 1 ? withQueryArgument(result, "paged=" + n) : result;
-        }
-        int queryStart = request.indexOf('?');
-        String query = queryStart < 0 ? "" : request.substring(queryStart);
-        String path = queryStart < 0 ? request : request.substring(0, queryStart);
-        path = withoutTrailingPaging(path);
-        if (path.regionMatches(true, 0, INDEX, 0, INDEX.length())) {
-            path = path.substring(INDEX.length());
-        }
-        path = withoutTrailingSlashes(withoutLeadingSlashes(path));
-        StringBuilder url = new StringBuilder(urls.home());
-        if (structure().pathinfo() && (n > 1 || !path.isEmpty())) {
-            url.append('/').append(INDEX);
-        }
-        // a path of exactly "0" is dropped, as PHP's array_filter drops it
-        if (!path.isEmpty() && !path.equals("0")) {
-            url.append('/').append(path);
-        }
-        if (n > 1) {
-            url.append('/').append(PAGINATION).append(n);
-        }
-        return structure().trailing(url.toString()) + query;
-    }
-
-    /** The request without the path of the home URL at its start, compared ignoring case. */
-    private String withoutHomePath(String request) {
-        String homePath = urls.homePath();
-        if (homePath.isEmpty()) {
-            return request;
-        }
-        String prefix = "/" + homePath;
-        return request.regionMatches(true, 0, prefix, 0, prefix.length())
-                ? request.substring(prefix.length())
-                : request;
-    }
-
-    /** WordPress's {@code remove_query_arg('paged')}: the query string without that argument, the fragment kept. */
-    private static String withoutPagedArgument(String request) {
-        int hash = request.indexOf('#');
-        String fragment = hash < 0 ? "" : request.substring(hash);
-        String url = hash < 0 ? request : request.substring(0, hash);
-        int queryStart = url.indexOf('?');
-        if (queryStart < 0) {
-            return url + fragment;
-        }
-        List<String> kept = new ArrayList<>();
-        String query = url.substring(queryStart + 1);
-        int start = 0;
-        while (start <= query.length()) {
-            int end = query.indexOf('&', start);
-            String argument = end < 0 ? query.substring(start) : query.substring(start, end);
-            int equals = argument.indexOf('=');
-            String key = equals < 0 ? argument : argument.substring(0, equals);
-            if (!key.equals("paged")) {
-                kept.add(argument);
-            }
-            if (end < 0) {
-                break;
-            }
-            start = end + 1;
-        }
-        String path = url.substring(0, queryStart);
-        return kept.isEmpty() ? path + fragment : path + "?" + String.join("&", kept) + fragment;
-    }
-
-    /** WordPress's {@code add_query_arg}: the argument appended to the query string, before any fragment. */
-    private static String withQueryArgument(String url, String argument) {
-        int hash = url.indexOf('#');
-        String fragment = hash < 0 ? "" : url.substring(hash);
-        String base = hash < 0 ? url : url.substring(0, hash);
-        if (base.indexOf('?') < 0) {
-            return base + "?" + argument + fragment;
-        }
-        return (base.endsWith("?") || base.endsWith("&") ? base : base + "&") + argument + fragment;
-    }
-
-    /** The path without a {@code page/N} and at most one slash at its end, wherever {@code page/} starts. */
-    private static String withoutTrailingPaging(String path) {
-        String trimmed = path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
-        int digits = trimmed.length();
-        while (digits > 0 && isAsciiDigit(trimmed.charAt(digits - 1))) {
-            digits--;
-        }
-        if (digits == trimmed.length() || digits < PAGINATION.length()) {
-            return path;
-        }
-        return trimmed.startsWith(PAGINATION, digits - PAGINATION.length())
-                ? trimmed.substring(0, digits - PAGINATION.length())
-                : path;
+        // WordPress reads REQUEST_URI as wp_magic_quotes left it: slashed
+        return PagenumLinks.link(
+                urls.home(), PhpStrings.addslashes(requestPathAndQuery), option("permalink_structure"), n, false);
     }
 
     /** {@code home_url(path)} with the trailing-slash rule, as every pretty link is composed. */
@@ -566,14 +476,6 @@ public class DefaultPermalinks implements Permalinks {
 
     private static boolean isAsciiDigit(char c) {
         return c >= '0' && c <= '9';
-    }
-
-    private static String withoutLeadingSlashes(String path) {
-        int start = 0;
-        while (start < path.length() && path.charAt(start) == '/') {
-            start++;
-        }
-        return path.substring(start);
     }
 
     private static String withoutTrailingSlashes(String path) {

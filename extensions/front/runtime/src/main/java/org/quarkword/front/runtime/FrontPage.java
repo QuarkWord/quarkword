@@ -44,8 +44,9 @@ import org.quarkword.posts.PreviewTokens;
  * 403, 500, 502 or
  * 503: that status with an empty body; the old slug redirect, then the canonical redirect: 301; otherwise the page
  * through the {@link FrontRenderer}, with WordPress's headers and, for a post with a password, whether the request's
- * post-password cookie unlocks it. A {@code HEAD} request gets the headers only. The request's identity is the
- * viewer's for the whole answer and is put back afterwards.
+ * post-password cookie unlocks it; the page's request, resolution, referrer and cookie are noted on the request's
+ * {@link CurrentPage} first, for the blocks' main-query view. A {@code HEAD} request gets the headers only. The
+ * request's identity is the viewer's for the whole answer and is put back afterwards.
  *
  * <p>{@code wp-login.php} on the site's path is no page: once the site gate, the feature and the bounds let the
  * request through, its {@code postpass} action is answered by the {@link PostPassEndpoint} (a {@code POST} is
@@ -106,6 +107,9 @@ public class FrontPage {
 
     @Inject
     Permalinks permalinks;
+
+    @Inject
+    CurrentPage currentPage;
 
     @GET
     @Path(PAGE)
@@ -201,7 +205,7 @@ public class FrontPage {
             FrontRequest request = bounded
                     ? resolver.resolve(entry.rawPath(), query, viewer)
                     : FrontRequest.answered(QueryVars.empty(), FrontFlags.notFound(), 404, clock.now());
-            return response(answer(context, entry, query, request, viewer, accept, contentType), head);
+            return response(answer(context, entry, bounded, query, request, viewer, accept, contentType), head);
         } finally {
             identities.setIdentity(previous);
         }
@@ -210,6 +214,7 @@ public class FrontPage {
     private FrontAnswer answer(
             RoutingContext context,
             FrontRoute.Entry entry,
+            boolean bounded,
             Map<String, List<String>> query,
             FrontRequest request,
             Viewer viewer,
@@ -237,6 +242,18 @@ public class FrontPage {
         PasswordState password = passwordProtected
                 ? passwordState(request.shownPost().get(), context, query)
                 : PasswordState.NOT_REQUIRED;
+        // what the blocks read of the request: its main query, its address and the password form's notice; nothing
+        // of a request outside the bounds is read
+        currentPage.set(new CurrentPage.Page(
+                entry,
+                request,
+                bounded
+                        ? rawReferer(
+                                query, Optional.ofNullable(context.request().getHeader("Referer")))
+                        : Optional.empty(),
+                bounded
+                        && PostPassCookies.value(context.request().headers().getAll("Cookie"), cookies.cookieName())
+                                .isPresent()));
         return withComputedHeaders(
                 headers.of(request, viewer, passwordProtected), renderer.render(request, viewer, password));
     }
