@@ -11,16 +11,23 @@
   <artifactId>quarkword-test-wp-core-blocks</artifactId>
 
   <name>QuarkWord :: testing :: WordPress core block types</name>
-  <description>The block.json files of twelve WordPress core blocks, as test data (GPLv2 or later, see NOTICE), with a block type provider and a heading renderer for tests. Test scope only; the classes are not CDI beans: a test application declares bean subclasses of them in its own test sources.</description>
+  <description>WordPress core block data for tests: every core block.json, the icon library, the social link services, the playlist templates and the core block style handles, extracted at build time from the SHA-256 pinned WordPress release archive into target/ (GPLv2 or later, see NOTICE). Only the extractor and the expected sums of its output are in the sources. With a block type provider and a heading renderer for tests. Test scope only, never deployed; the classes are not CDI beans: a test application declares bean subclasses of them in its own test sources.</description>
 
   <properties>
     <automatic.module.name>org.quarkword.testing.wpcoreblocks</automatic.module.name>
+    <!-- empty: .cache/wp-source of the project root, as for the parity tests -->
+    <wpSourceDir></wpSourceDir>
   </properties>
 
   <dependencies>
     <dependency>
       <groupId>org.quarkword</groupId>
       <artifactId>quarkword-blocks</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.testing</groupId>
+      <artifactId>quarkword-test-wp-oracle</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>
@@ -36,6 +43,39 @@
 
   <build>
     <plugins>
+      <!-- Extracts the core block data from the pinned WordPress release archive (downloaded once into the source cache
+           and SHA-256 checked) into target/classes, and fails unless every extracted file has its expected sum. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.6.4</version>
+        <executions>
+          <execution>
+            <id>extract-core-assets</id>
+            <phase>process-classes</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <mainClass>org.quarkword.testing.wpcoreblocks.build.ExtractCoreAssets</mainClass>
+              <arguments>
+                <argument>${project.basedir}/src/main/resources/org/quarkword/testing/wpcoreblocks/wp-core-assets-7.1.3.sha256</argument>
+                <argument>${project.build.outputDirectory}</argument>
+              </arguments>
+              <systemProperties>
+                <systemProperty>
+                  <key>quarkwordRoot</key>
+                  <value>${maven.multiModuleProjectDirectory}</value>
+                </systemProperty>
+                <systemProperty>
+                  <key>wpSourceDir</key>
+                  <value>${wpSourceDir}</value>
+                </systemProperty>
+              </systemProperties>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <!-- Indexes the beans so an application that has this jar on its class path can select them (version: root pom). -->
       <plugin>
         <groupId>io.smallrye</groupId>

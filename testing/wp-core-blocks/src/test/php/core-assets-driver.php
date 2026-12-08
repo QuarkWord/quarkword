@@ -1,0 +1,91 @@
+<?php
+/*
+ * Copyright 2026 The QuarkWord Authors
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Php side of CoreAssetPhpParityTest. It runs as
+ *   php core-assets-driver.php <wordpress-dir> <theme>
+ * and boots WordPress 7.1.3 without a database (wp-content/db.php: options from $GLOBALS['QW_OPTIONS'], no other
+ * rows) on <theme>: 'classic' (this directory's wp-content/themes) or a theme of the release tree's
+ * wp-content/themes, such as 'twentytwentyfive'. After init it prints one JSON object:
+ *   icons     the icon library manifest the release includes, _x() giving its text;
+ *   social    block_core_social_link_services();
+ *   playlist  the output of wp_underscore_playlist_templates();
+ *   styles    every registered style handle starting with "wp-block-", mapped to its src (false when none).
+ */
+error_reporting(E_ALL & ~E_DEPRECATED);
+if ($argc !== 3) {
+    fwrite(STDERR, "usage: php core-assets-driver.php <wordpress-dir> <theme>\n");
+    exit(2);
+}
+$qwAbspath = rtrim($argv[1], '/') . '/';
+$qwTheme = $argv[2];
+$qwContent = __DIR__ . '/wp-content';
+$qwReleaseThemes = $qwAbspath . 'wp-content/themes';
+$qwExternal = !is_dir($qwContent . '/themes/' . $qwTheme);
+$_SERVER['HTTP_HOST'] = 'example.org';
+$_SERVER['SERVER_NAME'] = 'example.org';
+$_SERVER['REQUEST_URI'] = '/';
+$_SERVER['REQUEST_METHOD'] = 'GET';
+$_SERVER['SERVER_PROTOCOL'] = 'HTTP/1.1';
+$_SERVER['SERVER_PORT'] = 80;
+$GLOBALS['QW_OPTIONS'] = array(
+    'siteurl' => 'http://example.org', 'home' => 'http://example.org', 'blogname' => 'Test', 'blogdescription' => '',
+    'blog_charset' => 'UTF-8', 'template' => $qwTheme, 'stylesheet' => $qwTheme, 'active_plugins' => array(),
+    'permalink_structure' => '', 'WPLANG' => '', 'db_version' => '61833', 'gmt_offset' => '0',
+    'timezone_string' => '', 'fresh_site' => '0', 'wp_user_roles' => array(), 'cron' => array('version' => 2),
+);
+if ($qwExternal) {
+    // a theme outside the default root: WordPress stores that root in these two options
+    $GLOBALS['QW_OPTIONS']['template_root'] = $qwReleaseThemes;
+    $GLOBALS['QW_OPTIONS']['stylesheet_root'] = $qwReleaseThemes;
+    // registered before plugin.php loads, as a hook set up ahead of WordPress
+    $GLOBALS['wp_filter']['setup_theme'][1][] = array(
+        'function' => static function () use ($qwReleaseThemes): void {
+            register_theme_directory($qwReleaseThemes);
+        },
+        'accepted_args' => 1,
+    );
+}
+define('ABSPATH', $qwAbspath);
+define('WP_CONTENT_DIR', $qwContent);
+define('WP_CONTENT_URL', 'http://example.org/wp-content');
+define('DB_NAME', 'fake');
+define('DB_USER', '');
+define('DB_PASSWORD', '');
+define('DB_HOST', '');
+define('DISABLE_WP_CRON', true);
+define('WP_HTTP_BLOCK_EXTERNAL', true);
+define('WP_DEBUG', false);
+define('AUTOMATIC_UPDATER_DISABLED', true);
+define('WP_USE_THEMES', true);
+$table_prefix = 'wp_';
+foreach (['AUTH', 'SECURE_AUTH', 'LOGGED_IN', 'NONCE'] as $k) {
+    define($k . '_KEY', 'k');
+    define($k . '_SALT', 's');
+}
+require ABSPATH . 'wp-settings.php';
+
+if (get_stylesheet() !== $qwTheme) {
+    fwrite(STDERR, "the theme $qwTheme is not active\n");
+    exit(3);
+}
+ob_start();
+wp_underscore_playlist_templates();
+$playlist = ob_get_clean();
+$styles = array();
+foreach (wp_styles()->registered as $handle => $dependency) {
+    if (0 === strpos($handle, 'wp-block-')) {
+        $styles[$handle] = $dependency->src;
+    }
+}
+$out = json_encode(
+    array(
+        'icons' => include ABSPATH . WPINC . '/assets/icon-library-manifest.php',
+        'social' => block_core_social_link_services(),
+        'playlist' => $playlist,
+        'styles' => $styles,
+    ),
+    JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+);
+echo $out, "\n";
