@@ -115,7 +115,7 @@ class AttributeJsonTest {
     }
 
     @Test
-    void stringsLongerThanJacksonsDefaultLimitAreAccepted() { // D9
+    void stringsLongerThanJacksonsDefaultLimitAreAccepted() {
         int length = StreamReadConstraints.DEFAULT_MAX_STRING_LEN + 1;
         ObjectNode parsed = AttributeJson.parseOrNull("{\"s\":\"" + "x".repeat(length) + "\"}");
         assertThat(parsed).isNotNull();
@@ -123,17 +123,30 @@ class AttributeJsonTest {
     }
 
     @Test
-    void integersLongerThanOneThousandDigitsStayRejected() { // D9, a documented difference (PHP reads a float)
-        assertThat(AttributeJson.parseOrNull("{\"n\":1" + "0".repeat(1000) + "}"))
-                .isNull();
+    void integersLongerThanOneThousandDigitsAreAccepted() { // PHP reads a float, here infinite
+        ObjectNode parsed = AttributeJson.parseOrNull("{\"n\":1" + "0".repeat(1000) + "}");
+        assertThat(parsed).isNotNull();
+        assertThat(parsed.get("n").doubleValue()).isEqualTo(Double.POSITIVE_INFINITY);
     }
 
     @Test
-    void numbersWithAnOverlongPartAreRejected() { // D9: any number part beyond 1000 characters, floats included
-        assertThat(AttributeJson.parseOrNull("{\"n\":0." + "0".repeat(999) + "1}"))
-                .isNotNull();
+    void numbersWithAPartLongerThanOneThousandCharactersAreAccepted() {
         assertThat(AttributeJson.parseOrNull("{\"n\":0." + "0".repeat(1000) + "1}"))
+                .isNotNull();
+        assertThat(AttributeJson.parseOrNull("{\"n\":1e" + "0".repeat(1000) + "1}"))
+                .isNotNull();
+    }
+
+    @Test
+    void theNumbersOfAFailingDocumentDoNotMatter() {
+        assertThat(AttributeJson.parseOrNull("{\"n\":1" + "0".repeat(2000) + ",}"))
                 .isNull();
+        assertThat(AttributeJson.parseOrNull("{\"n\":1" + "0".repeat(2000) + "} 1"))
+                .isNull();
+        assertThat(AttributeJson.parseOrNull("{\"n\":01}")).isNull();
+        assertThat(AttributeJson.parseOrNull("[1" + "0".repeat(2000) + "]")).isNull();
+        assertThat(AttributeJson.parseOrNull("1" + "0".repeat(2000))).isNull();
+        assertThat(AttributeJson.parseOrNull("")).isNull();
     }
 
     @Test

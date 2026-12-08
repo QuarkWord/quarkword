@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -53,6 +54,7 @@ class WpBlocksParityTest {
     static final int SOUP = 2_000;
     static final int VARIANTS = 2_000;
     static final int SHRUNK_CASES = 3;
+    static final int LONG_NUMBERS = 400;
     static final int SHRINK_ROUNDS = 12;
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
 
@@ -66,6 +68,7 @@ class WpBlocksParityTest {
         List<DocCase> cases = new ArrayList<>();
         cases.addAll(handWrittenCases());
         cases.addAll(programmaticCases());
+        cases.addAll(longNumberCases());
         cases.addAll(corpusCases());
         cases.addAll(gutenbergCases());
         cases.addAll(generatedCases());
@@ -255,7 +258,6 @@ class WpBlocksParityTest {
                 new DocCase("audit-D8-depth-511", attributesNested(511), false),
                 new DocCase("audit-D8-depth-512", attributesNested(512), false),
                 new DocCase("audit-D8-depth-600", attributesNested(600), false),
-                new DocCase("audit-D9-long-number", "<!-- wp:a {\"n\":0." + "0".repeat(1000) + "1} /-->", false),
                 new DocCase("audit-D19-open-70", "<!-- wp:a -->".repeat(70), false),
                 new DocCase(
                         "audit-D19-nested-1000",
@@ -265,6 +267,68 @@ class WpBlocksParityTest {
                         "audit-D20-backtrack",
                         "<!-- wp:a {\"s\":\"" + "}a".repeat(1_000_000) + "\"} /--><!-- wp:b /-->",
                         false));
+    }
+
+    /**
+     * Numbers of any length in attributes: hand-picked edges, then seeded random numbers with long integer, fraction
+     * and exponent parts. A case whose id holds {@code -inf-} has a number beyond the double range.
+     */
+    private static List<DocCase> longNumberCases() {
+        List<DocCase> cases = new ArrayList<>();
+        cases.add(number("long-number-fraction-1001", "0." + "0".repeat(1000) + "1"));
+        cases.add(number("long-number-inf-int-1001", "1" + "0".repeat(1000)));
+        cases.add(number("long-number-inf-negative-int-1001", "-1" + "0".repeat(1000)));
+        cases.add(number("long-number-inf-exponent", "1e400"));
+        cases.add(number("long-number-inf-negative-fraction-2000", "-" + "9".repeat(2000) + ".5"));
+        cases.add(number("long-number-fraction-5000", "0." + "3".repeat(5000)));
+        cases.add(number("long-number-underflow-5000", "0." + "0".repeat(4999) + "1"));
+        cases.add(number("long-number-tiny", "1e-400"));
+        cases.add(number("long-number-exponent-1500", "1e" + "0".repeat(1500) + "1"));
+        cases.add(number("long-number-negative-exponent-1500", "1e-" + "0".repeat(1500) + "1"));
+        cases.add(number("long-number-mantissa-and-exponent", "1" + "0".repeat(400) + "e-400"));
+        cases.add(number("long-number-zeros", "0." + "0".repeat(1200)));
+        cases.add(number("long-number-int-20", "12345678901234567890"));
+        cases.add(new DocCase(
+                "long-number-edges",
+                "<!-- wp:a {\"a\":9223372036854775807,\"b\":9223372036854775808,\"c\":-9223372036854775808,"
+                        + "\"d\":-9223372036854775809,\"e\":-0,\"f\":-0.0,\"g\":[18446744073709551616,"
+                        + "{\"h\":0.1000000000000000055511151231257827}]} /-->",
+                false));
+        Random random = new Random(20261208L);
+        for (int i = 0; i < LONG_NUMBERS; i++) {
+            StringBuilder n = new StringBuilder();
+            if (random.nextBoolean()) {
+                n.append('-');
+            }
+            n.append(random.nextInt(9) + 1).append(digits(random, random.nextInt(random.nextBoolean() ? 30 : 1500)));
+            if (random.nextBoolean()) {
+                n.append('.').append(digits(random, 1 + random.nextInt(1500)));
+            }
+            if (random.nextInt(3) == 0) {
+                n.append(random.nextBoolean() ? 'e' : 'E');
+                int sign = random.nextInt(3);
+                n.append(sign == 0 ? "" : sign == 1 ? "+" : "-");
+                n.append("0".repeat(random.nextInt(4) == 0 ? random.nextInt(1200) : 0));
+                n.append(random.nextInt(400));
+            }
+            String text = n.toString();
+            double value = Double.parseDouble(text);
+            String kind = Double.isInfinite(value) ? "-inf-" : "-";
+            cases.add(number("long-number" + kind + "random-" + i, text));
+        }
+        return cases;
+    }
+
+    private static String digits(Random random, int count) {
+        StringBuilder out = new StringBuilder(count);
+        for (int i = 0; i < count; i++) {
+            out.append((char) ('0' + random.nextInt(10)));
+        }
+        return out.toString();
+    }
+
+    private static DocCase number(String id, String json) {
+        return new DocCase(id, "<!-- wp:a {\"n\":" + json + ",\"m\":1} /-->", false);
     }
 
     /** A void block whose attributes nest {@code containers} deep: one object holding nested arrays. */

@@ -71,8 +71,7 @@ class GutenbergConformanceTest {
     void parsedOutputMatchesGutenberg(String name) throws IOException {
         Assumptions.assumeFalse(skips.containsKey(name), () -> "skipped: " + skips.get(name));
         String html = Files.readString(dir.resolve(name + ".html"), StandardCharsets.UTF_8);
-        JsonNode expected =
-                normalise(AttributeJson.MAPPER.readTree(Files.readString(dir.resolve(name + ".parsed.json"))));
+        JsonNode expected = normalise(AttributeJson.readTree(Files.readString(dir.resolve(name + ".parsed.json"))));
         // Gutenberg's fixture harness trims the input; some fixtures start with whitespace.
         JsonNode actual = toJson(WpBlocks.parse(html.strip()));
         assertThat(actual).as(name).isEqualTo(expected);

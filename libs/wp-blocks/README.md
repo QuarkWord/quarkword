@@ -123,6 +123,11 @@ compare equal.
   The JSON is judged as PHP's `json_decode` judges it (at most 511 nested containers, surrogate
   escapes in pairs); otherwise `attributes()` is empty, `attributesValid()` is false and the raw
   text is kept, so the round trip still holds.
+- Attribute numbers of any length are read as PHP reads them: an integer that fits in 64 bits is an
+  int or long; any other integer and every number with a fraction or exponent is the nearest double,
+  infinite beyond the double range (`1e400`). So `12345678901234567890` is read as
+  `1.2345678901234567e+19` and written back so, as WordPress writes it. A number is read in time
+  linear in its length.
 - Importers of corrupted content: one malformed `{` in an opener (an unbalanced brace, a missing
   `}`) makes the attributes run to the next `} -->` anywhere later in the document, so the
   following blocks are swallowed into that opener's raw attribute text, as in WordPress.
@@ -189,8 +194,7 @@ its audit item.
 | Item | QuarkWord | WordPress | Reason |
 |---|---|---|---|
 | D5 | a text chunk `"0"` is kept | dropped (PHP's `empty("0")`); a block whose content is `"0"` is written void | that is data loss |
-| D9 | a number whose integer, fraction or exponent part exceeds 1000 characters (floats included) makes the attributes invalid | parsed | bounded parsing (Jackson's limit is kept) |
-| D10 | integers beyond 64 bits stay exact | become floats (`1.2345678901234567e+19`) | precision |
+| D10 | an integer beyond 64 bits put into a block through the API stays exact and is written so | PHP has no such integers: they are floats (`1.2345678901234567e+19`) | precision; parsed attributes have none |
 | D11 | a number that overflows to infinity is written as `null` | encoding fails and all attributes are dropped | that is data loss |
 | D12 | `{"0":"x","1":"y"}` stays an object | becomes a list, written `["x","y"]`, which no longer parses as attributes | that corrupts the block |
 | D13 | `{}` inside attributes stays `{}` | written as `[]` | same meaning |
