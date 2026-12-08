@@ -28,6 +28,7 @@ import org.quarkword.posts.PostSnapshot;
 import org.quarkword.restwp.RestRequest;
 import org.quarkword.restwp.runtime.RestJson;
 import org.quarkword.restwp.runtime.RestWpConfig;
+import org.quarkword.security.Avatars;
 import org.quarkword.security.Capabilities;
 import org.quarkword.security.UserProfile;
 import org.quarkword.security.UserProfiles;

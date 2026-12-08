@@ -411,8 +411,6 @@ settings, which stand for PHP's:
   `WP_Error` (`{"errors":{"rest_duplicate_items":["p[0] has duplicate items."]},"error_data":[]}`).
 - URL sanitizing (format `uri`) differs from WordPress's `esc_url_raw` on some malformed URLs with a port-like text in
   a bracketed authority (`https://x[:1.Ad]`): the brackets are encoded where WordPress leaves one.
-- Avatar URLs keep a `d` or `r` value of exactly `0` (an `avatar_default` or `avatar_rating` option stored as `0`),
-  which WordPress drops.
 - A post write's errors from the posts module itself, those the REST preparation does not answer first, reach the
   client with the module's code and status 400: `empty_content` "Content, title, and excerpt are empty." (WordPress's
   answer), `invalid_date` "Invalid date." (a year outside 1000 to 9999, which the posts module cannot store, its D6),
@@ -476,7 +474,7 @@ settings, which stand for PHP's:
 ## Differences from WordPress
 
 The rows below are the differences the parity tests know by label. Some further, narrower ones are listed under
-[Limits](#limits) only: `uniqueItems` in nested lists, bracketed URL authorities, avatar `d` or `r` values of `0`, and
+[Limits](#limits) only: `uniqueItems` in nested lists, bracketed URL authorities, and
 the multipart edges (U+FFFD in text parts, the parameter count, interleaved part names, a folder as file name, an
 unreadable body).
 

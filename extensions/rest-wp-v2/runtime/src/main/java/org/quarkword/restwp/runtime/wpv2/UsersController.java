@@ -42,6 +42,7 @@ import org.quarkword.restwp.runtime.PhpValues;
 import org.quarkword.restwp.runtime.RestJson;
 import org.quarkword.restwp.runtime.SchemaSanitizer;
 import org.quarkword.restwp.runtime.SchemaValidator;
+import org.quarkword.security.Avatars;
 import org.quarkword.security.Capabilities;
 import org.quarkword.security.MemberPage;
 import org.quarkword.security.MemberQuery;

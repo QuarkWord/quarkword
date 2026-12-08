@@ -32,6 +32,7 @@ import org.quarkword.restwp.RestRouteProvider;
 import org.quarkword.restwp.RouteRegistry;
 import org.quarkword.restwp.runtime.PhpValues;
 import org.quarkword.restwp.runtime.RestJson;
+import org.quarkword.security.Avatars;
 import org.quarkword.security.QuarkWordPrincipal;
 import org.quarkword.security.UserProfile;
 import org.quarkword.security.UserProfiles;
