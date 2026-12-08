@@ -1,0 +1,8 @@
+# Deliberate differences between lib-php-url and PHP 8.4 / WordPress 7.1.3; labels are the rows of the README's
+# "Differences from WordPress" table. Format: <case-id-or-glob> <aspect-or-glob> <label> <reason>.
+# "none" documents a difference no oracle case can show. Any other entry whose comparisons all match WordPress, or
+# that matches no comparison, fails the build: delete it.
+none - D1 no filters run: paginate_links, paginate_links_output, get_pagenum_link, user_trailingslashit, wp_parse_str, home_url
+none - D2 page numbers are grouped as en_US writes them; WordPress uses the site locale's separator
+none - D3 PHP's ini settings are their defaults: max_input_vars 1000, max_input_nesting_level 64, arg_separator.input &
+none - D4 get_pagenum_link is the front-end form; WordPress uses the plain form in the admin

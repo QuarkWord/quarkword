@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.quarkword.lib</groupId>
+    <artifactId>quarkword-libs-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>quarkword-lib-php-url</artifactId>
+
+  <name>QuarkWord :: lib :: PHP URL</name>
+  <description>PHP's parse_url, parse_str and URL encoding, and WordPress's add_query_arg, get_pagenum_link and paginate_links</description>
+
+  <properties>
+    <automatic.module.name>org.quarkword.lib.phpurl</automatic.module.name>
+  </properties>
+
+  <dependencies>
+    <!-- esc_url and esc_attr for the links get_pagenum_link and paginate_links print. -->
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-wp-kses</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.testing</groupId>
+      <artifactId>quarkword-test-wp-oracle</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>
