@@ -97,7 +97,8 @@ ThemeSupports theme;       // current_theme_supports: theme.has("html5", "captio
 - `RenderScope` (`@RequestScoped`) holds what WordPress keeps per PHP request: `uniqueId(prefix)` is `wp_unique_id`
   (one counter for every prefix, from 1), `uniquePrefixedId(prefix)` is `wp_unique_prefixed_id` (one counter per
   prefix), `nextGalleryInstance()`, `styleStores()`, `assets()`, `contentMedia()`, `currentPost()` and
-  `withPost(post, work)` (the global `$post`, restored afterwards), `blockToRender()` and `scriptDebug()`. Outside a
+  `withPost(post, work)` (the global `$post`, restored afterwards), `blockToRender()` and `scriptDebug()`, and the
+  request state the core renderers keep in WordPress's statics (see "Request state and the shared chains"). Outside a
   request context, `ScopeAccess.run(work)` gives the outermost call a fresh scope that nested calls share, and
   `ScopeAccess.current()` finds it.
 - `GlobalSettings` answers the merged theme.json data the block supports read. The default bean holds WordPress
@@ -230,6 +231,99 @@ consecutive, as WordPress's callbacks are: a bean that should run after every su
 `render_block` callback added at priority 10 does, takes `@Priority(SupportOrder.STATES - 1)` or a later sub-order; a
 bean that should run before them takes a priority below 10 (a higher `@Priority`); two beans of the same value run in
 the order of their fully qualified class names.
+
+### Request state and the shared chains
+
+Everything WordPress keeps in a static or a global for one PHP request is held by the request's `RenderScope`, never
+in a static field or an application-scoped bean, so two requests rendering at the same moment, on one site or two,
+never see each other's ids, guards, caches or interactivity state (`RenderScopeStateDbTest`):
+
+- `renderContext()` is the render context of the request's outer render: the first context a render or a chain step
+  of the request is given (the page's `the_content`, a REST field, a `Pipeline.doBlocks` call); the contexts
+  `RenderChains` derives for loop items never replace it. Only its site, scheme, host and post-password verdicts are
+  the request's (the verdicts come from the visitor's post-password cookie, and in a REST request also from its
+  `password` parameter); its post and main-loop flag are the first render's, so a renderer takes its post from its
+  own block context and `currentPost()`. Before any render it is a context for the request's current site with
+  nothing else known.
+- `inTheLoop()` is `in_the_loop()`: true inside `BlockRenders.withLoopPost`.
+- `uniqid(prefix)` is PHP's `uniqid` in shape: the prefix and 13 lower-case hex digits (eight of seconds, five of
+  microseconds). The first call reads the clock and each later call takes the next microsecond, so a request's ids
+  never repeat and rise in order. The value depends on the clock in both, so parity compares the shape.
+- `guarded(kind, key, work)` is WordPress's static seen-id guards (post-content ids, synced-pattern refs, pattern
+  slugs, template-part ids, navigation names, a latest-posts list's posts): `work` runs with the key marked and its
+  result is returned, or nothing runs and the answer is empty while a render this one is nested in holds the key. The
+  mark is removed afterwards, so siblings render again; a renderer prints `""` for the empty answer.
+- `post(id)` reads a post once per request and viewer (a visitor, a user, or the system identity, kept apart) as
+  `Posts.find` gives it, shared by every block of the request, as WordPress's per-request object cache does. Rendering
+  can write (the embed cache stores `_oembed_*` meta), and so can a request that renders after a save: as WordPress's
+  `clean_post_cache` does, a save, trash, restore or deletion of the post in the request and the embed cache's own
+  meta write forget the read, and the next call reads the database again.
+- `interactivity()` collects `wp_interactivity_state` and `wp_interactivity_config` per store namespace, merged as
+  PHP's `array_replace_recursive` merges (`{"l":[1,2]}` then `{"l":[3]}` gives `{"l":[3,2]}`, as a php run shows).
+  Nothing prints them until the interactivity module does.
+
+`RenderChains` (`@ApplicationScoped`) runs WordPress's post template functions for a post of a loop or a context, on
+the application's chain beans:
+
+- `title(post)` is `get_the_title` on the front end, then `the_title`: `Protected: ` before the title of a post with a
+  password (whatever the cookie), else `Private: ` before that of a private post, then the `TitleFilter` chain.
+- `passwordRequired(post)` is `post_password_required`: the post has a password and the request's outer render context
+  does not say the visitor gave it, so each post of a loop gets its own verdict from the request (posts sharing a
+  password unlock together, as in WordPress), and a REST render without the cookie or the `password` parameter shows
+  every protected post's form. `passwordForm(post)` is `get_the_password_form` in its classic markup, with the
+  login URL and the invalid-password notice the [main-query view](#the-main-query) gives.
+- `content(post)` is `the_content()` for the post as one loop item: the post is the current post, the scope is in the
+  loop, and the `ContentFilter` chain runs over its content (the form while the password is required) for a render
+  context of the post with the outer request's scheme, host and verdicts; then `]]>` is written `]]&gt;`. The whole
+  stored content is used: the more tag and the page splits are decided with the main query.
+- `excerpt(post)` is `the_excerpt()` for the post as one loop item: WordPress's literal
+  `There is no excerpt because this is a protected post.` while the password is required, else the `GetExcerptFilter`
+  chain over the stored excerpt, then the `ExcerptFilter` chain (`<p>…</p>` and a line break, as php gives).
+- `getExcerpt(post, overrides)` is `get_the_excerpt` as post-excerpt and latest-posts call it: the protected literal,
+  or the `GetExcerptFilter` chain, not wrapped. `ExcerptOverrides` carries the `excerpt_length` and `excerpt_more` the
+  block sets for the call (post-excerpt: 101 words and, when it prints its own more link, an empty more; latest-posts:
+  its length). QuarkWord has no `excerpt_length` or `excerpt_more` filter beans, so a given value is the one used.
+- `blockContentFilters(content, context)` is `_wp_apply_block_content_filters`, which template parts and latest-posts
+  apply to raw content: `shortcode_unautop`, `do_shortcode`, `do_blocks`, `wptexturize`, `convert_smilies`,
+  `wp_filter_content_tags` in the given context and `autoembed`, as the content chain's own steps do them, for the
+  scope's current post and with no `wpautop`. latest-posts wraps the whole call in `guarded` to keep a post from
+  rendering itself. `blockContentFilters(content, context, kind, key)` is the form with WordPress's seen-ids argument,
+  as template-part passes it: empty with nothing run while the key is held, otherwise the key is held around the
+  `do_blocks` step only.
+
+### The main query
+
+WordPress's blocks read the request's global main query (`inherit` queries, pagination, titles and descriptions of
+archives, the global post). blocks-render defines what they read and never depends on the module that resolves the
+request: `org.quarkword.blocksrender.MainQueryView` is the SPI, and `RenderScope.mainQuery()` gives its answer to
+renderers, read once the view has one and then kept for the request.
+
+- `MainQuery` (a record): the posts, `found` (`found_posts`; a one-post query counts its post even when the viewer may
+  not see it, and has no pages, as in WordPress), `maxPages` (`max_num_pages`), `paged` and `page` (`get_query_var`, 0
+  when not set), `conditionals` (the conditional tags that hold, by WordPress name: `is_home`, `is_front_page`,
+  `is_singular`, `is_single`, `is_page`, `is_attachment`, `is_archive`, `is_category`, `is_tag`, `is_tax`,
+  `is_author`, `is_date`, `is_year`, `is_month`, `is_day`, `is_time`, `is_search`, `is_404`, `is_paged`,
+  `is_post_type_archive`, `is_preview`; `is(name)` asks one), `queried` (`get_queried_object` as a `Queried`: a post,
+  a term by id and taxonomy, an author, a post type; on a 404 only a page path's page or the posts page), `queryVars`
+  (the scalar query variables after the query ran, with WordPress's write-backs: `cat` and `category_name` of a
+  category, `tag_id` of a tag, `taxonomy` and `term` of a custom taxonomy, `author` of an `author_name`,
+  `post_type=any` of a search), `globalPost` (the `$post` `wp()` leaves: the first post found, also on a 404 that found
+  one), `requestUri` (`$_SERVER['REQUEST_URI']` as received, slashed as `wp_magic_quotes` leaves it) and `get` (`$_GET`
+  as PHP parses the query string, every value slashed as `wp_magic_quotes` slashes it, otherwise raw: a renderer that
+  reads `query-1-page` validates it itself).
+- `pagenumLink(page)` is `get_pagenum_link(page)` (escaped for HTML) from the request's own address, read slashed as
+  WordPress reads `REQUEST_URI` (a raw `'` in the address gives `%5C%27` in the link, as in WordPress); `loginUrl()` is
+  `wp_login_url()` in the admin's scheme (https when the admin is forced to it); `passwordFormInvalid(post)` is whether
+  the password form shows WordPress's invalid-password notice. The shared chains' `passwordForm` uses these two.
+- Before a render or a loop sets a post, the scope's current post is the main query's global post, so a block at the
+  top of a front-end page gets `postId` and `postType` in its context, as `render_block`'s default context gives them.
+
+The front module answers the view for its pages. Without it, and in every REST request, the default bean answers as
+WordPress's REST requests do (php runs through the REST block renderer): no main query, so a block that inherits it
+renders nothing; `get_pagenum_link` built from the REST request's own URI (with a permalink structure
+`…/wp-json/wp/v2/block-renderer/x/y/page/2/?context=edit`; in plain mode the `rest_route` query kept and `paged=2`
+added; outside an HTTP request an empty URI, so the home with `page/2/` or `?paged=2`); no invalid-password notice
+(D49).
 
 ### The block pipeline
 
@@ -881,7 +975,9 @@ priority is WordPress's, the position the order of the callbacks registered at t
 | `EmbedShortcode`, `EmbedCache` | `WP_Embed::shortcode`, the `_oembed_*` post meta | `[embed]` |
 | `HttpsMigration` | `wp_update_https_migration_required` | `update_option_home` |
 | `LoadingOptimization` | `wp_get_loading_optimization_attributes` | |
-| `RequestRenderScope`, `Ids` | the request's globals and statics: `$post`, `wp_unique_id`, `wp_unique_prefixed_id` | |
+| `RequestRenderScope`, `Ids` | the request's globals and statics: `$post`, `wp_unique_id`, `wp_unique_prefixed_id`, `in_the_loop`, `uniqid`, the renderers' seen-id guards, the object cache of posts | |
+| `ScopeInteractivityData` | `wp_interactivity_state`, `wp_interactivity_config` (collected, not printed) | |
+| `ScopeRenderChains` | `get_the_title`, `post_password_required`, `get_the_password_form`, `the_content()`, `the_excerpt()`, `_wp_apply_block_content_filters` | |
 | `WpIds`, `PhpJsonEncode` | `wp_unique_id_from_values`, `wp_json_encode` | |
 | `CollectedAssets`, `StoredStyles`, `CollectedRenderedAssets` | `wp_enqueue_style`/`_script`, `wp_add_inline_style`, `wp_enqueue_stored_styles`, `wp_enqueue_block_support_styles` and the inline style printer | `wp_head`, `wp_footer` |
 | `ClassicGlobalSettings` | `wp_get_global_settings`, `wp_get_global_styles` (classic theme) | |
@@ -1086,3 +1182,4 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D46 | The insecure-URL gate reads the home URL as on a plain-HTTP request, and there is no `wp_should_replace_insecure_home_url` filter: on an HTTPS request WordPress's `home_url()` always uses `https`, so a site whose stored `home` is `http://` but whose `siteurl` is `https://` with the flag set gets its `http://` home URLs upgraded on secure requests only; QuarkWord never upgrades them for such a site. |
 | D47 | There is no late block type registration: WordPress adds the support attributes (`style`, `align`, `textColor`, `layout`, …) only to the types registered before its block supports are set up (`init` priority 22), so a type a plugin registers later keeps such a value unvalidated and its supports see it as saved; QuarkWord registers every type at start-up, so every type gets the support attributes and an invalid value is dropped before the wrapper supports read it (blocks README, rest-wp-v2 D50). |
 | D48 | Theme.json partial variations are not registered as block styles: WordPress's `wp_register_block_style_variations_from_theme_json_partials` registers the variations of a theme's partials (Twenty Twenty-Five's `section-1` to `section-5` for group, columns and column, named by slug or the kebab case of the title); the shipped `RegisteredBlockStyles` knows only the entries of the block types' `styles` lists until the theme-styles module (M3h) replaces it, so a block using such a variation takes the root or block gap as its layout gap fallback where WordPress takes the variation's `blockGap`. Classic themes have no partials. |
+| D49 | A REST render never shows the password form's invalid-password notice: WordPress applies its rule (the `wp-postpass_` cookie set and the referrer equal to the post's permalink) in REST requests too, but QuarkWord's REST requests have no front-end page whose referrer and cookie the main-query view reads, so the default view (and the front module's view outside a front-end page) answers no notice. |

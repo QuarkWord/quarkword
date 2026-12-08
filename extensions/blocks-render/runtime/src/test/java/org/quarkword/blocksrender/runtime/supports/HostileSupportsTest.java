@@ -38,8 +38,8 @@ class HostileSupportsTest {
      * A tree 1,024 blocks deep (the parser's limit): PHP's array, its JSON and the id WordPress gives it ({@code
      * json_encode} fails past 512 nested containers and {@code wp_unique_id_from_values} hashes {@code false} as the
      * empty string); the presets class (PHP's {@code serialize()}) at 1,024, 512 and 256 blocks deep, where the
-     * 256-deep tree also sits exactly at the JSON depth limit. Every expected value is WordPress's (recorded through the
-     * parity driver's {@code supports_call}).
+     * 256-deep tree also sits exactly at the JSON depth limit. Every expected value is WordPress's (recorded through
+     * the parity driver's {@code supports_call}).
      */
     @Test
     void deepTreeHashes() {
@@ -402,18 +402,16 @@ class HostileSupportsTest {
         assertThat(md5(classic.css())).isEqualTo("d6c8ee7b0aed97ae56e55305ef73b560");
     }
 
-    /** 10,000 sibling flex groups with distinct gaps: one class and one stored rule each, as WordPress gives them. */
+    /**
+     * 10,000 sibling flex groups with distinct gaps: one class and one stored rule each, as WordPress gives them. A
+     * render of 500 such groups first loads the theme fixture and its pipeline and lets the JIT compile the layout path
+     * (see {@link #tenThousandStickyGroups}), so the bound measures the steady per-block work whichever test runs
+     * first in the JVM.
+     */
     @Test
     void tenThousandSiblingFlexGroups() {
-        StringBuilder in = new StringBuilder();
-        for (int i = 0; i < 10_000; i++) {
-            in.append("<!-- wp:group {\"style\":{\"spacing\":{\"blockGap\":\"")
-                    .append(i)
-                    .append("px\"}},\"layout\":{\"type\":\"flex\"}} --><div class=\"wp-block-group\">")
-                    .append(LAYOUT_P)
-                    .append("</div><!-- /wp:group -->");
-        }
-        String markup = in.toString();
+        SupportsPipelines.render("block", flexGroups(500));
+        String markup = flexGroups(10_000);
         SupportsPipelines.Rendered out =
                 bounded("10,000 sibling flex groups", markup.length(), () -> SupportsPipelines.render("block", markup));
         // one stored rule per group
@@ -424,9 +422,22 @@ class HostileSupportsTest {
         assertThat(md5(out.css())).isEqualTo("e3c4b0d5f47859a317839ba9e3ebafc3");
     }
 
+    /** {@code count} sibling flex groups, each with its own gap. */
+    private static String flexGroups(int count) {
+        StringBuilder in = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            in.append("<!-- wp:group {\"style\":{\"spacing\":{\"blockGap\":\"")
+                    .append(i)
+                    .append("px\"}},\"layout\":{\"type\":\"flex\"}} --><div class=\"wp-block-group\">")
+                    .append(LAYOUT_P)
+                    .append("</div><!-- /wp:group -->");
+        }
+        return in.toString();
+    }
+
     /**
-     * 10,000 sibling vertical flex groups with a centred justification and distinct gaps: the everyday Stack shape, whose
-     * class values repeat across blocks. WordPress's length and MD5.
+     * 10,000 sibling vertical flex groups with a centred justification and distinct gaps: the everyday Stack shape,
+     * whose class values repeat across blocks. WordPress's length and MD5.
      */
     @Test
     void tenThousandSiblingStacks() {

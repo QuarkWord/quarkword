@@ -15,6 +15,8 @@ import org.quarkword.blocksrender.BlockOutputFilter;
 import org.quarkword.blocksrender.BlockPreRender;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.BlocksRenderConfig;
+import org.quarkword.blocksrender.MainQueryView;
+import org.quarkword.blocksrender.RenderChains;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.ShortcodeProvider;
 import org.quarkword.blocksrender.StyleRegistry;
@@ -60,8 +62,8 @@ class BlocksRenderProcessor {
 
     /**
      * The chain beans, the block filter beans and the shortcode providers are looked up as {@code @All} lists, the
-     * render scope through the container and the block rendering by the callers of the blocks SPI, so none of them
-     * may be removed as unused.
+     * render scope through the container, the block rendering by the callers of the blocks SPI, the render API, chains
+     * and main-query view by renderers in other modules, so none of them may be removed as unused.
      */
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
@@ -77,6 +79,8 @@ class BlocksRenderProcessor {
                 BlockOutputFilter.class,
                 BlockRendering.class,
                 BlockRenders.class,
+                RenderChains.class,
+                MainQueryView.class,
                 ShortcodeProvider.class,
                 WrapperSupport.class,
                 RenderedAssets.class,

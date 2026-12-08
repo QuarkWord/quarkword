@@ -1,29 +1,63 @@
 package org.quarkword.blocksrender.runtime;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.quarkus.arc.Arc;
+import io.quarkus.arc.ArcContainer;
+import io.quarkus.arc.InstanceHandle;
+import io.quarkus.security.ForbiddenException;
+import io.quarkus.security.UnauthorizedException;
+import io.quarkus.security.identity.CurrentIdentityAssociation;
+import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.event.Reception;
 import jakarta.inject.Inject;
+import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import org.jboss.logging.Logger;
 import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.ContentMedia;
+import org.quarkword.blocksrender.InteractivityData;
+import org.quarkword.blocksrender.MainQuery;
+import org.quarkword.blocksrender.MainQueryView;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.StyleRegistry;
+import org.quarkword.core.PostId;
+import org.quarkword.core.QuarkWordClock;
+import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
+import org.quarkword.core.SiteContext;
+import org.quarkword.core.SiteId;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpstyleengine.StyleStores;
+import org.quarkword.posts.AttachmentAdded;
+import org.quarkword.posts.AttachmentEdited;
+import org.quarkword.posts.PostDeleted;
+import org.quarkword.posts.PostRestored;
+import org.quarkword.posts.PostSaved;
+import org.quarkword.posts.PostSnapshot;
+import org.quarkword.posts.PostTrashed;
+import org.quarkword.posts.Posts;
+import org.quarkword.security.QuarkWordPrincipal;
+import org.quarkword.security.SystemIdentity;
 
 /**
- * The render scope of one request: the counters, stores and the post stack WordPress keeps in statics and globals
- * for one PHP process. Outside a request context, {@link ScopeAccess#run} creates one for the outermost call.
+ * The render scope of one request: the counters, stores, guards, caches and the post stack WordPress keeps in statics
+ * and globals for one PHP process. Outside a request context, {@link ScopeAccess#run} creates one for the outermost
+ * call. The site, the viewer, the clock and the posts come from the container's beans; a scope made outside the
+ * container reads the system clock, knows no site and finds no post.
  */
 @RequestScoped
 public class RequestRenderScope implements RenderScope {
@@ -43,6 +77,22 @@ public class RequestRenderScope implements RenderScope {
     private boolean depthLimitWarned;
     private boolean inTheLoop;
     private final List<ObjectNode> contextLayers = new ArrayList<>();
+    private final Supplier<SiteId> site;
+    private final Supplier<String> viewer;
+    private final Supplier<Instant> clock;
+    private final Function<PostId, Optional<PostSnapshot>> postReader;
+    private final Supplier<Optional<MainQuery>> mainQueryReader;
+    private Optional<MainQuery> mainQuery = Optional.empty();
+    private final RenderContext siteOnly;
+    private RenderContext outerContext;
+    private boolean secureNoted;
+    private Optional<String> secureHost = Optional.empty();
+    private final Deque<RenderContext> stepContexts = new ArrayDeque<>();
+    private long uniqidLast = -1;
+    private final Map<String, Set<String>> guards = new HashMap<>();
+    private final Map<PostKey, Optional<PostSnapshot>> postCache = new HashMap<>();
+    private Optional<String> excerptMore = Optional.empty();
+    private final ScopeInteractivityData interactivity = new ScopeInteractivityData();
 
     /** A scope outside the container, with the configuration defaults and every style handle registered. */
     RequestRenderScope() {
@@ -50,8 +100,23 @@ public class RequestRenderScope implements RenderScope {
     }
 
     @Inject
-    RequestRenderScope(BlocksRenderConfig config, StyleRegistry styleRegistry) {
-        this(config.scriptDebug(), config.omitLoadingThreshold(), styleRegistry);
+    RequestRenderScope(
+            BlocksRenderConfig config,
+            StyleRegistry styleRegistry,
+            SiteContext siteContext,
+            QuarkWordClock clock,
+            Posts posts,
+            CurrentIdentityAssociation identities,
+            MainQueryView mainQueryView) {
+        this(
+                config.scriptDebug(),
+                config.omitLoadingThreshold(),
+                styleRegistry,
+                siteContext::siteId,
+                () -> viewerOf(identities.getIdentity()),
+                clock::now,
+                posts::find,
+                mainQueryView::mainQuery);
     }
 
     RequestRenderScope(boolean scriptDebug) {
@@ -68,6 +133,32 @@ public class RequestRenderScope implements RenderScope {
     }
 
     RequestRenderScope(boolean scriptDebug, int omitLoadingThreshold, StyleRegistry styleRegistry) {
+        this(
+                scriptDebug,
+                omitLoadingThreshold,
+                styleRegistry,
+                RequestRenderScope::containerSite,
+                RequestRenderScope::containerViewer,
+                Instant::now,
+                RequestRenderScope::containerPost,
+                RequestRenderScope::containerMainQuery);
+    }
+
+    private RequestRenderScope(
+            boolean scriptDebug,
+            int omitLoadingThreshold,
+            StyleRegistry styleRegistry,
+            Supplier<SiteId> site,
+            Supplier<String> viewer,
+            Supplier<Instant> clock,
+            Function<PostId, Optional<PostSnapshot>> postReader,
+            Supplier<Optional<MainQuery>> mainQueryReader) {
+        this.site = site;
+        this.viewer = viewer;
+        this.clock = clock;
+        this.postReader = postReader;
+        this.mainQueryReader = mainQueryReader;
+        this.siteOnly = new SiteOnly(site);
         this.scriptDebug = scriptDebug;
         this.assets = new CollectedAssets(styleStores, scriptDebug, styleRegistry);
         this.contentMedia = new ScopeContentMedia(omitLoadingThreshold);
@@ -105,7 +196,20 @@ public class RequestRenderScope implements RenderScope {
 
     @Override
     public Optional<RenderPost> currentPost() {
-        return posts.isEmpty() ? Optional.empty() : posts.peek();
+        if (!posts.isEmpty()) {
+            return posts.peek();
+        }
+        // the $post wp() leaves, before any render or loop sets one
+        return mainQuery().flatMap(MainQuery::globalPost).map(PostSnapshot::renderPost);
+    }
+
+    @Override
+    public Optional<MainQuery> mainQuery() {
+        if (mainQuery.isEmpty()) {
+            // kept once the view has one; asked again until then, as the front end fills it before it renders
+            mainQuery = Objects.requireNonNull(mainQueryReader.get(), "main query");
+        }
+        return mainQuery;
     }
 
     @Override
@@ -198,8 +302,8 @@ public class RequestRenderScope implements RenderScope {
         }
     }
 
-    /** True inside {@link #withLoopPost}, WordPress's {@code in_the_loop()}. */
-    boolean inTheLoop() {
+    @Override
+    public boolean inTheLoop() {
         return inTheLoop;
     }
 
@@ -222,5 +326,242 @@ public class RequestRenderScope implements RenderScope {
     /** The state of the {@code the_content} chain in this request: the wpautop guard's flags. */
     ContentPass contentPass() {
         return contentPass;
+    }
+
+    @Override
+    public RenderContext renderContext() {
+        return outerContext != null ? outerContext : siteOnly;
+    }
+
+    /**
+     * Notes a render context a render or a chain step of this request was given: the first one becomes the request's
+     * outer render context (a context the shared chains derive from it for a loop item is never noted), and once one
+     * says the request is secure, the rest of the request renders secure (with the host the last such context named).
+     */
+    void noteRenderContext(RenderContext ctx) {
+        Objects.requireNonNull(ctx, "ctx");
+        if (ctx instanceof DerivedRenderContext) {
+            // a loop item's or a block content pass's context: its request part is the outer context's already
+            return;
+        }
+        if (outerContext == null) {
+            outerContext = ctx;
+        }
+        if (ctx.secure()) {
+            secureNoted = true;
+            if (ctx.requestHost().isPresent()) {
+                secureHost = ctx.requestHost();
+            }
+        }
+    }
+
+    /** Whether a render context of this request said the request is secure. */
+    boolean secureNoted() {
+        return secureNoted;
+    }
+
+    /** The host the last secure render context of this request named. */
+    Optional<String> secureHost() {
+        return secureHost;
+    }
+
+    /**
+     * Runs {@code work} as a chain step for {@code ctx} (noted as {@link #noteRenderContext} notes): {@code ctx} is the
+     * running step's context until {@code work} ends, whatever happens; a nested step sets its own.
+     */
+    <T> T withStepContext(RenderContext ctx, Supplier<T> work) {
+        Objects.requireNonNull(work, "work");
+        noteRenderContext(ctx);
+        stepContexts.push(ctx);
+        try {
+            return work.get();
+        } finally {
+            stepContexts.pop();
+        }
+    }
+
+    /** The context of the innermost running chain step; empty outside one. */
+    Optional<RenderContext> stepContext() {
+        return Optional.ofNullable(stepContexts.peek());
+    }
+
+    @Override
+    public String uniqid(String prefix) {
+        Objects.requireNonNull(prefix, "prefix");
+        if (uniqidLast < 0) {
+            Instant now = clock.get();
+            uniqidLast = Math.max(0, now.getEpochSecond() * 1_000_000L + now.getNano() / 1_000);
+        } else {
+            uniqidLast++;
+        }
+        StringBuilder id = new StringBuilder(prefix.length() + 13).append(prefix);
+        hex(id, uniqidLast / 1_000_000L, 8);
+        hex(id, uniqidLast % 1_000_000L, 5);
+        return id.toString();
+    }
+
+    /** {@code value} in lower-case hexadecimal, padded with zeros to {@code width} digits, as PHP's {@code %0Nx}. */
+    private static void hex(StringBuilder out, long value, int width) {
+        String digits = Long.toHexString(value);
+        for (int i = digits.length(); i < width; i++) {
+            out.append('0');
+        }
+        out.append(digits);
+    }
+
+    @Override
+    public <T> Optional<T> guarded(String kind, String key, Supplier<T> work) {
+        Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(work, "work");
+        Set<String> marked = guards.computeIfAbsent(kind, k -> new HashSet<>());
+        if (!marked.add(key)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(Objects.requireNonNull(work.get(), "the guarded work's result"));
+        } finally {
+            marked.remove(key);
+        }
+    }
+
+    /** Whether a running render holds {@code key} for {@code kind}. */
+    boolean marked(String kind, String key) {
+        Set<String> marked = guards.get(kind);
+        return marked != null && marked.contains(key);
+    }
+
+    @Override
+    public Optional<PostSnapshot> post(PostId id) {
+        Objects.requireNonNull(id, "id");
+        PostKey key = new PostKey(site.get().value(), viewer.get(), id.value());
+        Optional<PostSnapshot> held = postCache.get(key);
+        if (held == null) {
+            try {
+                held = Objects.requireNonNull(postReader.apply(id), "post");
+            } catch (UnauthorizedException | ForbiddenException refused) {
+                // the viewer may not read it: as absent for this viewer
+                held = Optional.empty();
+            }
+            postCache.put(key, held);
+        }
+        return held;
+    }
+
+    /** Forgets every cached read of the post {@code id}, for every viewer: the next read goes to the database. */
+    void forgetPost(long id) {
+        postCache.keySet().removeIf(key -> key.id() == id);
+    }
+
+    void postSaved(@Observes(notifyObserver = Reception.IF_EXISTS) PostSaved event) {
+        forgetPost(event.post().id().value());
+    }
+
+    void postDeleted(@Observes(notifyObserver = Reception.IF_EXISTS) PostDeleted event) {
+        forgetPost(event.id().value());
+    }
+
+    void postTrashed(@Observes(notifyObserver = Reception.IF_EXISTS) PostTrashed event) {
+        forgetPost(event.post().id().value());
+    }
+
+    void postRestored(@Observes(notifyObserver = Reception.IF_EXISTS) PostRestored event) {
+        forgetPost(event.post().id().value());
+    }
+
+    void attachmentAdded(@Observes(notifyObserver = Reception.IF_EXISTS) AttachmentAdded event) {
+        forgetPost(event.post().id().value());
+    }
+
+    void attachmentEdited(@Observes(notifyObserver = Reception.IF_EXISTS) AttachmentEdited event) {
+        forgetPost(event.after().id().value());
+    }
+
+    /** The {@code excerpt_more} the running {@code get_the_excerpt} call overrides, if any. */
+    Optional<String> excerptMore() {
+        return excerptMore;
+    }
+
+    /** Runs {@code work} with {@code more} as the {@code excerpt_more} override, restored afterwards. */
+    <T> T withExcerptMore(Optional<String> more, Supplier<T> work) {
+        Objects.requireNonNull(more, "more");
+        Optional<String> previous = excerptMore;
+        excerptMore = more;
+        try {
+            return work.get();
+        } finally {
+            excerptMore = previous;
+        }
+    }
+
+    /** A cached post read: the site, the viewer the read was made for, and the post. */
+    private record PostKey(long site, String viewer, long id) {}
+
+    /** The cache key of an identity: the system, a QuarkWord user, another principal, or nobody. */
+    static String viewerOf(SecurityIdentity identity) {
+        if (identity == null || identity.isAnonymous()) {
+            return "anonymous";
+        }
+        if (SystemIdentity.isSystem(identity)) {
+            return "system";
+        }
+        return QuarkWordPrincipal.of(identity)
+                .map(principal -> "user:" + principal.user().value())
+                .orElseGet(() -> "principal:" + identity.getPrincipal().getName());
+    }
+
+    @Override
+    public InteractivityData interactivity() {
+        return interactivity;
+    }
+
+    /** The current site from the container, for a scope made outside it (a standalone render scope). */
+    private static SiteId containerSite() {
+        ArcContainer container = Arc.container();
+        if (container == null) {
+            throw new IllegalStateException("no site: the render scope runs outside the container");
+        }
+        return container.instance(SiteContext.class).get().siteId();
+    }
+
+    /** The viewer as the container's identity association gives it; nobody outside the container. */
+    private static String containerViewer() {
+        ArcContainer container = Arc.container();
+        if (container == null) {
+            return "anonymous";
+        }
+        InstanceHandle<CurrentIdentityAssociation> handle = container.instance(CurrentIdentityAssociation.class);
+        return handle.isAvailable() ? viewerOf(handle.get().getIdentity()) : "anonymous";
+    }
+
+    /** The post as the container's posts module gives it; none outside the container. */
+    private static Optional<PostSnapshot> containerPost(PostId id) {
+        ArcContainer container = Arc.container();
+        if (container == null) {
+            return Optional.empty();
+        }
+        InstanceHandle<Posts> handle = container.instance(Posts.class);
+        return handle.isAvailable() ? handle.get().find(id) : Optional.empty();
+    }
+
+    /**
+     * The main query as the container's view gives it; none outside the container or outside an active request
+     * context (a request-scoped view cannot answer there).
+     */
+    private static Optional<MainQuery> containerMainQuery() {
+        ArcContainer container = Arc.container();
+        if (container == null || !container.requestContext().isActive()) {
+            return Optional.empty();
+        }
+        InstanceHandle<MainQueryView> handle = container.instance(MainQueryView.class);
+        return handle.isAvailable() ? handle.get().mainQuery() : Optional.empty();
+    }
+
+    /** The render context before any render: the request's site, nothing else known. */
+    private record SiteOnly(Supplier<SiteId> current) implements RenderContext {
+        @Override
+        public SiteId site() {
+            return current.get();
+        }
     }
 }

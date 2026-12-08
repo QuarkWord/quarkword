@@ -2,15 +2,22 @@ package org.quarkword.blocksrender;
 
 import java.util.Optional;
 import java.util.function.Supplier;
+import org.quarkword.core.PostId;
+import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpstyleengine.StyleStores;
+import org.quarkword.posts.PostSnapshot;
 
 /**
  * The state WordPress keeps for one PHP request while it renders: the id counters, the style stores, the collected
  * assets and the current post. One scope lives for one HTTP request (it is a request-scoped bean), shared by every
  * post rendered in that request, as WordPress's statics are. Outside a request, {@code ScopeAccess.run} gives the
  * outermost call a fresh scope. Not thread-safe beyond what the request context gives.
+ *
+ * <p>Everything WordPress keeps in a static or a global for the length of one PHP request lives here, never in a
+ * static field or an application-scoped bean: two requests rendering at the same moment, on one site or two, never see
+ * each other's ids, guards, caches or interactivity state.
  */
 public interface RenderScope {
 
@@ -38,10 +45,17 @@ public interface RenderScope {
     /** The request's collected assets: generated CSS and enqueued handles, in order. */
     AssetCollector assets();
 
-    /** WordPress's global {@code $post} as the rendering sees it; empty when no post is set. */
+    /**
+     * WordPress's global {@code $post} as the rendering sees it: the post a render or a loop set, else the main query's
+     * global post ({@link MainQuery#globalPost()}, the post {@code wp()} leaves for a front-end page); empty when
+     * neither is set (a REST render outside a post).
+     */
     Optional<RenderPost> currentPost();
 
-    /** Runs {@code work} with {@code post} as the current post and restores the previous one afterwards, whatever happens. */
+    /**
+     * Runs {@code work} with {@code post} as the current post and restores the previous one afterwards, whatever
+     * happens.
+     */
     <T> T withPost(Optional<RenderPost> post, Supplier<T> work);
 
     /** The block whose render callback is running, WordPress's {@code $block_to_render}; empty between blocks. */
@@ -56,4 +70,58 @@ public interface RenderScope {
      * dedupe set, collected SVG filters). A fresh scope starts with no instances. Same-thread, as the scope is.
      */
     <T> T slot(Class<T> type, Supplier<T> create);
+
+    /**
+     * The render context of the request's outer render: the first context a render or a chain step of this request was
+     * given (the page's {@code the_content}, a REST field, a template's {@code do_blocks}); the contexts the shared
+     * chains derive for loop items never replace it. Only its site, scheme, host and post-password verdicts (the
+     * visitor's cookie, or a REST request's {@code password} parameter) are the request's: its post and main-loop flag
+     * are those of that first render, so a renderer takes the post it renders from its own block context and
+     * {@link #currentPost()}. Before any render, a context for the request's current site with nothing else known: no
+     * post, not secure, no password given.
+     */
+    RenderContext renderContext();
+
+    /** True inside {@code BlockRenders.withLoopPost}: WordPress's {@code in_the_loop()}. */
+    boolean inTheLoop();
+
+    /**
+     * PHP's {@code uniqid(prefix)} in shape: {@code prefix} followed by 13 lower-case hexadecimal digits, eight of the
+     * seconds and five of the microseconds of a time. The first call reads the clock; each later call of the request
+     * takes the next microsecond, so the ids of a request never repeat and rise in order. The value depends on the
+     * clock, as WordPress's does, so parity compares its shape.
+     */
+    String uniqid(String prefix);
+
+    /**
+     * WordPress's static seen-id guards (the post-content ids, the synced-pattern refs, the pattern slugs, the template
+     * part ids, the navigation names, a latest-posts list's posts): runs {@code work} with {@code key} marked for
+     * {@code kind} and returns its result, or returns empty without running it while {@code key} is already marked for
+     * {@code kind} by a render this one is nested in. The mark is removed when {@code work} ends, whatever happens, so
+     * siblings render again; a renderer prints {@code ""} for the empty answer.
+     */
+    <T> Optional<T> guarded(String kind, String key, Supplier<T> work);
+
+    /**
+     * The post {@code id} of the current site as {@code Posts.find} gives it to the current viewer (a visitor, a user,
+     * or the system identity, each kept apart), read once per request and shared by every block of the request
+     * (WordPress's per-request object cache); empty when there is none or the viewer may not read it (the refusal
+     * is not an error here). As WordPress's
+     * {@code clean_post_cache} does, a save, trash, restore or deletion of the post in this request, and a render's own
+     * write to its meta (the embed cache), forget the read, so the next call reads the database again.
+     */
+    Optional<PostSnapshot> post(PostId id);
+
+    /**
+     * WordPress's global main query for this request, as the application's {@link MainQueryView} answers it: the front
+     * end's for its pages, empty in a REST render or outside a request (WordPress's REST main query is empty). Read
+     * once the view has one, then kept for the request.
+     */
+    Optional<MainQuery> mainQuery();
+
+    /**
+     * The request's {@code wp_interactivity_state} and {@code wp_interactivity_config}. Renderers add to them; nothing
+     * prints them until the interactivity module does.
+     */
+    InteractivityData interactivity();
 }

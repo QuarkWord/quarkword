@@ -124,6 +124,11 @@ public class EmbedCache {
             List<InternalPostMeta.Change> changes = List.copyOf(rows.pending);
             rows.pending.clear();
             meta.apply(PostId.of(entry.getKey()), changes);
+            // the post's meta changed: the render scope's cached read of it is stale
+            RequestRenderScope scope = ScopeAccess.currentImplOrNull();
+            if (scope != null) {
+                scope.forgetPost(entry.getKey());
+            }
         }
     }
 

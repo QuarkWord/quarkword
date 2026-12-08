@@ -33,10 +33,10 @@ import org.quarkword.lib.wpformatting.FormattingLimitException;
  * {@code ]]&gt;}, and the text is trimmed to the context's excerpt length (WordPress's 55 words when none is given)
  * with {@code " [&hellip;]"}. The post is the context's, else the scope's current post, and it is the current post
  * while the excerpt is generated. Without any post a blank excerpt is generated from no content, as WordPress does: it
- * comes out empty, or as the "more" text alone for a negative length. A password-protected post is the caller's business: WordPress's {@code get_the_excerpt()}
- * answers its fixed text before this filter runs, and its REST API hides the rendered excerpt. When the formatting
- * library stops at one of its limits (WordPress has none and runs out of memory), the excerpt is returned as it
- * arrived, with a warning.
+ * comes out empty, or as the "more" text alone for a negative length. A password-protected post is the caller's
+ * business: WordPress's {@code get_the_excerpt()} answers its fixed text before this filter runs, and its REST API
+ * hides the rendered excerpt. When the formatting library stops at one of its limits (WordPress has none and runs out
+ * of memory), the excerpt is returned as it arrived, with a warning.
  */
 @ApplicationScoped
 @Priority(WordPressPriority.BASE - WordPressPriority.SUB_ORDERS * 10 - 0)
@@ -95,13 +95,21 @@ public class TrimExcerptFilter implements GetExcerptFilter {
         });
     }
 
+    /** {@code excerpt_more}: WordPress's default, or the override of the running {@code get_the_excerpt} call. */
+    private static String moreText() {
+        RequestRenderScope scope = ScopeAccess.currentImplOrNull();
+        return scope == null
+                ? Excerpts.DEFAULT_EXCERPT_MORE
+                : scope.excerptMore().orElse(Excerpts.DEFAULT_EXCERPT_MORE);
+    }
+
     private ExcerptOptions options(RenderContext ctx) {
         return ExcerptOptions.builder()
                 .shortcodeStripper(shortcodes.shortcodes()::strip)
                 .blockRemover(blocks::remove)
                 .contentFilter(text -> Filters.apply(content, text, (filter, value) -> filter.apply(value, ctx)))
                 .length(ctx.excerptLength().orElse(Excerpts.DEFAULT_WORDS))
-                .more(Excerpts.DEFAULT_EXCERPT_MORE)
+                .more(moreText())
                 .build();
     }
 }

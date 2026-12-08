@@ -36,8 +36,8 @@ import org.quarkword.lib.wpblocks.WpBlocks;
  * WordPress's block render pipeline: {@code do_blocks} parses the content and renders each top-level block (free
  * text between blocks included) through {@code render_block}, which runs the pre-render, data and context filters,
  * builds the block instance with its context, renders the inner blocks and the renderer, enqueues the type's assets
- * and runs the output filters. A parsed tree first loses the {@code 0} chunks WordPress's parser drops. Everything happens in the current render scope ({@link ScopeAccess}); outside a
- * request each top-level call gets a fresh one.
+ * and runs the output filters. A parsed tree first loses the {@code 0} chunks WordPress's parser drops. Everything
+ * happens in the current render scope ({@link ScopeAccess}); outside a request each top-level call gets a fresh one.
  */
 @ApplicationScoped
 public class Pipeline {
@@ -49,8 +49,8 @@ public class Pipeline {
      * The levels a render started from inside a running render takes, its block's own level included: sixteen
      * re-entries at the default depth of 512. A renderer that re-enters the pipeline puts its own frames, the API's,
      * the content chain's and its data reads on the stack, many times what one more nested block needs, and a cold
-     * (interpreted) frame is several times a compiled one; real content re-enters six to eight times (template, template
-     * part, query, post template, post content, synced pattern, a nested loop).
+     * (interpreted) frame is several times a compiled one; real content re-enters six to eight times (template,
+     * template part, query, post template, post content, synced pattern, a nested loop).
      */
     static final int REENTRY_LEVELS = 32;
 
@@ -207,10 +207,11 @@ public class Pipeline {
     /**
      * WordPress's {@code do_blocks}: the content's top-level blocks rendered and joined, nothing trimmed and nothing
      * added. When {@code ctx} names a post, it is the current post for the duration; otherwise the scope's current
-     * post stands. Called from inside a render (a renderer's own {@code do_blocks}), it re-enters the pipeline
-     * ({@link #reentered}): the content is parsed with what is left of the request's render depth as its nesting cap
-     * (at least one level), its blocks render on top of the running ones, and content the parser refuses there
-     * renders as {@code ""}, as any render past the depth limit does.
+     * post stands. The scope notes {@code ctx} (the first render context of a request is its outer one). Called from
+     * inside a render (a renderer's own {@code do_blocks}), it re-enters the pipeline ({@link #reentered}): the content
+     * is parsed with what is left of the request's render depth as its nesting cap (at least one level), its blocks
+     * render on top of the running ones, and content the parser refuses there renders as {@code ""}, as any render past
+     * the depth limit does.
      *
      * @throws BlockParseException when the parser refuses the content at the top of the request
      */
@@ -219,6 +220,7 @@ public class Pipeline {
         Objects.requireNonNull(ctx, "ctx");
         return ScopeAccess.run(() -> {
             RequestRenderScope scope = ScopeAccess.currentImpl();
+            scope.noteRenderContext(ctx);
             Supplier<String> work = () -> {
                 List<Block> blocks = parseBlocks(content, scope);
                 StringBuilder out = new StringBuilder(content.length());
