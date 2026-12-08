@@ -236,6 +236,11 @@ either database's bind limit), are refused with `TermException` code `term_filte
 from the posts collections' term filters (`<taxonomy base>`, `<taxonomy base>_exclude`, `tax_relation`, `format`)
 and answers `term_filter_too_large` with 400 `rest_invalid_param`.
 
+The same SPI gives the posts module's `AdjacentPosts` its term facts: whether a taxonomy is registered, a post's terms
+of a taxonomy (none when the taxonomy is not registered for the post's type), and the posts that have none of a list
+of term ids in any taxonomy (WordPress's excluded terms, whose ids name terms of any taxonomy; an id no term has
+excludes nothing).
+
 ### Events
 
 Events are `SiteEvent`s, fired synchronously inside the transaction that caused them and again to `@ObservesAsync`

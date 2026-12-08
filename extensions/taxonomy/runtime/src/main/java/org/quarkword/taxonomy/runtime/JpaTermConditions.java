@@ -15,6 +15,7 @@ import java.util.function.Supplier;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.persistence.runtime.TenantIds;
+import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.TaxClause;
 import org.quarkword.posts.TermCondition;
 import org.quarkword.posts.TermConditionProvider;
@@ -113,6 +114,58 @@ public class JpaTermConditions implements TermConditionProvider {
             case TaxClause.NotExists none -> notExists(site, none, postId, paramPrefix);
             case TaxClause.Group group -> throw new IllegalArgumentException("a term filter group is not a clause");
         };
+    }
+
+    @Override
+    public boolean registered(String taxonomy) {
+        Objects.requireNonNull(taxonomy, "taxonomy");
+        return taxonomies.registered(taxonomy);
+    }
+
+    /**
+     * The post's terms of the taxonomy, in id order: none when the taxonomy is not registered for the post's type, as
+     * WordPress's {@code is_object_in_taxonomy} decides for adjacent posts in the same term.
+     */
+    @Override
+    public List<Long> assignedTerms(SiteId site, PostSnapshot post, String taxonomy) {
+        Objects.requireNonNull(site, "site");
+        Objects.requireNonNull(post, "post");
+        Objects.requireNonNull(taxonomy, "taxonomy");
+        Optional<TaxonomyDefinition> definition = taxonomies.find(taxonomy);
+        if (definition.isEmpty() || !definition.get().objectTypes().contains(post.type())) {
+            return List.of();
+        }
+        return terms.getEntityManager()
+                .createQuery(
+                        "select distinct a.termId from TermAssignmentEntity a, TermEntity t where a.siteId = :site"
+                                + " and t.siteId = :site and t.id = a.termId and t.taxonomy = :taxonomy"
+                                + " and a.postId = :post order by a.termId",
+                        Long.class)
+                .setParameter("site", TenantIds.param(site))
+                .setParameter("taxonomy", taxonomy)
+                .setParameter("post", post.id().value())
+                .getResultList();
+    }
+
+    /**
+     * The posts with none of the terms, in any taxonomy: ids of 0 or less are dropped and duplicates removed, and an
+     * id names any term of the site whatever its taxonomy; an id no term has excludes nothing. The ids are bound in chunks and count toward the bound of the query they belong to.
+     */
+    @Override
+    public TermCondition withoutTerms(SiteId site, List<Long> termIds, String postId, String paramPrefix) {
+        Objects.requireNonNull(site, "site");
+        Objects.requireNonNull(termIds, "termIds");
+        Objects.requireNonNull(postId, "postId");
+        Objects.requireNonNull(paramPrefix, "paramPrefix");
+        Set<Long> listed = new LinkedHashSet<>();
+        for (Long id : termIds) {
+            // WordPress casts excluded ids with intval: a negative one names no term
+            if (id > 0) {
+                listed.add(id);
+            }
+        }
+        count(listed.size());
+        return matching(site, List.copyOf(listed), TaxClause.Operator.NOT_IN, postId, paramPrefix);
     }
 
     private TermCondition terms(SiteId site, TaxClause.Terms clause, String postId, String prefix) {
