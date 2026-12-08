@@ -166,11 +166,11 @@ class BlockHooksTest {
                 .isEqualTo("<!-- wp:test/dyn {\"a\":1.5,\"b\":100,\"c\":0.1,\"d\":-0,\"f\":1.0e+25} /-->");
     }
 
-    /** lib-wp-blocks D10, carried into this pass (README): WordPress writes {@code 1.2345678901234567e+19}. */
+    /** An attribute integer beyond 64 bits is PHP's float, and is written back as WordPress writes it. */
     @Test
-    void integersBeyondLongStayExact() {
+    void integersBeyondLongAreWrittenAsWordPressWritesThem() {
         assertThat(plain("<!-- wp:test/dyn {\"e\":12345678901234567890} /-->"))
-                .isEqualTo("<!-- wp:test/dyn {\"e\":12345678901234567890} /-->");
+                .isEqualTo("<!-- wp:test/dyn {\"e\":1.2345678901234567e+19} /-->");
     }
 
     // --- the "0" chunks of the parser and the wrapper (php: WordPress's parser drops them, then the wrapper) ---

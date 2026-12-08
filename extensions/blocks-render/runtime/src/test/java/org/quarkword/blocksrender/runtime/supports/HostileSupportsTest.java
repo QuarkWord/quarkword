@@ -716,8 +716,8 @@ class HostileSupportsTest {
         assertThat(md5(asText.html())).isEqualTo("659eacd1437d473f1a0c5a84a5fb1c8b");
         assertThat(asText.css()).hasSize(10_289);
         assertThat(md5(asText.css())).isEqualTo("c84dd4817d8f2079dd41afb258684573");
-        // as a JSON number of 1,000 digits (the parser's longest number): PHP's float of it is infinite, and
-        // wp_json_encode fails on it, so the content hash is that of the empty string
+        // as a JSON number of 1,000 digits: PHP's float of it is infinite, and wp_json_encode fails on it, so the
+        // content hash is that of the empty string
         String number = layoutGroup(
                 "{\"type\":\"grid\"}",
                 "<!-- wp:paragraph {\"style\":{\"layout\":{\"columnSpan\":" + "9".repeat(1_000)
@@ -729,15 +729,14 @@ class HostileSupportsTest {
                         new SupportsPipelines.Rendered(
                                 "<div class=\"wp-block-group is-layout-grid wp-container-core-group-is-layout-5a23bf8e wp-block-group-is-layout-grid\"><p class=\"wp-container-content-d41d8cd9 wp-block-paragraph\">A</p></div>",
                                 ".wp-container-content-d41d8cd9{grid-column:span INF;}@container (max-width: INFrem ){.wp-container-content-d41d8cd9{grid-column:1/-1;grid-row:auto;}}.wp-container-core-group-is-layout-5a23bf8e{grid-template-columns:repeat(auto-fill, minmax(min(12rem, 100%), 1fr));container-type:inline-size;}"));
-        // a 10,000-digit JSON number is beyond the block parser's number length: the attributes are unreadable and the
-        // paragraph gets no child layout (WordPress reads it as the same infinite float); bounded all the same
+        // a 10,000-digit JSON number is the same infinite float, so the same output
         String longer = layoutGroup(
                 "{\"type\":\"grid\"}",
                 "<!-- wp:paragraph {\"style\":{\"layout\":{\"columnSpan\":" + digits
                         + "}}} --><p>A</p><!-- /wp:paragraph -->");
         SupportsPipelines.Rendered asLonger =
                 bounded("10,000-digit span number", longer.length(), () -> SupportsPipelines.render("block", longer));
-        assertThat(asLonger.html()).doesNotContain("wp-container-content-");
+        assertThat(asLonger).isEqualTo(asNumber);
     }
 
     private static String layoutGroup(String layout, String inner) {
