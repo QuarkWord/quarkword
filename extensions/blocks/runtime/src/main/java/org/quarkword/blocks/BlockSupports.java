@@ -40,10 +40,10 @@ public final class BlockSupports {
     private static final Set<String> SIMPLE_TYPES = Set.of("string", "number", "integer", "boolean");
 
     /**
-     * A condition on the supports: a path, whether a missing last key counts as on, and whether a {@code true} earlier
-     * key turns it on.
+     * A condition on the supports: a path, whether a missing last key counts as on, whether a {@code true} earlier key
+     * turns it on, and whether the last key is read with PHP's truthiness instead of the support test.
      */
-    private record Condition(List<String> path, boolean onWhenMissing, boolean onWhenParentTrue) {}
+    private record Condition(List<String> path, boolean onWhenMissing, boolean onWhenParentTrue, boolean truthy) {}
 
     /** One attribute supports add: when any of its conditions holds, with its schema. */
     private record SupportAttribute(String name, List<Condition> anyOf, ObjectNode schema) {}
@@ -113,9 +113,10 @@ public final class BlockSupports {
     }
 
     /**
-     * Whether the condition holds: each key of its path before the last must be an object, or true (then the condition
-     * holds only when it says so); the last key is on when true or an object or list, and when missing or null as
-     * the condition says.
+     * Whether the condition holds: each key of its path before the last must be an object or a list (a list holds none
+     * of the keys, as a PHP list holds no string key), or true (then the condition holds only when it says so); the
+     * last key is on as {@link #on} or, for a truthy condition, PHP's truthiness says, and when missing or null as the
+     * condition says.
      */
     private static boolean holds(ObjectNode supports, Condition condition) {
         JsonNode node = supports;
@@ -128,12 +129,12 @@ public final class BlockSupports {
                 return last && condition.onWhenMissing();
             }
             if (last) {
-                return on(value);
+                return condition.truthy() ? BlockType.phpTruthy(value) : on(value);
             }
             if (value.isBoolean() && value.booleanValue()) {
                 return condition.onWhenParentTrue();
             }
-            if (!value.isObject()) {
+            if (!value.isContainerNode()) {
                 return false;
             }
             node = value;
@@ -160,7 +161,8 @@ public final class BlockSupports {
                     anyOf.add(new Condition(
                             List.copyOf(path),
                             condition.path("onWhenMissing").asBoolean(false),
-                            condition.path("onWhenParentTrue").asBoolean(false)));
+                            condition.path("onWhenParentTrue").asBoolean(false),
+                            condition.path("truthy").asBoolean(false)));
                 }
                 list.add(new SupportAttribute(
                         entry.get("name").textValue(), List.copyOf(anyOf), (ObjectNode) entry.get("schema")));

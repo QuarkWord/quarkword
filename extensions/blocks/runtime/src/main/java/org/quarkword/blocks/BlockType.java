@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import org.quarkword.lib.phpserialize.PhpFloat;
 
 /**
  * A block type as WordPress's block type registry knows it: the keys of a {@code block.json} file and the script and
@@ -90,8 +91,22 @@ public final class BlockType {
      * {@code title}, {@code category}, {@code parent}, {@code ancestor}, {@code allowedBlocks}, {@code icon},
      * {@code description}, {@code keywords}, {@code textdomain}, {@code attributes}, {@code providesContext},
      * {@code usesContext}, {@code selectors}, {@code supports}, {@code styles}, {@code example}, {@code variations}
-     * and {@code blockHooks} are read; others (asset files among them) are ignored, as is a key whose value has
-     * another JSON type than the key takes.
+     * and {@code blockHooks} are read; others are ignored, as is a key whose value has another JSON type than the key
+     * takes.
+     *
+     * <p>The asset keys {@code editorScript}, {@code script}, {@code viewScript}, {@code viewScriptModule},
+     * {@code editorStyle}, {@code style} and {@code viewStyle} (text or a list of text) become the type's handles as
+     * WordPress's {@code register_block_type_from_metadata} names them, without reading any file: a handle or module
+     * id is kept as written; a {@code file:} path gets a generated name, for a {@code core/} type {@code wp-block-}
+     * and the block's name, then {@code -editor}, {@code -view} or {@code -view-script-module} by key, for any other
+     * type the name with its slash as a dash, then the key in dashed form ({@code acme-box-editor-style}), and in both
+     * cases {@code -2}, {@code -3} ... after the first place of a list. A number or {@code true} is a handle in PHP's
+     * string form ({@code 5} is {@code "5"}, {@code true} is {@code "1"}); what PHP calls empty ({@code ""},
+     * {@code "0"}, {@code 0}, {@code false}, {@code null}) and lists or objects give no handle but keep their place.
+     * For a {@code core/} type, the item at the first place of {@code style}, {@code editorStyle} and
+     * {@code viewStyle}, when it gives a handle, is the block's own {@code wp-block-<name>}, {@code -editor} or
+     * {@code -view}, whatever it names, and a type whose file sets no {@code style} or {@code editorStyle} (missing or null) gets
+     * {@code wp-block-<name>} and {@code wp-block-<name>-editor}, as WordPress registers them for every core block.
      *
      * @throws IllegalArgumentException when the name is missing or not a block type name
      */
@@ -133,7 +148,102 @@ public final class BlockType {
             builder.variations(array);
         }
         object(blockJson, "blockHooks").ifPresent(builder::blockHooks);
+        String name = builder.name;
+        builder.editorScriptHandles(handles(blockJson, name, AssetKey.EDITOR_SCRIPT));
+        builder.scriptHandles(handles(blockJson, name, AssetKey.SCRIPT));
+        builder.viewScriptHandles(handles(blockJson, name, AssetKey.VIEW_SCRIPT));
+        builder.viewScriptModuleIds(handles(blockJson, name, AssetKey.VIEW_SCRIPT_MODULE));
+        builder.editorStyleHandles(handles(blockJson, name, AssetKey.EDITOR_STYLE));
+        builder.styleHandles(handles(blockJson, name, AssetKey.STYLE));
+        builder.viewStyleHandles(handles(blockJson, name, AssetKey.VIEW_STYLE));
         return builder.build();
+    }
+
+    /** The asset keys of a {@code block.json}, with the parts of the handles WordPress generates for them. */
+    private enum AssetKey {
+        EDITOR_SCRIPT("editorScript", "-editor", "editor-script", false, false),
+        SCRIPT("script", "", "script", false, false),
+        VIEW_SCRIPT("viewScript", "-view", "view-script", false, false),
+        VIEW_SCRIPT_MODULE("viewScriptModule", "-view-script-module", "view-script-module", false, false),
+        EDITOR_STYLE("editorStyle", "-editor", "editor-style", true, true),
+        STYLE("style", "", "style", true, true),
+        VIEW_STYLE("viewStyle", "-view", "view-style", false, true);
+
+        final String key;
+        final String coreSuffix;
+        final String dashed;
+        final boolean coreDefault;
+        final boolean stylesheet;
+
+        AssetKey(String key, String coreSuffix, String dashed, boolean coreDefault, boolean stylesheet) {
+            this.key = key;
+            this.coreSuffix = coreSuffix;
+            this.dashed = dashed;
+            this.coreDefault = coreDefault;
+            this.stylesheet = stylesheet;
+        }
+
+        /** The name WordPress generates for the {@code file:} path at {@code index} of this key's list. */
+        String generated(String blockName, int index) {
+            String base = blockName.startsWith(CORE_PREFIX)
+                    ? "wp-block-" + blockName.substring(CORE_PREFIX.length()) + coreSuffix
+                    : blockName.replace('/', '-') + "-" + dashed;
+            return index == 0 ? base : base + "-" + (index + 1);
+        }
+    }
+
+    private static final String CORE_PREFIX = "core/";
+
+    private static final String FILE_PREFIX = "file:";
+
+    private static List<String> handles(JsonNode blockJson, String blockName, AssetKey key) {
+        JsonNode value = blockJson.get(key.key);
+        boolean core = blockName.startsWith(CORE_PREFIX);
+        if (value == null || value.isNull()) {
+            return key.coreDefault && core ? List.of(key.generated(blockName, 0)) : List.of();
+        }
+        List<JsonNode> items = new ArrayList<>();
+        if (value instanceof ArrayNode array) {
+            array.forEach(items::add);
+        } else {
+            items.add(value);
+        }
+        List<String> handles = new ArrayList<>(items.size());
+        for (int i = 0; i < items.size(); i++) {
+            String text = phpText(items.get(i));
+            if (text == null) {
+                continue;
+            }
+            if (core && key.stylesheet && i == 0) {
+                // a core block's first stylesheet is its own, whatever the file names
+                handles.add(key.generated(blockName, 0));
+            } else {
+                handles.add(text.startsWith(FILE_PREFIX) ? key.generated(blockName, i) : text);
+            }
+        }
+        return handles;
+    }
+
+    /**
+     * An asset item as PHP's string form of it, or null when it gives no handle: what PHP's {@code empty()} calls
+     * empty ({@code ""}, {@code "0"}, {@code 0}, {@code 0.0}, {@code false}, {@code null}), and lists and objects.
+     */
+    private static String phpText(JsonNode item) {
+        if (item.isTextual()) {
+            String text = item.textValue();
+            return text.isEmpty() || "0".equals(text) ? null : text;
+        }
+        if (item.isBoolean()) {
+            return item.booleanValue() ? "1" : null;
+        }
+        if (item.isIntegralNumber() && item.canConvertToLong()) {
+            return item.longValue() == 0 ? null : Long.toString(item.longValue());
+        }
+        if (item.isNumber()) {
+            double d = item.doubleValue();
+            return d == 0.0 ? null : PhpFloat.castToString(d);
+        }
+        return null;
     }
 
     /**
@@ -171,7 +281,7 @@ public final class BlockType {
     }
 
     /** PHP's {@code (bool)} cast of a decoded JSON value. */
-    private static boolean phpTruthy(JsonNode node) {
+    static boolean phpTruthy(JsonNode node) {
         if (node.isBoolean()) {
             return node.booleanValue();
         }

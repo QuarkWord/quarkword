@@ -7,21 +7,27 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Any;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.jboss.logging.Logger;
 import org.quarkword.blocks.runtime.Registries;
 
 /**
  * The registered block types and their renderers, read at start-up from every {@link BlockTypeProvider} and
- * {@link BlockRenderer} bean. A type registered twice, two renderers for one type and a renderer for a type nobody
- * registered each stop the application.
+ * {@link BlockRenderer} bean. A type registered twice and two renderers for one name each stop the application. A
+ * renderer whose type nobody registered is left inactive, and one start-up line names every such renderer: its block
+ * renders as WordPress renders a block of an unregistered type.
  */
 @Startup
 @ApplicationScoped
 public class BlockTypeRegistry {
+
+    private static final Logger LOG = Logger.getLogger(BlockTypeRegistry.class);
 
     @Inject
     @Any
@@ -52,11 +58,19 @@ public class BlockTypeRegistry {
                 throw new IllegalStateException("QuarkWord: two block renderers for " + name);
             }
         }
-        for (String name : byName.keySet()) {
+        List<String> inactive = new ArrayList<>();
+        for (Iterator<String> names = byName.keySet().iterator(); names.hasNext(); ) {
+            String name = names.next();
             if (!registered.containsKey(name)) {
-                throw new IllegalStateException(
-                        "QuarkWord: the block renderer for " + name + " names no registered block type");
+                inactive.add(name);
+                names.remove();
             }
+        }
+        if (!inactive.isEmpty()) {
+            inactive.sort(null);
+            LOG.info("QuarkWord: " + inactive.size()
+                    + " block renderers are inactive because their block types are not registered: "
+                    + String.join(", ", inactive));
         }
         // every type is registered at start-up, so every type gets the attributes of its supports
         Map<String, ObjectNode> attributes = new HashMap<>();
@@ -78,7 +92,7 @@ public class BlockTypeRegistry {
         return Optional.ofNullable(types.get(name));
     }
 
-    /** The renderer of the registered type of this name. */
+    /** The renderer of the registered type of this name; never an inactive one. */
     public Optional<BlockRenderer> renderer(String name) {
         return Optional.ofNullable(renderersByName.get(name));
     }

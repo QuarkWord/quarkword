@@ -44,8 +44,9 @@ class BlockTypeTest {
         assertThat(type.usesContext()).containsExactly("postId");
         assertThat(type.supports().get("html").asBoolean()).isFalse();
         assertThat(type.styles()).hasSize(1);
-        // keys outside the list are ignored: no scripts from block.json
-        assertThat(type.editorScriptHandles()).isEmpty();
+        // the editor script's file gets the handle WordPress generates; render and unknown keys are ignored
+        assertThat(type.editorScriptHandles()).containsExactly("acme-notice-editor-script");
+        assertThat(type.styleHandles()).isEmpty();
         assertThat(type.example()).isEmpty();
         assertThat(type.variations()).isEmpty();
         assertThat(type.blockHooks()).isEmpty();

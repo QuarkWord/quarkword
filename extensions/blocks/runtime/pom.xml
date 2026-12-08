@@ -30,6 +30,12 @@
       <artifactId>quarkword-lib-wp-blocks</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- PHP's string form of a number given as an asset handle. -->
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-php-serialize</artifactId>
+      <version>${project.version}</version>
+    </dependency>
     <!-- WordPress's text-field sanitizing of the metadata a resolved pattern gives its block. -->
     <dependency>
       <groupId>org.quarkword.lib</groupId>

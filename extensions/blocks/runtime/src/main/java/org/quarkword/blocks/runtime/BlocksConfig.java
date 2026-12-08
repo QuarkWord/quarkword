@@ -18,4 +18,12 @@ public interface BlocksConfig {
      */
     @WithDefault("10000")
     int maxResolvedBlocks();
+
+    /**
+     * The most items a block query may ask for (posts per page, posts to show, terms per page, numbers); larger,
+     * negative "all" and unbounded requests are cut to this. Between 1 and 10,000; another value stops the
+     * application at start-up. WordPress has no such limit.
+     */
+    @WithDefault("100")
+    int maxQueryItems();
 }

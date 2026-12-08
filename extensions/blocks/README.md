@@ -47,10 +47,31 @@ public class ShopBlocks implements BlockTypeProvider {
   ("QuarkWord: a block type name is <namespace>/<name> in lower-case letters, digits and dashes: ...").
 - `fromBlockJson` reads WordPress's `block.json` keys `apiVersion`, `name`, `title`, `category`, `parent`,
   `ancestor`, `allowedBlocks`, `icon`, `description`, `keywords`, `textdomain`, `attributes`, `providesContext`,
-  `usesContext`, `selectors`, `supports`, `styles`, `example`, `variations` and `blockHooks`; other keys (the asset
-  files among them) are ignored, as is a key whose value has another JSON type than the key takes. Script and style
-  handles (`editorScriptHandles`, `scriptHandles`, `viewScriptHandles`, `viewScriptModuleIds`, `editorStyleHandles`,
-  `styleHandles`, `viewStyleHandles`) are set on the builder; they are empty by default. As WordPress's
+  `usesContext`, `selectors`, `supports`, `styles`, `example`, `variations` and `blockHooks`; other keys are
+  ignored, as is a key whose value has another JSON type than the key takes.
+- **Asset handles.** `fromBlockJson` also turns the asset keys `editorScript`, `script`, `viewScript`,
+  `viewScriptModule`, `editorStyle`, `style` and `viewStyle` (text or a list of text) into the type's handles
+  (`editorScriptHandles`, `scriptHandles`, `viewScriptHandles`, `viewScriptModuleIds`, `editorStyleHandles`,
+  `styleHandles`, `viewStyleHandles`), named as WordPress's `register_block_type_from_metadata` names them:
+  - a handle or module id is kept as written (`"style": "acme-shared"`, `"viewScriptModule": "@acme/view"`);
+  - a `file:` path gets a generated name: for a `core/` type `wp-block-<name>`, plus `-editor` for the editor keys,
+    `-view` for `viewScript` and `viewStyle` and `-view-script-module` for `viewScriptModule`; for any other type
+    the name with its slash as a dash, then the key in dashed form (`acme/box` → `acme-box-style`,
+    `acme-box-editor-script`, `acme-box-view-script-module`); after the first place of a list, `-2`, `-3` ... by
+    place (`acme-box-style-2`);
+  - a number or `true` is a handle in PHP's string form (`5` is `"5"`, `true` is `"1"`, `1.5` is `"1.5"`; D1);
+  - what PHP calls empty (`""`, `"0"`, `0`, `false`, `null`) gives no handle, nor does a list or object item (D2);
+    each keeps its place in the numbering;
+  - for a `core/` type, the item at the first place of `style`, `editorStyle` and `viewStyle`, when it gives a
+    handle, is the block's own `wp-block-<name>`, `-editor` or `-view`, whatever it names; later items are kept
+    (`"style": ["wp-block-page-list", "x"]` on `core/page-list-item` gives `wp-block-page-list-item` and `x`);
+  - a `core/` type whose file sets no `style` or no `editorStyle` (missing or `null`) gets `wp-block-<name>` or
+    `wp-block-<name>-editor`, as WordPress registers them for every core block.
+
+  Nothing is read from the files (D3); WordPress registers the stylesheets and scripts themselves, which this module
+  does not. A theme-dependent `wp-block-<name>-theme` handle is not added to the types. The builder sets handles with
+  its setters; they are empty by default.
+- As WordPress's
   `block_type_metadata_settings` filter does, a set (not null) legacy `supports.color.__experimentalDuotone` gives
   `supports.filter.duotone` its PHP truthiness when that is not set yet (a `filter` that is not an object becomes one);
   a type built with the builder is not migrated.
@@ -102,9 +123,14 @@ inner blocks rendered in place as its content, and any other block as its saved 
 place; no filters, no context, no asset bookkeeping. It keeps one WordPress answer every application gives: a block of
 a registered type whose `metadata.blockVisibility` is exactly `false` renders as `""` (its renderer still runs),
 whatever its supports say, and an unregistered block is never hidden. The `quarkword-blocks-render` module replaces the bean with
-WordPress's full pipeline. Start-up refusals: two renderers for one
-type ("QuarkWord: two block renderers for <name>") and a renderer whose type no provider registers ("QuarkWord: the
-block renderer for <name> names no registered block type").
+WordPress's full pipeline. Two renderers for one name stop the application at start-up ("QuarkWord: two block
+renderers for <name>").
+
+A renderer whose type no provider registers is **inactive**: it is never called, `isDynamic(name)` is false and
+`renderer(name)` is empty, so its block renders as WordPress renders a block of an unregistered type (its saved
+HTML). The application starts and logs one INFO line naming every such renderer, sorted: "QuarkWord: <n> block
+renderers are inactive because their block types are not registered: <name>, <name>". This is how renderers whose
+types come from an optional data artifact stay harmless when the artifact is absent.
 
 ### The attributes supports add
 
@@ -120,8 +146,11 @@ duotone and background, after `layout`) and last by `customCSS` (on unless false
 when no other support wants it. `border`, `shadow`, `background`'s other keys and the rest of `filter` add none. A type
 whose supports turn `autoRegister` on marks each declared attribute of a simple type (string, number, integer,
 boolean) without `source` and whose `role` is not `local` with `autoGenerateControl: true`. A support is on when it is
-`true`, an object or a list (WordPress's test for most supports; its colour and typography checks also count other
-truthy values such as `1`, which QuarkWord does not). WordPress's shadow support replaces a declared `style` or
+`true`, an object or a list (WordPress's test for most supports). The colour keys (`color.text`, `color.background`,
+`color.gradients`, `color.link`, `color.button`, `color.heading`) and the typography keys are read with PHP's
+truthiness instead, as WordPress reads them: `false`, `0`, `0.0`, `""`, `"0"`, an empty list or object and `null` are
+off, anything else (`1`, `"x"`, `[1]`) is on. A key above them that is a list holds none of them, so `"color": []`
+turns the text and background colours on, as `"color": {}` does. WordPress's shadow support replaces a declared `style` or
 `shadow` attribute's schema with its bare one; QuarkWord keeps the declared schema.
 
 What each support adds is data, `block-support-attributes.json` beside `BlockSupports`, recorded from WordPress 7.1.3
@@ -210,6 +239,17 @@ start).
 | Key | Default | Meaning |
 |---|---|---|
 | `quarkword.blocks.max-resolved-blocks` | `10000` | How many blocks the nested patterns of one pattern may insert when its content is resolved; the later references are left unresolved and one warning is logged. WordPress has no such bound. A negative value fails the start. |
+| `quarkword.blocks.max-query-items` | `100` | The most items a block query may ask for (posts per page, posts to show, terms per page, numbers): larger, negative "all" and unbounded requests are cut to this. Between 1 and 10 000; another value fails the start ("quarkword.blocks.max-query-items must be between 1 and 10000, not <n>"). WordPress has no such limit. Nothing reads it yet: the block renderers that query will. |
+
+## Differences from WordPress
+
+Each row is pinned by a test of `BlockTypeAssetsTest` and listed in `runtime/src/test/resources/known-differences.txt`.
+
+| Label | Difference |
+|---|---|
+| D1 | A number or `true` in an asset key of a `block.json` is a handle in PHP's string form (`5` → `"5"`, `true` → `"1"`); WordPress keeps the PHP value in the type's handle list, so its REST answer shows `5` and `true`. Handles are text here. |
+| D2 | A list or object item in an asset key is skipped (it keeps its place in the numbering); WordPress stops with a fatal `TypeError` while registering the type. A malformed `block.json` should not stop the application. |
+| D3 | A `file:` path is named without reading the file: a script whose `.asset.php` is missing still gets its handle, and so do the stylesheet paths of a `core/` type (WordPress's own core block files name none); WordPress registers no handle for either. |
 
 ## Limits
 
@@ -219,8 +259,7 @@ start).
   an application registers what its editor needs. The core pattern categories are (D53).
 - A type's attributes under its supports follow WordPress 7.1.3's recorded block supports; a support WordPress adds
   later needs a new entry in `block-support-attributes.json`.
-- `fromBlockJson` reads a `block.json`'s declarations only: the asset files it names (`editorScript`, `style`, ...)
-  are not loaded or registered; an application sets the handles it serves on the builder.
+- `fromBlockJson` names the handles of a `block.json`'s assets but loads and registers none of their files.
 
 ## Decisions
 
