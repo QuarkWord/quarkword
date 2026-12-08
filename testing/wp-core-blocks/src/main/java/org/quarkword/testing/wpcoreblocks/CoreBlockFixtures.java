@@ -3,15 +3,19 @@ package org.quarkword.testing.wpcoreblocks;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.quarkword.blocks.BlockType;
 import org.quarkword.blocks.BlockTypeProvider;
 
 /**
  * WordPress core block types, built with {@link BlockType#fromBlockJson} from the {@code block.json} files of WordPress
  * 7.1.3 that this module's build extracts from the pinned release archive ({@link CoreAssets}; see the module's
- * {@code NOTICE}). The files are the release's, unchanged: the asset keys ({@code style}, {@code editorStyle}, ...) are
- * in them but {@code fromBlockJson} does not read them, so these types carry no asset handles. By default the provider
+ * {@code NOTICE}). The files are the release's, unchanged, and the types carry the asset handles WordPress gives
+ * them. {@link #styleHandles} lists the style handles WordPress registers for the core blocks. By default the provider
  * holds the twelve types of {@link #NAMES}; {@link #of} and {@link #all} choose others. The class is not a CDI bean, so
  * applications that register their own {@code core/paragraph} are not disturbed: a test application that wants the core
  * types declares {@code @ApplicationScoped static class CoreTypes extends CoreBlockFixtures {}} (and
@@ -85,6 +89,46 @@ public class CoreBlockFixtures implements BlockTypeProvider {
     /** The parsed {@code block.json} of the core type named {@code name}, as the release ships it. */
     public static JsonNode blockJson(String name) {
         return CoreAssets.blockJson(name);
+    }
+
+    /**
+     * The style handles WordPress registers for the core blocks when core block assets load separately at
+     * {@code init}, as a block theme loads them: each block's style, editor and theme handle, then the six shared
+     * handles. {@link #styleHandles(boolean)} gives a classic theme's.
+     */
+    public static Map<String, Optional<String>> styleHandles() {
+        return styleHandles(true);
+    }
+
+    /**
+     * The style handles WordPress registers for the core blocks, each with its stylesheet's path relative to the site
+     * root, empty when WordPress registers the handle without one (its {@code src} {@code false}, such as
+     * {@code wp-block-query}). In order: each block's {@code wp-block-<name>} and {@code -editor} handle, its
+     * {@code -theme} handle under a block theme only, then the six shared handles ({@code wp-block-library}, ...).
+     * A classic theme turns separate core block asset loading on only after {@code init}, so WordPress registers no
+     * per-block {@code -theme} handle there. A site that forces separate loading through the
+     * {@code should_load_separate_core_block_assets} filter is not modelled: forced on, a classic theme registers the
+     * block theme's set; forced off, WordPress registers only the six shared handles, with {@code wp-block-library} as
+     * {@code style.min.css}.
+     *
+     * @param blockTheme whether the active theme is a block theme
+     */
+    public static Map<String, Optional<String>> styleHandles(boolean blockTheme) {
+        JsonNode data = CoreAssets.json("data/style-handles.json");
+        Map<String, Optional<String>> handles = new LinkedHashMap<>();
+        for (JsonNode handle : data.path("blocks")) {
+            if (blockTheme || !handle.path("kind").asText().equals("theme")) {
+                handles.put(
+                        handle.path("handle").asText(),
+                        Optional.ofNullable(handle.path("path").textValue()));
+            }
+        }
+        for (JsonNode handle : data.path("shared")) {
+            handles.put(
+                    handle.path("handle").asText(),
+                    Optional.ofNullable(handle.path("path").textValue()));
+        }
+        return Collections.unmodifiableMap(handles);
     }
 
     private static List<BlockType> load(List<String> names) {

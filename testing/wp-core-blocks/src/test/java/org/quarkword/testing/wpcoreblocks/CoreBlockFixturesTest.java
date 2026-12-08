@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalLong;
 import org.junit.jupiter.api.Test;
 import org.quarkword.blocks.BlockRenderContext;
@@ -95,6 +96,30 @@ class CoreBlockFixturesTest {
                 .isTrue();
         assertThat(group.supports().path("align").isArray()).isTrue();
         assertThat(group.supports().path("anchor").booleanValue()).isTrue();
+    }
+
+    @Test
+    void styleHandlesAreThoseWordPressRegisters() {
+        // as WordPress 7.1.3 registers them after init (recorded in php on a classic theme and on Twenty Twenty-Five)
+        Map<String, Optional<String>> classic = CoreBlockFixtures.styleHandles(false);
+        Map<String, Optional<String>> block = CoreBlockFixtures.styleHandles(true);
+        assertThat(classic).hasSize(236);
+        assertThat(block).hasSize(351);
+        assertThat(CoreBlockFixtures.styleHandles()).isEqualTo(block);
+        for (Map<String, Optional<String>> handles : List.of(classic, block)) {
+            assertThat(handles).containsEntry("wp-block-query", Optional.empty());
+            assertThat(handles).containsEntry("wp-block-shortcode", Optional.empty());
+            assertThat(handles)
+                    .containsEntry("wp-block-paragraph", Optional.of("wp-includes/blocks/paragraph/style.min.css"));
+            assertThat(handles)
+                    .containsEntry("wp-block-columns-editor", Optional.of("wp-includes/blocks/columns/editor.min.css"));
+            assertThat(handles)
+                    .containsEntry(
+                            "wp-block-library", Optional.of("wp-includes/css/dist/block-library/common.min.css"));
+        }
+        assertThat(classic).doesNotContainKeys("wp-block-paragraph-theme", "wp-block-quote-theme");
+        assertThat(block).containsEntry("wp-block-paragraph-theme", Optional.empty());
+        assertThat(block).containsEntry("wp-block-quote-theme", Optional.of("wp-includes/blocks/quote/theme.min.css"));
     }
 
     @Test
