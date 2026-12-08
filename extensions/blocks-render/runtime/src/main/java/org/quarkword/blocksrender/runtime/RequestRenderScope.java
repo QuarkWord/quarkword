@@ -12,6 +12,7 @@ import java.util.function.Supplier;
 import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.ContentMedia;
 import org.quarkword.blocksrender.RenderScope;
+import org.quarkword.blocksrender.StyleRegistry;
 import org.quarkword.core.RenderPost;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpstyleengine.StyleStores;
@@ -33,14 +34,14 @@ public class RequestRenderScope implements RenderScope {
     private final boolean scriptDebug;
     private Optional<Block> blockToRender = Optional.empty();
 
-    /** A scope outside the container, with the configuration defaults. */
+    /** A scope outside the container, with the configuration defaults and every style handle registered. */
     RequestRenderScope() {
         this(false);
     }
 
     @Inject
-    RequestRenderScope(BlocksRenderConfig config) {
-        this(config.scriptDebug(), config.omitLoadingThreshold());
+    RequestRenderScope(BlocksRenderConfig config, StyleRegistry styleRegistry) {
+        this(config.scriptDebug(), config.omitLoadingThreshold(), styleRegistry);
     }
 
     RequestRenderScope(boolean scriptDebug) {
@@ -48,8 +49,17 @@ public class RequestRenderScope implements RenderScope {
     }
 
     RequestRenderScope(boolean scriptDebug, int omitLoadingThreshold) {
+        this(scriptDebug, omitLoadingThreshold, AllHandlesStyleRegistry.INSTANCE);
+    }
+
+    /** A scope outside the container whose style queue takes only the handles {@code styleRegistry} knows. */
+    RequestRenderScope(StyleRegistry styleRegistry) {
+        this(false, ScopeContentMedia.DEFAULT_THRESHOLD, styleRegistry);
+    }
+
+    RequestRenderScope(boolean scriptDebug, int omitLoadingThreshold, StyleRegistry styleRegistry) {
         this.scriptDebug = scriptDebug;
-        this.assets = new CollectedAssets(styleStores, scriptDebug);
+        this.assets = new CollectedAssets(styleStores, scriptDebug, styleRegistry);
         this.contentMedia = new ScopeContentMedia(omitLoadingThreshold);
     }
 

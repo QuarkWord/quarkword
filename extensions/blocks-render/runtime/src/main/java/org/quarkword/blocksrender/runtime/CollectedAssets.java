@@ -9,11 +9,14 @@ import java.util.Objects;
 import java.util.Set;
 import org.jboss.logging.Logger;
 import org.quarkword.blocksrender.AssetCollector;
+import org.quarkword.blocksrender.StyleRegistry;
 import org.quarkword.lib.wpstyleengine.StyleStores;
 
 /**
  * The asset collector of one scope: three ordered queues without duplicates, the inline CSS by handle, the bare
- * support style tags and the footer markup. The stored styles are read from the scope's style stores when printed.
+ * support style tags and the footer markup. The stored styles are read from the scope's style stores when printed. A
+ * style handle is queued only when the style registry knows it or the scope registered it through
+ * {@link #addInlineStyle}; script handles and module ids are queued as given.
  */
 final class CollectedAssets implements AssetCollector {
 
@@ -21,6 +24,11 @@ final class CollectedAssets implements AssetCollector {
 
     private final StyleStores stores;
     private final boolean prettify;
+    private final StyleRegistry registry;
+    private final Set<String> inlineOnly = new LinkedHashSet<>();
+    /** Handles enqueued before anything registered them; WordPress queues one when it is registered. */
+    private final Set<String> pending = new LinkedHashSet<>();
+
     private final Set<String> styles = new LinkedHashSet<>();
     private final Set<String> scripts = new LinkedHashSet<>();
     private final Set<String> modules = new LinkedHashSet<>();
@@ -35,13 +43,34 @@ final class CollectedAssets implements AssetCollector {
      * @param prettify whether the stored styles print prettified, WordPress's {@code SCRIPT_DEBUG}
      */
     CollectedAssets(StyleStores stores, boolean prettify) {
-        this.stores = Objects.requireNonNull(stores, "stores");
-        this.prettify = prettify;
+        this(stores, prettify, AllHandlesStyleRegistry.INSTANCE);
     }
 
+    /**
+     * @param stores the scope's style stores, read when the stored styles are printed
+     * @param prettify whether the stored styles print prettified, WordPress's {@code SCRIPT_DEBUG}
+     * @param registry the registered style handles; an enqueue of any other handle is dropped
+     */
+    CollectedAssets(StyleStores stores, boolean prettify, StyleRegistry registry) {
+        this.stores = Objects.requireNonNull(stores, "stores");
+        this.prettify = prettify;
+        this.registry = Objects.requireNonNull(registry, "registry");
+    }
+
+    /**
+     * {@code wp_enqueue_style}: a handle nobody registered is not queued; it joins the queue, at its end, when an
+     * {@link #addInlineStyle} of this scope registers it later, as WordPress queues a handle enqueued before its
+     * registration.
+     */
     @Override
     public void enqueueStyle(String handle) {
-        styles.add(withoutArgs(handle));
+        String name = withoutArgs(handle);
+        if (inlineOnly.contains(name) || registry.registered(name)) {
+            styles.add(name);
+        } else {
+            pending.add(name);
+            LOG.debugf("wp_enqueue_style: the style handle \"%s\" is not registered", name);
+        }
     }
 
     @Override
@@ -65,6 +94,12 @@ final class CollectedAssets implements AssetCollector {
     public void addInlineStyle(String handle, String css) {
         Objects.requireNonNull(handle, "handle");
         Objects.requireNonNull(css, "css");
+        if (!registry.registered(handle)) {
+            // the inline-only handle the callers register first in WordPress (wp_register_style with no source)
+            if (inlineOnly.add(handle) && pending.remove(handle)) {
+                styles.add(handle);
+            }
+        }
         if (StoredStyles.hasStyleCloser(css)) {
             LOG.debugf("wp_add_inline_style: do not pass <style> tags to the inline style of \"%s\"", handle);
         }

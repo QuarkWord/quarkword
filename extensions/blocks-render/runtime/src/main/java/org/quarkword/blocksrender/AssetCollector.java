@@ -9,13 +9,17 @@ import java.util.List;
  * {@code wp_enqueue_block_support_styles}; and markup for the end of the body. The stored block-support CSS is read
  * from the scope's style stores when it is printed. A scope has one instance.
  *
- * <p>There is no style registry yet: every handle counts as registered, where WordPress drops an unregistered one,
- * and the {@code ?args} part of a {@code handle?ver=…} is split off and dropped, where WordPress keeps it as the
- * handle's query arguments.
+ * <p>A style handle is queued only when the {@link StyleRegistry} knows it or {@link #addInlineStyle} registered it,
+ * as WordPress drops a handle nobody registered; script handles and module ids are queued as given. The
+ * {@code ?args} part of a {@code handle?ver=…} is split off and dropped, where WordPress keeps it as the handle's
+ * query arguments. Nothing here prints a {@code <link>} or {@code <script>} tag.
  */
 public interface AssetCollector {
 
-    /** Queues a style handle ({@code wp_enqueue_style}); a handle already queued stays where it is. */
+    /**
+     * Queues a style handle ({@code wp_enqueue_style}); a handle already queued stays where it is, and a handle that
+     * is not registered is dropped.
+     */
     void enqueueStyle(String handle);
 
     /** Queues a script handle ({@code wp_enqueue_script}). */
@@ -25,8 +29,9 @@ public interface AssetCollector {
     void enqueueScriptModule(String id);
 
     /**
-     * Adds inline CSS to a style handle ({@code wp_add_inline_style}): a handle not seen before becomes an
-     * inline-only one, as if registered without a source. As in WordPress, CSS that holds {@code </style>} loses a
+     * Adds inline CSS to a style handle ({@code wp_add_inline_style}): a handle the registry does not know becomes
+     * an inline-only one, as if registered without a source first ({@code wp_register_style(handle, false)}), which
+     * is how WordPress's own callers use it. As in WordPress, CSS that holds {@code </style>} loses a
      * wrapping {@code <style>} tag and is trimmed, and CSS that is then empty, or {@code "0"}, is ignored. The handle
      * prints when it is also enqueued.
      */

@@ -6,11 +6,13 @@ import io.quarkus.arc.InstanceHandle;
 import java.util.Objects;
 import java.util.function.Supplier;
 import org.quarkword.blocksrender.RenderScope;
+import org.quarkword.blocksrender.StyleRegistry;
 
 /**
  * Finds the render scope of the running request. Inside an active request context it is the request-scoped
  * {@link RequestRenderScope}; outside one (a scheduled job, a test, a command), {@link #run} gives the outermost
- * call a fresh scope that its nested calls share, as one WordPress process would.
+ * call a fresh scope that its nested calls share, as one WordPress process would. That scope's style queue asks the
+ * application's {@link StyleRegistry} when the container runs.
  */
 public final class ScopeAccess {
 
@@ -56,7 +58,17 @@ public final class ScopeAccess {
         if (fromRequestContext() != null || STANDALONE.get() != null) {
             return work.get();
         }
-        return runIn(new RequestRenderScope(), work);
+        return runIn(new RequestRenderScope(styleRegistry()), work);
+    }
+
+    /** The application's style registry when the container runs, else one that knows every handle. */
+    private static StyleRegistry styleRegistry() {
+        ArcContainer container = Arc.container();
+        if (container == null) {
+            return AllHandlesStyleRegistry.INSTANCE;
+        }
+        InstanceHandle<StyleRegistry> handle = container.instance(StyleRegistry.class);
+        return handle.isAvailable() ? handle.get() : AllHandlesStyleRegistry.INSTANCE;
     }
 
     /**
