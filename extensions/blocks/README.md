@@ -113,7 +113,9 @@ copied in and out, so a renderer cannot change the caller's node), the post the 
 receives from its ancestors (`blockContext()`) and the block instance (`block()`, WordPress's `WP_Block`, present when a
 render pipeline renders the block). `BlockInstance` is how renderers and block filters read one block while it renders:
 its name and type, the prepared attributes, its context and the available context, the parsed block, its inner blocks
-and content. A renderer answering `null` counts as the empty string. Without a render pipeline the renderer's HTML is served
+and content. Its `render()` and `render(dynamic)` are `WP_Block::render`: an instance a render pipeline handed out
+renders itself again through that pipeline (the `quarkword-blocks-render` module), and any other instance throws
+`UnsupportedOperationException`. A renderer answering `null` counts as the empty string. Without a render pipeline the renderer's HTML is served
 as it is: the registered type's supports add no classes or styles to it (the `quarkword-blocks-render` module applies
 them).
 

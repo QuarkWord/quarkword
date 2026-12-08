@@ -43,4 +43,27 @@ public interface BlockInstance {
 
     /** The saved HTML in chunks, with {@code null} where each inner block goes. */
     List<String> innerContent();
+
+    /**
+     * WordPress's {@code WP_Block::render()}: this instance rendered again as it is now prepared, dynamic, through the
+     * render pipeline that made it, in the request's render scope. Each call renders anew (ids and counters advance).
+     * Called from inside a render it re-enters the pipeline and takes a re-entry's share of the request's render depth
+     * (see the blocks-render module). Only an instance a render pipeline hands out
+     * (to a renderer or a block filter, or from the pipeline's render API) can render itself.
+     *
+     * @throws UnsupportedOperationException for an instance made outside a render pipeline
+     */
+    default String render() {
+        return render(true);
+    }
+
+    /**
+     * WordPress's {@code WP_Block::render(['dynamic' => dynamic])}: as {@link #render()}; with {@code dynamic} false
+     * the renderer is not called and the saved markup is rendered with its inner blocks.
+     *
+     * @throws UnsupportedOperationException for an instance made outside a render pipeline
+     */
+    default String render(boolean dynamic) {
+        throw new UnsupportedOperationException("this block instance was not made by a render pipeline");
+    }
 }
