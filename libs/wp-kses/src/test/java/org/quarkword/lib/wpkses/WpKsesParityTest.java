@@ -271,7 +271,9 @@ class WpKsesParityTest {
         cases.add(text("m3e-escurl-breaks-1mb", "esc_url", "http://e.com/" + "%0%0dd".repeat(200_000)));
         cases.add(text("m3e2-escurlraw-amps-1mb", "esc_url_raw", "http://e.com/" + "a&".repeat(500_000)));
         cases.add(text("m3e2-escattr-amps-1mb", "esc_attr", "&amp;<'\"".repeat(200_000)));
-        cases.add(text("m3e-decode-text-amps-5mb", "decode_text", "&amp;".repeat(1_000_000)));
+        // 1 MB: WordPress needs several seconds on 5 MB of this shape on slow runners, past the per-case limit; the
+        // linear-time pin at larger sizes is lib-wp-html's hostile test.
+        cases.add(text("m3e-decode-text-amps-1mb", "decode_text", "&amp;".repeat(200_000)));
         // WordPress's decoder takes about 2 s on 1 MB of this shape, the driver's per-case limit; the 1 MB linear-time
         // pin is lib-wp-html's hostile test, the parity case stays under the limit on slow runners.
         cases.add(text("m3e-decode-attribute-notin-360kb", "decode_attribute", "&notin".repeat(60_000)));
