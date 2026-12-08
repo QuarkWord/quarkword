@@ -146,6 +146,26 @@ by hand, and an existing login falls back to the importing user).
 
 An identity-provider module implements the two `UserProvisioner` lookups; their defaults find nobody.
 
+## Avatars
+
+`Avatars` builds a user's Gravatar URLs as WordPress's `get_avatar_url` does, from the site's options
+`show_avatars`, `avatar_default` and `avatar_rating`. It is shared by the REST API (the `avatar_urls` of a user, the
+editor's lock dialogs and discussion settings) and the block renderers.
+
+- `urls(email, name, options)` gives the URLs at 24, 48 and 96 pixels, keyed by size; `url(email, name, size,
+  options)` gives one URL at any positive size. The forms without a name add no initials. Both give nothing when the
+  site's `show_avatars` option is off.
+- The address is trimmed as PHP trims, its ASCII letters lower-cased, and hashed with SHA-256. An empty address, or
+  `0`, gives the URL without a hash.
+- `avatar_default` (default `mystery`) is sent as `d`: `mystery` and `mysteryman` as `mm`, and nothing for
+  `gravatar_default`, an empty value or `0`. `avatar_rating` (default `G`) is sent lower-cased as `r`, and nothing for
+  an empty value or `0`.
+- With the `initials` default, the initials of `initialsName(profile)` (the display name, else the nicename) are added
+  last, by WordPress's rule: the first two characters of a name without a space or with a Han, Hiragana, Katakana or
+  Hangul character, else the first character and the one after the last space, found as WordPress finds it.
+- `forcedDefault(size, options)` is the default image forced (`f=y`), whether or not the site shows avatars.
+- Only the URLs are built here: the `<img>` markup of `get_avatar` belongs to its renderers.
+
 ## The identity
 
 Every identity authenticated with a token of the default OIDC tenant that carries a usable `sub` gets:
