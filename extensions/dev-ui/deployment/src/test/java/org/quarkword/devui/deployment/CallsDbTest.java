@@ -218,6 +218,14 @@ class CallsDbTest {
         JsonNode features =
                 devUi.call("features", Map.of("siteId", site.get("id").asLong()));
         assertThat(texts(features, "source")).containsOnly("module");
+        // the title is stored as WordPress's blogname filter stores it (value recorded with PHP 8.4 on WordPress
+        // 7.1.3: sanitize_option('blogname', ...))
+        JsonNode marked = devUi.call(
+                "createSite",
+                Map.of("domain", "two-marked.example.test", "path", "/", "title", "<script>x</script>A & \"B\""));
+        assertThat(marked.has("error")).isFalse();
+        assertThat(marked.get("site").get("name").asText())
+                .isEqualTo("&lt;script&gt;x&lt;/script&gt;A &amp; &quot;B&quot;");
     }
 
     @Test

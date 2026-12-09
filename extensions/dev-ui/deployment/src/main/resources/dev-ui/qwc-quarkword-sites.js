@@ -48,6 +48,19 @@ async function checkedSite(jsonRpc) {
 }
 
 /** A grid cell showing text that a narrow column may cut off, with the whole text as its tooltip. */
+/**
+ * A site name as WordPress shows it: the stored name holds the title HTML-escaped (`Tom &amp; Jerry`), which a page
+ * prints as HTML. The character references are decoded into text here, never inserted as markup.
+ */
+function decoded(text) {
+    const value = text == null ? '' : String(text);
+    if (!value.includes('&')) {
+        return value;
+    }
+    return new DOMParser().parseFromString(`<!doctype html><textarea>${value.replaceAll('<', '&lt;')}</textarea>`,
+        'text/html').querySelector('textarea').value;
+}
+
 function full(text) {
     const value = text == null ? '' : String(text);
     return html`<span title="${value}">${value}</span>`;
@@ -141,7 +154,7 @@ export class QwcQuarkwordSites extends LitElement {
                 <vaadin-grid-column header="Path" auto-width
                     ${columnBodyRenderer(s => full(s.path), [])}></vaadin-grid-column>
                 <vaadin-grid-column header="Name" auto-width resizable
-                    ${columnBodyRenderer(s => full(s.name), [])}></vaadin-grid-column>
+                    ${columnBodyRenderer(s => full(decoded(s.name)), [])}></vaadin-grid-column>
                 <vaadin-grid-column header="Status" auto-width
                     ${columnBodyRenderer(s => html`${s.status}`, [])}></vaadin-grid-column>
                 <vaadin-grid-column header="Public" auto-width

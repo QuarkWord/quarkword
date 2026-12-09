@@ -79,6 +79,12 @@ site's switch of a feature (`FeatureToggles.clearForSite`). With the import modu
 the service (an address in use, an unknown feature, a path not allowed) is shown with the service's message.
 Everything else the pages do is a read.
 
+### Save-time filters
+
+The new site's title goes through `Sites.create`, which stores it as WordPress's `blogname` filter stores it
+(HTML-escaped: `Tom & Jerry` becomes `Tom &amp; Jerry`; the multisite module's README). No other write of the pages
+stores text.
+
 ## Dev users and tokens
 
 The Dev users page reads the realm files named by `quarkus.keycloak.devservices.realm-path` (a list; the default is
