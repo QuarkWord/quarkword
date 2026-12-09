@@ -74,3 +74,6 @@ cd22791b14895b1e9bb2c28953e65c400c6433109bbeeea925cbab650075c582  wp-includes/Re
 # lib-php-url
 3e79919111e913b311343c498f30f0cb08b820ff80fd6005218d9e17a258867c  wp-includes/link-template.php
 e197e1f2a78b4b6ffffd1687bdedf0c254d2a8cf013f6d8c8e55c0ac53facd3e  wp-includes/class-wp-rewrite.php
+# save filters (persistence, security)
+55bbf47fb835a0f64f28423d475b51f7fa72479f319fca417b4f23990d44f897  wp-includes/default-filters.php
+c837321fbf722f89a080324f3c742b0c44e5853c9bd6d305cb894b5f664fc6cc  wp-includes/user.php
