@@ -25,6 +25,14 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.java }}
           cache: maven
+      # The pinned WordPress downloads (the release archive, its source files, the importer) that the parity tests and
+      # testing/wp-core-blocks' build read, kept between runs. Keyed on the pin files; a stale file is checked against
+      # its pin and fetched again, so an older cache only saves downloads.
+      - uses: actions/cache@v4
+        with:
+          path: .cache/wp-source
+          key: wp-source-${{ hashFiles('testing/wp-oracle/src/main/resources/org/quarkword/testing/wporacle/*.sha256') }}
+          restore-keys: wp-source-
       # Keep in step with native.yml's native-vips job: the same pin, checkout, libvips packages and quarkus-libvips
       # install (that job adds the AWT libraries).
       - name: Read the quarkus-libvips pin
@@ -108,7 +116,13 @@ jobs:
             libs/wp-style-engine/target/surefire-reports/TEST-org.quarkword.lib.wpstyleengine.StyleEngineParityTest.xml \
             libs/wp-html/target/surefire-reports/TEST-org.quarkword.lib.wphtml.HtmlTagProcessorParityTest.xml \
             libs/wp-rest-schema/target/surefire-reports/TEST-org.quarkword.lib.wprestschema.RestSchemaParityTest.xml \
-            extensions/blocks-render/runtime/target/surefire-reports/TEST-org.quarkword.blocksrender.runtime.BlocksRenderParityTest.xml
+            extensions/blocks-render/runtime/target/surefire-reports/TEST-org.quarkword.blocksrender.runtime.BlocksRenderParityTest.xml \
+            libs/php-date/target/surefire-reports/TEST-org.quarkword.lib.phpdate.PhpDateParityTest.xml \
+            libs/php-url/target/surefire-reports/TEST-org.quarkword.lib.phpurl.PhpUrlParityTest.xml \
+            testing/wp-core-blocks/target/surefire-reports/TEST-org.quarkword.testing.wpcoreblocks.CoreAssetPhpParityTest.xml \
+            testing/wp-render-parity/target/surefire-reports/TEST-org.quarkword.testing.wprenderparity.WordPressRenderSiteDbTest.xml \
+            testing/wp-render-parity/target/surefire-reports/TEST-org.quarkword.testing.wprenderparity.RenderFixturesInstallDbTest.xml \
+            integration-tests/core-blocks/target/surefire-reports/TEST-org.quarkword.it.coreblocks.RenderParityDbTest.xml
           # the block-supports families ran in full: the blocks-render summary names supports-content's case count
           report=extensions/blocks-render/runtime/target/surefire-reports/TEST-org.quarkword.blocksrender.runtime.BlocksRenderParityTest.xml
           cases=$(grep -o 'blocks-render parity family supports-content: [0-9]* cases' "$report" | grep -o '[0-9][0-9]*' | head -n 1 || true)
@@ -128,16 +142,19 @@ jobs:
       - name: WordPress parity on MySQL
         if: matrix.java == 21 && matrix.db == 'mysql'
         # the upstream modules have none of the named tests, hence failIfNoSpecifiedTests=false; the reports, removed
-        # first (the step before wrote skipped ones), must then show that the three parity tests ran
+        # first (the step before wrote skipped ones), must then show that the four parity tests ran. The render parity
+        # runs WordPress on its own MySQL container whatever testDb says; here QuarkWord's side runs on MySQL too.
         run: |
           rm -f integration-tests/rest-wp-v2/target/surefire-reports/TEST-*ParityDbTest.xml \
             integration-tests/media/target/surefire-reports/TEST-*ParityDbTest.xml \
-            integration-tests/import-wxr/target/surefire-reports/TEST-*ParityDbTest.xml
-          mvn -B -ntp -pl integration-tests/rest-wp-v2,integration-tests/media,integration-tests/import-wxr -am verify -Pwp-parity -Dtest='RestParityDbTest,MediaParityDbTest,ImportParityDbTest' -Dsurefire.failIfNoSpecifiedTests=false -Dwp.media.require-editor=true -DtestDb=mysql
+            integration-tests/import-wxr/target/surefire-reports/TEST-*ParityDbTest.xml \
+            integration-tests/core-blocks/target/surefire-reports/TEST-*ParityDbTest.xml
+          mvn -B -ntp -pl integration-tests/rest-wp-v2,integration-tests/media,integration-tests/import-wxr,integration-tests/core-blocks -am verify -Pwp-parity -Dtest='RestParityDbTest,MediaParityDbTest,ImportParityDbTest,RenderParityDbTest' -Dsurefire.failIfNoSpecifiedTests=false -Dwp.media.require-editor=true -DtestDb=mysql
           bash .github/scripts/require-tests-ran.sh \
             integration-tests/rest-wp-v2/target/surefire-reports/TEST-org.quarkword.it.restwp.RestParityDbTest.xml \
             integration-tests/media/target/surefire-reports/TEST-org.quarkword.it.media.MediaParityDbTest.xml \
-            integration-tests/import-wxr/target/surefire-reports/TEST-org.quarkword.it.importwxr.ImportParityDbTest.xml
+            integration-tests/import-wxr/target/surefire-reports/TEST-org.quarkword.it.importwxr.ImportParityDbTest.xml \
+            integration-tests/core-blocks/target/surefire-reports/TEST-org.quarkword.it.coreblocks.RenderParityDbTest.xml
       - name: WordPress libvips media parity
         if: matrix.java == 25
         # as the JDK 21 step above: the report, removed first (the build wrote a skipped one), must show the test ran;

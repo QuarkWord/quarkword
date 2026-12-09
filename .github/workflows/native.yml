@@ -37,6 +37,14 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+      # The pinned WordPress release archive that testing/wp-core-blocks' build extracts the core block data from (the
+      # core blocks image holds that data), kept between runs. Keyed on the pin files; a stale file is checked against
+      # its pin and fetched again, so an older cache only saves downloads.
+      - uses: actions/cache@v4
+        with:
+          path: .cache/wp-source
+          key: wp-source-${{ hashFiles('testing/wp-oracle/src/main/resources/org/quarkword/testing/wporacle/*.sha256') }}
+          restore-keys: wp-source-
       # quarkus-awt (media): the native executable loads the AWT shared libraries copied next to it, which
       # need FreeType and fontconfig on the host that runs it. Usually preinstalled on ubuntu-latest; made explicit here.
       - name: Install the AWT runtime libraries
