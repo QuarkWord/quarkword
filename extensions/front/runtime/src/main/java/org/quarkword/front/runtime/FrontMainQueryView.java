@@ -251,15 +251,25 @@ public class FrontMainQueryView implements MainQueryView {
 
     /** The front end's queried object as the blocks read it; the posts page is the page it is. */
     static Queried queried(QueriedObject object) {
-        return switch (object) {
-            case QueriedObject.Post post -> new Queried.Post(post.post());
-            case QueriedObject.PostsPage postsPage -> new Queried.Post(postsPage.page());
-            case QueriedObject.Term term ->
-                new Queried.Term(term.term().id(), term.term().taxonomy());
-            case QueriedObject.Author author -> new Queried.Author(author.user().id());
-            case QueriedObject.PostTypeArchive archive ->
-                new Queried.PostType(archive.type().key());
-        };
+        // each branch returns on its own: a switch expression joins the branches' types, and computing that join's
+        // stack frame loads blocks-render's classes when Quarkus rewrites this class, which fails without the module
+        switch (object) {
+            case QueriedObject.Post post -> {
+                return new Queried.Post(post.post());
+            }
+            case QueriedObject.PostsPage postsPage -> {
+                return new Queried.Post(postsPage.page());
+            }
+            case QueriedObject.Term term -> {
+                return new Queried.Term(term.term().id(), term.term().taxonomy());
+            }
+            case QueriedObject.Author author -> {
+                return new Queried.Author(author.user().id());
+            }
+            case QueriedObject.PostTypeArchive archive -> {
+                return new Queried.PostType(archive.type().key());
+            }
+        }
     }
 
     /**

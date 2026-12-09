@@ -1,6 +1,7 @@
 package org.quarkword.front.deployment;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
@@ -10,7 +11,9 @@ import io.restassured.RestAssured;
 import jakarta.enterprise.inject.Any;
 import jakarta.enterprise.inject.spi.Bean;
 import jakarta.inject.Inject;
+import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.core.PostId;
 
@@ -18,6 +21,7 @@ import org.quarkword.core.PostId;
  * A front application without the blocks-render module: it starts, serves its pages, and holds no main-query view
  * bean, as no block renderer reads one.
  */
+@EnabledIfSystemProperty(named = "without.optional.modules", matches = "blocks-render")
 class FrontWithoutBlocksRenderTest {
 
     @RegisterExtension
@@ -44,5 +48,19 @@ class FrontWithoutBlocksRenderTest {
                 .get("/?p=" + post.value())
                 .then()
                 .statusCode(200);
+    }
+
+    /** The classes of the modules this application leaves out, which the test class path must not hold either. */
+    private static final List<String> LEFT_OUT_CLASSES =
+            List.of("org.quarkword.blocksrender.MainQueryView", "org.quarkword.blocks.BlockTypeRegistry");
+
+    @Test
+    void theLeftOutModulesAreNotOnTheClassPath() {
+        for (String type : LEFT_OUT_CLASSES) {
+            assertThatThrownBy(() ->
+                            Class.forName(type, false, Thread.currentThread().getContextClassLoader()))
+                    .as(type)
+                    .isInstanceOf(ClassNotFoundException.class);
+        }
     }
 }

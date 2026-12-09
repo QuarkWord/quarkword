@@ -121,4 +121,39 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <executions>
+          <!-- FrontWithoutBlocksRenderTest runs alone, without the modules it leaves out on the test class
+               path either: leaving them out of Quarkus's application model is not enough, because a class rewrite
+               at build time loads classes from the class path. The default run skips it. -->
+          <execution>
+            <id>without-optional-modules</id>
+            <goals>
+              <goal>test</goal>
+            </goals>
+            <configuration>
+              <test>FrontWithoutBlocksRenderTest</test>
+              <classpathDependencyExcludes>
+                <classpathDependencyExclude>org.quarkword:quarkword-blocks-render</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-blocks-render-deployment</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-blocks</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-blocks-deployment</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-oembed</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-oembed-deployment</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-outbound</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-outbound-deployment</classpathDependencyExclude>
+              </classpathDependencyExcludes>
+              <systemPropertyVariables>
+                <without.optional.modules>blocks-render</without.optional.modules>
+              </systemPropertyVariables>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>
