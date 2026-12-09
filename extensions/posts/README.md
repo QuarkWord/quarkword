@@ -210,6 +210,22 @@ down), clears the parent of its other children, stops a page being the front pag
 and removes the row with its meta. `trash`, `untrash` and `delete` return the post as it was before; `trash` and
 `untrash` return empty when there was nothing to do or the save was refused before it wrote.
 
+### Save-time filters
+
+Every path that writes a post's title, content or excerpt goes through `Posts.create` or `Posts.update`, which apply
+WordPress's `title_save_pre`, `content_save_pre` and `excerpt_save_pre` filters once, for the saving user: kses
+(`wp_filter_kses` on the title, `wp_filter_post_kses` on content and excerpt) and the custom CSS stripping only for a
+user without `unfiltered_html` (or with filtered saves forced, as an import in a network), `trim`, invalid entities
+and tag balancing for everyone:
+
+| Path | Through |
+|---|---|
+| REST posts, pages and custom types (create, update), new auto-drafts | `Posts.create` / `Posts.update` |
+| media upload (the title from the request, the file's embedded title or its name) and media update | `Posts.create` / `Posts.update` (the media module) |
+| revision restore and an autosave of the user's own draft | `Posts.update`, as the restoring user (the revisions module); autosave revision rows go through the same sanitizer |
+| WXR import items and attachments | `Posts.create` / `Posts.update`, filtered when forced |
+| WXR import backfills (`PostImports.replaceText`) | none: WordPress's importer writes that text with plain SQL; only text the import already saved through the filters is rewritten (attachment URLs, the base URL) |
+
 ### Kept ids
 
 A create given `importId` (WordPress's `import_id`, which the WordPress importer passes) keeps that id when no post of
