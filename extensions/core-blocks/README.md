@@ -29,12 +29,20 @@ implementation and may change.
 ### The WordPress core data
 
 The core data is WordPress's own: every core `block.json`, the icon library's SVG files, the social link services,
-the playlist templates the list of core style handles and the core blocks' registration order, from the SHA-256 pinned WordPress 7.1.3 release. It is
-licensed under the GPL, so this Apache-licensed module neither contains nor depends on it. The data jar
-`org.quarkword:quarkword-wp-core-assets` carries it (built by the `quarkword-themes` repository; not yet published
-to a Maven repository), and the module reads it
-from the class path under `org/quarkword/wpcoreassets/7.1.3/`: `index.txt` lists every file, `wp-includes/` mirrors
-the files of the release, and `data/` holds the data WordPress keeps in PHP source, converted to JSON and HTML.
+the playlist templates, the list of core style handles and the core blocks' registration order, from the SHA-256
+pinned WordPress 7.1.3 release. It is licensed under the GPL, so this Apache-licensed module neither contains nor
+depends on it. The data jar `org.quarkword:quarkword-wp-core-assets` carries it (built by the `quarkword-themes`
+repository; not yet published to a Maven repository), and the module reads it from the class path under
+`org/quarkword/wpcoreassets/7.1.3/`: `index.txt` lists every file, `wp-includes/` mirrors the files of the release,
+and `data/` holds the data WordPress keeps in PHP source, converted to JSON and HTML.
+
+The jar is built at build time from the release archive, never from committed copies: one extractor, a single
+JDK-only source file, checks the archive's SHA-256, reads only the files it needs (the PHP data through a fail-closed
+reader of their literal grammar, without running php) and fails unless every file it writes has its expected sum.
+Both repositories commit the extractor and the expected sums only; the themes repository's copy of the extractor is
+byte-identical to the one in `testing/wp-core-blocks`, which gives this repository's tests the same data. To build the
+jar, check out `quarkword-themes` and run `mvn install` there (it downloads the pinned release once), then add the
+dependency above to the application.
 
 An application decides whether it ships the data jar. Without it:
 - the application starts, and one start-up line says that the core data is not on the class path;
@@ -66,8 +74,8 @@ Inject these beans:
 - `CoreAssetData`: `present()`, `wordPressVersion()` (`7.1.3`), `blockNames()` and `blockJson(name)` (a copy of the
   parsed file).
 - `CoreIcons`: WordPress's icon registry. Every icon is named `core/<name>` (`core/arrow-left`); a name without the
-  prefix is not an icon, as in WordPress. `svg(name)` gives the icon as WordPress's icon registry holds it: the release's file
-  after `wp_kses` with the registry's SVG allow-list (`svg`, `path` and `polygon` with their presentation attributes),
+  prefix is not an icon, as in WordPress. `svg(name)` gives the icon as WordPress's icon registry holds it: the
+  release's file after `wp_kses` with the registry's SVG allow-list (`svg`, `path` and `polygon` with their presentation attributes),
   sanitised on first use and kept, or nothing when the pass leaves nothing. The attributes `wp_get_icon` adds when it
   prints an icon are the icon renderer's. `label(name)` gives its label and `names()` every name in the manifest's
   order.
@@ -75,8 +83,8 @@ Inject these beans:
   `services()` in WordPress's order.
 - `PlaylistTemplates`: `html()`, the Underscore templates of the playlist.
 
-The data is trusted: it comes from the pinned, hash-checked release. Lookups only look names up, so no name reaches a
-file path.
+The data is trusted: it comes from the pinned, hash-checked release, and the icons are still sanitised as
+WordPress sanitises them before anything prints them. Lookups only look names up, so no name reaches a file path.
 
 ### Registered style handles
 
@@ -101,6 +109,37 @@ blocks module's:
 | Key | Default | Meaning |
 |---|---|---|
 | `quarkword.blocks.max-query-items` | `100` | The most items a block query may ask for (posts per page, posts to show, terms per page, numbers); larger, negative "all" and unbounded requests are cut to this. Between 1 and 10,000. |
+
+## Security notes
+
+- **No GPL data in this module.** The module's sources and jar hold no WordPress file; an application that adds the
+  data jar ships GPL-2.0-or-later data and takes on its terms for that jar.
+- **The data is checked, not trusted blindly.** The data jar is built from the release archive only after its SHA-256
+  matches the pin, and every file it holds after its own sum matches; the reader looks up names in the index and
+  never builds a file path from a block name, an icon name or a service key.
+- **Icons pass kses.** WordPress's icon registry runs each SVG through `wp_kses` with an SVG allow-list when it loads
+  it; `CoreIcons` does the same on first use, so an icon prints only `svg`, `path` and `polygon` with their
+  presentation attributes. A file the pass empties gives no icon.
+- **Without the data jar nothing renders that was not saved.** Every core renderer is inactive and a core block renders
+  its saved HTML, as an unregistered block does in WordPress; the application starts and says so once.
+- **Block queries will be capped.** `quarkword.blocks.max-query-items` is the bound the core renderers that query
+  apply to what a block's saved attributes ask for (a `perPage` of a million, or `-1` for all); no renderer of this
+  release queries yet.
+
+## Testing
+
+- `NoCoreDataTest` runs the module without the data jar on the class path: the application starts, no core type is
+  registered, and a saved heading followed by `<!-- wp:latest-posts /-->` renders as WordPress renders unregistered
+  blocks.
+- The deployment tests take the data from `testing/wp-core-blocks` (the same extractor, run at build time) and check
+  the 115 core types (each its `block.json` with its handles, in WordPress's registration order), every icon against
+  WordPress's icon registry, the style registry of a classic theme, and that every data file is a native-image
+  resource.
+- `integration-tests/core-blocks` renders with the data and the front module and compares the renders with WordPress
+  7.1.3 on a real database (`RenderParityDbTest`, `-Pwp-parity`, PostgreSQL and MySQL); its
+  `render-parity-known-differences.txt` lists the rows below, and `KnownDifferenceLabelsTest` checks that both list the
+  same labels. Its native test starts with the data in the image and stops a block that renders itself at the
+  request's render depth.
 
 ## Differences from WordPress
 
