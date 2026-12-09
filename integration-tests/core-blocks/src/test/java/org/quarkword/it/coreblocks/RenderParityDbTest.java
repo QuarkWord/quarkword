@@ -55,7 +55,14 @@ class RenderParityDbTest {
 
     /** The aspects compared for every case. */
     static final List<String> ASPECTS = List.of(
-            "html", "styles", "scriptModules", "interactivityState", "interactivityConfig", "mainQuery", "mailto");
+            "html",
+            "styles",
+            "scripts",
+            "scriptModules",
+            "interactivityState",
+            "interactivityConfig",
+            "mainQuery",
+            "mailto");
 
     /**
      * Every aspect of every case, less the comparisons the known differences cover (they do not count): the 27 cases
