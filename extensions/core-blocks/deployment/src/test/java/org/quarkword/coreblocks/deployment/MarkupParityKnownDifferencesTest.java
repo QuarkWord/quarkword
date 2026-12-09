@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.quarkword.coreblocks.deployment.CoreBlocksMarkupParity.MarkupCase;
-import org.quarkword.testing.wporacle.OracleJson;
 import org.quarkword.testing.wporacle.ParitySkipList;
 
 /**
@@ -37,29 +36,7 @@ class MarkupParityKnownDifferencesTest {
     }
 
     @Test
-    void emptyInteractivityStoresAreDropped() throws Exception {
-        // WordPress's state after a static gallery on a classic theme: the image namespace read, never written
-        assertThat(CoreBlocksMarkupParity.nonEmptyStores(OracleJson.MAPPER.readTree("{\"core/image\":[]}"))
-                        .toString())
-                .isEqualTo("{}");
-        assertThat(CoreBlocksMarkupParity.nonEmptyStores(
-                                OracleJson.MAPPER.readTree("{\"a\":{},\"b\":{\"x\":1},\"c\":[],\"d\":[0]}"))
-                        .toString())
-                .isEqualTo("{\"b\":{\"x\":1},\"d\":[0]}");
-    }
-
-    @Test
-    void globsMatchTheWholeId() {
-        assertThat(CoreBlocksMarkupParity.glob("lb/*", "lb/paragraph-void")).isTrue();
-        assertThat(CoreBlocksMarkupParity.glob("lb/*", "lbtop/paragraph-void")).isFalse();
-        assertThat(CoreBlocksMarkupParity.glob("g-paragraph-?", "g-paragraph-7"))
-                .isTrue();
-        assertThat(CoreBlocksMarkupParity.glob("g-paragraph-?", "g-paragraph-17"))
-                .isFalse();
-        assertThat(CoreBlocksMarkupParity.glob("*-void", "qwclassic/paragraph-void"))
-                .isTrue();
-        assertThat(CoreBlocksMarkupParity.glob("a*b*c", "aXbYbZc")).isTrue();
-        assertThat(CoreBlocksMarkupParity.glob("a*b*c", "aXbYbZ")).isFalse();
+    void familyGlobsMatchAFamily() {
         assertThat(CoreBlocksMarkupParity.matchesAny(List.of("image*", "para*"), "paragraph"))
                 .isTrue();
     }

@@ -605,6 +605,8 @@ public class QuarkWordRenderSide {
                     strings(out.get("scriptModules")),
                     out.get("interactivityState"),
                     out.get("interactivityConfig"),
+                    out.get("supportCss").asText(),
+                    strings(out.get("footer")),
                     renderedAt,
                     out.get("mainQuery").asText(),
                     List.of(),

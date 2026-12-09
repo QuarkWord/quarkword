@@ -32,6 +32,7 @@ import org.quarkword.testing.wporacle.OracleJson;
 import org.quarkword.testing.wporacle.ParityRun;
 import org.quarkword.testing.wporacle.ParitySkipList;
 import org.quarkword.testing.wporacle.PhpOracle;
+import org.quarkword.testing.wprenderparity.CaseGlob;
 import org.quarkword.testing.wprenderparity.RenderNormalizer;
 import org.quarkword.testing.wpscenario.WordPressTree;
 
@@ -276,7 +277,9 @@ public final class CoreBlocksMarkupParity {
             if (!ASPECTS.contains(entry[1])) {
                 problems.add(String.join(" ", entry) + ": unknown aspect " + entry[1]);
             }
-            if (!filtered && !entry[0].equals("none") && all.stream().noneMatch(c -> glob(entry[0], c.id()))) {
+            if (!filtered
+                    && !entry[0].equals("none")
+                    && all.stream().noneMatch(c -> CaseGlob.matches(entry[0], c.id()))) {
                 problems.add(String.join(" ", entry) + ": matches no case; remove it");
             }
         }
@@ -288,7 +291,9 @@ public final class CoreBlocksMarkupParity {
         StringBuilder text = new StringBuilder();
         for (String line : Files.readAllLines(KNOWN, StandardCharsets.UTF_8)) {
             String[] entry = entry(line);
-            if (entry != null && !entry[0].equals("none") && cases.stream().anyMatch(c -> glob(entry[0], c.id()))) {
+            if (entry != null
+                    && !entry[0].equals("none")
+                    && cases.stream().anyMatch(c -> CaseGlob.matches(entry[0], c.id()))) {
                 text.append(line.strip()).append('\n');
             }
         }
@@ -334,33 +339,7 @@ public final class CoreBlocksMarkupParity {
 
     /** Whether {@code text} matches one of the globs. */
     static boolean matchesAny(List<String> globs, String text) {
-        return globs.stream().anyMatch(g -> glob(g, text));
-    }
-
-    /** A glob with {@code *} (any run) and {@code ?} (one character) matched against the whole of {@code text}. */
-    static boolean glob(String glob, String text) {
-        int g = 0;
-        int t = 0;
-        int star = -1;
-        int resume = 0;
-        while (t < text.length()) {
-            if (g < glob.length() && (glob.charAt(g) == '?' || glob.charAt(g) == text.charAt(t))) {
-                g++;
-                t++;
-            } else if (g < glob.length() && glob.charAt(g) == '*') {
-                star = g++;
-                resume = t;
-            } else if (star >= 0) {
-                g = star + 1;
-                t = ++resume;
-            } else {
-                return false;
-            }
-        }
-        while (g < glob.length() && glob.charAt(g) == '*') {
-            g++;
-        }
-        return g == glob.length();
+        return globs.stream().anyMatch(g -> CaseGlob.matches(g, text));
     }
 
     private static PhpOracle oracle(String theme) throws IOException, InterruptedException {
@@ -412,10 +391,12 @@ public final class CoreBlocksMarkupParity {
         out.put("scriptModules", joined(wp.path("scriptModules")));
         out.put(
                 "interactivityState",
-                session.json(nonEmptyStores(wp.path("interactivityState"))).toString());
+                session.json(RenderNormalizer.nonEmptyStores(wp.path("interactivityState")))
+                        .toString());
         out.put(
                 "interactivityConfig",
-                session.json(nonEmptyStores(wp.path("interactivityConfig"))).toString());
+                session.json(RenderNormalizer.nonEmptyStores(wp.path("interactivityConfig")))
+                        .toString());
         out.put("supportCss", session.html(wp.path("supportCss").asText()));
         ArrayNode footer = OracleJson.MAPPER.createArrayNode();
         wp.path("footer").forEach(part -> footer.add(session.html(part.asText())));
@@ -434,22 +415,6 @@ public final class CoreBlocksMarkupParity {
         as.put("supportCss", qw.supportCss());
         as.set("footer", OracleJson.MAPPER.valueToTree(qw.footer()));
         return aspects(as, renderedAt);
-    }
-
-    /**
-     * The namespaces of an interactivity state or config whose store holds something, in order. WordPress prints only
-     * non-empty stores, so a namespace that was read and never written (its store an empty PHP array, {@code []}) is
-     * never seen on a page; it is dropped on both sides.
-     */
-    static ObjectNode nonEmptyStores(JsonNode stores) {
-        ObjectNode out = OracleJson.MAPPER.createObjectNode();
-        stores.fields().forEachRemaining(entry -> {
-            JsonNode store = entry.getValue();
-            if (!((store.isArray() || store.isObject()) && store.isEmpty())) {
-                out.set(entry.getKey(), store);
-            }
-        });
-        return out;
     }
 
     private static ObjectNode byNamespace(Map<String, ObjectNode> data) {

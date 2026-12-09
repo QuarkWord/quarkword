@@ -1,8 +1,8 @@
 # Deliberate differences of the render parity run (RenderParityDbTest) from WordPress 7.1.3, one per line:
 #   <case-glob> <aspect> <label> <reason>
 # <case-glob> is a case id of render-cases/*.json (globs * and ?), or "none" for a difference no case of the run can
-# show. <aspect> is html, styles, scripts, scriptModules, interactivityState, interactivityConfig, mainQuery or
-# mailto.
+# show. <aspect> is html, styles, scripts, scriptModules, interactivityState, interactivityConfig, supportCss, footer,
+# mainQuery or mailto.
 # <label> is a row of the "Differences from WordPress" table of extensions/core-blocks/README.md. Every entry is
 # asserted: one whose comparisons all match WordPress, or that covers none, fails the run.
 

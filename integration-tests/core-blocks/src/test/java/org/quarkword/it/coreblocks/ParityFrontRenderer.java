@@ -29,6 +29,8 @@ import org.quarkword.front.FrontAnswer;
 import org.quarkword.front.FrontRenderer;
 import org.quarkword.front.FrontRequest;
 import org.quarkword.front.Viewer;
+import org.quarkword.lib.wpstyleengine.StyleEngine;
+import org.quarkword.lib.wpstyleengine.StylesheetOptions;
 import org.quarkword.posts.PostPassCookie;
 import org.quarkword.posts.PostPasswords;
 import org.quarkword.posts.PostSnapshot;
@@ -38,8 +40,8 @@ import org.quarkword.posts.PostSnapshot;
  * it renders the case's markup after the front end resolved the request and filled the main-query view, as
  * WordPress's side renders it after {@code wp()}: {@code do_blocks}, or the {@code the_content} filters with the main
  * query's first post as the loop's post. It answers what the comparison reads as JSON: the html, the queued style,
- * script and script module handles, the interactivity state and config, and the main query. Without a case it answers
- * an empty page.
+ * script and script module handles, the interactivity state and config, the {@code block-supports} styles the render
+ * stored, the footer markup it added, and the main query. Without a case it answers an empty page.
  */
 @ApplicationScoped
 public class ParityFrontRenderer implements FrontRenderer {
@@ -137,6 +139,10 @@ public class ParityFrontRenderer implements FrontRenderer {
         scope.interactivity().allState().forEach(stateOut::set);
         ObjectNode configOut = out.putObject("interactivityConfig");
         scope.interactivity().allConfig().forEach(configOut::set);
+        out.put(
+                "supportCss",
+                StyleEngine.stylesheetFromContext(scope.styleStores(), "block-supports", StylesheetOptions.defaults()));
+        scope.assets().footerMarkup().forEach(out.putArray("footer")::add);
         out.put(
                 "mainQuery",
                 main.map(query -> query.found() + " " + query.maxPages() + " " + query.paged())

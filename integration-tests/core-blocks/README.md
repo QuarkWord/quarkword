@@ -16,9 +16,12 @@ a real application takes the `quarkword-wp-core-assets` jar instead (see the cor
 - `RenderParityDbTest` (`-Pwp-parity`): every case file under `src/test/resources/render-cases/` is rendered by
   WordPress 7.1.3 (php over its own MySQL container, `testing/wp-render-parity`) and by this application, each side
   building the same fixture site through its own APIs and answering one fresh front-end request per case. The
-  outputs are normalised and compared on eight aspects: the html, the queued styles, scripts and script modules, the
-  interactivity state and config, the main query, and the mailto counts. A notice WordPress raises fails the run.
-  Outputs of both sides go to `target/render-parity/`.
+  outputs are normalised and compared on ten aspects: the html, the queued styles, scripts and script modules, the
+  interactivity state and config (without empty stores, which WordPress never prints), the `block-supports` styles,
+  the footer markup, the main query, and the mailto counts. A notice WordPress raises fails the run. Outputs of both
+  sides go to `target/render-parity/`. `-Drender.parity.families=<glob>[,...]` runs only the matching case files,
+  asserts only their known differences and skips the minimum count.
+- `RenderParityFamiliesTest`: which case files and known differences a filtered run takes.
 - `KnownDifferenceLabelsTest`: `render-parity-known-differences.txt` and the core-blocks README's "Differences from
   WordPress" name the same labels, each used label a current row and each current row used, and every entry names a
   compared aspect.
