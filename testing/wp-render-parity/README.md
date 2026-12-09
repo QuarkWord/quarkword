@@ -193,7 +193,7 @@ Without GD, WordPress generates no image sizes; `-Dwp.media.require-editor=true`
 
 ### The probe blocks
 
-The must-use plugin registers two blocks of the harness's own when a case's options set `qw_render_probes` to `"1"`;
+The must-use plugin registers three blocks of the harness's own when a case's options set `qw_render_probes` to `"1"`;
 the QuarkWord side has their twins.
 
 - `qw-test/probe` (context `postId`, `postType`) prints `<p class="qw-probe">`, then, pipe-separated and escaped with
@@ -206,6 +206,10 @@ the QuarkWord side has their twins.
 - `qw-test/loop` walks the main query with `the_post()` and renders its inner blocks once per post: a copy of itself
   named `core/null`, given the context `postId` and `postType` of that post, rendered with `dynamic` false. Each item
   is an `<li>` inside `<ul class="qw-loop">`. It then rewinds the main query and restores its post.
+- `qw-test/chains` (context `postId`, `postType`) prints, inside `<div class="qw-chains">`, one line each and not
+  escaped, for the post of the context's `postId` (else the global post; an empty `div` without one):
+  `get_the_title()`, `post_password_required()` as `1` or `0`, `get_the_password_form()` and `get_the_excerpt()`;
+  then for the main query `get_pagenum_link(2)` and `paginate_links()` with its defaults (empty when it gives nothing).
 
 ## Running the tests
 

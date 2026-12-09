@@ -118,6 +118,11 @@ if ( isset( $GLOBALS['qw_render_case'] ) ) {
  * qw-test/loop walks the main query with the_post() and renders its inner blocks once per post, as a copy of itself
  * named core/null given the context postId and postType of that post, rendered with dynamic false. Each item is an
  * <li> inside <ul class="qw-loop">. It rewinds the main query and restores its post afterwards.
+ *
+ * qw-test/chains (context postId, postType) prints, inside <div class="qw-chains"> and one per line, unescaped: for the
+ * post of the context's postId (else the global post; the div is empty without one) get_the_title(), whether
+ * post_password_required() (1 or 0), get_the_password_form(), get_the_excerpt(); then for the main query
+ * get_pagenum_link(2) and paginate_links() with its defaults (empty when it gives nothing).
  */
 add_action(
 	'init',
@@ -136,6 +141,13 @@ add_action(
 			'qw-test/loop',
 			array(
 				'render_callback' => 'qw_render_loop',
+			)
+		);
+		register_block_type(
+			'qw-test/chains',
+			array(
+				'uses_context'    => array( 'postId', 'postType' ),
+				'render_callback' => 'qw_render_chains',
 			)
 		);
 	}
@@ -192,4 +204,19 @@ function qw_render_loop( $attributes, $content, $block ) {
 	$wp_query->rewind_posts();
 	wp_reset_postdata();
 	return '<ul class="qw-loop">' . $items . '</ul>';
+}
+
+function qw_render_chains( $attributes, $content, $block ) {
+	$post = isset( $block->context['postId'] ) ? get_post( $block->context['postId'] ) : get_post();
+	if ( ! $post ) {
+		return '<div class="qw-chains"></div>';
+	}
+	$lines   = array();
+	$lines[] = 'title: ' . get_the_title( $post );
+	$lines[] = 'required: ' . ( post_password_required( $post ) ? '1' : '0' );
+	$lines[] = 'form: ' . get_the_password_form( $post );
+	$lines[] = 'excerpt: ' . get_the_excerpt( $post );
+	$lines[] = 'pagenum: ' . get_pagenum_link( 2 );
+	$lines[] = 'paginate: ' . (string) paginate_links();
+	return '<div class="qw-chains">' . implode( "\n", $lines ) . '</div>';
 }
