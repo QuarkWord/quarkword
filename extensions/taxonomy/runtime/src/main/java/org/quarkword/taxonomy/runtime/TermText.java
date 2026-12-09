@@ -2,6 +2,7 @@ package org.quarkword.taxonomy.runtime;
 
 import org.quarkword.lib.wpkses.Kses;
 import org.quarkword.lib.wpkses.KsesContext;
+import org.quarkword.lib.wpkses.TextFields;
 
 /**
  * WordPress's save-time filters of a term's name and description, for every caller alike (they do not depend on
@@ -16,60 +17,33 @@ public final class TermText {
     private TermText() {}
 
     /**
-     * WordPress's {@code sanitize_text_field}: text with a lone surrogate (invalid UTF-8) becomes empty; when it holds
-     * a '<', a lone '<' is escaped, tags are stripped (script and style elements with their content) and a '<' before
-     * a line feed is escaped; runs of spaces, tabs and line breaks become one space; the ends are trimmed as PHP's
-     * {@code trim} does, NUL included; percent-encoded octets are removed until none is left, and then the spaces are
-     * collapsed and the ends trimmed again. The work is linear in the length of the text.
+     * WordPress's {@code sanitize_text_field} (lib-wp-kses's {@code TextFields.textField}): text with a lone surrogate
+     * (invalid UTF-8) becomes empty; when it holds a '<', a lone '<' is escaped, tags are stripped (script and style
+     * elements with their content) and a '<' before a line feed is escaped; runs of spaces, tabs and line breaks become
+     * one space; the ends are trimmed as PHP's {@code trim} does, NUL included; percent-encoded octets are removed
+     * until none is left, and then the spaces are collapsed and the ends trimmed again. The work is linear in the
+     * length of the text.
      */
     public static String sanitizeTextField(String text) {
-        return textField(text);
-    }
-
-    private static String textField(String text) {
-        if (hasLoneSurrogate(text)) {
-            return "";
-        }
-        String filtered = text;
-        if (filtered.indexOf('<') >= 0) {
-            filtered = Kses.lessThan(filtered);
-            filtered = Kses.stripAllTags(filtered, false);
-            filtered = filtered.replace("<\n", "&lt;\n");
-        }
-        filtered = trim(collapse(filtered, true), true);
-        String removed = removeOctets(filtered, new long[1]);
-        return removed.length() == filtered.length() ? filtered : trim(collapse(removed, false), true);
+        return TextFields.textField(text);
     }
 
     /**
-     * The text with every percent-encoded octet ({@code %} and two hexadecimal digits) removed, again and again until
-     * none is left ({@code %%4141} gives the empty string), in one pass: each character is appended and an octet that
-     * the append completes is dropped at once. Removing the octets in another order (WordPress removes every copy of
-     * the first one found, then looks again) leaves the same text, because two octets never overlap: a '%' is not a
-     * hexadecimal digit. Adds the characters looked at to {@code work[0]}.
+     * The text with every percent-encoded octet removed until none is left (lib-wp-kses's
+     * {@code TextFields.removeOctets}). Adds the characters looked at to {@code work[0]}.
      */
     static String removeOctets(String text, long[] work) {
-        StringBuilder out = new StringBuilder(text.length());
-        for (int i = 0; i < text.length(); i++) {
-            work[0]++;
-            out.append(text.charAt(i));
-            int n = out.length();
-            if (n >= 3 && out.charAt(n - 3) == '%' && hex(out.charAt(n - 2)) && hex(out.charAt(n - 1))) {
-                out.setLength(n - 3);
-            }
-        }
-        return out.toString();
+        return TextFields.removeOctets(text, work);
     }
 
     /**
-     * A name as WordPress stores it. WordPress filters the slashed text (a backslash, quote or double quote gets a
-     * backslash and a NUL becomes a backslash and a zero): the steps of {@link #sanitizeTextField}, kses for names
-     * (which unslashes, filters and slashes again), then '&amp;', '&lt;' and '&gt;' encoded; the result is unslashed.
+     * A name as WordPress stores it (lib-wp-kses's {@code TextFields.savedName} with the {@code pre_term_name}
+     * filter). WordPress filters the slashed text (a backslash, quote or double quote gets a backslash and a NUL
+     * becomes a backslash and a zero): the steps of {@link #sanitizeTextField}, kses for names (which unslashes,
+     * filters and slashes again), then '&amp;', '&lt;' and '&gt;' encoded; the result is unslashed.
      */
     public static String name(String text) {
-        String slashed = textField(addSlashes(text));
-        slashed = addSlashes(KSES.sanitize(stripSlashes(slashed), NAME));
-        return stripSlashes(Kses.specialChars(slashed));
+        return TextFields.savedName(text, NAME);
     }
 
     /** A description as WordPress stores it: kses with the tag set for term descriptions, not trimmed. */
@@ -83,7 +57,7 @@ public final class TermText {
      * {@link #name} for stored names.
      */
     public static String probeName(String text) {
-        String slashed = addSlashes(KSES.sanitize(stripSlashes(textField(text)), NAME));
+        String slashed = addSlashes(KSES.sanitize(stripSlashes(TextFields.textField(text)), NAME));
         return stripSlashes(Kses.specialChars(slashed));
     }
 
@@ -148,26 +122,6 @@ public final class TermText {
         return text.indexOf('\u0000') >= 0;
     }
 
-    /** Runs of whitespace as one space: spaces, tabs and line breaks ({@code all}), or only spaces. */
-    private static String collapse(String text, boolean all) {
-        StringBuilder out = new StringBuilder(text.length());
-        boolean inRun = false;
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            boolean space = c == ' ' || (all && (c == '\t' || c == '\n' || c == '\r'));
-            if (space) {
-                if (!inRun) {
-                    out.append(' ');
-                }
-                inRun = true;
-            } else {
-                out.append(c);
-                inRun = false;
-            }
-        }
-        return out.toString();
-    }
-
     private static String trim(String text) {
         return trim(text, false);
     }
@@ -186,24 +140,5 @@ public final class TermText {
 
     private static boolean trimmed(char c, boolean nul) {
         return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == 0x0B || (nul && c == 0);
-    }
-
-    private static boolean hex(char c) {
-        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
-    }
-
-    private static boolean hasLoneSurrogate(String text) {
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (Character.isHighSurrogate(c)) {
-                if (i + 1 >= text.length() || !Character.isLowSurrogate(text.charAt(i + 1))) {
-                    return true;
-                }
-                i++;
-            } else if (Character.isLowSurrogate(c)) {
-                return true;
-            }
-        }
-        return false;
     }
 }

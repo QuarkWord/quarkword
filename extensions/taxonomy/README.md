@@ -101,6 +101,17 @@ status) nor readable (`read_post`), else `ALLOWED`.
   taxonomy it was the taxonomy's default term (other posts just lose it), then removes it.
 - `TermWriteFilter`s see the sanitized term whose slug was made unique; what they return is checked again.
 
+### Save-time filters
+
+Every path that writes a term's name or description goes through `TermWrites` and the filters above
+(`pre_term_name`, `pre_term_description`), for every caller alike:
+
+| Path | Through |
+|---|---|
+| `Terms.create` and `Terms.update` (the REST term routes, the Java API) | `TermWrites` |
+| terms created by name while a post's terms are set | `TermWrites.insert` |
+| WXR import term definitions and an item's terms by name | `Terms.create` (the import-wxr module) |
+
 ### Posts and counts
 
 - A post of a type registered for `category` saved with a status other than `auto-draft` and no category gets the
