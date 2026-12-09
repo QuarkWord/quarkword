@@ -11,9 +11,11 @@ import org.quarkword.security.RequiredAction;
 /**
  * Turns an export's author into the user to create, and names authors in the import's map, outcomes and problems.
  *
- * <p>WordPress stores a user's names HTML-escaped and exports them as stored, so the login, display, first and last
- * name are decoded first ({@code &amp; &lt; &gt; &quot; &#039;}, each once); {@link NewUser} then makes the names
- * plain text. Nothing else is changed: a backslash stays, and the login goes to the identity provider as it is.
+ * <p>WordPress stores a user's names HTML-escaped and exports them as stored. The display name is handed on as the
+ * export has it, and the profile stores it as WordPress's save filters store it, as WordPress's importer does. The
+ * login, first and last name, which go to the identity provider, are decoded first ({@code &amp; &lt; &gt; &quot;
+ * &#039;}, each once); {@link NewUser} then makes the first and last name plain text. Nothing else is changed: a
+ * backslash stays, and the login goes to the identity provider as it is.
  */
 final class AuthorNames {
 
@@ -39,7 +41,7 @@ final class AuthorNames {
      */
     static NewUser newUser(WxrAuthor author, Optional<PasswordHash> hash) {
         String login = decoded(author.login());
-        String display = decoded(author.displayName());
+        String display = author.displayName() == null ? "" : author.displayName();
         Optional<String> first = Optional.of(decoded(author.firstName()));
         Optional<String> last = Optional.of(decoded(author.lastName()));
         Optional<String> email = Optional.ofNullable(author.email());

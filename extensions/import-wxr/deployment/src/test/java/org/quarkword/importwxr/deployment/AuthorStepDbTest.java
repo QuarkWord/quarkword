@@ -45,6 +45,7 @@ import org.quarkword.security.RequiredAction;
 import org.quarkword.security.UserLookups;
 import org.quarkword.security.UserProfiles;
 import org.quarkword.security.UserProvisioningException;
+import org.quarkword.security.runtime.UserNames;
 
 /**
  * The authors phase on the fixture export, in a network: who an author's content goes to, which users are created and
@@ -124,10 +125,12 @@ class AuthorStepDbTest {
         assertThat(idp.calls())
                 .allSatisfy(call -> assertThat(call.inTransaction()).isFalse());
 
-        // stored entities are decoded and tags removed (WordPress keeps "Alice &amp; Co bold")
+        // the display name is handed on as the export has it, and stored as WordPress's importer stores it
         NewUser alice = newUser("alice");
-        assertThat(alice.displayName()).isEqualTo("Alice & Co bold");
-        assertThat(AuthorWorld.wordpressUser("alice").path("display_name").asText())
+        assertThat(alice.displayName()).isEqualTo("Alice &amp; Co <b>bold</b>");
+        assertThat(UserNames.storedDisplayName(alice.displayName()))
+                .isEqualTo(
+                        AuthorWorld.wordpressUser("alice").path("display_name").asText())
                 .isEqualTo("Alice &amp; Co bold");
         assertThat(alice.email()).contains("alice@example.test");
         // a backslash in a name is kept (WordPress stores "Alice")
@@ -315,7 +318,7 @@ class AuthorStepDbTest {
         NewUser second = idp.callsFor("alice").get(1).user();
         assertThat(first.email()).contains("alice@example.test");
         assertThat(second.email()).isEmpty();
-        assertThat(second.displayName()).isEqualTo("Alice & Co bold");
+        assertThat(second.displayName()).isEqualTo("Alice &amp; Co <b>bold</b>");
         assertThat(second.firstName()).contains("Al\\ice");
         assertThat(second.requiredActions()).containsExactly(RequiredAction.UPDATE_PASSWORD);
         UserId alice = AuthorWorld.created(dataSource, "alice");

@@ -157,9 +157,12 @@ Only the first `max-authors` authors of the export are handled this way. The con
 the default author; nobody is asked about them, and they get a problem (`author_over_limit`, one each for the first
 twenty and one line for the rest) but no row and no entry in `ImportStatus.authors`.
 
-WordPress stores names HTML-escaped and exports them as stored, so the login and the display, first and last name are
-decoded once (`&amp; &lt; &gt; &quot; &#039;`) before the user is made; the names are then plain text (security D8
-and D27), a backslash stays, and the login goes to the identity provider as it is (security D26). An address that is
+WordPress stores names HTML-escaped and exports them as stored. The display name is handed on as the export has it,
+and the new user's profile stores it as WordPress's save filters store a display name, as WordPress's importer does
+(`Alice &amp; Co <b>bold</b>` is stored as `Alice &amp; Co bold`; security, "Save-time filters"). The login and the
+first and last name, which go to the identity provider, are decoded once (`&amp; &lt; &gt; &quot; &#039;`) and the
+names made plain text (security D27); a backslash stays, and the login goes to the identity provider as it is
+(security D26). An address that is
 not a valid one is left out. A matched user gets the content and nothing else: no role on the site, and never a
 password.
 
@@ -554,6 +557,19 @@ problems of the other phases, but their places are kept free from the start: onc
 alone are more than `max-problems`, those that say where reading stopped come first. A job that fails or is cancelled
 never reaches this phase, and its problems may then use those places.
 
+## Save-time filters
+
+An import writes users, terms and posts only through their modules' APIs, which apply WordPress's save filters once
+(see each module's README):
+
+| Data | Path | Filters |
+|---|---|---|
+| author display name | a new user's profile (`UserImports`) | WordPress's display-name filter on the export's text |
+| term names and descriptions | term definitions and an item's terms by name, through `Terms.create` | `pre_term_name`, `pre_term_description` |
+| item titles, content and excerpts | `Posts.create` / `Posts.update` | the post save filters, forced in a network |
+| attachment and base URL rewrites | `PostImports.replaceText` | none, as WordPress's importer writes that text with plain SQL |
+| options | none: an import writes no option | — |
+
 ## REST routes
 
 With the REST module (`quarkword-rest-wp-v2`) in the application, imports are driven over REST, in the namespace
@@ -728,7 +744,7 @@ WordPress's importer case by case in the module's own tests, from recorded runs.
 | D18 | A relative value whose rewritten form would begin with `//` is written in full, with the site's scheme and host: `/old//evil.example/x` becomes `http://new//evil.example/x`. WordPress writes `//evil.example/x`, which a browser reads as another host. |
 | D19 | For an attachment whose name ends in `-scaled` or `-rotated` (WordPress's name for a large or turned upload), the sub-sizes WordPress named after the original (`photo-1024x683.jpg` for `photo-scaled.jpg`) are remapped to the new attachment's sub-sizes, unless another attachment is `photo.jpg` itself. WordPress's importer misses them. |
 | D20 | Authors are mapped without asking: to the user the author mapping names, else to the user who has the login, else to the user who has the e-mail address, else to a new user; an address the identity provider refuses as another user's maps the author to that user, or creates the author without the address when QuarkWord can name no such user. A second import of the same export finds its authors in the map. WordPress matches nobody: each author is mapped by hand in a form or created, creating a login that exists fails and gives the content to the importing user (so a second import loses the authors), and an address another user has is accepted a second time. A user the import matches is not made a member of the site: its content may belong to a user without a role there, as when an author is mapped to an existing user in WordPress's form. |
-| D21 | An imported author's names keep their backslashes, and an author whose login holds a quote or a backslash keeps address and names. WordPress stores `Al\ice` as `Alice`, and creates `o'neil` as `oneil` without address or names. An address that is not a valid one is left out; WordPress changes or empties it. (The names are stored decoded, as plain text: security D8 and D27.) |
+| D21 | An imported author's names keep their backslashes, and an author whose login holds a quote or a backslash keeps address and names. WordPress stores `Al\ice` as `Alice`, and creates `o'neil` as `oneil` without address or names. An address that is not a valid one is left out; WordPress changes or empties it. (The first and last name reach the identity provider decoded, as plain text: security D27.) |
 | D22 | A new user must choose a password at the first sign-in (*Update Password*), or keeps the WordPress password whose hash a users CSV gives; a user who existed never gets a hash. WordPress gives every new user a random password and reminds the administrator to update them. |
 | D23 | An author's login goes to the identity provider as it is (security D26), and an author whose login it refuses, or whose login cannot be a user's, goes to the default author: the user the `defaultAuthor` option names, else the importing user. WordPress sanitizes the login first and creates that user (`José Ñ` as `Jose N`, `a&amp;b <i>` as `ab`), and knows no default author but the importing user. |
 | D24 | An identity provider that cannot be reached, or that refuses QuarkWord's credentials, fails the import. WordPress has no identity provider: whatever keeps it from creating a user gives that author's content to the importing user. |

@@ -1,6 +1,7 @@
 package org.quarkword.importwxr.deployment;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
@@ -12,12 +13,14 @@ import jakarta.enterprise.inject.Any;
 import jakarta.enterprise.inject.spi.Bean;
 import jakarta.inject.Inject;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.UserId;
@@ -33,6 +36,7 @@ import org.quarkword.importwxr.runtime.ImportWorker;
  * export leaves the attachments out and counts them, imports everything else, and rewrites the export's links to the
  * site's address, which comes from the site's own record without the front; and there are no import routes.
  */
+@EnabledIfSystemProperty(named = "without.optional.modules", matches = "media,rest-wp-v2,front")
 class WithoutOptionalModulesDbTest {
 
     private static final Set<ArtifactKey> OPTIONAL_MODULES = Set.of(
@@ -159,5 +163,19 @@ class WithoutOptionalModulesDbTest {
                 .doesNotContain("href=\"http://127.0.0.1:8099/old");
         // the featured image names an attachment the import does not have: it stays unset
         assertThat(hundred.meta().has("_thumbnail_id")).isFalse();
+    }
+
+    /** The classes of the modules this application leaves out, which the test class path must not hold either. */
+    private static final List<String> LEFT_OUT_CLASSES =
+            List.of("org.quarkword.media.Media", "org.quarkword.restwp.Endpoint", "org.quarkword.front.FrontFlags");
+
+    @Test
+    void theLeftOutModulesAreNotOnTheClassPath() {
+        for (String type : LEFT_OUT_CLASSES) {
+            assertThatThrownBy(() ->
+                            Class.forName(type, false, Thread.currentThread().getContextClassLoader()))
+                    .as(type)
+                    .isInstanceOf(ClassNotFoundException.class);
+        }
     }
 }

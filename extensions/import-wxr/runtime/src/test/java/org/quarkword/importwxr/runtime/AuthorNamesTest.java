@@ -17,7 +17,7 @@ class AuthorNamesTest {
     private static final String HASH = "$P$BQbwYReOXihWWJAdvqcXgGXK.RFhzU1";
 
     @Test
-    void storedEntitiesAreDecodedBeforeTheNamesBecomePlainText() {
+    void storedEntitiesAreDecodedBeforeTheIdentityProvidersNamesBecomePlainText() {
         NewUser user = AuthorNames.newUser(
                 new WxrAuthor(
                         2L,
@@ -30,8 +30,8 @@ class AuthorNamesTest {
 
         assertThat(user.username()).isEqualTo("alice");
         assertThat(user.email()).contains("alice@example.test");
-        // decoded, then tags removed; nothing is escaped again
-        assertThat(user.displayName()).isEqualTo("Alice & Co bold");
+        // the display name as the export has it: the profile stores it through WordPress's save filters
+        assertThat(user.displayName()).isEqualTo("Alice &amp; Co <b>bold</b>");
         // a backslash is kept, and quotes come back
         assertThat(user.firstName()).contains("Al\\ice \"A\"");
         // an escaped tag is a tag once decoded, and goes
@@ -44,7 +44,7 @@ class AuthorNamesTest {
                 new WxrAuthor(1L, "a&amp;amp;b", "", "Tom &amp;amp; Jerry &amp;lt;3", "", ""), Optional.empty());
 
         assertThat(user.username()).isEqualTo("a&amp;b");
-        assertThat(user.displayName()).isEqualTo("Tom &amp; Jerry &lt;3");
+        assertThat(user.displayName()).isEqualTo("Tom &amp;amp; Jerry &amp;lt;3");
     }
 
     @Test

@@ -114,4 +114,41 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <executions>
+          <!-- WithoutOptionalModulesDbTest runs alone, without the modules it leaves out on the test class
+               path either: leaving them out of Quarkus's application model is not enough, because a class rewrite
+               at build time loads classes from the class path. The default run skips it. -->
+          <execution>
+            <id>without-optional-modules</id>
+            <goals>
+              <goal>test</goal>
+            </goals>
+            <configuration>
+              <test>WithoutOptionalModulesDbTest</test>
+              <classpathDependencyExcludes>
+                <classpathDependencyExclude>org.quarkword:quarkword-media</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-media-deployment</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-media-storage-fs</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-media-storage-fs-deployment</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-media-image-imageio</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-media-image-imageio-deployment</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-rest-wp-v2</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-rest-wp-v2-deployment</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-front</classpathDependencyExclude>
+                <classpathDependencyExclude>org.quarkword:quarkword-front-deployment</classpathDependencyExclude>
+              </classpathDependencyExcludes>
+              <systemPropertyVariables>
+                <without.optional.modules>media,rest-wp-v2,front</without.optional.modules>
+              </systemPropertyVariables>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>
