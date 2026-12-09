@@ -119,6 +119,12 @@ class RenderCasesTest {
                 "{\"fixtures\":\"base\",\"cases\":[{\"id\":\"a\",\"url\":\"/\",\"markup\":\"\","
                         + "\"permalinkStructure\":\"x\"}]}",
                 "permalinkStructure");
+        refused(
+                "{\"fixtures\":\"base\",\"cases\":[{\"id\":\"a\",\"url\":\"/?p=1#top\",\"markup\":\"\"}]}",
+                "no fragment");
+        refused(
+                "{\"fixtures\":\"base\",\"cases\":[{\"id\":\"a\",\"url\":\"/\",\"get\":\"p=1#top\",\"markup\":\"\"}]}",
+                "without a fragment");
         refused("{\"fixtures\":\"nothing\",\"cases\":[]}", "nothing");
         refused("{\"fixtures\":\"base\",\"theme\":\"../x\",\"cases\":[]}", "theme");
         // An id outside the base cast is a fixed number, not a ref: allowed.

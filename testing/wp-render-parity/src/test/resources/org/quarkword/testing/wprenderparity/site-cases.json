@@ -1,0 +1,151 @@
+{
+  "fixtures": "base",
+  "cases": [
+    {
+      "id": "query-page-one",
+      "title": "a custom query of three posts per page on the home page, with pagination",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --><!-- wp:query-pagination --><!-- wp:query-pagination-previous /--><!-- wp:query-pagination-numbers /--><!-- wp:query-pagination-next /--><!-- /wp:query-pagination --><!-- wp:query-no-results --><!-- wp:paragraph --><p>None</p><!-- /wp:paragraph --><!-- /wp:query-no-results --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "search-button-only",
+      "title": "a button-only search form keeps its directives (processing is off)",
+      "url": "/",
+      "markup": "<!-- wp:search {\"buttonPosition\":\"button-only\"} /-->"
+    },
+    {
+      "id": "unique-ids-home",
+      "title": "two search forms on the home page: wp_unique_id starts at 1 in this request",
+      "url": "/",
+      "markup": "<!-- wp:search {\"buttonPosition\":\"button-only\"} /--><!-- wp:search {\"buttonPosition\":\"button-only\"} /-->"
+    },
+    {
+      "id": "unique-ids-search",
+      "title": "two search forms on a search page: wp_unique_id starts at 1 again",
+      "url": "/?s=Hotel",
+      "markup": "<!-- wp:search {\"buttonPosition\":\"button-only\"} /--><!-- wp:search {\"buttonPosition\":\"button-only\"} /-->"
+    },
+    {
+      "id": "probe-paged",
+      "title": "the probe on the second home page",
+      "url": "/?paged=2",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-loop",
+      "title": "the loop over the home query with the probe inside",
+      "url": "/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:qw-test/probe /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "probe-pretty",
+      "title": "a post resolved through the case's own permalink structure",
+      "url": "/alpha/",
+      "permalinkStructure": "/%postname%/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-password",
+      "title": "a protected post with its password entered",
+      "url": "/?p={id:echo}",
+      "postPassword": "pw",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-no-password",
+      "title": "a protected post without its password",
+      "url": "/?p={id:echo}",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-private-visitor",
+      "title": "a private post for a visitor",
+      "url": "/?p={id:foxtrot}",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-private-admin",
+      "title": "a private post for its author",
+      "url": "/?p={id:foxtrot}",
+      "asUser": "alice",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-query-page",
+      "title": "the probe with a raw query-1-page value",
+      "url": "/?query-1-page=abc",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "writes",
+      "title": "a case that adds a post, writes an option and makes the navigation fallback",
+      "url": "/?p={id:written}",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "written",
+            "id": 1500,
+            "title": "Written",
+            "content": "Written body links {id:news}.",
+            "dateLocal": "2025-09-01 10:00:00",
+            "termRefs": [
+              "news"
+            ]
+          }
+        ],
+        "options": {
+          "blogname": "Written site"
+        }
+      },
+      "markup": "<!-- wp:qw-test/probe /--><!-- wp:site-title /--><!-- wp:navigation /--><!-- wp:post-content /-->"
+    },
+    {
+      "id": "after-writes",
+      "title": "the request after the writes case: its post and option are gone",
+      "url": "/?p=1500",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /--><!-- wp:site-title /-->"
+    },
+    {
+      "id": "mail-link-mailto",
+      "title": "a mail social link given a mailto: URL: WordPress prints it as given",
+      "url": "/",
+      "markup": "<!-- wp:social-links --><ul class=\"wp-block-social-links\"><!-- wp:social-link {\"url\":\"mailto:ann@example.org\",\"service\":\"mail\"} /--></ul><!-- /wp:social-links -->"
+    },
+    {
+      "id": "mail-link-bare",
+      "title": "a mail social link given a bare address: WordPress encodes it at random",
+      "url": "/",
+      "markup": "<!-- wp:social-links --><ul class=\"wp-block-social-links\"><!-- wp:social-link {\"url\":\"ann@example.org\",\"service\":\"mail\"} /--></ul><!-- /wp:social-links -->"
+    }
+  ]
+}

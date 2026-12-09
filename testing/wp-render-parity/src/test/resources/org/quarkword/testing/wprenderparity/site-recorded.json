@@ -1,0 +1,22 @@
+{
+  "query-page-one": {
+    "html": "<div class=\"wp-block-query is-layout-flow wp-block-query-is-layout-flow\"><ul class=\"wp-block-post-template is-layout-flow wp-block-post-template-is-layout-flow\"><li class=\"wp-block-post post-6 post type-post status-publish format-standard sticky hentry category-uncategorized tag-cars\"><h2 class=\"wp-block-post-title\">Charlie</h2></li><li class=\"wp-block-post post-16 post type-post status-publish format-standard hentry category-uncategorized\"><h2 class=\"wp-block-post-title\">Kilo</h2></li><li class=\"wp-block-post post-15 post type-post status-publish format-standard hentry category-uncategorized\"><h2 class=\"wp-block-post-title\">Classic</h2></li><li class=\"wp-block-post post-14 post type-post status-publish format-standard hentry category-uncategorized\"><h2 class=\"wp-block-post-title\">Mike</h2></li></ul><nav class=\"wp-block-query-pagination is-layout-flex wp-block-query-pagination-is-layout-flex\" aria-label=\"Pagination\"><div class=\"wp-block-query-pagination-numbers\"><span aria-current=\"page\" class=\"page-numbers current\">1</span>\n<a class=\"page-numbers\" href=\"?query-1-page=2\">2</a>\n<a class=\"page-numbers\" href=\"?query-1-page=3\">3</a>\n<a class=\"page-numbers\" href=\"?query-1-page=4\">4</a></div><a href=\"/?query-1-page=2\" class=\"wp-block-query-pagination-next\">Next Page</a></nav></div>",
+    "styles": [
+      "wp-block-post-title",
+      "wp-block-post-template",
+      "wp-block-query-pagination-numbers",
+      "wp-block-query-pagination-next",
+      "wp-block-query-pagination"
+    ],
+    "mainQuery": "11 2 0"
+  },
+  "search-button-only": {
+    "html": "<form role=\"search\" method=\"get\" action=\"http://example.org/\" class=\"wp-block-search__button-only wp-block-search__searchfield-hidden wp-block-search__text-button wp-block-search\" \n\t\t data-wp-interactive=\"core/search\"\n\t\t data-wp-context='{\"isSearchInputVisible\":false,\"inputId\":\"wp-block-search__input-1\",\"ariaLabelExpanded\":\"Submit Search\",\"ariaLabelCollapsed\":\"Expand search field\"}'\n\t\t data-wp-class--wp-block-search__searchfield-hidden=\"!context.isSearchInputVisible\"\n\t\t data-wp-on--keydown=\"actions.handleSearchKeydown\"\n\t\t data-wp-on--focusout=\"actions.handleSearchFocusout\"\n\t\t><label class=\"wp-block-search__label\" for=\"wp-block-search__input-1\" >Search</label><div class=\"wp-block-search__inside-wrapper\" ><input aria-hidden=\"true\" class=\"wp-block-search__input\" data-wp-bind--aria-hidden=\"!context.isSearchInputVisible\" data-wp-bind--tabindex=\"state.tabindex\" id=\"wp-block-search__input-1\" placeholder=\"\" tabindex=\"-1\" value=\"\" type=\"search\" name=\"s\" required /><button aria-controls=\"wp-block-search__input-wp-block-search__input-1\" aria-expanded=\"false\" aria-label=\"Expand search field\" class=\"wp-block-search__button wp-element-button\" data-wp-bind--aria-controls=\"state.ariaControls\" data-wp-bind--aria-expanded=\"context.isSearchInputVisible\" data-wp-bind--aria-label=\"state.ariaLabel\" data-wp-bind--type=\"state.type\" data-wp-on--click=\"actions.openSearchInput\" type=\"button\" >Search</button></div></form>",
+    "styles": [
+      "wp-block-search"
+    ],
+    "scriptModules": [
+      "@wordpress/block-library/search/view"
+    ]
+  }
+}

@@ -1,0 +1,127 @@
+<?php
+/*
+ * Copyright 2026 The QuarkWord Authors
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Renders one case in this fresh process, as one front-end request:
+ *   php render-case.php <input.json> <output.json>
+ * The Java side has resolved every ref of the case to WordPress's ids. Order:
+ * 1. the request: $_SERVER['REQUEST_URI'], $_GET (parsed from the case's query), $_COOKIE; the case's option
+ *    overrides, permalink structure and user reach WordPress through the harness's must-use plugin;
+ * 2. WordPress boots. In a case (input "transaction" true) the database drop-in starts a transaction on WordPress's
+ *    connection before its first query, and rolls it back when the process ends: nothing the case writes stays;
+ * 3. the visitor's post password, as the cookie WordPress's password form sets;
+ * 4. the case's writes (posts and options), stored as an administrator stores them;
+ * 5. wp() runs the main query for the request;
+ * 6. the markup is rendered with do_blocks, or in the_content mode through the_content filters with the main query's
+ *    first post set up; the second the render starts is recorded.
+ * The output holds the html, the style, script and script module handles queued during the render (in queue order),
+ * the interactivity state and config, the main query as "<found_posts> <max_num_pages> <paged>", and the notices.
+ */
+
+if ( 3 !== $argc ) {
+	fwrite( STDERR, "usage: php render-case.php <input.json> <output.json>\n" );
+	exit( 2 );
+}
+$qw_in = json_decode( file_get_contents( $argv[1] ), true, 512, JSON_THROW_ON_ERROR );
+
+if ( $qw_in['transaction'] ) {
+	define( 'QW_RENDER_TRANSACTION', true );
+}
+$_SERVER['REQUEST_URI'] = $qw_in['url'];
+$qw_query               = parse_url( $qw_in['url'], PHP_URL_QUERY );
+$_SERVER['QUERY_STRING'] = null === $qw_query || false === $qw_query ? '' : $qw_query;
+$_GET                   = array();
+parse_str( $qw_in['get'], $_GET );
+$_POST    = array();
+$_COOKIE  = $qw_in['cookies'];
+$_REQUEST = $_GET;
+
+$GLOBALS['qw_render_case']    = array(
+	'options'            => $qw_in['options'],
+	'permalinkStructure' => $qw_in['permalinkStructure'],
+	'userId'             => $qw_in['userId'],
+);
+$GLOBALS['qw_render_notices'] = array();
+set_error_handler(
+	static function ( $level, $message, $file, $line ) {
+		if ( in_array( $level, array( E_DEPRECATED, E_USER_DEPRECATED ), true ) ) {
+			return true;
+		}
+		// an error silenced with @ is not a notice of the case
+		if ( 0 === ( error_reporting() & E_WARNING ) ) {
+			return false;
+		}
+		$GLOBALS['qw_render_notices'][] = "PHP warning: $message (" . basename( $file ) . ":$line)";
+		return true;
+	}
+);
+
+require __DIR__ . '/render-config.php';
+require_once __DIR__ . '/render-setup.php';
+require ABSPATH . 'wp-settings.php';
+
+if ( null !== $qw_in['postPassword'] ) {
+	require_once ABSPATH . WPINC . '/class-phpass.php';
+	$qw_hasher = new PasswordHash( 8, true );
+	$_COOKIE[ 'wp-postpass_' . COOKIEHASH ] = wp_slash( $qw_hasher->HashPassword( $qw_in['postPassword'] ) );
+}
+
+if ( $qw_in['writes']['posts'] || $qw_in['writes']['options'] ) {
+	$qw_visitor = get_current_user_id();
+	wp_set_current_user( $qw_in['adminId'] );
+	foreach ( $qw_in['writes']['posts'] as $qw_post ) {
+		qw_render_save_post( $qw_post );
+	}
+	foreach ( $qw_in['writes']['options'] as $qw_name => $qw_value ) {
+		update_option( $qw_name, $qw_value );
+	}
+	wp_set_current_user( $qw_visitor );
+}
+
+wp();
+
+global $wp_query;
+$qw_main = $wp_query->found_posts . ' ' . $wp_query->max_num_pages . ' ' . (int) get_query_var( 'paged' );
+
+function qw_render_modules() {
+	$queue = new ReflectionProperty( 'WP_Script_Modules', 'queue' );
+	return array_values( array_map( 'strval', (array) $queue->getValue( wp_script_modules() ) ) );
+}
+
+function qw_render_queued( array $before, array $after ) {
+	return array_values( array_diff( $after, $before ) );
+}
+
+function qw_render_object( $value ) {
+	return empty( $value ) ? new stdClass() : $value;
+}
+
+$qw_styles  = wp_styles()->queue;
+$qw_scripts = wp_scripts()->queue;
+$qw_modules = qw_render_modules();
+$qw_at      = time();
+if ( 'the_content' === $qw_in['mode'] ) {
+	if ( have_posts() ) {
+		the_post();
+	}
+	$qw_html = apply_filters( 'the_content', $qw_in['markup'] );
+} else {
+	$qw_html = do_blocks( $qw_in['markup'] );
+}
+
+$qw_interactivity = wp_interactivity();
+$qw_state         = new ReflectionProperty( 'WP_Interactivity_API', 'state_data' );
+$qw_config        = new ReflectionProperty( 'WP_Interactivity_API', 'config_data' );
+$qw_out           = array(
+	'html'                  => $qw_html,
+	'styles'                => qw_render_queued( $qw_styles, wp_styles()->queue ),
+	'scripts'               => qw_render_queued( $qw_scripts, wp_scripts()->queue ),
+	'scriptModules'         => qw_render_queued( $qw_modules, qw_render_modules() ),
+	'interactivityState'    => qw_render_object( $qw_state->getValue( $qw_interactivity ) ),
+	'interactivityConfig'   => qw_render_object( $qw_config->getValue( $qw_interactivity ) ),
+	'renderedAtEpochSecond' => $qw_at,
+	'mainQuery'             => $qw_main,
+	'notices'               => $GLOBALS['qw_render_notices'],
+);
+file_put_contents( $argv[2], json_encode( $qw_out, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR ) );

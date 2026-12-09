@@ -11,7 +11,7 @@
   <artifactId>quarkword-test-wp-render-parity</artifactId>
 
   <name>QuarkWord :: testing :: WordPress render parity</name>
-  <description>Block renders compared with WordPress 7.1.3 on a real database: the fixture and case format both sides build from, and the normaliser that makes their output comparable. Test scope only.</description>
+  <description>Block renders compared with WordPress 7.1.3 on a real database: the fixture and case format both sides build from, the normaliser that makes their output comparable, and WordPress's side, run as a php CLI over the scenario MySQL container. Test scope only.</description>
 
   <properties>
     <automatic.module.name>org.quarkword.testing.wprenderparity</automatic.module.name>
@@ -38,6 +38,12 @@
     <dependency>
       <groupId>org.quarkword.testing</groupId>
       <artifactId>quarkword-test-wp-rest-parity</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- WordPressTree (the pinned release tree) and ScenarioDatabase (the MySQL container) for the WordPress side. -->
+    <dependency>
+      <groupId>org.quarkword.testing</groupId>
+      <artifactId>quarkword-test-wp-scenario</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>

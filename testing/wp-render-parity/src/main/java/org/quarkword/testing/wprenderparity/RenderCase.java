@@ -127,6 +127,10 @@ public record RenderCase(
         if (!url.startsWith("/") || url.startsWith("//") || url.indexOf('#') >= 0) {
             throw FixtureJson.fail(where, "url must be a path and query starting with / (no host, no fragment)");
         }
+        if (get.isPresent() && get.get().indexOf('#') >= 0) {
+            // a fragment never reaches the server: $_GET and the query string would disagree
+            throw FixtureJson.fail(where, "get must be a query string without a fragment");
+        }
         if (!mode.equals(DO_BLOCKS) && !mode.equals(THE_CONTENT)) {
             throw FixtureJson.fail(where, "mode must be do_blocks or the_content");
         }

@@ -9,8 +9,9 @@ This module holds the format both sides read and the normaliser:
 - `RenderFixtures`: one site's content (fixture files under `src/main/resources/org/quarkword/testing/wprenderparity/fixtures/`).
 - `RenderCases` and `RenderCase`: a file of render cases against one fixture file, each with its request.
 - `RenderNormalizer`: makes one side's output comparable with the other's.
+- `WordPressRenderSite` and `RenderResult`: WordPress's side, a php CLI over the scenario MySQL container.
 
-The WordPress side (a php CLI over the scenario MySQL container) and the comparison are not in this module yet.
+The QuarkWord side and the comparison live with the application that renders (`integration-tests/core-blocks`).
 
 ## Fixture files
 
@@ -88,8 +89,8 @@ A case file is a JSON object with `fixtures` (a fixture set's name, or a class p
 | Key | Content |
 | --- | --- |
 | `id`, `title` | A unique id, and a description. |
-| `url` | The path and query the request is resolved from. |
-| `get` | Optional: the query string `$_GET` is parsed from, when it is not the URL's own. |
+| `url` | The path and query the request is resolved from (no host, no fragment). |
+| `get` | Optional: the query string `$_GET` is parsed from, when it is not the URL's own (no fragment). |
 | `cookies` | Optional: cookies sent as given. |
 | `postPassword` | Optional: a password the visitor entered; each side sends its own post-password cookie for it. |
 | `asUser` | Optional: the logged-in user's ref; anonymous without it. |
@@ -129,10 +130,92 @@ Three steps run in order, each linear in the length of the text:
 A start tag or attribute value that never ends is skipped, and the scan goes on after it. Everything else is
 compared as emitted, including interactivity directives (directive processing is off on both sides) and white space.
 
+## The WordPress side
+
+`WordPressRenderSite.start(fixtures, theme)` runs WordPress 7.1.3 (the release tree testing/wp-scenario pins) as the
+php CLI against a database on the scenario MySQL server (`mysql:9.5` through Testcontainers; a server of its own, or
+one the caller passes). The theme is `twentytwentyfive`, another theme of the release, or the harness's classic theme
+`qwclassic` (a `style.css` and an empty `index.php`). Nothing is written into the release tree: the site's
+`wp-content` is the run's folder under `target/wp-render-parity/`, with the release's themes linked into it. The
+site's address is `http://example.org`; keys and salts are constants.
+
+Set-up, each step a php process (`src/main/resources/org/quarkword/testing/wprenderparity/php/`):
+
+1. `render-install.php` creates the tables, moves the id counters apart (users from 501, terms from 2001, term
+   taxonomy ids from 3001), installs WordPress with the fixtures' first user, sets `default_comment_status` and
+   `default_ping_status` to closed, deletes the install's posts, moves the post id counter to 100001 (so posts
+   WordPress makes on its own, such as revisions or the navigation fallback, never take a fixed id) and activates the
+   theme.
+2. `render-setup.php identities` writes the time zone, the permalink structure, the users (`wp_insert_user`), the
+   terms (`wp_insert_term`; the install's default category is replaced by an `uncategorized` category in the term
+   range) and the classic menus (`wp_create_nav_menu`).
+3. `render-setup.php content` writes the posts (`wp_insert_post` with `import_id`, terms, `stick_post`,
+   `set_post_format`, meta), the attachments (`media_handle_sideload` of the `MediaFixtures` files, into the upload
+   folder of their date), the featured images (`set_post_thumbnail`), the menu items (`wp_update_nav_menu_item`) and
+   locations, the options (`update_option`), and builds the rewrite rules. Text goes in slashed, as WordPress's
+   writers take it. A post's modification date is its `modifiedLocal`, else its date, never the time of the set-up.
+4. One warm-up request outside any transaction, so that WordPress's first-request writes (cron, widgets, transients,
+   theme mods) are stored, then the dump: a copy of every table in a second database, each table's checksum and its
+   id counter.
+
+The custom post types and taxonomies are registered on every request by the harness's must-use plugin
+(`qw-render-mu.php`), from a file the site writes beside it, with WordPress's defaults plus the fixture's arguments.
+
+`render(case)` runs `render-case.php` in a fresh php process, so every per-request static (`wp_unique_id`, the
+recursion guards) starts fresh. The request (`REQUEST_URI`, `$_GET`, `$_COOKIE`) is set before WordPress boots; the
+case's option overrides (`pre_option_<name>`), permalink structure (its rewrite rules built in the request) and user
+(`determine_current_user`) reach WordPress through the must-use plugin. The harness's database drop-in opens
+WordPress's connection and starts a transaction on it before the first query, so everything the request writes, its
+boot included, is rolled back when the process ends. A post password is sent as the cookie WordPress's password form
+sets. The case's writes are made as the administrator, then `wp()` runs the main query, and the markup is rendered
+with `do_blocks`, or in `the_content` mode through the `the_content` filters with the main query's first post set
+up. Interactivity directive processing is off (`interactivity_process_directives`), and the harness never sends mail.
+
+Each case is checked against the dump: before it, every id counter is set back to the dump's (MySQL never rolls a
+counter back); after it, every table's checksum (its rows, its columns and its indexes) must equal the dump's, or the case fails after the dump is restored:
+a table the case created is dropped, and a table it changed, dropped or altered is made again from the dump's copy.
+If the checksums still differ, the site refuses every later case. When the php process itself failed, its error
+and log stay the case's error, with a changed table reported beside it.
+
+`RenderResult` holds the html; the style, script and script module handles queued during the render, in queue
+order; the interactivity state and config by namespace; the second the render started (the other side pins its
+clock to it); the main query as `<found_posts> <max_num_pages> <paged>`; PHP warnings, notices and
+`_doing_it_wrong` messages; and the id of every ref (the fixtures', the post format terms `post-format-<slug>` and
+the posts the case wrote).
+
+Bounds: a case process gets 60 seconds, and the install, set-up and warm-up processes of `start` share 6 minutes;
+a process that runs over is killed with its children.
+`renderAll` takes at most 200 cases and 4 minutes in all; callers split their cases into batches of that size. Each
+case's input, output and log stay in the run's `cases/` folder. `start` deletes the run folders that earlier,
+finished test JVMs left beside its own.
+
+Without GD, WordPress generates no image sizes; `-Dwp.media.require-editor=true` makes a missing GD fail the start.
+
+### The probe blocks
+
+The must-use plugin registers two blocks of the harness's own when a case's options set `qw_render_probes` to `"1"`;
+the QuarkWord side has their twins.
+
+- `qw-test/probe` (context `postId`, `postType`) prints `<p class="qw-probe">`, then, pipe-separated and escaped with
+  `esc_html`: the global post's id (`0` without one) and `get_the_title()` of it; the context's `postId`; the main
+  query's `found_posts`, `max_num_pages` and `paged` query variable; the true conditionals among `is_home`,
+  `is_singular`, `is_archive`, `is_category`, `is_search` and `is_paged`, space-separated in that order;
+  `$_GET['query-1-page']` as WordPress holds it (`(unset)` when absent, `(array)` for an array);
+  `wp_date('F j, Y g:i a')` and `human_time_diff()` up to now of the global post's timestamp (empty without a global
+  post); `uniqid()`; and `post_password_required()` as `1` or `0`.
+- `qw-test/loop` walks the main query with `the_post()` and renders its inner blocks once per post: a copy of itself
+  named `core/null`, given the context `postId` and `postType` of that post, rendered with `dynamic` false. Each item
+  is an `<li>` inside `<ul class="qw-loop">`. It then rewinds the main query and restores its post.
+
 ## Running the tests
 
 ```bash
 mvn -pl testing/wp-render-parity -am test -Dtest='RenderNormalizerTest,RenderFixturesTest,RenderCasesTest' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-They need no database and no php.
+They need no database and no php. The WordPress side's tests need php 8.4 with mysqli and a container runtime
+(Podman through `DOCKER_HOST` locally):
+
+```bash
+mvn -pl testing/wp-render-parity -am verify -Pwp-parity -Dtest='WordPressRenderSiteDbTest,RenderFixturesInstallDbTest' -Dsurefire.failIfNoSpecifiedTests=false
+```
