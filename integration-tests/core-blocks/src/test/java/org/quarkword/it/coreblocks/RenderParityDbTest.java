@@ -1,0 +1,231 @@
+package org.quarkword.it.coreblocks;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.quarkus.test.common.http.TestHTTPResource;
+import io.quarkus.test.junit.QuarkusTest;
+import jakarta.inject.Inject;
+import java.io.IOException;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.quarkword.testing.wporacle.ParityRun;
+import org.quarkword.testing.wporacle.ParitySkipList;
+import org.quarkword.testing.wprenderparity.RenderCase;
+import org.quarkword.testing.wprenderparity.RenderCases;
+import org.quarkword.testing.wprenderparity.RenderNormalizer;
+import org.quarkword.testing.wprenderparity.RenderResult;
+import org.quarkword.testing.wprenderparity.WordPressRenderSite;
+import org.quarkword.testing.wpscenario.ScenarioDatabase;
+
+/**
+ * Block renders compared with WordPress 7.1.3 on a real database. Every case file of {@code render-cases/} (one per
+ * family of cases; new families add a file) names its fixtures and theme; WordPress's side ({@link WordPressRenderSite},
+ * the php CLI over its own MySQL container) and this application ({@link QuarkWordRenderSide}, on the test database)
+ * each build the fixtures' site through their own APIs and render every case as one fresh front-end request. Each
+ * side's output is normalised by its own {@link RenderNormalizer.Session} (the html first, then the interactivity
+ * state and config), and these aspects are compared: the html, the queued style handles, the queued script handles,
+ * the queued script modules,
+ * the interactivity state, the interactivity config, the main query ({@code found_posts max_num_pages paged}) and the
+ * mailto counts (links, and {@code @} signs written as references in their hrefs). A notice WordPress raised in a
+ * case (a PHP warning or a {@code _doing_it_wrong}) fails the run.
+ *
+ * <p>Deliberate differences are listed in {@code render-parity-known-differences.txt}
+ * ({@code <case-glob> <aspect> <label> <reason>}, the labels being rows of the core-blocks README's "Differences from
+ * WordPress"). An entry that covers a comparison where both sides agree fails the run, and so does an entry that covers
+ * nothing, any other difference, and fewer comparisons than {@link #MIN_COMPARISONS}. The QuarkWord side makes image
+ * sizes exactly when the WordPress side can (php with GD); {@code -Dwp.media.require-editor=true} makes a php without
+ * GD fail the run, as CI runs it. Runs with {@code -Pwp-parity} only, and then fails without a container runtime or php
+ * instead of skipping. Outputs of both sides go to {@code target/render-parity/}.
+ */
+@QuarkusTest
+@EnabledIfSystemProperty(named = "wp.version", matches = ".+")
+class RenderParityDbTest {
+
+    /** The aspects compared for every case. */
+    static final List<String> ASPECTS = List.of(
+            "html", "styles", "scriptModules", "interactivityState", "interactivityConfig", "mainQuery", "mailto");
+
+    /**
+     * Every aspect of every case, less the comparisons the known differences cover (they do not count): the 27 cases
+     * of {@code f1-groundwork.json} times the 8 aspects, less 1. Each family's file raises it by its own cases.
+     */
+    static final int MIN_COMPARISONS = 27 * 8 - 1;
+
+    static final Path CASES = Path.of("src", "test", "resources", "render-cases");
+
+    static final Path KNOWN = Path.of("src", "test", "resources", "render-parity-known-differences.txt");
+
+    static final Path OUT = Path.of("target", "render-parity");
+
+    /** The theme this application's settings describe: the harness's classic theme. */
+    static final String THEME = WordPressRenderSite.CLASSIC_THEME;
+
+    static final ObjectMapper JSON = new ObjectMapper();
+
+    @TestHTTPResource("/")
+    URL root;
+
+    @Inject
+    QuarkWordRenderSide quarkword;
+
+    /** The known differences again, to find an entry that covers a comparison where both sides agree. */
+    static ParitySkipList audit = ParitySkipList.empty();
+
+    static final List<String> MASKED = new ArrayList<>();
+
+    @Test
+    void rendersMatchWordPress() throws Exception {
+        assertThat(ScenarioDatabase.runtimeAvailable())
+                .as("the render parity run (-Pwp-parity) needs a container runtime")
+                .isTrue();
+        assertThat(WordPressRenderSite.phpAvailable())
+                .as("the render parity run (-Pwp-parity) needs php")
+                .isTrue();
+        List<RenderCases> files = caseFiles();
+        assertThat(files).as("case files in %s", CASES).isNotEmpty();
+        String fixturesName = files.get(0).fixturesName();
+        for (RenderCases file : files) {
+            // one fixture set per application: this side builds its site once, on a fresh database
+            assertThat(file.fixturesName()).as("fixtures of every case file").isEqualTo(fixturesName);
+            assertThat(file.theme()).as("theme of every case file").isEqualTo(THEME);
+        }
+        Files.createDirectories(OUT);
+        audit = ParitySkipList.load(KNOWN);
+        MASKED.clear();
+        ParityRun run = new ParityRun("render-parity", ParitySkipList.load(KNOWN), OUT.resolve("failures.json"));
+        ArrayNode dump = JSON.createArrayNode();
+        try (WordPressRenderSite wordpress =
+                WordPressRenderSite.start(files.get(0).fixtures(), THEME)) {
+            quarkword.build(files.get(0).fixtures(), wordpress.imageEditor());
+            dump(
+                    OUT.resolve("ids.json"),
+                    JSON.createObjectNode()
+                            .<ObjectNode>putPOJO("wordpress", wordpress.ids())
+                            .putPOJO("quarkword", quarkword.ids()));
+            for (RenderCases file : files) {
+                List<RenderCase> cases = file.cases();
+                for (int from = 0; from < cases.size(); from += WordPressRenderSite.MAX_BATCH) {
+                    List<RenderCase> batch =
+                            cases.subList(from, Math.min(cases.size(), from + WordPressRenderSite.MAX_BATCH));
+                    Map<String, RenderResult> wp = wordpress.renderAll(batch);
+                    for (RenderCase c : batch) {
+                        RenderResult left = wp.get(c.id());
+                        RenderResult right = quarkword.render(c, left.renderedAtEpochSecond(), root);
+                        compare(run, file, c, left, right, dump);
+                    }
+                }
+            }
+        }
+        dump(OUT.resolve("renders.json"), dump);
+        StringBuilder differences = new StringBuilder();
+        for (ParityRun.Mismatch m : run.mismatches()) {
+            differences
+                    .append(m.caseId())
+                    .append('\t')
+                    .append(m.aspect())
+                    .append('\t')
+                    .append(m.wordpress())
+                    .append('\t')
+                    .append(m.quarkword())
+                    .append('\n');
+        }
+        Files.writeString(OUT.resolve("differences.tsv"), differences);
+        System.out.println("render-parity: " + run.comparisons() + " comparisons, "
+                + run.mismatches().size() + " differences");
+        assertThat(MASKED)
+                .as("comparisons that match WordPress but a known difference covers (narrow the entry)")
+                .isEmpty();
+        run.assertParity(MIN_COMPARISONS);
+    }
+
+    /** Normalises both sides' outputs, each with its own session, and compares every aspect. */
+    static void compare(
+            ParityRun run, RenderCases file, RenderCase c, RenderResult wp, RenderResult qw, ArrayNode dump) {
+        RenderNormalizer.Session left =
+                RenderNormalizer.session(file.fixtures(), c, wp.ids(), wp.renderedAtEpochSecond());
+        RenderNormalizer.Session right =
+                RenderNormalizer.session(file.fixtures(), c, qw.ids(), qw.renderedAtEpochSecond());
+        String wpHtml = left.html(wp.html());
+        JsonNode wpState = left.json(wp.interactivityState());
+        JsonNode wpConfig = left.json(wp.interactivityConfig());
+        String qwHtml = right.html(qw.html());
+        JsonNode qwState = right.json(qw.interactivityState());
+        JsonNode qwConfig = right.json(qw.interactivityConfig());
+        compare(run, c.id(), "html", wpHtml, qwHtml);
+        // a PHP warning or notice in WordPress's render (a probe's, a case's) is a broken case, even when both sides
+        // print the same
+        assertThat(wp.notices()).as("WordPress's notices of case %s", c.id()).isEmpty();
+        compare(run, c.id(), "styles", String.join(" ", wp.styles()), String.join(" ", qw.styles()));
+        compare(run, c.id(), "scripts", String.join(" ", wp.scripts()), String.join(" ", qw.scripts()));
+        compare(
+                run,
+                c.id(),
+                "scriptModules",
+                String.join(" ", wp.scriptModules()),
+                String.join(" ", qw.scriptModules()));
+        compare(run, c.id(), "interactivityState", wpState.toString(), qwState.toString());
+        compare(run, c.id(), "interactivityConfig", wpConfig.toString(), qwConfig.toString());
+        compare(run, c.id(), "mainQuery", wp.mainQuery(), qw.mainQuery());
+        compare(
+                run,
+                c.id(),
+                "mailto",
+                left.mailtoLinks() + " " + left.encodedAtSigns(),
+                right.mailtoLinks() + " " + right.encodedAtSigns());
+        ObjectNode one = dump.addObject();
+        one.put("case", c.id());
+        one.putObject("wordpress")
+                .put("html", wpHtml)
+                .<ObjectNode>putPOJO("styles", wp.styles())
+                .<ObjectNode>putPOJO("scripts", wp.scripts())
+                .<ObjectNode>putPOJO("scriptModules", wp.scriptModules())
+                .<ObjectNode>set("interactivityState", wpState)
+                .<ObjectNode>set("interactivityConfig", wpConfig)
+                .put("mainQuery", wp.mainQuery())
+                .putPOJO("notices", wp.notices());
+        one.putObject("quarkword")
+                .put("html", qwHtml)
+                .<ObjectNode>putPOJO("styles", qw.styles())
+                .<ObjectNode>putPOJO("scripts", qw.scripts())
+                .<ObjectNode>putPOJO("scriptModules", qw.scriptModules())
+                .<ObjectNode>set("interactivityState", qwState)
+                .<ObjectNode>set("interactivityConfig", qwConfig)
+                .put("mainQuery", qw.mainQuery());
+    }
+
+    /** {@link ParityRun#compare}, recording a known difference that covers an equal comparison. */
+    static void compare(ParityRun run, String caseId, String aspect, String wp, String qw) {
+        if (audit.find(caseId, aspect).isPresent() && wp.equals(qw)) {
+            MASKED.add(caseId + " " + aspect);
+        }
+        run.compare(caseId, aspect, wp, qw);
+    }
+
+    /** Every case file, in name order. */
+    static List<RenderCases> caseFiles() throws IOException {
+        List<RenderCases> files = new ArrayList<>();
+        try (Stream<Path> listed = Files.list(CASES)) {
+            for (Path file :
+                    listed.filter(p -> p.toString().endsWith(".json")).sorted().toList()) {
+                files.add(RenderCases.parse(Files.readString(file, StandardCharsets.UTF_8), file.toString()));
+            }
+        }
+        return files;
+    }
+
+    private static void dump(Path file, JsonNode value) throws IOException {
+        Files.writeString(file, JSON.writerWithDefaultPrettyPrinter().writeValueAsString(value));
+    }
+}

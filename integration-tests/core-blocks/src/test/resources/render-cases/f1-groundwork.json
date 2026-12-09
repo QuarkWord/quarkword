@@ -1,0 +1,254 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "static-paragraph",
+      "title": "a static paragraph: its style handle queued",
+      "url": "/",
+      "markup": "<!-- wp:paragraph -->\n<p>One <em>paragraph</em>.</p>\n<!-- /wp:paragraph -->"
+    },
+    {
+      "id": "static-heading",
+      "title": "a static heading",
+      "url": "/",
+      "markup": "<!-- wp:heading -->\n<h2 class=\"wp-block-heading\">A heading</h2>\n<!-- /wp:heading -->"
+    },
+    {
+      "id": "static-group",
+      "title": "a static group with a constrained layout holding a paragraph",
+      "url": "/",
+      "markup": "<!-- wp:group {\"layout\":{\"type\":\"constrained\"}} -->\n<div class=\"wp-block-group\"><!-- wp:paragraph -->\n<p>Inside.</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:group -->"
+    },
+    {
+      "id": "static-mailto",
+      "title": "a static paragraph with two e-mail links, one href written with a character reference",
+      "url": "/",
+      "markup": "<!-- wp:paragraph -->\n<p>Write to <a href=\"mailto:a@b.test\">a@b.test</a> or <a href=\"mailto:c&#64;d.test\">c&#64;d.test</a>.</p>\n<!-- /wp:paragraph -->"
+    },
+    {
+      "id": "content-single",
+      "title": "the_content filters over a paragraph and free text for a single post",
+      "url": "/?p={id:alpha}",
+      "mode": "the_content",
+      "markup": "<!-- wp:paragraph -->\n<p>\"Quoted\" -- text</p>\n<!-- /wp:paragraph -->\n\nFree text\nwith a break."
+    },
+    {
+      "id": "probe-home",
+      "title": "the main query of the home page",
+      "url": "/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-paged",
+      "title": "the second page of the home",
+      "url": "/?paged=2",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-category",
+      "title": "a category archive",
+      "url": "/?cat={id:news}",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-single",
+      "title": "a single post",
+      "url": "/?p={id:alpha}",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-protected",
+      "title": "a protected post without its password",
+      "url": "/?p={id:echo}",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-protected-cookie",
+      "title": "a protected post with its password given",
+      "url": "/?p={id:echo}",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "postPassword": "pw",
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-private",
+      "title": "a private post a visitor may not see",
+      "url": "/?p={id:foxtrot}",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-search",
+      "title": "a search",
+      "url": "/?s=Hotel",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-page-arg-text",
+      "title": "a query loop page argument that is no number",
+      "url": "/?query-1-page=abc",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-page-arg-huge",
+      "title": "a query loop page argument beyond 64 bits",
+      "url": "/?query-1-page=99999999999999999999",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "loop-probe",
+      "title": "the probe in each item of a loop over the home query",
+      "url": "/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:qw-test/probe /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "loop-probe-cookie",
+      "title": "the probe in each item of a loop, the protected post's password given",
+      "url": "/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "postPassword": "pw",
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:qw-test/probe /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "chains-single",
+      "title": "the post chains and page links of a single post",
+      "url": "/?p={id:alpha}",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/chains /-->"
+    },
+    {
+      "id": "chains-protected",
+      "title": "the post chains of a protected post without its password",
+      "url": "/?p={id:echo}",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/chains /-->"
+    },
+    {
+      "id": "chains-paged",
+      "title": "the post chains and page links of the home's second page",
+      "url": "/?paged=2",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/chains /-->"
+    },
+    {
+      "id": "chains-paged-args",
+      "title": "the page links of the home's second page with an extra query argument kept",
+      "url": "/?paged=2&qwx=1",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/chains /-->"
+    },
+    {
+      "id": "loop-chains",
+      "title": "titles, password forms and excerpts of each post of the home query",
+      "url": "/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:qw-test/chains /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "loop-chains-cookie",
+      "title": "titles, password forms and excerpts of each post of the home query, the protected post's password given",
+      "url": "/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "postPassword": "pw",
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:qw-test/chains /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "probe-per-page",
+      "title": "an option read for the case: three posts per page",
+      "url": "/",
+      "options": {
+        "qw_render_probes": "1",
+        "posts_per_page": 3
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-writes",
+      "title": "a case that replaces a post before its request",
+      "url": "/?p={id:alpha}",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "alpha",
+            "id": 1001,
+            "title": "Alpha rewritten",
+            "content": "New content.",
+            "dateLocal": "2025-01-05 10:00:00",
+            "termRefs": [
+              "news"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-after-writes",
+      "title": "the replaced post as it was again, after the case that wrote it",
+      "url": "/?p={id:alpha}",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "probe-as-admin",
+      "title": "a private post seen by its logged-in administrator",
+      "url": "/?p={id:foxtrot}",
+      "asUser": "alice",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/probe /-->"
+    }
+  ]
+}
