@@ -41,10 +41,11 @@ class CoreAssetExtractionTest {
                         "data/icons.json",
                         "data/social-services.json",
                         "data/playlist-templates.html",
-                        "data/style-handles.json")
+                        "data/style-handles.json",
+                        "data/block-order.json")
                 .isSorted()
                 .doesNotContain(CoreAssetExtraction.INDEX)
-                .hasSize(115 + 88 + 4);
+                .hasSize(115 + 88 + 5);
         assertThat(CoreAssets.blockNames()).hasSize(115).contains("core/paragraph", "core/social-link");
     }
 
@@ -96,15 +97,21 @@ class CoreAssetExtractionTest {
         Path out = dir.resolve("out");
         CoreAssetExtraction.extract(zip, sha256(Files.readAllBytes(zip)), sums, out);
         Path root = out.resolve(CoreAssetExtraction.ROOT);
+        ObjectMapper json = new ObjectMapper();
         assertThat(Files.readAllLines(root.resolve("index.txt")))
                 .containsExactly(
+                        "data/block-order.json",
                         "data/icons.json",
                         "data/playlist-templates.html",
                         "data/social-services.json",
                         "data/style-handles.json",
                         "wp-includes/blocks/alpha/block.json",
+                        "wp-includes/blocks/legacy-widget/block.json",
+                        "wp-includes/blocks/omega/block.json",
+                        "wp-includes/blocks/widget-group/block.json",
                         "wp-includes/images/icon-library/alpha.svg");
-        ObjectMapper json = new ObjectMapper();
+        assertThat(json.readTree(root.resolve("data/block-order.json").toFile()).toString())
+                .isEqualTo("[\"core/legacy-widget\",\"core/widget-group\",\"core/omega\",\"core/alpha\"]");
         assertThat(json.readTree(root.resolve("data/icons.json").toFile()))
                 .isEqualTo(json.readTree("{\"alpha\":{\"label\":\"Alpha\",\"filePath\":\"alpha.svg\"}}"));
         assertThat(json.readTree(root.resolve("data/social-services.json").toFile())
@@ -115,7 +122,13 @@ class CoreAssetExtractionTest {
         assertThat(Files.readString(root.resolve("data/playlist-templates.html")))
                 .isEqualTo(CraftedArchive.PLAYLIST);
         JsonNode handles = json.readTree(root.resolve("data/style-handles.json").toFile());
-        assertThat(handles.path("blocks").toString())
+        List<JsonNode> alpha = new ArrayList<>();
+        handles.path("blocks").forEach(handle -> {
+            if (handle.path("block").asText().equals("core/alpha")) {
+                alpha.add(handle);
+            }
+        });
+        assertThat(json.createArrayNode().addAll(alpha).toString())
                 .isEqualTo(
                         "[{\"handle\":\"wp-block-alpha\",\"block\":\"core/alpha\",\"kind\":\"style\","
                                 + "\"path\":\"wp-includes/blocks/alpha/style.min.css\"},"
@@ -213,6 +226,31 @@ class CoreAssetExtractionTest {
                         second, sha256(Files.readAllBytes(second)), dir.resolve("s"), dir.resolve("out")))
                 .isInstanceOf(IOException.class)
                 .hasMessageContaining("wp-block-library");
+    }
+
+    @Test
+    void refusesAnArchiveWithoutAWidgetBlock() throws Exception {
+        Map<String, String> noWidget = CraftedArchive.entries();
+        noWidget.remove("wordpress/wp-includes/blocks/legacy-widget/block.json");
+        Path zip = CraftedArchive.write(dir.resolve("a.zip"), noWidget);
+        assertThatThrownBy(() -> CoreAssetExtraction.writeSums(
+                        zip, sha256(Files.readAllBytes(zip)), dir.resolve("s"), dir.resolve("out")))
+                .isInstanceOf(IOException.class)
+                .hasMessageContaining("blocks/legacy-widget/block.json");
+    }
+
+    @Test
+    void theBlockOrderListsEveryBlockOnce() {
+        List<String> order = new ArrayList<>();
+        CoreAssets.json("data/block-order.json").forEach(name -> order.add(name.asText()));
+        assertThat(order).doesNotHaveDuplicates().containsExactlyInAnyOrderElementsOf(CoreAssets.blockNames());
+        assertThat(order.subList(0, 5))
+                .containsExactly(
+                        "core/legacy-widget",
+                        "core/widget-group",
+                        "core/accordion",
+                        "core/accordion-item",
+                        "core/archives");
     }
 
     @Test

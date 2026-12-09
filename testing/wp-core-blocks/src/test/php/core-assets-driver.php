@@ -85,6 +85,10 @@ $out = json_encode(
         'social' => block_core_social_link_services(),
         'playlist' => $playlist,
         'styles' => $styles,
+        'order' => array_values(array_filter(
+            array_keys(WP_Block_Type_Registry::get_instance()->get_all_registered()),
+            function ($name) { return 0 === strpos($name, 'core/'); }
+        )),
     ),
     JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
 );

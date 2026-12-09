@@ -11,7 +11,7 @@
   <artifactId>quarkword-test-wp-core-blocks</artifactId>
 
   <name>QuarkWord :: testing :: WordPress core block types</name>
-  <description>WordPress core block data for tests: every core block.json, the icon library, the social link services, the playlist templates and the core block style handles, extracted at build time from the SHA-256 pinned WordPress release archive into target/ (GPLv2 or later, see NOTICE). Only the extractor and the expected sums of its output are in the sources. With a block type provider and a heading renderer for tests. Test scope only, never deployed; the classes are not CDI beans: a test application declares bean subclasses of them in its own test sources.</description>
+  <description>WordPress core block data for tests: every core block.json, the icon library, the social link services, the playlist templates, the core block style handles and the core blocks' registration order, extracted at build time from the SHA-256 pinned WordPress release archive into target/ (GPLv2 or later, see NOTICE). Only the extractor and the expected sums of its output are in the sources. With a block type provider and a heading renderer for tests. Test scope only, never deployed; the classes are not CDI beans: a test application declares bean subclasses of them in its own test sources.</description>
 
   <properties>
     <automatic.module.name>org.quarkword.testing.wpcoreblocks</automatic.module.name>

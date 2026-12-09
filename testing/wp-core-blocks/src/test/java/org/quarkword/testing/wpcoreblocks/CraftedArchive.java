@@ -78,6 +78,13 @@ final class CraftedArchive {
         entries.put("wordpress/wp-includes/blocks/alpha/block.json", "{\"name\":\"core/alpha\"}\n");
         entries.put("wordpress/wp-includes/blocks/alpha/style.min.css", ".a{}");
         entries.put("wordpress/wp-includes/blocks/alpha/editor.css", ".a{}");
+        // the two widget blocks register first; omega is rendered on the server (it has omega.php), alpha is not
+        entries.put("wordpress/wp-includes/blocks/widget-group/block.json", "{\"name\":\"core/widget-group\"}\n");
+        entries.put("wordpress/wp-includes/blocks/widget-group.php", "<?php\n");
+        entries.put("wordpress/wp-includes/blocks/legacy-widget/block.json", "{\"name\":\"core/legacy-widget\"}\n");
+        entries.put("wordpress/wp-includes/blocks/legacy-widget.php", "<?php\n");
+        entries.put("wordpress/wp-includes/blocks/omega/block.json", "{\"name\":\"core/omega\"}\n");
+        entries.put("wordpress/wp-includes/blocks/omega.php", "<?php\n");
         entries.put("wordpress/wp-includes/images/icon-library/alpha.svg", "<svg/>");
         entries.put("wordpress/wp-includes/assets/icon-library-manifest.php", MANIFEST);
         entries.put("wordpress/wp-includes/blocks/social-link.php", SOCIAL);

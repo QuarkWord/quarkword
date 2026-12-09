@@ -29,8 +29,8 @@ import org.quarkword.testing.wporacle.WordPressSources;
  * Compares the extracted data with WordPress 7.1.3 itself: the pinned release archive is unpacked under
  * {@code target/wp-release/} and booted without a database by {@code src/test/php/core-assets-driver.php}, once on a
  * classic theme and once on Twenty Twenty-Five. The icon manifest, the social link services, the playlist templates
- * (byte for byte) and the registered {@code wp-block-*} style handles with their stylesheets must equal the extracted
- * files. Active only with {@code -Pwp-parity}.
+ * (byte for byte), the registered {@code wp-block-*} style handles with their stylesheets and the registration order of
+ * the core block types must equal the extracted files. Active only with {@code -Pwp-parity}.
  */
 @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
 class CoreAssetPhpParityTest {
@@ -87,6 +87,14 @@ class CoreAssetPhpParityTest {
             assertThat(registered.get(handle.getKey())).as(handle.getKey()).isEqualTo(handle.getValue());
         }
         assertThat(expected).hasSize(blockTheme ? 6 + 115 * 3 : 6 + 115 * 2);
+
+        // WordPress's registration order; core/post-comments has no block.json and registers last
+        List<String> order = new ArrayList<>();
+        CoreAssets.json("data/block-order.json").forEach(name -> order.add(name.asText()));
+        List<String> phpOrder = new ArrayList<>();
+        php.path("order").forEach(name -> phpOrder.add(name.asText()));
+        assertThat(phpOrder).as("registration order").last().isEqualTo("core/post-comments");
+        assertThat(order).as("registration order").containsExactlyElementsOf(phpOrder.subList(0, phpOrder.size() - 1));
     }
 
     /** A registered src, a full URL of the site or a root-relative path, as a path relative to the site root. */
