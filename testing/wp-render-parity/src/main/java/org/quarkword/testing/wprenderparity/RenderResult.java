@@ -15,6 +15,11 @@ import java.util.Map;
  * @param scriptModules the script module ids queued during the render, in queue order
  * @param interactivityState the interactivity state by store namespace ({@code {}} when none)
  * @param interactivityConfig the interactivity config by store namespace ({@code {}} when none)
+ * @param supportCss the {@code block-supports} styles the render stored (layout, gallery gaps and the like), as the
+ *     style engine prints them without prettifying ({@code ""} when none)
+ * @param footer the markup the render added to the page's footer, each piece as printed (white space included): on
+ *     WordPress's side the output of each {@code wp_footer} callback added during the render that printed something,
+ *     in priority order; empty when none
  * @param renderedAtEpochSecond the second the render started on the WordPress side; the other side renders with its
  *     clock pinned to it
  * @param mainQuery the request's main query as {@code "<found_posts> <max_num_pages> <paged>"}, {@code paged} as an
@@ -30,6 +35,8 @@ public record RenderResult(
         List<String> scriptModules,
         JsonNode interactivityState,
         JsonNode interactivityConfig,
+        String supportCss,
+        List<String> footer,
         long renderedAtEpochSecond,
         String mainQuery,
         List<String> notices,
@@ -39,6 +46,7 @@ public record RenderResult(
         styles = List.copyOf(styles);
         scripts = List.copyOf(scripts);
         scriptModules = List.copyOf(scriptModules);
+        footer = List.copyOf(footer);
         notices = List.copyOf(notices);
         ids = Collections.unmodifiableMap(new LinkedHashMap<>(ids));
     }

@@ -21,7 +21,9 @@ class RenderFixturesTest {
     @Test
     void baseLoads() {
         RenderFixtures base = RenderFixtures.load("base");
-        assertThat(base.users()).extracting(RenderFixtures.User::ref).containsExactly("alice", "bob", "carol");
+        assertThat(base.users())
+                .extracting(RenderFixtures.User::ref)
+                .containsExactly("alice", "bob", "carol", "reader");
         assertThat(base.users().get(0).role()).isEqualTo("administrator");
         assertThat(base.terms())
                 .filteredOn(t -> t.taxonomy().equals("category"))
@@ -40,14 +42,17 @@ class RenderFixturesTest {
         assertThat(base.posts())
                 .filteredOn(p -> p.type().equals("page"))
                 .extracting(RenderFixtures.Post::title)
-                .containsExactly("Parent Page", "Child A", "Child B", "Other Page");
-        assertThat(base.attachments()).singleElement().satisfies(a -> {
-            assertThat(a.alt()).isEqualTo("Alt \"text\"");
-            assertThat(a.mimeType()).isEqualTo("image/jpeg");
-            assertThat(a.width()).isEqualTo(2000);
-            assertThat(a.height()).isEqualTo(1500);
-            assertThat(a.bytes()).startsWith((byte) 0xFF, (byte) 0xD8);
-        });
+                .startsWith("Parent Page", "Child A", "Child B", "Other Page");
+        assertThat(base.attachments())
+                .filteredOn(a -> a.ref().equals("photo"))
+                .singleElement()
+                .satisfies(a -> {
+                    assertThat(a.alt()).isEqualTo("Alt \"text\"");
+                    assertThat(a.mimeType()).isEqualTo("image/jpeg");
+                    assertThat(a.width()).isEqualTo(2000);
+                    assertThat(a.height()).isEqualTo(1500);
+                    assertThat(a.bytes()).startsWith((byte) 0xFF, (byte) 0xD8);
+                });
         assertThat(base.navMenus()).isEmpty();
         assertThat(base.timezone()).isEqualTo("UTC");
         assertThat(base.permalinkStructure()).isEmpty();
@@ -79,10 +84,109 @@ class RenderFixturesTest {
         base.terms().forEach(t -> t.parentRef().ifPresent(r -> assertThat(refs).contains(r)));
         List<Long> ids = new ArrayList<>(base.fixedIds().values());
         assertThat(ids)
-                .hasSize(19)
+                .hasSize(34)
                 .doesNotHaveDuplicates()
                 .allSatisfy(id -> assertThat(id).isGreaterThanOrEqualTo(1001));
         assertThat(base.post("alpha").id()).isEqualTo(1001);
+    }
+
+    @Test
+    void baseHoldsTheContentFixtures() {
+        RenderFixtures base = RenderFixtures.load("base");
+        Map<String, Long> ids = base.fixedIds();
+        assertThat(ids)
+                .containsEntry("img-a", 1101L)
+                .containsEntry("img-b", 1102L)
+                .containsEntry("img-c", 1103L)
+                .containsEntry("doc-pdf", 1104L)
+                .containsEntry("clip-mp4", 1105L)
+                .containsEntry("tone-wav", 1106L)
+                .containsEntry("song-mp3", 1107L)
+                .containsEntry("clip-mp4b", 1108L)
+                .containsEntry("gallery-host", 1110L)
+                .containsEntry("featured-host", 1111L)
+                .containsEntry("plain-host", 1112L)
+                .containsEntry("notes-host", 1113L)
+                .containsEntry("notes-locked", 1114L)
+                .containsEntry("playlist-host", 1115L)
+                .containsEntry("playlist-draft", 1116L);
+        assertThat(new HashSet<>(ids.values())).hasSameSizeAs(ids.values());
+
+        // the hosts are pages, so the home, category and search results of the other cases do not change
+        for (String host : List.of(
+                "gallery-host",
+                "featured-host",
+                "plain-host",
+                "notes-host",
+                "notes-locked",
+                "playlist-host",
+                "playlist-draft")) {
+            RenderFixtures.Post post = base.post(host);
+            assertThat(post.type()).as(host).isEqualTo("page");
+            assertThat(post.title() + post.content()).as(host).doesNotContain("Hotel");
+        }
+        assertThat(base.attachments())
+                .allSatisfy(a -> assertThat(a.title() + a.caption() + a.alt())
+                        .as(a.ref())
+                        .doesNotContain("Hotel"));
+        assertThat(base.post("featured-host").thumbnailRef()).contains("img-a");
+        assertThat(base.post("plain-host").thumbnailRef()).isEmpty();
+        assertThat(base.post("notes-locked").password()).contains("pw");
+        assertThat(base.post("playlist-draft").status()).isEqualTo("draft");
+        // the footnotes meta is the JSON text WordPress stores, not an array
+        for (String host : List.of("notes-host", "notes-locked")) {
+            JsonNode footnotes = base.post(host).meta().get("footnotes");
+            assertThat(footnotes.isTextual()).as(host).isTrue();
+            assertThat(footnotes.textValue())
+                    .isEqualTo("[{\"id\":\"f1\",\"content\":\"Note <em>one</em>\"},"
+                            + "{\"id\":\"f2\",\"content\":\"Two <script>alert(1)</script>"
+                            + "<a href=\\\"javascript:x\\\">l</a>\"}]");
+        }
+
+        RenderFixtures.Attachment a = attachment(base, "img-a");
+        assertThat(a.mimeType()).isEqualTo("image/jpeg");
+        assertThat(a.width()).isEqualTo(1200);
+        assertThat(a.height()).isEqualTo(800);
+        assertThat(a.alt()).isEqualTo("Alt A");
+        assertThat(a.caption()).isEqualTo("Cap A <script>x</script>");
+        assertThat(a.parentRef()).contains("gallery-host");
+        RenderFixtures.Attachment b = attachment(base, "img-b");
+        assertThat(b.title()).isEqualTo("B");
+        assertThat(b.width()).isEqualTo(800);
+        assertThat(b.height()).isEqualTo(1200);
+        assertThat(b.parentRef()).contains("gallery-host");
+        assertThat(b.dateLocal()).isGreaterThan(a.dateLocal());
+        RenderFixtures.Attachment c = attachment(base, "img-c");
+        assertThat(c.mimeType()).isEqualTo("image/png");
+        assertThat(c.parentRef()).isEmpty();
+        assertThat(attachment(base, "doc-pdf").mimeType()).isEqualTo("application/pdf");
+        RenderFixtures.Attachment clip = attachment(base, "clip-mp4");
+        assertThat(clip.mimeType()).isEqualTo("video/mp4");
+        assertThat(clip.width()).isEqualTo(640);
+        assertThat(clip.height()).isEqualTo(360);
+        assertThat(clip.parentRef()).contains("playlist-host");
+        assertThat(attachment(base, "tone-wav").mimeType()).isEqualTo("audio/wav");
+        assertThat(attachment(base, "tone-wav").parentRef()).contains("playlist-host");
+        RenderFixtures.Attachment song = attachment(base, "song-mp3");
+        assertThat(song.mimeType()).isEqualTo("audio/mpeg");
+        assertThat(song.tags()).containsOnlyKeys("artist", "album");
+        assertThat(song.parentRef()).isEmpty();
+        RenderFixtures.Attachment clipB = attachment(base, "clip-mp4b");
+        assertThat(clipB.width()).isEqualTo(320);
+        assertThat(clipB.height()).isEqualTo(240);
+        assertThat(clipB.parentRef()).contains("playlist-draft");
+        assertThat(base.users())
+                .filteredOn(u -> u.ref().equals("reader"))
+                .singleElement()
+                .extracting(RenderFixtures.User::role)
+                .isEqualTo("subscriber");
+    }
+
+    private static RenderFixtures.Attachment attachment(RenderFixtures fixtures, String ref) {
+        return fixtures.attachments().stream()
+                .filter(a -> a.ref().equals(ref))
+                .findFirst()
+                .orElseThrow();
     }
 
     @Test

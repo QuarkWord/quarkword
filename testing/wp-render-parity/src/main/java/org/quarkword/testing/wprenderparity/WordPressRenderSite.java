@@ -324,6 +324,8 @@ public final class WordPressRenderSite implements AutoCloseable {
                 texts(out.path("scriptModules")),
                 out.path("interactivityState"),
                 out.path("interactivityConfig"),
+                out.path("supportCss").asText(),
+                texts(out.path("footer")),
                 out.path("renderedAtEpochSecond").asLong(),
                 out.path("mainQuery").asText(),
                 texts(out.path("notices")),

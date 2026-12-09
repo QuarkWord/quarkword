@@ -382,4 +382,16 @@ class RenderNormalizerTest {
                 () -> RenderNormalizer.normalize(html, Map.of(9L, "news"), Map.of(), T));
         assertThat(out).isEqualTo(html);
     }
+
+    @Test
+    void emptyInteractivityStoresAreDropped() throws Exception {
+        ObjectMapper json = new ObjectMapper();
+        // WordPress's state after a static gallery on a classic theme: the image namespace read, never written
+        assertThat(RenderNormalizer.nonEmptyStores(json.readTree("{\"core/image\":[]}"))
+                        .toString())
+                .isEqualTo("{}");
+        assertThat(RenderNormalizer.nonEmptyStores(json.readTree("{\"a\":{},\"b\":{\"x\":1},\"c\":[],\"d\":[0]}"))
+                        .toString())
+                .isEqualTo("{\"b\":{\"x\":1},\"d\":[0]}");
+    }
 }

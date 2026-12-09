@@ -16,7 +16,9 @@
  * 6. the markup is rendered with do_blocks, or in the_content mode through the_content filters with the main query's
  *    first post set up; the second the render starts is recorded.
  * The output holds the html, the style, script and script module handles queued during the render (in queue order),
- * the interactivity state and config, the main query as "<found_posts> <max_num_pages> <paged>", and the notices.
+ * the interactivity state and config, the block-supports styles the render stored (unprettified), the footer markup
+ * the render added (the non-empty output of each wp_footer callback added during the render, run with output
+ * buffering, in priority order), the main query as "<found_posts> <max_num_pages> <paged>", and the notices.
  */
 
 if ( 3 !== $argc ) {
@@ -97,9 +99,47 @@ function qw_render_object( $value ) {
 	return empty( $value ) ? new stdClass() : $value;
 }
 
+/** The wp_footer callbacks, by priority and then by their unique ids. */
+function qw_render_footer_callbacks() {
+	$hook = $GLOBALS['wp_filter']['wp_footer'] ?? null;
+	if ( ! $hook instanceof WP_Hook ) {
+		return array();
+	}
+	$out = array();
+	foreach ( $hook->callbacks as $priority => $callbacks ) {
+		foreach ( $callbacks as $id => $callback ) {
+			$out[ $priority ][ $id ] = $callback;
+		}
+	}
+	return $out;
+}
+
+/** The non-empty output of each wp_footer callback added since $before, lowest priority first. */
+function qw_render_new_footer( array $before ) {
+	$after = qw_render_footer_callbacks();
+	ksort( $after, SORT_NUMERIC );
+	$out = array();
+	foreach ( $after as $priority => $callbacks ) {
+		foreach ( $callbacks as $id => $callback ) {
+			if ( isset( $before[ $priority ][ $id ] ) ) {
+				continue;
+			}
+			ob_start();
+			call_user_func_array( $callback['function'], array_slice( array( '' ), 0, (int) $callback['accepted_args'] ) );
+			$printed = (string) ob_get_clean();
+			// a callback that prints nothing adds nothing to the page
+			if ( '' !== $printed ) {
+				$out[] = $printed;
+			}
+		}
+	}
+	return $out;
+}
+
 $qw_styles  = wp_styles()->queue;
 $qw_scripts = wp_scripts()->queue;
 $qw_modules = qw_render_modules();
+$qw_footer  = qw_render_footer_callbacks();
 $qw_at      = time();
 if ( 'the_content' === $qw_in['mode'] ) {
 	if ( have_posts() ) {
@@ -120,6 +160,8 @@ $qw_out           = array(
 	'scriptModules'         => qw_render_queued( $qw_modules, qw_render_modules() ),
 	'interactivityState'    => qw_render_object( $qw_state->getValue( $qw_interactivity ) ),
 	'interactivityConfig'   => qw_render_object( $qw_config->getValue( $qw_interactivity ) ),
+	'supportCss'            => (string) wp_style_engine_get_stylesheet_from_context( 'block-supports', array( 'prettify' => false ) ),
+	'footer'                => qw_render_new_footer( $qw_footer ),
 	'renderedAtEpochSecond' => $qw_at,
 	'mainQuery'             => $qw_main,
 	'notices'               => $GLOBALS['qw_render_notices'],

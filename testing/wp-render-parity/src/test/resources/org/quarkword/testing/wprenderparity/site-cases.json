@@ -146,6 +146,12 @@
       "title": "a mail social link given a bare address: WordPress encodes it at random",
       "url": "/",
       "markup": "<!-- wp:social-links --><ul class=\"wp-block-social-links\"><!-- wp:social-link {\"url\":\"ann@example.org\",\"service\":\"mail\"} /--></ul><!-- /wp:social-links -->"
+    },
+    {
+      "id": "support-css-flex-group",
+      "title": "a flex group that does not wrap stores its layout rule in the block-supports styles and adds nothing to the footer",
+      "url": "/",
+      "markup": "<!-- wp:group {\"layout\":{\"type\":\"flex\",\"flexWrap\":\"nowrap\"}} --><div class=\"wp-block-group\"></div><!-- /wp:group -->"
     }
   ]
 }

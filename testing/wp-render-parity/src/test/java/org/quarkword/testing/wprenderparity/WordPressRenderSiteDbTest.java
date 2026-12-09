@@ -322,6 +322,20 @@ class WordPressRenderSiteDbTest {
     }
 
     @Test
+    void supportCssAndFooterAreRecorded() {
+        RenderResult r = results.get("support-css-flex-group");
+        assertThat(r.html()).contains("wp-container-core-group-is-layout-");
+        assertThat(r.supportCss())
+                .startsWith(".wp-container-core-group-is-layout-")
+                .contains("{flex-wrap:nowrap;}");
+        assertThat(r.footer()).isEmpty();
+        assertThat(r.notices()).isEmpty();
+        // a render that stores nothing records empty aspects
+        assertThat(results.get("search-button-only").supportCss()).isEmpty();
+        assertThat(results.get("search-button-only").footer()).isEmpty();
+    }
+
+    @Test
     void idsFollowTheHarnessRanges() {
         Map<String, Long> ids = site.ids();
         assertThat(ids).containsEntry("alice", 501L).containsEntry("uncategorized", 2001L);

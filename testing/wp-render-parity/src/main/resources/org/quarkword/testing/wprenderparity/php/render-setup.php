@@ -295,6 +295,21 @@ function qw_render_attachment( array $a ) {
 	add_filter( 'upload_dir', $folder );
 	$copy = wp_tempnam( $a['fileName'] );
 	copy( $a['file'], $copy );
+	$data = array(
+		'import_id'      => $a['id'],
+		'post_excerpt'   => $a['caption'],
+		'post_author'    => $a['author'],
+		'post_date'      => $a['date'],
+		'comment_status' => 'closed',
+		'ping_status'    => 'closed',
+	);
+	// an empty title or description is left out, so WordPress's sideload default applies, as on QuarkWord's side
+	if ( '' !== $a['title'] ) {
+		$data['post_title'] = $a['title'];
+	}
+	if ( '' !== $a['description'] ) {
+		$data['post_content'] = $a['description'];
+	}
 	$id = media_handle_sideload(
 		array(
 			'name'     => $a['fileName'],
@@ -302,18 +317,7 @@ function qw_render_attachment( array $a ) {
 		),
 		$a['parent'],
 		null,
-		wp_slash(
-			array(
-				'import_id'      => $a['id'],
-				'post_title'     => $a['title'],
-				'post_excerpt'   => $a['caption'],
-				'post_content'   => $a['description'],
-				'post_author'    => $a['author'],
-				'post_date'      => $a['date'],
-				'comment_status' => 'closed',
-				'ping_status'    => 'closed',
-			)
-		)
+		wp_slash( $data )
 	);
 	remove_filter( 'upload_dir', $folder );
 	qw_render_check( $id, $a['id'], 'attachment ' . $a['id'] );

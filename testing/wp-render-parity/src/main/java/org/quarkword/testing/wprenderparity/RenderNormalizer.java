@@ -75,6 +75,22 @@ public final class RenderNormalizer {
         return new Session(termIds, userIds, renderedAtEpochSecond).html(html);
     }
 
+    /**
+     * The namespaces of an interactivity state or config whose store holds something, in order. WordPress prints only
+     * non-empty stores, so a namespace that was read and never written (its store an empty PHP array, {@code []}) is
+     * never seen on a page; a comparison drops it on both sides.
+     */
+    public static ObjectNode nonEmptyStores(JsonNode stores) {
+        ObjectNode out = JsonNodeFactory.instance.objectNode();
+        stores.fields().forEachRemaining(entry -> {
+            JsonNode store = entry.getValue();
+            if (!((store.isArray() || store.isObject()) && store.isEmpty())) {
+                out.set(entry.getKey(), store);
+            }
+        });
+        return out;
+    }
+
     /** Normalises one text on its own; see {@link #session(RenderFixtures, RenderCase, Map, long)}. */
     public static String normalize(String html, RenderFixtures fixtures, Map<String, Long> ids, long renderedAt) {
         return session(fixtures, null, ids, renderedAt).html(html);

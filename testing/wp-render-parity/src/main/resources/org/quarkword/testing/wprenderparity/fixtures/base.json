@@ -26,6 +26,12 @@
       "login": "carol",
       "role": "author",
       "displayName": "Carol Author"
+    },
+    {
+      "ref": "reader",
+      "login": "reader",
+      "role": "subscriber",
+      "displayName": "Reader"
     }
   ],
   "terms": [
@@ -271,6 +277,71 @@
       "title": "Other Page",
       "content": "Content of Other Page.",
       "dateLocal": "2025-01-04 09:00:00"
+    },
+    {
+      "ref": "gallery-host",
+      "id": 1110,
+      "type": "page",
+      "title": "Gallery Host",
+      "content": "Content of Gallery Host.",
+      "dateLocal": "2025-08-01 09:00:00"
+    },
+    {
+      "ref": "featured-host",
+      "id": 1111,
+      "type": "page",
+      "title": "Featured Host",
+      "content": "Content of Featured Host.",
+      "dateLocal": "2025-08-02 09:00:00",
+      "thumbnailRef": "img-a"
+    },
+    {
+      "ref": "plain-host",
+      "id": 1112,
+      "type": "page",
+      "title": "Plain Host",
+      "content": "Content of Plain Host.",
+      "dateLocal": "2025-08-03 09:00:00"
+    },
+    {
+      "ref": "notes-host",
+      "id": 1113,
+      "type": "page",
+      "title": "Notes Host",
+      "content": "Content of Notes Host.",
+      "dateLocal": "2025-08-04 09:00:00",
+      "meta": {
+        "footnotes": "[{\"id\":\"f1\",\"content\":\"Note <em>one</em>\"},{\"id\":\"f2\",\"content\":\"Two <script>alert(1)</script><a href=\\\"javascript:x\\\">l</a>\"}]"
+      }
+    },
+    {
+      "ref": "notes-locked",
+      "id": 1114,
+      "type": "page",
+      "title": "Notes Locked",
+      "content": "Content of Notes Locked.",
+      "dateLocal": "2025-08-05 09:00:00",
+      "password": "pw",
+      "meta": {
+        "footnotes": "[{\"id\":\"f1\",\"content\":\"Note <em>one</em>\"},{\"id\":\"f2\",\"content\":\"Two <script>alert(1)</script><a href=\\\"javascript:x\\\">l</a>\"}]"
+      }
+    },
+    {
+      "ref": "playlist-host",
+      "id": 1115,
+      "type": "page",
+      "title": "Playlist Host",
+      "content": "Content of Playlist Host.",
+      "dateLocal": "2025-08-06 09:00:00"
+    },
+    {
+      "ref": "playlist-draft",
+      "id": 1116,
+      "type": "page",
+      "title": "Playlist Draft",
+      "content": "Content of Playlist Draft.",
+      "dateLocal": "2025-08-07 09:00:00",
+      "status": "draft"
     }
   ],
   "attachments": [
@@ -282,6 +353,81 @@
       "title": "Photo",
       "alt": "Alt \"text\"",
       "dateLocal": "2026-03-04 05:06:07"
+    },
+    {
+      "ref": "img-a",
+      "id": 1101,
+      "fixture": "jpeg:1200x800",
+      "fileName": "img-a.jpg",
+      "title": "Image A",
+      "alt": "Alt A",
+      "caption": "Cap A <script>x</script>",
+      "parentRef": "gallery-host",
+      "dateLocal": "2026-04-01 10:00:00"
+    },
+    {
+      "ref": "img-b",
+      "id": 1102,
+      "fixture": "jpeg:800x1200",
+      "fileName": "img-b.jpg",
+      "title": "B",
+      "parentRef": "gallery-host",
+      "dateLocal": "2026-04-02 10:00:00"
+    },
+    {
+      "ref": "img-c",
+      "id": 1103,
+      "fixture": "png:600x400",
+      "fileName": "img-c.png",
+      "title": "Image C",
+      "dateLocal": "2026-04-03 10:00:00"
+    },
+    {
+      "ref": "doc-pdf",
+      "id": 1104,
+      "fixture": "pdf",
+      "fileName": "doc.pdf",
+      "title": "Document",
+      "dateLocal": "2026-04-04 10:00:00"
+    },
+    {
+      "ref": "clip-mp4",
+      "id": 1105,
+      "fixture": "mp4:640x360",
+      "fileName": "clip.mp4",
+      "title": "Clip",
+      "parentRef": "playlist-host",
+      "dateLocal": "2026-04-05 10:00:00"
+    },
+    {
+      "ref": "tone-wav",
+      "id": 1106,
+      "fixture": "wav",
+      "fileName": "tone.wav",
+      "title": "Tone",
+      "parentRef": "playlist-host",
+      "dateLocal": "2026-04-06 10:00:00"
+    },
+    {
+      "ref": "song-mp3",
+      "id": 1107,
+      "fixture": "mp3",
+      "fileName": "song.mp3",
+      "title": "Song",
+      "tags": {
+        "artist": "Some Artist",
+        "album": "Some Album"
+      },
+      "dateLocal": "2026-04-07 10:00:00"
+    },
+    {
+      "ref": "clip-mp4b",
+      "id": 1108,
+      "fixture": "mp4:320x240",
+      "fileName": "clip-b.mp4",
+      "title": "Clip B",
+      "parentRef": "playlist-draft",
+      "dateLocal": "2026-04-08 10:00:00"
     }
   ]
 }

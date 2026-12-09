@@ -75,8 +75,17 @@ becomes a number.
 
 The fixture sets:
 
-- `base`: three users, five categories (one empty, one child), three tags, fourteen posts (sticky, aside, password,
-  private, draft, future, untitled, classic and block content), four pages in a tree, and one JPEG.
+- `base`: four users (the fourth a subscriber, `reader`), five categories (one empty, one child), three tags,
+  fourteen posts (sticky, aside, password, private, draft, future, untitled, classic and block content), four pages
+  in a tree, and one JPEG (`photo`). For the content blocks it also holds, from id 1101, attachments and the pages
+  that host them. The hosts are pages, so the home, category and search results of the other cases do not change:
+  - attachments: `img-a` (JPEG 1200×800, alt and a caption holding markup, child of `gallery-host`), `img-b` (JPEG
+    800×1200, title `B`, child of `gallery-host`, dated after `img-a`), `img-c` (PNG 600×400, no parent), `doc-pdf`
+    (PDF), `clip-mp4` (MP4 640×360) and `tone-wav` (WAV), both children of `playlist-host`, `song-mp3` (MP3 with
+    artist and album tags, no parent) and `clip-mp4b` (MP4 320×240, child of `playlist-draft`);
+  - pages: `gallery-host`, `featured-host` (featured image `img-a`), `plain-host` (no featured image), `notes-host`
+    and `notes-locked` (password `pw`), both with a `footnotes` meta holding two notes as JSON text (one with a
+    script and a `javascript:` link), `playlist-host`, and `playlist-draft` (a draft).
 - `singular`: a site in `Europe/Paris` with dated permalinks, users and terms whose names hold markup, posts around
   one main post (featured image, adjacent posts, more and next-page markers, a protected and a private post, a post
   with no author, a dangling featured image), a page tree and two attachments.
@@ -178,9 +187,11 @@ altered is made again from the dump's copy. If the checksums still differ, the s
 and log stay the case's error, with a changed table reported beside it.
 
 `RenderResult` holds the html; the style, script and script module handles queued during the render, in queue
-order; the interactivity state and config by namespace; the second the render started (the other side pins its
-clock to it); the main query as `<found_posts> <max_num_pages> <paged>`; PHP warnings, notices and
-`_doing_it_wrong` messages; and the id of every ref (the fixtures', the post format terms `post-format-<slug>` and
+order; the interactivity state and config by namespace; the `block-supports` styles the render stored (the style
+engine's stylesheet of that store, not prettified); the footer markup the render added (the output of each
+`wp_footer` callback added during the render that printed something, run with output buffering, in priority order,
+white space kept); the second the render started (the other side pins its clock to it); the main query as
+`<found_posts> <max_num_pages> <paged>`; PHP warnings, notices and `_doing_it_wrong` messages; and the id of every ref (the fixtures', the post format terms `post-format-<slug>` and
 the posts the case wrote).
 
 Bounds: a case process gets 60 seconds, and the install, set-up and warm-up processes of `start` share 6 minutes;
@@ -231,7 +242,12 @@ mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=RenderParity
 mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=RenderParityDbTest -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=mysql
 ```
 
-WordPress's side always runs on its own MySQL container; `testDb` chooses QuarkWord's database. Both sides' outputs,
+WordPress's side always runs on its own MySQL container; `testDb` chooses QuarkWord's database. The comparison
+covers the html, the queued style, script and script module handles, the interactivity state and config (without
+the namespaces whose store is empty, which WordPress never prints), the `block-supports` styles, the footer markup,
+the main query and the mailto counts. `-Drender.parity.families=<glob>[,...]` runs only the case files whose name
+matches (`f2-image`, `f2-*.json`): it asserts only the known differences of the cases it runs, and skips the minimum
+number of comparisons, so a family can be checked on its own while it is written. Both sides' outputs,
 normalised, go to `integration-tests/core-blocks/target/render-parity/`, and each WordPress case's input, output and
 log to this module's `target/wp-render-parity/`. CI runs both in its WordPress parity cells, with GD and
 `-Dwp.media.require-editor=true`, so the image sizes are compared there.
