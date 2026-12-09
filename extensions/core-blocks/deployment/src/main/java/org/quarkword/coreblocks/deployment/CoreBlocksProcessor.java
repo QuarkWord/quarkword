@@ -1,0 +1,75 @@
+package org.quarkword.coreblocks.deployment;
+
+import io.quarkus.arc.deployment.UnremovableBeanBuildItem;
+import io.quarkus.deployment.annotations.BuildProducer;
+import io.quarkus.deployment.annotations.BuildStep;
+import io.quarkus.deployment.builditem.FeatureBuildItem;
+import io.quarkus.deployment.builditem.nativeimage.NativeImageResourceBuildItem;
+import java.util.ArrayList;
+import java.util.List;
+import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
+import org.quarkword.coreblocks.CoreAssetData;
+import org.quarkword.coreblocks.CoreIcons;
+import org.quarkword.coreblocks.PlaylistTemplates;
+import org.quarkword.coreblocks.SocialServices;
+import org.quarkword.coreblocks.runtime.ClasspathCoreAssetData;
+import org.quarkword.coreblocks.runtime.CoreBlockTypes;
+import org.quarkword.coreblocks.runtime.CoreBlocksConfig;
+import org.quarkword.coreblocks.runtime.CoreStyleRegistry;
+
+class CoreBlocksProcessor {
+
+    static final String FEATURE = "quarkword-core-blocks";
+
+    @BuildStep
+    FeatureBuildItem feature() {
+        return new FeatureBuildItem(FEATURE);
+    }
+
+    /**
+     * The block type registry and the render scope look the provider and the style registry up at start-up, and the
+     * core block renderers use the data beans, so none of them may be removed.
+     */
+    @BuildStep
+    UnremovableBeanBuildItem unremovable() {
+        return UnremovableBeanBuildItem.beanTypes(
+                CoreBlockTypes.class,
+                CoreStyleRegistry.class,
+                ClasspathCoreAssetData.class,
+                CoreAssetData.class,
+                CoreIcons.class,
+                SocialServices.class,
+                PlaylistTemplates.class);
+    }
+
+    /**
+     * Every file of the WordPress core data on the application's class path, and its index, read at run time: a
+     * native image holds them. Without the data there is nothing to hold.
+     */
+    @BuildStep
+    void nativeResources(BuildProducer<NativeImageResourceBuildItem> resources) {
+        List<String> paths = dataResources(Thread.currentThread().getContextClassLoader());
+        if (!paths.isEmpty()) {
+            resources.produce(new NativeImageResourceBuildItem(paths));
+        }
+    }
+
+    /** The class-path resources of the WordPress core data {@code loader} sees: the index, then every file it lists. */
+    static List<String> dataResources(ClassLoader loader) {
+        List<String> files = ClasspathCoreAssetData.indexedPaths(loader);
+        if (files.isEmpty()) {
+            return List.of();
+        }
+        List<String> resources = new ArrayList<>(files.size() + 1);
+        resources.add(ClasspathCoreAssetData.ROOT + ClasspathCoreAssetData.INDEX);
+        for (String file : files) {
+            resources.add(ClasspathCoreAssetData.ROOT + file);
+        }
+        return List.copyOf(resources);
+    }
+
+    @BuildStep
+    QuarkWordConfigKeysBuildItem configKeys() {
+        return QuarkWordConfigKeysBuildItem.of("core-blocks", "quarkword.core-blocks", CoreBlocksConfig.class);
+    }
+}

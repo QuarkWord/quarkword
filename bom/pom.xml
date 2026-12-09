@@ -182,6 +182,16 @@
       </dependency>
       <dependency>
         <groupId>org.quarkword</groupId>
+        <artifactId>quarkword-core-blocks</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.quarkword</groupId>
+        <artifactId>quarkword-core-blocks-deployment</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.quarkword</groupId>
         <artifactId>quarkword-outbound</artifactId>
         <version>${project.version}</version>
       </dependency>

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.quarkword</groupId>
+    <artifactId>quarkword-core-blocks-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>quarkword-core-blocks</artifactId>
+
+  <name>QuarkWord :: Core Blocks :: Runtime</name>
+  <description>WordPress's core block types for QuarkWord: registers every core type the WordPress core data on the class path holds, and gives its icons, social services and playlist templates to the core block renderers</description>
+
+  <properties>
+    <automatic.module.name>org.quarkword.coreblocks</automatic.module.name>
+  </properties>
+
+  <!-- The WordPress core data (block.json files, icons, social services, playlist templates; GPL) is not a dependency:
+       the application adds the data jar org.quarkword:quarkword-wp-core-assets, and this module reads it from the
+       class path. Without it the module registers no core type. -->
+  <dependencies>
+    <!-- The block type registry the core types are registered in. -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-blocks</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- The render pipeline, its request scope and the style handle registry. -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-blocks-render</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- Posts, terms and users the dynamic core blocks read. -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-posts</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-taxonomy</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-security</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- Attachments reach the core blocks only through the media module; the module stays optional. -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-media</artifactId>
+      <version>${project.version}</version>
+      <optional>true</optional>
+    </dependency>
+    <!-- wp_kses with the icon registry's SVG allow-list. -->
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-wp-kses</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-php-date</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-php-url</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-arc</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-jackson</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- The WordPress core data for tests, extracted from the pinned release archive (GPL, see that module's NOTICE). -->
+    <dependency>
+      <groupId>org.quarkword.testing</groupId>
+      <artifactId>quarkword-test-wp-core-blocks</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.ow2.asm</groupId>
+      <artifactId>asm</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>io.quarkus</groupId>
+        <artifactId>quarkus-extension-maven-plugin</artifactId>
+        <configuration>
+          <capabilities>
+            <provides>org.quarkword.core-blocks</provides>
+          </capabilities>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>io.smallrye</groupId>
+        <artifactId>jandex-maven-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

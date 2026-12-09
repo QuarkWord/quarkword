@@ -1,0 +1,113 @@
+# QuarkWord Core Blocks
+
+WordPress's core block types for QuarkWord. The module registers every core block type (`core/paragraph`,
+`core/latest-posts`, ...) from the WordPress core data on the application's class path, gives the core block
+renderers the data they print (the icon library, the social link services, the playlist templates), and tells the
+render pipeline which style handles WordPress registers. The core block renderers themselves come in later releases
+of this module.
+
+## Installation
+
+```xml
+<dependency>
+  <groupId>org.quarkword</groupId>
+  <artifactId>quarkword-core-blocks</artifactId>
+</dependency>
+<!-- WordPress's core block data (GPL-2.0-or-later): without it no core type is registered -->
+<dependency>
+  <groupId>org.quarkword</groupId>
+  <artifactId>quarkword-wp-core-assets</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+</dependency>
+```
+
+The extension brings the blocks, blocks-render, posts, taxonomy and security modules and the libraries
+`quarkword-lib-php-date` and `quarkword-lib-php-url`. The media module is optional: attachments reach the core
+blocks only through it. Public API lives in `org.quarkword.coreblocks`; `org.quarkword.coreblocks.runtime` is
+implementation and may change.
+
+### The WordPress core data
+
+The core data is WordPress's own: every core `block.json`, the icon library's SVG files, the social link services,
+the playlist templates the list of core style handles and the core blocks' registration order, from the SHA-256 pinned WordPress 7.1.3 release. It is
+licensed under the GPL, so this Apache-licensed module neither contains nor depends on it. The data jar
+`org.quarkword:quarkword-wp-core-assets` carries it (built by the `quarkword-themes` repository; not yet published
+to a Maven repository), and the module reads it
+from the class path under `org/quarkword/wpcoreassets/7.1.3/`: `index.txt` lists every file, `wp-includes/` mirrors
+the files of the release, and `data/` holds the data WordPress keeps in PHP source, converted to JSON and HTML.
+
+An application decides whether it ships the data jar. Without it:
+- the application starts, and one start-up line says that the core data is not on the class path;
+- no core block type is registered, so `/wp/v2/block-types` lists none;
+- every core block renderer is inactive, and one start-up line from the blocks module names them;
+- a saved core block renders as WordPress renders a block of an unregistered type: its saved HTML, which is empty
+  for a dynamic block such as `<!-- wp:latest-posts /-->`;
+- the style registry counts every handle as registered, as blocks-render's default does;
+- the data beans are empty.
+
+In a native image, every file the index lists is held as a resource when the data jar is on the class path at build
+time.
+
+## Using it
+
+### The core block types
+
+`CoreBlockTypes` is a `BlockTypeProvider` (order 100, before the default 1000 of other providers). It builds each type
+with `BlockType.fromBlockJson` from its `block.json` in its constructor, so the types are ready when the registry reads
+its providers at start-up and every core renderer is active from then on. The types register in WordPress's order
+(`data/block-order.json`): its two widget blocks, then the blocks rendered on the server, then the others, each group
+by name, which is the order `/wp/v2/block-types` and the editor's block definitions list them in. An application that
+registers its own type under a core name, such as its own `core/paragraph`, stops at start-up with "the block type
+core/paragraph is registered more than once", as for any type registered twice.
+
+### The data
+
+Inject these beans:
+- `CoreAssetData`: `present()`, `wordPressVersion()` (`7.1.3`), `blockNames()` and `blockJson(name)` (a copy of the
+  parsed file).
+- `CoreIcons`: WordPress's icon registry. Every icon is named `core/<name>` (`core/arrow-left`); a name without the
+  prefix is not an icon, as in WordPress. `svg(name)` gives the icon as WordPress's icon registry holds it: the release's file
+  after `wp_kses` with the registry's SVG allow-list (`svg`, `path` and `polygon` with their presentation attributes),
+  sanitised on first use and kept, or nothing when the pass leaves nothing. The attributes `wp_get_icon` adds when it
+  prints an icon are the icon renderer's. `label(name)` gives its label and `names()` every name in the manifest's
+  order.
+- `SocialServices`: the social link block's services, `name(service)` and `icon(service)` (an SVG) for each key, and
+  `services()` in WordPress's order.
+- `PlaylistTemplates`: `html()`, the Underscore templates of the playlist.
+
+The data is trusted: it comes from the pinned, hash-checked release. Lookups only look names up, so no name reaches a
+file path.
+
+### Registered style handles
+
+`CoreStyleRegistry` is the application's `StyleRegistry` (blocks-render). It asks the theme's kind (`ThemeSupports`) on
+every call and registers:
+- each core block's `wp-block-<name>` and `wp-block-<name>-editor` handle, with its stylesheet, or none where
+  WordPress registers the handle without one (`wp-block-query`, for example);
+- each core block's `wp-block-<name>-theme` handle, under a block theme only
+  (`quarkword.blocks-render.theme.block-theme`). WordPress registers these when core block assets load separately
+  from `init` on, which a block theme does and a classic theme does not;
+- the six shared handles (`wp-block-library`, `wp-block-library-theme`, `wp-block-editor`,
+  `wp-block-editor-content`, `wp-block-directory`, `wp-block-template-skip-link`);
+- WordPress's own styles that QuarkWord's renderers enqueue: `wp-mediaelement`, the audio and video players' style.
+
+A handle it does not register is dropped when enqueued, as `wp_enqueue_style` drops it.
+
+## Configuration
+
+`quarkword.core-blocks.*` holds the core blocks' settings; there are none yet. The block queries' item limit is the
+blocks module's:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `quarkword.blocks.max-query-items` | `100` | The most items a block query may ask for (posts per page, posts to show, terms per page, numbers); larger, negative "all" and unbounded requests are cut to this. Between 1 and 10,000. |
+
+## Differences from WordPress
+
+| Label | Difference |
+|---|---|
+| D1 | Without the WordPress core data on the class path no core block type is registered: core blocks render as blocks of unregistered types, their renderers are inactive, and `/wp/v2/block-types` lists no core type. WordPress always registers its core types. |
+| D2 | `core/post-comments` is not registered. WordPress registers this hidden legacy block in PHP, without a `block.json` (php: style handles `wp-block-post-comments`, `wp-block-buttons` and `wp-block-button`, a render callback, API version 1). The core data holds only the types that have a `block.json`. |
+| D3 | (no longer a difference: `CoreIcons.svg` gives each icon after `wp_kses` with the icon registry's SVG allow-list, as WordPress's icon registry holds it) |
+| D4 | (no longer a difference: the core types register in WordPress's order, which the core data records) |
+| D5 | The style registry holds the core block handles, the shared block library handles and `wp-mediaelement`, not every default style WordPress registers (php: 305 after `init` on a classic theme), so another WordPress default handle that a third-party renderer enqueues is dropped. A site that forces separate core block asset loading on or off (`should_load_separate_core_block_assets`) is not modelled. |

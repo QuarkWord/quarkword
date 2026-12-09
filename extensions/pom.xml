@@ -29,6 +29,7 @@
     <module>taxonomy</module>
     <module>blocks</module>
     <module>blocks-render</module>
+    <module>core-blocks</module>
     <module>outbound</module>
     <module>oembed</module>
     <module>revisions</module>

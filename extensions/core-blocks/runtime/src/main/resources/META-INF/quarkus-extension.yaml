@@ -1,0 +1,11 @@
+---
+name: "QuarkWord Core Blocks"
+description: "WordPress's core block types for QuarkWord, read from the WordPress core data jar when the application has it"
+metadata:
+  keywords:
+    - "quarkword"
+    - "cms"
+    - "blocks"
+  categories:
+    - "web"
+  status: "experimental"
