@@ -1,6 +1,7 @@
 package org.quarkword.restwp.deployment;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.equalTo;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -18,6 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteId;
@@ -31,6 +33,7 @@ import org.quarkword.core.UserId;
  * featured image, since no media route exists; and the posts write routes work. Members of the main site: the editor bob and
  * the author carol.
  */
+@EnabledIfSystemProperty(named = "without.optional.modules", matches = "revisions,scheduling,multisite,media")
 class WithoutOptionalModulesDbTest {
 
     private static final Set<ArtifactKey> OPTIONAL_MODULES = Set.of(
@@ -237,6 +240,23 @@ class WithoutOptionalModulesDbTest {
             return MAPPER.readTree(body);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    /** The classes of the modules this application leaves out, which the test class path must not hold either. */
+    private static final List<String> LEFT_OUT_CLASSES = List.of(
+            "org.quarkword.revisions.AutosaveChanges",
+            "org.quarkword.scheduling.ScheduledPosts",
+            "org.quarkword.multisite.NewSite",
+            "org.quarkword.media.Media");
+
+    @Test
+    void theLeftOutModulesAreNotOnTheClassPath() {
+        for (String type : LEFT_OUT_CLASSES) {
+            assertThatThrownBy(() ->
+                            Class.forName(type, false, Thread.currentThread().getContextClassLoader()))
+                    .as(type)
+                    .isInstanceOf(ClassNotFoundException.class);
         }
     }
 }

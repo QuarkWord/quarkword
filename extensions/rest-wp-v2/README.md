@@ -252,11 +252,12 @@ public class ShopSettings implements SettingsProvider {
 
 A read answers each setting's option, or its default when the option does not exist, converted to the setting's type
 (null when the stored value does not fit the schema). A write checks every sent setting first and refuses the whole
-request when one fails, then writes them in registration order through WordPress's sanitizing of the built-in options (a
-value WordPress refuses keeps the stored one). Null deletes the option, unless the stored option (or, without one, PHP's
-false) does not fit the schema: then 500 `rest_invalid_stored_value`, with the settings before it written. The answer
-shows the values as written; later reads show the stored form. Names starting with `qw_` are QuarkWord's own and are
-refused for the REST name and for the option; `SettingsRegistry` lists what is registered.
+request when one fails, then writes them in registration order. The option write applies WordPress's `sanitize_option`
+once (the persistence module's README lists the options): the route hands it the value as sent and only validates it
+against the schema; a value WordPress refuses keeps the stored one. Null deletes the option, unless the stored option
+(or, without one, PHP's false) does not fit the schema: then 500 `rest_invalid_stored_value`, with the settings before
+it written. The answer shows the values as written; later reads show the stored form. Names starting with `qw_` are
+QuarkWord's own and are refused for the REST name and for the option; `SettingsRegistry` lists what is registered.
 
 ## Configuration
 
@@ -426,6 +427,20 @@ settings, which stand for PHP's:
   its schema's error rather than `rest_invalid_stored_value`; WordPress's answer to it was not recorded.
 - The `key` in the data of a meta permission refusal (`rest_cannot_update`, `rest_cannot_delete`) is the key's REST
   name; no registration gives a key a REST name of its own yet, and which name WordPress puts there was not recorded.
+
+## Save-time filters
+
+The routes that write stored text hand it to the module that stores it, which applies WordPress's save filters once
+(see that module's README); the routes validate against their schemas and sanitize as WordPress's REST schemas do,
+nothing more:
+
+| Route | Data | Filters applied by |
+|---|---|---|
+| `/wp/v2/settings` | `title`, `description`, the date and time formats and the other options | persistence (`sanitize_option`) |
+| `/wp/v2/categories`, `/wp/v2/tags`, custom taxonomies | term names and descriptions | taxonomy (`pre_term_name`, `pre_term_description`) |
+| `/wp/v2/posts`, `/wp/v2/pages`, custom types, `/quarkword/v1/drafts`, autosaves | titles, content, excerpts | posts (`title_save_pre`, `content_save_pre`, `excerpt_save_pre`, for the caller) |
+| `/wp/v2/media` | titles, captions, descriptions; alternative text | posts; media (`sanitize_text_field`) |
+| `/wp/v2/users` (create, update) | — | answers 501: no user is written |
 
 ## Decisions
 

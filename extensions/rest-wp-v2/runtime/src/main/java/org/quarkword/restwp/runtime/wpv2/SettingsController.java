@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.Set;
 import org.quarkword.core.SiteContext;
 import org.quarkword.persistence.Options;
+import org.quarkword.persistence.runtime.OptionSanitizing;
 import org.quarkword.restwp.Arg;
 import org.quarkword.restwp.Endpoint;
 import org.quarkword.restwp.PermissionResult;
@@ -38,10 +39,10 @@ import org.quarkword.security.Capabilities;
  * by a caller with {@code manage_options} on the site only. A read answers each setting's option, or its default when
  * the option does not exist, as long as it fits the setting's schema (else null), converted to the setting's type. A
  * write takes the settings from every parameter source, refuses the whole request when one fails its schema, then
- * writes each sent setting in registration order through WordPress's option sanitizing (a refused value keeps the
- * stored one); null deletes the option, unless the option (PHP's false when it does not exist) fails the schema (500,
- * the settings before it written). A single site's {@code url} is the site's own address, read from the site record;
- * a write of it is checked like any other and then ignored. No other option is reachable.
+ * writes each sent setting in registration order through WordPress's option sanitizing, which the option write applies
+ * (a refused value keeps the stored one); null deletes the option, unless the option (PHP's false when it does not
+ * exist) fails the schema (500, the settings before it written). A single site's {@code url} is the site's own address,
+ * read from the site record; a write of it is checked like any other and then ignored. No other option is reachable.
  */
 @ApplicationScoped
 public class SettingsController implements RestRouteProvider {
@@ -161,13 +162,14 @@ public class SettingsController implements RestRouteProvider {
                 written.remove(setting.optionName());
                 continue;
             }
-            if (OptionSanitizers.sanitize(setting.optionName(), value.get())
-                    instanceof OptionSanitizers.Sanitized.Kept kept) {
+            Optional<JsonNode> kept = OptionSanitizing.stored(setting.optionName(), value.get());
+            if (kept.isPresent()) {
                 Optional<JsonNode> old = site.options().get(setting.optionName());
                 // as WordPress, a value whose stored form equals the stored one is not written (nor cached)
-                if (old.isEmpty() || !OptionSanitizers.sameStoredValue(old.get(), kept.value())) {
-                    options.set(setting.optionName(), OptionSanitizers.stored(kept.value()));
-                    written.put(setting.optionName(), kept.value());
+                if (old.isEmpty() || !SettingValues.sameStoredValue(old.get(), kept.get())) {
+                    // the option write sanitizes the value once, as update_option does: it is handed on as sent
+                    options.set(setting.optionName(), SettingValues.stored(value.get()));
+                    written.put(setting.optionName(), kept.get());
                 }
             }
         }

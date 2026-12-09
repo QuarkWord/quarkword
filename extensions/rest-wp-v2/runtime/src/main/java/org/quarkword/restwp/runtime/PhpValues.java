@@ -2,9 +2,6 @@ package org.quarkword.restwp.runtime;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import java.math.BigDecimal;
-import java.math.MathContext;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -16,10 +13,6 @@ import java.util.Map;
  * PHP arrays; an object whose keys are all canonical integers (as a query's {@code a[]=...} gives) is a list.
  */
 public final class PhpValues {
-
-    private static final double TWO_POW_63 = 0x1p63;
-    private static final double TWO_POW_64 = 0x1p64;
-    private static final MathContext PRECISION = new MathContext(14, RoundingMode.HALF_EVEN);
 
     private PhpValues() {}
 
@@ -73,40 +66,12 @@ public final class PhpValues {
      * 1; null 0; an array 0 when empty, else 1.
      */
     public static long toLong(JsonNode value) {
-        if (value == null || value.isNull()) {
-            return 0;
-        }
-        if (value.isIntegralNumber() && value.canConvertToLong()) {
-            return value.longValue();
-        }
-        if (value.isNumber()) {
-            return doubleToLong(value.doubleValue());
-        }
-        if (value.isBoolean()) {
-            return value.booleanValue() ? 1 : 0;
-        }
-        if (value.isTextual()) {
-            return stringToLong(value.textValue());
-        }
-        return value.isEmpty() ? 0 : 1;
+        return org.quarkword.core.runtime.PhpValues.toLong(value);
     }
 
     /** PHP's conversion of a float to an integer: 0 when not finite, truncated in range, else modulo 2^64. */
     public static long doubleToLong(double value) {
-        if (!Double.isFinite(value)) {
-            return 0;
-        }
-        if (value >= -TWO_POW_63 && value < TWO_POW_63) {
-            return (long) value;
-        }
-        double mod = value % TWO_POW_64;
-        if (mod < 0) {
-            mod += TWO_POW_64;
-        }
-        if (mod >= TWO_POW_63) {
-            mod -= TWO_POW_64;
-        }
-        return (long) mod;
+        return org.quarkword.core.runtime.PhpValues.doubleToLong(value);
     }
 
     /** PHP's {@code (bool)}, with WordPress's boolean sanitizing: the string "false" in any case is false too. */
@@ -149,22 +114,7 @@ public final class PhpValues {
 
     /** PHP's {@code (string)}: floats with 14 significant digits, true "1", false and null "", an array "Array". */
     public static String toPhpString(JsonNode value) {
-        if (value == null || value.isNull()) {
-            return "";
-        }
-        if (value.isTextual()) {
-            return value.textValue();
-        }
-        if (value.isBoolean()) {
-            return value.booleanValue() ? "1" : "";
-        }
-        if (value.isIntegralNumber() && value.canConvertToLong()) {
-            return Long.toString(value.longValue());
-        }
-        if (value.isNumber()) {
-            return doubleToString(value.doubleValue());
-        }
-        return "Array";
+        return org.quarkword.core.runtime.PhpValues.toPhpString(value);
     }
 
     /**
@@ -172,24 +122,7 @@ public final class PhpValues {
      * exponent form ({@code 1.0E+25}, {@code 1.5E-7}) when the exponent is below -4 or at least 14.
      */
     public static String doubleToString(double value) {
-        if (Double.isNaN(value)) {
-            return "NAN";
-        }
-        if (Double.isInfinite(value)) {
-            return value > 0 ? "INF" : "-INF";
-        }
-        if (value == 0.0) {
-            return (1.0 / value) < 0 ? "-0" : "0";
-        }
-        BigDecimal rounded = new BigDecimal(value).round(PRECISION).stripTrailingZeros();
-        String digits = rounded.unscaledValue().abs().toString();
-        int exponent = digits.length() - rounded.scale() - 1;
-        String sign = rounded.signum() < 0 ? "-" : "";
-        if (exponent < -4 || exponent >= 14) {
-            String mantissa = digits.length() == 1 ? digits + ".0" : digits.charAt(0) + "." + digits.substring(1);
-            return sign + mantissa + "E" + (exponent < 0 ? "-" : "+") + Math.abs(exponent);
-        }
-        return sign + rounded.abs().toPlainString();
+        return org.quarkword.core.runtime.PhpValues.floatString(value);
     }
 
     /** Whether PHP holds the value as an array: a JSON array or object. */
@@ -367,38 +300,6 @@ public final class PhpValues {
             return 0.0;
         }
         return Double.parseDouble(text.substring(skipWhitespace(text), end));
-    }
-
-    private static long stringToLong(String text) {
-        int end = numericPrefix(text, 0);
-        if (end < 0) {
-            return 0;
-        }
-        int start = skipWhitespace(text);
-        boolean integral = true;
-        for (int i = start; i < end && integral; i++) {
-            char c = text.charAt(i);
-            integral = c != '.' && c != 'e' && c != 'E';
-        }
-        String number = text.substring(start, end);
-        if (integral) {
-            try {
-                return Long.parseLong(number.charAt(0) == '+' ? number.substring(1) : number);
-            } catch (NumberFormatException overflow) {
-                return number.charAt(0) == '-' ? Long.MIN_VALUE : Long.MAX_VALUE;
-            }
-        }
-        double parsed = Double.parseDouble(number);
-        if (!Double.isFinite(parsed)) {
-            return 0;
-        }
-        if (parsed >= TWO_POW_63) {
-            return Long.MAX_VALUE;
-        }
-        if (parsed < -TWO_POW_63) {
-            return Long.MIN_VALUE;
-        }
-        return (long) parsed;
     }
 
     private static int skipWhitespace(String text) {
