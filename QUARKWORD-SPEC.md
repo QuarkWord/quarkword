@@ -65,7 +65,7 @@ These are rules. When a design decision conflicts with one, the principle wins u
 | `quarkword` | Monorepo: BOM, all Quarkus extensions, standalone libs, integration tests | Apache 2.0 |
 | `quarkword-admin-gutenberg` | Admin app consuming `@wordpress/*` npm packages via `package.json`, talking to `quarkword-rest-wp-v2` | GPL v2+ |
 | `quarkword-admin-htmx` | *(post-1.0)* Native admin built with Qute + HTMX + Alpine.js | Apache 2.0 |
-| `quarkword-themes` | Starter Qute themes; any WP-derived CSS/images | GPL v2+ (per theme if needed) |
+| `quarkword-themes` | Starter Qute themes; any WP-derived CSS/images; `quarkword-wp-core-assets`, WordPress's core block data (block.json, icons, social link services, playlist templates) extracted at build time from the pinned release | GPL v2+ (per theme if needed) |
 | `quarkword-keycloak` | Keycloak SPI providers (WordPress password hash verifier) | Apache 2.0 |
 | `quarkword-plugins-*` | *(post-1.0)* Clean-room re-implementations of popular WordPress plugin features | Per repo |
 | `QuarkWord.github.io` | Project website for quarkword.org, built with Roq | Apache 2.0 (content CC BY 4.0) |
@@ -181,6 +181,8 @@ artifactIds below omit the `quarkword-` prefix for brevity unless shown.
 | Artifact | Purpose | Status |
 |---|---|---|
 | `lib-php-serialize` | Read/write PHP `serialize()` format | 1.0 |
+| `lib-php-date` | PHP's `date()` format language and WordPress's `wp_date`, `date_i18n`, `mysql2date`, `human_time_diff` and site time zone, with PHP's and WordPress's output | 1.0 |
+| `lib-php-url` | PHP's `parse_url`, `parse_str` and URL encoders, and WordPress's `add_query_arg`, `get_pagenum_link` and `paginate_links`, with PHP's and WordPress's output | 1.0 |
 | `lib-wp-blocks` | Parse/serialize Gutenberg block markup (`<!-- wp:name {json} -->`) | 1.0 |
 | `lib-wp-formatting` | WordPress's text formatters (wpautop, wptexturize, smilies, convert_chars, capital_P_dangit, force_balance_tags, excerpts) with WordPress's output | 1.0 |
 | `lib-wp-html` | WordPress's HTML tag processor: find tags, read and change attributes and classes, and bookmark positions, with WordPress's output | 1.0 |
@@ -236,7 +238,8 @@ artifactIds below omit the `quarkword-` prefix for brevity unless shown.
 |---|---|---|
 | `quarkword-theme-qute` | Theme engine: template hierarchy on Qute, theme config, assets via Web Bundler | 1.0 |
 | `quarkword-oembed` | WordPress's oEmbed consumer without discovery: allow-listed providers, the provider exchange, embed HTML and handlers, shared by the REST proxy and the renderer | 1.0 |
-| `quarkword-blocks-render` | WordPress's content rendering: the block pipeline and block supports, the `the_content`/`the_title`/`the_excerpt` chains, the core shortcodes and embeds, content tags; dynamic core blocks (latest posts, query loop, etc.) join it in M3f | 1.0 |
+| `quarkword-blocks-render` | WordPress's content rendering: the block pipeline and block supports, the `the_content`/`the_title`/`the_excerpt` chains, the core shortcodes and embeds, content tags, the public render API renderers use (inner and loop renders, request state, one render depth per request) and the main-query view the front end fills | 1.0 |
+| `quarkword-core-blocks` | WordPress's core block types and their dynamic renderers (latest posts, query loop, etc.), registered from the GPL core data jar (`quarkword-wp-core-assets`, quarkword-themes repo) when the application ships it; without it core blocks render as unregistered | 1.0 |
 | `quarkword-roq` | Static export of a site through Roq; QuarkWord works fully without it | Post |
 
 ### 6.6 Migration and WordPress compatibility
@@ -318,6 +321,8 @@ artifactIds below omit the `quarkword-` prefix for brevity unless shown.
 
 - Every standalone lib is checked against the real WordPress code it mirrors: a test-only module downloads a pinned WordPress release at test time, runs its PHP functions with the local `php`, and compares results with the Java library on hand-written, fixture and generated inputs.
 - Known, deliberate differences are listed per lib with a reason; any new difference fails the build. The parity profile runs in CI.
+- Modules are checked the same way at their level: `testing/wp-scenario` and `testing/wp-rest-parity` run a full WordPress install against a MySQL container for scenarios and the REST API, and `testing/wp-render-parity` renders block markup for front-end requests on a fixture site that WordPress and QuarkWord each build through their own APIs; `integration-tests/core-blocks` compares those renders on PostgreSQL and MySQL.
+- WordPress data that tests need (the core `block.json` files, icons) is extracted from the pinned release at build time (`testing/wp-core-blocks`); only the extractor and the expected sums are committed.
 
 ### 7.8 `lib-wp-formatting`
 
@@ -414,6 +419,7 @@ Three independent concerns:
 
 - **`quarkword-theme-qute`:** a theme is a set of Qute templates + config + assets. Template resolution follows the WordPress template hierarchy concept (`single-{type}-{slug}` → `single-{type}` → `single` → `singular` → `index`), implemented in Java.
 - Saved block HTML is rendered as-is; dynamic blocks are rendered by `quarkword-blocks-render` (`BlockRenderer` beans, registered by block name at build time).
+- WordPress's core block types and renderers live in `quarkword-core-blocks`; their GPL data (block.json, icons) comes from the `quarkword-wp-core-assets` jar of the quarkword-themes repo, which an application adds. Without it the application starts and core blocks render as unregistered blocks.
 - Theme template helpers exposed as Qute template extensions / `@Named` beans (`site`, `posts`, `menus`, `assets`), not globals.
 - Themes are packaged as JARs (classpath templates) or directories (configurable), chosen at build time.
 - **`quarkword-roq`:** exports a site to static files through Roq. Optional.
