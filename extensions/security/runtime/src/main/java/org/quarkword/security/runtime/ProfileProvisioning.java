@@ -28,20 +28,21 @@ import org.quarkword.security.UserProfileCreated;
  * Finds or creates a profile in a transaction of its own (committed whatever the caller's transaction does): the work
  * of {@link DefaultUserProfileProvisioner}, also used by {@link SuperAdminBootstrap}, which must not record a login. A
  * new profile is named as WordPress names a new user: nicename from the username with numeric suffixes when taken, or
- * {@code user-<id>} when the username gives none; display name from the given and family names; e-mail from the
- * claims. For a login, the login time is written on creation and refreshed when it is older than
- * {@link #LOGIN_REFRESH}, and an e-mail the claims carry is written whenever it differs from the stored one (claims
- * without one leave the stored e-mail); otherwise the profile is left as it is (null login time for a new profile).
- * A login that writes locks the profile row and reads it again first, so it never overwrites what a concurrent change
- * of the row (such as a user meta write) committed.
+ * {@code user-<id>} when the username gives none; display name from the given and family names, through WordPress's
+ * save filters of user names ({@link UserNames#displayName}); e-mail from the claims. For a login, the login time is
+ * written on creation and refreshed when it is older than {@link #LOGIN_REFRESH}, and an e-mail the claims carry is
+ * written whenever it differs from the stored one (claims without one leave the stored e-mail); otherwise the profile
+ * is left as it is (null login time for a new profile). A login that writes locks the profile row and reads it again
+ * first, so it never overwrites what a concurrent change of the row (such as a user meta write) committed.
  *
  * <p>A profile created for {@link SuperAdminBootstrap} ({@link #provisionBootstrap}) has only its subject to be named
  * by, so it is marked ({@link #BOOTSTRAP_MARK} in its meta). Its first login names it from the token's claims as a new
  * profile is named and removes the mark; no other profile is ever renamed.
  *
  * <p>A profile created for an import ({@link #provisionImported}) is named from the imported user instead: nicename
- * from the username as above, display name and e-mail as the {@link NewUser} holds them (an empty display name is
- * derived from the first and last name, else the username, as WordPress derives it for a new user); no login is
+ * from the username as above, display name (through the display-name save filter) and e-mail as the {@link NewUser}
+ * holds them (an empty display name is derived from the first and last name, else the username, as WordPress derives
+ * it for a new user); no login is
  * recorded, and a subject that already has a profile keeps it unchanged.
  *
  * <p>A profile is inserted only if neither its subject nor its nicename exists, so the usual races (one subject logging
@@ -86,8 +87,8 @@ public class ProfileProvisioning {
     }
 
     /**
-     * Finds or creates the subject's profile for {@link SuperAdminBootstrap}, recording no login; a profile created here
-     * is marked, so its first login names it from the token's claims.
+     * Finds or creates the subject's profile for {@link SuperAdminBootstrap}, recording no login; a profile created
+     * here is marked, so its first login names it from the token's claims.
      */
     @ActivateRequestContext
     public UserProfile provisionBootstrap(ProfileClaims claims) {
@@ -119,11 +120,14 @@ public class ProfileProvisioning {
                 claims.givenName(), claims.familyName(), claims.preferredUsername(), claims.subject());
     }
 
-    /** The display name as the user holds it; when it is empty or {@code 0}, derived as for a login. */
+    /**
+     * The display name as the user holds it, through WordPress's display-name save filter; when it is empty or
+     * {@code 0} (PHP's {@code empty()}), derived as for a login.
+     */
     private static String importedDisplayName(NewUser user, String subject) {
         String given = user.displayName();
-        if (!given.isBlank() && !given.equals("0")) {
-            return given;
+        if (!given.isEmpty() && !given.equals("0")) {
+            return UserNames.storedDisplayName(given);
         }
         return UserNames.displayName(user.firstName(), user.lastName(), Optional.of(user.username()), subject);
     }
@@ -280,8 +284,9 @@ public class ProfileProvisioning {
     }
 
     /**
-     * Names a marked bootstrap profile at its first login, and removes the mark, as a new profile is named: display name from the claims, nicename
-     * from the username with numeric suffixes when taken; a username that gives no nicename keeps the fallback one.
+     * Names a marked bootstrap profile at its first login, and removes the mark, as a new profile is named: display
+     * name from the claims, nicename from the username with numeric suffixes when taken; a username that gives no
+     * nicename keeps the fallback one.
      */
     private void name(UserProfileEntity entity, ProfileClaims claims) {
         ObjectNode meta = ((ObjectNode) entity.meta).deepCopy();

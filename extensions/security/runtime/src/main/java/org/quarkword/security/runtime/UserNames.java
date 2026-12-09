@@ -4,6 +4,8 @@ import java.util.Objects;
 import java.util.Optional;
 import org.quarkword.core.UserId;
 import org.quarkword.lib.wpkses.Kses;
+import org.quarkword.lib.wpkses.KsesContext;
+import org.quarkword.lib.wpkses.TextFields;
 
 /**
  * How a user's login, nicename and display name follow from the OIDC claims, as WordPress derives them when a user is
@@ -17,6 +19,15 @@ public final class UserNames {
 
     /** The longest display name WordPress stores. */
     public static final int MAX_DISPLAY_NAME = 250;
+
+    /** WordPress's save filter of a display name. */
+    public static final KsesContext DISPLAY_NAME = KsesContext.named("pre_user_display_name");
+
+    /** WordPress's save filter of a first name. */
+    public static final KsesContext FIRST_NAME = KsesContext.named("pre_user_first_name");
+
+    /** WordPress's save filter of a last name. */
+    public static final KsesContext LAST_NAME = KsesContext.named("pre_user_last_name");
 
     private UserNames() {}
 
@@ -109,9 +120,11 @@ public final class UserNames {
     }
 
     /**
-     * The display name of a new user: "given family" when both are present, else the given name, else the family
-     * name, else the preferred username, else the subject. Names are trimmed like PHP trims; blank counts as absent.
-     * Stored as given (not HTML-escaped), cut to 250 characters.
+     * The display name of a new user, as WordPress's {@code wp_insert_user} derives and stores it: the given and family
+     * names through WordPress's first- and last-name save filters ({@link #savedName}); "given family" when both are
+     * left non-empty (PHP's {@code empty()}: "" and "0" are empty), else the one that is, else the preferred username
+     * (trimmed like PHP trims), else the subject; the result through the display-name save filter, cut to 250
+     * characters.
      */
     public static String displayName(
             Optional<String> givenName,
@@ -119,22 +132,38 @@ public final class UserNames {
             Optional<String> preferredUsername,
             String subject) {
         Objects.requireNonNull(subject, "subject");
-        String first =
-                givenName.map(UserNames::phpTrim).filter(n -> !isPhpEmpty(n)).orElse("");
-        String last =
-                familyName.map(UserNames::phpTrim).filter(n -> !isPhpEmpty(n)).orElse("");
+        String first = givenName.map(n -> savedName(n, FIRST_NAME)).orElse("");
+        String last = familyName.map(n -> savedName(n, LAST_NAME)).orElse("");
         String name;
-        if (!first.isEmpty() && !last.isEmpty()) {
+        if (!isPhpEmpty(first) && !isPhpEmpty(last)) {
             name = first + " " + last;
-        } else if (!first.isEmpty()) {
+        } else if (!isPhpEmpty(first)) {
             name = first;
-        } else if (!last.isEmpty()) {
+        } else if (!isPhpEmpty(last)) {
             name = last;
         } else {
             String username = preferredUsername.map(UserNames::phpTrim).orElse("");
             name = username.isEmpty() ? subject : username;
         }
-        return cutCodePoints(name, MAX_DISPLAY_NAME);
+        return storedDisplayName(name);
+    }
+
+    /**
+     * A display name given as it is meant (an imported user's, for example) as WordPress stores it: through the
+     * display-name save filter, cut to 250 characters.
+     */
+    public static String storedDisplayName(String displayName) {
+        return cutCodePoints(savedName(displayName, DISPLAY_NAME), MAX_DISPLAY_NAME);
+    }
+
+    /**
+     * WordPress's save filters of a user's name field ({@code pre_user_display_name}, {@code pre_user_first_name},
+     * {@code pre_user_last_name}): {@code sanitize_text_field} (tags with script and style content removed, white space
+     * collapsed and trimmed, percent octets removed), kses with no tags allowed but the basic ones, then '&amp;',
+     * '&lt;' and '&gt;' encoded; quotes and backslashes are kept, as a correctly slashed call keeps them.
+     */
+    public static String savedName(String text, KsesContext filter) {
+        return TextFields.savedName(text, filter);
     }
 
     /** PHP's {@code empty()} for text: the empty string and "0" both count as empty. */

@@ -94,8 +94,15 @@ class UserNamesTest {
                 .isEqualTo("jane.doe@example.com");
         assertThat(UserNames.displayName(Optional.of("  "), Optional.empty(), Optional.of(" "), "sub-1"))
                 .isEqualTo("sub-1");
+        // WordPress's save filters of names, recorded with PHP 8.4 on WordPress 7.1.3 (wp_insert_user's display_name)
         assertThat(UserNames.displayName(Optional.of("Tom & Jerry"), Optional.empty(), Optional.empty(), "s"))
-                .isEqualTo("Tom & Jerry");
+                .isEqualTo("Tom &amp; Jerry");
+        assertThat(UserNames.displayName(
+                        Optional.of("<script>x</script>Ann"), Optional.of("Lee & Co"), Optional.empty(), "s"))
+                .isEqualTo("Ann Lee &amp; Co");
+        assertThat(UserNames.displayName(
+                        Optional.of("<script>x</script>Ann"), Optional.of(" 0 "), Optional.empty(), "s"))
+                .isEqualTo("Ann");
         String longName = "n".repeat(300);
         assertThat(UserNames.displayName(Optional.of(longName), Optional.empty(), Optional.empty(), "s"))
                 .hasSize(250);

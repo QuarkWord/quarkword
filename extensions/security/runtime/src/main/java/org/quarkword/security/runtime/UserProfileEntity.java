@@ -35,7 +35,11 @@ public class UserProfileEntity {
     @Column(name = "nicename", nullable = false, length = 50)
     public String nicename;
 
-    @Column(name = "bio")
+    /**
+     * The biography (WordPress's {@code description}), read only: no QuarkWord path writes it, so WordPress's
+     * {@code pre_user_description} filter has nothing to apply. A writer added later must apply it.
+     */
+    @Column(name = "bio", insertable = false, updatable = false)
     public String bio;
 
     @Column(name = "primary_site_id")

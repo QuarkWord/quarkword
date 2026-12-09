@@ -17,10 +17,12 @@ import org.quarkword.lib.wpkses.Kses;
  * characters, as WordPress's login, is not {@code 0} (WordPress counts it as empty) and does not start or end with
  * whitespace (WordPress trims a login; QuarkWord refuses rather than changing it).
  *
- * <p>The display, first and last name are plain text, not HTML: tags (script and style elements with their content)
- * are removed, runs of spaces, tabs and line breaks become one space and the ends are trimmed, as WordPress removes
- * them when it saves a user; nothing is HTML-escaped or decoded. A first or last name left empty is absent. An empty
- * display name ({@code ""} or {@code 0}) is derived from the names as WordPress derives it for a new user.
+ * <p>The first and last name are plain text for the identity provider, not HTML: tags (script and style elements with
+ * their content) are removed, runs of spaces, tabs and line breaks become one space and the ends are trimmed; nothing
+ * is HTML-escaped or decoded. A first or last name left empty is absent. The display name is kept as given: the
+ * profile stores it as WordPress's save filters store a display name (tags removed, '&amp;', '&lt;' and '&gt;'
+ * encoded). An empty display name ({@code ""} or {@code 0}) is derived from the names as WordPress derives it for a
+ * new user.
  *
  * <p>The e-mail is trimmed as PHP trims; a blank one is absent. An address WordPress's {@code is_email} refuses, which
  * its {@code sanitize_email} would change or empty, is refused rather than changed. Lengths count code points, except
@@ -62,7 +64,6 @@ public record NewUser(
         boolean plain = requiredActions instanceof AlreadyPlain;
         requiredActions = Set.copyOf(requiredActions);
         if (!plain) {
-            displayName = plainText(displayName);
             firstName = firstName.map(NewUser::plainText).filter(name -> !name.isEmpty());
             lastName = lastName.map(NewUser::plainText).filter(name -> !name.isEmpty());
         }

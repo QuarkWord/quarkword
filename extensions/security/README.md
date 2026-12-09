@@ -47,8 +47,10 @@ otherwise.
   `-2`, `-3`, … within 50 characters. A username that gives no nicename (missing, only non-Latin letters, only dots,
   or `0`) gives `user-<id>`.
 - **Display name**: `given_name family_name`, else `given_name`, else `family_name`, else `preferred_username`, else the
-  subject; given and family name trimmed as PHP trims (one that is empty or `0` after trimming counts as absent), at
-  most 250 characters, stored as given. It is set when the profile is created; later logins do not change it.
+  subject, stored as WordPress's save filters store a new user's display name (see "Save-time filters" below): given
+  and family name each through the first- and last-name filters (one left empty or `0` counts as absent), the result
+  through the display-name filter, at most 250 characters. It is set when the profile is created; later logins do not
+  change it.
 - **Profiles made at start** for `initial-super-admins` have only their subject to be named by, so they are created
   with the subject as display name and the nicename `user-<id>`, and marked with the meta key
   `quarkword_bootstrap_profile`. Their first login names them from the token's claims exactly as a new profile is
@@ -447,6 +449,29 @@ ignored. His token carries it; his identity never does (he is an editor on the m
 - Names are derived by `UserNames` (runtime package, not API): `nicenameBase` is the gate that decides whether
   WordPress would refuse the username; `login` and `nicenameOfLogin` are raw steps and do not refuse.
 
+## Save-time filters
+
+WordPress filters a user's names when it saves a user (`pre_user_display_name`, `pre_user_first_name`,
+`pre_user_last_name`): `sanitize_text_field` (tags with script and style content removed, white space collapsed and
+trimmed, percent octets removed), kses with the basic tags only, then `&`, `<` and `>` HTML-escaped. A given name
+`<script>x</script>Ann` is stored as `Ann`, `Tom & Jerry` as `Tom &amp; Jerry`. These filters do not depend on the
+saving user's capabilities. Every path that writes a profile applies them once:
+
+| Path | Field | Filters |
+|---|---|---|
+| first login (`UserProfileProvisioner.provision`) | display name from the claims | first- and last-name filters on the given and family name, then the display-name filter |
+| first login of a profile made at start for `initial-super-admins` | display name from the claims | as a first login |
+| import (`UserImports`, `UserProfileProvisioner.provisionImported`) | display name of the `NewUser`, else derived from its names | the display-name filter (a derived one as a first login) |
+| any of these | nicename | WordPress's nicename rules (see Users) |
+| any of these | e-mail | not filtered (D29) |
+
+The module provides the persistence module's `SiteRoleNames` from each site's role table, so a write of the
+`default_role` option names a role of the site (else `subscriber`), as WordPress's `sanitize_option` decides.
+
+No path writes a biography: the profile's `bio` column is only read, so `pre_user_description` has nothing to filter.
+Later logins never change the names. The REST API's user creation and update answer 501, and the Dev UI only reads
+users.
+
 ## Differences from WordPress
 
 | Item | Difference |
@@ -458,7 +483,7 @@ ignored. His token carries it; his identity never does (he is an editor on the m
 | D5 | A username strict sanitizing empties, or whose nicename sanitizes to nothing, gives the nicename `user-<id>`; WordPress refuses to create the user. |
 | D6 | Several users may have the same username (OIDC subjects tell them apart); their nicenames get suffixes. WordPress refuses an existing login (compared case-insensitively). |
 | D7 | A username longer than 60 characters is accepted (its first 50 characters start the nicename); WordPress refuses the login. |
-| D8 | The display name is stored as given (WordPress HTML-escapes `&`, `<` and `>` on save); without names it is the `preferred_username`, trimmed but otherwise as given (WordPress uses the sanitized login); later logins never change it, except the first login of a profile made at start for `initial-super-admins`, which names it from the token's claims. |
+| D8 | Without names the display name is the `preferred_username`, trimmed and then filtered as a display name (WordPress uses the sanitized login); later logins never change it, except the first login of a profile made at start for `initial-super-admins`, which names it from the token's claims. |
 | D9 | No `user_level` meta is kept and numeric capabilities (`current_user_can(8)`) are not supported; the `level_N` capabilities are in the role table. |
 | D10 | A site whose roles never changed follows the default table of the running QuarkWord build; WordPress stores a copy of the defaults when the site is created. |
 | D11 | Role and membership changes check capabilities (`manage_options`; `promote_user`, `remove_user`; `manage_network_options` for network administrator grants and revocations); WordPress's role, user and super-admin functions check nothing (its screens do). |
@@ -471,14 +496,15 @@ ignored. His token carries it; his identity never does (he is an editor on the m
 | D18 | `user_can` for a missing user or id 0 while the current user is a network administrator is false; WordPress answers true there (its `is_super_admin` treats 0 as the current user). |
 | D19 | Changing a role's capabilities or a membership through QuarkWord is visible to the next check at once; WordPress's registry-level `add_cap`/`remove_cap` do not update a role object already built for the request. |
 | D20 | In a network, the network capabilities (`manage_network`, `manage_sites`, `manage_network_users`, `manage_network_plugins`, `manage_network_themes`, `manage_network_options`, `upgrade_network`, `setup_network`, `create_sites`, `delete_sites`) are held only by network administrators and the system identity; a grant stored on a role or user is ignored, so it unlocks nothing (for example `edit_users` for a site administrator given `manage_network_users`). WordPress honours such grants. On a single site a stored grant is honoured. |
-| D21 | Given and family names are trimmed before the test that treats an empty name or `0` as absent; WordPress does not trim there, so a whitespace-padded `0` differs. |
+| D21 | (no longer a difference: given and family names go through WordPress's name filters, which trim them, before the test that treats an empty name or `0` as absent) |
 | D22 | `Memberships.remove` of a user who is not a member returns false and fires no event; WordPress returns true and fires its hook. |
 | D23 | On a single site, adding a user to the site gives them a primary site; WordPress has none there. |
 | D24 | What a membership or role-table change gives is checked: a caller who is not the system or a network administrator may give only roles and capabilities they hold, and never a network capability (on a single site, a user who can delete users may grant any name but a network one); D11 covers the checks of the change itself. WordPress's functions check nothing. |
 | D25 | A site's role table (`qw_user_roles`) cannot be written as an option: `Options` refuses names starting with `qw_`, so only `SiteRoles` changes it, with its checks. WordPress's `update_option` can replace `wp_user_roles`. |
 | D26 | An imported username is sent to the identity provider unchanged, which may refuse it; WordPress's `wp_insert_user` strict-sanitizes and trims the login first (`O'Brien` becomes `OBrien`). A padded username is refused instead of trimmed. Importing an existing username returns that user unchanged, as WordPress's importer maps an existing login to its user; `wp_insert_user` itself refuses it. |
-| D27 | An imported user's display, first and last name are plain text: tags, line breaks and padding are removed as WordPress removes them, but the name is not HTML-escaped (D8) and percent octets are kept (WordPress removes them). The display name has at most 250 characters (WordPress does not check). An e-mail WordPress's `is_email` refuses is refused; WordPress's `sanitize_email` silently changes or empties it. A local part ending in a line feed (`a\n@b.co`) is refused too, although WordPress's `is_email` accepts it (its `sanitize_email` then strips the line feed). An identity-provider user that already existed gets a profile without the importer's e-mail. |
+| D27 | An imported user's first and last name, which go to the identity provider, are plain text: tags, line breaks and padding are removed as WordPress removes them, but the names are not HTML-escaped and percent octets are kept (WordPress removes them); a display name derived from them is filtered from that plain text. A display name given has at most 250 characters (WordPress does not check), and one that the filters lengthen beyond 250 is cut there (WordPress's database refuses such a user). An e-mail WordPress's `is_email` refuses is refused; WordPress's `sanitize_email` silently changes or empties it. A local part ending in a line feed (`a\n@b.co`) is refused too, although WordPress's `is_email` accepts it (its `sanitize_email` then strips the line feed). An identity-provider user that already existed gets a profile without the importer's e-mail. |
 | D28 | `UserLookups.byEmail` finds nobody when several profiles, or several identity-provider users, share the address; WordPress's `get_user_by('email')` returns one of them. |
+| D29 | A profile's e-mail is stored as the identity provider's verified claim gives it (or as the importer's address, which must pass `is_email`); WordPress's `pre_user_email` filters trim it, run `sanitize_email` and kses, which can change an address holding `&` or other characters kses escapes. Wherever QuarkWord prints the address it escapes it (the REST API writes JSON, avatars hash it). |
 
 The parity tests (`-Pwp-parity`) compare the user-name rules (`sanitize_user`, `remove_accents`, the nicename),
 `map_meta_cap` on a matrix of capabilities, objects, users and both install types, the post-type capability names

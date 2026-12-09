@@ -249,9 +249,13 @@ class UserImportsDbTest {
                 new NewUser(first, Optional.empty(), "0", Optional.of("Jane"), Optional.empty(), Optional.empty()));
         assertThat(withFirst.profile().displayName()).isEqualTo("Jane");
 
+        // a display name of blanks is not empty to WordPress: it is filtered, and nothing is left of it
         String bare = ImportUsers.word();
         ImportedUser withoutNames = asSystem(NewUser.of(bare, " "));
-        assertThat(withoutNames.profile().displayName()).isEqualTo(bare);
+        assertThat(withoutNames.profile().displayName()).isEmpty();
+        ImportedUser derivedFromLogin = asSystem(NewUser.of(ImportUsers.word(), ""));
+        assertThat(derivedFromLogin.profile().displayName())
+                .isEqualTo(derivedFromLogin.profile().nicename());
         assertThat(withoutNames.profile().email()).isEmpty();
     }
 
@@ -276,7 +280,8 @@ class UserImportsDbTest {
     }
 
     @Test
-    void importedNamesArePlainTextAsWordPressStoresThem() throws Exception {
+    void importedNamesAreStoredAsWordPressSaveFiltersStoreThem() throws Exception {
+        // values recorded with PHP 8.4 on WordPress 7.1.3: the display name wp_insert_user stores
         String tagged = ImportUsers.word();
         ImportedUser bob = asSystem(NewUser.of(tagged, "<script>alert(1)</script>Bob"));
         assertThat(bob.profile().displayName()).isEqualTo("Bob");
@@ -289,7 +294,8 @@ class UserImportsDbTest {
                 Optional.of("<i>Jane</i>"),
                 Optional.of("Roe\n"),
                 Optional.empty()));
-        assertThat(jane.profile().displayName()).isEqualTo("Jane Roe");
+        // the display name given is not empty, so it is filtered and nothing is left of it, as in WordPress
+        assertThat(jane.profile().displayName()).isEmpty();
         assertThat(provisioner.callsFor(derived).get(0).user().firstName()).contains("Jane");
     }
 
@@ -310,7 +316,7 @@ class UserImportsDbTest {
 
     @Test
     void anIdentityProviderUserThatAlreadyExistedGetsTheDisplayNameANewOneGets() throws Exception {
-        // a name the plain-text rule leaves as "<", which a second pass would remove
+        // the display name is filtered once, from the text given (value recorded with PHP 8.4 on WordPress 7.1.3)
         String raw = "<-/\n=\n-a;><\t<//\t\n!/??\n";
         String created = ImportUsers.word();
         String existing = ImportUsers.word();
@@ -321,7 +327,7 @@ class UserImportsDbTest {
         ImportedUser found = asSystem(
                 new NewUser(existing, Optional.empty(), raw, Optional.empty(), Optional.empty(), Optional.empty()));
 
-        assertThat(fresh.profile().displayName()).isEqualTo("<");
+        assertThat(fresh.profile().displayName()).isEqualTo("&lt; &lt;// !/??");
         assertThat(found.createdInIdentityProvider()).isFalse();
         assertThat(found.profile().displayName()).isEqualTo(fresh.profile().displayName());
     }

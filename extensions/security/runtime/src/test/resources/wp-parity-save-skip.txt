@@ -1,0 +1,2 @@
+# Deliberate differences of the user save parity run (UserSaveParityTest) from WordPress, one per line:
+#   <case id glob> <aspect glob> <audit item> <reason>
