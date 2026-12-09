@@ -181,6 +181,9 @@ get only that: the context the list block and its ancestors provide (`queryId`, 
   Parse with it, not with lib-wp-blocks directly, before rendering a list of blocks through `instance`.
 - `withLoopPost(post, work)` is one loop item: the post is `RenderScope.currentPost()` and the scope is in the loop
   for the duration, both restored afterwards.
+- `scope()` is the request's `RenderScope`, the one every render of the request shares: renderers, block filters and
+  shortcode handlers reach the request's counters, slots, assets and posts through it. Outside a request context it
+  is the scope of the outermost render (or `ScopeAccess.run`) the call is nested in; with neither it throws.
 - `BlockInstance.render()` and `render(dynamic)` (`WP_Block::render`) render the instance again as it is prepared;
   every call renders anew, so ids and counters advance.
 
@@ -796,17 +799,28 @@ is replaced inside it too; the content is rebuilt in one pass. The first call of
 (`RenderContext.mainLoop()`, which REST answers false), the first media of the request, up to
 `quarkword.blocks-render.omit-loading-threshold` (default 3), are in the viewport and the rest lazy; the first
 in-viewport image of at least 50,000 pixels gets `fetchpriority="high"`, once per request; an existing `loading` or
-`fetchpriority` decides instead and is not counted. Outside the loop everything is lazy. The count and the slot live in
-`RenderScope.contentMedia()`, so every post of one request shares them. `quarkword.blocks-render.lazy-loading` (default
-true) is `wp_lazy_loading_enabled`. The `template` context gets no loading attributes, only srcset, sizes and
-dimensions.
+`fetchpriority` decides instead and is not counted. Outside the loop everything is lazy. Media a renderer makes itself
+(a featured image) get nothing while `the_content`'s `do_blocks` step renders them, as WordPress gives media made inside
+`the_content` in another context nothing and leaves them to its content tags (`ContentPass.inTheContent()`). Only that
+step is marked: a shortcode or an embed of `the_content` that makes media through the four-argument
+`LoadingOptimization.attributes` must run itself inside `ContentPass.inTheContent` to get the same answer. The count and
+the slot live in `RenderScope.contentMedia()`, so every post of one request shares them.
+`quarkword.blocks-render.lazy-loading` (default true) is `wp_lazy_loading_enabled`. The `template` context gets no
+loading attributes, only srcset, sizes and dimensions.
 
 Attachments come from `RenderMedia`: `attachment(id)` and `attachments(ids)` give the view the content tags read
 (sizes, srcset, dimensions from a file name, the edit marker); `attachments(ids)` reads the list together, as
 WordPress primes its post cache (one query for the posts and one for their media rows, in the order given, missing ids
 left out), `attachmentImage(id, size, attr, loading)` is
 `wp_get_attachment_image` through the media module's `AttachmentImage`, with the loading attributes the caller computed
-(empty inside another content filter, as WordPress gives nothing there). `MediaRenderMedia` serves them from the media
+(empty inside another content filter, as WordPress gives nothing there). The view also gives the attachment's file URL
+(`wp_get_attachment_url`), its stored alternative text, its type, and the width and height its metadata stores when
+they are integers (a string width counts as none, as PHP's `is_int` reads it). `imageSrc(id, size)` is
+`wp_get_attachment_image_src`, the main file when there is no file of that size. `mediaTracks(query, type)` lists the
+audio or video attachments of a gallery-shaped query with what a playlist track writes: title, caption, description,
+file URL, type, the display keys of `wp_get_attachment_id3_keys` that are not empty (an empty set is PHP's empty array,
+`[]` in JSON), the stored width and height, the track's own featured image at `full` and `thumbnail`, and
+`wp_get_attachment_link`. `MediaRenderMedia` serves them from the media
 module's stored attachments, with the site's image sizes and the theme's content width; without the media module the
 default bean answers no attachment and the content tags add only the loading attributes.
 

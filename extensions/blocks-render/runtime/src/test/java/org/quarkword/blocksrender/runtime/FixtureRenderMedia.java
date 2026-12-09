@@ -2,6 +2,7 @@ package org.quarkword.blocksrender.runtime;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.MissingNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -46,16 +47,34 @@ final class FixtureRenderMedia implements RenderMedia {
     private final OptionalInt contentWidth;
     private final Map<String, ImageSizeDefinition> registered;
     private final String permalinks;
+    private final Map<Long, Long> thumbnails;
 
     private FixtureRenderMedia(
             Map<Long, JsonNode> metadata,
             OptionalInt contentWidth,
             Map<String, ImageSizeDefinition> registered,
             String permalinks) {
+        this(metadata, contentWidth, registered, permalinks, Map.of());
+    }
+
+    private FixtureRenderMedia(
+            Map<Long, JsonNode> metadata,
+            OptionalInt contentWidth,
+            Map<String, ImageSizeDefinition> registered,
+            String permalinks,
+            Map<Long, Long> thumbnails) {
         this.metadata = metadata;
         this.contentWidth = contentWidth;
         this.registered = registered;
         this.permalinks = permalinks;
+        this.thumbnails = thumbnails;
+    }
+
+    /** These attachments' {@code _thumbnail_id} set (their own featured images, as a playlist track reads them). */
+    FixtureRenderMedia withThumbnails(Map<Long, Long> set) {
+        Map<Long, Long> all = new HashMap<>(thumbnails);
+        all.putAll(set);
+        return new FixtureRenderMedia(metadata, contentWidth, registered, permalinks, all);
     }
 
     /** The fixtures as stored, WordPress's default sizes, no content width. */
@@ -67,16 +86,16 @@ final class FixtureRenderMedia implements RenderMedia {
     FixtureRenderMedia withMetadata(Map<Long, JsonNode> replaced) {
         Map<Long, JsonNode> all = new HashMap<>(metadata);
         all.putAll(replaced);
-        return new FixtureRenderMedia(all, contentWidth, registered, permalinks);
+        return new FixtureRenderMedia(all, contentWidth, registered, permalinks, thumbnails);
     }
 
     FixtureRenderMedia withContentWidth(OptionalInt width) {
-        return new FixtureRenderMedia(metadata, width, registered, permalinks);
+        return new FixtureRenderMedia(metadata, width, registered, permalinks, thumbnails);
     }
 
     /** The registered sizes replaced (the four built-in names stand for the site's size options). */
     FixtureRenderMedia withSizes(Map<String, ImageSizeDefinition> sizes) {
-        return new FixtureRenderMedia(metadata, contentWidth, sizes, permalinks);
+        return new FixtureRenderMedia(metadata, contentWidth, sizes, permalinks, thumbnails);
     }
 
     /** The permalink structure of attachment pages; only {@code ""} and {@code /%postname%/} are known. */
@@ -84,7 +103,7 @@ final class FixtureRenderMedia implements RenderMedia {
         if (!structure.isEmpty() && !structure.equals("/%postname%/")) {
             throw new IllegalArgumentException("no fixture permalinks for " + structure);
         }
-        return new FixtureRenderMedia(metadata, contentWidth, registered, structure);
+        return new FixtureRenderMedia(metadata, contentWidth, registered, structure, thumbnails);
     }
 
     static Map<String, ImageSizeDefinition> defaultSizes() {
@@ -129,62 +148,8 @@ final class FixtureRenderMedia implements RenderMedia {
 
     @Override
     public List<GalleryAttachment> galleryAttachments(GalleryQuery query) {
-        if (query.parentMustBeVisible()) {
-            JsonNode parent = ROWS.get(query.parent());
-            if (parent == null
-                    || !"publish".equals(parent.path("post_status").asText("publish"))
-                    || (!ShortcodeValues.phpEmpty(parent.path("post_password").asText(""))
-                            && !query.parentPasswordGiven())) {
-                return List.of();
-            }
-        }
-        List<JsonNode> rows = new ArrayList<>();
-        List<Long> include = query.include().orElse(List.of());
-        for (JsonNode row : ROWS.values()) {
-            long id = row.get("ID").asLong();
-            if (query.include().isPresent()) {
-                if (!include.isEmpty() && !include.contains(id)) {
-                    continue;
-                }
-            } else if (row.path("post_parent").asLong(0) != query.parent()
-                    || query.exclude().contains(id)) {
-                continue;
-            }
-            if ("attachment".equals(row.path("post_type").asText())
-                    && "inherit".equals(row.path("post_status").asText())
-                    && row.path("post_mime_type").asText("").startsWith("image/")) {
-                rows.add(row);
-            }
-        }
-        Comparator<JsonNode> order = (a, b) -> 0;
-        for (PostOrder key : query.order()) {
-            Comparator<JsonNode> by = switch (key.key()) {
-                case ID -> Comparator.comparingLong(r -> r.get("ID").asLong());
-                case MENU_ORDER ->
-                    Comparator.comparingLong(r -> r.path("menu_order").asLong(0));
-                case DATE, MODIFIED ->
-                    Comparator.comparing(r -> r.path("post_date").asText(""));
-                case TITLE ->
-                    Comparator.comparing(r -> r.path("post_title").asText("").toLowerCase(Locale.ROOT));
-                case NAME -> Comparator.comparing(FixtureRenderMedia::slug);
-                case PARENT ->
-                    Comparator.comparingLong(r -> r.path("post_parent").asLong(0));
-                case AUTHOR, TYPE -> (a, b) -> 0;
-                case POST_IN ->
-                    Comparator.comparingInt(r -> include.indexOf(r.get("ID").asLong()));
-                default -> throw new IllegalArgumentException("no fixture order " + key);
-            };
-            order = order.thenComparing(key.ascending() ? by : by.reversed());
-        }
-        rows.sort(order);
-        if (query.include().isPresent() && include.isEmpty() && rows.size() > 10) {
-            rows = rows.subList(0, 10);
-        }
-        if (query.limit().isPresent() && rows.size() > query.limit().getAsInt()) {
-            rows = rows.subList(0, query.limit().getAsInt());
-        }
         List<GalleryAttachment> out = new ArrayList<>();
-        for (JsonNode row : rows) {
+        for (JsonNode row : rows(query, "image")) {
             AttachmentData a = data(row.get("ID").asLong()).orElseThrow();
             out.add(new GalleryAttachment() {
                 @Override
@@ -234,6 +199,155 @@ final class FixtureRenderMedia implements RenderMedia {
             });
         }
         return out;
+    }
+
+    @Override
+    public Optional<ImageSource> imageSrc(long id, ImageSize size) {
+        return data(id).flatMap(a -> AttachmentImage.source(a, MediaRenderMedia.size(size), false, sizeOptions()))
+                .map(source -> new ImageSource(source.url(), source.width(), source.height()));
+    }
+
+    /** The fixture tracks of the type, as {@link MediaRenderMedia} builds them from the stored rows. */
+    @Override
+    public List<MediaTrack> mediaTracks(GalleryQuery query, String type) {
+        List<MediaTrack> out = new ArrayList<>();
+        for (JsonNode row : rows(query, type)) {
+            long id = row.get("ID").asLong();
+            AttachmentData a = data(id).orElseThrow();
+            JsonNode stored = metadata.containsKey(id)
+                    ? metadata.get(id)
+                    : row.path("meta").path("_wp_attachment_metadata").path(0);
+            long thumbnail = thumbnails.getOrDefault(
+                    id, row.path("meta").path("_thumbnail_id").path(0).asLong(0));
+            Optional<ImageSource> image = imageSrc(thumbnail, new Named("full"));
+            Optional<ImageSource> thumb = imageSrc(thumbnail, new Named("thumbnail"));
+            out.add(new MediaTrack() {
+                @Override
+                public long id() {
+                    return id;
+                }
+
+                @Override
+                public String title() {
+                    return row.path("post_title").asText("");
+                }
+
+                @Override
+                public String caption() {
+                    return row.path("post_excerpt").asText("");
+                }
+
+                @Override
+                public String description() {
+                    return row.path("post_content").asText("");
+                }
+
+                @Override
+                public String fileUrl() {
+                    return a.fileUrl();
+                }
+
+                @Override
+                public String mimeType() {
+                    return a.mimeType();
+                }
+
+                @Override
+                public ObjectNode meta() {
+                    return TrackFacts.meta(stored);
+                }
+
+                @Override
+                public OptionalInt width() {
+                    return TrackFacts.dimension(stored == null ? null : stored.get("width"));
+                }
+
+                @Override
+                public OptionalInt height() {
+                    return TrackFacts.dimension(stored == null ? null : stored.get("height"));
+                }
+
+                @Override
+                public long thumbnailId() {
+                    return thumbnail;
+                }
+
+                @Override
+                public Optional<ImageSource> image() {
+                    return image;
+                }
+
+                @Override
+                public Optional<ImageSource> thumb() {
+                    return thumb;
+                }
+
+                @Override
+                public String link() {
+                    return TrackFacts.link(a.fileUrl(), title(), a.fileName());
+                }
+            });
+        }
+        return out;
+    }
+
+    /** The fixture attachments a gallery-shaped query reads, of status {@code inherit} and the type prefix. */
+    private List<JsonNode> rows(GalleryQuery query, String mimePrefix) {
+        if (query.parentMustBeVisible()) {
+            JsonNode parent = ROWS.get(query.parent());
+            if (parent == null
+                    || !"publish".equals(parent.path("post_status").asText("publish"))
+                    || (!ShortcodeValues.phpEmpty(parent.path("post_password").asText(""))
+                            && !query.parentPasswordGiven())) {
+                return List.of();
+            }
+        }
+        List<JsonNode> rows = new ArrayList<>();
+        List<Long> include = query.include().orElse(List.of());
+        for (JsonNode row : ROWS.values()) {
+            long id = row.get("ID").asLong();
+            if (query.include().isPresent()) {
+                if (!include.isEmpty() && !include.contains(id)) {
+                    continue;
+                }
+            } else if (row.path("post_parent").asLong(0) != query.parent()
+                    || query.exclude().contains(id)) {
+                continue;
+            }
+            if ("attachment".equals(row.path("post_type").asText())
+                    && "inherit".equals(row.path("post_status").asText())
+                    && row.path("post_mime_type").asText("").startsWith(mimePrefix + "/")) {
+                rows.add(row);
+            }
+        }
+        Comparator<JsonNode> order = (a, b) -> 0;
+        for (PostOrder key : query.order()) {
+            Comparator<JsonNode> by = switch (key.key()) {
+                case ID -> Comparator.comparingLong(r -> r.get("ID").asLong());
+                case MENU_ORDER ->
+                    Comparator.comparingLong(r -> r.path("menu_order").asLong(0));
+                case DATE, MODIFIED ->
+                    Comparator.comparing(r -> r.path("post_date").asText(""));
+                case TITLE ->
+                    Comparator.comparing(r -> r.path("post_title").asText("").toLowerCase(Locale.ROOT));
+                case NAME -> Comparator.comparing(FixtureRenderMedia::slug);
+                case PARENT ->
+                    Comparator.comparingLong(r -> r.path("post_parent").asLong(0));
+                case AUTHOR, TYPE -> (a, b) -> 0;
+                case POST_IN ->
+                    Comparator.comparingInt(r -> include.indexOf(r.get("ID").asLong()));
+                default -> throw new IllegalArgumentException("no fixture order " + key);
+            };
+            order = order.thenComparing(key.ascending() ? by : by.reversed());
+        }
+        rows.sort(order);
+        if (query.include().isPresent() && include.isEmpty() && rows.size() > 10) {
+            rows = rows.subList(0, 10);
+        }
+        if (query.limit().isPresent() && rows.size() > query.limit().getAsInt()) {
+            rows = rows.subList(0, query.limit().getAsInt());
+        }
+        return rows;
     }
 
     @Override

@@ -21,6 +21,7 @@ import org.quarkword.lib.wpblocks.WpBlocks;
  * the rest of the request ({@link ContentPass}). The decision is taken after the blocks have rendered, so a chain run
  * nested inside a renderer keeps its own. Content the parser refuses (nested beyond its depth, or more blocks than
  * it accepts; WordPress's parser has no such limits) is passed on as stored, with a warning; the guard still applies.
+ * While the blocks render, {@link ContentPass#inTheContent()} holds.
  */
 @ApplicationScoped
 @Priority(WordPressPriority.BASE - WordPressPriority.SUB_ORDERS * 9 - 0)
@@ -42,7 +43,7 @@ public class DoBlocksFilter implements ContentFilter {
         ContentPass pass = ContentPass.current();
         String rendered;
         try {
-            rendered = pipeline.doBlocks(html, ctx);
+            rendered = ContentPass.inTheContent(() -> pipeline.doBlocks(html, ctx));
         } catch (BlockParseException e) {
             LOG.warnf("the block parser stopped in do_blocks (%s); the content is left as stored", e.getMessage());
             rendered = html;

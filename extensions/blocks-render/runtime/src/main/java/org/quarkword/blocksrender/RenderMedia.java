@@ -1,5 +1,6 @@
 package org.quarkword.blocksrender;
 
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +57,90 @@ public interface RenderMedia {
      * default bean has none.
      */
     Optional<String> firstChildOfType(long post, String mimePrefix);
+
+    /**
+     * WordPress's {@code wp_get_attachment_image_src(id, size)}: the URL, width and height of the file shown for
+     * {@code size}, as {@link #attachmentImage} would show it (the main file when the attachment has no file of that
+     * size, as WordPress falls back to it); empty when the attachment does not exist or has no image (an audio file, a
+     * document without a preview). The default bean has none.
+     */
+    Optional<ImageSource> imageSrc(long id, ImageSize size);
+
+    /**
+     * The audio or video attachments a playlist shows: {@link #galleryAttachments}'s query with {@code type}
+     * ({@code audio} or {@code video}) in place of {@code image} as the type prefix, each with the facts a playlist
+     * track writes. The default bean has none.
+     */
+    List<MediaTrack> mediaTracks(GalleryQuery query, String type);
+
+    /** The file shown for an image size: its URL and the width and height to write. */
+    record ImageSource(String url, int width, int height) {
+
+        public ImageSource {
+            Objects.requireNonNull(url, "url");
+        }
+    }
+
+    /** One audio or video track of a playlist. */
+    interface MediaTrack {
+
+        /** The attachment post's id. */
+        long id();
+
+        /** Its raw title. */
+        String title();
+
+        /** Its raw caption (the post excerpt). */
+        String caption();
+
+        /** Its raw description (the post content). */
+        String description();
+
+        /** Its file's URL ({@code wp_get_attachment_url}); {@code ""} when it has none. */
+        String fileUrl();
+
+        /** Its type, WordPress's {@code post_mime_type} ({@code audio/mpeg}). */
+        String mimeType();
+
+        /**
+         * The keys of WordPress's {@code wp_get_attachment_id3_keys} for display ({@code artist}, {@code album},
+         * {@code genre}, {@code year}, {@code length_formatted}, in that order) whose stored metadata value is not
+         * empty as PHP's {@code empty()} reads it, each with its value as stored. A copy. An empty object here is the
+         * empty PHP array, which {@code json_encode} writes as {@code []}: a playlist writing it prints {@code []},
+         * not {@code {}}.
+         */
+        ObjectNode meta();
+
+        /** The width its metadata stores, when that is an integer. */
+        OptionalInt width();
+
+        /** The height its metadata stores, when that is an integer. */
+        OptionalInt height();
+
+        /**
+         * Its own featured image's id ({@code get_post_thumbnail_id} of the track: its {@code _thumbnail_id} as an
+         * integer); 0 without one.
+         */
+        long thumbnailId();
+
+        /**
+         * Its own featured image at {@code full}; empty when it has none ({@link #thumbnailId()} 0, where WordPress
+         * shows the type's icon) or when the featured image has no image there ({@link #thumbnailId()} not 0: a
+         * missing post or a file that is no image, where WordPress writes a source whose {@code src}, {@code width}
+         * and {@code height} are all {@code null}).
+         */
+        Optional<ImageSource> image();
+
+        /** {@link #image()} at {@code thumbnail}. */
+        Optional<ImageSource> thumb();
+
+        /**
+         * WordPress's {@code wp_get_attachment_link(id)}: {@code <a href='URL'>TEXT</a>} with the file's URL
+         * ({@code esc_url}) and the raw title, or, when the title is blank, the stored file's base name without its
+         * extension (escaped); {@code Missing Attachment} when the attachment has no file URL.
+         */
+        String link();
+    }
 
     /**
      * A gallery query.
@@ -161,6 +246,27 @@ public interface RenderMedia {
 
         /** The {@code sizes} value of the image shown {@code width} pixels wide; empty for a width of 0. */
         Optional<String> sizesFor(long width);
+
+        /**
+         * WordPress's {@code wp_get_attachment_url}: the stored file's URL, else the attachment's guid; empty when it
+         * has neither.
+         */
+        Optional<String> fileUrl();
+
+        /**
+         * The width its metadata ({@code wp_get_attachment_metadata}) stores, when that is a PHP integer; empty when it
+         * stores none or another value (the string {@code "1920"} included).
+         */
+        OptionalInt width();
+
+        /** The height its metadata stores, as {@link #width()}. */
+        OptionalInt height();
+
+        /** Its raw alternative text ({@code _wp_attachment_image_alt}); {@code ""} without one. */
+        String alt();
+
+        /** Its type, WordPress's {@code post_mime_type} ({@code video/mp4}); {@code ""} when none is stored. */
+        String mimeType();
     }
 
     /** A requested image size: a size name or a box. */

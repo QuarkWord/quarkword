@@ -53,4 +53,17 @@ public class NoRenderMedia implements RenderMedia {
     public Optional<String> firstChildOfType(long post, String mimePrefix) {
         return Optional.empty();
     }
+
+    @Override
+    public Optional<ImageSource> imageSrc(long id, ImageSize size) {
+        Objects.requireNonNull(size, "size");
+        return Optional.empty();
+    }
+
+    @Override
+    public List<MediaTrack> mediaTracks(GalleryQuery query, String type) {
+        Objects.requireNonNull(query, "query");
+        Objects.requireNonNull(type, "type");
+        return List.of();
+    }
 }

@@ -53,6 +53,18 @@ public class LoadingOptimization {
     }
 
     /**
+     * {@link #attributes(String, Map, String, boolean, boolean)} for an image or an iframe a renderer makes itself (a
+     * featured image, for one): inside another content filter when {@code the_content}'s {@code do_blocks} step is
+     * rendering it ({@link ContentPass#inTheContent()}) and {@code context} is not {@code the_content}, as WordPress
+     * gives such media nothing and leaves them to the content tags of {@code the_content}.
+     */
+    public Map<String, String> attributes(String tag, Map<String, String> attr, String context, boolean mainLoop) {
+        Objects.requireNonNull(context, "context");
+        boolean another = !"the_content".equals(context) && ContentPass.inTheContent();
+        return attributes(tag, attr, context, another, mainLoop);
+    }
+
+    /**
      * The loading attributes of a {@code tag} ({@code img} or {@code iframe}) with the attributes {@code attr} (a
      * missing key is an absent attribute, an empty value a present one; {@code width} and {@code height} are decimal
      * digits) filtered in

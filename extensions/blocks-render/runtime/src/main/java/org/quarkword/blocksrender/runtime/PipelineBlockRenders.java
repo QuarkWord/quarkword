@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.function.Supplier;
 import org.quarkword.blocks.BlockInstance;
 import org.quarkword.blocksrender.BlockRenders;
+import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.core.RenderPost;
 import org.quarkword.lib.wpblocks.Block;
 
@@ -54,5 +55,10 @@ public class PipelineBlockRenders implements BlockRenders {
         Objects.requireNonNull(post, "post");
         Objects.requireNonNull(work, "work");
         return ScopeAccess.run(() -> ScopeAccess.currentImpl().withLoopPost(post, work));
+    }
+
+    @Override
+    public RenderScope scope() {
+        return ScopeAccess.current();
     }
 }

@@ -1,5 +1,6 @@
 package org.quarkword.blocksrender.runtime;
 
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
@@ -29,6 +30,7 @@ import org.quarkword.media.markup.AttachmentData;
 import org.quarkword.media.markup.AttachmentImage;
 import org.quarkword.media.markup.ImageDimensions;
 import org.quarkword.media.markup.ImageSrcset;
+import org.quarkword.posts.FeaturedImages;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.OrderKey;
 import org.quarkword.posts.PostOrder;
@@ -74,7 +76,7 @@ public class MediaRenderMedia implements RenderMedia {
 
     @Override
     public Optional<AttachmentView> attachment(long id) {
-        return data(id).map(MediaRenderMedia::view);
+        return snapshot(id).map(MediaRenderMedia::view);
     }
 
     @Override
@@ -93,7 +95,7 @@ public class MediaRenderMedia implements RenderMedia {
             return out;
         }
         for (MediaSnapshot snapshot : media.read(wanted)) {
-            out.put(snapshot.post().id().value(), view(data(snapshot)));
+            out.put(snapshot.post().id().value(), view(snapshot));
         }
         return out;
     }
@@ -115,6 +117,33 @@ public class MediaRenderMedia implements RenderMedia {
     @Override
     public List<GalleryAttachment> galleryAttachments(GalleryQuery query) {
         Objects.requireNonNull(query, "query");
+        List<MediaSnapshot> rows = rows(query, "image");
+        List<GalleryAttachment> out = new ArrayList<>(rows.size());
+        rows.forEach(snapshot -> out.add(galleryAttachment(snapshot)));
+        return out;
+    }
+
+    @Override
+    public Optional<ImageSource> imageSrc(long id, ImageSize size) {
+        Objects.requireNonNull(size, "size");
+        return data(id).flatMap(a -> imageSource(a, size));
+    }
+
+    @Override
+    public List<MediaTrack> mediaTracks(GalleryQuery query, String type) {
+        Objects.requireNonNull(query, "query");
+        Objects.requireNonNull(type, "type");
+        List<MediaSnapshot> rows = rows(query, type);
+        List<MediaTrack> out = new ArrayList<>(rows.size());
+        rows.forEach(snapshot -> out.add(track(snapshot)));
+        return out;
+    }
+
+    /**
+     * The attachments of status {@code inherit} whose type starts with {@code mimePrefix}, as the gallery query reads
+     * them, at most the query's limit.
+     */
+    private List<MediaSnapshot> rows(GalleryQuery query, String mimePrefix) {
         if (!present()) {
             return List.of();
         }
@@ -127,16 +156,17 @@ public class MediaRenderMedia implements RenderMedia {
         }
         List<MediaSnapshot> rows;
         if (query.include().isPresent() && !query.include().get().isEmpty()) {
-            rows = listed(query.include().get(), query.order());
+            rows = listed(query.include().get(), query.order(), mimePrefix);
         } else if (query.include().isPresent()) {
-            // an id list naming no id: every image, one page of the site's posts_per_page
-            MediaQuery.Builder builder = images();
+            // an id list naming no id: every attachment of the type, one page of the site's posts_per_page
+            MediaQuery.Builder builder = ofType(mimePrefix);
             query.limit().ifPresent(builder::perPage);
             query.order().forEach(order -> builder.orderBy(order.key(), order.ascending()));
             rows = media.query(builder.build()).items();
         } else {
             // without exclusions a limit is the query's page; with them it is applied once they are left out
-            MediaQuery.Builder builder = images().parent(query.parent())
+            MediaQuery.Builder builder = ofType(mimePrefix)
+                    .parent(query.parent())
                     .perPage(query.exclude().isEmpty() ? query.limit().orElse(-1) : -1);
             query.order().forEach(order -> builder.orderBy(order.key(), order.ascending()));
             Set<Long> excluded = new HashSet<>(query.exclude());
@@ -148,17 +178,15 @@ public class MediaRenderMedia implements RenderMedia {
             }
         }
         int limit = query.limit().orElse(Integer.MAX_VALUE);
-        List<GalleryAttachment> out = new ArrayList<>(Math.min(rows.size(), limit));
-        rows.stream().limit(limit).forEach(snapshot -> out.add(galleryAttachment(snapshot)));
-        return out;
+        return rows.size() > limit ? rows.subList(0, limit) : rows;
     }
 
-    /** The image attachments of status {@code inherit}, as stored, whoever asks. */
-    private static MediaQuery.Builder images() {
+    /** The attachments of status {@code inherit} whose type starts with {@code mimePrefix}, as stored, whoever asks. */
+    private static MediaQuery.Builder ofType(String mimePrefix) {
         return MediaQuery.builder()
                 .unfiltered(true)
                 .statuses(List.of("inherit"))
-                .mimeTypes(List.of("image"));
+                .mimeTypes(List.of(mimePrefix));
     }
 
     /**
@@ -166,14 +194,16 @@ public class MediaRenderMedia implements RenderMedia {
      * bind limit) and ordered here: each key in turn, the list position for {@code POST_IN} (reversed when
      * descending), titles by their ASCII-lower-cased text.
      */
-    private List<MediaSnapshot> listed(List<Long> ids, List<PostOrder> order) {
+    private List<MediaSnapshot> listed(List<Long> ids, List<PostOrder> order, String mimePrefix) {
         List<MediaSnapshot> rows = new ArrayList<>();
         for (int from = 0; from < ids.size(); from += ID_CHUNK) {
             List<PostId> chunk = new ArrayList<>();
             for (long id : ids.subList(from, Math.min(ids.size(), from + ID_CHUNK))) {
                 chunk.add(PostId.of(id));
             }
-            rows.addAll(media.query(images().include(chunk).perPage(-1).build()).items());
+            rows.addAll(
+                    media.query(ofType(mimePrefix).include(chunk).perPage(-1).build())
+                            .items());
         }
         Map<Long, Integer> position = new HashMap<>();
         for (int i = 0; i < ids.size(); i++) {
@@ -319,11 +349,103 @@ public class MediaRenderMedia implements RenderMedia {
         return dot < 0 ? name : name.substring(0, dot);
     }
 
-    private Optional<AttachmentData> data(long id) {
+    private MediaTrack track(MediaSnapshot snapshot) {
+        AttachmentData data = data(snapshot);
+        ObjectNode metadata = snapshot.wordPressMetadata();
+        ObjectNode meta = TrackFacts.meta(metadata);
+        OptionalInt width = TrackFacts.dimension(metadata.get("width"));
+        OptionalInt height = TrackFacts.dimension(metadata.get("height"));
+        long thumbnail = FeaturedImages.of(snapshot.post());
+        Optional<AttachmentData> featured = thumbnail > 0 ? data(thumbnail) : Optional.empty();
+        Optional<ImageSource> image = featured.flatMap(a -> imageSource(a, new Named("full")));
+        Optional<ImageSource> thumb = featured.flatMap(a -> imageSource(a, new Named("thumbnail")));
+        String fileUrl = data.fileUrl() == null ? "" : data.fileUrl();
+        String link = TrackFacts.link(fileUrl, snapshot.post().title(), data.fileName());
+        return new MediaTrack() {
+            @Override
+            public long id() {
+                return data.id();
+            }
+
+            @Override
+            public String title() {
+                return snapshot.post().title();
+            }
+
+            @Override
+            public String caption() {
+                return snapshot.post().excerpt();
+            }
+
+            @Override
+            public String description() {
+                return snapshot.post().content();
+            }
+
+            @Override
+            public String fileUrl() {
+                return fileUrl;
+            }
+
+            @Override
+            public String mimeType() {
+                return snapshot.mimeType();
+            }
+
+            @Override
+            public ObjectNode meta() {
+                return meta.deepCopy();
+            }
+
+            @Override
+            public OptionalInt width() {
+                return width;
+            }
+
+            @Override
+            public OptionalInt height() {
+                return height;
+            }
+
+            @Override
+            public long thumbnailId() {
+                return thumbnail;
+            }
+
+            @Override
+            public Optional<ImageSource> image() {
+                return image;
+            }
+
+            @Override
+            public Optional<ImageSource> thumb() {
+                return thumb;
+            }
+
+            @Override
+            public String link() {
+                return link;
+            }
+        };
+    }
+
+    /** {@code wp_get_attachment_image_src(a, size)} without the icon. */
+    private Optional<ImageSource> imageSource(AttachmentData a, ImageSize size) {
+        AttachmentImage.SizeOptions options =
+                AttachmentImage.SizeOptions.of(sizes.registered(), theme.contentWidth(), "");
+        return AttachmentImage.source(a, size(size), false, options)
+                .map(source -> new ImageSource(source.url(), source.width(), source.height()));
+    }
+
+    private Optional<MediaSnapshot> snapshot(long id) {
         if (id <= 0 || !present()) {
             return Optional.empty();
         }
-        return media.read(PostId.of(id)).map(MediaRenderMedia::data);
+        return media.read(PostId.of(id));
+    }
+
+    private Optional<AttachmentData> data(long id) {
+        return snapshot(id).map(MediaRenderMedia::data);
     }
 
     /**
@@ -336,8 +458,25 @@ public class MediaRenderMedia implements RenderMedia {
         return SecureRendering.secure() ? data.withHttps(SecureRendering.requestHost()) : data;
     }
 
-    /** The content filters' view of an attachment's markup data. */
+    /** The content filters' view of a stored attachment, its dimensions read from its WordPress metadata. */
+    static AttachmentView view(MediaSnapshot snapshot) {
+        ObjectNode metadata = snapshot.wordPressMetadata();
+        return view(
+                data(snapshot),
+                TrackFacts.dimension(metadata.get("width")),
+                TrackFacts.dimension(metadata.get("height")));
+    }
+
+    /** The content filters' view of an attachment's markup data, with the dimensions its markup data holds. */
     static AttachmentView view(AttachmentData a) {
+        return view(a, a.width(), a.height());
+    }
+
+    /**
+     * The content filters' view of an attachment's markup data, with {@code width} and {@code height} as its metadata
+     * stores them.
+     */
+    static AttachmentView view(AttachmentData a, OptionalInt width, OptionalInt height) {
         return new AttachmentView() {
             @Override
             public long id() {
@@ -367,6 +506,31 @@ public class MediaRenderMedia implements RenderMedia {
             @Override
             public Optional<String> sizesFor(long width) {
                 return ImageSrcset.sizes(width);
+            }
+
+            @Override
+            public Optional<String> fileUrl() {
+                return a.hasUrl() ? Optional.of(a.fileUrl()) : Optional.empty();
+            }
+
+            @Override
+            public OptionalInt width() {
+                return width;
+            }
+
+            @Override
+            public OptionalInt height() {
+                return height;
+            }
+
+            @Override
+            public String alt() {
+                return a.alt();
+            }
+
+            @Override
+            public String mimeType() {
+                return a.mimeType();
             }
         };
     }

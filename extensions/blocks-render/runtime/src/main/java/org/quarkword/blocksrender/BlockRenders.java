@@ -58,4 +58,14 @@ public interface BlockRenders {
      * global post and the context agree, as WordPress keeps them.
      */
     <T> T withLoopPost(RenderPost post, Supplier<T> work);
+
+    /**
+     * The render scope of the running request, the one every render of this request shares (WordPress's per-request
+     * statics and globals): the request's scope inside a request context, else the scope of the outermost render or
+     * {@code ScopeAccess.run} this call is nested in. Renderers, block filters and shortcode handlers reach the
+     * request's state through it.
+     *
+     * @throws IllegalStateException outside a request context and outside any render
+     */
+    RenderScope scope();
 }
