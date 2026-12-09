@@ -109,6 +109,22 @@ every call and registers:
 
 A handle it does not register is dropped when enqueued, as `wp_enqueue_style` drops it.
 
+### The content block renderers
+
+The renderers and block filters live in `org.quarkword.coreblocks.runtime.blocks`. Each is a bean the render pipeline
+finds by itself; nothing needs configuring.
+- `core/heading` (`HeadingRenderer`) and `core/list` (`ListRenderer`): the class `wp-block-heading` goes on the
+  content's first `h1` to `h6` tag, and `wp-block-list` on its first `ol` or `ul` tag, wherever the tag is. Empty
+  content and content without such a tag come back as they are. They read nothing but the content.
+- `core/shortcode` (`ShortcodeBlockRenderer`): `wpautop` over the saved text, nothing else; its shortcodes expand when
+  `the_content` runs `do_shortcode`, as in WordPress.
+- `core/details` (`DetailsFilter`, WordPress's `render_block_core/details` at priority 10): in a block that is closed
+  when the page loads, every `img` gets `fetchpriority="low"`. It reads the saved `showContent` as saved, so a value
+  the schema rejects still counts by PHP's truthiness.
+
+A renderer is active only while its block type is registered. A block filter is not: like WordPress's hooks, the
+details filter (and blocks-render's paragraph class filter) runs whether the core data is on the class path or not.
+
 ## Configuration
 
 `quarkword.core-blocks.*` holds the core blocks' settings; there are none yet. The block queries' item limit is the
@@ -160,3 +176,4 @@ blocks module's:
 | D5 | The style registry holds the core block handles, the shared block library handles and `wp-mediaelement`, not every default style WordPress registers (php: 305 after `init` on a classic theme), so another WordPress default handle that a third-party renderer enqueues is dropped. A site that forces separate core block asset loading on or off (`should_load_separate_core_block_assets`) is not modelled. |
 | D6 | A render's queued styles list `wp-img-auto-sizes-contain` when the content filters first run in the request (blocks-render's D21); WordPress enqueues it first in the page's head (`wp_head`, priority 0). A page prints it where WordPress does. |
 | D16 | A featured image is read through the viewer's visibility: `PostThumbnails` reads the post as the request's viewer may read it, so a post the viewer may not read (a draft, a private post of another author) has no thumbnail, its URL and alternative text included. WordPress's `get_post_thumbnail_id` reads any post it is given. A page never renders a post its viewer may not read, so no front-end output shows the difference; it closes a leak through a block naming another post. |
+| D17 | A shortcode block whose `wpautop` output would exceed lib-wp-formatting's default limit (the larger of 16 MiB and 64 × the text, in characters) renders its text as saved, with a warning. WordPress builds the paragraphs however long it takes (about 10 s for 85 KB of such text) and runs out of memory on larger text. |

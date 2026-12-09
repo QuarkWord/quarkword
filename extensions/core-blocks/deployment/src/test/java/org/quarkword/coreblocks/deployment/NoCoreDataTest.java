@@ -3,9 +3,11 @@ package org.quarkword.coreblocks.deployment;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.quarkus.arc.All;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -43,8 +45,25 @@ class NoCoreDataTest {
                     .containsExactlyInAnyOrder(
                             "QuarkWord: the WordPress core data (org.quarkword:quarkword-wp-core-assets) is not on the"
                                     + " class path, so no core block type is registered",
-                            "QuarkWord: 1 block renderers are inactive because their block types are not registered:"
-                                    + " core/latest-posts"));
+                            inactiveLine()));
+
+    /**
+     * The system property {@link #everyRendererIsInactive} records the application's renderer names in, sorted and
+     * comma-separated: the start-up line is checked against them once the application has stopped. The test runs in
+     * the application's class loader and the check in this class's, so a static field would not be shared.
+     */
+    private static final String RENDERERS = "quarkword.test.no-core-data.renderers";
+
+    /** The start-up line naming every renderer of the application, as inactive; the property is read once. */
+    private static String inactiveLine() {
+        String names = System.getProperty(RENDERERS);
+        System.clearProperty(RENDERERS);
+        assertThat(names)
+                .as("renderer names, recorded by everyRendererIsInactive")
+                .isNotNull();
+        return "QuarkWord: " + (names.chars().filter(c -> c == ',').count() + 1)
+                + " block renderers are inactive because their block types are not registered: " + names;
+    }
 
     /** A core block renderer, as the core blocks module's own renderers are; it must never be called. */
     @ApplicationScoped
@@ -66,6 +85,10 @@ class NoCoreDataTest {
 
     @Inject
     BlockTypeRegistry registry;
+
+    @Inject
+    @All
+    List<BlockRenderer> renderers;
 
     @Inject
     BlockRendering rendering;
@@ -104,6 +127,33 @@ class NoCoreDataTest {
         assertThat(doBlocks("<!-- wp:heading --><h2>h</h2><!-- /wp:heading --><!-- wp:latest-posts /-->"))
                 .isEqualTo("<h2>h</h2>");
         assertThat(LatestPosts.CALLS).hasValue(0);
+    }
+
+    /** Every renderer of the application, the core blocks module's own and this test's, is left inactive. */
+    @Test
+    void everyRendererIsInactive() {
+        List<String> names = new ArrayList<>();
+        for (BlockRenderer renderer : renderers) {
+            names.add(renderer.blockName());
+        }
+        names.sort(null);
+        assertThat(names).contains("core/latest-posts", "core/heading", "core/list", "core/shortcode");
+        for (String name : names) {
+            assertThat(registry.renderer(name)).as(name).isEmpty();
+        }
+        System.setProperty(RENDERERS, String.join(", ", names));
+    }
+
+    /**
+     * The details filter runs for the unregistered type, as WordPress runs {@code render_block_core/details}: php
+     * gives this output with {@code core/details} unregistered.
+     */
+    @Test
+    void detailsFilterRunsWithoutTheDataJar() {
+        assertThat(doBlocks("<!-- wp:details --><details class=\"wp-block-details\"><summary>s</summary><img src=\"x\">"
+                        + "</details><!-- /wp:details -->"))
+                .isEqualTo("<details class=\"wp-block-details\"><summary>s</summary><img fetchpriority=\"low\""
+                        + " src=\"x\"></details>");
     }
 
     @Test

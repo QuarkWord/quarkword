@@ -10,4 +10,7 @@
 # an entry that matches no case of any theme fails every run.
 
 # The image sizes fix's inline style is queued by the first content filter here, first in the page's head in WordPress.
-qwclassic/paragraph-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+qwclassic/*-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+
+# WordPress needs tens of seconds or runs out of memory here, beyond what a parity case may take.
+none html D17 a shortcode block whose wpautop output would exceed the default limit renders its text as saved; WordPress needs tens of seconds or runs out of memory, beyond what a parity case may take

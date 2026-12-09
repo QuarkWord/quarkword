@@ -1,0 +1,147 @@
+package org.quarkword.coreblocks.deployment;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.quarkus.test.QuarkusExtensionTest;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.blocks.BlockRendering;
+
+/**
+ * Saved content written to make the content blocks' renderers and filters slow or hungry: megabytes of content, a
+ * hundred thousand elements, and nesting as deep as the render allows. Each render finishes within {@link Bounded}'s
+ * time and allocation bound, on the test's own thread.
+ */
+class HostileContentBlocksTest {
+
+    @RegisterExtension
+    static final QuarkusExtensionTest app =
+            CoreBlocksApp.with(HostileContentBlocksTest.class, CoreRenders.class, Bounded.class);
+
+    private static final int MEGABYTE = 1 << 20;
+
+    private static final int ELEMENTS = 100_000;
+
+    /** Block levels: below the render's default depth of 512. */
+    private static final int LEVELS = 500;
+
+    @Inject
+    BlockRendering rendering;
+
+    private String render(String label, String markup) {
+        return Bounded.bounded(label, markup.length(), () -> CoreRenders.doBlocksOnThisThread(rendering, markup));
+    }
+
+    @Test
+    void megabyteHeading() {
+        String text = "a".repeat(MEGABYTE);
+        String html = render("a megabyte heading", "<!-- wp:heading --><h2>" + text + "</h2><!-- /wp:heading -->");
+        assertThat(html).isEqualTo("<h2 class=\"wp-block-heading\">" + text + "</h2>");
+    }
+
+    @Test
+    void headingAfterAHundredThousandTags() {
+        String tags = "<span>".repeat(ELEMENTS);
+        String html = render(
+                "a heading after a hundred thousand tags",
+                "<!-- wp:heading -->" + tags + "<h2>T</h2><!-- /wp:heading -->");
+        assertThat(html).isEqualTo(tags + "<h2 class=\"wp-block-heading\">T</h2>");
+    }
+
+    @Test
+    void aHundredThousandImagesInAClosedDetailsBlock() {
+        String images = "<img src=x>".repeat(ELEMENTS);
+        String html = render(
+                "a hundred thousand images in closed details",
+                "<!-- wp:details --><details class=\"wp-block-details\"><summary>S</summary>" + images
+                        + "</details><!-- /wp:details -->");
+        assertThat(html).endsWith("<img fetchpriority=\"low\" src=x></details>");
+        int count = 0;
+        for (int at = html.indexOf("fetchpriority=\"low\"");
+                at >= 0;
+                at = html.indexOf("fetchpriority=\"low\"", at + 1)) {
+            count++;
+        }
+        assertThat(count).isEqualTo(ELEMENTS);
+    }
+
+    @Test
+    void hostileShowContentValues() {
+        String details = "<details class=\"wp-block-details\"><summary>S</summary><img src=x></details>";
+        // a saved array of a hundred thousand items is truthy: the content stays as it is
+        String array = "[" + "1,".repeat(ELEMENTS) + "1]";
+        String kept = render(
+                "a huge showContent array",
+                "<!-- wp:details {\"showContent\":" + array + "} -->" + details + "<!-- /wp:details -->");
+        assertThat(kept).contains("<img src=x>").doesNotContain("fetchpriority");
+        // an object nested as deep as the parser takes is truthy too
+        String nested = "{\"a\":".repeat(LEVELS) + "1" + "}".repeat(LEVELS);
+        String deep = render(
+                "a deeply nested showContent",
+                "<!-- wp:details {\"showContent\":" + nested + "} -->" + details + "<!-- /wp:details -->");
+        assertThat(deep).contains("<img src=x>").doesNotContain("fetchpriority");
+    }
+
+    /**
+     * Each level renders its own HTML around its inner levels', as WordPress does, so the work grows with the sum of
+     * the levels' outputs: that sum is the bound's unit here.
+     */
+    @Test
+    void nestedListsAsDeepAsTheRenderAllows() {
+        // each level of lists is a list holding a list item: LEVELS blocks deep in all
+        int lists = LEVELS / 2;
+        StringBuilder markup = new StringBuilder();
+        StringBuilder opening = new StringBuilder();
+        for (int i = 0; i < lists; i++) {
+            markup.append("<!-- wp:list --><ul><!-- wp:list-item --><li>").append(i);
+            opening.append("<ul class=\"wp-block-list\"><li>").append(i);
+        }
+        for (int i = 0; i < lists; i++) {
+            markup.append("</li><!-- /wp:list-item --></ul><!-- /wp:list -->");
+        }
+        String expected = opening + "</li></ul>".repeat(lists);
+        long rendered = 0;
+        int at = 0;
+        for (int i = 0; i < lists; i++) {
+            int item = expected.indexOf("<li>", at);
+            // the list's output, then its item's
+            rendered += expected.length() - at - 10L * i;
+            rendered += expected.length() - item - 10L * i - 5;
+            at = expected.indexOf("<ul", item);
+            if (at < 0) {
+                break;
+            }
+        }
+        String text = markup.toString();
+        String html = Bounded.bounded(
+                "lists " + LEVELS + " blocks deep", rendered, () -> CoreRenders.doBlocksOnThisThread(rendering, text));
+        assertThat(html).isEqualTo(expected);
+    }
+
+    @Test
+    void aHundredThousandLinesInAShortcodeBlock() {
+        String lines = "line\n".repeat(ELEMENTS);
+        String html = render(
+                "a hundred thousand lines in a shortcode block",
+                "<!-- wp:shortcode -->\n" + lines + "<!-- /wp:shortcode -->");
+        assertThat(html).startsWith("<p>line<br />\nline<br />\n").endsWith("line</p>\n");
+    }
+
+    /**
+     * Typed {@code pre} placeholders that would make {@code wpautop}'s output grow with the square of the text: the
+     * block's text is rendered as saved once the output would pass the larger of 16 MiB and 64 × the text (README D17;
+     * WordPress builds the paragraphs however long it takes and runs out of memory on text this long).
+     */
+    @Test
+    void shortcodeBlockWhoseParagraphsWouldOutgrowTheLimit() {
+        StringBuilder chain = new StringBuilder();
+        for (int i = 0; i < 20_000; i++) {
+            chain.append("<pre>a<pre wp-pre-tag-").append(i + 1).append("></pre>");
+        }
+        String text = chain.toString();
+        String html = render(
+                "a shortcode block of pre placeholders", "<!-- wp:shortcode -->" + text + "<!-- /wp:shortcode -->");
+        assertThat(html).isEqualTo(text);
+    }
+}

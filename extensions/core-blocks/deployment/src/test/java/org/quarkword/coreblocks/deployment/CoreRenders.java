@@ -65,6 +65,21 @@ public final class CoreRenders {
         }));
     }
 
+    /**
+     * {@link #doBlocks} without a post, rendered on the calling thread (which must not be an event-loop thread), so a
+     * bound on the caller's allocation and time covers the render.
+     */
+    static String doBlocksOnThisThread(BlockRendering rendering, String markup) {
+        return inRequestHere(scope -> {
+                    StringBuilder out = new StringBuilder();
+                    for (Block block : WpBlocks.parse(markup)) {
+                        out.append(rendering.render(block, OptionalLong.empty()));
+                    }
+                    return out.toString();
+                })
+                .html();
+    }
+
     /** WordPress's {@code apply_filters('the_content', markup)} over {@code chain}, with {@code post} as the global post. */
     static Rendered theContent(List<ContentFilter> chain, String markup, RenderPost post) {
         RenderContext context = new RenderContext() {
@@ -96,27 +111,29 @@ public final class CoreRenders {
     }
 
     private static Rendered inRequest(Work work) {
-        return onWorker(() -> {
-            ManagedContext requestContext = Arc.container().requestContext();
-            requestContext.activate();
-            try {
-                return ScopeAccess.run(() -> {
-                    RenderScope scope = ScopeAccess.current();
-                    String html = work.render(scope);
-                    return new Rendered(
-                            html,
-                            List.copyOf(scope.assets().styles()),
-                            List.copyOf(scope.assets().scriptModules()),
-                            new LinkedHashMap<>(scope.interactivity().allState()),
-                            new LinkedHashMap<>(scope.interactivity().allConfig()),
-                            StyleEngine.stylesheetFromContext(
-                                    scope.styleStores(), "block-supports", StylesheetOptions.defaults()),
-                            List.copyOf(scope.assets().footerMarkup()));
-                });
-            } finally {
-                requestContext.terminate();
-            }
-        });
+        return onWorker(() -> inRequestHere(work));
+    }
+
+    private static Rendered inRequestHere(Work work) {
+        ManagedContext requestContext = Arc.container().requestContext();
+        requestContext.activate();
+        try {
+            return ScopeAccess.run(() -> {
+                RenderScope scope = ScopeAccess.current();
+                String html = work.render(scope);
+                return new Rendered(
+                        html,
+                        List.copyOf(scope.assets().styles()),
+                        List.copyOf(scope.assets().scriptModules()),
+                        new LinkedHashMap<>(scope.interactivity().allState()),
+                        new LinkedHashMap<>(scope.interactivity().allConfig()),
+                        StyleEngine.stylesheetFromContext(
+                                scope.styleStores(), "block-supports", StylesheetOptions.defaults()),
+                        List.copyOf(scope.assets().footerMarkup()));
+            });
+        } finally {
+            requestContext.terminate();
+        }
     }
 
     private static <T> T onWorker(Supplier<T> work) {

@@ -1,0 +1,32 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "text-heading-and-list",
+      "title": "a heading and a nested list: each block's class on its first heading or list tag",
+      "url": "/",
+      "markup": "<!-- wp:heading -->\n<h2>A heading</h2>\n<!-- /wp:heading -->\n\n<!-- wp:list -->\n<ul><!-- wp:list-item -->\n<li>One<!-- wp:list {\"ordered\":true} -->\n<ol><!-- wp:list-item -->\n<li>Two</li>\n<!-- /wp:list-item --></ol>\n<!-- /wp:list --></li>\n<!-- /wp:list-item --></ul>\n<!-- /wp:list -->"
+    },
+    {
+      "id": "text-details-in-the-content",
+      "title": "a closed details block through the_content on a page: the content tags add decoding and keep the low fetch priority",
+      "url": "/?page_id={id:plain-host}",
+      "mode": "the_content",
+      "markup": "<!-- wp:details -->\n<details class=\"wp-block-details\"><summary>More</summary><!-- wp:image -->\n<figure class=\"wp-block-image\"><img src=\"http://example.org/x.jpg\" alt=\"\" width=\"10\" height=\"10\"/></figure>\n<!-- /wp:image --></details>\n<!-- /wp:details -->"
+    },
+    {
+      "id": "text-shortcode",
+      "title": "a shortcode block of two lines of text",
+      "url": "/",
+      "markup": "<!-- wp:shortcode -->\nFirst line\nsecond line\n<!-- /wp:shortcode -->"
+    },
+    {
+      "id": "text-shortcode-in-the-content",
+      "title": "a shortcode block of two lines of text through the_content on a page",
+      "url": "/?page_id={id:plain-host}",
+      "mode": "the_content",
+      "markup": "<!-- wp:shortcode -->\nFirst line\nsecond line\n<!-- /wp:shortcode -->"
+    }
+  ]
+}

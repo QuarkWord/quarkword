@@ -78,5 +78,333 @@
     "family": "paragraph",
     "markup": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
     "content": true
+  },
+  {
+    "id": "qwclassic/heading-after-other-tags",
+    "title": "heading: the class goes on the first heading tag, after other tags, and not on the next one",
+    "theme": "qwclassic",
+    "family": "heading",
+    "markup": "<!-- wp:heading {\"level\":3} --><span>x</span><h3 class=\"has-x\">T</h3><h2>u</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/heading-without-heading-tag",
+    "title": "heading: content without a heading tag is kept as it is",
+    "theme": "qwclassic",
+    "family": "heading",
+    "markup": "<!-- wp:heading --><p>T</p><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/heading-void",
+    "title": "heading: a void block renders nothing and queues nothing",
+    "theme": "qwclassic",
+    "family": "heading",
+    "markup": "<!-- wp:heading /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/heading-zero",
+    "title": "heading: the content 0 renders nothing",
+    "theme": "qwclassic",
+    "family": "heading",
+    "markup": "<!-- wp:heading -->0<!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/list-nested",
+    "title": "list: each list block gets the class on its own list tag",
+    "theme": "qwclassic",
+    "family": "list",
+    "markup": "<!-- wp:list --><ul><!-- wp:list-item --><li>a<!-- wp:list {\"ordered\":true} --><ol><!-- wp:list-item --><li>b</li><!-- /wp:list-item --></ol><!-- /wp:list --></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/details-closed",
+    "title": "details: closed, every image gets a low fetch priority, an existing one replaced",
+    "theme": "qwclassic",
+    "family": "details",
+    "markup": "<!-- wp:details --><details class=\"wp-block-details\"><summary>S</summary><!-- wp:image --><figure class=\"wp-block-image\"><img src=\"http://example.org/x.jpg\" alt=\"\"/></figure><!-- /wp:image --><img src=y fetchpriority=high></details><!-- /wp:details -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/details-open",
+    "title": "details: open, the images are kept as they are",
+    "theme": "qwclassic",
+    "family": "details",
+    "markup": "<!-- wp:details {\"showContent\":true} --><details class=\"wp-block-details\" open><summary>S</summary><!-- wp:image --><figure class=\"wp-block-image\"><img src=\"http://example.org/x.jpg\" alt=\"\"/></figure><!-- /wp:image --></details><!-- /wp:details -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/details-show-content-yes",
+    "title": "details: a saved showContent the schema rejects still counts, and \"yes\" is truthy",
+    "theme": "qwclassic",
+    "family": "details",
+    "markup": "<!-- wp:details {\"showContent\":\"yes\"} --><details class=\"wp-block-details\"><summary>S</summary><!-- wp:image --><figure class=\"wp-block-image\"><img src=\"http://example.org/x.jpg\" alt=\"\"/></figure><!-- /wp:image --></details><!-- /wp:details -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/shortcode-lines",
+    "title": "shortcode: the text gets paragraphs and line breaks, and the shortcode stays",
+    "theme": "qwclassic",
+    "family": "shortcode",
+    "markup": "<!-- wp:shortcode -->\n[yr]\nline two\n\nPara\n<!-- /wp:shortcode -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/shortcode-void",
+    "title": "shortcode: a void block renders nothing and queues nothing",
+    "theme": "qwclassic",
+    "family": "shortcode",
+    "markup": "<!-- wp:shortcode /-->",
+    "content": false
+  },
+  {
+    "id": "lb/heading-after-other-tags",
+    "title": "heading: the class goes on the first heading tag, after other tags, and not on the next one",
+    "theme": "lb",
+    "family": "heading",
+    "markup": "<!-- wp:heading {\"level\":3} --><span>x</span><h3 class=\"has-x\">T</h3><h2>u</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/heading-without-heading-tag",
+    "title": "heading: content without a heading tag is kept as it is",
+    "theme": "lb",
+    "family": "heading",
+    "markup": "<!-- wp:heading --><p>T</p><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/heading-void",
+    "title": "heading: a void block renders nothing and queues nothing",
+    "theme": "lb",
+    "family": "heading",
+    "markup": "<!-- wp:heading /-->",
+    "content": false
+  },
+  {
+    "id": "lb/heading-zero",
+    "title": "heading: the content 0 renders nothing",
+    "theme": "lb",
+    "family": "heading",
+    "markup": "<!-- wp:heading -->0<!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/list-nested",
+    "title": "list: each list block gets the class on its own list tag",
+    "theme": "lb",
+    "family": "list",
+    "markup": "<!-- wp:list --><ul><!-- wp:list-item --><li>a<!-- wp:list {\"ordered\":true} --><ol><!-- wp:list-item --><li>b</li><!-- /wp:list-item --></ol><!-- /wp:list --></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lb/details-closed",
+    "title": "details: closed, every image gets a low fetch priority, an existing one replaced (an image in a paragraph: image blocks open the theme's lightbox)",
+    "theme": "lb",
+    "family": "details",
+    "markup": "<!-- wp:details --><details class=\"wp-block-details\"><summary>S</summary><!-- wp:paragraph --><p>p<img src=\"http://example.org/x.jpg\" alt=\"\"/></p><!-- /wp:paragraph --><img src=y fetchpriority=high></details><!-- /wp:details -->",
+    "content": false
+  },
+  {
+    "id": "lb/details-open",
+    "title": "details: open, the images are kept as they are (an image in a paragraph: image blocks open the theme's lightbox)",
+    "theme": "lb",
+    "family": "details",
+    "markup": "<!-- wp:details {\"showContent\":true} --><details class=\"wp-block-details\" open><summary>S</summary><!-- wp:paragraph --><p>p<img src=\"http://example.org/x.jpg\" alt=\"\"/></p><!-- /wp:paragraph --></details><!-- /wp:details -->",
+    "content": false
+  },
+  {
+    "id": "lb/details-show-content-yes",
+    "title": "details: a saved showContent the schema rejects still counts, and \"yes\" is truthy (an image in a paragraph: image blocks open the theme's lightbox)",
+    "theme": "lb",
+    "family": "details",
+    "markup": "<!-- wp:details {\"showContent\":\"yes\"} --><details class=\"wp-block-details\"><summary>S</summary><!-- wp:paragraph --><p>p<img src=\"http://example.org/x.jpg\" alt=\"\"/></p><!-- /wp:paragraph --></details><!-- /wp:details -->",
+    "content": false
+  },
+  {
+    "id": "lb/shortcode-lines",
+    "title": "shortcode: the text gets paragraphs and line breaks, and the shortcode stays",
+    "theme": "lb",
+    "family": "shortcode",
+    "markup": "<!-- wp:shortcode -->\n[yr]\nline two\n\nPara\n<!-- /wp:shortcode -->",
+    "content": false
+  },
+  {
+    "id": "lb/shortcode-void",
+    "title": "shortcode: a void block renders nothing and queues nothing",
+    "theme": "lb",
+    "family": "shortcode",
+    "markup": "<!-- wp:shortcode /-->",
+    "content": false
+  },
+  {
+    "id": "lbtop/heading-after-other-tags",
+    "title": "heading: the class goes on the first heading tag, after other tags, and not on the next one",
+    "theme": "lbtop",
+    "family": "heading",
+    "markup": "<!-- wp:heading {\"level\":3} --><span>x</span><h3 class=\"has-x\">T</h3><h2>u</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/heading-without-heading-tag",
+    "title": "heading: content without a heading tag is kept as it is",
+    "theme": "lbtop",
+    "family": "heading",
+    "markup": "<!-- wp:heading --><p>T</p><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/heading-void",
+    "title": "heading: a void block renders nothing and queues nothing",
+    "theme": "lbtop",
+    "family": "heading",
+    "markup": "<!-- wp:heading /-->",
+    "content": false
+  },
+  {
+    "id": "lbtop/heading-zero",
+    "title": "heading: the content 0 renders nothing",
+    "theme": "lbtop",
+    "family": "heading",
+    "markup": "<!-- wp:heading -->0<!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/list-nested",
+    "title": "list: each list block gets the class on its own list tag",
+    "theme": "lbtop",
+    "family": "list",
+    "markup": "<!-- wp:list --><ul><!-- wp:list-item --><li>a<!-- wp:list {\"ordered\":true} --><ol><!-- wp:list-item --><li>b</li><!-- /wp:list-item --></ol><!-- /wp:list --></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/details-closed",
+    "title": "details: closed, every image gets a low fetch priority, an existing one replaced (an image in a paragraph: image blocks open the theme's lightbox)",
+    "theme": "lbtop",
+    "family": "details",
+    "markup": "<!-- wp:details --><details class=\"wp-block-details\"><summary>S</summary><!-- wp:paragraph --><p>p<img src=\"http://example.org/x.jpg\" alt=\"\"/></p><!-- /wp:paragraph --><img src=y fetchpriority=high></details><!-- /wp:details -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/details-open",
+    "title": "details: open, the images are kept as they are (an image in a paragraph: image blocks open the theme's lightbox)",
+    "theme": "lbtop",
+    "family": "details",
+    "markup": "<!-- wp:details {\"showContent\":true} --><details class=\"wp-block-details\" open><summary>S</summary><!-- wp:paragraph --><p>p<img src=\"http://example.org/x.jpg\" alt=\"\"/></p><!-- /wp:paragraph --></details><!-- /wp:details -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/details-show-content-yes",
+    "title": "details: a saved showContent the schema rejects still counts, and \"yes\" is truthy (an image in a paragraph: image blocks open the theme's lightbox)",
+    "theme": "lbtop",
+    "family": "details",
+    "markup": "<!-- wp:details {\"showContent\":\"yes\"} --><details class=\"wp-block-details\"><summary>S</summary><!-- wp:paragraph --><p>p<img src=\"http://example.org/x.jpg\" alt=\"\"/></p><!-- /wp:paragraph --></details><!-- /wp:details -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/shortcode-lines",
+    "title": "shortcode: the text gets paragraphs and line breaks, and the shortcode stays",
+    "theme": "lbtop",
+    "family": "shortcode",
+    "markup": "<!-- wp:shortcode -->\n[yr]\nline two\n\nPara\n<!-- /wp:shortcode -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/shortcode-void",
+    "title": "shortcode: a void block renders nothing and queues nothing",
+    "theme": "lbtop",
+    "family": "shortcode",
+    "markup": "<!-- wp:shortcode /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/paragraph-with-style-supports",
+    "title": "paragraph: a custom font size and a link colour, rendered with the theme's settings",
+    "theme": "qwclassic",
+    "family": "paragraph",
+    "markup": "<!-- wp:paragraph {\"style\":{\"typography\":{\"fontSize\":\"2.5rem\"},\"elements\":{\"link\":{\"color\":{\"text\":\"#ff0000\"}}}}} --><p style=\"font-size:2.5rem\">a <a href=\"http://example.org/\">l</a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/heading-with-style-supports",
+    "title": "heading: a custom font size, a preset and a link colour, rendered with the theme's settings",
+    "theme": "qwclassic",
+    "family": "heading",
+    "markup": "<!-- wp:heading {\"fontSize\":\"large\",\"style\":{\"typography\":{\"fontSize\":\"3rem\"},\"elements\":{\"link\":{\"color\":{\"text\":\"#00ff00\"}}}}} --><h2 class=\"has-large-font-size\" style=\"font-size:3rem\">T <a href=\"http://example.org/\">l</a></h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/details-with-layout",
+    "title": "details: closed, with a block gap and a flex layout, rendered with the theme's layout settings",
+    "theme": "qwclassic",
+    "family": "details",
+    "markup": "<!-- wp:details {\"style\":{\"spacing\":{\"blockGap\":\"2rem\"}},\"layout\":{\"type\":\"flex\"}} --><details class=\"wp-block-details\"><summary>S</summary><!-- wp:paragraph --><p>p<img src=\"y\"></p><!-- /wp:paragraph --></details><!-- /wp:details -->",
+    "content": false
+  },
+  {
+    "id": "lb/paragraph-with-style-supports",
+    "title": "paragraph: a custom font size and a link colour, rendered with the theme's settings",
+    "theme": "lb",
+    "family": "paragraph",
+    "markup": "<!-- wp:paragraph {\"style\":{\"typography\":{\"fontSize\":\"2.5rem\"},\"elements\":{\"link\":{\"color\":{\"text\":\"#ff0000\"}}}}} --><p style=\"font-size:2.5rem\">a <a href=\"http://example.org/\">l</a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/heading-with-style-supports",
+    "title": "heading: a custom font size, a preset and a link colour, rendered with the theme's settings",
+    "theme": "lb",
+    "family": "heading",
+    "markup": "<!-- wp:heading {\"fontSize\":\"large\",\"style\":{\"typography\":{\"fontSize\":\"3rem\"},\"elements\":{\"link\":{\"color\":{\"text\":\"#00ff00\"}}}}} --><h2 class=\"has-large-font-size\" style=\"font-size:3rem\">T <a href=\"http://example.org/\">l</a></h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/details-with-layout",
+    "title": "details: closed, with a block gap and a flex layout, rendered with the theme's layout settings",
+    "theme": "lb",
+    "family": "details",
+    "markup": "<!-- wp:details {\"style\":{\"spacing\":{\"blockGap\":\"2rem\"}},\"layout\":{\"type\":\"flex\"}} --><details class=\"wp-block-details\"><summary>S</summary><!-- wp:paragraph --><p>p<img src=\"y\"></p><!-- /wp:paragraph --></details><!-- /wp:details -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/paragraph-with-style-supports",
+    "title": "paragraph: a custom font size and a link colour, rendered with the theme's settings",
+    "theme": "lbtop",
+    "family": "paragraph",
+    "markup": "<!-- wp:paragraph {\"style\":{\"typography\":{\"fontSize\":\"2.5rem\"},\"elements\":{\"link\":{\"color\":{\"text\":\"#ff0000\"}}}}} --><p style=\"font-size:2.5rem\">a <a href=\"http://example.org/\">l</a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/heading-with-style-supports",
+    "title": "heading: a custom font size, a preset and a link colour, rendered with the theme's settings",
+    "theme": "lbtop",
+    "family": "heading",
+    "markup": "<!-- wp:heading {\"fontSize\":\"large\",\"style\":{\"typography\":{\"fontSize\":\"3rem\"},\"elements\":{\"link\":{\"color\":{\"text\":\"#00ff00\"}}}}} --><h2 class=\"has-large-font-size\" style=\"font-size:3rem\">T <a href=\"http://example.org/\">l</a></h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/details-with-layout",
+    "title": "details: closed, with a block gap and a flex layout, rendered with the theme's layout settings",
+    "theme": "lbtop",
+    "family": "details",
+    "markup": "<!-- wp:details {\"style\":{\"spacing\":{\"blockGap\":\"2rem\"}},\"layout\":{\"type\":\"flex\"}} --><details class=\"wp-block-details\"><summary>S</summary><!-- wp:paragraph --><p>p<img src=\"y\"></p><!-- /wp:paragraph --></details><!-- /wp:details -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/details-in-the-content",
+    "title": "details: closed, through the_content, where the content tags add decoding and keep the low fetch priority",
+    "theme": "qwclassic",
+    "family": "details",
+    "markup": "<!-- wp:details --><details class=\"wp-block-details\"><summary>S</summary><!-- wp:image --><figure class=\"wp-block-image\"><img src=\"http://example.org/x.jpg\" alt=\"\" width=\"10\" height=\"10\"/></figure><!-- /wp:image --></details><!-- /wp:details -->",
+    "content": true
+  },
+  {
+    "id": "qwclassic/shortcode-in-the-content",
+    "title": "shortcode: through the_content, where do_shortcode leaves an unknown shortcode",
+    "theme": "qwclassic",
+    "family": "shortcode",
+    "markup": "<!-- wp:shortcode -->\n[yr]\nline two\n<!-- /wp:shortcode -->",
+    "content": true
   }
 ]

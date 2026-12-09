@@ -22,9 +22,9 @@
  *              (set up as the loop would, outside the loop), answered as {"html", "styles" (style handles queued
  *              during the render), "scriptModules" (script modules queued during it), "interactivityState",
  *              "interactivityConfig" (the whole stores, {} when empty), "supportCss" (the block-supports store,
- *              unprettified), "footer" (the output of each wp_footer callback the render added, in priority order),
- *              "notices" (the PHP errors raised: warnings, notices, and a throwable that stopped the render),
- *              "renderedAtEpochSecond" (time() before the render)}
+ *              unprettified), "footer" (the non-empty output of each wp_footer callback the render added, in priority
+ *              order), "notices" (the PHP errors raised: warnings, notices, and a throwable that stopped the
+ *              render), "renderedAtEpochSecond" (time() before the render)}
  */
 if (4 !== $argc) {
     fwrite(STDERR, "usage: php markup-driver.php <wordpress-dir> <input.jsonl> <output.jsonl>\n");
@@ -89,7 +89,7 @@ function qw_footer_callbacks(): array
     return $out;
 }
 
-/** The output of each wp_footer callback added since $before, lowest priority first. */
+/** The non-empty output of each wp_footer callback added since $before, lowest priority first. */
 function qw_new_footer_output(array $before): array
 {
     $after = qw_footer_callbacks();
@@ -101,8 +101,12 @@ function qw_new_footer_output(array $before): array
                 continue;
             }
             ob_start();
-            call_user_func($callback['function']);
-            $out[] = (string) ob_get_clean();
+            call_user_func_array($callback['function'], array_slice(array(''), 0, (int) $callback['accepted_args']));
+            $printed = (string) ob_get_clean();
+            // a callback that prints nothing adds nothing to the page
+            if ('' !== $printed) {
+                $out[] = $printed;
+            }
         }
     }
     return $out;

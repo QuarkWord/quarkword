@@ -13,6 +13,7 @@ none html D2 core/post-comments is not registered; no core renderer exists yet t
 # The style registry holds the core block handles only; no renderer of the run enqueues another default handle.
 none styles D5 a WordPress default style handle outside the core block handles is dropped when a third-party renderer enqueues it; no renderer of the run does
 # The image sizes fix's inline style is queued by the first content filter here, first in the page's head in WordPress.
+text-*-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 content-single styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 # A featured image is read only for a post the viewer may read; every post of the run is one the visitor may read.
 none html D16 a post the viewer may not read has no featured image here; WordPress reads any post's thumbnail id, and no case renders such a post
