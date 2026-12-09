@@ -145,7 +145,7 @@ In the realm shipped with the security extension a dev user's password is its us
 - A write returns the service's refusal as the error of its result, while a read, or any call naming an unknown site,
   fails the call.
 - The current site is a browser setting of the pages, site 1 by default, not state kept by the application.
-- A third write, `clearFeature`, the inverse of `setFeature` (F1): without it a site switch, once written, could not be
+- A third write, `clearFeature`, the inverse of `setFeature`: without it a site switch, once written, could not be
   undone from the Dev UI. It follows `setFeature`'s rules: an unknown site is refused before any scope opens, an
   unknown feature is the error of the result.
 - The pages check the kept site with `siteExists`, a read of the persistence provider, rather than with `sites`: the

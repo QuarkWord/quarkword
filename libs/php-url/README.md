@@ -96,16 +96,15 @@ REST route, not at the home page.
 `paginate_links` runs in time proportional to what it prints: without `showAll`, at most
 `2 × endSize + 2 × midSize + 5` items, so with small mid and end sizes a million pages print the same few items as
 ten. Sizes near `Integer.MAX_VALUE` with a large `total` print (and allocate) that many items, as in WordPress: a
-caller that takes the sizes from untrusted input bounds them first. Its default `base` and `format` (`PaginateArgs.forRequest`) follow the permalink structure: with
-trailing slashes the base ends in a slash and the page part is `page/N/`; without them the base has none and the page
-part is `/page/N`.
+caller that takes the sizes from untrusted input bounds them first. Its default `base` and `format`
+(`PaginateArgs.forRequest`) follow the permalink structure: with trailing slashes the base ends in a slash and the
+page part is `page/N/`; without them the base has none and the page part is `/page/N`.
 
 ## Performance and safety
 
 Every function reads its input once, in time and memory linear in its length; `paginate_links` is linear in the
 items it prints, so its caller bounds `midSize` and `endSize` (or `total`) when they come from untrusted input.
-`HostileUrlTest` bounds time and
-allocation for:
+`HostileUrlTest` bounds time and allocation for:
 - a one-megabyte query string, URL and request URI;
 - names with 10,000 brackets;
 - 100,000 separators and 100,000 keys;

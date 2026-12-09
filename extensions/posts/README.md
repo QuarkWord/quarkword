@@ -349,11 +349,12 @@ These serve the front end and the dynamic blocks, so every module that prints po
 - `PostArchives` holds the counts behind `wp_get_archives` and `get_calendar`. It counts published posts of one type
   by their local post date. `groups` gives yearly, monthly, weekly or daily groups, newest first or oldest first, with
   an optional limit; weeks are numbered under the site's `start_of_week` as WordPress's archives number them, and a
-  weekly group names its oldest post's date, as WordPress does, from which the week's first and last days follow. Calendars use
-  `daysWithPosts`, `previousMonthWithPosts` and `nextMonthWithPosts`. The calendar block's guard is
+  weekly group names its oldest post's date, as WordPress does, from which the week's first and last days follow.
+  Calendars use `daysWithPosts`, `previousMonthWithPosts` and `nextMonthWithPosts`. The calendar block's guard is
   `hasPublishedPosts`. The database counts the groups (by local day for days and weeks), moving each stored date by
-  the zone's offset, which the statement holds for every zone transition between the first and the last post. The calendar's days take at most one query per
-  day of the month, so a month of many posts costs no more than one of a few.
+  the zone's offset, which the statement holds for every zone transition between the first and the last post. The
+  calendar's days take at most one query per day of the month, so a month of many posts costs no more than one of a
+  few.
 - `PostTitles.prefixed` adds `get_the_title`'s front-end prefixes: `Protected: ` for a post with a password (neither
   empty nor `0`), else `Private: ` for a private post. The `the_title` filters run on the result.
 - `PasswordForms.html` writes `get_the_password_form`'s classic markup, with the invalid-password notice on request.
