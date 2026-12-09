@@ -1,7 +1,6 @@
 package org.quarkword.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -122,11 +121,14 @@ class AvatarsTest {
                 .isEmpty();
         assertThat(Avatars.url(Optional.of("a@b.c"), "Jane Doe", 128, options(Map.of("show_avatars", ""))))
                 .isEmpty();
-        assertThatThrownBy(() -> Avatars.url("a@b.c", 0, options(Map.of())))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("an avatar size is a positive number of pixels: 0");
-        assertThatThrownBy(() -> Avatars.url("a@b.c", -64, options(Map.of("show_avatars", "0"))))
-                .isInstanceOf(IllegalArgumentException.class);
+        // a size of 0 is WordPress's default 96, a negative size its absolute value (absint)
+        assertThat(Avatars.url("a@b.c", 0, options(Map.of())))
+                .contains("https://secure.gravatar.com/avatar/" + hash + "?s=96&d=mm&r=g");
+        assertThat(Avatars.url("a@b.c", -64, options(Map.of())))
+                .contains("https://secure.gravatar.com/avatar/" + hash + "?s=64&d=mm&r=g");
+        assertThat(Avatars.url("a@b.c", Integer.MIN_VALUE, options(Map.of())))
+                .contains("https://secure.gravatar.com/avatar/" + hash + "?s=2147483648&d=mm&r=g");
+        assertThat(Avatars.forcedDefault(0, options(Map.of()))).startsWith("https://secure.gravatar.com/avatar/?s=96&");
     }
 
     @Test

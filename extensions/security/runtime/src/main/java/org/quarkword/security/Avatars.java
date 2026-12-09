@@ -38,7 +38,7 @@ public final class Avatars {
 
     /**
      * The avatar URLs by size, as text keys; empty when the site does not show avatars. With the {@code initials}
-     * default image, {@code name} (the user's display name, else its login) gives the {@code initials} parameter.
+     * default image, {@code name} (see {@link #initialsName}) gives the {@code initials} parameter.
      */
     public static Optional<ObjectNode> urls(Optional<String> email, String name, SiteOptions options) {
         if (!options.flag("show_avatars", true)) {
@@ -66,13 +66,10 @@ public final class Avatars {
      * {@code initials} parameter with that default image. Empty when the site does not show avatars.
      */
     public static Optional<String> url(Optional<String> email, String name, int size, SiteOptions options) {
-        if (size <= 0) {
-            throw new IllegalArgumentException("an avatar size is a positive number of pixels: " + size);
-        }
         if (!options.flag("show_avatars", true)) {
             return Optional.empty();
         }
-        return Optional.of(BASE + hash(email.orElse("")) + "?s=" + size + query(name, options));
+        return Optional.of(BASE + hash(email.orElse("")) + "?s=" + size(size) + query(name, options));
     }
 
     /**
@@ -81,10 +78,13 @@ public final class Avatars {
      * {@code f=y} between them, shown whether or not the site shows avatars.
      */
     public static String forcedDefault(int size, SiteOptions options) {
-        if (size <= 0) {
-            throw new IllegalArgumentException("an avatar size is a positive number of pixels: " + size);
-        }
-        return BASE + "?s=" + size + query("", options, true);
+        return BASE + "?s=" + size(size) + query("", options, true);
+    }
+
+    /** The size as WordPress's {@code get_avatar_data} takes it: its absolute value, and 96 for 0. */
+    private static long size(int size) {
+        long absolute = Math.abs((long) size);
+        return absolute == 0 ? 96 : absolute;
     }
 
     /** The hash of the address: none for an empty address or "0" (PHP's truth). */
