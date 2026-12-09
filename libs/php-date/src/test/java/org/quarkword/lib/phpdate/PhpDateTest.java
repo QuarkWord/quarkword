@@ -50,7 +50,7 @@ class PhpDateTest {
                 .isEqualTo("+05:30|GMT+0530|+05:30|+0530|+05:30|19800");
         assertThat(PhpDate.format("e|T|P|p", at(0, UTC))).isEqualTo("UTC|UTC|+00:00|Z");
         assertThat(PhpDate.format("e|T|P", at(1_767_225_600L, ZoneId.of("Asia/Riyadh"))))
-                .isEqualTo("Asia/Riyadh|+03|+03:00");
+                .isEqualTo("Asia/Riyadh|" + jdkShortName("Asia/Riyadh", false, "+03") + "|+03:00");
         // Paris mean time, +00:09:21: offsets drop the seconds
         assertThat(PhpDate.format("e|P|O|Z", at(-2_000_000_000L, PARIS))).isEqualTo("Europe/Paris|+00:09|+0009|561");
     }
@@ -81,7 +81,7 @@ class PhpDateTest {
         // the JDK's names, where the IANA data PHP reads has MSD and PMT (README D8)
         long moscowSummer1990 = 646_790_400L; // 1990-07-01
         assertThat(PhpDate.format("T", at(moscowSummer1990, ZoneId.of("Europe/Moscow"))))
-                .isEqualTo("MSK");
+                .isEqualTo(jdkShortName("Europe/Moscow", true, "+04"));
         long paris1900 = -2_208_988_800L; // 1900-01-01
         assertThat(PhpDate.format("T", at(paris1900, PARIS))).isEqualTo("LMT");
         assertThat(PhpDate.format("T", at(1_782_864_000L, ZoneId.of("Etc/GMT+5"))))
@@ -104,5 +104,15 @@ class PhpDateTest {
         long last = PhpMoment.daysFromCivil(292_277_026_596L, 10, 28) * 86_400L + 3_600L;
         assertThat(PhpDate.format("P T", last - 1, paris)).isEqualTo("+02:00 CEST");
         assertThat(PhpDate.format("P T", last, paris)).isEqualTo("+00:00 LMT");
+    }
+
+    /**
+     * The JDK's short English name for a zone, as the library takes it; its locale data differs between JDK releases
+     * (21 has "AST" and "MSD" where 25 has none and "MSK"), so the expected name is read from the running JDK.
+     */
+    private static String jdkShortName(String id, boolean daylight, String numeric) {
+        String name = java.util.TimeZone.getTimeZone(id)
+                .getDisplayName(daylight, java.util.TimeZone.SHORT, java.util.Locale.US);
+        return name.startsWith("GMT+") || name.startsWith("GMT-") ? numeric : name;
     }
 }
