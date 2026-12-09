@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.fasterxml.jackson.databind.node.IntNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -131,6 +132,22 @@ class NetworkOptionsDbTest {
                     }
                 }));
         assertThat(Requests.call(() -> options.find(nested))).isPresent();
+    }
+
+    /* Values recorded with PHP 8.4 on WordPress 7.1.3: update_network_option applies sanitize_option. */
+    @Test
+    void writesGoThroughWordPressOptionSanitizing() {
+        Requests.run(() -> {
+            assertThat(options.set("fileupload_maxk", TextNode.valueOf("-5"))).isTrue();
+            assertThat(options.find("fileupload_maxk")).contains(IntNode.valueOf(5));
+            assertThat(options.set("admin_email", TextNode.valueOf(" user@example.com")))
+                    .isTrue();
+            assertThat(options.find("admin_email")).contains(TextNode.valueOf("user@example.com"));
+            // refused: the stored address stays
+            assertThat(options.set("admin_email", TextNode.valueOf("x@ex..test")))
+                    .isFalse();
+            assertThat(options.find("admin_email")).contains(TextNode.valueOf("user@example.com"));
+        });
     }
 
     @Test

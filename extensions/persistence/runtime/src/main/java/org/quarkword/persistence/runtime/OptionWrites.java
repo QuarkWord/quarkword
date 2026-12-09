@@ -2,23 +2,31 @@ package org.quarkword.persistence.runtime;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.MissingNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 import io.quarkus.arc.ClientProxy;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
+import java.util.function.Predicate;
 import org.quarkword.core.OptionChanged;
 import org.quarkword.core.QuarkWordClock;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.runtime.RequestFeatureCache;
 import org.quarkword.core.runtime.RequestOptionCache;
+import org.quarkword.persistence.SiteRoleNames;
 
 /**
  * Writes the options of a given site, with the rules of {@code Options}; usable from the network scope. Names must be
  * normalized and values checked with {@link JsonValues#requireStorable} by the caller. Not for application code.
+ *
+ * <p>Every write applies WordPress's {@code sanitize_option} ({@link OptionSanitizing}) to the value once, as
+ * {@code update_option} and {@code add_option} do: a value WordPress refuses leaves a stored value as it was, and an
+ * option added with one stores WordPress's false, an empty text.
  *
  * <p>The request must be bound to the written site or to the network, as the listener requires for site-scoped rows:
  * the inserts are native SQL, which neither the site filter nor the listener sees.
@@ -52,13 +60,22 @@ public class OptionWrites {
     @Inject
     OptionTransactions transactions;
 
+    @Inject
+    Instance<SiteRoleNames> roleNames;
+
     /**
      * Like {@code update_option}: a new option takes {@code autoload} (autoloaded when null); an existing one whose
      * value changes takes it when it is not null. Returns whether the value changed.
      */
     @Transactional(dontRollbackOn = IllegalArgumentException.class)
-    public boolean set(SiteId site, String name, JsonNode stored, Boolean autoload) {
+    public boolean set(SiteId site, String name, JsonNode value, Boolean autoload) {
         requireWritable(site);
+        Optional<JsonNode> sanitized = OptionSanitizing.stored(name, value, roles(site));
+        if (sanitized.isEmpty()) {
+            // WordPress keeps the stored value, which then equals the "new" one: nothing is written
+            return false;
+        }
+        JsonNode stored = sanitized.get();
         Instant now = now();
         Optional<OptionEntity> existing = repository.lockOption(site, name);
         if (existing.isEmpty()) {
@@ -88,8 +105,10 @@ public class OptionWrites {
 
     /** Like {@code add_option}: returns false and changes nothing when the option exists. */
     @Transactional(dontRollbackOn = IllegalArgumentException.class)
-    public boolean add(SiteId site, String name, JsonNode stored, boolean autoload) {
+    public boolean add(SiteId site, String name, JsonNode value, boolean autoload) {
         requireWritable(site);
+        // a refused value is WordPress's false (the option does not exist yet), which it stores as an empty text
+        JsonNode stored = OptionSanitizing.stored(name, value, roles(site)).orElseGet(() -> TextNode.valueOf(""));
         Instant now = now();
         if (!inserts.insertIfAbsent(site, name, stored, autoload, now)) {
             return false;
@@ -125,6 +144,11 @@ public class OptionWrites {
         repository.delete(existing.get());
         afterChange(site, name, before, MissingNode.getInstance(), now());
         return true;
+    }
+
+    /** Whether the site has a role, for {@code default_role}; no role without a provider. */
+    private Predicate<String> roles(SiteId site) {
+        return roleNames.isResolvable() ? role -> roleNames.get().exists(site, role) : role -> false;
     }
 
     private void afterChange(SiteId site, String name, JsonNode before, JsonNode after, Instant at) {

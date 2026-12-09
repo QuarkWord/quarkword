@@ -17,7 +17,10 @@ import org.quarkword.persistence.runtime.OptionWrites;
  * <p>Names are trimmed like WordPress trims them, and an empty name or {@code "0"} is refused. Names starting with
  * {@code qw_} are reserved for QuarkWord's modules, which keep state there (a site's role table, its feature
  * switches) and write it through their own services: a write of one is refused. Values follow the rules
- * of {@link JsonValues}; numbers compare by value and object keys in order. A write that creates, changes or deletes a
+ * of {@link JsonValues}; numbers compare by value and object keys in order. Every value written goes through
+ * WordPress's {@code sanitize_option} once ({@code OptionSanitizing}): {@code blogname} and {@code blogdescription}
+ * are stored HTML-escaped, for example, and a value WordPress refuses (a time zone it does not know) leaves the
+ * stored value as it was. A write that creates, changes or deletes a
  * value fires {@link OptionChanged} inside the transaction; an observer that throws rolls the transaction back. An
  * invalid name or value throws {@link IllegalArgumentException} without marking the caller's transaction for rollback.
  * The request's cached reads of the option are dropped on the write and again when the transaction completes.

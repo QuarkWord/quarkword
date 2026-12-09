@@ -20,12 +20,16 @@ import org.quarkword.persistence.runtime.JsonValues;
 import org.quarkword.persistence.runtime.NetworkLockRepository;
 import org.quarkword.persistence.runtime.NetworkOptionEntity;
 import org.quarkword.persistence.runtime.NetworkOptionRepository;
+import org.quarkword.persistence.runtime.OptionSanitizing;
 import org.quarkword.persistence.runtime.OptionTransactions;
 
 /**
  * Options shared by every site of the network. Names and values follow the same rules as site options (see
- * {@link Options}). Reads return copies, and a stored JSON null reads as a {@code NullNode}. A write that changes the
- * value fires {@link NetworkOptionChanged}; an observer that throws rolls the transaction back.
+ * {@link Options}); every value written goes through WordPress's {@code sanitize_option} once, as
+ * {@code update_network_option} does ({@code fileupload_maxk} is stored as an absolute integer, for example), and a
+ * value WordPress refuses leaves the stored value as it was. Reads return copies, and a stored JSON null reads as a {@code
+ * NullNode}. A write that changes the value fires {@link NetworkOptionChanged}; an observer that throws rolls the
+ * transaction back.
  *
  * <p>A change of the network feature defaults drops the feature values cached by the request that writes it, and
  * again when its transaction completes (commit or rollback). Work running in a scope for another binding has its own
@@ -61,11 +65,16 @@ public class NetworkOptions {
         return repository.findOption(OptionNames.normalize(name)).map(option -> JsonValues.copyOfStored(option.value));
     }
 
-    /** Sets a value. Returns whether it changed. */
+    /** Sets a value, through WordPress's {@code sanitize_option}. Returns whether it changed. */
     @Transactional(dontRollbackOn = IllegalArgumentException.class)
     public boolean set(String name, JsonNode value) {
         String normalized = OptionNames.normalize(name);
-        JsonNode stored = JsonValues.requireStorable(value);
+        Optional<JsonNode> sanitized = OptionSanitizing.stored(normalized, JsonValues.requireStorable(value));
+        if (sanitized.isEmpty()) {
+            // WordPress keeps the stored value, which then equals the "new" one: nothing is written
+            return false;
+        }
+        JsonNode stored = sanitized.get();
         lock.lock();
         Instant now = now();
         Optional<NetworkOptionEntity> existing = repository.findOptionForUpdate(normalized);

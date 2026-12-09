@@ -196,6 +196,37 @@ defaults. Site options and network options live in separate tables (`qw_option`,
 | `Options.add(name, value, autoload)` | `add_option` | false, and nothing changes, when the option already exists |
 | `Options.delete(name)` | `delete_option` | returns whether the option existed |
 
+- **Save-time filters.** Every write (`set`, `add`, the internal `OptionWrites`, `NetworkOptions.set`, a new site's
+  defaults) applies WordPress's `sanitize_option` to the value once, as `update_option`, `add_option` and
+  `update_network_option` do. A text first loses its lone UTF-16 surrogates (bytes that are not UTF-8, which
+  WordPress's database drops), and keeps the rest. Then:
+
+  | Option | Stored as |
+  |---|---|
+  | `blogname`, `blogdescription` | HTML-escaped as `esc_html` escapes (`<script>x</script>A & "B"` is `&lt;script&gt;x&lt;/script&gt;A &amp; &quot;B&quot;`); an entity is not encoded twice, so a stored value written again is unchanged |
+  | `date_format`, `time_format`, `mailserver_url`, `mailserver_login`, `mailserver_pass`, `upload_path` | tags removed, then kses for data (`A & B` is `A &amp; B`) |
+  | `thumbnail_size_w`/`_h`, `medium_size_w`/`_h`, `medium_large_size_w`/`_h`, `large_size_w`/`_h`, `mailserver_port`, `comment_max_links`, `page_on_front`, `page_for_posts`, `rss_excerpt_length`, `default_category`, `default_email_category`, `default_link_category`, `close_comments_days_old`, `comments_per_page`, `thread_comments_depth`, `users_can_register`, `start_of_week`, `site_icon`, `fileupload_maxk` | PHP's `absint` (`"12abc"` is 12, `"-5"` 5) |
+  | `posts_per_page`, `posts_per_rss` | an integer; 0 becomes 1, below -1 its absolute value |
+  | `default_comment_status`, `default_ping_status` | `"0"`, `""` and the number 0 become `closed`; anything else, false and null included, as given |
+  | `blog_charset` | text without the characters but ASCII letters, digits, `_` and `-`; any other value `""` |
+  | `blog_public` | null becomes 1, anything else PHP's `(int)` |
+  | `gmt_offset` | a number (or numeric text) as PHP writes it, with the characters but digits, `:`, `.` and `-` removed (`"1e3"` is `"13"`); anything else `""` |
+  | `ping_sites` | one URL per line, trimmed and sanitized as a URL; empty lines dropped |
+  | `illegal_names` | the names (a list, or a text split at spaces), trimmed, empty ones dropped; a list, or `""` when none is left |
+  | `limited_email_domains`, `banned_email_domains` | the domains (a list, or a text split at line feeds), trimmed, those of ASCII letters, digits, `-` and `.` without `--` or `..` kept; a list, or `""` |
+  | `moderation_keys`, `disallowed_keys` | one key per line, trimmed, empty and repeated ones dropped |
+  | `permalink_structure`, `category_base`, `tag_base` | sanitized as a URL, `http://` removed; a non-empty structure without a `%tag%` is refused |
+  | `timezone_string` | kept when PHP's `empty()` (`""`, `"0"`, 0, false, null) or a zone PHP knows (exactly as written), else refused |
+  | `WPLANG` | kept when PHP's `empty()`: no language is installed, so anything else is refused |
+  | `admin_email`, `new_admin_email` | `sanitize_email`'s cleaning (`<user@example.com>` is `user@example.com`), refused when `is_email` does not accept the result |
+  | `siteurl`, `home` | refused unless it holds `http://` or `https://` and more, then `esc_url_raw` |
+  | `default_role` | a role the site does not have becomes `subscriber`, when the site has that role (the roles come from the `SiteRoleNames` bean the security module provides; without one any value is kept) |
+  | any other option | as given |
+
+  A refused value leaves a stored value as it was (`set` returns false); `add` of a refused value stores WordPress's
+  false, an empty text. Values keep their JSON types (multisite D9): a number written to `blogname` stays a number,
+  where WordPress stores its text. Rows are not rewritten when these rules change: no QuarkWord installation predates
+  them, because nothing before 1.0 is released.
 - **Names** are PHP-trimmed (space, tab, line feed, carriage return, NUL, vertical tab); an empty name and `"0"` are
   refused, as WordPress refuses them. Names hold at most 191 characters (code points, the same limit on both
   databases), no NUL inside and no unpaired surrogate. `Options` refuses to write names starting with `qw_`: they are
@@ -353,6 +384,12 @@ string cannot be traced counts every string of its method, so it fails the build
 - Each module owns one migration version band, declared with `MigrationLocationBuildItem`; two modules claiming the
   same band, or one module claiming two, fail the build. Persistence owns `V1_*`. MySQL tables use
   `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin`; case-insensitive comparisons are written explicitly.
+
+## Differences from WordPress
+
+| Item | Difference |
+|---|---|
+| D1 | A domain of `limited_email_domains` or `banned_email_domains` is checked whatever its length. WordPress's pattern gives up on a domain of thousands of characters (PCRE's limits) and drops it. |
 
 ## Design decisions
 

@@ -23,7 +23,8 @@ import java.util.Set;
  * {@code tag_base} are empty, {@code wp_attachment_pages_enabled} the text "0" and {@code wp_page_for_privacy_policy}
  * the number 0. {@code home} and {@code siteurl} are the site's address ({@code scheme://domain/path}, no trailing
  * slash), so they need it: {@link #forNewSite(String, String)}. {@code blog_public} is not an option in QuarkWord: it
- * comes from the site record. The title is stored as given (WordPress stores it HTML-escaped).
+ * comes from the site record. The title is stored as WordPress's {@code sanitize_option} stores {@code blogname}
+ * (HTML-escaped, {@link OptionSanitizing}); pass the title as given, never an escaped one.
  */
 public final class SiteDefaults {
 
@@ -74,7 +75,9 @@ public final class SiteDefaults {
 
     private static Map<String, JsonNode> defaults(String title) {
         Map<String, JsonNode> defaults = new LinkedHashMap<>();
-        defaults.put("blogname", TextNode.valueOf(title));
+        defaults.put(
+                "blogname",
+                OptionSanitizing.stored("blogname", TextNode.valueOf(title)).orElseThrow());
         defaults.put("blogdescription", TextNode.valueOf(""));
         defaults.put("timezone_string", TextNode.valueOf(""));
         defaults.put("gmt_offset", TextNode.valueOf("0"));
