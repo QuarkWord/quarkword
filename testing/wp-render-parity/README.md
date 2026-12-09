@@ -1,0 +1,138 @@
+# WordPress render parity harness
+
+Compares block renders with WordPress 7.1.3 on a real database. Both sides build the same site from one fixture file:
+WordPress through its own APIs, QuarkWord through its own. Each side then renders the same cases, one fresh request
+per case, and the outputs are compared after normalisation. Test scope only: never published, never in the BOM.
+
+This module holds the format both sides read and the normaliser:
+
+- `RenderFixtures`: one site's content (fixture files under `src/main/resources/org/quarkword/testing/wprenderparity/fixtures/`).
+- `RenderCases` and `RenderCase`: a file of render cases against one fixture file, each with its request.
+- `RenderNormalizer`: makes one side's output comparable with the other's.
+
+The WordPress side (a php CLI over the scenario MySQL container) and the comparison are not in this module yet.
+
+## Fixture files
+
+A fixture file is a JSON object. Unknown keys, wrong types, unknown refs and broken structure are refused when the
+file is loaded, with the path of the value.
+
+| Key | Content |
+| --- | --- |
+| `timezone` | The site's `timezone_string`, e.g. `UTC` or `Europe/Paris`. |
+| `permalinkStructure` | Empty for plain links, or a structure starting with `/`. |
+| `options` | Options written with `update_option`, after the content exists (save filters apply on both sides). |
+| `postTypes` | Custom post types: `name`; optional `label`, `hierarchical` (false), `public` (true), `showInRest` (true), `rewrite` (slug), `hasArchive` (slug). |
+| `taxonomies` | Custom taxonomies: `name`, `objectTypes`; optional `label`, `hierarchical` (false), `public` (true), `showInRest` (true), `rewrite` (slug). |
+| `users` | `ref`, `login`, `role`, `displayName`; optional `email`, `description`, `firstName`, `lastName`, `deleted`. |
+| `terms` | `ref`, `taxonomy` (`category`, `post_tag` or a custom taxonomy), `name`, `slug`; optional `description`, `parentRef` (hierarchical taxonomies). |
+| `posts` | See below. |
+| `attachments` | `ref`, `id`, `fixture`, `fileName`, `dateLocal`; optional `title`, `alt`, `caption`, `description`, `authorRef`, `parentRef`, `tags` (ID3 frames of an mp3). |
+| `navMenus` | Classic menus: `ref`, `name`, optional `locations` and `items` (`ref`, `id`, `url` or `objectRef`, optional `title`, `parentRef`). |
+
+A post has `ref`, `id` and `dateLocal` (`yyyy-MM-dd HH:mm:ss`, local time), and optionally:
+
+- `type`: `post` (default), `page`, `wp_block`, `wp_navigation`, `wp_template`, `wp_template_part` or a custom
+  post type;
+- `status`: `publish` (default), `future`, `draft`, `pending` or `private`;
+- `title`, `content`, `excerpt`, `slug`, `password`, `menuOrder`;
+- `authorRef` (default: the first user; `null` for no author), `parentRef`;
+- `termRefs` (terms of taxonomies registered for the post's type: categories and tags for posts),
+  `sticky` and `format` (posts only), `thumbnailRef` (an attachment);
+- `theme` and `slug` (required for templates and template parts), `area` (template parts);
+- `modifiedLocal` (a modification date written after saving), `meta` (post meta as given).
+
+Rules both sides follow:
+
+- Every `ref` is unique across the file.
+- Posts, attachments and menu items carry an explicit `id` from 1001 to 1999, so these ids are equal on both sides.
+  Users and terms get ids each side assigns, each kind in a range of its own and apart from the other side's, so
+  that an id printed where another kind belongs names no ref and stays visible:
+
+  | Side | Users | Terms | Term taxonomy ids |
+  | --- | --- | --- | --- |
+  | WordPress | from 501 (the install's administrator included) | `wp_terms` from 2001 | `wp_term_taxonomy` from 3001 |
+  | QuarkWord | from 601 | from 4001 | from 5001, where kept apart from the term id |
+
+- The custom post types and taxonomies are registered before anything is written, and on every request.
+- The first user installs the site and must be an administrator. A `deleted` user is not created: each side gives
+  it an id in its user range that no user has, and writes that id as the author of the user's posts, as a user
+  deleted without reassigning its posts leaves them.
+- A category with the slug `uncategorized` is the install's default category: it is updated, not created.
+- Every post and attachment is created with `comment_status` and `ping_status` closed
+  (`RenderFixtures.COMMENT_STATUS`). On WordPress, `default_comment_status` and `default_ping_status` are set to
+  closed before any content is written, because fixture options are written only after the content.
+- Content is stored as an administrator stores it (unfiltered HTML).
+- An attachment's `fixture` names a `MediaFixtures` file of the REST parity harness: `jpeg:<w>x<h>`, `png:<w>x<h>`,
+  `gif:<w>x<h>`, `pdf`, `mp3` (one second, with the ID3 frames of `tags`), `wav` (one second) or `mp4:<w>x<h>` (one
+  second). It is uploaded as `fileName` into the upload folder of its `dateLocal`.
+
+Text that must hold an id writes `{id:<ref>}`: post titles, content, excerpts and meta; option values; menu item
+URLs; and a case's URL, query, cookies, options, markup and writes. Each side replaces placeholders with its own ids
+(`RenderFixtures.resolveIds`) before it writes or requests anything. A JSON string that is exactly one placeholder
+becomes a number.
+
+The fixture sets:
+
+- `base`: three users, five categories (one empty, one child), three tags, fourteen posts (sticky, aside, password,
+  private, draft, future, untitled, classic and block content), four pages in a tree, and one JPEG.
+- `singular`: a site in `Europe/Paris` with dated permalinks, users and terms whose names hold markup, posts around
+  one main post (featured image, adjacent posts, more and next-page markers, a protected and a private post, a post
+  with no author, a dangling featured image), a page tree and two attachments.
+
+## Case files
+
+A case file is a JSON object with `fixtures` (a fixture set's name, or a class path resource), an optional `theme`
+(`twentytwentyfive` by default) and `cases`. A case has:
+
+| Key | Content |
+| --- | --- |
+| `id`, `title` | A unique id, and a description. |
+| `url` | The path and query the request is resolved from. |
+| `get` | Optional: the query string `$_GET` is parsed from, when it is not the URL's own. |
+| `cookies` | Optional: cookies sent as given. |
+| `postPassword` | Optional: a password the visitor entered; each side sends its own post-password cookie for it. |
+| `asUser` | Optional: the logged-in user's ref; anonymous without it. |
+| `permalinkStructure` | Optional: the structure for this case. |
+| `options` | Optional: option values read during the case, as stored values (WordPress's `pre_option_<name>`). |
+| `writes` | Optional: `posts` (a post with a fixture post's ref replaces it and keeps its id; a new ref adds a post with a free id) and `options` (written with `update_option`), written before the main query runs and undone after the case. |
+| `markup` | The block markup rendered after the main query has run. |
+| `mode` | `do_blocks` (default) or `the_content` (the full filter chain, for the main query's first post). |
+
+## The normaliser
+
+`RenderNormalizer.Session` normalises one side of one case: its html first, then its interactivity state and config
+(`json`, object keys and string values), with one uniqid numbering across all of them, so a state keyed by an id the
+html does not hold shows as a difference. `RenderNormalizer.session(fixtures, case, ids, renderedAt)` builds one
+from that side's id of every ref, and refuses an id given to two refs (of one kind or two), a ref the fixtures and
+the case's writes do not know (other than `post-format-<slug>`, the term of a post format), and a malformed ref.
+Three steps run in order, each linear in the length of the text:
+
+1. **Term and user ids** in a fixed list of places become `{T:<ref>}` and `{U:<ref>}`: the classes `cat-item-N`,
+   `term-N`, `tag-link-N` and `author-N`; the query parameters `cat`, `tag_id` and `author` (after `?`, `&`,
+   `&amp;` or `&#038;`); and `data-term-id="N"`. An id that names no ref, or a ref of the other kind, is kept.
+   Post ids are never replaced.
+2. **uniqid values**: a word of 13 lower-case hex digits becomes `{uniqid:n}`, numbered by first appearance, when it
+   has the shape of PHP's `uniqid()` at the case's render time: its first 8 digits a second within 600 seconds of
+   it, its last 5 a microsecond (at most `f423f`). Other 13-digit words, an ISBN or a timestamp in milliseconds, are
+   compared as they are. The check also holds QuarkWord to the same shape.
+3. **E-mail links**: WordPress encodes an e-mail address at random, character by character, as plain characters or
+   numeric references. In the `href` of a `mailto:` link and in that link's text, numeric character references are
+   decoded. A decoded `" & ' < >` comes out as `&quot; &amp; &#039; &lt; &gt;`, and so does a plain `"`, `'` or `>`;
+   a plain `&` or `<` is kept. `%XX` escapes are kept as written: a `%` can be part of the address, and the block
+   output never percent-encodes it (WordPress's hex encoding of addresses, which no core block uses, is not
+   supported). Because the link text is decoded, a typographic character and its reference (`’` and `&#8217;`)
+   compare equal there. Because plain and encoded addresses compare equal, the session counts the mailto links and
+   the `@` signs written as references in their hrefs (`mailtoLinks()`, `encodedAtSigns()`); the comparison asserts
+   both counts equal on the two sides.
+
+A start tag or attribute value that never ends is skipped, and the scan goes on after it. Everything else is
+compared as emitted, including interactivity directives (directive processing is off on both sides) and white space.
+
+## Running the tests
+
+```bash
+mvn -pl testing/wp-render-parity -am test -Dtest='RenderNormalizerTest,RenderFixturesTest,RenderCasesTest' -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+They need no database and no php.

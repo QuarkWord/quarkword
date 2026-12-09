@@ -1,0 +1,287 @@
+{
+  "timezone": "UTC",
+  "permalinkStructure": "",
+  "options": {
+    "gmt_offset": 0,
+    "start_of_week": 1,
+    "posts_per_page": 10,
+    "date_format": "F j, Y"
+  },
+  "users": [
+    {
+      "ref": "alice",
+      "login": "alice",
+      "role": "administrator",
+      "displayName": "alice",
+      "email": "alice@wp.test"
+    },
+    {
+      "ref": "bob",
+      "login": "bob",
+      "role": "editor",
+      "displayName": "Bob Editor"
+    },
+    {
+      "ref": "carol",
+      "login": "carol",
+      "role": "author",
+      "displayName": "Carol Author"
+    }
+  ],
+  "terms": [
+    {
+      "ref": "uncategorized",
+      "taxonomy": "category",
+      "name": "Uncategorized",
+      "slug": "uncategorized"
+    },
+    {
+      "ref": "news",
+      "taxonomy": "category",
+      "name": "News",
+      "slug": "news",
+      "description": "News desc line one.\n\nSecond para & more."
+    },
+    {
+      "ref": "europe",
+      "taxonomy": "category",
+      "name": "Europe",
+      "slug": "europe",
+      "parentRef": "news"
+    },
+    {
+      "ref": "empty",
+      "taxonomy": "category",
+      "name": "Empty Cat",
+      "slug": "empty-cat"
+    },
+    {
+      "ref": "zeta",
+      "taxonomy": "category",
+      "name": "Zeta",
+      "slug": "zeta"
+    },
+    {
+      "ref": "cars",
+      "taxonomy": "post_tag",
+      "name": "Cars",
+      "slug": "cars"
+    },
+    {
+      "ref": "paint",
+      "taxonomy": "post_tag",
+      "name": "Paint",
+      "slug": "paint"
+    },
+    {
+      "ref": "food",
+      "taxonomy": "post_tag",
+      "name": "Food",
+      "slug": "food"
+    }
+  ],
+  "posts": [
+    {
+      "ref": "alpha",
+      "id": 1001,
+      "title": "Alpha",
+      "content": "Content of Alpha.",
+      "dateLocal": "2025-01-05 10:00:00",
+      "termRefs": [
+        "news",
+        "cars",
+        "paint",
+        "food"
+      ]
+    },
+    {
+      "ref": "bravo",
+      "id": 1002,
+      "title": "Bravo",
+      "content": "Content of Bravo.",
+      "authorRef": "bob",
+      "dateLocal": "2025-01-20 10:00:00",
+      "termRefs": [
+        "europe",
+        "cars",
+        "paint"
+      ]
+    },
+    {
+      "ref": "charlie",
+      "id": 1003,
+      "title": "Charlie",
+      "content": "Content of Charlie.",
+      "authorRef": "carol",
+      "dateLocal": "2025-02-10 10:00:00",
+      "termRefs": [
+        "uncategorized",
+        "cars"
+      ],
+      "sticky": true
+    },
+    {
+      "ref": "delta",
+      "id": 1004,
+      "title": "Delta",
+      "content": "Content of Delta.",
+      "dateLocal": "2025-03-03 10:00:00",
+      "termRefs": [
+        "zeta"
+      ],
+      "format": "aside"
+    },
+    {
+      "ref": "echo",
+      "id": 1005,
+      "title": "Echo",
+      "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+      "dateLocal": "2025-03-15 10:00:00",
+      "password": "pw",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "foxtrot",
+      "id": 1006,
+      "status": "private",
+      "title": "Foxtrot",
+      "content": "Content of Foxtrot.",
+      "dateLocal": "2025-04-01 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "golf",
+      "id": 1007,
+      "status": "draft",
+      "title": "Golf",
+      "content": "Content of Golf.",
+      "dateLocal": "2025-04-02 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "hotel",
+      "id": 1008,
+      "title": "Hotel",
+      "content": "<p>word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80</p>",
+      "dateLocal": "2025-05-05 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "india",
+      "id": 1009,
+      "title": "India",
+      "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+      "excerpt": "Hand <em>made</em> excerpt & more",
+      "dateLocal": "2025-05-20 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "juliet",
+      "id": 1010,
+      "title": "",
+      "content": "Untitled body.",
+      "dateLocal": "2025-06-06 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "mike",
+      "id": 1011,
+      "title": "Mike",
+      "content": "<!-- wp:paragraph -->\n<p>Block para one word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Second</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2025-07-07 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "classic",
+      "id": 1012,
+      "title": "Classic",
+      "content": "First classic line\nsecond line\n\nNew para [gallery] tail",
+      "dateLocal": "2025-07-08 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "kilo",
+      "id": 1013,
+      "title": "Kilo",
+      "content": "Content of Kilo.",
+      "dateLocal": "2026-12-03 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "lima",
+      "id": 1014,
+      "status": "future",
+      "title": "Lima",
+      "content": "Content of Lima.",
+      "dateLocal": "2027-01-01 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "parent",
+      "id": 1015,
+      "type": "page",
+      "title": "Parent Page",
+      "content": "Content of Parent Page.",
+      "dateLocal": "2025-01-01 09:00:00"
+    },
+    {
+      "ref": "childa",
+      "id": 1016,
+      "type": "page",
+      "title": "Child A",
+      "content": "Content of Child A.",
+      "dateLocal": "2025-01-02 09:00:00",
+      "parentRef": "parent",
+      "menuOrder": 2
+    },
+    {
+      "ref": "childb",
+      "id": 1017,
+      "type": "page",
+      "title": "Child B",
+      "content": "Content of Child B.",
+      "dateLocal": "2025-01-03 09:00:00",
+      "parentRef": "parent",
+      "menuOrder": 1
+    },
+    {
+      "ref": "other",
+      "id": 1018,
+      "type": "page",
+      "title": "Other Page",
+      "content": "Content of Other Page.",
+      "dateLocal": "2025-01-04 09:00:00"
+    }
+  ],
+  "attachments": [
+    {
+      "ref": "photo",
+      "id": 1019,
+      "fixture": "jpeg:2000x1500",
+      "fileName": "photo.jpg",
+      "title": "Photo",
+      "alt": "Alt \"text\"",
+      "dateLocal": "2026-03-04 05:06:07"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "fixtures": "org/quarkword/testing/wprenderparity/kinds.json",
+  "theme": "twentytwentyone",
+  "cases": [
+    {
+      "id": "front",
+      "title": "the front page",
+      "url": "/",
+      "markup": "<!-- wp:site-title /-->"
+    },
+    {
+      "id": "cat-as-writer",
+      "title": "a category archive as a logged-in writer, with pretty permalinks off",
+      "url": "/?cat={id:news}&paged=2",
+      "asUser": "writer",
+      "permalinkStructure": "",
+      "options": {
+        "posts_per_page": 1,
+        "page_for_posts": "{id:about}"
+      },
+      "markup": "<!-- wp:query {\"query\":{\"inherit\":true}} /-->",
+      "mode": "the_content"
+    },
+    {
+      "id": "password",
+      "title": "a protected post with its password and a cookie",
+      "url": "/hello/",
+      "get": "query-1-page=2&a[]=1",
+      "postPassword": "pw",
+      "cookies": {
+        "theme": "dark"
+      },
+      "markup": "<!-- wp:post-content /-->"
+    },
+    {
+      "id": "writes",
+      "title": "a case that adds a post, replaces one and writes an option",
+      "url": "/?p={id:extra}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "extra",
+            "id": 1020,
+            "title": "Extra",
+            "dateLocal": "2026-02-01 10:00:00",
+            "parentRef": "hello",
+            "termRefs": [
+              "news"
+            ]
+          },
+          {
+            "ref": "hello",
+            "id": 1002,
+            "title": "Hello again",
+            "dateLocal": "2026-01-02 10:00:00",
+            "authorRef": "writer"
+          }
+        ],
+        "options": {
+          "page_for_posts": "{id:extra}"
+        }
+      },
+      "markup": "<!-- wp:calendar /-->"
+    }
+  ]
+}

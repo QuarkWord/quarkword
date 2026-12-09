@@ -1,0 +1,347 @@
+{
+  "timezone": "Europe/Paris",
+  "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+  "options": {},
+  "users": [
+    {
+      "ref": "alice",
+      "login": "alice",
+      "role": "administrator",
+      "displayName": "Alice Admin",
+      "email": "alice@wp.test"
+    },
+    {
+      "ref": "bob",
+      "login": "bob",
+      "role": "author",
+      "displayName": "Bob <b>Writer</b> & \"Co\"",
+      "email": " Bob.Writer@Example.COM ",
+      "description": "Bio <em>line</em> one\n\nPara <script>x()</script> two",
+      "firstName": "Bob",
+      "lastName": "Writer"
+    },
+    {
+      "ref": "noemail",
+      "login": "noemail",
+      "role": "author",
+      "displayName": "",
+      "email": ""
+    },
+    {
+      "ref": "eve",
+      "login": "eve",
+      "role": "subscriber",
+      "displayName": "Eve",
+      "email": "eve@example.com"
+    }
+  ],
+  "terms": [
+    {
+      "ref": "uncategorized",
+      "taxonomy": "category",
+      "name": "Uncategorized",
+      "slug": "uncategorized"
+    },
+    {
+      "ref": "news",
+      "taxonomy": "category",
+      "name": "News & Views",
+      "slug": "news"
+    },
+    {
+      "ref": "local",
+      "taxonomy": "category",
+      "name": "Local",
+      "slug": "local",
+      "parentRef": "news"
+    },
+    {
+      "ref": "other",
+      "taxonomy": "category",
+      "name": "Other",
+      "slug": "other"
+    },
+    {
+      "ref": "zeta",
+      "taxonomy": "post_tag",
+      "name": "Zeta",
+      "slug": "zeta"
+    },
+    {
+      "ref": "alpha",
+      "taxonomy": "post_tag",
+      "name": "alpha <i>x</i>",
+      "slug": "alpha"
+    }
+  ],
+  "posts": [
+    {
+      "ref": "prev",
+      "id": 1001,
+      "title": "Earlier post",
+      "content": "<!-- wp:paragraph -->\n<p>Earlier.</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-03-01 10:00:00",
+      "termRefs": [
+        "other"
+      ]
+    },
+    {
+      "ref": "main",
+      "id": 1002,
+      "title": "Hello \"World\" -- it's <em>here</em>",
+      "content": "<!-- wp:paragraph -->\n<p>First paragraph with <strong>bold</strong> words.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Second &amp; last -- paragraph&nbsp;here.</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-03-04 05:06:07",
+      "termRefs": [
+        "local",
+        "news",
+        "zeta",
+        "alpha"
+      ],
+      "thumbnailRef": "photo"
+    },
+    {
+      "ref": "next",
+      "id": 1003,
+      "title": "",
+      "content": "<!-- wp:paragraph -->\n<p>Later.</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-03-08 10:00:00",
+      "termRefs": [
+        "other"
+      ]
+    },
+    {
+      "ref": "next2",
+      "id": 1004,
+      "title": "Later in news",
+      "content": "<!-- wp:paragraph -->\n<p>Later news.</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-03-09 10:00:00",
+      "termRefs": [
+        "news"
+      ]
+    },
+    {
+      "ref": "sametime",
+      "id": 1005,
+      "title": "Same time",
+      "content": "<!-- wp:paragraph -->\n<p>Same.</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-03-04 05:06:07",
+      "termRefs": [
+        "local"
+      ]
+    },
+    {
+      "ref": "protected",
+      "id": 1006,
+      "title": "Locked",
+      "content": "<!-- wp:paragraph -->\n<p>Hidden words here.</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-03-05 10:00:00",
+      "password": "secret",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "private",
+      "id": 1007,
+      "status": "private",
+      "title": "Mine",
+      "content": "<!-- wp:paragraph -->\n<p>Private words.</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-03-06 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "draft",
+      "id": 1008,
+      "status": "draft",
+      "title": "Draft one",
+      "content": "<!-- wp:paragraph -->\n<p>Draft words.</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-03-07 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "modified",
+      "id": 1009,
+      "title": "Edited",
+      "content": "<!-- wp:paragraph -->\n<p>x</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-01-01 08:00:00",
+      "modifiedLocal": "2026-02-02 09:30:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "selfref",
+      "id": 1010,
+      "title": "Self",
+      "content": "<!-- wp:paragraph -->\n<p>Before.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:post-content /-->\n\n<!-- wp:paragraph -->\n<p>After.</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-02-10 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "firstimg",
+      "id": 1011,
+      "title": "Has image",
+      "content": "<!-- wp:image -->\n<figure class=\"wp-block-image\"><img src='http://wp.test/a.jpg' alt=\"A &amp; B &hellip;\" class=x CLASS=y style=\"width:10px\"/></figure>\n<!-- /wp:image -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-02-11 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "long",
+      "id": 1012,
+      "title": "Long",
+      "content": "<!-- wp:paragraph -->\n<p>word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-02-12 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "manualexc",
+      "id": 1013,
+      "title": "Manual",
+      "content": "<!-- wp:paragraph -->\n<p>Body.</p>\n<!-- /wp:paragraph -->",
+      "excerpt": "Hand <b>written</b> excerpt with quite a few words in it to trim",
+      "authorRef": "bob",
+      "dateLocal": "2026-02-13 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "orphan",
+      "id": 1014,
+      "title": "Orphan",
+      "content": "<!-- wp:paragraph -->\n<p>No author.</p>\n<!-- /wp:paragraph -->",
+      "authorRef": null,
+      "dateLocal": "2026-02-14 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "deadthumb",
+      "id": 1015,
+      "title": "Dead thumb",
+      "content": "<!-- wp:paragraph -->\n<p>x</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-02-15 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ],
+      "meta": {
+        "_thumbnail_id": "999999"
+      }
+    },
+    {
+      "ref": "more",
+      "id": 1016,
+      "title": "More",
+      "content": "<!-- wp:paragraph -->\n<p>Teaser text.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:more -->\n<!--more-->\n<!-- /wp:more -->\n\n<!-- wp:paragraph -->\n<p>Rest text.</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-02-16 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "paged",
+      "id": 1017,
+      "title": "Paged",
+      "content": "<!-- wp:paragraph -->\n<p>Page one.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:nextpage -->\n<!--nextpage-->\n<!-- /wp:nextpage -->\n\n<!-- wp:paragraph -->\n<p>Page two.</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-02-17 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "pg_grand",
+      "id": 1018,
+      "type": "page",
+      "title": "Grand & Co",
+      "content": "<!-- wp:paragraph -->\n<p>g</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-01-10 10:00:00"
+    },
+    {
+      "ref": "pg_parent",
+      "id": 1019,
+      "type": "page",
+      "title": "",
+      "content": "<!-- wp:paragraph -->\n<p>p</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-01-11 10:00:00",
+      "parentRef": "pg_grand"
+    },
+    {
+      "ref": "pg_child",
+      "id": 1020,
+      "type": "page",
+      "title": "Child <em>page</em>",
+      "content": "<!-- wp:paragraph -->\n<p>c</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-01-12 10:00:00",
+      "parentRef": "pg_parent"
+    },
+    {
+      "ref": "pg_front",
+      "id": 1021,
+      "type": "page",
+      "title": "Front",
+      "content": "<!-- wp:paragraph -->\n<p>front</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2026-01-13 10:00:00"
+    },
+    {
+      "ref": "pg_posts",
+      "id": 1022,
+      "type": "page",
+      "title": "Blog",
+      "content": "",
+      "authorRef": "bob",
+      "dateLocal": "2026-01-14 10:00:00"
+    }
+  ],
+  "attachments": [
+    {
+      "ref": "photo",
+      "id": 1023,
+      "fixture": "jpeg:2000x1500",
+      "fileName": "photo.jpg",
+      "title": "Photo",
+      "alt": "Alt \"text\"",
+      "authorRef": "alice",
+      "dateLocal": "2026-03-01 00:00:00"
+    },
+    {
+      "ref": "attached",
+      "id": 1024,
+      "fixture": "png:120x80",
+      "fileName": "att.png",
+      "title": "Attached",
+      "parentRef": "main",
+      "authorRef": "alice",
+      "dateLocal": "2026-03-04 05:06:07"
+    }
+  ]
+}

@@ -25,6 +25,7 @@
     <module>wp-scenario</module>
     <module>wp-core-blocks</module>
     <module>wp-rest-parity</module>
+    <module>wp-render-parity</module>
     <module>media-image-contract</module>
   </modules>
 

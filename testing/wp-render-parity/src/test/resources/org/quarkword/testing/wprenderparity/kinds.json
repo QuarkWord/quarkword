@@ -1,0 +1,240 @@
+{
+  "postTypes": [
+    {
+      "name": "book",
+      "label": "Books",
+      "hierarchical": false,
+      "public": true,
+      "showInRest": true,
+      "rewrite": "books-item",
+      "hasArchive": "books"
+    }
+  ],
+  "taxonomies": [
+    {
+      "name": "genre",
+      "label": "Genres",
+      "objectTypes": [
+        "book"
+      ],
+      "hierarchical": true,
+      "rewrite": "genre"
+    },
+    {
+      "name": "shelf",
+      "objectTypes": [
+        "book",
+        "post"
+      ],
+      "public": false,
+      "showInRest": false
+    }
+  ],
+  "timezone": "Europe/Paris",
+  "permalinkStructure": "/%postname%/",
+  "options": {
+    "blogname": "A & B",
+    "show_on_front": "page",
+    "page_on_front": "{id:about}",
+    "default_category": "{id:news}",
+    "qw_note": "news is {id:news}, about is {id:about}"
+  },
+  "users": [
+    {
+      "ref": "admin",
+      "login": "admin",
+      "role": "administrator",
+      "displayName": "Admin",
+      "email": "admin@example.org"
+    },
+    {
+      "ref": "writer",
+      "login": "writer",
+      "role": "contributor",
+      "displayName": "Writer"
+    },
+    {
+      "ref": "gone",
+      "login": "gone",
+      "role": "author",
+      "displayName": "Gone",
+      "deleted": true
+    }
+  ],
+  "terms": [
+    {
+      "ref": "uncategorized",
+      "taxonomy": "category",
+      "name": "Uncategorized",
+      "slug": "uncategorized"
+    },
+    {
+      "ref": "news",
+      "taxonomy": "category",
+      "name": "News",
+      "slug": "news"
+    },
+    {
+      "ref": "fiction",
+      "taxonomy": "genre",
+      "name": "Fiction",
+      "slug": "fiction"
+    },
+    {
+      "ref": "scifi",
+      "taxonomy": "genre",
+      "name": "Sci & Fi",
+      "slug": "scifi",
+      "parentRef": "fiction"
+    },
+    {
+      "ref": "top",
+      "taxonomy": "shelf",
+      "name": "Top",
+      "slug": "top"
+    }
+  ],
+  "posts": [
+    {
+      "ref": "about",
+      "id": 1001,
+      "type": "page",
+      "title": "About",
+      "dateLocal": "2026-01-01 10:00:00",
+      "slug": "about-us"
+    },
+    {
+      "ref": "hello",
+      "id": 1002,
+      "title": "Hello",
+      "dateLocal": "2026-01-02 10:00:00",
+      "authorRef": "writer",
+      "content": "<!-- wp:query {\"query\":{\"taxQuery\":{\"category\":[{id:news}]}}} /-->",
+      "termRefs": [
+        "news"
+      ],
+      "thumbnailRef": "logo",
+      "meta": {
+        "footnotes": ""
+      }
+    },
+    {
+      "ref": "synced",
+      "id": 1003,
+      "type": "wp_block",
+      "title": "Synced",
+      "content": "<!-- wp:paragraph --><p>Synced</p><!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-03 10:00:00"
+    },
+    {
+      "ref": "menu-nav",
+      "id": 1004,
+      "type": "wp_navigation",
+      "title": "Main",
+      "content": "<!-- wp:navigation-link {\"label\":\"About\",\"id\":1001,\"kind\":\"post-type\",\"type\":\"page\"} /-->",
+      "dateLocal": "2026-01-04 10:00:00"
+    },
+    {
+      "ref": "header",
+      "id": 1005,
+      "type": "wp_template_part",
+      "title": "Header",
+      "slug": "header",
+      "theme": "twentytwentyfive",
+      "area": "header",
+      "content": "<!-- wp:site-title /-->",
+      "dateLocal": "2026-01-05 10:00:00"
+    },
+    {
+      "ref": "single",
+      "id": 1006,
+      "type": "wp_template",
+      "title": "Single",
+      "slug": "single",
+      "status": "publish",
+      "theme": "twentytwentyfive",
+      "content": "<!-- wp:template-part {\"slug\":\"header\"} /-->",
+      "dateLocal": "2026-01-06 10:00:00"
+    },
+    {
+      "ref": "dune",
+      "id": 1011,
+      "type": "book",
+      "title": "Dune",
+      "dateLocal": "2026-01-08 10:00:00",
+      "termRefs": [
+        "scifi",
+        "top"
+      ],
+      "authorRef": "gone"
+    }
+  ],
+  "attachments": [
+    {
+      "ref": "logo",
+      "id": 1007,
+      "fixture": "png:400x200",
+      "fileName": "logo.png",
+      "title": "logo",
+      "dateLocal": "2026-01-07 10:00:00",
+      "caption": "The <em>logo</em>",
+      "description": "Long text"
+    },
+    {
+      "ref": "song",
+      "id": 1012,
+      "fixture": "mp3",
+      "fileName": "song.mp3",
+      "title": "Song",
+      "dateLocal": "2026-01-09 10:00:00",
+      "tags": {
+        "title": "Song",
+        "artist": "Band"
+      }
+    },
+    {
+      "ref": "clip",
+      "id": 1013,
+      "fixture": "mp4:640x360",
+      "fileName": "clip.mp4",
+      "title": "Clip",
+      "dateLocal": "2026-01-09 10:00:00"
+    },
+    {
+      "ref": "tone",
+      "id": 1014,
+      "fixture": "wav",
+      "fileName": "tone.wav",
+      "dateLocal": "2026-01-09 10:00:00"
+    }
+  ],
+  "navMenus": [
+    {
+      "ref": "primary",
+      "name": "Primary",
+      "locations": [
+        "primary"
+      ],
+      "items": [
+        {
+          "ref": "item-about",
+          "id": 1008,
+          "title": "About us",
+          "objectRef": "about"
+        },
+        {
+          "ref": "item-news",
+          "id": 1009,
+          "objectRef": "news",
+          "parentRef": "item-about"
+        },
+        {
+          "ref": "item-out",
+          "id": 1010,
+          "title": "Out",
+          "url": "https://example.com/out?x={id:hello}"
+        }
+      ]
+    }
+  ]
+}
