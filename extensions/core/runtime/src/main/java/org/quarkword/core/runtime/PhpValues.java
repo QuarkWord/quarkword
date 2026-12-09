@@ -6,7 +6,10 @@ import java.math.MathContext;
 import java.math.RoundingMode;
 import java.util.OptionalDouble;
 
-/** PHP's conversions of option values, where WordPress code relies on them. */
+/**
+ * PHP's conversions of option and request values, where WordPress code relies on them: the leading number of a text,
+ * the integer and string conversions of a JSON value.
+ */
 public final class PhpValues {
 
     /** Longest numeric prefix read; a longer number is treated as no number. */
@@ -14,6 +17,9 @@ public final class PhpValues {
 
     /** PHP's {@code precision} setting, used when a float becomes a string. */
     private static final int PRECISION = 14;
+
+    private static final double TWO_POW_63 = 0x1p63;
+    private static final double TWO_POW_64 = 0x1p64;
 
     private PhpValues() {}
 
@@ -117,6 +123,196 @@ public final class PhpValues {
             return digits + "E" + (exponent < 0 ? "-" : "+") + Math.abs(exponent);
         }
         return rounded.stripTrailingZeros().toPlainString();
+    }
+
+    /**
+     * PHP's {@code (int)}: an integer as it is; a float truncated, 0 when not finite and taken modulo 2^64 beyond the
+     * range; a string by its leading numeric part, saturating at the range's ends (a non-finite value gives 0); true
+     * 1; null 0; an array 0 when empty, else 1.
+     */
+    public static long toLong(JsonNode value) {
+        if (value == null || value.isNull()) {
+            return 0;
+        }
+        if (value.isIntegralNumber() && value.canConvertToLong()) {
+            return value.longValue();
+        }
+        if (value.isNumber()) {
+            return doubleToLong(value.doubleValue());
+        }
+        if (value.isBoolean()) {
+            return value.booleanValue() ? 1 : 0;
+        }
+        if (value.isTextual()) {
+            return stringToLong(value.textValue());
+        }
+        return value.isEmpty() ? 0 : 1;
+    }
+
+    /** PHP's conversion of a float to an integer: 0 when not finite, truncated in range, else modulo 2^64. */
+    public static long doubleToLong(double value) {
+        if (!Double.isFinite(value)) {
+            return 0;
+        }
+        if (value >= -TWO_POW_63 && value < TWO_POW_63) {
+            return (long) value;
+        }
+        double mod = value % TWO_POW_64;
+        if (mod < 0) {
+            mod += TWO_POW_64;
+        }
+        if (mod >= TWO_POW_63) {
+            mod -= TWO_POW_64;
+        }
+        return (long) mod;
+    }
+
+    /** PHP's {@code (string)}: floats with 14 significant digits, true "1", false and null "", an array "Array". */
+    public static String toPhpString(JsonNode value) {
+        if (value == null || value.isNull()) {
+            return "";
+        }
+        String text = stringOf(value);
+        return text == null ? "Array" : text;
+    }
+
+    /**
+     * PHP 8's integer conversion of a numeric string: the leading numeric part after whitespace; an integral one
+     * saturates at the range's ends, a fractional or exponent one is converted as a float (0 when not finite).
+     */
+    private static long stringToLong(String text) {
+        int length = text.length();
+        int i = 0;
+        while (i < length && isPhpWhitespace(text.charAt(i))) {
+            i++;
+        }
+        int start = i;
+        if (i < length && (text.charAt(i) == '+' || text.charAt(i) == '-')) {
+            i++;
+        }
+        int digits = 0;
+        while (i < length && isDigit(text.charAt(i))) {
+            i++;
+            digits++;
+        }
+        boolean integral = true;
+        if (i < length && text.charAt(i) == '.') {
+            int afterPoint = i + 1;
+            int fraction = 0;
+            while (afterPoint + fraction < length && isDigit(text.charAt(afterPoint + fraction))) {
+                fraction++;
+            }
+            if (digits + fraction > 0) {
+                i = afterPoint + fraction;
+                digits += fraction;
+                integral = false;
+            }
+        }
+        if (digits == 0) {
+            return 0;
+        }
+        if (i < length && (text.charAt(i) == 'e' || text.charAt(i) == 'E')) {
+            int j = i + 1;
+            if (j < length && (text.charAt(j) == '+' || text.charAt(j) == '-')) {
+                j++;
+            }
+            int exponentStart = j;
+            while (j < length && isDigit(text.charAt(j))) {
+                j++;
+            }
+            if (j > exponentStart) {
+                i = j;
+                integral = false;
+            }
+        }
+        String number = text.substring(start, i);
+        if (integral) {
+            try {
+                return Long.parseLong(number.charAt(0) == '+' ? number.substring(1) : number);
+            } catch (NumberFormatException overflow) {
+                return number.charAt(0) == '-' ? Long.MIN_VALUE : Long.MAX_VALUE;
+            }
+        }
+        double parsed = Double.parseDouble(number);
+        if (!Double.isFinite(parsed)) {
+            return 0;
+        }
+        if (parsed >= TWO_POW_63) {
+            return Long.MAX_VALUE;
+        }
+        if (parsed < -TWO_POW_63) {
+            return Long.MIN_VALUE;
+        }
+        return (long) parsed;
+    }
+
+    /**
+     * PHP's {@code empty()} of a value: null, false, 0, 0.0, {@code ""}, {@code "0"} and an empty array (a JSON array
+     * or object).
+     */
+    public static boolean isEmpty(JsonNode value) {
+        if (value == null || value.isNull() || value.isMissingNode()) {
+            return true;
+        }
+        if (value.isBoolean()) {
+            return !value.booleanValue();
+        }
+        if (value.isNumber()) {
+            return value.isIntegralNumber() ? value.bigIntegerValue().signum() == 0 : value.doubleValue() == 0.0;
+        }
+        if (value.isTextual()) {
+            return value.textValue().isEmpty() || value.textValue().equals("0");
+        }
+        return value.isContainerNode() && value.isEmpty();
+    }
+
+    /**
+     * PHP 8's numeric string ({@code is_numeric} of a string): optional leading and trailing whitespace (space, tab,
+     * line feed, carriage return, vertical tab, form feed), an optional sign, digits with an optional fraction or a
+     * fraction alone, and an optional exponent; nothing else (no hexadecimal, binary or underscores).
+     */
+    public static boolean isNumeric(String text) {
+        int length = text.length();
+        int i = 0;
+        while (i < length && isPhpWhitespace(text.charAt(i))) {
+            i++;
+        }
+        if (i < length && (text.charAt(i) == '+' || text.charAt(i) == '-')) {
+            i++;
+        }
+        int digits = 0;
+        while (i < length && isDigit(text.charAt(i))) {
+            i++;
+            digits++;
+        }
+        if (i < length && text.charAt(i) == '.') {
+            i++;
+            while (i < length && isDigit(text.charAt(i))) {
+                i++;
+                digits++;
+            }
+        }
+        if (digits == 0) {
+            return false;
+        }
+        if (i < length && (text.charAt(i) == 'e' || text.charAt(i) == 'E')) {
+            int j = i + 1;
+            if (j < length && (text.charAt(j) == '+' || text.charAt(j) == '-')) {
+                j++;
+            }
+            int exponent = j;
+            while (j < length && isDigit(text.charAt(j))) {
+                j++;
+            }
+            if (j == exponent) {
+                return false;
+            }
+            i = j;
+        }
+        while (i < length && isPhpWhitespace(text.charAt(i))) {
+            i++;
+        }
+        return i == length;
     }
 
     static boolean isPhpWhitespace(char c) {

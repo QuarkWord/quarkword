@@ -27,6 +27,12 @@
       <artifactId>quarkus-jackson</artifactId>
     </dependency>
     <dependency>
+      <!-- for SiteZones: the site's time zone as WordPress derives it -->
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-php-date</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
       <groupId>jakarta.ws.rs</groupId>
       <artifactId>jakarta.ws.rs-api</artifactId>
       <optional>true</optional>

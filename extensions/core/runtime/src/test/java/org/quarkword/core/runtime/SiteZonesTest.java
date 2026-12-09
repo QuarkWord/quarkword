@@ -2,6 +2,7 @@ package org.quarkword.core.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
@@ -38,7 +39,7 @@ class SiteZonesTest {
 
     /*
      * Expected values below were checked with PHP 8.4 running wp_timezone_string() and wp_timezone() from the pinned
-     * WordPress 7.1.3 sources with stubbed options.
+     * WordPress 7.1.3 sources with stubbed options; where wp_timezone() fails, the offset is used instead.
      */
 
     @Test
@@ -75,17 +76,29 @@ class SiteZonesTest {
     }
 
     @Test
-    void onlyIanaRegionIdsAreZoneNames() {
+    void zoneNamesAreReadAsPhpReadsThem() {
         assertThat(SiteZones.zoneOf(" Europe/Paris", "0")).isEqualTo(ZoneId.of("Europe/Paris"));
         assertThat(SiteZones.zoneOf("\tEurope/Paris", "0")).isEqualTo(ZoneId.of("Europe/Paris"));
         assertThat(SiteZones.zoneOf("Etc/GMT+5", "0")).isEqualTo(ZoneId.of("Etc/GMT+5"));
+        assertThat(offsetOf(SiteZones.zoneOf("+05:00", "2"))).isEqualTo(ZoneOffset.ofHours(5));
+        assertThat(offsetOf(SiteZones.zoneOf("EST", "2"))).isEqualTo(ZoneOffset.ofHours(-5));
+        assertThat(offsetOf(SiteZones.zoneOf("CET", "2"))).isEqualTo(ZoneOffset.ofHours(1));
+        assertThat(offsetOf(SiteZones.zoneOf("Z", "2"))).isEqualTo(ZoneOffset.UTC);
+    }
+
+    @Test
+    void namesWordPressFailsOnFallBackToTheOffset() {
         assertThat(SiteZones.zoneOf("UTC+5", "2")).isEqualTo(ZoneOffset.ofHours(2));
         assertThat(SiteZones.zoneOf("UTC-03:30", "2")).isEqualTo(ZoneOffset.ofHours(2));
         assertThat(SiteZones.zoneOf("UT", "2")).isEqualTo(ZoneOffset.ofHours(2));
-        assertThat(SiteZones.zoneOf("Z", "2")).isEqualTo(ZoneOffset.ofHours(2));
-        assertThat(SiteZones.zoneOf("+05:00", "2")).isEqualTo(ZoneOffset.ofHours(2));
         assertThat(SiteZones.zoneOf("SystemV/EST5", "2")).isEqualTo(ZoneOffset.ofHours(2));
-        assertThat(SiteZones.zoneOf("EST", "2")).isEqualTo(ZoneOffset.ofHours(2));
+        assertThat(SiteZones.zoneOf("Europe/Paris ", "0")).isEqualTo(ZoneOffset.UTC);
+        assertThat(SiteZones.zoneOf("America/New York", "3")).isEqualTo(ZoneOffset.ofHours(3));
+        assertThat(SiteZones.zoneOf("Europe/Paris Berlin", "3")).isEqualTo(ZoneOffset.ofHours(3));
+    }
+
+    private static ZoneOffset offsetOf(ZoneId zone) {
+        return zone.getRules().getOffset(Instant.parse("2026-01-15T12:00:00Z"));
     }
 
     @Test

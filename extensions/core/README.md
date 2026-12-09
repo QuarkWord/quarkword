@@ -84,21 +84,19 @@ The typed readers convert values the way WordPress code sees them:
 
 ### Time zone
 
-`zone()` follows WordPress's rules:
+`zone()` follows WordPress's `wp_timezone()`, through `WpTimezone` of `quarkword-lib-php-date`:
 
-1. `timezone_string`, when it is an IANA region id such as `Europe/Paris` (matched ignoring case and PHP-trimmed
-   whitespace, at most 64 characters);
+1. `timezone_string`, when PHP reads it as a zone: a region id such as `Europe/Paris` (matched ignoring case, leading
+   spaces and tabs skipped), a zone abbreviation PHP knows such as `EST` or `CET` (a fixed offset), or a fixed offset
+   such as `+05:00`;
 2. otherwise `gmt_offset` in hours, read as PHP's `(float)` cast reads it (a leading number, the rest ignored; `true`
    counts as 1) and cut to whole hours and whole minutes the way WordPress formats the offset (`5.75` is `+05:45`,
    `-2.5` is `-02:30`);
 3. otherwise UTC.
 
-Where WordPress itself fails or Java cannot follow, QuarkWord differs on purpose:
-
-- a `timezone_string` that is not an IANA region id falls back to `gmt_offset` (WordPress fails). This covers forms
-  only Java understands (`UTC+5`, `UTC-03:30`, `UT`, `SystemV/...`), PHP's fixed-offset abbreviations (`EST`, `PST`,
-  `CET` as a fixed offset, `z`) and names that exist only in one host's time zone data;
-- offsets beyond 18 hours, which `java.time` cannot represent, give UTC.
+Where WordPress itself fails or Java cannot follow, the library differs on purpose (its README lists each case): a
+`timezone_string` PHP cannot read, which makes WordPress fail (trailing white space, `UTC+3`), falls back to
+`gmt_offset`, and offsets beyond 18 hours, which `java.time` cannot represent, give UTC.
 
 ## Per-site features
 

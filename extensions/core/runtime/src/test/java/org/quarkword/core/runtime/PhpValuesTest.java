@@ -73,4 +73,44 @@ class PhpValuesTest {
         assertThat(PhpValues.leadingFloat("1".repeat(64) + "e+1")).isEmpty();
         assertThat(PhpValues.leadingFloat(" ".repeat(1000) + "5")).isEqualTo(OptionalDouble.of(5));
     }
+
+    /* Expected values recorded with PHP 8.4's (int) and (string) casts. */
+    @Test
+    void integersAreReadAsPhpCastsThem() {
+        String[][] texts = {
+            {"12abc", "12"},
+            {" 5", "5"},
+            {"5.9", "5"},
+            {"-5.9", "-5"},
+            {"1e3", "1000"},
+            {"9223372036854775808", "9223372036854775807"},
+            {"-9223372036854775809", "-9223372036854775808"},
+            {"1e30", "9223372036854775807"},
+            {"abc", "0"},
+            {"", "0"},
+            {"0x1A", "0"},
+            {" \t\n42", "42"}
+        };
+        for (String[] text : texts) {
+            assertThat(PhpValues.toLong(TextNode.valueOf(text[0]))).as(text[0]).isEqualTo(Long.parseLong(text[1]));
+        }
+        assertThat(PhpValues.toLong(DoubleNode.valueOf(1e19))).isEqualTo(-8446744073709551616L);
+        assertThat(PhpValues.toLong(DoubleNode.valueOf(-1.5))).isEqualTo(-1);
+        assertThat(PhpValues.toLong(BooleanNode.TRUE)).isEqualTo(1);
+        assertThat(PhpValues.toLong(NullNode.getInstance())).isZero();
+        assertThat(PhpValues.toLong(JsonNodeFactory.instance.arrayNode())).isZero();
+        assertThat(PhpValues.toLong(JsonNodeFactory.instance.arrayNode().add(1)))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void valuesAreWrittenAsPhpCastsThemToText() {
+        assertThat(PhpValues.toPhpString(DoubleNode.valueOf(1.0E25))).isEqualTo("1.0E+25");
+        assertThat(PhpValues.toPhpString(DoubleNode.valueOf(0.1))).isEqualTo("0.1");
+        assertThat(PhpValues.toPhpString(BooleanNode.TRUE)).isEqualTo("1");
+        assertThat(PhpValues.toPhpString(BooleanNode.FALSE)).isEmpty();
+        assertThat(PhpValues.toPhpString(NullNode.getInstance())).isEmpty();
+        assertThat(PhpValues.toPhpString(LongNode.valueOf(-7))).isEqualTo("-7");
+        assertThat(PhpValues.toPhpString(JsonNodeFactory.instance.objectNode())).isEqualTo("Array");
+    }
 }
