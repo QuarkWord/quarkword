@@ -448,13 +448,15 @@ final class RenderArbitraries {
                 }
             }
             case EXCERPT -> {
-                // no core/heading: its style handle is M3f's (README D9)
-                switch (random.nextInt(5)) {
+                // the heading as saved, its class written: WordPress's heading callback then adds nothing, as here
+                switch (random.nextInt(6)) {
                     case 0 -> paragraph(random, palette, out);
                     case 1 -> out.append("<!-- wp:more --><!--more--><!-- /wp:more -->");
                     case 2 ->
                         out.append("<!-- wp:image --><figure class=\"wp-block-image\"><img src=\"x.jpg\" alt=\"\"/>"
                                 + "</figure><!-- /wp:image -->");
+                    case 3 ->
+                        out.append("<!-- wp:heading --><h2 class=\"wp-block-heading\">H</h2><!-- /wp:heading -->");
                     default -> wrapper(random, depth, out);
                 }
             }
@@ -499,7 +501,7 @@ final class RenderArbitraries {
     /**
      * A wrapper block of generated excerpts ({@code core/group}, {@code core/columns}, {@code core/column}) holding
      * paragraphs or another wrapper: never empty, as WordPress renders an empty wrapper whole, with the layout support
-     * and the core style handle the harness pipeline lacks (README D1, D9).
+     * the harness pipeline lacks (README D1).
      */
     private static void wrapper(RandomGenerator random, int depth, StringBuilder out) {
         String name = pick(random, List.of("group", "columns", "column"));
