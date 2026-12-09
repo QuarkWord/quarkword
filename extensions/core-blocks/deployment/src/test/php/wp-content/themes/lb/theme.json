@@ -1,0 +1,4 @@
+{"version": 3, "settings": {"appearanceTools": true, "layout": {"contentSize": "650px", "wideSize": "1200px"},
+ "dimensions": {"dimensionSizes": [{"slug": "half-ish", "size": "45%", "name": "H"}, {"slug": "wideBox", "size": "20rem", "name": "W"}]},
+ "blocks": {"core/image": {"lightbox": {"enabled": true, "allowEditing": true}}}},
+ "styles": {"color": {"background": "#123456", "text": "red\" onload=\"x"}, "blocks": {"core/gallery": {"spacing": {"blockGap": "2rem"}}}}}

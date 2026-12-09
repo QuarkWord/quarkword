@@ -4,6 +4,8 @@ import io.quarkus.maven.dependency.ArtifactKey;
 import io.quarkus.test.QuarkusExtensionTest;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
+import org.jboss.shrinkwrap.api.spec.JavaArchive;
 
 /**
  * Test applications with the core blocks module (and so the blocks, blocks-render, posts, taxonomy, security and
@@ -25,21 +27,30 @@ public final class CoreBlocksApp {
 
     /** An application with the WordPress core data. */
     public static QuarkusExtensionTest with(Class<?>... classes) {
-        return app(Set.of(), classes);
+        return app(Set.of(), jar -> {}, classes);
+    }
+
+    /** An application with the WordPress core data, whose archive {@code more} adds to (resources, for example). */
+    public static QuarkusExtensionTest with(Consumer<JavaArchive> more, Class<?>... classes) {
+        return app(Set.of(), more, classes);
     }
 
     /** An application without the WordPress core data, as an application without the data jar is. */
     public static QuarkusExtensionTest withoutCoreData(Class<?>... classes) {
-        return app(Set.of(CORE_DATA), classes);
+        return app(Set.of(CORE_DATA), jar -> {}, classes);
     }
 
-    private static QuarkusExtensionTest app(Set<ArtifactKey> excluded, Class<?>... classes) {
+    private static QuarkusExtensionTest app(
+            Set<ArtifactKey> excluded, Consumer<JavaArchive> more, Class<?>... classes) {
         return new QuarkusExtensionTest()
                 .setExcludedDependencies(excluded)
-                .withApplicationRoot(jar -> jar.addClasses(classes)
-                        .addClasses(TestDb.class, CoreBlocksApp.class, Failures.class)
-                        .addAsResource(RESOURCES + "icon-registry-7.1.3.sha256")
-                        .addAsResource(RESOURCES + "registration-order-7.1.3.txt"))
+                .withApplicationRoot(jar -> {
+                    jar.addClasses(classes)
+                            .addClasses(TestDb.class, CoreBlocksApp.class, Failures.class)
+                            .addAsResource(RESOURCES + "icon-registry-7.1.3.sha256")
+                            .addAsResource(RESOURCES + "registration-order-7.1.3.txt");
+                    more.accept(jar);
+                })
                 .overrideConfigKey("quarkus.datasource.\"quarkword\".db-kind", TestDb.kind())
                 .overrideConfigKey("quarkus.datasource.devservices.enabled", "false")
                 .overrideConfigKey("quarkus.keycloak.devservices.enabled", "false")

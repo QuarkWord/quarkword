@@ -1,0 +1,13 @@
+# Deliberate differences of the core blocks' markup comparison (ClassicMarkupParityTest, LbMarkupParityTest,
+# LbtopMarkupParityTest) from WordPress 7.1.3, one per line:
+#   <case-glob> <aspect> <label> <reason>
+# <case-glob> is a case id of markup-parity-cases.json or a generated case id (g-<family>-<n>), with the globs * and
+# ?, or "none" for a difference no case of the comparison can show. <aspect> is html, styles, scriptModules,
+# interactivityState, interactivityConfig, supportCss or footer.
+# <label> is a row of the "Differences from WordPress" table of extensions/core-blocks/README.md; the rows are checked
+# against this file and render-parity-known-differences.txt of integration-tests/core-blocks together. Each theme's run
+# asserts the entries whose case-glob matches one of its cases: one whose comparisons all match WordPress fails it, and
+# an entry that matches no case of any theme fails every run.
+
+# The image sizes fix's inline style is queued by the first content filter here, first in the page's head in WordPress.
+qwclassic/paragraph-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)

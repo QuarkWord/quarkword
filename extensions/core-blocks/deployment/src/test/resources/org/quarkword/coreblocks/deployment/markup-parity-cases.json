@@ -1,0 +1,82 @@
+[
+  {
+    "id": "qwclassic/paragraph-class-on-first-p",
+    "title": "paragraph: the block's class goes on the first p only",
+    "theme": "qwclassic",
+    "family": "paragraph",
+    "markup": "<!-- wp:paragraph --><p class=\"x\">a</p><p>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/paragraph-without-p",
+    "title": "paragraph: content without a p is kept as it is",
+    "theme": "qwclassic",
+    "family": "paragraph",
+    "markup": "<!-- wp:paragraph --><div>a</div><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/paragraph-void",
+    "title": "paragraph: a void block renders nothing and queues nothing",
+    "theme": "qwclassic",
+    "family": "paragraph",
+    "markup": "<!-- wp:paragraph /-->",
+    "content": false
+  },
+  {
+    "id": "lb/paragraph-class-on-first-p",
+    "title": "paragraph: the block's class goes on the first p only",
+    "theme": "lb",
+    "family": "paragraph",
+    "markup": "<!-- wp:paragraph --><p class=\"x\">a</p><p>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/paragraph-without-p",
+    "title": "paragraph: content without a p is kept as it is",
+    "theme": "lb",
+    "family": "paragraph",
+    "markup": "<!-- wp:paragraph --><div>a</div><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/paragraph-void",
+    "title": "paragraph: a void block renders nothing and queues nothing",
+    "theme": "lb",
+    "family": "paragraph",
+    "markup": "<!-- wp:paragraph /-->",
+    "content": false
+  },
+  {
+    "id": "lbtop/paragraph-class-on-first-p",
+    "title": "paragraph: the block's class goes on the first p only",
+    "theme": "lbtop",
+    "family": "paragraph",
+    "markup": "<!-- wp:paragraph --><p class=\"x\">a</p><p>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/paragraph-without-p",
+    "title": "paragraph: content without a p is kept as it is",
+    "theme": "lbtop",
+    "family": "paragraph",
+    "markup": "<!-- wp:paragraph --><div>a</div><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/paragraph-void",
+    "title": "paragraph: a void block renders nothing and queues nothing",
+    "theme": "lbtop",
+    "family": "paragraph",
+    "markup": "<!-- wp:paragraph /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/paragraph-in-the-content",
+    "title": "paragraph: through the_content, for a post holding it",
+    "theme": "qwclassic",
+    "family": "paragraph",
+    "markup": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
+    "content": true
+  }
+]
