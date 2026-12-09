@@ -43,4 +43,26 @@ class TextFieldsTest {
         assertThat(TextFields.textField("<" + "a<".repeat(n))).isNotNull();
         assertThat(System.nanoTime() - started).isLessThan(5_000_000_000L);
     }
+
+    /*
+     * Values recorded with PHP 8.4 on WordPress 7.1.3: sanitize_user_field('display_name', wp_slash(text), 0, 'db'),
+     * unslashed, with WordPress's default filters loaded.
+     */
+    @Test
+    void namesAreStoredAsWordPressSaveFiltersStoreThem() {
+        KsesContext display = KsesContext.named("pre_user_display_name");
+        assertThat(TextFields.savedName("<script>x</script>A & \"B\" a\\b %41 <b", display))
+                .isEqualTo("A &amp; \"B\" a\\b &lt;b");
+        assertThat(TextFields.savedName("<script>x</script>Ann", display)).isEqualTo("Ann");
+        assertThat(TextFields.savedName("Tom & Jerry", display)).isEqualTo("Tom &amp; Jerry");
+        assertThat(TextFields.savedName("a<b c\td", display)).isEqualTo("a&lt;b c d");
+        assertThat(TextFields.savedName("  ", display)).isEmpty();
+    }
+
+    @Test
+    void savedNamesNeedTextAndAFilter() {
+        assertThatThrownBy(() -> TextFields.savedName(null, KsesContext.named("pre_term_name")))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> TextFields.savedName("a", null)).isInstanceOf(NullPointerException.class);
+    }
 }

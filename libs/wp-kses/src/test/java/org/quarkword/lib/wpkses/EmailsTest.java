@@ -82,4 +82,39 @@ class EmailsTest {
     void nullThrows() {
         assertThatThrownBy(() -> Emails.isEmail(null)).isInstanceOf(NullPointerException.class);
     }
+
+    /*
+     * sanitize_option('admin_email', x) on WordPress 7.1.3 (PHP 8.4): the address sanitize_email gives when is_email
+     * accepts it, else nothing (the stored address stays).
+     */
+    @Test
+    void addressesAreCleanedAsWordPressCleansThem() {
+        String[][] cleaned = {
+            {" user@example.com", "user@example.com"},
+            {"<user@example.com>", "user@example.com"},
+            {"user@example.com\n", "user@example.com"},
+            {"us er@example.com", "user@example.com"},
+            {"user@@example.com", "user@example.com"},
+            {"user@exa_mple.com", "user@example.com"},
+            {"x@-ex.test", "x@ex.test"},
+            {"x@ex.test.", "x@ex.test"},
+            {"x@ex.test-", "x@ex.test"},
+            {"x@\u00e9x.test", "x@x.test"},
+            {"u\"x@ex.test", "ux@ex.test"},
+            {"x@ex.test<script>", "x@ex.testscript"},
+            {".x@ex.test", ".x@ex.test"},
+            {"u'x@ex.test", "u'x@ex.test"},
+            {"u&s@example.com", "u&s@example.com"}
+        };
+        for (String[] pair : cleaned) {
+            String result = Emails.sanitizeEmail(pair[0]);
+            assertThat(result).as(pair[0]).isEqualTo(pair[1]);
+            assertThat(Emails.isEmail(result)).as(pair[0]).isTrue();
+        }
+        for (String refused : List.of("x@ex..test", "x@ex", "a@b.c", "\u00ff@ex.test", "", "@ex.test")) {
+            assertThat(Emails.isEmail(Emails.sanitizeEmail(refused)))
+                    .as(refused)
+                    .isFalse();
+        }
+    }
 }

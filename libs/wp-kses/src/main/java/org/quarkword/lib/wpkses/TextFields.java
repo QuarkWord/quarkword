@@ -10,6 +10,8 @@ import java.util.Objects;
  */
 public final class TextFields {
 
+    private static final Kses NAMES = Kses.wordPress();
+
     private TextFields() {}
 
     /**
@@ -26,6 +28,54 @@ public final class TextFields {
     /** {@link #textField} keeping tabs and line breaks (WordPress's textarea-field sanitizing). */
     public static String textareaField(String text) {
         return field(Objects.requireNonNull(text, "text"), true);
+    }
+
+    /**
+     * The save filters WordPress gives a one-line name ({@code pre_term_name}, {@code pre_user_display_name},
+     * {@code pre_user_first_name}, {@code pre_user_last_name}, {@code pre_user_nickname}): {@link #textField}, kses
+     * with the allowed tags of {@code filter} (which unslashes the text, filters it and slashes it again), then
+     * '&amp;', '&lt;' and '&gt;' encoded. WordPress runs them on slashed text and unslashes what they return; this
+     * method takes the text as it is meant (not slashed) and gives what such a correctly slashed call stores, so a
+     * backslash, quote or NUL is kept.
+     */
+    public static String savedName(String text, KsesContext filter) {
+        Objects.requireNonNull(text, "text");
+        Objects.requireNonNull(filter, "filter");
+        String slashed = textField(addSlashes(text));
+        slashed = addSlashes(NAMES.sanitize(stripSlashes(slashed), filter));
+        return stripSlashes(Kses.specialChars(slashed));
+    }
+
+    /** PHP's {@code addslashes}: a backslash before each quote, double quote and backslash; NUL as backslash, zero. */
+    private static String addSlashes(String text) {
+        StringBuilder out = new StringBuilder(text.length() + 8);
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == 0) {
+                out.append("\\0");
+            } else {
+                if (c == '\\' || c == '\'' || c == '"') {
+                    out.append('\\');
+                }
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
+    /** PHP's {@code stripslashes}: a backslash is dropped and keeps the next character, which a zero turns into NUL. */
+    private static String stripSlashes(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c != '\\') {
+                out.append(c);
+            } else if (i + 1 < text.length()) {
+                i++;
+                out.append(text.charAt(i) == '0' ? '\u0000' : text.charAt(i));
+            }
+        }
+        return out.toString();
     }
 
     private static String field(String text, boolean keepNewlines) {
