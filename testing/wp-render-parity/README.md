@@ -172,9 +172,9 @@ with `do_blocks`, or in `the_content` mode through the `the_content` filters wit
 up. Interactivity directive processing is off (`interactivity_process_directives`), and the harness never sends mail.
 
 Each case is checked against the dump: before it, every id counter is set back to the dump's (MySQL never rolls a
-counter back); after it, every table's checksum (its rows, its columns and its indexes) must equal the dump's, or the case fails after the dump is restored:
-a table the case created is dropped, and a table it changed, dropped or altered is made again from the dump's copy.
-If the checksums still differ, the site refuses every later case. When the php process itself failed, its error
+counter back); after it, every table's checksum (its rows, its columns and its indexes) must equal the dump's, or the
+case fails after the dump is restored: a table the case created is dropped, and a table it changed, dropped or
+altered is made again from the dump's copy. If the checksums still differ, the site refuses every later case. When the php process itself failed, its error
 and log stay the case's error, with a changed table reported beside it.
 
 `RenderResult` holds the html; the style, script and script module handles queued during the render, in queue
@@ -184,8 +184,7 @@ clock to it); the main query as `<found_posts> <max_num_pages> <paged>`; PHP war
 the posts the case wrote).
 
 Bounds: a case process gets 60 seconds, and the install, set-up and warm-up processes of `start` share 6 minutes;
-a process that runs over is killed with its children.
-`renderAll` takes at most 200 cases and 4 minutes in all; callers split their cases into batches of that size. Each
+a process that runs over is killed with its children. `renderAll` takes at most 200 cases and 4 minutes in all; callers split their cases into batches of that size. Each
 case's input, output and log stay in the run's `cases/` folder. `start` deletes the run folders that earlier,
 finished test JVMs left beside its own.
 
@@ -223,3 +222,35 @@ They need no database and no php. The WordPress side's tests need php 8.4 with m
 ```bash
 mvn -pl testing/wp-render-parity -am verify -Pwp-parity -Dtest='WordPressRenderSiteDbTest,RenderFixturesInstallDbTest' -Dsurefire.failIfNoSpecifiedTests=false
 ```
+
+The comparison runs in `integration-tests/core-blocks` (`RenderParityDbTest`, with `-Pwp-parity`), once on each
+database:
+
+```bash
+mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=RenderParityDbTest -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=postgresql
+mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=RenderParityDbTest -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=mysql
+```
+
+WordPress's side always runs on its own MySQL container; `testDb` chooses QuarkWord's database. Both sides' outputs,
+normalised, go to `integration-tests/core-blocks/target/render-parity/`, and each WordPress case's input, output and
+log to this module's `target/wp-render-parity/`. CI runs both in its WordPress parity cells, with GD and
+`-Dwp.media.require-editor=true`, so the image sizes are compared there.
+
+## Adding a family of cases
+
+A family is one case file under `integration-tests/core-blocks/src/test/resources/render-cases/`, named after it;
+`RenderParityDbTest` reads every file there.
+
+1. Write the cases against the fixture set and theme the other files use: the application builds one site per run.
+   A family that needs another fixture set or theme needs its own application run.
+2. Add what the cases need to the fixture file first: posts, terms, users, attachments, options, custom post types
+   and taxonomies. A custom post type or taxonomy must also be registered in the test application.
+3. Add to the normaliser only what differs by construction: a new kind of id in a new place gets its own pattern in
+   `RenderNormalizer`, with a test of its own. Never normalise markup that WordPress writes differently.
+4. Raise `RenderParityDbTest.MIN_COMPARISONS` by the family's cases times the aspects, so a family that silently runs
+   fewer cases fails.
+5. Run it on both databases. A difference QuarkWord keeps on purpose gets a row of the core blocks module's README
+   "Differences from WordPress" and a line of `render-parity-known-differences.txt`; anything else is a bug to fix.
+
+Every case runs in its own php process; `renderAll` takes the cases in batches of at most 200, each within 4 minutes,
+so no oracle call of a CI run comes near its 10-minute limit however many families there are.
