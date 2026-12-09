@@ -945,7 +945,7 @@ priority is WordPress's, the position the order of the callbacks registered at t
 | `VisibilityFilter` | `wp_render_block_visibility_support` | `render_block`, 10.10 (`VISIBILITY`) |
 | `CustomCssClassFilter` | `wp_render_custom_css_class_name` | `render_block`, 10.11 (`CUSTOM_CSS_CLASS`) |
 | `StatesFilter`, `StateRules`, `StateSelector` | `wp_render_block_states_support`, `wp_build_state_selector` | `render_block`, 10.12 (`STATES`) |
-| (M3f's core blocks) | `block_core_gallery_data_id_backcompatibility`, `block_core_latest_posts_migrate_categories`, `block_core_navigation_typographic_presets_backcompatibility`, `block_core_query_disable_enhanced_pagination` | `render_block_data`, 10.0–10.3 (left free) |
+| (the core blocks module's renderers) | `block_core_gallery_data_id_backcompatibility`, `block_core_latest_posts_migrate_categories`, `block_core_navigation_typographic_presets_backcompatibility`, `block_core_query_disable_enhanced_pagination` | `render_block_data`, 10.0–10.3 (left free) |
 | `ElementsDataFilter` | `wp_render_elements_support_styles` | `render_block_data`, 10.4 (`DATA_ELEMENTS`) |
 | `ParentLayoutDataFilter` | `wp_add_parent_layout_to_parsed_block` | `render_block_data`, 10.5 (`DATA_PARENT_LAYOUT`) |
 | `VariationDataFilter`, `VariationNames` | `wp_render_block_style_variation_support_styles` | `render_block_data`, 10.6 (`DATA_VARIATION`) |
@@ -1085,12 +1085,17 @@ request. The run prints `blocks-render parity: N oracle calls, the slowest S s`.
   marked "no longer a difference" has none.
 - The block-supports hand cases replay the two block-supports recordings (`supports-cases/bs-*.jsonl`, `bt.jsonl`,
   on the reader themes) and add WordPress's answers for the first tag every support patches and for full supports
-  pages; button widths are left out of the generated families, since core/button's own renderer writes them (M3f, the
-  `t13-button-width` line of D1).
+  pages; button widths are left out of the generated families, since core/button's own renderer writes them (the
+  core blocks module's; the `t13-button-width` line of D1).
 - The run prints `blocks-render parity: N cases, M comparisons, 0 differences` and must reach `MIN_COMPARISONS`
   (133,000). CI runs it in the WordPress parity build and checks that its report shows it ran
   (`require-tests-ran.sh`) and that `supports-content` ran at least 2,000 cases; `supportsFamiliesMeetTheirMinimum`
   checks every supports family's 2,000 cases.
+
+This run boots WordPress without a database, so it cannot show what a render reads from one: the main query, loop
+items, adjacent posts, titles and password forms. `integration-tests/core-blocks` compares those on a real database:
+WordPress 7.1.3 over MySQL and a QuarkWord application with the core blocks, the front module and this one, each
+building the same site and rendering the same front-end requests (see `testing/wp-render-parity`).
 
 ## Security notes
 
@@ -1101,7 +1106,6 @@ request. The run prints `blocks-render parity: N oracle calls, the slowest S s`.
   front of the site's own home URL text: it adds no markup and cannot turn a safe URL into a script URL, but it can
   change a link to a look-alike host from `http` to `https`. Content authors who rely on such links keeping their
   scheme should not; the replacement is off unless `https_migration_required` is set.
-
 - **Embeds are fetched while rendering, for anonymous visitors too.** The first render of a post with an embed
   URL asks the provider, whoever views it (WordPress does the same); only the allow-listed providers of the oembed
   module are asked, never the page a URL names (no discovery, D38), at most `embed.max-fetches` exchanges per request
@@ -1124,6 +1128,16 @@ request. The run prints `blocks-render parity: N oracle calls, the slowest S s`.
   wrapping `<style>` tag is kept; custom CSS holding anything tag-like is refused before it is scoped
   (`SupportsPageTest.noSupportOutputClosesAStyleTag` checks every support's output with `</style><script>` values).
   Custom CSS is author-controlled CSS by design: authors without `edit_css` have it stripped when they save.
+- **Request state stays in its request.** Ids, recursion guards, the post cache and the interactivity state live in
+  the request's `RenderScope`, never in a static field or an application-scoped bean, so two visitors rendering at the
+  same moment, on one site or two, never see each other's state (`RenderScopeStateDbTest`). The post cache is kept per
+  viewer, so a post one viewer may read never reaches another through it.
+- **Protected posts are decided per post.** `RenderChains.passwordRequired` asks the request's own cookie (or a REST
+  request's `password` parameter) for every post of a loop, so a list shows the content of the posts whose password the
+  visitor gave and the form for the others, and a REST render without either shows every protected post's form.
+- **A post that reaches itself through renderers stops.** Every render of a request counts against one depth budget
+  (D11), so a synced pattern or template part that includes itself renders its recursive part empty instead of
+  exhausting the thread's stack.
 
 ## Source policy
 
@@ -1137,7 +1151,7 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 
 | # | Difference |
 |---|---|
-| D1 | WordPress's dynamic core block renderers ship in M3f: until then `core/site-title` and `core/navigation-link` have no renderer, so they render without the markup WordPress writes for them (the site title, the link), and `core/button` lacks what its own render callback writes for a `dimensions.width` (`has-custom-width wp-block-button__width wp-block-button__width-50` and `--wp--block-button--width: 50;`). |
+| D1 | Dynamic core blocks render without their own renderers until the core blocks module (`quarkword-core-blocks`) provides them: `core/site-title` and `core/navigation-link` render without the markup WordPress writes for them (the site title, the link), and `core/button` lacks what its own render callback writes for a `dimensions.width` (`has-custom-width wp-block-button__width wp-block-button__width-50` and `--wp--block-button--width: 50;`). |
 | D2 | The attribute validator (lib-wp-rest-schema, its D1) does not evaluate the regular-expression keywords of a block attribute schema: a `pattern` is not checked (the value is accepted) and `patternProperties` match no key (such a key is accepted without validation). No core block declares either; the module's main code uses no regular expressions. |
 | D3 | A `metadata.ignoredHookedBlocks` attribute, or a decoded `_wp_ignored_hooked_blocks` post meta, that is a scalar (a decoded JSON string such as `"x"`, a number, `true`) stops WordPress with a type error (`in_array()` on a non-array) and the page fails; QuarkWord treats it as an empty list and inserts the hooked blocks. A stored container value (a PHP-serialised array in WordPress, which `json_decode()` refuses with a type error) also fails the page there; QuarkWord uses it as the list. A list or a map of names behaves as in WordPress (exact text matches); a textual meta that is not JSON (`abc`, blank text) decodes to nothing in both and ignores nothing. |
 | D4 | No `hooked_block_types`, `hooked_block` and `hooked_block_{type}` filters: WordPress plugins change the hooked blocks through them, and QuarkWord offers no SPI for that yet. The hooked blocks are the registered types' `blockHooks`, and a hooked block is always inserted as its void delimiter with no attributes. |
@@ -1152,12 +1166,12 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D13 | There is no `block_default_classname` filter: the generated wrapper class of a dynamic block is always `wp-block-` plus the block name (`/` as `-`, a leading `core-` dropped), where a WordPress plugin can rename or remove it through that filter. QuarkWord offers no SPI for that; a type without `supports.className` gets no generated class in both. |
 | D14 | The allowed blocks of a generated excerpt are WordPress's constants: there are no `excerpt_allowed_blocks` and `excerpt_allowed_wrapper_blocks` filters, so a plugin cannot add a block type to excerpts (QuarkWord offers no SPI for that yet). |
 | D15 | A shortcode handler that runs the `the_content` chain while a block post's own pass is between `do_blocks` and the restored `wpautop`: WordPress runs the inner pass with no `wpautop` at all, then its restore hook fires twice and leaves `wpautop` at priority -1 for the rest of the request, which corrupts every later block post of that request. QuarkWord runs the inner pass with the restored `wpautop` and leaves the request's order as it is. No core shortcode does this. |
-| D16 | The `playlist` shortcode is a registered name whose text is kept (so `wptexturize` and `shortcode_unautop` treat it as WordPress does), but it is not rendered: WordPress prints its player markup. M3f ships it with the core blocks. |
+| D16 | The `playlist` shortcode is a registered name whose text is kept (so `wptexturize` and `shortcode_unautop` treat it as WordPress does), but it is not rendered: WordPress prints its player markup. The playlist renderer comes with the core blocks module, which already holds WordPress's playlist templates. |
 | D17 | More than about a thousand inline note markers (`<mark class="wp-note">`) in one block: WordPress's tag processor flushes its queued removals part-way and leaves one marker pair (from the 1,002nd sibling note on) or one bare `</mark>` or one whole marker (999, 1,000 and 1,500 nested notes) in the rendered output; `InlineNoteMarkersFilter` collects the spans and splices the content once, so every marker is unwrapped and the text kept, as WordPress does up to 1,001 siblings and at exactly 1,001 nested notes. The raw content keeps the markers in both. |
 | D18 | WordPress removes the `core/more` delimiters of an excerpt's teaser with a backtracking regular expression; when an unclosed `<!-- wp:more` or `<!-- /wp:more` (a void `<!-- wp:more /-->` is one) is followed by about 1,000,000 bytes with no line feed and no ` -->` (PHP's `pcre.backtrack_limit`), PCRE gives up and WordPress's teaser, and so the generated excerpt, is empty. QuarkWord's linear scan keeps the text. A size artefact of PCRE, not a rule: 66,666 openers of 15 bytes on one line agree, 66,667 differ, and one opener followed by 999,900 bytes agrees. |
 | D19 | `FluidTypography.fontSizeValue`'s settings argument is typed JSON: an object merged over the theme settings, or a boolean (the deprecated fluid switch). WordPress's `wp_get_typography_font_size_value` passes its settings argument through `wp_parse_args`, which also reads a text as a URL query string (`typography[fluid]=1` turns fluid typography on); QuarkWord treats a text, a number or a list as no override (debug log). No core caller passes text. |
 | D20 | A non-empty array where the typography support expects a text value (`style.typography.fontFamily`, `fontStyle`, `fontWeight`, `letterSpacing`, `textDecoration` or `textTransform`): WordPress's legacy preset conversion stops with a PHP type error (`str_contains()` on an array) and the page fails; QuarkWord leaves that value out (debug log) and renders the block's other supports. |
-| D21 | The inline style `wp-img-auto-sizes-contain` is queued when the content tags first run in a request, after the handles queued before them, so `AssetCollector.styles()` lists it there; WordPress enqueues it at the start of every page's head (`wp_enqueue_scripts`), content or not. A page prints it where WordPress does: `CollectedRenderedAssets` starts every head with it, once. |
+| D21 | The inline style `wp-img-auto-sizes-contain` is queued when the content tags first run in a request, after the handles queued before them, so `AssetCollector.styles()` lists it there; WordPress enqueues it first in every page's head (`wp_head`, priority 0), content or not. A page prints it where WordPress does: `CollectedRenderedAssets` starts every head with it, once. |
 | D22 | WordPress decides two cases from the running hooks, which QuarkWord does not track yet: content filtered in another context while `the_content` runs (an excerpt generated and filtered during a block post's pass: WordPress gives its images no loading attributes, QuarkWord gives them theirs), and the header contexts of a block theme (`template_part_header`, `get_header_image_tag`) and the images before the main loop once `get_header` has run, which WordPress counts as in the viewport. Callers of `LoadingOptimization` pass the first case explicitly; the front page adds the others. |
 | D23 | There are no filters on the content tags: `wp_img_tag_add_width_and_height_attr`, `wp_img_tag_add_decoding_attr`, `wp_img_tag_add_loading_attr`, `wp_iframe_tag_add_loading_attr`, `wp_img_tag_add_auto_sizes`, `wp_content_img_tag`, `pre_wp_get_loading_optimization_attributes`, `wp_get_loading_optimization_attributes`, `wp_min_priority_img_pixels`, `max_srcset_image_width`, `wp_calculate_image_srcset(_meta)`, `wp_calculate_image_sizes`, `wp_get_attachment_image_attributes`; WordPress plugins change the result through them. Lazy loading is one switch for every context (`lazy-loading`), and the threshold is a configuration value where WordPress reads its filter at the first use of each request. |
 | D24 | (no longer a difference: on a secure request a srcset in rendered content switches the uploads folder's URL to `https` when its host is the request's, as WordPress does; a storage on another host keeps its `http` URLs in both) |

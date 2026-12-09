@@ -21,15 +21,16 @@ none the_content D10 wpautop output over the configured limit: WordPress runs ou
 none the_content D11 a post nested beyond quarkword.blocks-render.max-depth levels (512 by default; the harness parses to 1,024) or over a million blocks: WordPress's parser has no limit; QuarkWord's block-hooks pass and do_blocks leave the content as stored (a deliberate safety bound)
 none the_content D12 shortcode handlers nesting their expansions beyond 64 levels: WordPress has no limit; QuarkWord's do_shortcode leaves the content as it arrived
 # The reader-cases family replays the block-supports recordings' items (supports-cases/bs-*.jsonl, bt.jsonl). The items
-# below render core blocks whose own renderers are M3f's (README D1); a line that stops differing fails the run.
-bt-33 html D1 core/site-title has no renderer before M3f (M3f core renderers); Dynamic core block (core/site-title) uses the wrapper: align, className, anchor
+# below render core blocks whose own renderers come with the core blocks module (README D1); a line that stops
+# differing fails the run.
+bt-33 html D1 core/site-title has no renderer here (the core blocks module renders it); Dynamic core block (core/site-title) uses the wrapper: align, className, anchor
 bt-40 html D13 no block_default_classname filter: WordPress's filter renames the generated class of qw/dyn and empties qw/dyn-plain's; QuarkWord prints the generated class names (block_default_classname filter can change or empty the generated class)
-bt-152 html D1 core/navigation-link has no renderer before M3f (M3f core renderers); Navigation link :hover (selector-less block: root selector falls back to the instance class)
-bt-152 css D1 core/navigation-link has no renderer before M3f (M3f core renderers); Navigation link :hover (selector-less block: root selector falls back to the instance class)
-bt-171 html D1 core/site-title has no renderer before M3f (M3f core renderers); Group with a wp-elements class: dynamic blocks like core/site-title nested inside are unaffected
+bt-152 html D1 core/navigation-link has no renderer here (the core blocks module renders it); Navigation link :hover (selector-less block: root selector falls back to the instance class)
+bt-152 css D1 core/navigation-link has no renderer here (the core blocks module renders it); Navigation link :hover (selector-less block: root selector falls back to the instance class)
+bt-171 html D1 core/site-title has no renderer here (the core blocks module renders it); Group with a wp-elements class: dynamic blocks like core/site-title nested inside are unaffected
 none excerpt_remove_blocks D14 no excerpt_allowed_blocks and excerpt_allowed_wrapper_blocks filters: the allowed lists are WordPress's constants
 none the_content D15 a shortcode handler re-entering the_content inside a block post: WordPress leaves wpautop at priority -1 and corrupts later posts; QuarkWord keeps the request's order
-none the_content D16 the playlist shortcode is registered but not rendered (M3f)
+none the_content D16 the playlist shortcode is registered but not rendered (its renderer comes with the core blocks module)
 none get_the_excerpt D18 an unclosed <!-- wp:more (or a void <!-- wp:more /-->) followed by about 1,000,000 bytes with no line feed and no " -->" makes WordPress's delimiter regex hit pcre.backtrack_limit and empty the teaser; QuarkWord keeps the text (66,666 openers agree, 66,667 differ; hostile test)
 # WordPress's typography support stops with a type error on a non-empty array text value (README D20); ApplySupportsTest pins QuarkWord's answer and its neighbours.
 none supports_render D20 a non-empty array in style.typography.fontFamily, fontStyle, fontWeight, letterSpacing, textDecoration or textTransform is a PHP TypeError in WordPress; QuarkWord leaves the value out
@@ -130,7 +131,7 @@ none insecure_home_url D45 no fresh_site option: a site's first move of home to 
 none insecure_home_url D46 the insecure-URL gate reads home as on a plain-HTTP request and has no wp_should_replace_insecure_home_url filter; WordPress's home_url() uses https on a secure request
 # core/button's own renderer writes a dimensions.width as has-custom-width, the width classes and the
 # --wp--block-button--width property; the generated supports families leave button widths out until it lands.
-t13-button-width html D1 core/button has no renderer before M3f (M3f core renderers): its dimensions.width markup
+t13-button-width html D1 core/button has no renderer here (the core blocks module renders it): its dimensions.width markup
 # Registration-time differences no oracle case shows: the harness registers every type up front and loads each theme's
 # registered block styles from its fixture (README D47, D48).
 none supports_render D47 no late block type registration: every type gets the support attributes, where WordPress gives a type registered after init 22 none and its supports see unvalidated values
