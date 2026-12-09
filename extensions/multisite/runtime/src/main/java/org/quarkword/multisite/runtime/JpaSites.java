@@ -149,12 +149,11 @@ public class JpaSites implements Sites {
             requireFree(domain, path, null);
             requireNotReserved(domain, path, main);
             Instant now = now();
-            SiteEntity entity = SiteEntity.create(domain, path, title, now);
+            SiteEntity entity = SiteEntity.create(domain, path, SiteNames.stored(title), now);
             entity.publicFlag = (short) site.publicFlag();
             sites.persist(entity);
-            if (title.isEmpty()) {
-                entity.name = "Site " + entity.id;
-            }
+            String given = title.isEmpty() ? "Site " + entity.id : title;
+            entity.name = SiteNames.stored(given);
             sites.flush();
             SiteId id = SiteId.of(entity.id);
             SiteInfo inserted = entity.toInfo();
@@ -165,8 +164,9 @@ public class JpaSites implements Sites {
                 transactions.publish(flagsChanged, new SiteFlagsChanged(id, now, standard, inserted));
             }
             String address = SiteDefaults.address(site.scheme(), domain, path);
+            // the defaults store the title as WordPress's blogname filter does, as the name above
             for (Map.Entry<String, JsonNode> option :
-                    SiteDefaults.forNewSite(entity.name, address).entrySet()) {
+                    SiteDefaults.forNewSite(given, address).entrySet()) {
                 JsonNode value = option.getKey().equals(FeatureOptions.SITE) ? switches : option.getValue();
                 options.persist(OptionEntity.create(id, option.getKey(), value, true, now));
             }
@@ -224,7 +224,9 @@ public class JpaSites implements Sites {
         requireNotFromItsOwnTransaction(site);
         String domain = changes.domain() == null ? null : domain(changes.domain());
         String path = changes.path() == null ? null : path(changes.path());
-        String name = changes.name() == null ? null : SiteNames.require(changes.name());
+        String given = changes.name() == null ? null : SiteNames.require(changes.name());
+        // the name is the blogname the rename stores, as WordPress's filter stores it
+        String name = given == null ? null : SiteNames.stored(given);
         AtomicBoolean renamedHere = new AtomicBoolean();
         SiteInfo result = NetworkWork.call(network, () -> {
             locks.network();
@@ -254,7 +256,8 @@ public class JpaSites implements Sites {
             entity.updatedAt = now;
             flush(site);
             if (renamed) {
-                optionWrites.set(site, "blogname", TextNode.valueOf(name), null);
+                // the option write applies the blogname filter itself, once: it is handed the name as given
+                optionWrites.set(site, "blogname", TextNode.valueOf(given), null);
                 renamedHere.set(true);
             }
             transactions.publish(updated, new SiteUpdated(site, now, before, after));

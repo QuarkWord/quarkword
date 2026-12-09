@@ -146,26 +146,27 @@ form, is an alias. A domain that is empty after normalization, or `0`, is refuse
   (`/net/q/` under a network at `/net/`): "the first path segment 'q' is reserved for the non-application root on
   subdirectory sites of the network". Sites of other domains may. `illegal_names` and the other front-end signup
   rules do not apply.
-- A new site gets WordPress's default options, with the JSON type of the value WordPress stores: `blogname` (the title;
-  `Site <id>` when the title is empty), `blogdescription` `""`, `timezone_string` `""`, `gmt_offset` `"0"`,
-  `date_format` `"F j, Y"`, `time_format` `"g:i a"`, `start_of_week` `1`, `posts_per_page` `10`, `default_category` (the
-  site's Uncategorized term with the taxonomy module, else `0`), `show_on_front` `"posts"`, `page_on_front` `0`,
-  `page_for_posts` `0`, `default_comment_status` `"open"`, `default_ping_status` `"open"`, `use_smilies` `"1"`,
-  `default_post_format` `"0"`, `site_icon` `"0"`, `WPLANG` `""`, and `qw_features` (the switches passed in
-  `NewSite.withFeatures`, else `{}`; features not set follow the network defaults). `NewSite.of` creates a public site
-  (public 1), as the Add Site screen does.
+- A new site gets WordPress's default options, with the JSON type of the value WordPress stores: `blogname` (the title,
+  HTML-escaped as WordPress's `sanitize_option` stores it; `Site <id>` when the title is empty), `blogdescription` `""`,
+  `timezone_string` `""`, `gmt_offset` `"0"`, `date_format` `"F j, Y"`, `time_format` `"g:i a"`, `start_of_week` `1`,
+  `posts_per_page` `10`, `default_category` (the site's Uncategorized term with the taxonomy module, else `0`),
+  `show_on_front` `"posts"`, `page_on_front` `0`, `page_for_posts` `0`, `default_comment_status` `"open"`,
+  `default_ping_status` `"open"`, `use_smilies` `"1"`, `default_post_format` `"0"`, `site_icon` `"0"`, `WPLANG` `""`,
+  and `qw_features` (the switches passed in `NewSite.withFeatures`, else `{}`; features not set follow the network
+  defaults). `NewSite.of` creates a public site (public 1), as the Add Site screen does.
 - Events: `SiteCreated` (preceded by `SiteFlagsChanged` when the new site's public value is not 1, as WordPress fires
   its status transitions on insert, before the site's options exist), `SiteUpdated`, `SiteFlagsChanged` (after
   `SiteUpdated` when a flag or the public value changed) and `SiteDeleted`, fired inside the transaction (an observer
   that throws rolls the change back) and again to `@ObservesAsync` observers after it commits. A `@SiteFeature` on an
   observer of these events checks the event's site. The site's options are gone when `SiteDeleted` is fired, so a
   gated observer of it sees the network defaults, not the switches the site had.
-- A site's name and its `blogname` option stay equal. Renaming a site writes the option. In the other direction, once
-  a transaction that wrote a text `blogname` has committed, the site is renamed (first 255 characters) a moment later,
-  in a network transaction of its own on another thread, which fires `SiteUpdated`; the writer never waits for it.
-  Renames of one site converge on the last committed `blogname`. A rename that fails is logged and the option stays
-  written; the name stays stale until the next write of `blogname`. Renames still pending when the application stops
-  are lost. A `blogname` that is deleted or not text leaves the name unchanged.
+- A site's name and its `blogname` option stay equal: both hold the title as WordPress stores `blogname`, HTML-escaped
+  (`Tom &amp; Jerry`), so a title is given as plain text and escaped once. Renaming a site writes the option. In the
+  other direction, once a transaction that wrote a text `blogname` has committed, the site is renamed (first 255
+  characters) a moment later, in a network transaction of its own on another thread, which fires `SiteUpdated`; the
+  writer never waits for it. Renames of one site converge on the last committed `blogname`. A rename that fails is
+  logged and the option stays written; the name stays stale until the next write of `blogname`. Renames still pending
+  when the application stops are lost. A `blogname` that is deleted or not text leaves the name unchanged.
 - Reads (`find`, `findByAddress`, `list`, `SiteDomains.find`, `forSite`) need no request context. `list` refuses an
   offset whose last index (`offset + limit - 1`) would exceed `Integer.MAX_VALUE`.
 - `SiteDomains.remove` returns false for text that does not normalize to a domain, as `find` returns empty.
@@ -187,6 +188,16 @@ form, is an alias. A domain that is empty after normalization, or `0`, is refuse
 - Do not call `Sites` or `SiteDomains` writes from a transaction that already wrote a network option or feature
   default (`Sites` refuses it).
 
+## Save-time filters
+
+Every path that writes a site's title applies WordPress's `blogname` filter (`sanitize_option`) once:
+
+| Path | Stored as |
+|---|---|
+| `Sites.create` with a title (also the Dev UI's "create site"), or `Site <id>` without one | `blogname` and the name: the title HTML-escaped (the name cut to 255 characters) |
+| `Sites.update` with a new name | the same; the option write applies the filter, and the name holds its result |
+| a `blogname` write elsewhere (REST settings, `Options.set`), followed by the rename a moment later | the name takes the stored `blogname`, which is not filtered again |
+
 ## Differences from WordPress
 
 | Item | Difference |
@@ -201,7 +212,7 @@ form, is an alias. A domain that is empty after normalization, or `0`, is refuse
 | D8 | WordPress's front-end signup rules (lowercase letters and digits only, so no upper case and no hyphens; at least 4 characters; not all digits; `illegal_names`) are not applied: `Sites.create` is the network administrator's "Add Site". |
 | D9 | Option values keep their JSON types (`posts_per_page` is the number 10); WordPress stores option values as text and reads every scalar back as text (`"10"`). |
 | D10 | A raw request path with `.` or `..` segments is served without a site; WordPress compares such segments as written. |
-| D11 | A site's title is stored as given; WordPress stores `blogname` HTML-escaped (`Tom &amp; Jerry`). |
+| D11 | (no longer a difference: a site's title is stored as WordPress stores `blogname`, HTML-escaped, `Tom &amp; Jerry`) |
 | D12 | The main site's flags never change and it is never deleted; WordPress guards it only on some network-admin paths (its direct status actions and the Edit Site form can change its flags), and its delete function marks blog 1 and the main site deleted instead of dropping them. |
 | D13 | The request path is cut at the last `/wp-admin/` for every request; WordPress cuts only when the request is an admin request. QuarkWord has no admin flag. |
 | D14 | WordPress's `/wp-admin/` cut can fail on a very long line (PCRE backtrack limit) and then yields an empty path; QuarkWord always cuts, in linear time. |
