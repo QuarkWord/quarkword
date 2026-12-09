@@ -83,6 +83,14 @@ Inject these beans:
   `services()` in WordPress's order.
 - `PlaylistTemplates`: `html()`, the Underscore templates of the playlist.
 
+The core renderers read featured images through `PostThumbnails` (`@ApplicationScoped`), WordPress's post thumbnail
+template functions in the request's render scope: `thumbnailId(post)` (`get_post_thumbnail_id`, the post read as the
+viewer reads it, so a post the viewer may not read has none), `html(post, size, attr)` (`get_the_post_thumbnail`: the
+caller's `class` or `attachment-<size> size-<size>`, then `wp-post-image`; the loading attributes of the
+`the_post_thumbnail` context, none while `the_content` renders the caller; the full image for a size the theme does
+not register), `url(post, size)` (`get_the_post_thumbnail_url`) and `alt(post)` (the thumbnail's raw alternative
+text).
+
 The data is trusted: it comes from the pinned, hash-checked release, and the icons are still sanitised as
 WordPress sanitises them before anything prints them. Lookups only look names up, so no name reaches a file path.
 
@@ -151,3 +159,4 @@ blocks module's:
 | D4 | (no longer a difference: the core types register in WordPress's order, which the core data records) |
 | D5 | The style registry holds the core block handles, the shared block library handles and `wp-mediaelement`, not every default style WordPress registers (php: 305 after `init` on a classic theme), so another WordPress default handle that a third-party renderer enqueues is dropped. A site that forces separate core block asset loading on or off (`should_load_separate_core_block_assets`) is not modelled. |
 | D6 | A render's queued styles list `wp-img-auto-sizes-contain` when the content filters first run in the request (blocks-render's D21); WordPress enqueues it first in the page's head (`wp_head`, priority 0). A page prints it where WordPress does. |
+| D16 | A featured image is read through the viewer's visibility: `PostThumbnails` reads the post as the request's viewer may read it, so a post the viewer may not read (a draft, a private post of another author) has no thumbnail, its URL and alternative text included. WordPress's `get_post_thumbnail_id` reads any post it is given. A page never renders a post its viewer may not read, so no front-end output shows the difference; it closes a leak through a block naming another post. |

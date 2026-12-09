@@ -11,11 +11,13 @@ import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
 import org.quarkword.coreblocks.CoreAssetData;
 import org.quarkword.coreblocks.CoreIcons;
 import org.quarkword.coreblocks.PlaylistTemplates;
+import org.quarkword.coreblocks.PostThumbnails;
 import org.quarkword.coreblocks.SocialServices;
 import org.quarkword.coreblocks.runtime.ClasspathCoreAssetData;
 import org.quarkword.coreblocks.runtime.CoreBlockTypes;
 import org.quarkword.coreblocks.runtime.CoreBlocksConfig;
 import org.quarkword.coreblocks.runtime.CoreStyleRegistry;
+import org.quarkword.coreblocks.runtime.ScopePostThumbnails;
 
 class CoreBlocksProcessor {
 
@@ -28,7 +30,7 @@ class CoreBlocksProcessor {
 
     /**
      * The block type registry and the render scope look the provider and the style registry up at start-up, and the
-     * core block renderers use the data beans, so none of them may be removed.
+     * core block renderers use the data beans and the post thumbnails, so none of them may be removed.
      */
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
@@ -39,7 +41,9 @@ class CoreBlocksProcessor {
                 CoreAssetData.class,
                 CoreIcons.class,
                 SocialServices.class,
-                PlaylistTemplates.class);
+                PlaylistTemplates.class,
+                PostThumbnails.class,
+                ScopePostThumbnails.class);
     }
 
     /**
