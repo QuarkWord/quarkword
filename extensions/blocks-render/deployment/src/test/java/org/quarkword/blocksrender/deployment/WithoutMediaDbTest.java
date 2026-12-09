@@ -1,6 +1,7 @@
 package org.quarkword.blocksrender.deployment;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.quarkus.arc.All;
 import io.quarkus.arc.Arc;
@@ -15,6 +16,7 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocksrender.RenderMedia;
 import org.quarkword.blocksrender.runtime.NoRenderMedia;
@@ -28,6 +30,7 @@ import org.quarkword.core.SiteId;
  * artifacts, the storage and the image processor left out of the build): it boots, the renderer sees no attachment,
  * and the content chain still adds the loading attributes WordPress adds to any image; on both databases.
  */
+@EnabledIfSystemProperty(named = "without.optional.modules", matches = "media")
 class WithoutMediaDbTest {
 
     private static final Set<ArtifactKey> MEDIA_MODULES = Set.of(
@@ -144,5 +147,19 @@ class WithoutMediaDbTest {
             throw new AssertionError(failure.get());
         }
         return result.get();
+    }
+
+    /** The classes of the modules this application leaves out, which the test class path must not hold either. */
+    private static final List<String> LEFT_OUT_CLASSES =
+            List.of("org.quarkword.media.Media", "org.quarkword.media.markup.AttachmentImage");
+
+    @Test
+    void theLeftOutModulesAreNotOnTheClassPath() {
+        for (String type : LEFT_OUT_CLASSES) {
+            assertThatThrownBy(() ->
+                            Class.forName(type, false, Thread.currentThread().getContextClassLoader()))
+                    .as(type)
+                    .isInstanceOf(ClassNotFoundException.class);
+        }
     }
 }

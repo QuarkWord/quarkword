@@ -371,11 +371,19 @@ public class MediaRenderMedia implements RenderMedia {
         };
     }
 
-    /** The media module's size for this module's. */
+    /**
+     * The media module's size for this module's. Each branch returns on its own: a switch expression joins the
+     * branches' types, and computing that join's stack frame loads the media module's classes when Quarkus rewrites
+     * this class, which fails in an application without the module.
+     */
     static AttachmentImage.ImageSize size(ImageSize size) {
-        return switch (size) {
-            case Named named -> new AttachmentImage.Named(named.name());
-            case Box box -> new AttachmentImage.Box(box.width(), box.height());
-        };
+        switch (size) {
+            case Named named -> {
+                return new AttachmentImage.Named(named.name());
+            }
+            case Box box -> {
+                return new AttachmentImage.Box(box.width(), box.height());
+            }
+        }
     }
 }

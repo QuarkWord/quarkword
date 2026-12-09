@@ -110,6 +110,11 @@ class HttpsMigrationDbTest {
                 .contains(BooleanNode.TRUE);
         // trailing backslashes count as slashes (php)
         assertThat(flagAfter("http://example.test\\", "https://example.test")).contains(BooleanNode.TRUE);
+        // the option write sanitizes home as WordPress's sanitize_option does (the scheme in lower case, no blanks
+        // around it) before the move is compared
+        assertThat(flagAfter("http://example.test", "HTTPS://example.test")).contains(BooleanNode.TRUE);
+        assertThat(flagAfter("HTTP://example.test", "https://example.test")).contains(BooleanNode.TRUE);
+        assertThat(flagAfter("http://example.test", " https://example.test")).contains(BooleanNode.TRUE);
     }
 
     @Test
@@ -117,14 +122,11 @@ class HttpsMigrationDbTest {
         assertThat(flagAfter("https://example.test", "http://example.test")).isEmpty();
         assertThat(flagAfter("https://example.test", "https://example.test/")).isEmpty();
         assertThat(flagAfter("http://example.test", "https://www.example.test")).isEmpty();
-        assertThat(flagAfter("http://example.test", "HTTPS://example.test")).isEmpty();
-        assertThat(flagAfter("HTTP://example.test", "https://example.test")).isEmpty();
         assertThat(flagAfter("http://example.test", "https://example.test/https://x"))
                 .isEmpty();
         assertThat(flagAfter("http://example.test", "http://example.org")).isEmpty();
         assertThat(flagAfter("http://example.test", "https://https://example.test"))
                 .isEmpty();
-        assertThat(flagAfter("http://example.test", " https://example.test")).isEmpty();
     }
 
     @Test
