@@ -73,9 +73,8 @@
     <jandex-maven-plugin.version>3.6.0</jandex-maven-plugin.version>
     <palantir-java-format.version>2.102.0</palantir-java-format.version>
 
-    <!-- Extra JVM flags for test forks. They are here because the maintainers' build host faults
-         under heavy multi-threaded JIT load (C1 only, 8 visible processors); they are not needed
-         for correctness. The larger code cache keeps forks that start many Quarkus apps from running
+    <!-- Extra JVM flags for test forks (C1 only, 8 visible processors) that keep test runs light;
+         they are not needed for correctness. The larger code cache keeps forks that start many Quarkus apps from running
          out of it. Override with -Dsurefire.argLine.additional=... -->
     <surefire.argLine.additional>-XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=8 -XX:ReservedCodeCacheSize=512m</surefire.argLine.additional>
     <!-- Database used by container-backed tests: postgresql or mysql. CI runs both. -->
