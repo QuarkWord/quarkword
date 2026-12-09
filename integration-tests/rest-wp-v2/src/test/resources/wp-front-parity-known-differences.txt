@@ -25,6 +25,7 @@ none * D17 routing hooks: neither side registers a rewrite, query-variable, requ
 none * D18 the rewrite table is not stored: the scenarios set the structure on both sides before their requests
 none * D19 front-end requests other than GET, HEAD and the postpass POST are not sent by a scenario
 none * D20 a host ExceptionMapper for NotFoundException: the IT application registers none
+none * D21 the blocks' main-query view on a 404 for a private page: a block body difference; bodies are not compared
 
 # D13: a preview (a draft, a scheduled post or the attachment of a draft shown to a user who may edit it, or a valid
 # preview pair) also gets X-Robots-Tag: noindex, nofollow and Content-Security-Policy: frame-ancestors 'self';
