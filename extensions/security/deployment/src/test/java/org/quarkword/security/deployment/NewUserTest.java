@@ -105,17 +105,7 @@ class NewUserTest {
     }
 
     @Test
-    void namesArePlainTextWithTagsLineBreaksAndPaddingRemovedAsWordPressRemovesThem() {
-        assertThat(NewUser.of("jdoe", "<script>alert(1)</script>Bob").displayName())
-                .isEqualTo("Bob");
-        assertThat(NewUser.of("jdoe", "a\nb\r\nc").displayName()).isEqualTo("a b c");
-        assertThat(NewUser.of("jdoe", "<b>Jo</b>hn").displayName()).isEqualTo("John");
-        assertThat(NewUser.of("jdoe", "  pad  \t\n").displayName()).isEqualTo("pad");
-        assertThat(NewUser.of("jdoe", "<img src=x onerror=alert(1)>").displayName())
-                .isEmpty();
-        // plain text: entities are not decoded or encoded, percent octets kept
-        assertThat(NewUser.of("jdoe", "Tom & Jerry").displayName()).isEqualTo("Tom & Jerry");
-        assertThat(NewUser.of("jdoe", "%41").displayName()).isEqualTo("%41");
+    void firstAndLastNamesArePlainTextWithTagsLineBreaksAndPaddingRemovedAsWordPressRemovesThem() {
         NewUser named = new NewUser(
                 "jdoe",
                 Optional.empty(),
@@ -125,12 +115,31 @@ class NewUserTest {
                 Optional.empty());
         assertThat(named.firstName()).contains("Jane");
         assertThat(named.lastName()).isEmpty();
+        // plain text: entities are not decoded or encoded, percent octets kept
+        assertThat(new NewUser(
+                                "jdoe",
+                                Optional.empty(),
+                                "",
+                                Optional.of("Tom & Jerry"),
+                                Optional.of("%41"),
+                                Optional.empty())
+                        .firstName())
+                .contains("Tom & Jerry");
     }
 
     @Test
-    void theDisplayNameBoundCountsWhatRemainsAfterTags() {
-        assertThat(NewUser.of("jdoe", "<b>" + repeat("d", 250) + "</b>").displayName())
-                .hasSize(250);
+    void theDisplayNameIsKeptAsGivenForTheProfileToFilter() {
+        // the profile store applies WordPress's display-name save filters; a new user carries the given text
+        assertThat(NewUser.of("jdoe", "<b>Jo</b>hn").displayName()).isEqualTo("<b>Jo</b>hn");
+        assertThat(NewUser.of("jdoe", "a\nb").displayName()).isEqualTo("a\nb");
+    }
+
+    @Test
+    void theDisplayNameBoundCountsTheGivenText() {
+        assertThat(NewUser.of("jdoe", repeat("d", 250)).displayName()).hasSize(250);
+        assertThatThrownBy(() -> NewUser.of("jdoe", "<b>" + repeat("d", 250) + "</b>"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("a display name has at most 250 characters: 257");
     }
 
     private static NewUser withEmail(String email) {
