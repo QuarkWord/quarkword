@@ -58,3 +58,23 @@ none html D30 a track's type and icon come from the stored type; WordPress reads
 playlist-after-a-lightbox-in-the-content footer D31 the templates come after the lightbox overlay added before them; WordPress prints them first (wp_footer priority 0)
 # The comparison's footer holds only what a render adds to wp_footer; WordPress hooks the duotone filters when it loads.
 none footer D32 the lightbox overlay prints before the duotone SVG filters; WordPress prints the duotone filters first, and the comparison's footer aspect does not hold them
+# The interactivity directives are processed by neither side of the comparison: the harness renders with WordPress's processing off.
+none html D33 the directives are not processed on the server, so tab panels carry no hidden and accordion toggles no aria-expanded; WordPress processes them while it renders the page
+# A gallery of attached media reads only a post the viewer may read, with its password given where it has one.
+none html D34 a gallery of attached media shows no images of a post the viewer may not read or whose password the request has not given; WordPress lists the attached images of any post the context names
+
+# The pages of many content blocks nested in tabs and accordions.
+mixed-*-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+mixed-big-*-in-the-content footer D31 the playlist templates come after the lightbox overlay added before them; WordPress prints them first (wp_footer priority 0)
+mixed-locked-*-in-the-content footer D31 the playlist templates come after the lightbox overlay added before them; WordPress prints them first (wp_footer priority 0)
+mixed-hostile*-in-the-content footer D31 the playlist templates come after the lightbox overlay added before them; WordPress prints them first (wp_footer priority 0)
+mixed-hostile*-in-the-content html D13 a tab anchor holding markup is escaped once in the button's aria-controls and id; WordPress escapes it twice there
+mixed-hostile*-in-the-content interactivityState D13 the core/tabs state lists a tab anchor as saved; WordPress lists it escaped
+# A lightbox image's id names an attachment only when it is a positive integer or a text of digits.
+mixed-negative-lightbox-id-in-the-content interactivityState D19 a negative id names no attachment; WordPress reads attachment img-a's width and height for it
+# the_content's block-hooks pass writes a number beyond the double range as null; WordPress drops the block's attributes.
+mixed-infinite-attributes-in-the-content html D35 the lightbox image keeps its lightbox and the gallery its attached images; WordPress drops both blocks' attributes
+mixed-infinite-attributes-in-the-content interactivityState D35 the lightbox image and the gallery's images add their state; WordPress's blocks lost their attributes and add none
+mixed-infinite-attributes-in-the-content scriptModules D35 the lightbox image queues the image view module; WordPress's image lost its lightbox
+mixed-infinite-attributes-in-the-content interactivityConfig D35 the lightbox image adds the core/image labels; WordPress's image lost its lightbox
+mixed-infinite-attributes-in-the-content footer D35 the lightbox image adds the overlay; WordPress's image lost its lightbox

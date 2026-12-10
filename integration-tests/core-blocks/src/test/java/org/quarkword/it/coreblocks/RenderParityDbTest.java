@@ -72,14 +72,14 @@ class RenderParityDbTest {
             "mailto");
 
     /**
-     * The green count less 1. The full run was green with 991 comparisons: every aspect of every case, less the
+     * The green count less 1. The full run was green with 1,154 comparisons: every aspect of every case, less the
      * comparisons the known differences cover (they do not count), that is the 27 cases of {@code f1-groundwork.json},
      * the 4 of {@code f2-text.json}, the 10 of {@code f2-media.json}, the 7 of {@code f2-image.json}, the 7 of
      * {@code f2-gallery.json}, the 12 of {@code f2-cover.json}, the 13 of {@code f2-media-text.json}, the 11 of
-     * {@code f2-footnotes.json} and the 11 of {@code f2-playlist.json} times the 10 aspects, less 29 covered. Each family's
-     * file raises it by its own cases times the aspects.
+     * {@code f2-footnotes.json}, the 11 of {@code f2-playlist.json} and the 19 of {@code f2-mixed.json} times the 10
+     * aspects, less 56 covered. Each family's file raises it by its own cases times the aspects.
      */
-    static final int MIN_COMPARISONS = 990;
+    static final int MIN_COMPARISONS = 1153;
 
     /** The system property naming the case files to run: globs, comma-separated. */
     static final String FAMILY_FILTER = "render.parity.families";
