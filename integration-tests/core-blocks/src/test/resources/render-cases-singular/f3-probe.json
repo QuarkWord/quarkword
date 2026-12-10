@@ -1,0 +1,41 @@
+{
+  "fixtures": "singular",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "singular-probe-main",
+      "title": "the main post of the singular site: its title, dates in Paris and the singular conditionals",
+      "url": "/2026/03/hello-world-its-here/",
+      "options": {"qw_render_probes": "1"},
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "singular-probe-child-page",
+      "title": "a page under two ancestors, the middle one untitled",
+      "url": "/grand-co/1019-2/child-page/",
+      "options": {"qw_render_probes": "1"},
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "singular-probe-paged-page-two",
+      "title": "the second page of a post split by a page break",
+      "url": "/2026/02/paged/2/",
+      "options": {"qw_render_probes": "1"},
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "singular-probe-author",
+      "title": "the author archive of the author whose display name holds markup",
+      "url": "/author/bob/",
+      "options": {"qw_render_probes": "1"},
+      "markup": "<!-- wp:qw-test/probe /-->"
+    },
+    {
+      "id": "singular-probe-category",
+      "title": "a category archive under the dated permalinks: its newest post is the global post",
+      "url": "/category/other/",
+      "options": {"qw_render_probes": "1"},
+      "markup": "<!-- wp:qw-test/probe /-->"
+    }
+  ]
+}

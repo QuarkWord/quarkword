@@ -21,7 +21,13 @@ a real application takes the `quarkword-wp-core-assets` jar instead (see the cor
   the footer markup, the main query, and the mailto counts. A notice WordPress raises fails the run. Outputs of both
   sides go to `target/render-parity/`. `-Drender.parity.families=<glob>[,...]` runs only the matching case files,
   asserts only their known differences and skips the minimum count.
-- `RenderParityFamiliesTest`: which case files and known differences a filtered run takes.
+- `SingularRenderParityDbTest` (`-Pwp-parity`): the same comparison over the case files of
+  `src/test/resources/render-cases-singular/`, on the `singular` fixtures (a site in `Europe/Paris` with dated
+  permalinks, built for the post blocks), as a second application run with a database of its own (its test profile
+  names another Dev Services database). Every case id starts with `singular-`. Outputs go to
+  `target/render-parity-singular/`. Both runs are `RenderParityRun`; each asserts the known differences whose case-glob
+  matches its own cases, and an entry matching the cases of both folders, or of neither, fails both.
+- `RenderParityFamiliesTest`: which case files and known differences each run, filtered or not, takes.
 - `KnownDifferenceLabelsTest`: `render-parity-known-differences.txt` and the core-blocks README's "Differences from
   WordPress" name the same labels, each used label a current row and each current row used, and every entry names a
   compared aspect.
@@ -35,10 +41,11 @@ so a local run without GD and a CI run with it each compare like with like.
 ```bash
 mvn -pl integration-tests/core-blocks -am verify -Dtest='CoreBlocksAppDbTest,KnownDifferenceLabelsTest' -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=postgresql
 mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=RenderParityDbTest -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=postgresql
+mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=SingularRenderParityDbTest -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=postgresql
 ```
 
-Then the same with `-DtestDb=mysql`. The parity run needs php 8.4 with mysqli and a container runtime (Podman through
-`DOCKER_HOST` locally), and fails rather than skips without them. Adding a family of cases is described in
+Then the same with `-DtestDb=mysql`. The parity runs need php 8.4 with mysqli and a container runtime (Podman through
+`DOCKER_HOST` locally), and fail rather than skip without them. Adding a family of cases is described in
 `testing/wp-render-parity/README.md`.
 
 ## The QuarkWord side

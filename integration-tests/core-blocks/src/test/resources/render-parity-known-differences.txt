@@ -1,10 +1,12 @@
-# Deliberate differences of the render parity run (RenderParityDbTest) from WordPress 7.1.3, one per line:
+# Deliberate differences of the render parity runs (RenderParityDbTest on the base fixtures, SingularRenderParityDbTest
+# on the singular fixtures) from WordPress 7.1.3, one per line:
 #   <case-glob> <aspect> <label> <reason>
-# <case-glob> is a case id of render-cases/*.json (globs * and ?), or "none" for a difference no case of the run can
-# show. <aspect> is html, styles, scripts, scriptModules, interactivityState, interactivityConfig, supportCss, footer,
-# mainQuery or mailto.
+# <case-glob> is a case id of render-cases/*.json or of render-cases-singular/*.json (globs * and ?), or "none" for a
+# difference no case of either run can show. Each run asserts the entries whose case-glob matches its own cases; a
+# case-glob that matches the cases of both folders, or of neither, fails both runs. <aspect> is html, styles,
+# scripts, scriptModules, interactivityState, interactivityConfig, supportCss, footer, mainQuery or mailto.
 # <label> is a row of the "Differences from WordPress" table of extensions/core-blocks/README.md. Every entry is
-# asserted: one whose comparisons all match WordPress, or that covers none, fails the run.
+# asserted: one whose comparisons all match WordPress, or that covers none, fails its run.
 
 # The run's application holds the core data, so the difference of an application without it cannot show here.
 none html D1 without the WordPress core data no core block type is registered and core blocks render as unregistered; this application has the data (its own tests cover the other case)

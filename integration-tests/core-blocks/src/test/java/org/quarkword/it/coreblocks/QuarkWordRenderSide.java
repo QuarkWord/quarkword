@@ -392,14 +392,19 @@ public class QuarkWordRenderSide {
                     }
                 }
             }
-            for (Map.Entry<String, JsonNode> meta : post.meta().entrySet()) {
-                postMeta.update(id, meta.getKey(), RenderFixtures.resolveIds(meta.getValue(), ids));
-            }
             if (withThumbnail) {
                 featured.set(id, post.thumbnailRef().map(ids::get).orElse(0L));
             }
             return null;
         });
+        // every key is written as the system, as WordPress's update_post_meta checks nothing (QuarkWord refuses a
+        // protected key, one with a leading underscore, to every user)
+        for (Map.Entry<String, JsonNode> meta : post.meta().entrySet()) {
+            asSystem(() -> {
+                postMeta.update(id, meta.getKey(), RenderFixtures.resolveIds(meta.getValue(), ids));
+                return null;
+            });
+        }
     }
 
     private List<String> taxonomiesOf(String type) {
