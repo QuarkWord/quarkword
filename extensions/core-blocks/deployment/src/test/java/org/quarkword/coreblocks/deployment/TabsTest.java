@@ -156,9 +156,10 @@ class TabsTest {
                         Map.of(),
                         "",
                         List.of()));
-        // without the directive processing no panel is hidden: the panels' hidden is bound to a state only the
-        // browser computes, which hides every panel until the view module runs once the processing writes it
-        assertThat(rendered.html()).doesNotContain(" hidden");
+        // QuarkWord differs here (README D33): the directives are not processed on the server, so no panel is hidden
+        // and nothing has aria-expanded; WordPress's processing writes hidden on every panel, which the view module
+        // removes from the active one
+        assertThat(rendered.html()).doesNotContain(" hidden").doesNotContain(" aria-expanded=");
     }
 
     @Test

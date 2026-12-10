@@ -82,15 +82,15 @@ public class AccordionItemRenderer implements BlockRenderer {
      * PHP merges arrays, and two empty ones merged would read as an empty list ({@code []}).
      */
     private static void writeIsOpen(RenderScope scope) {
-        ObjectNode current =
-                scope.interactivity().state(AccordionRenderer.NAMESPACE, JsonNodeFactory.instance.objectNode());
-        JsonNode isOpen = current.get("isOpen");
+        JsonNode isOpen = scope.interactivity()
+                .stateValue(AccordionRenderer.NAMESPACE, "isOpen")
+                .orElse(null);
         if (isOpen != null && isOpen.isObject() && isOpen.isEmpty()) {
             return;
         }
         ObjectNode state = JsonNodeFactory.instance.objectNode();
         state.putObject("isOpen");
-        scope.interactivity().state(AccordionRenderer.NAMESPACE, state);
+        scope.interactivity().mergeState(AccordionRenderer.NAMESPACE, state);
     }
 
     /** The item, toggle and panel with their directives, or {@code content} itself when one of them is missing. */

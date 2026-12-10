@@ -80,11 +80,17 @@ class CoverDbTest {
     }
 
     private Host host(String alt, String password) throws Exception {
-        MediaSnapshot image = system.call(() -> media.upload(Upload.builder("img-a.jpg", jpeg(1200, 800))
-                .declaredType("image/jpeg")
-                .altText(alt)
-                .generateSubSizes(false)
-                .build()));
+        Path file = jpeg(1200, 800);
+        MediaSnapshot image;
+        try {
+            image = system.call(() -> media.upload(Upload.builder("img-a.jpg", file)
+                    .declaredType("image/jpeg")
+                    .altText(alt)
+                    .generateSubSizes(false)
+                    .build()));
+        } finally {
+            Files.deleteIfExists(file);
+        }
         PostChanges.Builder changes =
                 PostChanges.builder().type("page").status("publish").title("Featured Host");
         if (password != null) {

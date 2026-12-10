@@ -9,6 +9,8 @@ import com.fasterxml.jackson.databind.node.TextNode;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -85,17 +87,16 @@ public class ImageLightboxFilter implements BlockOutputFilter {
             + "\t\t</button>";
 
     /** The directives the {@code img} gets, by attribute name. */
-    private static final String[][] IMG_DIRECTIVES = {
-        {"data-wp-init", "callbacks.setButtonStyles"},
-        {"data-wp-on--load", "callbacks.setButtonStyles"},
-        {"data-wp-on-window--resize", "callbacks.setButtonStyles"},
-        {"data-wp-on--pointerenter", "actions.preloadImageWithDelay"},
-        {"data-wp-on--pointerdown", "actions.preloadImage"},
-        {"data-wp-on--pointerleave", "actions.cancelPreload"},
-        {"data-wp-on--click", "actions.showLightbox"},
-        {"data-wp-class--hide", "state.isContentHidden"},
-        {"data-wp-class--show", "state.isContentVisible"}
-    };
+    private static final List<Map.Entry<String, String>> IMG_DIRECTIVES = List.of(
+            Map.entry("data-wp-init", "callbacks.setButtonStyles"),
+            Map.entry("data-wp-on--load", "callbacks.setButtonStyles"),
+            Map.entry("data-wp-on-window--resize", "callbacks.setButtonStyles"),
+            Map.entry("data-wp-on--pointerenter", "actions.preloadImageWithDelay"),
+            Map.entry("data-wp-on--pointerdown", "actions.preloadImage"),
+            Map.entry("data-wp-on--pointerleave", "actions.cancelPreload"),
+            Map.entry("data-wp-on--click", "actions.showLightbox"),
+            Map.entry("data-wp-class--hide", "state.isContentHidden"),
+            Map.entry("data-wp-class--show", "state.isContentVisible"));
 
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
 
@@ -128,7 +129,7 @@ public class ImageLightboxFilter implements BlockOutputFilter {
         JsonNode imgClass = attribute(processor, "class");
         JsonNode imgStyle = attribute(processor, "style");
 
-        scope.interactivity().config(NAMESPACE, labels());
+        scope.interactivity().mergeConfig(NAMESPACE, labels());
 
         JsonNode uploadedSrc = src;
         JsonNode srcset = BooleanNode.FALSE;
@@ -174,7 +175,8 @@ public class ImageLightboxFilter implements BlockOutputFilter {
         entry.set("scaleAttr", scale == null || scale.isNull() ? BooleanNode.FALSE : scale.deepCopy());
         entry.set("alt", alt);
         ObjectNode context = block.context();
-        entry.set("galleryId", context.has("galleryId") ? context.get("galleryId") : NullNode.getInstance());
+        JsonNode galleryId = context.has("galleryId") ? context.get("galleryId") : NullNode.getInstance();
+        entry.set("galleryId", galleryId);
         entry.set(
                 "customAriaLabel",
                 PhpValues.truthy(alt)
@@ -187,15 +189,16 @@ public class ImageLightboxFilter implements BlockOutputFilter {
         entry.put("triggerButtonAriaLabel", "Enlarge");
         ObjectNode state = NODES.objectNode();
         state.putObject("metadata").set(imageId, entry);
-        scope.interactivity().state(NAMESPACE, state);
+        scope.interactivity().mergeState(NAMESPACE, state);
+        ImageRenders.of(scope).lightboxImage(galleryId);
 
         processor.addClass(LIGHTBOX_CLASS);
         processor.setAttribute("data-wp-interactive", NAMESPACE);
         processor.setAttribute("data-wp-context", "{\"imageId\":\"" + imageId + "\"}");
         processor.setAttribute("data-wp-key", imageId);
         processor.seek("img");
-        for (String[] directive : IMG_DIRECTIVES) {
-            processor.setAttribute(directive[0], directive[1]);
+        for (Map.Entry<String, String> directive : IMG_DIRECTIVES) {
+            processor.setAttribute(directive.getKey(), directive.getValue());
         }
         String html = processor.getUpdatedHtml();
         if (hasLowerCaseImgText(html)) {

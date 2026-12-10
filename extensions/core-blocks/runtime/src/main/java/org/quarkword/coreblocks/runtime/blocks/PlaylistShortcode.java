@@ -12,6 +12,7 @@ import jakarta.inject.Inject;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -60,8 +61,8 @@ import org.quarkword.posts.PostSnapshot;
  * <p>The first playlist of a request that shows tracks queues the style {@code wp-mediaelement} and the script
  * {@code wp-playlist} and adds WordPress's playlist templates ({@link PlaylistTemplates}) to the footer, once; the
  * mark is a slot of the request's render scope. The track JSON is written as WordPress's {@code wp_json_encode} with
- * {@code JSON_HEX_TAG | JSON_UNESCAPED_SLASHES} writes it: {@code <} and {@code >} as {@code <} and
- * {@code >}, so no title closes the script. There is no {@code post_playlist} filter and no feed form.
+ * {@code JSON_HEX_TAG | JSON_UNESCAPED_SLASHES} writes it: {@code <} and {@code >} as <code>&#92;u003C</code> and
+ * <code>&#92;u003E</code>, so no title closes the script. There is no {@code post_playlist} filter and no feed form.
  */
 @ApplicationScoped
 public class PlaylistShortcode implements ShortcodeProvider {
@@ -199,6 +200,7 @@ public class PlaylistShortcode implements ShortcodeProvider {
             ObjectNode item = list.addObject();
             String url = track.fileUrl();
             item.set("src", url.isEmpty() ? BooleanNode.FALSE : TextNode.valueOf(url));
+            // the stored type (README D30); WordPress reads the file URL's extension
             item.set("type", url.isEmpty() ? BooleanNode.FALSE : TextNode.valueOf(track.mimeType()));
             item.put("title", track.title());
             item.put("caption", track.caption());
@@ -207,6 +209,7 @@ public class PlaylistShortcode implements ShortcodeProvider {
             if (track.hasMetadata() && type.equals("video")) {
                 long width;
                 long height;
+                // a stored width or height that is not an integer is none here (README D29); WordPress uses it
                 if (nonZero(track.width()) && nonZero(track.height())) {
                     width = track.width().getAsInt();
                     height = track.height().getAsInt();
@@ -229,6 +232,7 @@ public class PlaylistShortcode implements ShortcodeProvider {
                     if (iconBase == null) {
                         iconBase = iconBase(scope.renderContext());
                     }
+                    // the stored type's kind (README D30); WordPress reads the stored file's extension first
                     String icon = iconBase + (track.mimeType().startsWith("video/") ? "video" : "audio") + ".svg";
                     item.set("image", icon(icon));
                     item.set("thumb", icon(icon));
@@ -342,7 +346,8 @@ public class PlaylistShortcode implements ShortcodeProvider {
 
     /**
      * The JSON {@link PhpJsonEncode} writes, as {@code JSON_HEX_TAG | JSON_UNESCAPED_SLASHES} writes it: {@code \/}
-     * as {@code /}, and {@code <} and {@code >} (only ever inside a string) as {@code <} and {@code >}.
+     * as {@code /}, and {@code <} and {@code >} (only ever inside a string) as <code>&#92;u003C</code> and
+     * <code>&#92;u003E</code>.
      */
     static String hexTagUnescapedSlashes(String json) {
         StringBuilder out = new StringBuilder(json.length() + 16);
@@ -515,6 +520,6 @@ public class PlaylistShortcode implements ShortcodeProvider {
             keys.put(name, key);
             keys.put("post_" + name, key);
         });
-        return keys;
+        return Collections.unmodifiableMap(keys);
     }
 }

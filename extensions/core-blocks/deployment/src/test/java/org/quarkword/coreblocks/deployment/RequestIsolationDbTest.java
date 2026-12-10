@@ -138,6 +138,8 @@ class RequestIsolationDbTest {
 
         assertOwnPage(a, b, first);
         assertOwnPage(b, a, second);
+        // the two requests leave each step at the same moment, yet neither takes a uniqid value of the other
+        assertThat(uniqids(first)).doesNotContainAnyElementsOf(uniqids(second));
         // the same page shape gives the same id sequence on both
         assertThat(ids(first.html())).isEqualTo(ids(second.html()));
     }
@@ -174,6 +176,20 @@ class RequestIsolationDbTest {
         }
     }
 
+    /** The uniqid values of a render's lightbox state: its images' keys and their galleries' ids. */
+    private static Set<String> uniqids(Rendered rendered) {
+        Set<String> uniqids = new HashSet<>();
+        rendered.interactivityState()
+                .get("core/image")
+                .get("metadata")
+                .properties()
+                .forEach(entry -> {
+                    uniqids.add(entry.getKey());
+                    uniqids.add(entry.getValue().get("galleryId").asText());
+                });
+        return uniqids;
+    }
+
     private static void assertOwnPage(Page own, Page other, Rendered rendered) {
         String html = rendered.html();
         // one id sequence from 1, in render order
@@ -190,15 +206,11 @@ class RequestIsolationDbTest {
         ObjectNode metadata =
                 (ObjectNode) rendered.interactivityState().get("core/image").get("metadata");
         assertThat(metadata.size()).isEqualTo(4);
-        Set<String> uniqids = new HashSet<>();
-        metadata.properties().forEach(entry -> {
-            uniqids.add(entry.getKey());
-            uniqids.add(entry.getValue().get("galleryId").asText());
-            assertThat(entry.getValue().get("uploadedSrc").asText())
-                    .isIn(own.first().url(), own.second().url());
-        });
+        metadata.properties()
+                .forEach(entry -> assertThat(entry.getValue().get("uploadedSrc").asText())
+                        .isIn(own.first().url(), own.second().url()));
         // four image ids and two gallery ids, all different
-        assertThat(uniqids).hasSize(6);
+        assertThat(uniqids(rendered)).hasSize(6);
         assertThat(rendered.footer()).hasSize(1);
         assertThat(rendered.footer().get(0)).contains("wp-lightbox-overlay");
 

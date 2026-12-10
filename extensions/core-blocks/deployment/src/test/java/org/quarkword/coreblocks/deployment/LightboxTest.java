@@ -1,6 +1,7 @@
 package org.quarkword.coreblocks.deployment;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -9,6 +10,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.lang.management.ManagementFactory;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +24,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
 import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.blocksrender.runtime.ClassicGlobalSettings;
+import org.quarkword.core.RenderedAssets;
 import org.quarkword.coreblocks.deployment.CoreRenders.Rendered;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpblocks.WpBlocks;
@@ -99,6 +103,9 @@ class LightboxTest {
 
     @Inject
     ThemeSettings theme;
+
+    @Inject
+    RenderedAssets pageAssets;
 
     @AfterEach
     void classic() {
@@ -583,6 +590,108 @@ class LightboxTest {
                 deep.length(),
                 () -> CoreRenders.doBlocksOnThisThread(rendering, deep));
         assertThat(deepHtml).contains("<img " + DIRECTIVES + " src=\"z\">" + TRIGGER + "</div>");
+    }
+
+    /**
+     * A page of a hundred thousand lightbox images, in a thousand tabs blocks each holding a gallery of fifty and an
+     * accordion item of fifty: each image adds its entry to the request's state in constant time, and each gallery
+     * reads only its own images. The bound is that its work grows with its size: it allocates less than fifteen times
+     * what a page of a tenth of its blocks allocates (ten times for linear work, a hundred times for work that grows with
+     * the square of the images). The ratio does not depend on the machine's speed or load, and the smaller page runs
+     * first, cold, which only lowers it. A lightbox image's render allocates about 100 KB, more than {@link Bounded}'s
+     * allowance per character of input, so the ratio replaces that bound; a two-minute ceiling on each render is only
+     * a backstop (a render that grew with the square of the images would take about an hour).
+     */
+    @Test
+    void aHundredThousandLightboxImagesStayLinear() {
+        int perGroup = 50;
+        long tenth = allocated("ten thousand lightbox images", lightboxPage(100, perGroup))
+                .bytes();
+        Allocated whole = allocated("a hundred thousand lightbox images", lightboxPage(1_000, perGroup));
+        assertThat(whole.bytes()).as("bytes for ten times the images").isLessThan(15 * tenth);
+
+        Rendered rendered = whole.rendered();
+        int blocks = 1_000;
+        int total = blocks * 2 * perGroup;
+        JsonNode metadata = rendered.interactivityState().get("core/image").get("metadata");
+        assertThat(metadata.size()).isEqualTo(total);
+        assertThat(rendered.interactivityState().get("core/tabs").size()).isEqualTo(blocks);
+        assertThat(rendered.interactivityState().get("core/accordion").toString())
+                .isEqualTo("{\"isOpen\":{}}");
+        // every gallery counts its own fifty images
+        int labelled = 0;
+        for (JsonNode entry : metadata) {
+            if (entry.has("order")) {
+                labelled++;
+                assertThat(entry.get("customAriaLabel").textValue()).endsWith(" of " + perGroup);
+            }
+        }
+        assertThat(labelled).isEqualTo(blocks * perGroup);
+        assertThat(rendered.html().split("wp-lightbox-container", -1)).hasSize(total + 1);
+        assertThat(rendered.footer()).hasSize(1);
+    }
+
+    record Allocated(Rendered rendered, long bytes) {}
+
+    /** {@code markup} rendered on this thread within a two-minute backstop, with the bytes the render allocated. */
+    private Allocated allocated(String label, String markup) {
+        return assertTimeoutPreemptively(
+                Duration.ofSeconds(120),
+                () -> {
+                    var threads = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+                    long before = threads.getCurrentThreadAllocatedBytes();
+                    Rendered rendered = CoreRenders.doBlocksRenderedOnThisThread(rendering, markup);
+                    return new Allocated(rendered, threads.getCurrentThreadAllocatedBytes() - before);
+                },
+                label);
+    }
+
+    /** {@code blocks} tabs blocks, each holding a gallery of {@code perGroup} lightbox images and an accordion of as many. */
+    private static String lightboxPage(int blocks, int perGroup) {
+        String images = on("<img src=\"x\" alt=\"\"/>").repeat(perGroup);
+        String gallery = "<!-- wp:gallery {\"linkTo\":\"none\"} --><figure class=\"wp-block-gallery has-nested-images"
+                + " columns-default is-cropped\">" + images + "</figure><!-- /wp:gallery -->";
+        String accordion = "<!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\">"
+                + "<!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading"
+                + " {\"title\":\"Q\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\""
+                + " class=\"wp-block-accordion-heading__toggle\"><span"
+                + " class=\"wp-block-accordion-heading__toggle-title\">Q</span></button></h3>"
+                + "<!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\""
+                + " class=\"wp-block-accordion-panel\">" + images + "</div><!-- /wp:accordion-panel --></div>"
+                + "<!-- /wp:accordion-item --></div><!-- /wp:accordion -->";
+        String tabs = "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\""
+                + " class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">G</button><button"
+                + " type=\"button\" role=\"tab\">A</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div"
+                + " class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"G\"} --><section role=\"tabpanel\""
+                + " class=\"wp-block-tab-panel\">" + gallery + "</section><!-- /wp:tab-panel --><!-- wp:tab-panel"
+                + " {\"label\":\"A\"} --><section role=\"tabpanel\" class=\"wp-block-tab-panel\">" + accordion
+                + "</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->";
+        return tabs.repeat(blocks);
+    }
+
+    /**
+     * QuarkWord differs here (README D32): on a classic theme's page the lightbox overlay prints before the duotone
+     * filters, whatever the blocks' order. WordPress 7.1.3 prints the duotone filters first.
+     */
+    @Test
+    void theOverlayPrintsBeforeTheDuotoneFilters() {
+        String duotone = image(
+                "\"style\":{\"color\":{\"duotone\":[\"#000000\",\"#ffffff\"]}}",
+                "<figure class=\"wp-block-image\"><img src=\"" + SRC + "\" alt=\"\"/></figure>");
+        String lit = on("<img src=\"" + SRC + "\" alt=\"\"/>");
+        for (String markup : List.of(duotone + lit, lit + duotone)) {
+            String footer = CoreRenders.inRequest(scope -> {
+                        for (Block block : WpBlocks.parse(markup)) {
+                            rendering.render(block, OptionalLong.empty());
+                        }
+                        return pageAssets.footerMarkup();
+                    })
+                    .html();
+            int overlay = footer.indexOf("class=\"wp-lightbox-overlay");
+            int filters = footer.indexOf("wp-duotone-");
+            assertThat(overlay).as(markup).isNotNegative();
+            assertThat(filters).as(markup).isGreaterThan(overlay);
+        }
     }
 
     /**

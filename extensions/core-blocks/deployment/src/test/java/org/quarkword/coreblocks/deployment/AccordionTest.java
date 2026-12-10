@@ -119,7 +119,8 @@ class AccordionTest {
                         Map.of(),
                         "",
                         List.of()));
-        // without the directive processing, no toggle has aria-expanded and no panel is hidden
+        // QuarkWord differs here (README D33): the directives are not processed on the server, so no toggle has
+        // aria-expanded and no panel is hidden; WordPress's processing writes both
         assertThat(rendered.html()).doesNotContain(" aria-expanded=").doesNotContain(" hidden");
     }
 

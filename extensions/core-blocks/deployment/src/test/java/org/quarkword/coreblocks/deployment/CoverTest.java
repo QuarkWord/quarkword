@@ -67,23 +67,28 @@ class CoverTest {
     }
 
     /** The oEmbed HTML of the stub provider, by URL: the answers of the php runs' filter. */
-    static final Map<String, String> ANSWERS = Map.of(
-            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-            "<iframe width=\"560\" src=\"https://www.youtube.com/embed/dQw4w9WgXcQ?feature=oembed\" title=\"t\"></iframe>",
-            "https://vimeo.com/76979871",
-            "<iframe src=\"https://player.vimeo.com/video/76979871?h=8272103f6e&amp;dnt=1&app_id=1\"></iframe>",
-            "https://example.org/rel",
-            "<iframe src=\"//www.youtube.com/embed/abc\"></iframe>",
-            "https://example.org/zero",
-            "0",
-            "https://example.org/plain",
-            "<iframe src=\"https://e.test/v\"></iframe>",
-            "https://example.org/other",
-            "<iframe src=\"https://e.test/w\"></iframe>",
-            "https://example.org/third",
-            "<iframe src=\"https://e.test/x\"></iframe>",
-            "https://example.org/fourth",
-            "<iframe src=\"https://e.test/y\"></iframe>");
+    static final Map<String, String> ANSWERS = Map.ofEntries(
+            Map.entry(
+                    "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                    "<iframe width=\"560\" src=\"https://www.youtube.com/embed/dQw4w9WgXcQ?feature=oembed\" title=\"t\"></iframe>"),
+            Map.entry(
+                    "https://vimeo.com/76979871",
+                    "<iframe src=\"https://player.vimeo.com/video/76979871?h=8272103f6e&amp;dnt=1&app_id=1\"></iframe>"),
+            Map.entry("https://example.org/rel", "<iframe src=\"//www.youtube.com/embed/abc\"></iframe>"),
+            Map.entry("https://example.org/zero", "0"),
+            Map.entry("https://example.org/plain", "<iframe src=\"https://e.test/v\"></iframe>"),
+            Map.entry("https://example.org/other", "<iframe src=\"https://e.test/w\"></iframe>"),
+            Map.entry("https://example.org/third", "<iframe src=\"https://e.test/x\"></iframe>"),
+            Map.entry("https://example.org/fourth", "<iframe src=\"https://e.test/y\"></iframe>"),
+            Map.entry(
+                    "https://videopress.com/v/bd2G0c0g",
+                    "<iframe width=\"500\" src=\"https://videopress.com/embed/bd2G0c0g?hd=0&amp;cover=1\" title=\"t\"></iframe>"),
+            Map.entry(
+                    "https://wordpress.tv/2024/01/01/talk/",
+                    "<iframe src='https://WordPress.TV/embed/abcd1234?hd=1'></iframe>"),
+            Map.entry(
+                    "https://wordpress.tv/2024/01/02/other/",
+                    "<iframe src=\"https://video.wordpress.com/embed/efgh5678\"></iframe>"));
 
     /**
      * A provider that answers {@link #ANSWERS} for their URLs, and leaves every other URL to the oembed module,
@@ -198,6 +203,27 @@ class CoverTest {
         }
         // the provider is asked at wp_embed_defaults' size: the theme sets no content width
         assertThat(oembed.asked()).contains(youtube + "|500|750");
+    }
+
+    @Test
+    void videoPressAndWordPressTvBackgrounds() {
+        // the parameters follow the iframe source, in any case, not the cover's URL
+        assertThat(render(embed("https://videopress.com/v/bd2G0c0g", "https://youtu.be/x"))
+                        .html())
+                .isEqualTo(OPEN
+                        + background("https://videopress.com/embed/bd2G0c0g?hd=0&#038;amp%3Bcover=1&#038;autoplay=1"
+                                + "&#038;loop=1&#038;muted=1")
+                        + SPAN + INNER + "</div>");
+        assertThat(render(embed("https://wordpress.tv/2024/01/01/talk/", "https://youtu.be/x"))
+                        .html())
+                .isEqualTo(OPEN
+                        + background(
+                                "https://WordPress.TV/embed/abcd1234?hd=1&#038;autoplay=1&#038;loop=1&#038;muted=1")
+                        + SPAN + INNER + "</div>");
+        // a WordPress.tv video whose source is on another host gets none
+        assertThat(render(embed("https://wordpress.tv/2024/01/02/other/", "https://youtu.be/x"))
+                        .html())
+                .isEqualTo(OPEN + background("https://video.wordpress.com/embed/efgh5678") + SPAN + INNER + "</div>");
     }
 
     @Test

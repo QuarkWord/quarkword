@@ -56,7 +56,7 @@ public class TabsRenderer implements BlockRenderer {
         state.set(
                 TabPanelCounters.phpKey(tabsId),
                 ids != null && ids.isArray() ? ids : JsonNodeFactory.instance.arrayNode());
-        renders.scope().interactivity().state(NAMESPACE, state);
+        renders.scope().interactivity().mergeState(NAMESPACE, state);
 
         String content = context.content();
         HtmlTagProcessor processor = new HtmlTagProcessor(content);

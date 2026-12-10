@@ -176,10 +176,16 @@ class PostThumbnailsDbTest {
     @Test
     void thumbnailThatIsNoImageGivesNothing() throws Exception {
         // WordPress 7.1.3: a _thumbnail_id naming an audio file gives "" and no URL
-        MediaSnapshot song = system.call(() -> media.upload(Upload.builder("song.mp3", mp3())
-                .declaredType("audio/mpeg")
-                .altText("Song alt")
-                .build()));
+        Path file = mp3();
+        MediaSnapshot song;
+        try {
+            song = system.call(() -> media.upload(Upload.builder("song.mp3", file)
+                    .declaredType("audio/mpeg")
+                    .altText("Song alt")
+                    .build()));
+        } finally {
+            Files.deleteIfExists(file);
+        }
         PostSnapshot post = plainPost();
         storeThumbnailId(post, song.post().id().value());
         assertThat(inRequest(() -> thumbnails.thumbnailId(post.id())))
@@ -285,11 +291,16 @@ class PostThumbnailsDbTest {
     }
 
     private MediaSnapshot upload(String name, int width, int height, String alt) throws Exception {
-        return system.call(() -> media.upload(Upload.builder(name, jpeg(width, height))
-                .declaredType("image/jpeg")
-                .altText(alt)
-                .generateSubSizes(false)
-                .build()));
+        Path file = jpeg(width, height);
+        try {
+            return system.call(() -> media.upload(Upload.builder(name, file)
+                    .declaredType("image/jpeg")
+                    .altText(alt)
+                    .generateSubSizes(false)
+                    .build()));
+        } finally {
+            Files.deleteIfExists(file);
+        }
     }
 
     private static Path jpeg(int width, int height) throws IOException {

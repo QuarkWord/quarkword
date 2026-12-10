@@ -81,6 +81,20 @@ public final class CoreRenders {
     }
 
     /**
+     * {@link #doBlocks} without a post, rendered on the calling thread (which must not be an event-loop thread), with
+     * what it left in the request's scope, so a bound on the caller's allocation and time covers the render.
+     */
+    static Rendered doBlocksRenderedOnThisThread(BlockRendering rendering, String markup) {
+        return inRequestHere(scope -> {
+            StringBuilder out = new StringBuilder();
+            for (Block block : WpBlocks.parse(markup)) {
+                out.append(rendering.render(block, OptionalLong.empty()));
+            }
+            return out.toString();
+        });
+    }
+
+    /**
      * {@link #doBlocks} for {@code post}, rendered on the calling thread (which must not be an event-loop thread), so a
      * bound on the caller's allocation and time covers the render.
      */

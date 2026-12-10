@@ -203,20 +203,28 @@ class VideoDbTest {
     private MediaSnapshot jpeg(String name, int width, int height) throws Exception {
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         Path file = Files.createTempFile(Path.of("target"), "video", ".jpg");
-        ImageIO.write(image, "jpg", file.toFile());
-        return system.call(() -> media.upload(Upload.builder(name, file)
-                .declaredType("image/jpeg")
-                .generateSubSizes(false)
-                .build()));
+        try {
+            ImageIO.write(image, "jpg", file.toFile());
+            return system.call(() -> media.upload(Upload.builder(name, file)
+                    .declaredType("image/jpeg")
+                    .generateSubSizes(false)
+                    .build()));
+        } finally {
+            Files.deleteIfExists(file);
+        }
     }
 
     private MediaSnapshot upload(String name, byte[] content, String type) throws Exception {
         Path file = Files.createTempFile(Path.of("target"), "video", name.substring(name.lastIndexOf('.')));
-        Files.write(file, content);
-        return system.call(() -> media.upload(Upload.builder(name, file)
-                .declaredType(type)
-                .generateSubSizes(false)
-                .build()));
+        try {
+            Files.write(file, content);
+            return system.call(() -> media.upload(Upload.builder(name, file)
+                    .declaredType(type)
+                    .generateSubSizes(false)
+                    .build()));
+        } finally {
+            Files.deleteIfExists(file);
+        }
     }
 
     /**
@@ -227,15 +235,20 @@ class VideoDbTest {
     private long attachmentOfAnotherSite(MediaSnapshot model) throws Exception {
         SiteId other = otherSite();
         Path file = Files.createTempFile(Path.of("target"), "video", ".mp4");
-        Files.write(file, MediaFixtures.mp4(640, 360, 1));
-        long id = sites.call(
-                        other,
-                        () -> system.call(() -> media.store(Upload.builder("elsewhere.mp4", file)
-                                .declaredType("video/mp4")
-                                .build())))
-                .post()
-                .id()
-                .value();
+        long id;
+        try {
+            Files.write(file, MediaFixtures.mp4(640, 360, 1));
+            id = sites.call(
+                            other,
+                            () -> system.call(() -> media.store(Upload.builder("elsewhere.mp4", file)
+                                    .declaredType("video/mp4")
+                                    .build())))
+                    .post()
+                    .id()
+                    .value();
+        } finally {
+            Files.deleteIfExists(file);
+        }
         List<String> row = Jdbc.firstRow(
                 dataSource,
                 "select processing, extra from qw_media where post_id = ?",

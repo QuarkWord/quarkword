@@ -2,6 +2,9 @@ package org.quarkword.coreblocks.deployment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
 import io.quarkus.arc.All;
@@ -21,6 +24,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -63,6 +67,8 @@ class PlaylistDbTest {
     @RegisterExtension
     static final QuarkusExtensionTest app =
             CoreBlocksApp.with(PlaylistDbTest.class, CoreRenders.class, Bounded.class, Jdbc.class, Members.class);
+
+    static final ObjectMapper JSON = new ObjectMapper();
 
     @Inject
     Media media;
@@ -507,6 +513,72 @@ class PlaylistDbTest {
         assertThat(anonymous("[playlist type=\"video\" ids=\"" + c + "," + p + "\"]", host)
                         .html())
                 .isEqualTo(video(640, 480, link(clip.url(), "Sized") + link(pending.url(), "Pending"), json) + "\n");
+    }
+
+    @Test
+    void aTextWidthCountsAsNoDimensions() throws Exception {
+        PostSnapshot host = page("Text Width Host", "publish", null);
+        MediaSnapshot wide = mp4("text-width.mp4", 640, 480, host.id(), "Wide", 5);
+        long w = wide.post().id().value();
+        // metadata written otherwise than the media module writes it: the width as text
+        ObjectNode extra =
+                (ObjectNode) JSON.readTree(Jdbc.firstRow(dataSource, "select extra from qw_media where post_id = ?", w)
+                        .get(0));
+        assertThat(extra.get("width").intValue()).isEqualTo(640);
+        extra.put("width", "1000");
+        String cast = TestDb.kind().equals("postgresql") ? "cast(? as json)" : "?";
+        assertThat(Jdbc.update(
+                        dataSource, "update qw_media set extra = " + cast + " where post_id = ?", extra.toString(), w))
+                .isEqualTo(1);
+        // QuarkWord differs here (README D29): the track is sized as one without dimensions, 640 by 360. WordPress
+        // 7.1.3 uses the text: original {"width":"1000","height":480}, resized 640 by 307, and a player 307 high
+        String json = data(
+                "video",
+                true,
+                track(wide, "video/mp4", "Wide", "{\"length_formatted\":\"0:01\"}")
+                        + ",\"dimensions\":{\"original\":{\"width\":640,\"height\":360},\"resized\":{\"width\":640,"
+                        + "\"height\":360}}" + icon("video") + "}");
+        assertThat(anonymous("[playlist type=\"video\" ids=\"" + w + "\"]", host)
+                        .html())
+                .isEqualTo(video(640, 360, link(wide.url(), "Wide"), json) + "\n");
+    }
+
+    @Test
+    void theTypeAndIconFollowTheStoredType() throws Exception {
+        PostSnapshot host = page("Stored Type Host", "publish", null);
+        MediaSnapshot clip = mp4("stored-type.mp4", 640, 360, host.id(), "Stored", 5);
+        long c = clip.post().id().value();
+        // a stored type that disagrees with the file URL's extension
+        assertThat(Jdbc.update(dataSource, "update qw_media set mime_type = 'audio/mpeg' where post_id = ?", c))
+                .isEqualTo(1);
+        // QuarkWord differs here (README D30): the track is audio, typed and pictured as the stored type says.
+        // WordPress 7.1.3 lists it in the audio playlist too (its query reads the stored type), but writes the type
+        // video/mp4 and the video icon, from the URL's and the file's extension
+        JsonNode track = JSON.readTree(
+                        json(anonymous("[playlist ids=\"" + c + "\"]", host).html()))
+                .get("tracks")
+                .get(0);
+        assertThat(track.get("src").textValue()).isEqualTo(clip.url());
+        assertThat(track.get("type").textValue()).isEqualTo("audio/mpeg");
+        assertThat(track.get("image").get("src").textValue()).endsWith("/wp-includes/images/media/audio.svg");
+        assertThat(track.get("thumb").get("src").textValue()).endsWith("/wp-includes/images/media/audio.svg");
+    }
+
+    @Test
+    void anMp3HasNoMeta() throws Exception {
+        PostSnapshot host = page("Song Host", "publish", null);
+        MediaSnapshot song = upload(
+                "song.mp3",
+                MediaFixtures.mp3(Map.of("artist", "Some Artist", "album", "Some Album"), Optional.empty()),
+                "audio/mpeg",
+                host.id(),
+                "Song",
+                7);
+        // QuarkWord's media module reads no MP3 tags or length (its README D4), so the track's meta is empty.
+        // WordPress 7.1.3 reads them: {"artist":"Some Artist","album":"Some Album","length_formatted":"0:01"}
+        assertThat(json(anonymous("[playlist ids=\"" + song.post().id().value() + "\"]", host)
+                        .html()))
+                .isEqualTo(data("audio", true, track(song, "audio/mpeg", "Song", "[]") + icon("audio") + "}"));
     }
 
     @Test

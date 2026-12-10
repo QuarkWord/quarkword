@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
 import io.quarkus.test.QuarkusExtensionTest;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
@@ -22,10 +23,17 @@ import java.util.UUID;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.blocks.BlockInstance;
+import org.quarkword.blocks.BlockRenderContext;
+import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockRendering;
+import org.quarkword.blocks.BlockType;
+import org.quarkword.blocks.BlockTypeProvider;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.RenderMedia;
+import org.quarkword.blocksrender.runtime.Pipeline;
 import org.quarkword.core.PostId;
+import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
 import org.quarkword.coreblocks.deployment.CoreRenders.Rendered;
@@ -59,7 +67,10 @@ class GalleryDbTest {
             Jdbc.class,
             HostileAttributesTest.class,
             ButtonTest.class,
-            IconTest.class);
+            IconTest.class,
+            LoopType.class,
+            Loop.class,
+            LoopRenderer.class);
 
     static final String DYNAMIC = "{\"source\":\"core/attached-media\"}";
 
@@ -87,6 +98,73 @@ class GalleryDbTest {
     @Inject
     @DataSource("quarkword")
     AgroalDataSource dataSource;
+
+    @Inject
+    Pipeline pipeline;
+
+    @Inject
+    Loop loop;
+
+    /** A test loop: its inner blocks rendered once per item, each item's post the current one when it names one. */
+    @ApplicationScoped
+    public static class LoopType implements BlockTypeProvider {
+        @Override
+        public List<BlockType> blockTypes() {
+            return List.of(BlockType.builder("qw-test/gallery-loop").build());
+        }
+    }
+
+    /** The context overrides of the loop's items, as a query would give them. */
+    @ApplicationScoped
+    public static class Loop {
+        volatile List<ObjectNode> items = List.of();
+    }
+
+    @ApplicationScoped
+    public static class LoopRenderer implements BlockRenderer {
+
+        @Inject
+        BlockRenders renders;
+
+        @Inject
+        Loop loop;
+
+        @Override
+        public String blockName() {
+            return "qw-test/gallery-loop";
+        }
+
+        @Override
+        public boolean skipInnerBlocks() {
+            return true;
+        }
+
+        @Override
+        public String render(BlockRenderContext context) {
+            BlockInstance block = context.block().orElseThrow();
+            StringBuilder out = new StringBuilder();
+            for (ObjectNode item : loop.items) {
+                long id = item.get("postId").longValue();
+                Optional<PostSnapshot> post = renders.scope().post(PostId.of(id));
+                out.append("<li>")
+                        .append(
+                                post.isPresent()
+                                        ? renders.withLoopPost(
+                                                post.get().renderPost(), () -> renders.renderInner(block, item))
+                                        : renders.renderInner(block, item))
+                        .append("</li>");
+            }
+            return out.toString();
+        }
+    }
+
+    /** A front-end request whose visitor's cookie gives the password of {@code given} only (0 for none). */
+    record Visitor(SiteId site, long given) implements RenderContext {
+        @Override
+        public boolean passwordGiven(PostId post) {
+            return post.value() == given;
+        }
+    }
 
     /** A page with two attached images. */
     record Host(RenderPost page, MediaSnapshot older, MediaSnapshot newer) {}
@@ -436,6 +514,93 @@ class GalleryDbTest {
                 .html();
         assertThat(images(html)).hasSize(1);
         assertThat(html).doesNotContain(host.newer().url());
+    }
+
+    @Test
+    void protectedPostInALoopShowsItsImagesOnlyWithItsPassword() throws Exception {
+        // WordPress reads the attached media of any post the context names; here only of a post the viewer may read,
+        // with its password given where it has one, as for its footnotes
+        Host host = host();
+        PostSnapshot locked = system.call(() -> posts.create(PostChanges.builder()
+                .type("page")
+                .status("publish")
+                .title("Gallery Locked")
+                .password("pw")
+                .build()));
+        MediaSnapshot secret =
+                jpeg("locked.jpg", 300, 200, locked.id(), LocalDateTime.of(2026, 4, 4, 10, 0), "Locked", "", "");
+        PostSnapshot draft = system.call(() -> posts.create(PostChanges.builder()
+                .type("page")
+                .status("draft")
+                .title("Gallery Draft")
+                .build()));
+        MediaSnapshot drafted =
+                jpeg("drafted.jpg", 300, 200, draft.id(), LocalDateTime.of(2026, 4, 5, 10, 0), "Drafted", "", "");
+        loop.items = List.of(item(host.page().id()), item(locked.id()), item(draft.id()));
+        SiteId site = locked.site();
+
+        // the visitor gave no password: the host's images only
+        List<String> none = loopItems(new Visitor(site, 0));
+        assertThat(none).hasSize(3);
+        assertThat(none.get(0)).contains(host.newer().url(), host.older().url());
+        assertThat(none.get(1)).isEmpty();
+        assertThat(none.get(2)).isEmpty();
+        // the visitor's cookie gives the locked page's password: its image too
+        List<String> given = loopItems(new Visitor(site, locked.id().value()));
+        assertThat(given.get(0)).contains(host.newer().url());
+        assertThat(given.get(1)).contains(secret.url()).contains("<img ");
+        assertThat(given.get(2)).isEmpty();
+        // another post's password does not unlock it
+        assertThat(loopItems(new Visitor(site, host.page().id().value())).get(1))
+                .isEmpty();
+        String everything = String.join("", none) + String.join("", given);
+        assertThat(everything).doesNotContain(drafted.url());
+        // at the top level, with no postId context: the current post is read the same way
+        JsonNodeFactory nodes = JsonNodeFactory.instance;
+        assertThat(galleryWithContext(nodes.objectNode(), Optional.of(host.page())))
+                .contains(host.newer().url());
+        assertThat(galleryWithContext(nodes.objectNode(), Optional.of(locked.renderPost())))
+                .doesNotContain("<img")
+                .doesNotContain(secret.url());
+        assertThat(galleryWithContext(nodes.objectNode(), Optional.of(draft.renderPost())))
+                .doesNotContain("<img")
+                .doesNotContain(drafted.url());
+    }
+
+    @Test
+    void wordPressShowsAtMostOneHundredImages() throws Exception {
+        PostSnapshot page = page("Hundred Host");
+        for (int i = 0; i <= 100; i++) {
+            jpeg(
+                    "hundred-" + i + ".jpg",
+                    40,
+                    30,
+                    page.id(),
+                    LocalDateTime.of(2026, 4, 1, 10, 0).plusMinutes(i),
+                    "Image " + i,
+                    "",
+                    "");
+        }
+        String html = render(gallery("{\"dynamicContent\":" + DYNAMIC + "}", ""), post(page))
+                .html();
+        // newest first: the 100 newest show, the oldest does not
+        assertThat(images(html)).hasSize(100);
+        assertThat(html).contains("hundred-100.jpg").doesNotContain("hundred-0.jpg");
+    }
+
+    private static ObjectNode item(PostId post) {
+        return JsonNodeFactory.instance.objectNode().put("postId", post.value()).put("postType", "page");
+    }
+
+    /** The loop of attached-media galleries for {@code context}, each item's output. */
+    private List<String> loopItems(RenderContext context) {
+        String html = CoreRenders.inRequest(scope -> pipeline.doBlocks(
+                        "<!-- wp:qw-test/gallery-loop --><!-- wp:gallery {\"dynamicContent\":" + DYNAMIC
+                                + "} /--><!-- /wp:qw-test/gallery-loop -->",
+                        context))
+                .html();
+        assertThat(html).startsWith("<li>").endsWith("</li>");
+        return List.of(html.substring(4, html.length() - 5).split("</li><li>", -1));
     }
 
     private MediaSnapshot jpeg(

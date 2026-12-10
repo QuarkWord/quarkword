@@ -109,6 +109,10 @@ class HostileAttributesTest {
         return Bounded.bounded(label, markup.length(), () -> CoreRenders.doBlocksOnThisThread(rendering, markup));
     }
 
+    /**
+     * The button width and file label cases of {@link #cases}: no saved value adds a tag, an attribute or a declaration.
+     * The cover, media-text, image, lightbox, gallery, accordion, tabs and icon attributes have tests of their own below.
+     */
     @Test
     void savedAttributesNeverAddMarkupOrDeclarations() {
         for (Case c : cases()) {

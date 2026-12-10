@@ -20,6 +20,7 @@ import org.quarkword.blocks.runtime.BlocksConfig;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.blocksrender.PhpJsonEncode;
+import org.quarkword.blocksrender.RenderChains;
 import org.quarkword.blocksrender.RenderMedia;
 import org.quarkword.blocksrender.RenderMedia.GalleryAttachment;
 import org.quarkword.blocksrender.RenderMedia.GalleryQuery;
@@ -28,11 +29,13 @@ import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.runtime.LoadingOptimization;
 import org.quarkword.blocksrender.supports.BlockWrapper;
 import org.quarkword.blocksrender.supports.ViewportMediaQueries;
+import org.quarkword.core.PostId;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wphtml.HtmlTagProcessor;
 import org.quarkword.lib.wpkses.Kses;
 import org.quarkword.posts.OrderKey;
 import org.quarkword.posts.PostOrder;
+import org.quarkword.posts.PostSnapshot;
 
 /**
  * {@code core/gallery}, as WordPress's render callback writes it, in this order:
@@ -40,8 +43,10 @@ import org.quarkword.posts.PostOrder;
  * <ol>
  *   <li>With a {@code dynamicContent} that is not empty, the gallery shows the images attached to a post: its
  *       {@code source} must be {@code core/attached-media} (anything else renders {@code ""}); the post is the
- *       context's {@code postId}, else the current post (none renders {@code ""}). Its image attachments of status
- *       {@code inherit} are read, at most 100 (or {@code quarkword.blocks.max-query-items} when lower), by date or by
+ *       context's {@code postId}, else the current post (none renders {@code ""}); a post the viewer may not read,
+ *       or whose password the request has not given, renders {@code ""} (core-blocks D34). Its image attachments of
+ *       status {@code inherit} are read, at most 100 (or {@code quarkword.blocks.max-query-items} when lower), by
+ *       date or by
  *       {@code title} ({@code args.orderBy}), descending unless {@code args.order} is {@code asc} in any case; none
  *       renders {@code ""}. Each one renders as an image block
  *       ({@link #imageBlock}) in the gallery's context, inside {@code <figure <wrapper attributes>>} with the classes
@@ -59,8 +64,10 @@ import org.quarkword.posts.PostOrder;
  *       gallery's lightbox images. As in WordPress, the figures of a gallery nested in it count too.
  * </ol>
  *
- * The attachments are read through {@link RenderMedia} whoever views the page, as WordPress reads them; the post's
- * own visibility is not checked, as WordPress checks none.
+ * The post is read through the viewer's visibility ({@link RenderScope#post}) and its password
+ * ({@link RenderChains#passwordRequired}), as footnotes, featured images and the {@code [gallery]} and {@code [playlist]}
+ * shortcodes read theirs; WordPress checks neither for this block. Its attachments are then read through
+ * {@link RenderMedia}.
  */
 @ApplicationScoped
 public class GalleryRenderer implements BlockRenderer {
@@ -90,6 +97,7 @@ public class GalleryRenderer implements BlockRenderer {
     private final GlobalSettings settings;
     private final ViewportMediaQueries viewports;
     private final LoadingOptimization loading;
+    private final RenderChains chains;
     private final int limit;
 
     @Inject
@@ -100,6 +108,7 @@ public class GalleryRenderer implements BlockRenderer {
             GlobalSettings settings,
             ViewportMediaQueries viewports,
             LoadingOptimization loading,
+            RenderChains chains,
             BlocksConfig config) {
         this.renders = Objects.requireNonNull(renders, "renders");
         this.media = Objects.requireNonNull(media, "media");
@@ -107,6 +116,7 @@ public class GalleryRenderer implements BlockRenderer {
         this.settings = Objects.requireNonNull(settings, "settings");
         this.viewports = Objects.requireNonNull(viewports, "viewports");
         this.loading = Objects.requireNonNull(loading, "loading");
+        this.chains = Objects.requireNonNull(chains, "chains");
         this.limit = Math.min(LIMIT, config.maxQueryItems());
     }
 
@@ -151,6 +161,11 @@ public class GalleryRenderer implements BlockRenderer {
         }
         long post = postId(context, scope);
         if (post <= 0) {
+            return Optional.empty();
+        }
+        // only a post the viewer may read, and whose password the request gave (core-blocks D34)
+        Optional<PostSnapshot> parent = scope.post(PostId.of(post));
+        if (parent.isEmpty() || chains.passwordRequired(parent.get())) {
             return Optional.empty();
         }
         JsonNode args = dynamicContent.get("args");
@@ -381,17 +396,7 @@ public class GalleryRenderer implements BlockRenderer {
         if (galleryId == null || galleryId.isNull()) {
             return html;
         }
-        ObjectNode imageState = scope.interactivity().allState().get(ImageLightboxFilter.NAMESPACE);
-        JsonNode metadata = imageState == null ? null : imageState.get("metadata");
-        if (metadata == null || !metadata.isObject()) {
-            return html;
-        }
-        int total = 0;
-        for (JsonNode entry : metadata) {
-            if (entry.isObject() && galleryId.equals(entry.get("galleryId"))) {
-                total++;
-            }
-        }
+        int total = ImageRenders.of(scope).lightboxImages(galleryId);
         if (total == 0) {
             return html;
         }
@@ -400,12 +405,21 @@ public class GalleryRenderer implements BlockRenderer {
             return html;
         }
         processor.setAttribute("data-wp-interactive", "core/gallery");
-        processor.setAttribute("data-wp-context", "{\"galleryId\":" + PhpJsonEncode.encode(galleryId) + "}");
+        // a value PHP cannot encode (an infinite number another context filter gave) makes wp_json_encode give false,
+        // which removes the attribute
+        PhpJsonEncode.tryEncode(galleryId)
+                .ifPresentOrElse(
+                        json -> processor.setAttribute("data-wp-context", "{\"galleryId\":" + json + "}"),
+                        () -> processor.removeAttribute("data-wp-context"));
         ObjectNode labels = NODES.objectNode();
         int n = 0;
         while (processor.nextTag("figure")) {
             String key = processor.getAttribute("data-wp-key");
-            JsonNode image = key == null ? null : metadata.get(key);
+            JsonNode image = key == null
+                    ? null
+                    : scope.interactivity()
+                            .stateValue(ImageLightboxFilter.NAMESPACE, "metadata", key)
+                            .orElse(null);
             if (image == null || !image.isObject()) {
                 continue;
             }
@@ -423,7 +437,7 @@ public class GalleryRenderer implements BlockRenderer {
         if (!labels.isEmpty()) {
             ObjectNode update = NODES.objectNode();
             update.set("metadata", labels);
-            scope.interactivity().state(ImageLightboxFilter.NAMESPACE, update);
+            scope.interactivity().mergeState(ImageLightboxFilter.NAMESPACE, update);
         }
         return processor.getUpdatedHtml();
     }
