@@ -129,9 +129,10 @@ none av_players D36 no audio and video shortcode filters (override, atts, librar
 none the_content D42 no embed filters and no handler registration (embed_defaults, embed_oembed_html, oembed_result, wp_embed_register_handler, ...)
 none insecure_home_url D45 no fresh_site option: a site's first move of home to HTTPS always sets https_migration_required; WordPress leaves it off on a site still marked fresh
 none insecure_home_url D46 the insecure-URL gate reads home as on a plain-HTTP request and has no wp_should_replace_insecure_home_url filter; WordPress's home_url() uses https on a secure request
-# core/button's own renderer writes a dimensions.width as has-custom-width, the width classes and the
-# --wp--block-button--width property; the generated supports families leave button widths out until it lands.
-t13-button-width html D1 core/button has no renderer here (the core blocks module renders it): its dimensions.width markup
+# core/button's own renderer, in the core blocks module, writes a dimensions.width as has-custom-width, the width
+# classes and the --wp--block-button--width property; that module's markup comparison compares this input. The
+# generated supports families here leave button widths out.
+t13-button-width html D1 core/button has no renderer without the core blocks module, which renders its dimensions.width markup and compares it in its own markup comparison
 # Registration-time differences no oracle case shows: the harness registers every type up front and loads each theme's
 # registered block styles from its fixture (README D47, D48).
 none supports_render D47 no late block type registration: every type gets the support attributes, where WordPress gives a type registered after init 22 none and its supports see unvalidated values
