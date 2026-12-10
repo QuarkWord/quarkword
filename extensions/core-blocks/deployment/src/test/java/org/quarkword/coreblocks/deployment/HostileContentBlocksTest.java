@@ -469,4 +469,70 @@ class HostileContentBlocksTest {
                         + "</div><!-- /wp:accordion -->");
         assertThat(found).contains("id=\"accordion-item-1-panel\"").endsWith(text + "</i></p></div>");
     }
+
+    @Test
+    void tabsOfAHundredThousandPanelsAndButtons() {
+        // the list is built once, each panel takes its index from its block's counter, each button its id: one pass
+        String buttons = "<button>t</button>".repeat(ELEMENTS);
+        String panels = ("<!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">p</section>"
+                        + "<!-- /wp:tab-panel -->")
+                .repeat(ELEMENTS);
+        String markup =
+                "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div class=\"wp-block-tab-list\">"
+                        + buttons
+                        + "</div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\">"
+                        + panels + "</div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->";
+        String html = Bounded.bounded(
+                "tabs of a hundred thousand panels and buttons",
+                // each panel's output is read again by the tabs block's opener pass
+                (long) markup.length() * 3,
+                () -> CoreRenders.doBlocksOnThisThread(rendering, markup));
+        String last = "tabs_1-tab-" + (ELEMENTS - 1);
+        assertThat(html)
+                .contains("aria-controls=\"" + last + "\"")
+                .contains("id=\"tab__" + last + "\"")
+                .contains("aria-labelledby=\"tab__" + last + "\"")
+                .contains(" id=\"" + last + "\"")
+                .doesNotContain("tabs_1-tab-" + ELEMENTS + "\"");
+    }
+
+    @Test
+    void megabyteAnchorsAndLabel() {
+        String anchor = "a".repeat(MEGABYTE);
+        String markup = "<!-- wp:tabs {\"anchor\":\"" + anchor + "\"} --><div class=\"wp-block-tabs\"><!-- wp:tab-list"
+                + " {\"ariaLabel\":\"" + "<b>x</b>".repeat(MEGABYTE / 8) + "\"} --><div class=\"wp-block-tab-list\">"
+                + "<button>t</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div"
+                + " class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"anchor\":\"" + anchor + "b\"} --><section"
+                + " class=\"wp-block-tab-panel\">p</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div>"
+                + "<!-- /wp:tabs -->";
+        String html = render("megabyte tabs anchors and label", markup);
+        assertThat(html)
+                .contains("aria-label=\"" + "x".repeat(MEGABYTE / 8) + "\"")
+                .contains("aria-controls=\"" + anchor + "b\"")
+                .contains("id=\"" + anchor + "-tab-0\"");
+    }
+
+    @Test
+    void tabsNestedAsDeepAsTheRenderAllows() {
+        // each level a tabs block, its panels and a panel holding the next level: 498 blocks, below the render depth
+        int levels = LEVELS / 3;
+        StringBuilder markup = new StringBuilder();
+        for (int i = 0; i < levels; i++) {
+            markup.append("<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-panels --><div"
+                    + " class=\"wp-block-tab-panels\"><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">");
+        }
+        for (int i = 0; i < levels; i++) {
+            markup.append("</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->");
+        }
+        String text = markup.toString();
+        // each level's opener and panel passes read its own output: the bound is the sum of the levels' outputs
+        String html = Bounded.boundedOnStack(
+                "tabs " + levels * 3 + " blocks deep",
+                (long) text.length() * levels * 2,
+                HALF_A_WORKER_STACK,
+                () -> CoreRenders.doBlocksOnThisThread(rendering, text));
+        // the outermost block draws the first id, before its inner blocks; each level's panel is its block's first
+        assertThat(html).contains("id=\"tabs_1-tab-0\"").contains("id=\"tabs_" + levels + "-tab-0\"");
+        assertThat(html).doesNotContain("-tab-1\"");
+    }
 }

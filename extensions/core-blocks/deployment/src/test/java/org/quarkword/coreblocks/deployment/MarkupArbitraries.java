@@ -4,8 +4,10 @@ import static org.quarkword.testing.gen.Gens.elements;
 import static org.quarkword.testing.gen.Gens.lists;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.random.RandomGenerator;
 import org.quarkword.coreblocks.runtime.ClasspathCoreAssetData;
 import org.quarkword.testing.gen.Gen;
@@ -1254,6 +1256,193 @@ public final class MarkupArbitraries {
             }
             return out.toString();
         });
+    }
+
+    /**
+     * Tabs as the editor saves them and as hand edits leave them: one or two tabs blocks, sometimes nested in a panel,
+     * with tab lists of any number of buttons, panels with and without anchors, ids or the panel class, void and empty
+     * blocks, stray panels and lists outside tabs, and saved {@code activeTabIndex} and {@code ariaLabel} values of
+     * every JSON type. A tabs anchor that is not empty as PHP reads it is used by one block of a case only, and no
+     * anchor holds a character WordPress's attribute escaping changes: QuarkWord differs there on purpose.
+     */
+    public static Gen<String> tabs() {
+        Gen<String> between = elements("", "", "\n\n", "<p>free</p>");
+        return random -> {
+            Set<String> used = new HashSet<>();
+            StringBuilder out = new StringBuilder();
+            int blocks = 1 + random.nextInt(2);
+            for (int i = 0; i < blocks; i++) {
+                if (i > 0) {
+                    out.append(between.next(random));
+                }
+                int kind = random.nextInt(10);
+                if (kind == 0) {
+                    out.append(tabPanel(random, used, 1));
+                } else if (kind == 1) {
+                    out.append(tabList(random));
+                } else {
+                    out.append(tabsBlock(random, used, 0));
+                }
+            }
+            return out.toString();
+        };
+    }
+
+    /** Tabs anchors: the empty ones may repeat; the others name one block of a case. */
+    private static final List<String> TABS_ANCHORS = List.of(
+            "",
+            "",
+            "",
+            "\"\"",
+            "\"0\"",
+            "0",
+            "false",
+            "null",
+            "\"t\"",
+            "\"sec one\"",
+            "5",
+            "true",
+            "\"tabs\"",
+            "\"/a\"",
+            "\"\\u00e9 x\"");
+
+    private static final List<String> EMPTY_ANCHORS = List.of("", "\"\"", "\"0\"", "0", "false", "null");
+
+    private static String tabsBlock(RandomGenerator random, Set<String> used, int depth) {
+        String anchor = TABS_ANCHORS.get(random.nextInt(TABS_ANCHORS.size()));
+        if (!EMPTY_ANCHORS.contains(anchor) && !used.add(anchor)) {
+            anchor = "";
+        }
+        List<String> members = new ArrayList<>();
+        if (!anchor.isEmpty()) {
+            members.add("\"anchor\":" + anchor);
+        }
+        String active = elements("", "", "0", "1", "\"1\"", "1.5", "-1", "\"x\"", "true", "null", "[1]", "\" 2\"")
+                .next(random);
+        if (!active.isEmpty()) {
+            members.add("\"activeTabIndex\":" + active);
+        }
+        String attributes = members.isEmpty() ? "" : " {" + String.join(",", members) + "}";
+        int kind = random.nextInt(12);
+        if (kind == 0) {
+            return "<!-- wp:tabs" + attributes + " /-->";
+        }
+        if (kind == 1) {
+            return "<!-- wp:tabs" + attributes + " -->"
+                    + elements("0", " ", "x").next(random) + "<!-- /wp:tabs -->";
+        }
+        String id = anchor.startsWith("\"") && anchor.length() > 2 ? " id=" + anchor.replace("\\u00e9", "é") : "";
+        StringBuilder out = new StringBuilder("<!-- wp:tabs" + attributes + " -->");
+        out.append(elements(
+                        "<div" + id + " class=\"wp-block-tabs\">",
+                        "<div" + id + " class=\"wp-block-tabs\">",
+                        "<div" + id + " class=\"wp-block-tabs\">",
+                        "<div class=\"x\">",
+                        "<p>a</p><div class=\"wp-block-tabs\" data-wp-context=\"old\">",
+                        "<DIV CLASS=\"wp-block-tabs\">")
+                .next(random));
+        int parts = random.nextInt(8);
+        boolean list = parts != 1;
+        boolean panels = parts != 2;
+        if (parts == 3 && panels) {
+            out.append(tabPanels(random, used, depth));
+            panels = false;
+        }
+        if (list) {
+            out.append(tabList(random));
+        }
+        if (panels) {
+            out.append(tabPanels(random, used, depth));
+        }
+        if (parts == 4) {
+            out.append(tabPanels(random, used, depth));
+        }
+        if (random.nextInt(8) != 0) {
+            out.append("</div>");
+        }
+        return out.append("<!-- /wp:tabs -->").toString();
+    }
+
+    private static String tabList(RandomGenerator random) {
+        String label = elements(
+                        "",
+                        "",
+                        "\"Nav\"",
+                        "\"<b>x</b> & \\\"y\\\"\"",
+                        "\"0\"",
+                        "\"  \"",
+                        "5",
+                        "\"a\\nb\"",
+                        "null",
+                        "\"<script>s</script>t\"")
+                .next(random);
+        String attributes = label.isEmpty() ? "" : " {\"ariaLabel\":" + label + "}";
+        if (random.nextInt(10) == 0) {
+            return "<!-- wp:tab-list" + attributes + " /-->";
+        }
+        StringBuilder out = new StringBuilder("<!-- wp:tab-list" + attributes + " -->");
+        out.append(elements(
+                        "<div role=\"tablist\" class=\"wp-block-tab-list\">",
+                        "<div role=\"tablist\" class=\"wp-block-tab-list\">",
+                        "<div role=\"tablist\" class=\"wp-block-tab-list\" aria-label=\"old\">",
+                        "<button>pre</button><div class=\"x wp-block-tab-list\">",
+                        "<div role=\"tablist\">")
+                .next(random));
+        int buttons = random.nextInt(5);
+        for (int i = 0; i < buttons; i++) {
+            out.append(elements(
+                            "<button type=\"button\" role=\"tab\">T</button>",
+                            "<button type=\"button\" role=\"tab\">T</button>",
+                            "<button id=\"old\" aria-controls=\"o\">B</button>",
+                            "<BUTTON>U</BUTTON>",
+                            "<input type=\"button\">",
+                            "<span><button>s</button></span>",
+                            "<!-- <button>c</button> -->")
+                    .next(random));
+        }
+        out.append("</div>");
+        if (random.nextInt(6) == 0) {
+            out.append("<button>after</button>");
+        }
+        return out.append("<!-- /wp:tab-list -->").toString();
+    }
+
+    private static String tabPanels(RandomGenerator random, Set<String> used, int depth) {
+        StringBuilder out = new StringBuilder("<!-- wp:tab-panels --><div class=\"wp-block-tab-panels\">");
+        int panels = random.nextInt(5);
+        for (int i = 0; i < panels; i++) {
+            if (random.nextInt(8) == 0) {
+                out.append("<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->");
+            }
+            out.append(tabPanel(random, used, depth));
+        }
+        return out.append("</div><!-- /wp:tab-panels -->").toString();
+    }
+
+    private static String tabPanel(RandomGenerator random, Set<String> used, int depth) {
+        String anchor = elements("", "", "", "\"p\"", "\"0\"", "\"\"", "7", "true", "false", "2.5", "null", "[]")
+                .next(random);
+        String attributes = anchor.isEmpty() ? "" : " {\"anchor\":" + anchor + "}";
+        int kind = random.nextInt(12);
+        if (kind == 0) {
+            return "<!-- wp:tab-panel" + attributes + " /-->";
+        }
+        String id = anchor.equals("\"p\"") ? " id=\"p\"" : "";
+        String body = depth < 1 && random.nextInt(8) == 0 ? tabsBlock(random, used, depth + 1) : "<p>P</p>";
+        String panel = switch (kind) {
+            case 1 -> "text";
+            case 2 -> "<section>" + body + "</section>";
+            case 3 -> "<section id=\"h\" aria-labelledby=\"old\" class=\"wp-block-tab-panel\">" + body + "</section>";
+            case 4 ->
+                "<section " + elements("id=\"\"", "id=\"0\"", "id", "ID=\"Up\"").next(random)
+                        + " class=\"wp-block-tab-panel\">" + body + "</section>";
+            case 5 -> "<b>x</b><section class=\"x wp-block-tab-panel\">" + body + "</section>";
+            case 6 -> "<SECTION CLASS=\"wp-block-tab-panel\">" + body + "</SECTION>";
+            default ->
+                "<section" + id + " role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\">" + body
+                        + "</section>";
+        };
+        return "<!-- wp:tab-panel" + attributes + " -->" + panel + "<!-- /wp:tab-panel -->";
     }
 
     /**

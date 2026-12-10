@@ -14,7 +14,6 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocksrender.BlockContextFilter;
@@ -99,7 +98,6 @@ class CoreFilterOrderTest {
     }
 
     @Test
-    @Disabled("the tabs context filter comes with the tabs block")
     void tabsContextFilterRunsAfterTheGallerys() {
         Map<String, Integer> context = beans(BlockContextFilter.class, null);
         assertThat(context.get("TabsContextFilter")).isEqualTo(WordPressPriority.of(10, 2));

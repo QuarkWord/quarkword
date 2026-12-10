@@ -75,14 +75,15 @@ public final class CoreBlocksMarkupParity {
 
     /**
      * The comparisons each theme's full run must make: its green count (every aspect of every case, less the
-     * comparisons the known differences cover, which do not count) less 1. On qwclassic, 339 hand cases and the twelve
-     * generated families, twenty comparisons covered; on lb, 75 hand cases, three covered; on lbtop, 44 hand cases.
+     * comparisons the known differences cover, which do not count) less 1. On qwclassic, 414 hand cases and the
+     * thirteen generated families, 26 comparisons covered; on lb, 78 hand cases, four covered; on lbtop, 47 hand cases,
+     * one covered.
      * Every block task that adds cases raises them.
      */
     static final Map<String, Integer> MIN_COMPARISONS = Map.of(
-            "qwclassic", (339 + 12 * GENERATED_PER_FAMILY) * 7 - 20 - 1,
-            "lb", 75 * 7 - 3 - 1,
-            "lbtop", 44 * 7 - 1);
+            "qwclassic", (414 + 13 * GENERATED_PER_FAMILY) * 7 - 26 - 1,
+            "lb", 78 * 7 - 4 - 1,
+            "lbtop", 47 * 7 - 1 - 1);
 
     /** The generated families, by name, in run order. */
     static final Map<String, Supplier<Gen<String>>> FAMILIES = families();
@@ -127,6 +128,7 @@ public final class CoreBlocksMarkupParity {
         families.put("lightbox", MarkupArbitraries::lightbox);
         families.put("gallery", MarkupArbitraries::gallery);
         families.put("accordion", MarkupArbitraries::accordion);
+        families.put("tabs", MarkupArbitraries::tabs);
         return families;
     }
 
@@ -428,10 +430,29 @@ public final class CoreBlocksMarkupParity {
         return aspects(as, renderedAt);
     }
 
+    /**
+     * The stores by namespace, each as PHP encodes it: a namespace whose keys are {@code 0, 1, ...} in order (a tabs
+     * block anchored {@code 0.5} keys its list {@code 0}) is a list, as the interactivity data documents it.
+     */
     private static ObjectNode byNamespace(Map<String, ObjectNode> data) {
         ObjectNode out = OracleJson.MAPPER.createObjectNode();
-        data.forEach(out::set);
+        data.forEach((namespace, value) -> out.set(namespace, phpShaped(value)));
         return out;
+    }
+
+    private static JsonNode phpShaped(ObjectNode value) {
+        int index = 0;
+        for (Map.Entry<String, JsonNode> entry : value.properties()) {
+            if (!entry.getKey().equals(Integer.toString(index++))) {
+                return value;
+            }
+        }
+        if (value.isEmpty()) {
+            return value;
+        }
+        ArrayNode list = OracleJson.MAPPER.createArrayNode();
+        value.forEach(list::add);
+        return list;
     }
 
     private static String joined(JsonNode array) {

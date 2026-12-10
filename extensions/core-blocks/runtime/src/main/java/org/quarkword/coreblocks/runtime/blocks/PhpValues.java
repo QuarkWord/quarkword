@@ -45,6 +45,14 @@ public final class PhpValues {
     }
 
     /**
+     * PHP's {@code (string)} of a decoded JSON value: {@link #scalarString} for a scalar, {@code ""} for a missing
+     * value, and {@code "Array"} for a list or an object (where PHP warns about the conversion).
+     */
+    public static String phpString(JsonNode value) {
+        return org.quarkword.core.runtime.PhpValues.toPhpString(value);
+    }
+
+    /**
      * PHP's {@code (float)} of a string: its leading number after white space (space, tab, line feed, carriage
      * return, vertical tab, form feed), an optional sign, digits with an optional fraction and an optional exponent;
      * 0 when it starts with none. A number too large for a double is infinite, as in PHP.

@@ -35,6 +35,10 @@ import org.quarkword.coreblocks.runtime.blocks.ImageRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.MediaTextRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ShortcodeBlockRenderer;
+import org.quarkword.coreblocks.runtime.blocks.TabListRenderer;
+import org.quarkword.coreblocks.runtime.blocks.TabPanelRenderer;
+import org.quarkword.coreblocks.runtime.blocks.TabsContextFilter;
+import org.quarkword.coreblocks.runtime.blocks.TabsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.VideoRenderer;
 
 class CoreBlocksProcessor {
@@ -80,7 +84,11 @@ class CoreBlocksProcessor {
                 CoverEmbed.class,
                 MediaTextRenderer.class,
                 AccordionRenderer.class,
-                AccordionItemRenderer.class);
+                AccordionItemRenderer.class,
+                TabsContextFilter.class,
+                TabsRenderer.class,
+                TabListRenderer.class,
+                TabPanelRenderer.class);
     }
 
     /**

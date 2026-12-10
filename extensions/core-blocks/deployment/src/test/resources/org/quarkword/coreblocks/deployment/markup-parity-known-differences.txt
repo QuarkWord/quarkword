@@ -48,3 +48,18 @@ none html D20 a gallery of attached media whose args.order is a list or an objec
 
 # The markup comparison and the render comparison run with the default item limit of 100.
 none html D21 with quarkword.blocks.max-query-items below 100 a gallery of attached media shows at most that many images; WordPress shows up to 100
+
+# A panel's anchor is escaped once, where the tab list writes it; WordPress escapes it for the tabs list and again in
+# the button, so the button controls an id no panel has, and the state's list holds the escaped text.
+qwclassic/tabs-hostile-anchors html D13 the buttons control p&1" and my"<tabs>&-tab-1, the panels' own ids; WordPress's decode to p&amp;1&quot; and my&quot;&lt;tabs&gt;&amp;-tab-1
+qwclassic/tabs-hostile-anchors interactivityState D13 the list holds the panels' ids as they are; WordPress's holds them attribute-escaped
+qwclassic/tabs-hostile-anchor-script html D13 the buttons control the panels' own ids; WordPress's decode to their attribute-escaped text
+qwclassic/tabs-hostile-anchor-script interactivityState D13 the list holds the panels' ids as they are; WordPress's holds them attribute-escaped
+
+# Each tabs block counts its panels from 0; WordPress counts the panels of every block with one tabs id (as a PHP array
+# key) on one counter for the request.
+*/tabs-same-anchor-twice-then-generated html D14 the second block with the anchor "same" has panels same-tab-0 and same-tab-1, as its buttons control; WordPress's are same-tab-2 and same-tab-3
+qwclassic/tabs-state-key-int-collide html D14 the block anchored true (the key 1, as the block anchored "1") has panels 1-tab-0 and 1-tab-1; WordPress's are 1-tab-1 and 1-tab-2
+
+# WordPress stops the page with a type error here, so no case can compare it.
+none html D26 a tabs anchor saved as a list or an object counts as no anchor (the block draws a tabs_<n> id); WordPress fails with a TypeError

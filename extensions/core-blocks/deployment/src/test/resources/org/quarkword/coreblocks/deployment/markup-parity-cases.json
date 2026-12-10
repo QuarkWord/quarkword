@@ -3662,5 +3662,653 @@
     "family": "accordion",
     "markup": "<!-- wp:accordion-item -->0<!-- /wp:accordion-item --><!-- wp:accordion-item -->0<!-- /wp:accordion-item --><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><b class=\"wp-block-accordion-heading__toggle\"></b><i class=\"wp-block-accordion-panel\"></i></div><!-- /wp:accordion-item -->",
     "content": false
+  },
+  {
+    "id": "qwclassic/tabs-basic",
+    "title": "tabs: basic: two tabs with generated ids",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-hostile-anchors",
+    "title": "tabs: hostile anchors on the tabs block and a panel",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\"my\\\"<tabs>&\"} --><div id=\"my&quot;&lt;tabs&gt;&amp;\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\",\"anchor\":\"p&1\\\"\"} --><section id=\"p&amp;1&quot;\" role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-same-anchor-twice-then-generated",
+    "title": "tabs: two blocks with one anchor, then a block without one",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\"same\"} --><div id=\"same\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs {\"anchor\":\"same\"} --><div id=\"same\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">Three</button><button type=\"button\" role=\"tab\">Four</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"Three\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Four\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">A</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"A\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-empty-anchor-then-outside",
+    "title": "tabs: an empty anchor renders nothing; panels and a tab list outside tabs",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\"\"} --><div id=\"\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\"><p>x</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\"><p>y</p></section><!-- /wp:tab-panel --><!-- wp:tab-list {\"ariaLabel\":\"<b>Nav</b> & \\\"x\\\"\"} --><div class=\"wp-block-tab-list\"><button>a</button></div><!-- /wp:tab-list -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-anchor-zero",
+    "title": "tabs: anchor zero",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\"0\"} --><div id=\"0\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-anchor-int",
+    "title": "tabs: anchor int",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":5} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-anchor-true",
+    "title": "tabs: anchor true",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":true} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-anchor-null",
+    "title": "tabs: anchor null",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":null} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-anchor-float",
+    "title": "tabs: anchor float",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":1.5} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-panel-anchor-zero",
+    "title": "tabs: panel anchor zero",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"anchor\":\"0\"} --><section id=\"0\" role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"anchor\":\"\"} --><section id=\"\" role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-panel-anchor-int",
+    "title": "tabs: panel anchor int",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"anchor\":7} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"anchor\":true} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-panel-anchor-false",
+    "title": "tabs: panel anchor false",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"anchor\":false} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-active-str",
+    "title": "tabs: active str",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"activeTabIndex\":\"1\"} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-active-float",
+    "title": "tabs: active float",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"activeTabIndex\":1.5} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-active-neg",
+    "title": "tabs: active neg",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"activeTabIndex\":-3} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-active-big",
+    "title": "tabs: active big",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"activeTabIndex\":1e+20} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-active-true",
+    "title": "tabs: active true",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"activeTabIndex\":true} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-mixed-panels",
+    "title": "tabs: mixed panels",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-mixed-panels2",
+    "title": "tabs: mixed panels2",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-two-panels-blocks",
+    "title": "tabs: two panels blocks",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\"><p>Q</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-panel-in-group",
+    "title": "tabs: panel in group",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:group --><div class=\"wp-block-group\"><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\"><p>G</p></section><!-- /wp:tab-panel --></div><!-- /wp:group --><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-panel-first-tag",
+    "title": "tabs: panel first tag",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel --><b id=\"bb\">x</b><section id=\"s\" class=\"wp-block-tab-panel\">y</section><!-- /wp:tab-panel --><!-- wp:tab-panel -->text only<!-- /wp:tab-panel --><!-- wp:tab-panel /--></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-panel-id-attr-empty",
+    "title": "tabs: panel id attr empty",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel --><section id=\"\" class=\"wp-block-tab-panel\">y</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section id class=\"wp-block-tab-panel\">y</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section ID=\"Up&amp;x\" class=\"wp-block-tab-panel\">y</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-list-buttons-after",
+    "title": "tabs: list buttons after",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><button>pre</button><div class=\"x wp-block-tab-list\" aria-label=\"old\">a</div><button>after</button><BUTTON>up</BUTTON><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">1</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">2</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">3</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-list-no-class",
+    "title": "tabs: list no class",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\"><button>a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">1</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-list-aria",
+    "title": "tabs: list aria",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tab-list {\"ariaLabel\":\"\"} --><div class=\"wp-block-tab-list\"></div><!-- /wp:tab-list --><!-- wp:tab-list {\"ariaLabel\":\"  \"} --><div class=\"wp-block-tab-list\"></div><!-- /wp:tab-list --><!-- wp:tab-list {\"ariaLabel\":5} --><div class=\"wp-block-tab-list\"></div><!-- /wp:tab-list --><!-- wp:tab-list {\"ariaLabel\":\"0\"} --><div class=\"wp-block-tab-list\"></div><!-- /wp:tab-list --><!-- wp:tab-list {\"ariaLabel\":[\"x\"]} --><div class=\"wp-block-tab-list\"></div><!-- /wp:tab-list --><!-- wp:tab-list {\"ariaLabel\":\"a<script>b</script>c\\u0000d\"} --><div class=\"wp-block-tab-list\"></div><!-- /wp:tab-list -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-list-void",
+    "title": "tabs: list void",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tab-list /--><!-- wp:tab-panel /--><!-- wp:tab-panels /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-tabs-void",
+    "title": "tabs: tabs void",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-tabs-no-class",
+    "title": "tabs: tabs no class",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"x\"><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">1</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-tabs-zero",
+    "title": "tabs: tabs zero",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs -->0<!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-nested-tabs",
+    "title": "tabs: nested tabs",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">In1</button><button type=\"button\" role=\"tab\">In2</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"In1\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"In2\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-nested-same-anchor",
+    "title": "tabs: nested same anchor",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\"s\"} --><div id=\"s\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><!-- wp:tabs {\"anchor\":\"s\"} --><div id=\"s\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">In1</button><button type=\"button\" role=\"tab\">In2</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"In1\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"In2\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-anchor-numeric-state",
+    "title": "tabs: anchor numeric state",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\"12\"} --><div id=\"12\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-anchor-space",
+    "title": "tabs: anchor space",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\" \"} --><div id=\" \" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-noclass-consumes",
+    "title": "tabs: noclass consumes",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel --><section>a</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">b</section><!-- /wp:tab-panel --><!-- wp:tab-panel -->plain<!-- /wp:tab-panel --><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">c</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-panel-existing",
+    "title": "tabs: panel existing",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\" aria-labelledby=\"old\" data-wp-bind--hidden=\"x\" id=\"keep\">b</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><SECTION CLASS=\"WP-BLOCK-TAB-PANEL\">u</SECTION><!-- /wp:tab-panel --><!-- wp:tab-panel --><section class=\"x wp-block-tab-panel y\">c</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-panel-entity-id",
+    "title": "tabs: panel entity id",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel --><section id=\"a&quot;b&lt;\" class=\"wp-block-tab-panel\">b</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section id=\"&#x26;\" class=\"wp-block-tab-panel\">b</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section id=\" sp \" class=\"wp-block-tab-panel\">b</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-panel-close-with-class",
+    "title": "tabs: panel close with class",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel --></div class=\"wp-block-tab-panel\"><section class=\"wp-block-tab-panel\">b</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-list-more-buttons",
+    "title": "tabs: list more buttons",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div class=\"wp-block-tab-list\" aria-label=\"x\"><button id=\"old\" aria-controls=\"o\" data-wp-context=\"c\">1</button><span><button>2</button></span><input type=\"button\"><button>3</button></div><button>4</button><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">1</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">1</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">1</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">1</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">1</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-list-in-textarea",
+    "title": "tabs: list in textarea",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div class=\"wp-block-tab-list\"><textarea><button>t</button></textarea><!-- <button>c</button> --><button>r</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">1</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">1</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-tabs-class-later",
+    "title": "tabs: tabs class later",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><p>a</p><div data-wp-context=\"old\" class=\"WP-BLOCK-TABS\">x</div><div class=\"wp-block-tabs\">y</div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-tabs-anchor-differs",
+    "title": "tabs: tabs anchor differs",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\"a\"} --><div id=\"b\" class=\"wp-block-tabs\"><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">1</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-same-anchor-different-lists",
+    "title": "tabs: same anchor different lists",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\"same\"} --><div id=\"same\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs {\"anchor\":\"same\"} --><div id=\"same\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">Three</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"anchor\":\"z\"} --><section id=\"z\" role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-panels-outside-then-tabs",
+    "title": "tabs: panels outside then tabs",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">o</section><!-- /wp:tab-panel --><!-- wp:tabs {\"anchor\":\"\"} --><div id=\"\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">x</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"x\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">o2</section><!-- /wp:tab-panel --><!-- wp:tabs {\"anchor\":\"0\"} --><div id=\"0\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">y</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"y\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs {\"anchor\":false} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">y</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"y\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">o3</section><!-- /wp:tab-panel -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-tabs-anchor-zero-int",
+    "title": "tabs: tabs anchor zero int",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":0} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">y</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"y\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-tabs-anchor-false",
+    "title": "tabs: tabs anchor false",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":false} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">y</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"y\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-list-only-in-tabs-empty-panels",
+    "title": "tabs: list only in tabs empty panels",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div class=\"wp-block-tab-list\"><button>1</button></div><!-- /wp:tab-list --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-panels-no-panels",
+    "title": "tabs: panels no panels",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-panels-nested-in-group",
+    "title": "tabs: panels nested in group",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:group --><div class=\"wp-block-group\"><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">1</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:group --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-state-key-int-collide",
+    "title": "tabs: state key int collide",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\"1\"} --><div id=\"1\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"a\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs {\"anchor\":true} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">b</button><button type=\"button\" role=\"tab\">c</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"b\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"c\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-tabs-anchor-unicode",
+    "title": "tabs: tabs anchor unicode",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\"\\u00e4\\u00a0\\u00e9\"} --><div id=\"ä é\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"a\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-active-hostile",
+    "title": "tabs: active hostile",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"activeTabIndex\":\"1e3\"} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"a\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs {\"activeTabIndex\":\" 1\"} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"a\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs {\"activeTabIndex\":\"0x1A\"} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"a\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs {\"activeTabIndex\":null} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"a\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs {\"activeTabIndex\":[1]} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"a\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs {\"activeTabIndex\":\"1.50\"} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"a\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs {\"activeTabIndex\":0.1} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"a\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs {\"activeTabIndex\":-0.0} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"a\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs {\"activeTabIndex\":12345678901234567890} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"a\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-void-panel-consumes",
+    "title": "tabs: void panel consumes",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel /--><!-- wp:tab-panel --><!-- /wp:tab-panel --><!-- wp:tab-panel --> <!-- /wp:tab-panel --><!-- wp:tab-panel --><section class=\"wp-block-tab-panel\">s</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-id-zero",
+    "title": "tabs: id zero",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel --><section id=\"0\" class=\"wp-block-tab-panel\">a</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section id=\"false\" class=\"wp-block-tab-panel\">a</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section id=\" \" class=\"wp-block-tab-panel\">a</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-anchor-half",
+    "title": "tabs: anchor half",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":0.5} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"a\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-anchor-slash",
+    "title": "tabs: anchor slash",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\"a/b\"} --><div id=\"a/b\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"anchor\":\"c/d\"} --><section id=\"c/d\" role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-aria-tags-only",
+    "title": "tabs: aria tags only",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tab-list {\"ariaLabel\":\"<b></b>\"} --><div class=\"wp-block-tab-list\"></div><!-- /wp:tab-list --><!-- wp:tab-list {\"ariaLabel\":\"a\\nb\\t c\"} --><div class=\"wp-block-tab-list\"></div><!-- /wp:tab-list --><!-- wp:tab-list {\"ariaLabel\":\"x &amp; y &lt;z&gt;\"} --><div class=\"wp-block-tab-list\" aria-label=\"old\"></div><!-- /wp:tab-list -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-anchor-big-float",
+    "title": "tabs: anchor big float",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":1e+20} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"a\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-anchor-neg",
+    "title": "tabs: anchor neg",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":-2} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"a\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-anchor-zero-float-str",
+    "title": "tabs: anchor zero float str",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\"0.0\"} --><div id=\"0.0\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"a\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-panel-anchor-float",
+    "title": "tabs: panel anchor float",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button><button type=\"button\" role=\"tab\">b</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"anchor\":2.5} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"anchor\":\"0.0\"} --><section id=\"0.0\" role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-tabs-in-tabs-list",
+    "title": "tabs: tabs in tabs list",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">a</button><!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">in</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"in\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"a\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-noclass",
+    "title": "tabs: noclass",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"x\">y</div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-panels-count",
+    "title": "tabs: panels count",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel /--><!-- wp:tab-panel --><section>a</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section id=\"0\" class=\"wp-block-tab-panel\">b</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section id=\"keep\" aria-labelledby=\"old\" class=\"wp-block-tab-panel\">c</section><!-- /wp:tab-panel --><!-- wp:tab-panel --><section id class=\"wp-block-tab-panel\">d</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-empty-\"0\"",
+    "title": "tabs: empty \"0\"",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\"0\"} --><div class=\"wp-block-tabs\">x</div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-empty-0",
+    "title": "tabs: empty 0",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":0} --><div class=\"wp-block-tabs\">x</div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-empty-false",
+    "title": "tabs: empty false",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":false} --><div class=\"wp-block-tabs\">x</div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-ids-in-render-order",
+    "title": "tabs: two lightbox galleries, an accordion and two tabs blocks draw ids 1 to 6 in render order",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:gallery {\"linkTo\":\"none\"} --><figure class=\"wp-block-gallery has-nested-images columns-default is-cropped\"><!-- wp:image {\"id\":1999999991,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image --><!-- wp:image {\"id\":1999999992,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image --></figure><!-- /wp:gallery --><!-- wp:gallery {\"linkTo\":\"none\"} --><figure class=\"wp-block-gallery has-nested-images columns-default is-cropped\"><!-- wp:image {\"id\":1999999993,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image --><!-- wp:image {\"id\":1999999994,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image --></figure><!-- /wp:gallery --><!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading {\"title\":\"Q1\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q1</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><p>A</p></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading {\"title\":\"Q2\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q2</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><p>A</p></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion --><!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">Three</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"Three\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-styled",
+    "title": "tabs: gap, colour, justification and padding on the three blocks",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"style\":{\"spacing\":{\"blockGap\":\"2rem\"}},\"backgroundColor\":\"black\"} --><div class=\"wp-block-tabs\"><!-- wp:tab-list {\"layout\":{\"type\":\"flex\",\"justifyContent\":\"center\"},\"style\":{\"spacing\":{\"blockGap\":\"5px\"}}} --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels {\"style\":{\"spacing\":{\"padding\":\"1rem\"}}} --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-active-index",
+    "title": "tabs: activeTabIndex 1",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"activeTabIndex\":1} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-hostile-anchor-script",
+    "title": "tabs: anchors that would break out of the attribute",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\"\\\"><script>x</script>\"} --><div id=\"&quot;&gt;&lt;script&gt;x&lt;/script&gt;\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"anchor\":\"\\\"><img src=x onerror=y>\"} --><section id=\"&quot;&gt;&lt;img src=x onerror=y&gt;\" role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "lb/tabs-basic",
+    "title": "tabs: basic: two tabs with generated ids, on a block theme",
+    "theme": "lb",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "lb/tabs-styled",
+    "title": "tabs: gap, colour, justification and padding on the three blocks, on a block theme",
+    "theme": "lb",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"style\":{\"spacing\":{\"blockGap\":\"2rem\"}},\"backgroundColor\":\"black\"} --><div class=\"wp-block-tabs\"><!-- wp:tab-list {\"layout\":{\"type\":\"flex\",\"justifyContent\":\"center\"},\"style\":{\"spacing\":{\"blockGap\":\"5px\"}}} --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels {\"style\":{\"spacing\":{\"padding\":\"1rem\"}}} --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "lb/tabs-same-anchor-twice-then-generated",
+    "title": "tabs: two blocks with one anchor, then a block without one, on a block theme",
+    "theme": "lb",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\"same\"} --><div id=\"same\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs {\"anchor\":\"same\"} --><div id=\"same\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">Three</button><button type=\"button\" role=\"tab\">Four</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"Three\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Four\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">A</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"A\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/tabs-basic",
+    "title": "tabs: basic: two tabs with generated ids, on a block theme",
+    "theme": "lbtop",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/tabs-styled",
+    "title": "tabs: gap, colour, justification and padding on the three blocks, on a block theme",
+    "theme": "lbtop",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"style\":{\"spacing\":{\"blockGap\":\"2rem\"}},\"backgroundColor\":\"black\"} --><div class=\"wp-block-tabs\"><!-- wp:tab-list {\"layout\":{\"type\":\"flex\",\"justifyContent\":\"center\"},\"style\":{\"spacing\":{\"blockGap\":\"5px\"}}} --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels {\"style\":{\"spacing\":{\"padding\":\"1rem\"}}} --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/tabs-same-anchor-twice-then-generated",
+    "title": "tabs: two blocks with one anchor, then a block without one, on a block theme",
+    "theme": "lbtop",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":\"same\"} --><div id=\"same\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs {\"anchor\":\"same\"} --><div id=\"same\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">Three</button><button type=\"button\" role=\"tab\">Four</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"Three\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Four\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs --><!-- wp:tabs --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">A</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"A\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-active-index-infinite",
+    "title": "tabs: an infinite activeTabIndex cannot be encoded: the saved data-wp-context is removed",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"activeTabIndex\":1e400} --><div data-wp-context=\"old\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-active-index-minus-infinite",
+    "title": "tabs: a negative infinite activeTabIndex cannot be encoded: the saved data-wp-context is removed",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"activeTabIndex\":-1e400} --><div data-wp-context=\"old\" class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-anchor-infinite",
+    "title": "tabs: an infinite anchor: ids INF-tab-<i>, no context, the state keyed 0",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":1e400} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/tabs-anchor-minus-infinite",
+    "title": "tabs: a negative infinite anchor: ids -INF-tab-<i>, no context, the state keyed 0",
+    "theme": "qwclassic",
+    "family": "tabs",
+    "markup": "<!-- wp:tabs {\"anchor\":-1e400} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
+    "content": false
   }
 ]

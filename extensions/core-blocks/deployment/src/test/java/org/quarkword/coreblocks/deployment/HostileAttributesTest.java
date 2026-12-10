@@ -356,6 +356,75 @@ class HostileAttributesTest {
     }
 
     @Test
+    void savedTabsAttributesNeverAddMarkup() {
+        String opener = "DIV class,data-wp-context,data-wp-init,data-wp-interactive,data-wp-on--keydown";
+        String button = "BUTTON aria-controls,data-wp-bind--aria-selected,data-wp-bind--tabindex,data-wp-context,"
+                + "data-wp-on--click,data-wp-on--keydown,id,role,type";
+        String panel = "SECTION aria-labelledby,class,data-wp-bind--hidden,id,role,tabindex";
+        List<String> expected = List.of(opener, "DIV aria-label,class,role", button, "DIV class", panel, "P ");
+        // the anchors, the active index and the tab list's label are written only as attribute values and JSON
+        for (String value : List.of(
+                "\"\\\"><script>alert(1)</script>\"",
+                "\"x\\\" onclick=\\\"y\"",
+                "\"'><img src=x onerror=y>\"",
+                "\"</div><script>\"",
+                "\"a&quot;b&#34;c\"")) {
+            String markup = "<!-- wp:tabs {\"anchor\":" + value + ",\"activeTabIndex\":" + value + "} --><div"
+                    + " class=\"wp-block-tabs\"><!-- wp:tab-list {\"ariaLabel\":" + value + "} --><div role=\"tablist\""
+                    + " class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">T</button></div>"
+                    + "<!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel"
+                    + " --><section role=\"tabpanel\" tabindex=\"0\""
+                    + " class=\"wp-block-tab-panel\"><p>P</p></section><!-- /wp:tab-panel --></div>"
+                    + "<!-- /wp:tab-panels --></div><!-- /wp:tabs -->";
+            String html = render(value, markup);
+            List<String> tags = tags(html);
+            // the layout classes are the only other change
+            assertThat(tags).as("tags of %s: %s", value, html).isEqualTo(expected);
+            HtmlTagProcessor processor = new HtmlTagProcessor(html);
+            processor.nextTag();
+            String context = processor.getAttribute("data-wp-context");
+            assertThat(context).as(value).startsWith("{\"tabsId\":").endsWith(",\"activeTabIndex\":0}");
+            processor.nextTag();
+            processor.nextTag("button");
+            String controls = processor.getAttribute("aria-controls");
+            processor.nextTag("section");
+            // the button controls the panel whose id it names, whatever the tabs anchor holds
+            assertThat(processor.getAttribute("id")).as(value).isEqualTo(controls);
+            assertThat(processor.getAttribute("aria-labelledby")).as(value).isEqualTo("tab__" + controls);
+        }
+    }
+
+    @Test
+    void noSavedTabsValueThrows() {
+        // every JSON type and the numbers PHP cannot encode, in each attribute the tabs blocks read
+        for (String value : List.of(
+                "1e400",
+                "-1e400",
+                "-0.0",
+                "123456789012345678901234567890",
+                "true",
+                "false",
+                "null",
+                "[]",
+                "{}",
+                "[1e400]",
+                "{\"a\":[{\"b\":1e400}]}",
+                "\"\"",
+                "\"0\"",
+                "\"\\u0000\"")) {
+            String markup = "<!-- wp:tabs {\"anchor\":" + value + ",\"activeTabIndex\":" + value + "} --><div"
+                    + " class=\"wp-block-tabs\"><!-- wp:tab-list {\"ariaLabel\":" + value + "} --><div"
+                    + " class=\"wp-block-tab-list\"><button>T</button></div><!-- /wp:tab-list --><!-- wp:tab-panels"
+                    + " --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"anchor\":" + value + "} --><section"
+                    + " class=\"wp-block-tab-panel\">p</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels -->"
+                    + "</div><!-- /wp:tabs --><!-- wp:tab-panel {\"anchor\":" + value + "} --><section"
+                    + " class=\"wp-block-tab-panel\">q</section><!-- /wp:tab-panel -->";
+            // render returns (a throw fails the test) and the stray panel always renders
+            assertThat(render(value, markup)).as(value).contains(">q</section>");
+        }
+    }
+
+    @Test
     void savedIconAttributesNeverAddMarkupOrDeclarations() {
         for (IconCase c : iconCases()) {
             String markup = IconTest.icon(c.attributes());
