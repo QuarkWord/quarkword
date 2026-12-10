@@ -203,7 +203,66 @@ class RenderFixturesTest {
                 .containsExactly("image/jpeg", "image/png");
         assertThat(f.attachments().get(1).parentRef()).contains("main");
         assertThat(f.users().get(1).firstName()).isEqualTo("Bob");
-        assertThat(new HashSet<>(f.fixedIds().values())).hasSize(24);
+        assertThat(f.user("bob").description()).startsWith("Bio <em>line</em>");
+        assertThat(new HashSet<>(f.fixedIds().values())).hasSize(35);
+
+        // the hosts of the post blocks: a custom type with an archive and a hierarchical taxonomy of its own
+        assertThat(f.postTypes()).singleElement().satisfies(t -> {
+            assertThat(t.name()).isEqualTo("book");
+            assertThat(t.label()).isEqualTo("Book <i>Archives</i>");
+            assertThat(t.hierarchical()).isFalse();
+            assertThat(t.isPublic()).isTrue();
+            assertThat(t.showInRest()).isTrue();
+            assertThat(t.hasArchive()).contains("books");
+        });
+        assertThat(f.taxonomies()).singleElement().satisfies(t -> {
+            assertThat(t.name()).isEqualTo("genre");
+            assertThat(t.objectTypes()).containsExactly("book");
+            assertThat(t.hierarchical()).isTrue();
+            assertThat(t.isPublic()).isTrue();
+            assertThat(t.showInRest()).isTrue();
+        });
+        assertThat(f.term("scifi").name()).isEqualTo("Sci & Fi");
+        assertThat(f.term("scifi").parentRef()).contains("fiction");
+        assertThat(f.post("dune").type()).isEqualTo("book");
+        assertThat(f.post("dune").termRefs()).containsExactly("scifi");
+        assertThat(f.post("nogenre").termRefs()).isEmpty();
+        assertThat(f.post("emptybody").content()).isEmpty();
+        assertThat(f.post("cdata").content()).contains("<p>a]]>b</p>");
+        assertThat(f.post("secretimg").password()).contains("secret");
+        assertThat(f.post("secretimg").content()).contains("<img src=\"http://example.org/secret.jpg\"/>");
+        assertThat(f.post("inpass").content())
+                .contains("<!-- wp:post-excerpt {\"excerptLength\":4} /-->")
+                .contains("wp-image-{id:photo}");
+        assertThat(f.post("pg_locked_root").status()).isEqualTo("private");
+        assertThat(f.post("pg_locked_root").title()).isEqualTo("Grand & Co");
+        assertThat(f.post("pg_under_locked").parentRef()).contains("pg_locked_root");
+        assertThat(f.post("mutual_a").content()).endsWith("<!-- wp:post-content /-->");
+        assertThat(f.post("mutual_b").content()).endsWith("<!-- wp:post-content /-->");
+        // a user deleted without reassigning the post it wrote
+        assertThat(f.user("gone").deleted()).isTrue();
+        assertThat(f.post("ghostly").authorRef()).contains("gone");
+        assertThat(f.fixedIds())
+                .containsEntry("dune", 1030L)
+                .containsEntry("nogenre", 1031L)
+                .containsEntry("emptybody", 1032L)
+                .containsEntry("cdata", 1033L)
+                .containsEntry("secretimg", 1034L)
+                .containsEntry("inpass", 1035L)
+                .containsEntry("pg_locked_root", 1036L)
+                .containsEntry("pg_under_locked", 1037L)
+                .containsEntry("mutual_a", 1038L)
+                .containsEntry("mutual_b", 1039L)
+                .containsEntry("ghostly", 1040L);
+        // every new post sits in 2025, before every date the other posts use
+        assertThat(f.posts())
+                .filteredOn(p -> p.id() >= 1030)
+                .allMatch(p -> p.dateLocal().startsWith("2025-"));
+        // and no two at the same moment, so no case depends on how equal dates are ordered
+        assertThat(f.posts())
+                .filteredOn(p -> p.id() >= 1030)
+                .extracting(RenderFixtures.Post::dateLocal)
+                .doesNotHaveDuplicates();
     }
 
     @Test

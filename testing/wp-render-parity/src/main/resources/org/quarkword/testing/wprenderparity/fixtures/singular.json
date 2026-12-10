@@ -2,6 +2,23 @@
   "timezone": "Europe/Paris",
   "permalinkStructure": "/%year%/%monthnum%/%postname%/",
   "options": {},
+  "postTypes": [
+    {
+      "name": "book",
+      "label": "Book <i>Archives</i>",
+      "hierarchical": false,
+      "hasArchive": "books"
+    }
+  ],
+  "taxonomies": [
+    {
+      "name": "genre",
+      "objectTypes": [
+        "book"
+      ],
+      "hierarchical": true
+    }
+  ],
   "users": [
     {
       "ref": "alice",
@@ -33,6 +50,13 @@
       "role": "subscriber",
       "displayName": "Eve",
       "email": "eve@example.com"
+    },
+    {
+      "ref": "gone",
+      "login": "gone",
+      "role": "author",
+      "displayName": "Gone",
+      "deleted": true
     }
   ],
   "terms": [
@@ -72,6 +96,19 @@
       "taxonomy": "post_tag",
       "name": "alpha <i>x</i>",
       "slug": "alpha"
+    },
+    {
+      "ref": "fiction",
+      "taxonomy": "genre",
+      "name": "Fiction",
+      "slug": "fiction"
+    },
+    {
+      "ref": "scifi",
+      "taxonomy": "genre",
+      "name": "Sci & Fi",
+      "slug": "scifi",
+      "parentRef": "fiction"
     }
   ],
   "posts": [
@@ -320,6 +357,127 @@
       "content": "",
       "authorRef": "bob",
       "dateLocal": "2026-01-14 10:00:00"
+    },
+    {
+      "ref": "dune",
+      "id": 1030,
+      "type": "book",
+      "title": "Dune",
+      "slug": "dune",
+      "content": "<!-- wp:paragraph -->\n<p>Spice.</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2025-01-05 10:00:00",
+      "termRefs": [
+        "scifi"
+      ]
+    },
+    {
+      "ref": "nogenre",
+      "id": 1031,
+      "type": "book",
+      "title": "No genre",
+      "slug": "nogenre",
+      "content": "<!-- wp:paragraph -->\n<p>Plain.</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2025-01-06 10:00:00"
+    },
+    {
+      "ref": "emptybody",
+      "id": 1032,
+      "title": "Empty body",
+      "content": "",
+      "authorRef": "bob",
+      "dateLocal": "2025-02-01 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "cdata",
+      "id": 1033,
+      "title": "Cdata",
+      "content": "<!-- wp:paragraph -->\n<p>a]]>b</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2025-02-02 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "secretimg",
+      "id": 1034,
+      "title": "Secret image",
+      "content": "<!-- wp:image -->\n<figure class=\"wp-block-image\"><img src=\"http://example.org/secret.jpg\"/></figure>\n<!-- /wp:image -->",
+      "authorRef": "bob",
+      "dateLocal": "2025-02-03 10:00:00",
+      "password": "secret",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "inpass",
+      "id": 1035,
+      "title": "In pass",
+      "content": "<!-- wp:paragraph -->\n<p>Lead \"text\" with a few more words after it.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:post-excerpt {\"excerptLength\":4} /-->\n\n<!-- wp:image {\"id\":{id:photo}} -->\n<figure class=\"wp-block-image\"><img src=\"http://example.org/wp-content/uploads/2026/03/photo.jpg\" alt=\"\" class=\"wp-image-{id:photo}\"/></figure>\n<!-- /wp:image -->",
+      "authorRef": "bob",
+      "dateLocal": "2025-02-04 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "pg_locked_root",
+      "id": 1036,
+      "type": "page",
+      "status": "private",
+      "title": "Grand & Co",
+      "content": "<!-- wp:paragraph -->\n<p>l</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2025-03-01 10:00:00"
+    },
+    {
+      "ref": "pg_under_locked",
+      "id": 1037,
+      "type": "page",
+      "title": "Under locked",
+      "content": "<!-- wp:paragraph -->\n<p>u</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "bob",
+      "dateLocal": "2025-03-02 10:00:00",
+      "parentRef": "pg_locked_root"
+    },
+    {
+      "ref": "mutual_a",
+      "id": 1038,
+      "title": "Mutual A",
+      "content": "<!-- wp:paragraph -->\n<p>A</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:post-content /-->",
+      "authorRef": "bob",
+      "dateLocal": "2025-06-01 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "mutual_b",
+      "id": 1039,
+      "title": "Mutual B",
+      "content": "<!-- wp:paragraph -->\n<p>B</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:post-content /-->",
+      "authorRef": "bob",
+      "dateLocal": "2025-06-01 11:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "ghostly",
+      "id": 1040,
+      "title": "Ghostly",
+      "content": "<!-- wp:paragraph -->\n<p>Left behind.</p>\n<!-- /wp:paragraph -->",
+      "authorRef": "gone",
+      "dateLocal": "2025-07-01 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
     }
   ],
   "attachments": [

@@ -88,7 +88,15 @@ The fixture sets:
     script and a `javascript:` link), `playlist-host`, and `playlist-draft` (a draft).
 - `singular`: a site in `Europe/Paris` with dated permalinks, users and terms whose names hold markup, posts around
   one main post (featured image, adjacent posts, more and next-page markers, a protected and a private post, a post
-  with no author, a dangling featured image), a page tree and two attachments.
+  with no author, a dangling featured image), a page tree and two attachments. The author `bob` has a description
+  holding markup and a script. For the post blocks it also holds, from id 1030, posts dated in 2025, before every
+  other post, so they never sit between the posts the adjacent-post cases walk:
+  - a custom post type `book` (label `Book <i>Archives</i>`, archive `books`) with a hierarchical taxonomy `genre`
+    (`fiction`, and its child `scifi` named `Sci & Fi`), and two books: `dune` (genre `scifi`) and `nogenre`;
+  - posts: `emptybody` (no content), `cdata` (a paragraph holding `]]>`), `secretimg` (password `secret`, an image),
+    `inpass` (a paragraph, a `core/post-excerpt` of four words and an image of `photo`), `mutual_a` and `mutual_b`
+    (each a paragraph and a `core/post-content`, on the same day), and `ghostly`, written by `gone`, a deleted user;
+  - pages: `pg_locked_root` (private, titled as `pg_grand`) and its child `pg_under_locked`.
 
 ## Case files
 
@@ -234,12 +242,16 @@ They need no database and no php. The WordPress side's tests need php 8.4 with m
 mvn -pl testing/wp-render-parity -am verify -Pwp-parity -Dtest='WordPressRenderSiteDbTest,RenderFixturesInstallDbTest' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-The comparison runs in `integration-tests/core-blocks` (`RenderParityDbTest`, with `-Pwp-parity`), once on each
-database:
+The comparison runs in `integration-tests/core-blocks`, with `-Pwp-parity`, as two runs of the application: one per
+fixture set, each on a database of its own. `RenderParityDbTest` runs the case files of `render-cases/` (the `base`
+fixtures) and `SingularRenderParityDbTest` those of `render-cases-singular/` (the `singular` fixtures). Each runs once
+on each database:
 
 ```bash
 mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=RenderParityDbTest -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=postgresql
 mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=RenderParityDbTest -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=mysql
+mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=SingularRenderParityDbTest -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=postgresql
+mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=SingularRenderParityDbTest -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=mysql
 ```
 
 WordPress's side always runs on its own MySQL container; `testDb` chooses QuarkWord's database. The comparison
@@ -248,23 +260,29 @@ the namespaces whose store is empty, which WordPress never prints), the `block-s
 the main query and the mailto counts. `-Drender.parity.families=<glob>[,...]` runs only the case files whose name
 matches (`f2-image`, `f2-*.json`): it asserts only the known differences of the cases it runs, and skips the minimum
 number of comparisons, so a family can be checked on its own while it is written. Both sides' outputs,
-normalised, go to `integration-tests/core-blocks/target/render-parity/`, and each WordPress case's input, output and
-log to this module's `target/wp-render-parity/`. CI runs both in its WordPress parity cells, with GD and
-`-Dwp.media.require-editor=true`, so the image sizes are compared there.
+normalised, go to `integration-tests/core-blocks/target/render-parity/` (`render-parity-singular/` for the second
+run), and each WordPress case's input, output and
+log to this module's `target/wp-render-parity/`. CI runs them in its WordPress parity cells, with GD and
+`-Dwp.media.require-editor=true`, so the image sizes are compared there: the base run on both databases, the singular
+run on PostgreSQL for now and on MySQL once that cell names it too.
 
 ## Adding a family of cases
 
-A family is one case file under `integration-tests/core-blocks/src/test/resources/render-cases/`, named after it;
-`RenderParityDbTest` reads every file there.
+A family is one case file, named after it, in the case folder of the run whose fixtures it uses:
+`integration-tests/core-blocks/src/test/resources/render-cases/` for the `base` fixtures (`RenderParityDbTest`), or
+`render-cases-singular/` beside it for the `singular` fixtures (`SingularRenderParityDbTest`). Each run reads every
+file of its folder.
 
-1. Write the cases against the fixture set and theme the other files use: the application builds one site per run.
-   A family that needs another fixture set or theme needs its own application run.
+1. Write the cases against the fixture set and theme the other files of the folder use: the application builds one
+   site per run. A family that needs another fixture set or theme needs its own application run, with a test profile
+   that gives it its own database. Every case id of the singular run starts with `singular-`, so an entry of the
+   known differences matches the cases of one run only.
 2. Add what the cases need to the fixture file first: posts, terms, users, attachments, options, custom post types
    and taxonomies. A custom post type or taxonomy must also be registered in the test application.
 3. Add to the normaliser only what differs by construction: a new kind of id in a new place gets its own pattern in
    `RenderNormalizer`, with a test of its own. Never normalise markup that WordPress writes differently.
-4. Raise `RenderParityDbTest.MIN_COMPARISONS` by the family's cases times the aspects, so a family that silently runs
-   fewer cases fails.
+4. Raise the run's `MIN_COMPARISONS` (`RenderParityDbTest` or `SingularRenderParityDbTest`) by the family's cases
+   times the aspects, so a family that silently runs fewer cases fails.
 5. Run it on both databases. A difference QuarkWord keeps on purpose gets a row of the core blocks module's README
    "Differences from WordPress" and a line of `render-parity-known-differences.txt`; anything else is a bug to fix.
 

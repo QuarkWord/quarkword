@@ -79,6 +79,14 @@ class RenderFixturesInstallDbTest {
             RenderResult photo = site.render(
                     probeCase("photo", "/?p=" + fixtures.post("main").id(), "<!-- wp:post-featured-image /-->"));
             assertThat(photo.html()).contains("2026/03/photo.jpg");
+            // the custom type and its taxonomy: a book is a singular post holding a child genre
+            RenderResult dune = site.render(probeCase(
+                    "dune",
+                    "/?post_type=book&p=" + fixtures.post("dune").id(),
+                    "<!-- wp:qw-test/probe /--><!-- wp:post-terms {\"term\":\"genre\"} /-->"));
+            assertThat(dune.html())
+                    .startsWith("<p class=\"qw-probe\">1030|Dune|1030|1|0|0|is_singular|")
+                    .contains("/genre/scifi/\" rel=\"tag\">Sci &amp; Fi</a>");
             assertThat(site.checksums()).isEqualTo(site.dumpChecksums());
         }
     }
