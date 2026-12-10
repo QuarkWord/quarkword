@@ -1,7 +1,10 @@
 package org.quarkword.lib.wpblocks;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /** Entry point: parse Gutenberg block markup into {@link Block}s and serialize them back. */
 public final class WpBlocks {
@@ -113,6 +116,29 @@ public final class WpBlocks {
         }
         String shortName = stripCoreNamespace(qualified);
         return !shortName.equals(qualified) && content.contains(BLOCK_COMMENT + shortName + " ");
+    }
+
+    /**
+     * PHP's {@code json_decode(text, true)} as the block parser reads block attributes, for other JSON WordPress
+     * decodes while it renders (a post's {@code footnotes} meta): one JSON document with nothing after it but white
+     * space; strings and numbers of any length; an integer that fits in 64 bits read as an integer and every other
+     * number as the nearest double; a repeated key in its first place with its last value; at most 511 nested lists
+     * and objects (PHP's default depth of 512); surrogate escapes in pairs. The tree is built without recursion. Empty
+     * where PHP gives {@code null}: text that is not such a document, and the document {@code null} itself. As for
+     * attributes, an object whose keys are {@code "0"}, {@code "1"} and so on stays an object.
+     */
+    public static Optional<JsonNode> decodeJson(String text) {
+        Objects.requireNonNull(text, "text");
+        JsonNode node;
+        try {
+            node = AttributeJson.readTree(text);
+        } catch (IOException | IllegalArgumentException e) {
+            return Optional.empty();
+        }
+        if (node.isNull() || !PhpJsonRules.accepts(node)) {
+            return Optional.empty();
+        }
+        return Optional.of(node);
     }
 
     /** WordPress's {@code strip_core_block_namespace}: removes a leading {@code core/}; other names are unchanged. */

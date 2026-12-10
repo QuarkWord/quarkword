@@ -55,6 +55,7 @@ boolean usesBlocks = WpBlocks.hasBlocks(postContent);           // has_blocks
 boolean hasGallery = WpBlocks.hasBlock(postContent, "gallery"); // has_block
 String shortName = WpBlocks.stripCoreNamespace("core/gallery"); // "gallery"
 String withoutCss = WpBlocks.stripCustomCss(postContent);      // wp_strip_custom_css_from_blocks
+Optional<JsonNode> notes = WpBlocks.decodeJson(metaText);       // json_decode($text, true), as for attributes
 
 Block edited = blocks.get(0).withAttributes(newAttrs);   // re-serializes from the node
 Block rewired = blocks.get(0).withInnerBlocks(children); // one null chunk per child
