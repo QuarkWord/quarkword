@@ -66,6 +66,11 @@ public class FrontLinkBuilder implements LinkBuilder {
     }
 
     @Override
+    public String postPage(PostSnapshot post, int page) {
+        return permalinks.postPage(post, page);
+    }
+
+    @Override
     public String postSample(PostSnapshot post) {
         return permalinks.postSample(post);
     }

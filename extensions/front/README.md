@@ -93,24 +93,26 @@ its case, and a `HEAD` request gets the headers only. An application or a theme 
 bean of its own. Without one, the module's fallback page renders a minimal HTML page: the site's name, a post's title,
 date and content through the registered title and content filters (WordPress's password form in place of the content
 while the post's password is required, through the same filters as WordPress's `the_content` passes it), a list's linked titles with links to its previous and next page, or
-"Page not found".
+"Page not found". The form is the block-theme one (its submit button wrapped in `<span class="wp-block-button">`) when
+the blocks-render module's theme is a block theme (`quarkword.blocks-render.theme.block-theme`), and the classic one
+otherwise, as without that module; the page does not queue the `wp-block-button` stylesheet WordPress queues with it.
 
 The fallback page's content is what WordPress's `the_content()` prints on the post's own page: the requested content
-page of a `<!--nextpage-->` post (`?page=2`, `/2/`; the last page for a page beyond it, which is a 404 anyway), on which
-the first more tag (`<!--more-->`, `<!--more Read on-->`: its text is dropped) becomes `<span id="more-{id}"></span>`,
-the `core/more` block's delimiters removed first, and the text before it goes with `<!--noteaser-->` on a post of one
-page or on page 1. That text goes through the content filters as the main loop's post (WordPress's global post is the
-post, the request's scheme is the page's, and a post's password counts as given when the request's post-password
-cookie unlocks that post, so another post's protected gallery shows to a visitor who entered its password), then every
-`]]>` is written `]]&gt;`. With the blocks-render module in the application these filters are WordPress's
-`the_content` and `the_title` chains, so blocks, shortcodes, embeds, `wpautop`, `wptexturize`, smilies and the image
-loading attributes of the main loop (`fetchpriority="high"` on the first large image, `loading="lazy"` from the fourth)
-render as WordPress renders them; without it the registered filters alone apply, and the page is the one it was. Once
-the content is rendered, the page prints what the application's `org.quarkword.core.RenderedAssets` bean gives
-(blocks-render's collected styles, see its README): its head markup right before `</head>` (the stored block-support
-styles, `core-block-supports-inline-css` and `wp-style-engine-*-inline-css` with WordPress's exact tags and ids, where
-WordPress 7.1.3's classic-theme template buffer hoists them) and its footer markup (the bare support style tags and the
-duotone SVG filters) right before `</body>`.
+page of a `<!--nextpage-->` post (the posts module's `ContentPages`; `?page=2`, `/2/`; the last page for a page beyond
+it, which is a 404 anyway), on which the first more tag (`<!--more-->`, `<!--more Read on-->`: its text is dropped)
+becomes `<span id="more-{id}"></span>`, the `core/more` block's delimiters removed first, and the text before it goes
+with `<!--noteaser-->` on a post of one page or on page 1. That text goes through the content filters as the main loop's
+post (WordPress's global post is the post, the request's scheme is the page's, and a post's password counts as given
+when the request's post-password cookie unlocks that post, so another post's protected gallery shows to a visitor who
+entered its password), then every `]]>` is written `]]&gt;`. With the blocks-render module in the application these
+filters are WordPress's `the_content` and `the_title` chains, so blocks, shortcodes, embeds, `wpautop`, `wptexturize`,
+smilies and the image loading attributes of the main loop (`fetchpriority="high"` on the first large image,
+`loading="lazy"` from the fourth) render as WordPress renders them; without it the registered filters alone apply, and
+the page is the one it was. Once the content is rendered, the page prints what the application's
+`org.quarkword.core.RenderedAssets` bean gives (blocks-render's collected styles, see its README): its head markup right
+before `</head>` (the stored block-support styles, `core-block-supports-inline-css` and `wp-style-engine-*-inline-css`
+with WordPress's exact tags and ids, where WordPress 7.1.3's classic-theme template buffer hoists them) and its footer
+markup (the bare support style tags and the duotone SVG filters) right before `</body>`.
 
 When the application has the blocks-render module, the front module fills blocks-render's main-query view
 (`MainQueryView`, through `FrontMainQueryView`; left out of an application without blocks-render) before it calls the

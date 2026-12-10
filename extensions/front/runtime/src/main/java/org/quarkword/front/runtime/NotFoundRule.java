@@ -10,6 +10,7 @@ import org.quarkword.front.FrontFlags;
 import org.quarkword.front.FrontRequest;
 import org.quarkword.front.QueriedObject;
 import org.quarkword.front.Viewer;
+import org.quarkword.posts.ContentPages;
 import org.quarkword.posts.PostPermissions;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PostStatuses;

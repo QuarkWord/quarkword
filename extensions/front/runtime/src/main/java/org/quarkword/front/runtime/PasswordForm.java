@@ -21,4 +21,13 @@ public final class PasswordForm {
     public static String html(PostSnapshot post, String loginUrl, String permalink, boolean invalid) {
         return PasswordForms.html(post, loginUrl, permalink, invalid);
     }
+
+    /**
+     * The form for {@code post} as {@link #html(PostSnapshot, String, String, boolean)} writes it; with {@code
+     * blockTheme}, its submit button is wrapped as WordPress wraps it under a block theme.
+     */
+    public static String html(
+            PostSnapshot post, String loginUrl, String permalink, boolean invalid, boolean blockTheme) {
+        return PasswordForms.html(post, loginUrl, permalink, invalid, blockTheme);
+    }
 }

@@ -98,11 +98,18 @@ class FrontProcessor {
     /** The main-query view typed on the blocks-render module, named as a text so this processor loads without it. */
     static final String MAIN_QUERY_VIEW_BEAN = "org.quarkword.front.runtime.FrontMainQueryView";
 
-    /** Without the blocks-render module, the main-query view is left out: no block renderer reads it. */
+    /** The theme kind typed on the blocks-render module, named as a text so this processor loads without it. */
+    static final String THEME_KIND_BEAN = "org.quarkword.front.runtime.BlocksRenderThemeKind";
+
+    /**
+     * Without the blocks-render module, the main-query view is left out (no block renderer reads it), and so is the
+     * theme kind it declares: the fallback page then writes the classic markup.
+     */
     @BuildStep
     void withoutBlocksRender(Capabilities capabilities, BuildProducer<ExcludedTypeBuildItem> excluded) {
         if (!capabilities.isPresent(BLOCKS_RENDER)) {
             excluded.produce(new ExcludedTypeBuildItem(MAIN_QUERY_VIEW_BEAN));
+            excluded.produce(new ExcludedTypeBuildItem(THEME_KIND_BEAN));
         }
     }
 

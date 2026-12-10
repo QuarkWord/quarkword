@@ -19,7 +19,7 @@ import org.quarkword.core.PostId;
 
 /**
  * A front application without the blocks-render module: it starts, serves its pages, and holds no main-query view
- * bean, as no block renderer reads one.
+ * bean, as no block renderer reads one, and no theme kind of that module: a protected post's form is the classic one.
  */
 @EnabledIfSystemProperty(named = "without.optional.modules", matches = "blocks-render")
 class FrontWithoutBlocksRenderTest {
@@ -36,8 +36,10 @@ class FrontWithoutBlocksRenderTest {
         assertThat(Arc.container().beanManager().getBeans(Object.class, Any.Literal.INSTANCE).stream()
                         .map(Bean::getBeanClass)
                         .map(Class::getName))
-                .doesNotContain("org.quarkword.front.runtime.FrontMainQueryView")
-                .contains("org.quarkword.front.runtime.CurrentPage");
+                .doesNotContain(
+                        "org.quarkword.front.runtime.FrontMainQueryView",
+                        "org.quarkword.front.runtime.BlocksRenderThemeKind")
+                .contains("org.quarkword.front.runtime.CurrentPage", "org.quarkword.front.runtime.ClassicThemeKind");
         String home = "http://localhost:" + RestAssured.port;
         TestData.textOption(dataSource, TestData.MAIN, "home", home);
         TestData.textOption(dataSource, TestData.MAIN, "siteurl", home);
@@ -48,6 +50,17 @@ class FrontWithoutBlocksRenderTest {
                 .get("/?p=" + post.value())
                 .then()
                 .statusCode(200);
+        PostId locked = TestData.post(
+                dataSource, TestData.MAIN, "post", "publish", "locked", null, null, "2025-01-06T10:00:00Z", false);
+        Jdbc.update(dataSource, "update qw_post set password = 's3' where id = ?", locked.value());
+        assertThat(Http.at("localhost:" + RestAssured.port, null)
+                        .get("/?p=" + locked.value())
+                        .then()
+                        .statusCode(200)
+                        .extract()
+                        .asString())
+                .contains("</label> <input type=\"submit\" name=\"Submit\" value=\"Enter\" /></p>")
+                .doesNotContain("wp-block-button");
     }
 
     /** The classes of the modules this application leaves out, which the test class path must not hold either. */

@@ -35,6 +35,7 @@ import org.quarkword.front.FrontRequest;
 import org.quarkword.front.FrontUrls;
 import org.quarkword.front.Permalinks;
 import org.quarkword.front.Viewer;
+import org.quarkword.posts.ContentPages;
 import org.quarkword.posts.FeaturedImages;
 import org.quarkword.posts.PostPassCookie;
 import org.quarkword.posts.PostPasswords;
@@ -50,7 +51,7 @@ import org.quarkword.taxonomy.PostFormats;
  * document's title), its date and its content through the registered title and content filters (WordPress's
  * password form in its place, with the invalid-password notice when the state says so, when the post's password is
  * required). The content is what WordPress's {@code the_content()} prints on the post's own page: the requested
- * content page with its more tag as a {@code more-{id}} span ({@link SingularContent}), rendered as the main loop's
+ * content page with its more tag as a {@code more-{id}} span ({@link ContentPages}), rendered as the main loop's
  * post (the post as WordPress's global post, the request's scheme, a post's password given when the request's cookie
  * unlocks it), then {@code ]]>} written {@code ]]&gt;}; a list (the home, an archive, a search) the titles of
  * its posts (prefixed as the heading) linked to their permalinks, with links to the previous and next page of the list when they exist; a request
@@ -152,6 +153,9 @@ public class FallbackPage implements FrontRenderer {
     Instance<RenderedAssets> renderedAssets;
 
     @Inject
+    ThemeKind themeKind;
+
+    @Inject
     @All
     List<InstanceHandle<TitleFilter>> titleHandles;
 
@@ -205,8 +209,13 @@ public class FallbackPage implements FrontRenderer {
         String entryTitle = filteredEntryTitle(post, rendering);
         // the_content() filters what get_the_content() gives: the shown text, or the password form while it is required
         String shown = password == PasswordState.NOT_REQUIRED
-                ? SingularContent.of(post.content(), post.id().value(), request.page())
-                : PasswordForm.html(post, urls.login(), permalinks.post(post), password == PasswordState.INVALID);
+                ? ContentPages.shown(post.content(), post.id().value(), request.page(), true, "", "")
+                : PasswordForm.html(
+                        post,
+                        urls.login(),
+                        permalinks.post(post),
+                        password == PasswordState.INVALID,
+                        themeKind.blockTheme());
         Optional<String> content =
                 Optional.of(Filters.apply(contentFilters, shown, (filter, value) -> filter.apply(value, rendering))
                         .replace("]]>", "]]&gt;"));

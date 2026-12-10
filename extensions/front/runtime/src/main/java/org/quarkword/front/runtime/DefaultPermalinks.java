@@ -20,6 +20,7 @@ import org.quarkword.core.TermId;
 import org.quarkword.front.FrontUrls;
 import org.quarkword.front.Permalinks;
 import org.quarkword.lib.phpurl.PagenumLinks;
+import org.quarkword.lib.phpurl.PhpUrls;
 import org.quarkword.posts.PostPermissions;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PostStatuses;
@@ -96,6 +97,26 @@ public class DefaultPermalinks implements Permalinks {
     @Override
     public String post(PostSnapshot post) {
         return link(post, false);
+    }
+
+    /**
+     * The link to content page {@code page} of {@code post} ({@code _wp_link_page} without preview arguments): the
+     * permalink for page 1 (or below); the {@code page} query argument on it with an empty structure or for a draft
+     * or pending post; {@code page/<n>} after it for the static front page; {@code <n>} after it otherwise; a path
+     * segment with the structure's trailing-slash rule.
+     */
+    String postPage(PostSnapshot post, int page) {
+        String permalink = post(post);
+        if (page <= 1) {
+            return permalink;
+        }
+        String number = Integer.toString(page);
+        if (plain() || post.status().equals("draft") || post.status().equals("pending")) {
+            return PhpUrls.addQueryArg("page", number, permalink);
+        }
+        boolean frontPage = option("show_on_front").equals("page")
+                && number("page_on_front") == post.id().value();
+        return structure().trailing(PhpUrls.trailingslashit(permalink) + (frontPage ? "page/" + number : number));
     }
 
     @Override
