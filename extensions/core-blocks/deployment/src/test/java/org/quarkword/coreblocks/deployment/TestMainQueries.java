@@ -5,15 +5,19 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Inject;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.MainQueryView;
+import org.quarkword.blocksrender.Queried;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteContext;
 import org.quarkword.lib.phpurl.PagenumLinks;
 import org.quarkword.posts.LinkBuilder;
+import org.quarkword.posts.PostSnapshot;
 
 /**
  * The request's main query as a test sets it: one per request, so two requests rendering at the same moment each see
@@ -38,6 +42,22 @@ public class TestMainQueries implements MainQueryView {
     private String requestUri = "";
 
     private final Set<PostId> invalid = new HashSet<>();
+
+    /** A singular main query for {@code post}, as its own page shows it: its only post, queried and global. */
+    public static MainQuery singular(PostSnapshot post) {
+        return new MainQuery(
+                List.of(post),
+                1,
+                0,
+                0,
+                0,
+                Set.of("is_single", "is_singular"),
+                Optional.of(new Queried.Post(post)),
+                Map.of(),
+                Optional.of(post),
+                "/",
+                Map.of());
+    }
 
     /** Sets this request's main query. */
     public void set(MainQuery value) {

@@ -276,6 +276,25 @@ filters and the tabs context filter (and blocks-render's paragraph class filter)
 class path or not. Without the data the lightbox filter finds no image the image renderer turned it on for, so it
 changes nothing.
 
+### The post block renderers
+
+The post blocks read one of two posts, as WordPress's do: the global post (the main query's global post when it is
+the current post, with a preview's changes, else the current post as the viewer may read it), or the post the block
+context's `postId` names (an integer above 0 or a text of ASCII digits), read as the viewer may read it (D37).
+
+- `core/post-title` (`PostTitleRenderer`): the global post's title, with its `Protected: ` or `Private: ` prefix and
+  the `the_title` filters, not escaped, in an `h2` (or `p` for the integer `level` 0, `h1` to `h6` for a `level` PHP
+  reads as 1 to 6, the default `h2` for anything else, D36). Nothing is written without a context `postId`, when the
+  context post is not one the viewer may read, or when the title is empty or `0`. With a truthy `isLink` the title
+  links to the context post's permalink, with the attribute-escaped `linkTarget` and, when `rel` is not empty, the
+  `rel`. The legacy `textAlign` attribute adds `has-text-align-<value>`, and a link colour
+  (`style.elements.link.color.text`) `has-link-color`, before the support classes.
+- `core/read-more` (`ReadMoreRenderer`): a link to the context post, the wrapper attributes first, then its
+  permalink and the attribute-escaped `linkTarget`; the text is `content` through `wp_kses_post`, or `Read more`,
+  followed by `<span class="screen-reader-text">: <title></span>` with the post's prefixed, filtered title (or
+  `untitled post <postId>` for an empty one). A non-empty `justifyContent` adds `is-justified-<value>`. Nothing is
+  written without a context `postId` or when the context post is not one the viewer may read.
+
 ## Configuration
 
 `quarkword.core-blocks.*` holds the core blocks' settings; there are none yet. The block queries' item limit is the
@@ -436,3 +455,5 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D33 | The interactivity directives are not processed on the server: tab panels carry no `hidden` and accordion toggles no `aria-expanded` (nor do closed accordion panels carry `hidden`), so without JavaScript every panel shows. WordPress processes them while it renders the page (`wp_interactivity_process_directives`), so every tab panel is `hidden` until the view module shows the active one. To be retired when the interactivity module processes the directives. |
 | D34 | A gallery of attached media shows the images of a post only when the viewer may read that post (not a draft or a private post of another author) and, when the post has a password, the request gave it; otherwise it renders nothing. WordPress lists the attached images of any post the context names, so a protected post's images show in a loop without its password. QuarkWord reads them as the `[gallery]` and `[playlist]` shortcodes, the footnotes block (D15) and featured images (D16) read theirs. |
 | D35 | Through `the_content`, a block attribute holding a number beyond the double range (`1e400`) is written `null` when the block-hooks pass re-serialises the post, and the block's other attributes are kept (blocks-render's D5, lib-wp-blocks's D11): a lightbox image keeps its lightbox, and a gallery of attached media its images. WordPress cannot encode the number, so that pass drops every attribute of the block: the image renders without its lightbox and the gallery as an empty static one. `do_blocks` alone gives the same output as WordPress. |
+| D36 | A post title `level` that PHP does not read as the integer 0 or as an integer from 1 to 6 renders the default `h2`; WordPress writes the tag name it gets (`<h7>`, `<h-1>`, and `<h0>` for `"0"` or `0.0`). |
+| D37 | The post blocks that show something of the post their context names (the post title and read more) read it through the viewer's visibility, so a post the viewer may not read (a draft, another author's private post, a post of another site), or an id that is not a positive integer or that names no post, shows nothing. WordPress reads any post: the title of the global post linked to it, and read more with its title and link. |

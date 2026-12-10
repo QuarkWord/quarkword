@@ -1,0 +1,139 @@
+package org.quarkword.coreblocks.deployment;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.quarkus.test.QuarkusExtensionTest;
+import jakarta.inject.Inject;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.blocks.BlockRendering;
+import org.quarkword.lib.wphtml.HtmlTagProcessor;
+import org.quarkword.posts.PostSnapshot;
+
+/**
+ * Saved post block attributes written to break out of the markup, as an author without {@code unfiltered_html} could
+ * save them: no value adds an element, an attribute or a CSS declaration that WordPress 7.1.3's output for the same
+ * input does not have. Each render runs on the test's own thread within {@link Bounded}'s bound. A database test (the
+ * blocks read a stored post) under the shared name the post block tasks add to.
+ */
+class HostilePostAttributesTest {
+
+    @RegisterExtension
+    static final QuarkusExtensionTest app = CoreBlocksApp.with(
+            HostilePostAttributesTest.class,
+            CoreRenders.class,
+            Bounded.class,
+            PostFixtures.class,
+            PostFixtures.Provisioner.class,
+            Jdbc.class);
+
+    /**
+     * One saved block: its markup, and the tags and sorted attribute names of WordPress's output for it (as
+     * {@link #tags} writes them). None of WordPress's outputs has a style attribute.
+     */
+    record Case(String label, String markup, List<String> expectedTags) {}
+
+    private static final int MEGABYTE = 1 << 20;
+
+    @Inject
+    PostFixtures fixtures;
+
+    @Inject
+    BlockRendering rendering;
+
+    @AfterEach
+    void cleanUp() throws Exception {
+        fixtures.cleanUp();
+    }
+
+    private static List<Case> cases() {
+        return List.of(
+                new Case(
+                        "post-title rel and target",
+                        "<!-- wp:post-title {\"level\":0,\"isLink\":true,\"rel\":\"noopener\\\" onmouseover=\\\"x\","
+                                + "\"linkTarget\":\"_blank\\\"><script>\"} /-->",
+                        List.of("P class", "A href,rel,target", "EM ")),
+                new Case(
+                        "post-title legacy alignment",
+                        "<!-- wp:post-title {\"textAlign\":\"center\\\" x=\\\"y\",\"style\":{\"elements\":{\"link\":"
+                                + "{\"color\":{\"text\":\"#f00\"}}},\"typography\":{\"textAlign\":\"right\"}}} /-->",
+                        List.of("H2 class", "EM ")),
+                new Case(
+                        "post-title level with markup",
+                        "<!-- wp:post-title {\"level\":\"1 onclick=x\"} /-->",
+                        List.of("H2 class", "EM ")),
+                new Case(
+                        "read-more content",
+                        "<!-- wp:read-more {\"content\":\"Keep <b>reading</b><script>x</script>\","
+                                + "\"linkTarget\":\"_blank\",\"justifyContent\":\"right\"} /-->",
+                        List.of("A class,href,target", "B ", "SPAN class", "EM ")),
+                new Case(
+                        "read-more target and justification",
+                        "<!-- wp:read-more {\"content\":\"<img src=x onerror=y>Go\",\"linkTarget\":\"_top\\\" "
+                                + "onclick=\\\"x\",\"justifyContent\":\"left\\\" style=\\\"color:red\"} /-->",
+                        List.of("A class,href,target", "IMG src", "SPAN class", "EM ")),
+                new Case(
+                        "read-more text and target with NUL",
+                        "<!-- wp:read-more {\"content\":\"a\\u0000<scr\\u0000ipt>x</script>\","
+                                + "\"linkTarget\":\"_blank\\u0000\\\" onclick=\\\"x\"} /-->",
+                        List.of("A class,href,target", "SPAN class", "EM ")),
+                new Case(
+                        "read-more text of a megabyte",
+                        "<!-- wp:read-more {\"content\":\"<b>" + "a".repeat(MEGABYTE) + "</b>\"} /-->",
+                        List.of("A class,href,target", "B ", "SPAN class", "EM ")),
+                new Case(
+                        "post-title legacy alignment of a megabyte",
+                        "<!-- wp:post-title {\"textAlign\":\"" + "x\\\" ".repeat(MEGABYTE / 3) + "\"} /-->",
+                        List.of("H2 class", "EM ")));
+    }
+
+    /** A NUL in read more's text and target, as WordPress writes them: kses drops it, the attribute keeps it. */
+    @Test
+    void nulInReadMoreTextAndTarget() throws Exception {
+        PostSnapshot post = fixtures.create(PostFixtures.post("Plain", "<p>Body.</p>"));
+        String html = CoreRenders.doBlocks(
+                        rendering,
+                        "<!-- wp:read-more {\"content\":\"a\\u0000<scr\\u0000ipt>x</script>\","
+                                + "\"linkTarget\":\"_blank\\u0000\\\" onclick=\\\"x\"} /-->",
+                        Optional.of(post.renderPost()))
+                .html();
+        assertThat(html).contains(" target=\"_blank\u0000&quot; onclick=&quot;x\">ax<span ");
+    }
+
+    @Test
+    void savedAttributesNeverAddMarkupOrDeclarations() throws Exception {
+        PostSnapshot post = fixtures.create(PostFixtures.post("Hello \"World\" -- it's <em>here</em>", "<p>Body.</p>"));
+        for (Case c : cases()) {
+            String html = Bounded.bounded(
+                    c.label(),
+                    c.markup().length(),
+                    () -> CoreRenders.doBlocksOnThisThread(rendering, c.markup(), post.renderPost()));
+            assertThat(tags(html))
+                    .as("tags and attribute names of %s: %s", c.label(), html)
+                    .isEqualTo(c.expectedTags());
+            HtmlTagProcessor processor = new HtmlTagProcessor(html);
+            while (processor.nextTag()) {
+                assertThat(processor.getAttribute("style"))
+                        .as("style of %s: %s", c.label(), html)
+                        .isNull();
+            }
+        }
+    }
+
+    /** Each opening tag of {@code html}, as its upper-case name and its attribute names in sorted order. */
+    static List<String> tags(String html) {
+        List<String> out = new ArrayList<>();
+        HtmlTagProcessor processor = new HtmlTagProcessor(html);
+        while (processor.nextTag()) {
+            Set<String> names = new TreeSet<>(processor.getAttributeNamesWithPrefix(""));
+            out.add(processor.getTag() + " " + String.join(",", names));
+        }
+        return out;
+    }
+}

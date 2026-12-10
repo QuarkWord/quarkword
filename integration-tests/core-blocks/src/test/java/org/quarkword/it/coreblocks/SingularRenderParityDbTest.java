@@ -38,10 +38,10 @@ import org.quarkword.testing.wprenderparity.RenderCase;
 class SingularRenderParityDbTest {
 
     /**
-     * The green count less 1: the 5 cases of {@code f3-probe.json} times the 10 aspects. Each family's file raises it
-     * by its own cases times the aspects.
+     * The green count less 1: the cases times the 10 aspects, for {@code f3-probe.json} (5) and {@code f3-title.json}
+     * (15). Each family's file raises it by its own cases times the aspects.
      */
-    static final int MIN_COMPARISONS = 49;
+    static final int MIN_COMPARISONS = 199;
 
     /** The start of every case id of the run. */
     static final String CASE_PREFIX = "singular-";

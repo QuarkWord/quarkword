@@ -1,0 +1,134 @@
+package org.quarkword.coreblocks.deployment;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.quarkus.test.QuarkusExtensionTest;
+import jakarta.inject.Inject;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.blocks.BlockRendering;
+import org.quarkword.lib.wpblocks.Block;
+import org.quarkword.lib.wpblocks.WpBlocks;
+import org.quarkword.posts.LinkBuilder;
+import org.quarkword.posts.PostSnapshot;
+import org.quarkword.security.UserProfile;
+
+/**
+ * A loop whose items name posts a visitor may not read (a draft, another author's private post, a post of another
+ * site, an id no post has) beside one the visitor may read, on both databases: the post blocks show nothing of the
+ * posts the visitor may not read, and what WordPress shows of the readable one.
+ */
+class PostBlocksVisibilityDbTest {
+
+    @RegisterExtension
+    static final QuarkusExtensionTest app = CoreBlocksApp.with(
+            PostBlocksVisibilityDbTest.class,
+            CoreRenders.class,
+            TestMainQueries.class,
+            PostFixtures.class,
+            PostFixtures.Provisioner.class,
+            Jdbc.class,
+            FootnotesDbTest.LoopType.class,
+            FootnotesDbTest.Loop.class,
+            FootnotesDbTest.LoopRenderer.class);
+
+    private static final JsonNodeFactory JSON = JsonNodeFactory.instance;
+
+    /** The post blocks rendered in each item, separated so that an empty one shows. */
+    private static final String BLOCKS =
+            "<!-- wp:qw-test/notes-loop --><!-- wp:post-title {\"isLink\":true} /-->|<!-- wp:read-more /-->"
+                    + "<!-- /wp:qw-test/notes-loop -->";
+
+    /** {@link #BLOCKS} with an unlinked title. */
+    private static final String UNLINKED =
+            "<!-- wp:qw-test/notes-loop --><!-- wp:post-title /-->|<!-- wp:read-more /-->"
+                    + "<!-- /wp:qw-test/notes-loop -->";
+
+    @Inject
+    PostFixtures fixtures;
+
+    @Inject
+    FootnotesDbTest.Loop loop;
+
+    @Inject
+    BlockRendering rendering;
+
+    @Inject
+    LinkBuilder links;
+
+    @Inject
+    TestMainQueries queries;
+
+    @AfterEach
+    void cleanUp() throws Exception {
+        loop.items = List.of();
+        fixtures.cleanUp();
+    }
+
+    @Test
+    void unreadableContextPostsShowNothing() throws Exception {
+        UserProfile other = fixtures.user("Otto Other", Optional.of("otto@example.test"));
+        fixtures.member(PostFixtures.MAIN, other.id(), "author");
+        PostSnapshot shown = fixtures.create(PostFixtures.post("Shown", "<p>s</p>"));
+        PostSnapshot draft =
+                fixtures.create(PostFixtures.post("Draft", "<p>d</p>").status("draft"));
+        PostSnapshot hidden = fixtures.create(
+                PostFixtures.post("Hidden", "<p>h</p>").status("private").author(other.id()));
+        PostSnapshot elsewhere =
+                fixtures.create(fixtures.site("elsewhere"), PostFixtures.post("Elsewhere", "<p>e</p>"));
+        loop.items = List.of(
+                item(shown.id().value()),
+                item(draft.id().value()),
+                item(hidden.id().value()),
+                item(elsewhere.id().value()),
+                item(999999));
+
+        // the loop is on a page the visitor reads, so the global post is readable while four items are not
+        PostSnapshot page = fixtures.create(PostFixtures.page("Host page", "<p>p</p>"));
+        String link = CoreRenders.inRequest(scope -> links.post(shown)).html();
+
+        String readable = "<li><h2 class=\"wp-block-post-title\"><a href=\"" + link + "\" target=\"_self\" >Shown</a>"
+                + "</h2>|<a class=\"wp-block-read-more\" href=\"" + link + "\" target=\"_self\">Read more"
+                + "<span class=\"screen-reader-text\">: Shown</span></a></li>";
+        String unlinked = "<li><h2 class=\"wp-block-post-title\">Shown</h2>|<a class=\"wp-block-read-more\" href=\""
+                + link + "\" target=\"_self\">Read more<span class=\"screen-reader-text\">: Shown</span></a></li>";
+        String linkedItems = onPage(page, BLOCKS);
+        String unlinkedItems = onPage(page, UNLINKED);
+        assertThat(linkedItems).isEqualTo(readable + "<li>|</li>".repeat(4));
+        assertThat(unlinkedItems).isEqualTo(unlinked + "<li>|</li>".repeat(4));
+        for (String items : List.of(linkedItems, unlinkedItems)) {
+            for (String name : List.of("Draft", "Hidden", "Elsewhere", "Host page")) {
+                assertThat(items).doesNotContain(name);
+            }
+        }
+    }
+
+    /** {@code markup} rendered on {@code page}'s own request: the page is the main query's and the global post. */
+    private String onPage(PostSnapshot page, String markup) {
+        return CoreRenders.inRequest(scope -> {
+                    queries.set(TestMainQueries.singular(page));
+                    return scope.withPost(Optional.of(page.renderPost()), () -> {
+                        StringBuilder out = new StringBuilder();
+                        for (Block block : WpBlocks.parse(markup)) {
+                            out.append(rendering.render(
+                                    block, OptionalLong.of(page.id().value())));
+                        }
+                        return out.toString();
+                    });
+                })
+                .html();
+    }
+
+    private static ObjectNode item(long postId) {
+        ObjectNode item = JSON.objectNode();
+        item.put("postId", postId);
+        item.put("postType", "post");
+        return item;
+    }
+}

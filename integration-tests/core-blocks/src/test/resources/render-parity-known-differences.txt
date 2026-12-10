@@ -80,3 +80,7 @@ mixed-infinite-attributes-in-the-content interactivityState D35 the lightbox ima
 mixed-infinite-attributes-in-the-content scriptModules D35 the lightbox image queues the image view module; WordPress's image lost its lightbox
 mixed-infinite-attributes-in-the-content interactivityConfig D35 the lightbox image adds the core/image labels; WordPress's image lost its lightbox
 mixed-infinite-attributes-in-the-content footer D35 the lightbox image adds the overlay; WordPress's image lost its lightbox
+# WordPress writes the tag name a post title level gives, which no well-formed page holds.
+none html D36 a post title level outside the integers 0 to 6 renders the default h2; WordPress writes <h7>, <h-1> or <h0>, invalid markup the comparison does not render
+# The post blocks read their context post as the viewer may read it; every loop of the singular run lists posts the visitor may read.
+none html D37 a post the viewer may not read, named by a block's context, shows no title and no read more; no visitor's main query of the run lists such a post

@@ -1,0 +1,116 @@
+{
+  "fixtures": "singular",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "singular-title-default",
+      "title": "the post title of the singular post: the global post's title, filtered and not escaped",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-title /-->"
+    },
+    {
+      "id": "singular-title-link-hostile-rel-target",
+      "title": "a paragraph title linked to its post, with a rel and a target written to break out of their attributes",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-title {\"level\":0,\"isLink\":true,\"rel\":\"noopener\\\" onmouseover=\\\"x\",\"linkTarget\":\"_blank\\\"><script>\"} /-->"
+    },
+    {
+      "id": "singular-title-levels",
+      "title": "levels given as a numeric text and as a fraction",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-title {\"level\":\"3\"} /--><!-- wp:post-title {\"level\":2.5} /-->"
+    },
+    {
+      "id": "singular-title-level-not-a-number",
+      "title": "a level text that is not numeric falls back to the default",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-title {\"level\":\"1 onclick=x\"} /-->"
+    },
+    {
+      "id": "singular-title-rel-zero",
+      "title": "a rel of 0 is empty as PHP reads it, so no rel is written",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-title {\"isLink\":true,\"rel\":\"0\"} /-->"
+    },
+    {
+      "id": "singular-title-protected",
+      "title": "a password-protected post's title for a visitor without the password",
+      "url": "/2026/03/locked/",
+      "markup": "<!-- wp:post-title /-->"
+    },
+    {
+      "id": "singular-title-private-as-admin",
+      "title": "a private post's title for its logged-in administrator",
+      "url": "/2026/03/mine/",
+      "asUser": "alice",
+      "markup": "<!-- wp:post-title /-->"
+    },
+    {
+      "id": "singular-title-legacy-align-link-colour",
+      "title": "the legacy alignment attribute written to break out of the class, the alignment support and a link colour",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-title {\"textAlign\":\"center\\\" x=\\\"y\",\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}},\"typography\":{\"textAlign\":\"right\"}}} /-->"
+    },
+    {
+      "id": "singular-title-zero",
+      "title": "a post whose title is 0 writes no title, as PHP reads 0 as empty",
+      "url": "/2025/08/zero-title/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "zerotitle",
+            "id": 1050,
+            "title": "0",
+            "content": "<!-- wp:paragraph -->\n<p>Zero.</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2025-08-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "slug": "zero-title"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-title /-->"
+    },
+    {
+      "id": "singular-title-read-more-loop",
+      "title": "a loop over a category archive: each item's linked title and read more, an untitled post among them",
+      "url": "/category/other/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:post-title {\"isLink\":true} /--><!-- wp:read-more /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "singular-read-more-default",
+      "title": "read more for the singular post",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:read-more /-->"
+    },
+    {
+      "id": "singular-read-more-content-target-justify",
+      "title": "read more with its own text through the post kses, a new-tab target and a justification",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:read-more {\"content\":\"Keep <b>reading</b><script>x</script>\",\"linkTarget\":\"_blank\",\"justifyContent\":\"right\"} /-->"
+    },
+    {
+      "id": "singular-read-more-hostile",
+      "title": "read more with a target and a justification written to break out of their attributes, and an image with a handler in its text",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:read-more {\"content\":\"<img src=x onerror=y>Go\",\"linkTarget\":\"_top\\\" onclick=\\\"x\",\"justifyContent\":\"left\\\" style=\\\"color:red\"} /-->"
+    },
+    {
+      "id": "singular-read-more-protected",
+      "title": "read more for a password-protected post: its prefixed title",
+      "url": "/2026/03/locked/",
+      "markup": "<!-- wp:read-more /-->"
+    },
+    {
+      "id": "singular-read-more-nul",
+      "title": "read more with a NUL in its text and in its target",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:read-more {\"content\":\"a\\u0000<scr\\u0000ipt>x</script>\",\"linkTarget\":\"_blank\\u0000\\\" onclick=\\\"x\"} /-->"
+    }
+  ]
+}
