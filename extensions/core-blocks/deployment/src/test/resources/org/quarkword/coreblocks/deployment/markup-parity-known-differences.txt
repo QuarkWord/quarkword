@@ -25,3 +25,12 @@ qwclassic/button-width-escaped-semicolon html D7 safecss drops a width with a ba
 
 # WordPress stops the page with a type error here, so no case can compare it.
 none html D8 a button width saved as a list or an object, or a button preset whose size is one, renders as if no width were saved; WordPress fails with a TypeError
+
+# An image's empty caption is cut on the real figcaption; WordPress cuts at offsets measured before it wrote the
+# data-id or the rewritten class, inside the img tag.
+qwclassic/image-data-id-empty-figcaption html D9 the data-id comes first: WordPress cuts inside the img (class="w/figcaption>)
+qwclassic/image-long-data-id-empty-figcaption html D9 the data-id comes first: WordPress cuts inside the img (alt="" ption">)
+qwclassic/image-binding-longer-id-empty-figcaption html D9 the class grows first: WordPress cuts inside the img (class="wp-image-1234ion>)
+
+# WordPress stops the page with a type error here, so no case can compare it.
+none html D18 an image data-id saved as a list or an object counts as no data-id; WordPress fails with a TypeError

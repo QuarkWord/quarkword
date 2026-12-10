@@ -1934,5 +1934,189 @@
     "family": "icon",
     "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|half-ish\"}}} /-->",
     "content": false
+  },
+  {
+    "id": "qwclassic/image-plain",
+    "title": "image: the saved figure as it is",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/image-without-img",
+    "title": "image: no img renders nothing and queues nothing",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7} --><figure class=\"wp-block-image\"></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/image-img-without-src",
+    "title": "image: an img without src renders nothing",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7} --><figure class=\"wp-block-image\"><img alt=\"x\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/image-src-empty",
+    "title": "image: an empty src renders nothing",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7} --><figure class=\"wp-block-image\"><img src=\"\" alt=\"x\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/image-escaped-img-text",
+    "title": "image: an escaped img in text renders nothing",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image --><figure class=\"wp-block-image\">&lt;img src=x&gt;</figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/image-empty-figcaption-cut",
+    "title": "image: an empty figcaption is cut",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/><figcaption class=\"wp-element-caption\"></figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/image-comment-figcaption-cut",
+    "title": "image: a figcaption holding a comment is cut",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/><figcaption class=\"wp-element-caption\"><!-- c --></figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/image-caption-attribute-keeps-figcaption",
+    "title": "image: a caption attribute keeps an empty figcaption",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"caption\":\"x\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/><figcaption class=\"wp-element-caption\"></figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/image-text-figcaption-kept",
+    "title": "image: a figcaption with text is kept",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/><figcaption class=\"wp-element-caption\">Hi</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/image-binding-rewrites-class",
+    "title": "image: a bound id rewrites the wp-image class",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":8,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"metadata\":{\"bindings\":{\"id\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"x\"}}}}} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/image-data-id-hostile",
+    "title": "image: a gallery data-id is written escaped",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"data-id\":\"x\\\"y\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/image-data-id-empty-figcaption",
+    "title": "image: a gallery image data-id with an empty figcaption",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"data-id\":\"7\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/><figcaption class=\"wp-element-caption\"></figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/image-long-data-id-empty-figcaption",
+    "title": "image: a longer data-id with an empty figcaption",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"data-id\":\"123456789\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/><figcaption class=\"wp-element-caption\"></figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/image-binding-longer-id-empty-figcaption",
+    "title": "image: a class rewritten to a longer id with an empty figcaption",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":12345,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"metadata\":{\"bindings\":{\"id\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"x\"}}}}} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/><figcaption class=\"wp-element-caption\"></figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/image-aligned-outer-container",
+    "title": "image: an aligned image in a classic theme gets the outer container",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"align\":\"left\"} --><figure class=\"wp-block-image alignleft size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/image-huge-id-and-integer-keys",
+    "title": "image: an id beyond 64 bits and integer attribute keys",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image {\"0\":\"x\",\"1\":{\"2\":3},\"id\":9223372036854775808} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/><figcaption class=\"wp-element-caption\"></figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/image-link-media",
+    "title": "image: a linked image gets no lightbox in a theme that turns it on",
+    "theme": "lb",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"media\"} --><figure class=\"wp-block-image size-large\"><a href=\"x\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></a></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/image-lightbox-disabled",
+    "title": "image: a saved lightbox turned off",
+    "theme": "lb",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":false}} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/><figcaption class=\"wp-element-caption\"></figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/image-lightbox-without-enabled",
+    "title": "image: a saved lightbox without enabled wins over the theme",
+    "theme": "lb",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"allowEditing\":true}} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/image-lightbox-enabled-text",
+    "title": "image: a saved enabled \"true\" is not the boolean",
+    "theme": "lb",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":\"true\"}} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/image-top-level-lightbox-only",
+    "title": "image: a top-level lightbox setting alone leaves it off",
+    "theme": "lbtop",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/image-empty-figcaption-cut",
+    "title": "image: an empty figcaption is cut",
+    "theme": "lbtop",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/><figcaption class=\"wp-element-caption\"></figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/image-in-the-content",
+    "title": "image: through the_content, with the content tags after it",
+    "theme": "qwclassic",
+    "family": "image",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image --><!-- wp:image {\"id\":8,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a8.jpg\" alt=\"\" class=\"wp-image-8\"/></figure><!-- /wp:image -->",
+    "content": true
   }
 ]

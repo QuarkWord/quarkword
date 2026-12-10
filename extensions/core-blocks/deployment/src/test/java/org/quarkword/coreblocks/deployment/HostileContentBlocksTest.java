@@ -219,4 +219,72 @@ class HostileContentBlocksTest {
                         "<!-- wp:video {\"id\":1999999999} -->" + saved + "<!-- /wp:video -->"))
                 .isEqualTo(saved);
     }
+
+    private static final String BOUND = "\"id\":8,\"metadata\":{\"bindings\":{\"id\":{\"source\":\"core/post-meta\"}}}";
+
+    @Test
+    void megabyteImage() {
+        String alt = "a".repeat(MEGABYTE);
+        String saved = "<figure class=\"wp-block-image\"><img src=\"x\" alt=\"" + alt + "\" class=\"wp-image-7\"/>";
+        String html = render(
+                "a megabyte image alt",
+                "<!-- wp:image {" + BOUND + ",\"data-id\":\"7\"} -->" + saved
+                        + "<figcaption></figcaption></figure><!-- /wp:image -->");
+        assertThat(html)
+                .isEqualTo("<figure class=\"wp-block-image\"><img data-id=\"8\" src=\"x\" alt=\"" + alt
+                        + "\" class=\"wp-image-8\"/></figure>");
+    }
+
+    @Test
+    void imageAfterAHundredThousandTagsAndTextWithoutAnImage() {
+        String tags = "<span>".repeat(ELEMENTS);
+        String saved = "<figure class=\"wp-block-image\">" + tags + "<img src=\"x\"/></figure>";
+        assertThat(render("an img after a hundred thousand tags", "<!-- wp:image -->" + saved + "<!-- /wp:image -->"))
+                .isEqualTo(saved);
+        // a hundred thousand tags and a megabyte of < without an img: nothing
+        String noImage = "<im<i<".repeat(ELEMENTS) + "<".repeat(MEGABYTE);
+        assertThat(render("text without an img", "<!-- wp:image -->" + noImage + "<!-- /wp:image -->"))
+                .isEmpty();
+        // nested a hundred thousand elements deep: the tag processor reads it flat
+        String nested = "<span>".repeat(ELEMENTS) + "<img src=\"x\"/>" + "</span>".repeat(ELEMENTS);
+        assertThat(render(
+                        "an img a hundred thousand elements deep", "<!-- wp:image -->" + nested + "<!-- /wp:image -->"))
+                .isEqualTo(nested);
+    }
+
+    @Test
+    void imageCaptionsOfAHundredThousandTokens() {
+        String img = "<figure class=\"wp-block-image\"><img src=\"x\"/>";
+        // a hundred thousand comments: cut
+        String comments = "<figcaption>" + "<!-- c -->".repeat(ELEMENTS) + "</figcaption>";
+        assertThat(render(
+                        "a caption of a hundred thousand comments",
+                        "<!-- wp:image -->" + img + comments + "</figure><!-- /wp:image -->"))
+                .isEqualTo(img + "</figure>");
+        // a hundred thousand comments, then text: kept
+        String kept = "<figcaption>" + "<!-- c -->".repeat(ELEMENTS) + "x</figcaption>";
+        assertThat(render(
+                        "a caption of a hundred thousand comments and text",
+                        "<!-- wp:image -->" + img + kept + "</figure><!-- /wp:image -->"))
+                .isEqualTo(img + kept + "</figure>");
+        // a hundred thousand images: only the first is read
+        String images = "<img src=\"x\" class=\"wp-image-7\">".repeat(ELEMENTS);
+        String many = render(
+                "a hundred thousand images",
+                "<!-- wp:image {" + BOUND + "} --><figure>" + images + "</figure><!-- /wp:image -->");
+        assertThat(many).startsWith("<figure><img src=\"x\" class=\"wp-image-8\"><img src=\"x\" class=\"wp-image-7\">");
+        assertThat(many).hasSize(images.length() + "<figure></figure>".length());
+    }
+
+    @Test
+    void imageClassOfAHundredThousandIds() {
+        String ids = "wp-image-7 ".repeat(ELEMENTS) + "wp-image-" + "9".repeat(MEGABYTE);
+        String html = render(
+                "a class of a hundred thousand image ids",
+                "<!-- wp:image {" + BOUND + "} --><figure><img src=\"x\" class=\"" + ids
+                        + "\"></figure><!-- /wp:image -->");
+        assertThat(html)
+                .isEqualTo(
+                        "<figure><img src=\"x\" class=\"" + "wp-image-8 ".repeat(ELEMENTS) + "wp-image-8\"></figure>");
+    }
 }

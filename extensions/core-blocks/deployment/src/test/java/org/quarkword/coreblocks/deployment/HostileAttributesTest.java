@@ -178,6 +178,39 @@ class HostileAttributesTest {
     }
 
     @Test
+    void savedImageAttributesNeverAddMarkup() {
+        String binding = "\"id\":8,\"metadata\":{\"bindings\":{\"id\":{}}}";
+        String saved = "<figure class=\"wp-block-image\"><img src=\"x\" class=\"wp-image-7\"/></figure>";
+        List<String> withDataId = List.of("FIGURE class", "IMG class,data-id,src");
+        // a data-id that would close the attribute or open an element is escaped, as WordPress writes it
+        for (String dataId : List.of(
+                "\"\\\"><script>alert(1)</script>\"",
+                "\"x\\\" onerror=\\\"y\"",
+                "\"' onerror='y\"",
+                "\"&quot;><img src=x onerror=y>\"",
+                "\"\\u0000\\u2028\"")) {
+            String markup = "<!-- wp:image {\"data-id\":" + dataId + "} -->" + saved + "<!-- /wp:image -->";
+            assertThat(tags(render(dataId, markup))).as(dataId).isEqualTo(withDataId);
+        }
+        // a class written back after a binding stays one attribute value, its references decoded and escaped again
+        String hostileClass = "<figure class=\"wp-block-image\"><img src=\"x\""
+                + " class=\"x&quot; onerror=&quot;y wp-image-7 &lt;script&gt;\"/></figure>";
+        String rebound = render(
+                "a hostile class after a binding",
+                "<!-- wp:image {" + binding + "} -->" + hostileClass + "<!-- /wp:image -->");
+        assertThat(tags(rebound)).containsExactly("FIGURE class", "IMG class,src");
+        assertThat(rebound)
+                .contains("class=\"x&quot; onerror=&quot;y wp-image-8 &lt;script&gt;\"")
+                .doesNotContain("<script");
+        // a caption of comments that would hide markup is cut whole, never part of it
+        String commented = render(
+                "a caption of comments",
+                "<!-- wp:image --><figure><img src=\"x\"/><figcaption><!-- --><script>x</script> --></figcaption>"
+                        + "</figure><!-- /wp:image -->");
+        assertThat(tags(commented)).containsExactly("FIGURE ", "IMG src", "FIGCAPTION ", "SCRIPT ");
+    }
+
+    @Test
     void savedIconAttributesNeverAddMarkupOrDeclarations() {
         for (IconCase c : iconCases()) {
             String markup = IconTest.icon(c.attributes());

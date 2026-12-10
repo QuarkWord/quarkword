@@ -761,6 +761,141 @@ public final class MarkupArbitraries {
     }
 
     /**
+     * Image blocks without the lightbox, in a classic theme and without attachment reads: ids in every form the number
+     * schema takes or rejects, bindings set or not, gallery {@code data-id} values of every scalar kind, captions empty
+     * or set as PHP reads them, link destinations, alignment and class names, and saved lightbox settings that keep it
+     * off. The figure holds an {@code img} with any {@code src} (missing, without a value, empty, {@code "0"}) and class
+     * (holding {@code wp-image-} ids, upper case, references, none), after links or text, and a {@code figcaption}
+     * empty, of comments, comment-like tokens or text. A block that would get a {@code data-id} or a binding never has
+     * a caption that is cut (WordPress cuts it in the wrong place there; see the module's differences).
+     */
+    public static Gen<String> image() {
+        Gen<String> id = elements(
+                "7",
+                "7",
+                "8",
+                "\"8\"",
+                "8.5",
+                "0",
+                "-3",
+                "1e3",
+                "\" 8\"",
+                "9223372036854775807",
+                "true",
+                "\"abc\"",
+                "null",
+                "[8]");
+        Gen<String> binding = elements(
+                "{\"id\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"x\"}}}",
+                "{\"id\":{}}",
+                "{\"id\":null}",
+                "{\"id\":false}",
+                "{\"url\":{}}",
+                "\"x\"",
+                "[]");
+        Gen<String> dataId = elements(
+                "5", "\"7\"", "\"123456789\"", "\"x\\\"y\"", "true", "false", "null", "\"\"", "1.5", "\"a&amp;b\"");
+        Gen<String> caption =
+                elements("\"\"", "\"x\"", "\"0\"", "0", "null", "true", "\" \"", "[]", "{}", "\"<b>Cap</b>\"");
+        Gen<String> link = elements("\"none\"", "\"none\"", "\"media\"", "\"attachment\"", "\"custom\"", "5", "null");
+        Gen<String> lightbox =
+                elements("{\"enabled\":false}", "{}", "{\"allowEditing\":true}", "{\"enabled\":\"true\"}");
+        Gen<String> align = elements("\"left\"", "\"right\"", "\"center\"", "\"wide\"", "\"full\"", "\"x\"");
+        Gen<String> className = elements("\"is-style-rounded\"", "\"x y\"", "\"\"");
+        Gen<String> sizeSlug = elements("\"large\"", "\"full\"", "\"x\\\" y\"");
+        Gen<String> src = elements(
+                " src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\"",
+                " src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\"",
+                " src=\"x\"",
+                " src",
+                " src=\"\"",
+                " src=\"0\"",
+                " src=\"&#48;\"",
+                " SRC=\" \"",
+                "");
+        Gen<String> imgClass = elements(
+                " class=\"wp-image-7\"",
+                " class=\"wp-image-7\"",
+                " class=\"wp-image-8\"",
+                " class=\"foo wp-image-7 bar wp-image-12 wp-image-\"",
+                " class=\"wp-image-80\"",
+                " class=\"WP-IMAGE-7 a&#x41;\"",
+                " class=\"wp-image-7x\"",
+                " class",
+                " class=\"\"",
+                " class=\"wp-image-7\" class=\"wp-image-9\"",
+                "");
+        Gen<String> imgRest = elements(
+                " alt=\"\"", " alt=\"An &quot;alt&quot;\"", " style=\"object-fit:cover\"", " data-id=\"3\"", "", "");
+        Gen<String> img = random -> (random.nextInt(8) == 0 ? "<IMG" : "<img")
+                + src.next(random)
+                + imgRest.next(random)
+                + imgClass.next(random)
+                + (random.nextBoolean() ? "/>" : ">");
+        Gen<String> before = elements("", "", "", "<a href=\"x\">", "<!-- <img src=x> -->", "text", "<span>s</span>");
+        Gen<String> cutCaption = elements(
+                "<figcaption class=\"wp-element-caption\"></figcaption>",
+                "<figcaption class=\"wp-element-caption\"><!-- c --></figcaption>",
+                "<figcaption><![CDATA[x]]><!----></figcaption>",
+                "<figcaption><?xml?></figcaption>",
+                "<FIGCAPTION></FIGCAPTION >",
+                "<figcaption/></figcaption>");
+        Gen<String> keptCaption = elements(
+                "",
+                "",
+                "<figcaption class=\"wp-element-caption\">Cap</figcaption>",
+                "<figcaption> </figcaption>",
+                "<figcaption><br></figcaption>",
+                "<figcaption><?x ?></figcaption>",
+                "<figcaption><!-- c --> x</figcaption>",
+                "<figcaption>");
+        Gen<String> after = elements("", "", "", "tail", "<img src=\"b.jpg\">", "<p></p>");
+        Gen<String> boundId = elements("8", "12345", "\"8\"", "1e3", "0");
+        return random -> {
+            List<String> candidates = new ArrayList<>();
+            candidates.add("\"id\":" + id.next(random));
+            candidates.add("\"sizeSlug\":" + sizeSlug.next(random));
+            candidates.add("\"linkDestination\":" + link.next(random));
+            candidates.add("\"metadata\":{\"bindings\":" + binding.next(random) + "}");
+            candidates.add("\"data-id\":" + dataId.next(random));
+            candidates.add("\"caption\":" + caption.next(random));
+            candidates.add("\"lightbox\":" + lightbox.next(random));
+            candidates.add("\"align\":" + align.next(random));
+            candidates.add("\"className\":" + className.next(random));
+            String members = members(random, candidates);
+            if (random.nextInt(4) == 0) {
+                // a set binding with an id the schema takes, after the others so that it wins
+                String bound = "\"id\":" + boundId.next(random) + ",\"metadata\":{\"bindings\":{\"id\":{}}}";
+                members = members.isEmpty() ? bound : members + "," + bound;
+            }
+            String attributes = random.nextInt(8) == 0 ? "" : " {" + members + "}";
+            boolean edits = members.contains("\"data-id\"") || members.contains("\"bindings\"");
+            Gen<String> figcaption = edits || random.nextBoolean() ? keptCaption : cutCaption;
+            int alignAt = members.indexOf("\"align\":\"");
+            String opener;
+            if (alignAt >= 0 && random.nextBoolean()) {
+                int from = alignAt + "\"align\":\"".length();
+                opener = "<figure class=\"wp-block-image align" + members.substring(from, members.indexOf('"', from))
+                        + " size-large\">";
+            } else {
+                opener = random.nextInt(6) == 0 ? "<figure>" : "<figure class=\"wp-block-image size-large\">";
+            }
+            String inner = before.next(random) + img.next(random) + (random.nextInt(4) == 0 ? "</a>" : "");
+            String body = opener + inner + figcaption.next(random) + after.next(random) + "</figure>";
+            int kind = random.nextInt(10);
+            String block;
+            if (kind == 0) {
+                block = "<!-- wp:image" + attributes + " /-->";
+            } else if (kind == 1) {
+                block = "<!-- wp:image" + attributes + " --><!-- /wp:image -->";
+            } else {
+                block = "<!-- wp:image" + attributes + " -->" + body + "<!-- /wp:image -->";
+            }
+            return random.nextInt(4) == 0 ? block + "\n\n" + block : block;
+        };
+    }
+
+    /**
      * About a third of {@code candidates}, comma-separated, in order. Two candidates may name the same key; the later
      * one wins, as in PHP's {@code json_decode}.
      */

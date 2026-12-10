@@ -23,6 +23,7 @@ import org.quarkword.coreblocks.runtime.blocks.DetailsFilter;
 import org.quarkword.coreblocks.runtime.blocks.FileRenderer;
 import org.quarkword.coreblocks.runtime.blocks.HeadingRenderer;
 import org.quarkword.coreblocks.runtime.blocks.IconRenderer;
+import org.quarkword.coreblocks.runtime.blocks.ImageRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ShortcodeBlockRenderer;
 import org.quarkword.coreblocks.runtime.blocks.VideoRenderer;
@@ -60,7 +61,8 @@ class CoreBlocksProcessor {
                 ButtonRenderer.class,
                 FileRenderer.class,
                 VideoRenderer.class,
-                IconRenderer.class);
+                IconRenderer.class,
+                ImageRenderer.class);
     }
 
     /**
