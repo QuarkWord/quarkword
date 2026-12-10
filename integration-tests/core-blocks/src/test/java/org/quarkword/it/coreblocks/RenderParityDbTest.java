@@ -73,11 +73,11 @@ class RenderParityDbTest {
 
     /**
      * Every aspect of every case, less the comparisons the known differences cover (they do not count): the 27 cases
-     * of {@code f1-groundwork.json}, the 4 of {@code f2-text.json}, the 10 of {@code f2-media.json} and the 6 of
-     * {@code f2-image.json} times the 10 aspects, less 7. Each family's file raises it by its own cases times the
-     * aspects.
+     * of {@code f1-groundwork.json}, the 4 of {@code f2-text.json}, the 10 of {@code f2-media.json}, the 6 of
+     * {@code f2-image.json} and the 7 of {@code f2-gallery.json} times the 10 aspects, less 8. Each family's file
+     * raises it by its own cases times the aspects.
      */
-    static final int MIN_COMPARISONS = (27 + 4 + 10 + 6) * 10 - 7;
+    static final int MIN_COMPARISONS = (27 + 4 + 10 + 6 + 7) * 10 - 8;
 
     /** The system property naming the case files to run: globs, comma-separated. */
     static final String FAMILY_FILTER = "render.parity.families";

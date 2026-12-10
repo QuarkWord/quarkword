@@ -1,0 +1,49 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "gallery-dynamic-default",
+      "title": "the images attached to the page, newest first, with their captions through kses, and the gallery caption after them",
+      "url": "/?page_id={id:gallery-host}",
+      "markup": "<!-- wp:gallery {\"dynamicContent\":{\"source\":\"core/attached-media\"}} -->\n<figcaption class=\"blocks-gallery-caption wp-element-caption\">GC</figcaption>\n<!-- /wp:gallery -->"
+    },
+    {
+      "id": "gallery-dynamic-title-media-blank",
+      "title": "attached images by title ascending, linked to their files in a new tab, with an aspect ratio, three columns and no cropping",
+      "url": "/?page_id={id:gallery-host}",
+      "markup": "<!-- wp:gallery {\"dynamicContent\":{\"source\":\"core/attached-media\",\"args\":{\"orderBy\":\"title\",\"order\":\"asc\"}},\"linkTo\":\"media\",\"linkTarget\":\"_blank\",\"aspectRatio\":\"16/9\",\"columns\":3,\"imageCrop\":false} /-->"
+    },
+    {
+      "id": "gallery-dynamic-attachment-link",
+      "title": "attached images linked to their pages, an order key WordPress does not take, and an aspect ratio written to break out of the style",
+      "url": "/?page_id={id:gallery-host}",
+      "markup": "<!-- wp:gallery {\"dynamicContent\":{\"source\":\"core/attached-media\",\"args\":{\"orderBy\":\"menu_order\"}},\"linkTo\":\"attachment\",\"aspectRatio\":\"1;}</style><script>x</script>\"} /-->"
+    },
+    {
+      "id": "gallery-dynamic-lightbox",
+      "title": "attached images in the lightbox: their sources and sizes, the gallery navigation with the alt text, and the overlay",
+      "url": "/?page_id={id:gallery-host}",
+      "markup": "<!-- wp:gallery {\"dynamicContent\":{\"source\":\"core/attached-media\"},\"linkTo\":\"lightbox\",\"navigationButtonType\":\"text\"} /-->"
+    },
+    {
+      "id": "gallery-dynamic-without-attachments",
+      "title": "attached media of a page without attachments renders nothing",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:gallery {\"dynamicContent\":{\"source\":\"core/attached-media\"}} -->\n<figcaption class=\"blocks-gallery-caption wp-element-caption\">GC</figcaption>\n<!-- /wp:gallery -->"
+    },
+    {
+      "id": "gallery-static-images",
+      "title": "a saved gallery of two stored images: their data-id, the unique class and the gap rule",
+      "url": "/",
+      "markup": "<!-- wp:gallery {\"linkTo\":\"none\"} -->\n<figure class=\"wp-block-gallery has-nested-images columns-default is-cropped\"><!-- wp:image {\"id\":{id:img-a},\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/04/img-a.jpg\" alt=\"\" class=\"wp-image-{id:img-a}\"/></figure>\n<!-- /wp:image --><!-- wp:image {\"id\":{id:img-c},\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/04/img-c.png\" alt=\"\" class=\"wp-image-{id:img-c}\"/></figure>\n<!-- /wp:image --></figure>\n<!-- /wp:gallery -->"
+    },
+    {
+      "id": "gallery-dynamic-in-the-content",
+      "title": "the attached images through the_content: the content filters add the loading attributes",
+      "url": "/?page_id={id:gallery-host}",
+      "mode": "the_content",
+      "markup": "<!-- wp:gallery {\"dynamicContent\":{\"source\":\"core/attached-media\"}} /-->"
+    }
+  ]
+}

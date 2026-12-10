@@ -161,6 +161,25 @@ finds by itself; nothing needs configuring.
   srcset come from the attachment the saved `id` names (a positive integer or a text of digits, D19), read through
   `RenderMedia` on the current site whoever views the page, as WordPress reads it; without an id the source is the
   `img`'s `src`.
+- `core/gallery` (`GalleryRenderer`, with `GalleryDataFilter` and `GalleryContextFilter`, WordPress's
+  `render_block_data` and `render_block_context` filters of the gallery, first and second at priority 10): each image
+  directly in a gallery whose saved `id` is set and whose `data-id` is not gets the id as its `data-id` (in PHP's
+  string form, escaped as WordPress escapes it, never looked up), and each gallery gets a `galleryId` (a uniqid) in the
+  context its images receive. The renderer adds the request's next `wp-block-gallery-<n>` to the first tag after the
+  images rendered (a gallery that renders nothing takes one too) and stores the gap in the `block-supports` store:
+  `--wp--style--unstable-gallery-gap` on `.wp-block-gallery.wp-block-gallery-<n>`, from the saved
+  `style.spacing.blockGap` (its `left` for an object), else the theme's global gallery gap, with
+  `var:preset|spacing|<slug>` written as the preset's variable, `0` as `0px` and anything empty, not text, or holding
+  `\`, `(`, `&`, `=`, `}` or `/*` as the default gap; each viewport breakpoint (`@mobile`, `@tablet`) that sets a gap
+  gets a rule in its media query. With `randomOrder` the image figures are shuffled in place. When the `core/image`
+  state holds lightbox images of the gallery (entries with its `galleryId`), the first tag gets the
+  `core/gallery` directives and each lightbox figure its number: `Enlarged image N of T` (with `: <alt>`), `Enlarge N of
+  T` and its `order`. With a `dynamicContent` source `core/attached-media` the gallery shows the images attached to the
+  context's post (else the current post): at most 100 (WordPress's own number), or
+  `quarkword.blocks.max-query-items` when that is lower (D21), by date or by title, each rendered as an image block at the gallery's size,
+  linked as `linkTo` says, with its caption through kses and the aspect ratio through safecss, in a wrapper with the
+  gallery's support attributes. Attachments are read through `RenderMedia` on the current site, whoever views the page,
+  as WordPress reads them; another source, no post or no attached image renders nothing.
 - `core/details` (`DetailsFilter`, WordPress's `render_block_core/details` at priority 10): in a block that is closed
   when the page loads, every `img` gets `fetchpriority="low"`. It reads the saved `showContent` as saved, so a value
   the schema rejects still counts by PHP's truthiness.
@@ -202,8 +221,19 @@ blocks module's:
   (blocks-render leaves hardening them to the security review of public pages). Attribute values and the label are
   escaped, so no saved value adds markup.
 - **Block queries will be capped.** `quarkword.blocks.max-query-items` is the bound the core renderers that query
-  apply to what a block's saved attributes ask for (a `perPage` of a million, or `-1` for all); no renderer of this
-  release queries yet.
+  apply to what a block's saved attributes ask for (a `perPage` of a million, or `-1` for all). The gallery's attached
+  media shows at most 100 images, WordPress's own number, whatever the block saves, and fewer when the key is set
+  below 100 (D21).
+- **Galleries read this site's attachments only.** A gallery of attached media reads the children of its post on the
+  current site, so a post id of another site shows nothing, and a lightbox image naming another site's attachment shows
+  the missing-attachment state. Captions pass `wp_kses_post` and the aspect ratio `safecss_filter_attr`, so a saved
+  `1;}</style><script>` writes `aspect-ratio:1;object-fit:cover` and no markup.
+- **Gallery gaps are WordPress's.** A gap holding a backslash, `(`, `&`, `=`, `}` or `/*` gives the default gap, so
+  no saved gap ends the gallery's rule or opens a function, and the style engine keeps markup out of the stylesheet. A
+  `;` inside a gap (`1px;color:red`) adds a declaration to the gallery's own rule, and a `{` passes too (`1px{`), so a
+  browser reads the rest of the `block-supports` stylesheet as part of that custom property and drops the later rules
+  (still inside the style element), both as WordPress writes them (blocks-render leaves hardening such values to the
+  security review of public pages).
 
 ## Testing
 
@@ -238,3 +268,5 @@ blocks module's:
 | D17 | A shortcode block whose `wpautop` output would exceed lib-wp-formatting's default limit (the larger of 16 MiB and 64 × the text, in characters) renders its text as saved, with a warning. WordPress builds the paragraphs however long it takes (about 10 s for 85 KB of such text) and runs out of memory on larger text. |
 | D18 | An image `data-id` saved as a list or an object counts as no `data-id` (with a binding of `id`, the bound id is written, as in WordPress). WordPress stops the page with a `TypeError`. |
 | D19 | A lightbox image's saved `id` names an attachment only when it is a positive integer or a text of ASCII digits; any other value (`7.5`, `"7abc"`, `" 7"`, `true`, a list, `0`, `""`, `"abc"`, `false`) names none, and the image shows the missing-attachment state (`uploadedSrc: false`, `targetWidth: "none"`). WordPress reads the id with PHP's `(int)`, so `7.5`, `"7abc"` and `" 7"` name attachment 7 and `true` or a list attachment 1, and `0`, `""`, `"abc"` and `false` name the page's own attachment on an attachment's page. |
+| D20 | A gallery of attached media whose `dynamicContent.args.order` is saved as a list or an object orders its images in descending order, as if no order were saved. WordPress stops the page with a `TypeError`. |
+| D21 | With `quarkword.blocks.max-query-items` set below 100, a gallery of attached media shows at most that many images. WordPress always shows up to 100. With the default of 100 there is no difference. |

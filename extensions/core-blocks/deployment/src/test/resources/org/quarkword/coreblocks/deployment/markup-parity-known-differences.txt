@@ -42,3 +42,9 @@ qwclassic/lightbox-img-text-in-comment html D10 the comment's "<img y>" text tak
 qwclassic/lightbox-img-before-figure-and-in-it html D10 the img before the figure replaces the figure's img, and both take the trigger
 qwclassic/lightbox-upper-case-img-lower-case-in-caption html D10 the trigger follows the caption's lower-case img, not the figure's first img
 lb/lightbox-hostile-img html D10 the alt's ">" ends the match early, "$1" and "\0" are back references, and the caption's img is replaced by the first
+
+# WordPress stops the page with a type error here, so no case can compare it.
+none html D20 a gallery of attached media whose args.order is a list or an object orders as if no order were saved (descending); WordPress fails with a TypeError
+
+# The markup comparison and the render comparison run with the default item limit of 100.
+none html D21 with quarkword.blocks.max-query-items below 100 a gallery of attached media shows at most that many images; WordPress shows up to 100

@@ -7,6 +7,7 @@ import jakarta.inject.Inject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
@@ -239,6 +240,38 @@ class HostileAttributesTest {
             assertThat(tags(html)).as("%s: %s", members, html).isEqualTo(expected);
             // the saved values reach the state only, never an attribute of their own
             assertThat(html).doesNotContain("onerror").doesNotContain("onload").doesNotContain("<b>");
+        }
+    }
+
+    @Test
+    void savedGalleryAttributesNeverAddMarkupOrDeclarations() {
+        String img = "<figure class=\"wp-block-image\"><img src=\"x\"/></figure>";
+        // an image id that would close the data-id or open an element stays inside the attribute, escaped twice as
+        // WordPress escapes it
+        for (String id : List.of(
+                "\"\\\"><script>alert(1)</script>\"", "\"x\\\" onerror=\\\"y\"", "\"' onload='y\"", "[\"<b>\"]")) {
+            String html = render(
+                    "gallery image id " + id,
+                    "<!-- wp:gallery --><figure class=\"wp-block-gallery\"><!-- wp:image {\"id\":" + id + "} -->" + img
+                            + "<!-- /wp:image --></figure><!-- /wp:gallery -->");
+            assertThat(tags(html)).as(id).containsExactly("FIGURE class", "FIGURE class", "IMG data-id,src");
+            assertThat(html).doesNotContain("<script").doesNotContain("<b>").doesNotContain("onerror=\"");
+        }
+        // a gap that would end the rule, the style element or the stylesheet gives the default gap
+        for (String gap :
+                List.of("\"1px;}</style><script>x</script>\"", "\"1px}body{color:red\"", "\"url(//x)\"", "\"a/*\"")) {
+            String markup = "<!-- wp:gallery {\"style\":{\"spacing\":{\"blockGap\":" + gap
+                    + "}}} --><figure class=\"wp-block-gallery\"></figure><!-- /wp:gallery -->";
+            String css = Bounded.bounded(
+                    "gallery gap " + gap,
+                    markup.length(),
+                    () -> CoreRenders.doBlocks(rendering, markup, Optional.empty())
+                            .supportCss());
+            assertThat(css)
+                    .as(gap)
+                    .isEqualTo(".wp-block-gallery.wp-block-gallery-1{--wp--style--unstable-gallery-gap:var("
+                            + " --wp--style--gallery-gap-default, var( --gallery-block--gutter-size, var("
+                            + " --wp--style--block-gap, 0.5em ) ) );}");
         }
     }
 

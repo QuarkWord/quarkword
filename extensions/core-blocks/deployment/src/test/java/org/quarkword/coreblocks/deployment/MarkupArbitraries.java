@@ -972,6 +972,159 @@ public final class MarkupArbitraries {
     }
 
     /**
+     * Gallery blocks as saved content holds them, in a classic theme and without attachment reads: gaps of every form
+     * (text, presets, objects, lists, numbers, null, refused characters) for the block and its viewport breakpoints,
+     * the attributes the gallery passes to its images, a saved figure, a {@code div} or no wrapper, and zero to three
+     * images whose ids take every scalar form (a saved {@code data-id} or none), some with the lightbox turned on
+     * (naming ids no test stores), a nested gallery, a caption and text. The dynamic forms render nothing without a
+     * post. No figure is shuffled: {@code randomOrder} is on only where the gallery holds at most one image figure.
+     */
+    public static Gen<String> gallery() {
+        Gen<String> gap = elements(
+                "\"3px\"",
+                "\"0\"",
+                "\" 0 \"",
+                "\"\"",
+                "null",
+                "5",
+                "true",
+                "\"var:preset|spacing|40\"",
+                "\"var:preset|spacing|fooBar\"",
+                "\"xvar:preset|spacing|4|a b\"",
+                "\"var:preset|color|x\"",
+                "\"calc(1px + 2px)\"",
+                "\"1px;}body{x\"",
+                "\"a/*b\"",
+                "\"a\\\\b\"",
+                "\"a&b\"",
+                "\"a=b\"",
+                "\"1px;color:red\"",
+                "\"x<y\"",
+                "\"2em 1em\"",
+                "{\"top\":\"1px\",\"left\":\"2em\"}",
+                "{\"top\":\"1px\"}",
+                "{\"left\":\"0\"}",
+                "{\"left\":5}",
+                "[\"1px\",\"2px\"]",
+                "[]",
+                "{}");
+        Gen<String> id = elements(
+                "7", "8", "\"8\"", "8.5", "0", "-3", "true", "false", "null", "\"\"", "\"a&b<\\\"x\"", "\"a&amp;b\"");
+        Gen<String> dataId = elements("\"9\"", "\"x\\\"y\"", "null", "5", "\"\"");
+        Gen<String> lightboxId = elements("1999999991", "1999999992", "\"1999999993\"", "null");
+        Gen<String> alt =
+                elements("alt=\"\"", "alt=\"An alt\"", "alt=\"0\"", "alt", "", "alt=\" \"", "alt=\"a&amp;b\"");
+        Gen<String> caption = elements("", "", "<figcaption class=\"wp-element-caption\">Cap</figcaption>");
+        Gen<String> image = random -> {
+            boolean lightbox = random.nextInt(3) == 0;
+            List<String> candidates = new ArrayList<>();
+            candidates.add("\"id\":" + (lightbox ? lightboxId : id).next(random));
+            candidates.add("\"data-id\":" + dataId.next(random));
+            candidates.add("\"sizeSlug\":\"large\"");
+            candidates.add("\"linkDestination\":\"none\"");
+            String members = members(random, candidates);
+            if (lightbox) {
+                members = members.isEmpty()
+                        ? "\"lightbox\":{\"enabled\":true}"
+                        : members + ",\"lightbox\":{\"enabled\":true}";
+            } else if (random.nextInt(3) == 0) {
+                // the id WordPress's filter reads, last so that it wins
+                String more = "\"id\":" + id.next(random);
+                members = members.isEmpty() ? more : members + "," + more;
+            }
+            String attributes = members.isEmpty() ? "" : " {" + members + "}";
+            return "<!-- wp:image" + attributes + " --><figure class=\"wp-block-image size-large\"><img src=\""
+                    + "http://example.org/wp-content/uploads/2026/01/a7.jpg\" " + alt.next(random)
+                    + " class=\"wp-image-7\"/>" + caption.next(random) + "</figure><!-- /wp:image -->";
+        };
+        Gen<String> opener = elements(
+                "<figure class=\"wp-block-gallery has-nested-images columns-default is-cropped\">",
+                "<figure class=\"wp-block-gallery has-nested-images columns-default is-cropped\">",
+                "<figure class=\"wp-block-gallery alignwide x&amp;y\">",
+                "<figure>",
+                "<div class=\"wp-block-gallery\" data-x=\"y\">",
+                "");
+        Gen<String> between = elements("", "", "", "\n", "text", "<p>p</p>", "<!-- c -->");
+        Gen<String> other = elements(
+                "<!-- wp:paragraph {\"id\":5} --><p>x</p><!-- /wp:paragraph -->",
+                "<!-- wp:group --><div class=\"wp-block-group\">"
+                        + "<!-- wp:image {\"id\":5} --><figure class=\"wp-block-image\"><img src=\"x\"/></figure>"
+                        + "<!-- /wp:image --></div><!-- /wp:group -->",
+                "<figure data-wp-key=\"k\"><img src=\"y\"/></figure>");
+        Gen<String> breakpoints = random -> {
+            StringBuilder out = new StringBuilder();
+            for (String breakpoint : List.of("@mobile", "@tablet", "@desktop")) {
+                if (random.nextInt(3) == 0) {
+                    out.append(",\"")
+                            .append(breakpoint)
+                            .append("\":{\"spacing\":{\"blockGap\":")
+                            .append(gap.next(random))
+                            .append("}}");
+                }
+            }
+            return out.toString();
+        };
+        Gen<String> gallery = random -> {
+            List<String> candidates = new ArrayList<>();
+            String style = (random.nextBoolean() ? "\"spacing\":{\"blockGap\":" + gap.next(random) + "}" : "\"x\":1")
+                    + breakpoints.next(random);
+            candidates.add("\"style\":{" + style + "}");
+            candidates.add("\"style\":{" + style + "}");
+            candidates.add("\"linkTo\":"
+                    + elements("\"none\"", "\"media\"", "\"lightbox\"").next(random));
+            candidates.add("\"columns\":" + elements("3", "2.5", "0", "9").next(random));
+            candidates.add(
+                    "\"imageCrop\":" + elements("false", "true", "\"no\"").next(random));
+            candidates.add("\"navigationButtonType\":"
+                    + elements("\"text\"", "\"both\"", "\"x\"").next(random));
+            candidates.add("\"allowResize\":true");
+            candidates.add("\"className\":\"extra\"");
+            candidates.add("\"dynamicContent\":"
+                    + elements("{\"source\":\"core/attached-media\"}", "{\"source\":\"x\"}", "{}", "\"x\"")
+                            .next(random));
+            int images = random.nextInt(4);
+            StringBuilder inner = new StringBuilder();
+            for (int i = 0; i < images; i++) {
+                inner.append(between.next(random)).append(image.next(random));
+            }
+            int figures = images;
+            if (random.nextInt(5) == 0) {
+                String more = other.next(random);
+                inner.append(more);
+                figures += more.contains("wp-block-image") ? 1 : 0;
+            }
+            if (random.nextInt(8) == 0) {
+                inner.append("<!-- wp:gallery --><figure class=\"wp-block-gallery\">")
+                        .append(image.next(random))
+                        .append(image.next(random))
+                        .append("</figure><!-- /wp:gallery -->");
+                figures += 2;
+            }
+            // a shuffle is random in WordPress too: only where it cannot move anything
+            if (figures <= 1 && random.nextInt(3) == 0) {
+                candidates.add("\"randomOrder\":true");
+            }
+            String members = members(random, candidates);
+            String attributes = members.isEmpty() ? "" : " {" + members + "}";
+            String open = opener.next(random);
+            String close = open.isEmpty() ? "" : open.startsWith("<div") ? "</div>" : "</figure>";
+            String gcaption = random.nextInt(4) == 0
+                    ? "<figcaption class=\"blocks-gallery-caption wp-element-caption\">GC</figcaption>"
+                    : "";
+            int kind = random.nextInt(10);
+            if (kind == 0) {
+                return "<!-- wp:gallery" + attributes + " /-->";
+            }
+            if (kind == 1) {
+                return "<!-- wp:gallery" + attributes + " --><!-- /wp:gallery -->";
+            }
+            return "<!-- wp:gallery" + attributes + " -->" + open + inner + gcaption + close + "<!-- /wp:gallery -->";
+        };
+        return random ->
+                random.nextInt(4) == 0 ? gallery.next(random) + "\n\n" + gallery.next(random) : gallery.next(random);
+    }
+
+    /**
      * About a third of {@code candidates}, comma-separated, in order. Two candidates may name the same key; the later
      * one wins, as in PHP's {@code json_decode}.
      */

@@ -661,8 +661,9 @@ class LightboxTest {
     }
 
     /**
-     * The theme settings the lightbox reads, switched per test: {@code classic} (the module's classic settings),
-     * {@code lb} or {@code lbtop}, as WordPress reports them for the markup comparison's themes.
+     * The theme settings the lightbox and the gallery read, switched per test: {@code classic} (the module's classic
+     * settings), {@code lb} or {@code lbtop}, as WordPress reports them for the markup comparison's themes ({@code lb}'s
+     * global gallery gap is {@code 2rem}).
      */
     @ApplicationScoped
     public static class ThemeSettings implements GlobalSettings {
@@ -695,6 +696,9 @@ class LightboxTest {
             ObjectNode styles = (ObjectNode) classic.styles();
             if (theme.equals("lb")) {
                 styles.putObject("color").put("background", "#123456").put("text", "red\" onload=\"x");
+                ObjectNode blocks =
+                        styles.get("blocks") instanceof ObjectNode existing ? existing : styles.putObject("blocks");
+                blocks.putObject("core/gallery").putObject("spacing").put("blockGap", "2rem");
             }
             return styles;
         }

@@ -21,6 +21,9 @@ import org.quarkword.coreblocks.runtime.ScopePostThumbnails;
 import org.quarkword.coreblocks.runtime.blocks.ButtonRenderer;
 import org.quarkword.coreblocks.runtime.blocks.DetailsFilter;
 import org.quarkword.coreblocks.runtime.blocks.FileRenderer;
+import org.quarkword.coreblocks.runtime.blocks.GalleryContextFilter;
+import org.quarkword.coreblocks.runtime.blocks.GalleryDataFilter;
+import org.quarkword.coreblocks.runtime.blocks.GalleryRenderer;
 import org.quarkword.coreblocks.runtime.blocks.HeadingRenderer;
 import org.quarkword.coreblocks.runtime.blocks.IconRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ImageLightboxFilter;
@@ -64,7 +67,10 @@ class CoreBlocksProcessor {
                 VideoRenderer.class,
                 IconRenderer.class,
                 ImageRenderer.class,
-                ImageLightboxFilter.class);
+                ImageLightboxFilter.class,
+                GalleryRenderer.class,
+                GalleryDataFilter.class,
+                GalleryContextFilter.class);
     }
 
     /**

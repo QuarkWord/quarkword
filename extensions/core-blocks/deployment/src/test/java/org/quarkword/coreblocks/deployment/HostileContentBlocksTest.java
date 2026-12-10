@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
@@ -286,5 +287,73 @@ class HostileContentBlocksTest {
         assertThat(html)
                 .isEqualTo(
                         "<figure><img src=\"x\" class=\"" + "wp-image-8 ".repeat(ELEMENTS) + "wp-image-8\"></figure>");
+    }
+
+    @Test
+    void galleryShufflingAHundredThousandFigures() {
+        String figures = "<figure class=\"wp-block-image\">x</figure>".repeat(ELEMENTS);
+        String html = render(
+                "a hundred thousand figures shuffled",
+                "<!-- wp:gallery {\"randomOrder\":true} --><figure class=\"wp-block-gallery\">" + figures
+                        + "</figure><!-- /wp:gallery -->");
+        String wrapper =
+                "<figure class=\"wp-block-gallery wp-block-gallery-1 is-layout-flex wp-block-gallery-is-layout-flex\"></figure>";
+        assertThat(html).hasSize(figures.length() + wrapper.length());
+        // openers that share one '>', and figures that never close, are each read once
+        String openers = "<figure ".repeat(ELEMENTS) + "class=\"wp-block-image\">" + "<figure x>".repeat(ELEMENTS);
+        String kept = render(
+                "a hundred thousand figure openers before one '>'",
+                "<!-- wp:gallery {\"randomOrder\":true} --><div>" + openers + "</div><!-- /wp:gallery -->");
+        assertThat(kept).endsWith(openers + "</div>");
+        String words = "<figure class=\"" + "xwp-block-image ".repeat(ELEMENTS) + "\">x</figure>";
+        assertThat(render(
+                        "an opener of a hundred thousand near-words",
+                        "<!-- wp:gallery {\"randomOrder\":true} --><div>" + words.repeat(2)
+                                + "</div><!-- /wp:gallery -->"))
+                .endsWith(words.repeat(2) + "</div>");
+    }
+
+    @Test
+    void galleryOfAHundredThousandKeyedFiguresAndMegabyteGaps() {
+        // one lightbox image, then a hundred thousand figures whose key names no image: each is read once
+        String image = "<!-- wp:image {\"id\":1999999999,\"lightbox\":{\"enabled\":true}} --><figure"
+                + " class=\"wp-block-image\"><img src=\"x\" alt=\"\"/></figure><!-- /wp:image -->";
+        String keyed = "<figure data-wp-key=\"k\"></figure>".repeat(ELEMENTS);
+        String html = render(
+                "a gallery of a hundred thousand keyed figures",
+                "<!-- wp:gallery --><figure class=\"wp-block-gallery\">" + image + keyed
+                        + "</figure><!-- /wp:gallery -->");
+        assertThat(html).startsWith("<figure data-wp-context=").endsWith(keyed + "</figure>");
+        // a megabyte gap, as text and as a preset
+        for (String gap : List.of(
+                "a".repeat(MEGABYTE), "var:preset|spacing|" + "a|".repeat(MEGABYTE / 2), "(".repeat(MEGABYTE))) {
+            render(
+                    "a megabyte gap",
+                    "<!-- wp:gallery {\"style\":{\"spacing\":{\"blockGap\":\"" + gap
+                            + "\"}}} --><figure class=\"wp-block-gallery\"></figure><!-- /wp:gallery -->");
+        }
+    }
+
+    @Test
+    void galleriesNestedAsDeepAsTheRenderAllows() {
+        // each level a gallery: the data, context and navigation passes of each level read its own content once
+        int levels = LEVELS / 2;
+        String markup = "<!-- wp:gallery --><figure class=\"wp-block-gallery\">".repeat(levels)
+                + "<!-- wp:image {\"id\":5} --><figure class=\"wp-block-image\"><img src=\"x\"/></figure><!-- /wp:image -->"
+                + "</figure><!-- /wp:gallery -->".repeat(levels);
+        // each level returns its whole content, as in WordPress: the bound is the sum of the levels' outputs
+        String once = CoreRenders.doBlocksOnThisThread(rendering, markup);
+        long rendered = 0;
+        int at = once.indexOf("<figure");
+        for (int level = 0; level < levels && at >= 0; level++) {
+            rendered += once.length() - at - (long) "</figure>".length() * level;
+            at = once.indexOf("<figure", at + 1);
+        }
+        String html = Bounded.bounded(
+                "galleries nested " + levels + " deep",
+                rendered,
+                () -> CoreRenders.doBlocksOnThisThread(rendering, markup));
+        assertThat(html).isEqualTo(once);
+        assertThat(html).contains("<img data-id=\"5\" src=\"x\"/>").contains("wp-block-gallery-" + levels + " ");
     }
 }
