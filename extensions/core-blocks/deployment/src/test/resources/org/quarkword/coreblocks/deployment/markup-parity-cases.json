@@ -3054,5 +3054,613 @@
     "family": "media-text",
     "markup": "<!-- wp:media-text {\"useFeaturedImage\":true,\"imageFill\":true,\"mediaPosition\":\"right\"} --><div class=\"wp-block-media-text has-media-on-the-right is-stacked-on-mobile is-image-fill\"><div class=\"wp-block-media-text__content\"><p>C</p></div><figure class=\"wp-block-media-text__media\"></figure></div><!-- /wp:media-text -->",
     "content": false
+  },
+  {
+    "id": "qwclassic/accordion-two-items-second-open",
+    "title": "accordion: two items, the second open: the closed one's images get a low priority",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading {\"title\":\"Q1\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q1</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><!-- wp:paragraph --><p>A1</p><!-- /wp:paragraph --><img src=\"x\"></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --><!-- wp:accordion-item {\"openByDefault\": true} --><div class=\"wp-block-accordion-item is-open\"><!-- wp:accordion-heading {\"title\":\"Q2\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q2</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><p>A2</p><img src=\"y\"></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose",
+    "title": "accordion: autoclose is written in the accordion's context",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\": true} --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading {\"title\":\"Q\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><p>A</p></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-void",
+    "title": "accordion: a void accordion renders nothing",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-without-class",
+    "title": "accordion: an accordion without its class is kept as it is",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion --><div role=\"group\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-alone-missing-panel-invalid-open",
+    "title": "accordion: an item alone, one without a panel (its id still drawn) and one whose openByDefault is no boolean",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading {\"title\":\"Q\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><p>A</p></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --><!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><h3><button class=\"wp-block-accordion-heading__toggle\">Q</button></h3><img src=x></div><!-- /wp:accordion-item --></div><!-- /wp:accordion --><!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item {\"openByDefault\": \"yes\"} --><div class=\"wp-block-accordion-item is-open\"><!-- wp:accordion-heading {\"title\":\"Q\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><p>A</p></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-images-everywhere",
+    "title": "accordion: a closed item gives every img of its output a low priority, around and inside the three",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item --><img src=a><div class=\"wp-block-accordion-item\"><img src=b><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T<img src=c></button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=d></div><img src=e></div><img src=f><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-open-keeps-images",
+    "title": "accordion: an open item leaves its images alone",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":true} --><div class=\"wp-block-accordion-item\"><img src=b><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=d fetchpriority=high></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-without-item-class",
+    "title": "accordion: no tag with the item class: no directive, the images still get a low priority",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item --><div class=\"x\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\">p</div><img src=z></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-panel-before-toggle",
+    "title": "accordion: the panel before the toggle: no directive",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><div role=\"region\" class=\"wp-block-accordion-panel\">p</div><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-toggle-before-item",
+    "title": "accordion: the toggle before the item: no directive",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div class=\"wp-block-accordion-item\"><div role=\"region\" class=\"wp-block-accordion-panel\">p</div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-existing-values",
+    "title": "accordion: values the three already have are replaced where they stand",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item --><section id=\"s\" class=\"wp-block-accordion-item\" data-wp-context=\"old\"><span id=\"t\" class=\"wp-block-accordion-heading__toggle\" aria-controls=\"z\">T</span><p id=\"u\" class=\"wp-block-accordion-panel\" hidden>p</p></section><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-two-toggles-two-panels",
+    "title": "accordion: only the first toggle and the first panel after it get directives",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\">p</div><div role=\"region\" class=\"wp-block-accordion-panel\">q</div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-content-zero",
+    "title": "accordion: an item whose content is 0 renders nothing and draws no id",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item -->0<!-- /wp:accordion-item --><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-void-then-item",
+    "title": "accordion: a void item draws no id",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item /--><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-white-space",
+    "title": "accordion: an item of white space draws an id and writes the state",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item --> <!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-text-only",
+    "title": "accordion: an item of text alone draws an id and writes the state",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item -->plain text<!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-upper-case-tags",
+    "title": "accordion: upper-case tags are found by their classes",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item --><DIV CLASS=\"wp-block-accordion-item\"><BUTTON class=\"wp-block-accordion-heading__toggle\">T</BUTTON><IMG SRC=x><DIV class=\"wp-block-accordion-panel\">p</DIV></DIV><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-img-roles",
+    "title": "accordion: an img that is the toggle or the panel gets its directives and a low priority",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><img class=\"wp-block-accordion-heading__toggle\"><img src=p class=\"wp-block-accordion-panel\"></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-img-is-the-item",
+    "title": "accordion: an img that is the item",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item --><img class=\"wp-block-accordion-item\"><b class=\"wp-block-accordion-heading__toggle\"></b><i class=\"wp-block-accordion-panel\"></i><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-classes-on-one-tag",
+    "title": "accordion: a tag with all three classes is only the item",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item --><div class=\"wp-block-accordion-item wp-block-accordion-heading__toggle wp-block-accordion-panel\"></div><div class=\"wp-block-accordion-heading__toggle wp-block-accordion-panel\"></div><p class=\"wp-block-accordion-panel\"></p><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-closer-with-class",
+    "title": "accordion: a closing tag with the toggle class is not the toggle",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"></div class=\"wp-block-accordion-heading__toggle\"><b class=\"wp-block-accordion-heading__toggle\"></b><i class=\"wp-block-accordion-panel\"></i><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-content-zero",
+    "title": "accordion: an accordion whose content is 0 renders nothing",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion -->0<!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-white-space",
+    "title": "accordion: an accordion of white space",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion --> <!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-class-on-a-later-tag",
+    "title": "accordion: the first tag with the class, of any name, gets the context and namespace",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion --><span>s</span><section class=\"a wp-block-accordion b\" data-wp-interactive=\"x\">y</section><div class=\"wp-block-accordion\">z</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-class-is-not-the-accordion-class",
+    "title": "accordion: the item class is not the accordion class",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion --><div class=\"wp-block-accordion-item\">s</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-ids-in-render-order",
+    "title": "accordion: two items and a void accordion between them draw ids 1 and 2",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item --><!-- wp:accordion /--><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-nested",
+    "title": "accordion: an inner item draws its id before the outer one",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion --><div class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><!-- wp:accordion --><div class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\">inner</div></div><!-- /wp:accordion-item --></div><!-- /wp:accordion --></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-then-lightbox",
+    "title": "accordion: an accordion, then a lightbox image: the stores and modules in that order",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading {\"title\":\"Q\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><p>A</p></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion --><!-- wp:image {\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\"><img src=\"http://example.org/b.jpg\" alt=\"b\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-after-lightbox",
+    "title": "accordion: a lightbox image, then an accordion: the stores and modules in that order",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\"><img src=\"http://example.org/b.jpg\" alt=\"b\"/></figure><!-- /wp:image --><!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading {\"title\":\"Q\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><p>A</p></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-lightbox-inside",
+    "title": "accordion: a lightbox image inside a closed item renders before the item writes its store",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading {\"title\":\"Q\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><!-- wp:image {\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\"><img src=\"http://example.org/b.jpg\" alt=\"b\"/></figure><!-- /wp:image --></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose-true",
+    "title": "accordion: autoclose saved as true, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":true} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default-true",
+    "title": "accordion: openByDefault saved as true, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":true} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose-false",
+    "title": "accordion: autoclose saved as false, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":false} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default-false",
+    "title": "accordion: openByDefault saved as false, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":false} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose-qyesq",
+    "title": "accordion: autoclose saved as \"yes\", read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":\"yes\"} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default-qyesq",
+    "title": "accordion: openByDefault saved as \"yes\", read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":\"yes\"} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose-1",
+    "title": "accordion: autoclose saved as 1, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":1} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default-1",
+    "title": "accordion: openByDefault saved as 1, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":1} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose-0",
+    "title": "accordion: autoclose saved as 0, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":0} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default-0",
+    "title": "accordion: openByDefault saved as 0, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":0} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose-qtrueq",
+    "title": "accordion: autoclose saved as \"true\", read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":\"true\"} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default-qtrueq",
+    "title": "accordion: openByDefault saved as \"true\", read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":\"true\"} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose-qfalseq",
+    "title": "accordion: autoclose saved as \"false\", read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":\"false\"} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default-qfalseq",
+    "title": "accordion: openByDefault saved as \"false\", read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":\"false\"} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose-q0q",
+    "title": "accordion: autoclose saved as \"0\", read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":\"0\"} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default-q0q",
+    "title": "accordion: openByDefault saved as \"0\", read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":\"0\"} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose-q1q",
+    "title": "accordion: autoclose saved as \"1\", read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":\"1\"} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default-q1q",
+    "title": "accordion: openByDefault saved as \"1\", read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":\"1\"} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose-qTRUEq",
+    "title": "accordion: autoclose saved as \"TRUE\", read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":\"TRUE\"} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default-qTRUEq",
+    "title": "accordion: openByDefault saved as \"TRUE\", read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":\"TRUE\"} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose-qstrueq",
+    "title": "accordion: autoclose saved as \" true\", read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":\" true\"} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default-qstrueq",
+    "title": "accordion: openByDefault saved as \" true\", read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":\" true\"} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose-2",
+    "title": "accordion: autoclose saved as 2, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":2} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default-2",
+    "title": "accordion: openByDefault saved as 2, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":2} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose-1p0",
+    "title": "accordion: autoclose saved as 1.0, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":1.0} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default-1p0",
+    "title": "accordion: openByDefault saved as 1.0, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":1.0} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose--1",
+    "title": "accordion: autoclose saved as -1, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":-1} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default--1",
+    "title": "accordion: openByDefault saved as -1, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":-1} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose-null",
+    "title": "accordion: autoclose saved as null, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":null} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default-null",
+    "title": "accordion: openByDefault saved as null, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":null} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose-list",
+    "title": "accordion: autoclose saved as [], read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":[]} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default-list",
+    "title": "accordion: openByDefault saved as [], read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":[]} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-autoclose-object",
+    "title": "accordion: autoclose saved as {}, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion {\"autoclose\":{}} --><div class=\"wp-block-accordion\">x</div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-open-by-default-object",
+    "title": "accordion: openByDefault saved as {}, read as the prepared attribute",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item {\"openByDefault\":{}} --><div class=\"wp-block-accordion-item\"><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\">T</button></h3><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=x></div></div><!-- /wp:accordion-item -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-image-inside",
+    "title": "accordion: an image inside a closed item: lightbox and low priority as the theme sets them",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading {\"title\":\"Q\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><!-- wp:image {\"id\":1999999999,\"linkDestination\":\"none\"} --><figure class=\"wp-block-image\"><img src=\"http://example.org/a.jpg\" alt=\"\"/></figure><!-- /wp:image --></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "lb/accordion-two-items-second-open",
+    "title": "accordion: two items, the second open, on a block theme",
+    "theme": "lb",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading {\"title\":\"Q1\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q1</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><!-- wp:paragraph --><p>A1</p><!-- /wp:paragraph --><img src=\"x\"></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --><!-- wp:accordion-item {\"openByDefault\": true} --><div class=\"wp-block-accordion-item is-open\"><!-- wp:accordion-heading {\"title\":\"Q2\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q2</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><p>A2</p><img src=\"y\"></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "lb/accordion-item-alone-missing-panel-invalid-open",
+    "title": "accordion: an item alone, one without a panel and one whose openByDefault is no boolean, on a block theme",
+    "theme": "lb",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading {\"title\":\"Q\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><p>A</p></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --><!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><h3><button class=\"wp-block-accordion-heading__toggle\">Q</button></h3><img src=x></div><!-- /wp:accordion-item --></div><!-- /wp:accordion --><!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item {\"openByDefault\": \"yes\"} --><div class=\"wp-block-accordion-item is-open\"><!-- wp:accordion-heading {\"title\":\"Q\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><p>A</p></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "lb/accordion-image-inside",
+    "title": "accordion: an image inside a closed item: lightbox and low priority as the theme sets them",
+    "theme": "lb",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading {\"title\":\"Q\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><!-- wp:image {\"id\":1999999999,\"linkDestination\":\"none\"} --><figure class=\"wp-block-image\"><img src=\"http://example.org/a.jpg\" alt=\"\"/></figure><!-- /wp:image --></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/accordion-two-items-second-open",
+    "title": "accordion: two items, the second open, on a block theme",
+    "theme": "lbtop",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading {\"title\":\"Q1\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q1</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><!-- wp:paragraph --><p>A1</p><!-- /wp:paragraph --><img src=\"x\"></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --><!-- wp:accordion-item {\"openByDefault\": true} --><div class=\"wp-block-accordion-item is-open\"><!-- wp:accordion-heading {\"title\":\"Q2\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q2</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><p>A2</p><img src=\"y\"></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/accordion-item-alone-missing-panel-invalid-open",
+    "title": "accordion: an item alone, one without a panel and one whose openByDefault is no boolean, on a block theme",
+    "theme": "lbtop",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading {\"title\":\"Q\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><p>A</p></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --><!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><h3><button class=\"wp-block-accordion-heading__toggle\">Q</button></h3><img src=x></div><!-- /wp:accordion-item --></div><!-- /wp:accordion --><!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item {\"openByDefault\": \"yes\"} --><div class=\"wp-block-accordion-item is-open\"><!-- wp:accordion-heading {\"title\":\"Q\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><p>A</p></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/accordion-image-inside",
+    "title": "accordion: an image inside a closed item: lightbox and low priority as the theme sets them",
+    "theme": "lbtop",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading {\"title\":\"Q\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><!-- wp:image {\"id\":1999999999,\"linkDestination\":\"none\"} --><figure class=\"wp-block-image\"><img src=\"http://example.org/a.jpg\" alt=\"\"/></figure><!-- /wp:image --></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-two-items-second-open-in-the-content",
+    "title": "accordion: two items, the second open, through the_content",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion --><div role=\"group\" class=\"wp-block-accordion\"><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading {\"title\":\"Q1\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q1</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><!-- wp:paragraph --><p>A1</p><!-- /wp:paragraph --><img src=\"x\"></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --><!-- wp:accordion-item {\"openByDefault\": true} --><div class=\"wp-block-accordion-item is-open\"><!-- wp:accordion-heading {\"title\":\"Q2\"} --><h3 class=\"wp-block-accordion-heading\"><button type=\"button\" class=\"wp-block-accordion-heading__toggle\"><span class=\"wp-block-accordion-heading__toggle-title\">Q2</span><span class=\"wp-block-accordion-heading__toggle-icon\" aria-hidden=\"true\">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><p>A2</p><img src=\"y\"></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->",
+    "content": true
+  },
+  {
+    "id": "qwclassic/accordion-item-zero-in-an-accordion",
+    "title": "accordion: an item whose content is 0 inside an accordion draws an id and writes the state",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion --><div class=\"wp-block-accordion\"><!-- wp:accordion-item -->0<!-- /wp:accordion-item --><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><b class=\"wp-block-accordion-heading__toggle\"></b><i class=\"wp-block-accordion-panel\"></i></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-zero-in-a-group",
+    "title": "accordion: an item whose content is 0 inside a group",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:group --><div class=\"wp-block-group\"><!-- wp:accordion-item -->0<!-- /wp:accordion-item --></div><!-- /wp:group -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-only-a-zero-item",
+    "title": "accordion: an accordion holding only an item whose content is 0",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion --><!-- wp:accordion-item -->0<!-- /wp:accordion-item --><!-- /wp:accordion -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/accordion-item-zero-twice-at-the-top",
+    "title": "accordion: two top-level items whose content is 0, then an item",
+    "theme": "qwclassic",
+    "family": "accordion",
+    "markup": "<!-- wp:accordion-item -->0<!-- /wp:accordion-item --><!-- wp:accordion-item -->0<!-- /wp:accordion-item --><!-- wp:accordion-item --><div class=\"wp-block-accordion-item\"><b class=\"wp-block-accordion-heading__toggle\"></b><i class=\"wp-block-accordion-panel\"></i></div><!-- /wp:accordion-item -->",
+    "content": false
   }
 ]

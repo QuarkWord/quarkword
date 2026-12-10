@@ -18,6 +18,8 @@ import org.quarkword.coreblocks.runtime.CoreBlockTypes;
 import org.quarkword.coreblocks.runtime.CoreBlocksConfig;
 import org.quarkword.coreblocks.runtime.CoreStyleRegistry;
 import org.quarkword.coreblocks.runtime.ScopePostThumbnails;
+import org.quarkword.coreblocks.runtime.blocks.AccordionItemRenderer;
+import org.quarkword.coreblocks.runtime.blocks.AccordionRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ButtonRenderer;
 import org.quarkword.coreblocks.runtime.blocks.CoverEmbed;
 import org.quarkword.coreblocks.runtime.blocks.CoverRenderer;
@@ -76,7 +78,9 @@ class CoreBlocksProcessor {
                 GalleryContextFilter.class,
                 CoverRenderer.class,
                 CoverEmbed.class,
-                MediaTextRenderer.class);
+                MediaTextRenderer.class,
+                AccordionRenderer.class,
+                AccordionItemRenderer.class);
     }
 
     /**

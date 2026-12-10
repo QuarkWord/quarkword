@@ -1125,6 +1125,138 @@ public final class MarkupArbitraries {
     }
 
     /**
+     * Accordion and accordion-item blocks as saved: each flag ({@code autoclose}, {@code openByDefault}) in every JSON
+     * form, the item, toggle and panel in the editor's markup or in any order, missing, repeated, on other tags, upper
+     * case or already holding the directives' attributes, images anywhere (in comments and raw text too), inner
+     * heading, panel and paragraph blocks, a nested accordion, items alone, and content that is empty, {@code 0} or
+     * white space.
+     */
+    public static Gen<String> accordion() {
+        Gen<String> flag = elements(
+                "",
+                "true",
+                "false",
+                "\"yes\"",
+                "1",
+                "0",
+                "\"true\"",
+                "\"false\"",
+                "\"0\"",
+                "\"TRUE\"",
+                "2",
+                "1.5",
+                "null",
+                "[]",
+                "{}",
+                "[true]");
+        Gen<String> piece = elements(
+                "<div class=\"wp-block-accordion-item\">",
+                "<section class=\"wp-block-accordion-item is-open\" data-wp-context=\"old\" id=\"s\">",
+                "<h3 class=\"wp-block-accordion-heading\"><button type=\"button\""
+                        + " class=\"wp-block-accordion-heading__toggle\">T</button></h3>",
+                "<span class=\"wp-block-accordion-heading__toggle\" id=\"t\" aria-controls=\"z\">",
+                "<BUTTON CLASS=\"x wp-block-accordion-heading__toggle\">",
+                "<div role=\"region\" class=\"wp-block-accordion-panel\">p</div>",
+                "<div role=\"region\" class=\"wp-block-accordion-panel\">",
+                "<p class=\"wp-block-accordion-panel\" hidden aria-labelledby=\"a\">q</p>",
+                "<img class=\"wp-block-accordion-panel\" src=\"i\">",
+                "</div>",
+                "</div class=\"wp-block-accordion-heading__toggle\">",
+                "<img src=x>",
+                "<IMG SRC=\"y\" fetchpriority=high>",
+                "<img fetchpriority>",
+                "<!-- <img src=c> -->",
+                "<textarea><img src=t></textarea>",
+                "text",
+                "<!-- wp:paragraph --><p>a<img src=\"p\"></p><!-- /wp:paragraph -->",
+                "<!-- wp:accordion-heading {\"title\":\"H\"} --><h3 class=\"wp-block-accordion-heading\"><button"
+                        + " type=\"button\" class=\"wp-block-accordion-heading__toggle\">H</button></h3>"
+                        + "<!-- /wp:accordion-heading -->",
+                "<!-- wp:accordion-panel --><div role=\"region\" class=\"wp-block-accordion-panel\"><img src=q>"
+                        + "</div><!-- /wp:accordion-panel -->",
+                "<!-- wp:accordion --><div class=\"wp-block-accordion\"><!-- wp:accordion-item --><div"
+                        + " class=\"wp-block-accordion-item\"><b class=\"wp-block-accordion-heading__toggle\">i</b><i"
+                        + " class=\"wp-block-accordion-panel\"><img src=n></i></div><!-- /wp:accordion-item --></div>"
+                        + "<!-- /wp:accordion -->");
+        Gen<String> itemBody = random -> {
+            int kind = random.nextInt(10);
+            if (kind == 0) {
+                return elements("", "0", " ", "\n").next(random);
+            }
+            if (kind < 5) {
+                // as the editor saves it, with pieces around the panel's content
+                StringBuilder panel = new StringBuilder();
+                int pieces = random.nextInt(3);
+                for (int i = 0; i < pieces; i++) {
+                    panel.append(piece.next(random));
+                }
+                return "<div class=\"wp-block-accordion-item\"><!-- wp:accordion-heading --><h3"
+                        + " class=\"wp-block-accordion-heading\"><button type=\"button\""
+                        + " class=\"wp-block-accordion-heading__toggle\"><span"
+                        + " class=\"wp-block-accordion-heading__toggle-title\">Q</span></button></h3>"
+                        + "<!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role=\"region\""
+                        + " class=\"wp-block-accordion-panel\">" + panel + "</div><!-- /wp:accordion-panel --></div>";
+            }
+            StringBuilder out = new StringBuilder();
+            int pieces = random.nextInt(7);
+            for (int i = 0; i < pieces; i++) {
+                out.append(piece.next(random));
+            }
+            return out.toString();
+        };
+        Gen<String> item = random -> {
+            String value = flag.next(random);
+            String attrs = value.isEmpty() ? "" : " {\"openByDefault\":" + value + "}";
+            if (random.nextInt(8) == 0) {
+                return "<!-- wp:accordion-item" + attrs + " /-->";
+            }
+            return "<!-- wp:accordion-item" + attrs + " -->" + itemBody.next(random) + "<!-- /wp:accordion-item -->";
+        };
+        Gen<String> opener = elements(
+                "<div role=\"group\" class=\"wp-block-accordion\">",
+                "<div role=\"group\" class=\"wp-block-accordion\">",
+                "<div role=\"group\">",
+                "<section class=\"x wp-block-accordion\" data-wp-interactive=\"y\">",
+                "<span>s</span><div class=\"wp-block-accordion\">",
+                "<DIV CLASS=\"wp-block-accordion-item\">");
+        Gen<String> accordion = random -> {
+            String value = flag.next(random);
+            String attrs = value.isEmpty() ? "" : " {\"autoclose\":" + value + "}";
+            int kind = random.nextInt(10);
+            if (kind == 0) {
+                return "<!-- wp:accordion" + attrs + " /-->";
+            }
+            if (kind == 1) {
+                return "<!-- wp:accordion" + attrs + " -->"
+                        + elements("0", " ", "x").next(random) + "<!-- /wp:accordion -->";
+            }
+            StringBuilder out = new StringBuilder("<!-- wp:accordion" + attrs + " -->");
+            String open = opener.next(random);
+            out.append(open);
+            int items = random.nextInt(4);
+            for (int i = 0; i < items; i++) {
+                out.append(item.next(random));
+            }
+            if (random.nextInt(6) != 0) {
+                out.append(open.startsWith("<section") ? "</section>" : "</div>");
+            }
+            return out.append("<!-- /wp:accordion -->").toString();
+        };
+        Gen<String> block = random -> random.nextInt(4) == 0 ? item.next(random) : accordion.next(random);
+        Gen<String> between = elements("", "", "\n\n", "<p>free</p>");
+        return lists(block, 1, 3).flatMap(blocks -> random -> {
+            StringBuilder out = new StringBuilder();
+            for (String one : blocks) {
+                if (!out.isEmpty()) {
+                    out.append(between.next(random));
+                }
+                out.append(one);
+            }
+            return out.toString();
+        });
+    }
+
+    /**
      * About a third of {@code candidates}, comma-separated, in order. Two candidates may name the same key; the later
      * one wins, as in PHP's {@code json_decode}.
      */

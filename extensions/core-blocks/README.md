@@ -210,6 +210,17 @@ finds by itself; nothing needs configuring.
   the content column loses its id. A focal point coordinate is read as for the cover; one WordPress cannot multiply
   makes the whole focal point count as absent (D24). It reads the post as the viewer reads it and the attachment as
   WordPress reads it.
+- `core/accordion` (`AccordionRenderer`) and `core/accordion-item` (`AccordionItemRenderer`): the accordion's first tag
+  with the class `wp-block-accordion` gets `data-wp-interactive="core/accordion"` and its context (`autoclose`). An
+  item draws the id `accordion-item-<n>` from the request's shared counter after its inner blocks rendered, adds
+  `isOpen` to the `core/accordion` state (recorded as WordPress's JSON shows it, `{}`), and, only when it finds its
+  item, toggle and panel tags in that order, gives them their directives, the toggle and panel ids, `aria-controls`
+  and `aria-labelledby`. An item whose `openByDefault` is false gives every `img` of its output
+  `fetchpriority="low"`, whatever was found. An accordion with empty or `0` content comes back as it is; an item
+  draws no id only when its content is empty (an item saved as `0` renders nothing at the top level, as in WordPress,
+  and is content like any other inside another block). The
+  directives are not processed yet, as nowhere in QuarkWord: no toggle gets `aria-expanded` and no panel `hidden`, so
+  without JavaScript every panel shows, as in WordPress.
 - `core/details` (`DetailsFilter`, WordPress's `render_block_core/details` at priority 10): in a block that is closed
   when the page loads, every `img` gets `fetchpriority="low"`. It reads the saved `showContent` as saved, so a value
   the schema rejects still counts by PHP's truthiness.

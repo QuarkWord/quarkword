@@ -317,6 +317,45 @@ class HostileAttributesTest {
     }
 
     @Test
+    void savedAccordionAttributesNeverAddMarkup() {
+        String item = "<!-- wp:accordion-item%s --><div class=\"wp-block-accordion-item\"><h3><button"
+                + " class=\"wp-block-accordion-heading__toggle\">Q</button></h3><div class=\"wp-block-accordion-panel\">"
+                + "<img src=x></div></div><!-- /wp:accordion-item -->";
+        String saved = "<div class=\"wp-block-accordion\"><div class=\"wp-block-accordion-item\"><h3><button"
+                + " class=\"wp-block-accordion-heading__toggle\">Q</button></h3><div class=\"wp-block-accordion-panel\">"
+                + "<img src=x></div></div></div>";
+        List<String> expected = new ArrayList<>(tags(saved));
+        expected.set(0, "DIV class,data-wp-context,data-wp-interactive");
+        expected.set(1, "DIV class,data-wp-class--is-open,data-wp-context,data-wp-init,data-wp-on-window--hashchange");
+        expected.set(3, "BUTTON aria-controls,class,data-wp-bind--aria-expanded,data-wp-on--click,id");
+        expected.set(4, "DIV aria-labelledby,class,data-wp-bind--hidden,data-wp-on--beforematch,id");
+        // no value below is a boolean, so the item counts as closed and its image gets a low priority
+        expected.set(5, "IMG fetchpriority,src");
+        // the two flags are written as true or false, whatever was saved, and the generated id is the only other value:
+        // a value the boolean schema rejects counts as false
+        for (String value : List.of(
+                "\"\\\"><script>alert(1)</script>\"",
+                "\"true\\\" onclick=\\\"y\"",
+                "{\"a\":\"</div><script>\"}",
+                "[\"\\u003cscript\\u003e\"]",
+                "\"}, \\\"x\\\": 1, {\"")) {
+            String markup = "<!-- wp:accordion {\"autoclose\":" + value + "} --><div class=\"wp-block-accordion\">"
+                    + item.formatted(" {\"openByDefault\":" + value + "}") + "</div><!-- /wp:accordion -->";
+            String html = render(value, markup);
+            assertThat(tags(html)).as("tags of %s: %s", value, html).isEqualTo(expected);
+            HtmlTagProcessor processor = new HtmlTagProcessor(html);
+            assertThat(processor.nextTag()).isTrue();
+            assertThat(processor.getAttribute("data-wp-context"))
+                    .as(value)
+                    .isEqualTo("{ \"autoclose\": false, \"accordionItems\": [] }");
+            assertThat(processor.nextTag()).isTrue();
+            assertThat(processor.getAttribute("data-wp-context"))
+                    .as(value)
+                    .isEqualTo("{ \"id\": \"accordion-item-1\", \"openByDefault\": false }");
+        }
+    }
+
+    @Test
     void savedIconAttributesNeverAddMarkupOrDeclarations() {
         for (IconCase c : iconCases()) {
             String markup = IconTest.icon(c.attributes());

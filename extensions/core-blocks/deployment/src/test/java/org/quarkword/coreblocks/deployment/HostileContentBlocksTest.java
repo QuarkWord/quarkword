@@ -5,7 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
 import java.util.List;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
 
@@ -14,6 +17,7 @@ import org.quarkword.blocks.BlockRendering;
  * hundred thousand elements, and nesting as deep as the render allows. Each render finishes within {@link Bounded}'s
  * time and allocation bound, on the test's own thread.
  */
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class HostileContentBlocksTest {
 
     @RegisterExtension
@@ -355,5 +359,114 @@ class HostileContentBlocksTest {
                 () -> CoreRenders.doBlocksOnThisThread(rendering, markup));
         assertThat(html).isEqualTo(once);
         assertThat(html).contains("<img data-id=\"5\" src=\"x\"/>").contains("wp-block-gallery-" + levels + " ");
+    }
+
+    /** Half of an application worker's 1 MB stack. */
+    private static final long HALF_A_WORKER_STACK = 512 * 1024;
+
+    /**
+     * Accordions nested as deep as the render allows (each level an accordion, its item and the item's panel), rendered
+     * on half a worker's stack. It runs first in its class, which has a JVM of its own: the render is the first of the
+     * JVM, so the deep path runs mostly interpreted, as on the first request after start-up. Each level reads its own
+     * output once for its directives and once for its images, as WordPress does: the bound is the sum of the levels'
+     * outputs.
+     */
+    @Test
+    @Order(1)
+    void nestedAccordionsAsDeepAsTheRenderAllows() {
+        int levels = LEVELS / 3;
+        String text = nestedAccordions(levels);
+        String html = Bounded.boundedOnStack(
+                "accordions " + levels * 3 + " blocks deep, first render",
+                (long) text.length() * levels,
+                HALF_A_WORKER_STACK,
+                () -> CoreRenders.doBlocksOnThisThread(rendering, text));
+        // the innermost item draws the first id, the outermost the last
+        String toggle = "\" class=\"wp-block-accordion-heading__toggle\">";
+        assertThat(html).contains("id=\"accordion-item-1" + toggle + (levels - 1) + "</button>");
+        assertThat(html).contains("id=\"accordion-item-" + levels + toggle + "0</button>");
+        int low = 0;
+        for (int at = html.indexOf("fetchpriority=\"low\"");
+                at >= 0;
+                at = html.indexOf("fetchpriority=\"low\"", at + 1)) {
+            low++;
+        }
+        // an image inside n closed items is given its low priority n times, in the one place
+        assertThat(low).isEqualTo(levels);
+        // and again on a warm JVM
+        String again = Bounded.boundedOnStack(
+                "accordions " + levels * 3 + " blocks deep",
+                (long) text.length() * levels,
+                HALF_A_WORKER_STACK,
+                () -> CoreRenders.doBlocksOnThisThread(rendering, text));
+        assertThat(again).isEqualTo(html);
+
+        // 600 blocks, past the render depth: the levels beyond it render nothing, the outer ones keep their directives
+        int tooDeep = 200;
+        String deeper = nestedAccordions(tooDeep);
+        String cut = Bounded.boundedOnStack(
+                "accordions " + tooDeep * 3 + " blocks deep",
+                (long) deeper.length() * tooDeep,
+                HALF_A_WORKER_STACK,
+                () -> CoreRenders.doBlocksOnThisThread(rendering, deeper));
+        assertThat(cut).doesNotContain(">" + (tooDeep - 1) + "</button>");
+        assertThat(cut).contains(toggle + "0</button>").contains(toggle + "1</button>");
+    }
+
+    /** {@code levels} accordions, each holding an item whose panel holds an image and the next level. */
+    private static String nestedAccordions(int levels) {
+        StringBuilder markup = new StringBuilder();
+        for (int i = 0; i < levels; i++) {
+            markup.append(
+                            "<!-- wp:accordion --><div class=\"wp-block-accordion\"><!-- wp:accordion-item --><div"
+                                    + " class=\"wp-block-accordion-item\"><h3><button class=\"wp-block-accordion-heading__toggle\">")
+                    .append(i)
+                    .append("</button></h3><!-- wp:accordion-panel --><div class=\"wp-block-accordion-panel\"><img"
+                            + " src=x>");
+        }
+        for (int i = 0; i < levels; i++) {
+            markup.append("</div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div>"
+                    + "<!-- /wp:accordion -->");
+        }
+        return markup.toString();
+    }
+
+    @Test
+    void aHundredThousandImagesInAClosedAccordionItem() {
+        String images = "<img src=x>".repeat(ELEMENTS);
+        String html = render(
+                "a hundred thousand images in a closed accordion item",
+                "<!-- wp:accordion-item --><div class=\"wp-block-accordion-item\">" + images
+                        + "</div><!-- /wp:accordion-item -->");
+        assertThat(html).endsWith("<img fetchpriority=\"low\" src=x></div>");
+        assertThat(html.length())
+                .isEqualTo(images.length()
+                        + ELEMENTS * " fetchpriority=\"low\"".length()
+                        + "<div class=\"wp-block-accordion-item is-layout-flow wp-block-accordion-item-is-layout-flow\"></div>"
+                                .length());
+    }
+
+    @Test
+    void accordionItemOfAHundredThousandTogglesWithoutAPanel() {
+        String toggles = "<b class=\"wp-block-accordion-heading__toggle\">t</b>".repeat(ELEMENTS);
+        String saved = "<div class=\"wp-block-accordion-item\">" + toggles + "</div>";
+        String html = render(
+                "an accordion item of a hundred thousand toggles",
+                "<!-- wp:accordion-item {\"openByDefault\":true} -->" + saved + "<!-- /wp:accordion-item -->");
+        // no panel: no directive
+        assertThat(html)
+                .isEqualTo(
+                        "<div class=\"wp-block-accordion-item is-layout-flow wp-block-accordion-item-is-layout-flow\">"
+                                + toggles + "</div>");
+        // a megabyte of text, then the three: they get their directives
+        String text = "a".repeat(MEGABYTE);
+        String found = render(
+                "an accordion item after a megabyte of text",
+                "<!-- wp:accordion --><div class=\"wp-block-accordion\">" + text + "<!-- wp:accordion-item --><p"
+                        + " class=\"wp-block-accordion-item\">" + text
+                        + "<b class=\"wp-block-accordion-heading__toggle\">"
+                        + "</b><i class=\"wp-block-accordion-panel\">" + text + "</i></p><!-- /wp:accordion-item -->"
+                        + "</div><!-- /wp:accordion -->");
+        assertThat(found).contains("id=\"accordion-item-1-panel\"").endsWith(text + "</i></p></div>");
     }
 }

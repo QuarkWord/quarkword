@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import com.sun.management.ThreadMXBean;
 import java.lang.management.ManagementFactory;
 import java.time.Duration;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 /**
@@ -32,5 +35,46 @@ public final class Bounded {
                     .isLessThan(BYTES_PER_UNIT * size + FIXED_BYTES);
             return result;
         });
+    }
+
+    /**
+     * {@link #bounded} for work run on a new thread whose stack is {@code stackBytes} (the stack size is a request the
+     * JVM may round): the work finishes within the time, allocates within the bound on that thread, and throws nothing,
+     * a {@link StackOverflowError} included.
+     */
+    public static <T> T boundedOnStack(String label, long size, long stackBytes, Supplier<T> work) {
+        AtomicReference<T> result = new AtomicReference<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        AtomicLong allocated = new AtomicLong();
+        Thread thread = new Thread(
+                null,
+                () -> {
+                    var threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+                    long before = threads.getCurrentThreadAllocatedBytes();
+                    try {
+                        result.set(work.get());
+                    } catch (Throwable t) {
+                        failure.set(t);
+                    }
+                    allocated.set(threads.getCurrentThreadAllocatedBytes() - before);
+                },
+                "bounded-" + stackBytes / 1024 + "k",
+                stackBytes);
+        thread.setDaemon(true);
+        thread.start();
+        try {
+            thread.join(TimeUnit.MILLISECONDS.convert(LIMIT));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+        assertThat(thread.isAlive())
+                .as("%s still running after %s", label, LIMIT)
+                .isFalse();
+        assertThat(failure.get()).as("what %s threw", label).isNull();
+        assertThat(allocated.get())
+                .as("bytes allocated for %s (%d units)", label, size)
+                .isLessThan(BYTES_PER_UNIT * size + FIXED_BYTES);
+        return result.get();
     }
 }
