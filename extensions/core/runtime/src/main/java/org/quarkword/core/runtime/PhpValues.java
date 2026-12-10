@@ -178,7 +178,8 @@ public final class PhpValues {
 
     /**
      * PHP 8's integer conversion of a numeric string: the leading numeric part after whitespace; an integral one
-     * saturates at the range's ends, a fractional or exponent one is converted as a float (0 when not finite).
+     * beyond the range is read as a float, as is a fractional or exponent one, which saturates at the range's ends and
+     * gives 0 when not finite (more than 308 digits).
      */
     private static long stringToLong(String text) {
         int length = text.length();
@@ -230,6 +231,10 @@ public final class PhpValues {
             try {
                 return Long.parseLong(number.charAt(0) == '+' ? number.substring(1) : number);
             } catch (NumberFormatException overflow) {
+                // PHP reads an integer beyond the range as a float: past the largest float it is infinite, so 0
+                if (!Double.isFinite(Double.parseDouble(number))) {
+                    return 0;
+                }
                 return number.charAt(0) == '-' ? Long.MIN_VALUE : Long.MAX_VALUE;
             }
         }

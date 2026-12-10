@@ -89,7 +89,17 @@ class PhpValuesTest {
             {"abc", "0"},
             {"", "0"},
             {"0x1A", "0"},
-            {" \t\n42", "42"}
+            {" \t\n42", "42"},
+            {"9".repeat(308), "9223372036854775807"},
+            {"-" + "9".repeat(308), "-9223372036854775808"},
+            {"9".repeat(309), "0"},
+            {"-" + "9".repeat(309), "0"},
+            {"9".repeat(1 << 20), "0"},
+            // the largest float, and the first text past it once rounded
+            {"17976931348623158" + "0".repeat(292), "9223372036854775807"},
+            {"-17976931348623158" + "0".repeat(292), "-9223372036854775808"},
+            {"17976931348623159" + "0".repeat(292), "0"},
+            {"-17976931348623159" + "0".repeat(292), "0"}
         };
         for (String[] text : texts) {
             assertThat(PhpValues.toLong(TextNode.valueOf(text[0]))).as(text[0]).isEqualTo(Long.parseLong(text[1]));
