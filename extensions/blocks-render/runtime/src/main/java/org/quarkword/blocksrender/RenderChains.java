@@ -35,6 +35,58 @@ public interface RenderChains {
     }
 
     /**
+     * {@code generate_postdata}'s page state for a post, as the request's main query sets it up.
+     *
+     * @param page the content page to show: the main query's {@code page} (at least 1) for a post the main loop sets
+     *     up (its global post or one of its posts), else 1; not clamped to {@code pages}. Membership of the main query
+     *     stands in for "set up by the main loop": the items of a secondary loop, which WordPress sets up with that
+     *     loop's own {@code page} and flags, are refined with the loops that set them up
+     * @param pages the number of content pages ({@code ContentPages.count})
+     * @param more whether the post is shown in full: the main query's queried object is the post and the main query's
+     *     {@code is_page} or {@code is_single} holds, or the post has more than one page and {@code page} is above 1
+     *     (the main loop's flags, refined for secondary loops as {@code page} is)
+     * @param multipage whether the post has more than one page
+     */
+    record ContentState(int page, int pages, boolean more, boolean multipage) {}
+
+    /** {@link ContentState} of {@code post} in this request. */
+    ContentState contentState(PostSnapshot post);
+
+    /**
+     * {@code get_the_content()} for {@code post} with its {@link ContentState}: the password form
+     * ({@link #passwordForm}) while {@link #passwordRequired} holds, else the content page as {@code ContentPages.shown}
+     * gives it with WordPress's default more-link text, {@code <span aria-label="Continue reading %s">(more&hellip;)</span>}
+     * where {@code %s} is {@code the_title_attribute} of the post: {@link #title} (with its {@code Protected: } or
+     * {@code Private: } prefix), tags stripped, attribute-escaped, or nothing for an empty title. The more link goes to
+     * the post's permalink. No content filter runs.
+     */
+    String getTheContent(PostSnapshot post);
+
+    /**
+     * {@code wp_link_pages(['echo' => 0])} with WordPress's defaults for {@code post} in its {@link ContentState}:
+     * {@code ""} unless the post has several pages; else {@code <p class="post-nav-links">Pages:}, then for each page a
+     * space and either {@code <span class="post-page-numbers current" aria-current="page">n</span>} (the shown page,
+     * when the post is shown in full or past its first page) or {@code <a href="…" class="post-page-numbers">n</a>},
+     * then {@code </p>}. Each address is the page's link ({@code LinkBuilder.postPage}), with WordPress's preview
+     * arguments in a preview ({@code preview_id} and {@code preview_nonce} from the request's query for a post that is
+     * not a draft, when both are set, then {@code preview=true}, for a viewable post type), escaped as
+     * {@code esc_url} escapes it.
+     */
+    String linkPages(PostSnapshot post);
+
+    /**
+     * {@code apply_filters('the_content', text)} for the scope's current post, in the scope's loop state: no post is
+     * pushed, no password form replaces the text, and nothing is replaced afterwards ({@code ]]>} stays).
+     */
+    String contentFilters(String text);
+
+    /**
+     * The {@code the_title} filters ({@code TitleFilter} chain) over {@code text} for {@code post}, without the
+     * {@code Protected: } or {@code Private: } prefix, as adjacent post links filter a title.
+     */
+    String filterTitle(String text, PostSnapshot post);
+
+    /**
      * {@code get_the_title} on the front end, then the {@code the_title} filters: {@code Protected: } before the title
      * of a post with a password (whatever the visitor's cookie), else {@code Private: } before that of a private post,
      * then the {@code TitleFilter} chain over the prefixed text.
@@ -49,9 +101,10 @@ public interface RenderChains {
     boolean passwordRequired(PostSnapshot post);
 
     /**
-     * {@code get_the_password_form(post)} in its classic markup: posting to the request's {@code wp_login_url()}, with
-     * the post's permalink to come back to and the invalid-password notice when the request came back from a wrong
-     * password for it, both as the {@link MainQueryView} answers them.
+     * {@code get_the_password_form(post)}: posting to the request's {@code wp_login_url()}, with the post's permalink to
+     * come back to and the invalid-password notice when the request came back from a wrong password for it, both as
+     * the {@link MainQueryView} answers them. Under a block theme ({@link ThemeSupports#blockTheme()}) the submit button
+     * is wrapped as a button block and the {@code wp-block-button} stylesheet is queued, when it is registered.
      */
     String passwordForm(PostSnapshot post);
 

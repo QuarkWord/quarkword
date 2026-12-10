@@ -273,8 +273,10 @@ the application's chain beans:
 - `passwordRequired(post)` is `post_password_required`: the post has a password and the request's outer render context
   does not say the visitor gave it, so each post of a loop gets its own verdict from the request (posts sharing a
   password unlock together, as in WordPress), and a REST render without the cookie or the `password` parameter shows
-  every protected post's form. `passwordForm(post)` is `get_the_password_form` in its classic markup, with the
-  login URL and the invalid-password notice the [main-query view](#the-main-query) gives.
+  every protected post's form. `passwordForm(post)` is `get_the_password_form`, with the login URL and the
+  invalid-password notice the [main-query view](#the-main-query) gives; under a block theme
+  (`ThemeSupports.blockTheme()`) its submit button is wrapped in `<span class="wp-block-button">` with the button
+  block's classes, and the `wp-block-button` stylesheet is queued when it is registered, as WordPress does.
 - `content(post)` is `the_content()` for the post as one loop item: the post is the current post, the scope is in the
   loop, and the `ContentFilter` chain runs over its content (the form while the password is required) for a render
   context of the post with the outer request's scheme, host and verdicts; then `]]>` is written `]]&gt;`. The whole
@@ -286,6 +288,18 @@ the application's chain beans:
   or the `GetExcerptFilter` chain, not wrapped. `ExcerptOverrides` carries the `excerpt_length` and `excerpt_more` the
   block sets for the call (post-excerpt: 101 words and, when it prints its own more link, an empty more; latest-posts:
   its length). QuarkWord has no `excerpt_length` or `excerpt_more` filter beans, so a given value is the one used.
+- `contentState(post)` is `generate_postdata`'s page state for the request's main query: the page is the main query's
+  `page` (at least 1) for a post the main loop sets up (its global post or one of its posts; secondary loops are refined later), else 1; the post is
+  shown in full when it is the queried object of an `is_page` or `is_single` request, or when it has several pages
+  and the page is above 1. `getTheContent(post)` is `get_the_content()` in that state: the password form while the
+  password is required, else the shown content page (the posts module's `ContentPages`) with WordPress's default more
+  link, labelled `Continue reading` and the post's front-end title (prefixed, tags stripped, attribute-escaped); no
+  filter runs. `linkPages(post)` is `wp_link_pages(['echo' => 0])` with WordPress's defaults: `""` for a one-page
+  post, else `<p class="post-nav-links">Pages: …</p>` with the shown page as a `current` span and the others as
+  links, each a page link (`LinkBuilder.postPage`) that keeps a preview's `preview_id`, `preview_nonce` and
+  `preview=true`, as WordPress's page links do. `contentFilters(text)` is `apply_filters('the_content', text)` for the
+  scope's current post in its loop state (no post pushed, nothing replaced afterwards), and `filterTitle(text, post)`
+  the `TitleFilter` chain without a prefix, as adjacent post links filter a title.
 - `blockContentFilters(content, context)` is `_wp_apply_block_content_filters`, which template parts and latest-posts
   apply to raw content: `shortcode_unautop`, `do_shortcode`, `do_blocks`, `wptexturize`, `convert_smilies`,
   `wp_filter_content_tags` in the given context and `autoembed`, as the content chain's own steps do them, for the
@@ -995,7 +1009,7 @@ priority is WordPress's, the position the order of the callbacks registered at t
 | `LoadingOptimization` | `wp_get_loading_optimization_attributes` | |
 | `RequestRenderScope`, `Ids` | the request's globals and statics: `$post`, `wp_unique_id`, `wp_unique_prefixed_id`, `in_the_loop`, `uniqid`, the renderers' seen-id guards, the object cache of posts | |
 | `ScopeInteractivityData` | `wp_interactivity_state`, `wp_interactivity_config` (collected, not printed) | |
-| `ScopeRenderChains` | `get_the_title`, `post_password_required`, `get_the_password_form`, `the_content()`, `the_excerpt()`, `_wp_apply_block_content_filters` | |
+| `ScopeRenderChains` | `get_the_title`, `post_password_required`, `get_the_password_form`, `the_content()`, `the_excerpt()`, `_wp_apply_block_content_filters`, `generate_postdata`'s page state, `get_the_content()`, `wp_link_pages`, `apply_filters('the_content')`, `apply_filters('the_title')` | |
 | `WpIds`, `PhpJsonEncode` | `wp_unique_id_from_values`, `wp_json_encode` | |
 | `CollectedAssets`, `StoredStyles`, `CollectedRenderedAssets` | `wp_enqueue_style`/`_script`, `wp_add_inline_style`, `wp_enqueue_stored_styles`, `wp_enqueue_block_support_styles` and the inline style printer | `wp_head`, `wp_footer` |
 | `ClassicGlobalSettings` | `wp_get_global_settings`, `wp_get_global_styles` (classic theme) | |

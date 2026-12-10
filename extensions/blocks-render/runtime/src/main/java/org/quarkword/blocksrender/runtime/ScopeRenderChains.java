@@ -5,16 +5,22 @@ import io.quarkus.arc.InstanceHandle;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.UnaryOperator;
 import org.jboss.logging.Logger;
 import org.quarkword.blocksrender.BlockRenders;
+import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.MainQueryView;
+import org.quarkword.blocksrender.Queried;
 import org.quarkword.blocksrender.RenderChains;
 import org.quarkword.blocksrender.RenderScope;
+import org.quarkword.blocksrender.StyleRegistry;
+import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.runtime.chain.AutoEmbedFilter;
 import org.quarkword.blocksrender.runtime.chain.DoShortcodeFilter;
 import org.quarkword.blocksrender.runtime.chain.ShortcodeUnautopFilter;
@@ -29,18 +35,28 @@ import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TitleFilter;
+import org.quarkword.lib.phpurl.PhpUrls;
 import org.quarkword.lib.wpblocks.BlockParseException;
+import org.quarkword.lib.wpkses.Kses;
+import org.quarkword.posts.ContentPages;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PasswordForms;
 import org.quarkword.posts.PostPasswords;
+import org.quarkword.posts.PostPermissions;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PostTitles;
+import org.quarkword.posts.PostTypes;
 
 /** The shared render chains on the application's chain beans, in the request's render scope. */
 @ApplicationScoped
 public class ScopeRenderChains implements RenderChains {
 
     private static final Logger LOG = Logger.getLogger(ScopeRenderChains.class);
+
+    /** The stylesheet the password form's button needs under a block theme. */
+    private static final String BUTTON_STYLE = "wp-block-button";
+
+    private static final Kses KSES = Kses.wordPress();
 
     @Inject
     @All
@@ -66,6 +82,15 @@ public class ScopeRenderChains implements RenderChains {
 
     @Inject
     MainQueryView view;
+
+    @Inject
+    ThemeSupports theme;
+
+    @Inject
+    PostTypes postTypes;
+
+    @Inject
+    StyleRegistry styles;
 
     @Inject
     Pipeline pipeline;
@@ -102,6 +127,163 @@ public class ScopeRenderChains implements RenderChains {
     }
 
     @Override
+    public ContentState contentState(PostSnapshot post) {
+        Objects.requireNonNull(post, "post");
+        return ScopeAccess.run(() -> {
+            Optional<MainQuery> query = ScopeAccess.current().mainQuery();
+            int pages = ContentPages.count(post.content());
+            boolean setUp = query.isPresent() && setUpBy(query.get(), post);
+            int page = setUp ? Math.max(query.get().page(), 1) : 1;
+            boolean more = query.isPresent()
+                    && query.get().queried().orElse(null) instanceof Queried.Post queried
+                    && samePost(queried.post(), post)
+                    && (query.get().is("is_page") || query.get().is("is_single"));
+            if (pages > 1 && page > 1) {
+                more = true;
+            }
+            return new ContentState(page, pages, more, pages > 1);
+        });
+    }
+
+    /**
+     * Whether the main loop set {@code post} up: its global post or one of its posts (a stand-in until secondary loops,
+     * whose items WordPress sets up with their own query, are refined).
+     */
+    private static boolean setUpBy(MainQuery query, PostSnapshot post) {
+        return query.globalPost().filter(global -> samePost(global, post)).isPresent()
+                || query.posts().stream().anyMatch(listed -> samePost(listed, post));
+    }
+
+    private static boolean samePost(PostSnapshot a, PostSnapshot b) {
+        return a.id().equals(b.id()) && a.site().equals(b.site());
+    }
+
+    @Override
+    public String getTheContent(PostSnapshot post) {
+        Objects.requireNonNull(post, "post");
+        return ScopeAccess.run(() -> {
+            if (passwordRequired(post)) {
+                return passwordForm(post);
+            }
+            ContentState state = contentState(post);
+            String label = "<span aria-label=\"Continue reading " + titleAttribute(post) + "\">(more&hellip;)</span>";
+            return ContentPages.shown(
+                    post.content(), post.id().value(), state.page(), state.more(), links.post(post), label);
+        });
+    }
+
+    /** {@code the_title_attribute} of {@code post}: its front-end title, tags stripped, attribute-escaped. */
+    private String titleAttribute(PostSnapshot post) {
+        String title = title(post);
+        return title.isEmpty() ? "" : Kses.escAttr(Kses.stripTags(title));
+    }
+
+    @Override
+    public String linkPages(PostSnapshot post) {
+        Objects.requireNonNull(post, "post");
+        return ScopeAccess.run(() -> {
+            ContentState state = contentState(post);
+            if (!state.multipage()) {
+                return "";
+            }
+            Optional<MainQuery> query = ScopeAccess.current().mainQuery();
+            Optional<Map<String, Object>> previewArgs =
+                    query.filter(q -> q.is("is_preview")).map(q -> previewArgs(q, post));
+            StringBuilder html = new StringBuilder("<p class=\"post-nav-links\">Pages:");
+            for (int i = 1; i <= state.pages(); i++) {
+                html.append(' ');
+                if (i != state.page() || (!state.more() && state.page() == 1)) {
+                    html.append("<a href=\"")
+                            .append(KSES.escUrl(pageLink(post, i, previewArgs)))
+                            .append("\" class=\"post-page-numbers\">")
+                            .append(i)
+                            .append("</a>");
+                } else {
+                    html.append("<span class=\"post-page-numbers current\" aria-current=\"page\">")
+                            .append(i)
+                            .append("</span>");
+                }
+            }
+            return html.append("</p>").toString();
+        });
+    }
+
+    /** {@code _wp_link_page(i)}'s address: the page's link, through {@code get_preview_post_link} in a preview. */
+    private String pageLink(PostSnapshot post, int page, Optional<Map<String, Object>> previewArgs) {
+        String url = links.postPage(post, page);
+        if (previewArgs.isEmpty()
+                || !postTypes
+                        .find(post.type())
+                        .map(PostPermissions::typeViewable)
+                        .orElse(false)) {
+            return url;
+        }
+        return PhpUrls.addQueryArg(previewArgs.get(), url);
+    }
+
+    /**
+     * The arguments a preview adds to a page link: the request's {@code preview_id} and {@code preview_nonce},
+     * unslashed, for a post that is not a draft when both are set; then {@code preview=true}.
+     */
+    private static Map<String, Object> previewArgs(MainQuery query, PostSnapshot post) {
+        Map<String, Object> args = new LinkedHashMap<>();
+        Object id = query.get().get("preview_id");
+        Object nonce = query.get().get("preview_nonce");
+        if (!post.status().equals("draft") && id != null && nonce != null) {
+            args.put("preview_id", unslash(id));
+            args.put("preview_nonce", unslash(nonce));
+        }
+        args.put("preview", "true");
+        return args;
+    }
+
+    /** WordPress's {@code wp_unslash}: PHP's {@code stripslashes} on every string, through nested arrays. */
+    private static Object unslash(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            Map<String, Object> out = new LinkedHashMap<>();
+            map.forEach((key, nested) -> out.put((String) key, unslash(nested)));
+            return out;
+        }
+        String text = (String) value;
+        if (text.indexOf('\\') < 0) {
+            return text;
+        }
+        StringBuilder out = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c != '\\') {
+                out.append(c);
+            } else if (i + 1 < text.length()) {
+                char next = text.charAt(++i);
+                out.append(next == '0' ? '\u0000' : next);
+            }
+        }
+        return out.toString();
+    }
+
+    @Override
+    public String contentFilters(String text) {
+        Objects.requireNonNull(text, "text");
+        return ScopeAccess.run(() -> {
+            RenderScope scope = ScopeAccess.current();
+            RenderContext outer = scope.renderContext();
+            RenderContext ctx =
+                    new ItemContext(outer.site(), scope.currentPost(), outer.mainLoop(), outer, OptionalInt.empty());
+            return Filters.apply(contentFilters, text, (filter, value) -> filter.apply(value, ctx));
+        });
+    }
+
+    @Override
+    public String filterTitle(String text, PostSnapshot post) {
+        Objects.requireNonNull(text, "text");
+        Objects.requireNonNull(post, "post");
+        return ScopeAccess.run(() -> {
+            RenderContext ctx = itemContext(post);
+            return Filters.apply(titleFilters, text, (filter, value) -> filter.apply(value, ctx));
+        });
+    }
+
+    @Override
     public String title(PostSnapshot post) {
         Objects.requireNonNull(post, "post");
         return ScopeAccess.run(() -> {
@@ -121,7 +303,17 @@ public class ScopeRenderChains implements RenderChains {
     @Override
     public String passwordForm(PostSnapshot post) {
         Objects.requireNonNull(post, "post");
-        return PasswordForms.html(post, view.loginUrl(), links.post(post), view.passwordFormInvalid(post.id()));
+        boolean blockTheme = theme.blockTheme();
+        String form = PasswordForms.html(
+                post, view.loginUrl(), links.post(post), view.passwordFormInvalid(post.id()), blockTheme);
+        // wp_style_is(handle, 'registered') at this moment, as WordPress asks before it enqueues
+        if (blockTheme && styles.registered(BUTTON_STYLE)) {
+            ScopeAccess.run(() -> {
+                ScopeAccess.current().assets().enqueueStyle(BUTTON_STYLE);
+                return null;
+            });
+        }
+        return form;
     }
 
     @Override
