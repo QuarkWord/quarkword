@@ -42,11 +42,12 @@ class FormattingParityTest {
         "wp-includes/shortcodes.php",
         "wp-includes/functions.php",
         "wp-includes/blocks.php",
+        "wp-includes/blocks/post-time-to-read.php",
         "wp-includes/class-wp-token-map.php",
         "wp-includes/html-api/html5-named-character-references.php",
         "wp-includes/html-api/class-wp-html-decoder.php"
     };
-    static final int MIN_COMPARISONS = 19_500;
+    static final int MIN_COMPARISONS = 21_900;
     static final int SHRUNK_CASES = 3;
     static final int SHRINK_ROUNDS = 12;
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
@@ -434,6 +435,13 @@ class FormattingParityTest {
                 500,
                 i -> NODES.objectNode().put("force", i % 2 == 1).put("option", i % 4 >= 2));
         generate(cases, "trim_excerpt", html, FormattingArbitraries.trimExcerptArgs(), 1_000);
+        List<String> types = List.of("words", "characters_excluding_spaces", "characters_including_spaces");
+        generate(
+                cases,
+                "reading_time",
+                FormattingArbitraries.readingText(),
+                2_400,
+                i -> NODES.objectNode().put("type", types.get(i % 3)));
         return cases;
     }
 }

@@ -224,6 +224,9 @@ function qw_trim_excerpt(string $content, array $args): string
     return wp_trim_excerpt($args['raw'] ?? '');
 }
 
+// the time-to-read block's counter, loaded alone from its block file
+qw_load_functions(QW_WP . 'blocks/post-time-to-read.php', ['block_core_post_time_to_read_word_count']);
+
 qw_run(function (array $in): array {
     $GLOBALS['qw_options'] = [];
     $GLOBALS['qw_word_count_type'] = 'words';
@@ -253,5 +256,6 @@ qw_run(function (array $in): array {
         'balance_tags' => qw_balance_tags($in['in'], $args),
         // Task 8
         'trim_excerpt' => qw_trim_excerpt($in['in'], $args),
+        'reading_time' => block_core_post_time_to_read_word_count($in['in'], $args['type'] ?? 'words'),
     }];
 });

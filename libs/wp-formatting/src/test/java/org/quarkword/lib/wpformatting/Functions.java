@@ -55,6 +55,9 @@ final class Functions {
                         args.path("option").asBoolean(false)));
             // Task 8
             case "trim_excerpt" -> NODES.textNode(trimExcerpt(in, args));
+            case "reading_time" ->
+                NODES.numberNode(ReadingTime.count(
+                        in, WordCountType.fromWordPress(args.path("type").asText("words"))));
             default -> throw new IllegalArgumentException("unknown fn " + fn);
         };
     }
@@ -85,7 +88,9 @@ final class Functions {
             "force_balance",
             "balance_tags",
             // Task 8
-            "trim_excerpt");
+            "trim_excerpt",
+            // the time-to-read block's counter
+            "reading_time");
 
     /** The shortcodes WordPress core registers; a texturize case gives its own list in {@code shortcodes}. */
     static final List<String> CORE_SHORTCODES =

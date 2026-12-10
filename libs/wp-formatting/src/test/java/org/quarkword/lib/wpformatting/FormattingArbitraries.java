@@ -160,6 +160,65 @@ final class FormattingArbitraries {
         return join(fragment, 60);
     }
 
+    /**
+     * Text for the time-to-read counter: letters, digits, punctuation, entities, dashes, CJK, emoji, whole and broken
+     * tags, comments and block delimiters, and every kind of white space the counter treats differently.
+     */
+    static Gen<String> readingText() {
+        Gen<String> fragment = Gens.frequency(
+                Gens.weighted(10, Gens.elements("word", "a", "Héllo", "wörld", "it's", "o'clock", "x1", "B", "ſ")),
+                Gens.weighted(3, Gens.elements("3", "2026", ".", ",", ";", "!", "?", "\"", "(", ")", "#", "×", "÷")),
+                Gens.weighted(4, Gens.elements("日本語", "テキスト", "这是", "。", "😀", "\ud83d\ude00x", "a\u0300")),
+                Gens.weighted(4, Gens.elements("-", "--", "---", "\u2014", "\u2013", "\u2e3a")),
+                Gens.weighted(
+                        4,
+                        Gens.elements(
+                                "&nbsp;",
+                                "&NBSP;",
+                                "&#160;",
+                                "&#xA0;",
+                                "&amp;",
+                                "&hellip;",
+                                "&",
+                                "&;",
+                                ";",
+                                "&a b;",
+                                "&#128512;")),
+                Gens.weighted(
+                        5,
+                        Gens.elements(
+                                "<p>",
+                                "</p>",
+                                "<a href=\"x\">",
+                                "</a>",
+                                "<br/>",
+                                "<b",
+                                "<",
+                                ">",
+                                "</",
+                                "<1>",
+                                "< p>",
+                                "</>",
+                                "<\u212a>")),
+                Gens.weighted(
+                        3,
+                        Gens.elements(
+                                "<!--",
+                                "-->",
+                                "<!-- wp:paragraph -->",
+                                "<!-- /wp:paragraph -->",
+                                "<!-- x -->",
+                                "<!---->",
+                                "<!-->")),
+                Gens.weighted(
+                        8,
+                        Gens.elements(
+                                " ", " ", "\n", "\t", "\r", "\u000b", "\f", "\u0000", "\u00a0", "\u0085", "\u1680",
+                                "\u180e", "\u2003", "\u2028", "\u2029", "\u202f", "\u3000", "\u00ad", "\ufeff",
+                                "\u001c")));
+        return join(fragment, 40);
+    }
+
     /** wp_trim_words arguments: {@code num}, {@code more}, {@code type}, {@code charset}. */
     static Gen<ObjectNode> trimArgs() {
         Gen<Integer> num = Gens.frequency(
