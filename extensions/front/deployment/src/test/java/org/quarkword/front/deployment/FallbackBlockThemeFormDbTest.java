@@ -6,21 +6,55 @@ import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
 import io.quarkus.test.QuarkusExtensionTest;
 import io.restassured.RestAssured;
+import jakarta.annotation.Priority;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.core.PostId;
+import org.quarkword.core.RenderedAssets;
 
 /**
  * The fallback page's password form under a block theme: the submit button wrapped as WordPress wraps it when
- * {@code wp_is_block_theme()} holds, then passed through the content filters (WordPress's answer, recorded with PHP on a
- * block theme). A single site with plain permalinks whose {@code home} and {@code siteurl} carry the test port.
+ * {@code wp_is_block_theme()} holds, then passed through the content filters, and the {@code wp-block-button}
+ * stylesheet queued with it (WordPress's answer, recorded with PHP on a block theme). A single site with plain
+ * permalinks whose {@code home} and {@code siteurl} carry the test port.
  */
 class FallbackBlockThemeFormDbTest {
 
     @RegisterExtension
-    static final QuarkusExtensionTest app = FrontApp.withBlocksRender(FallbackBlockThemeFormDbTest.class)
+    static final QuarkusExtensionTest app = FrontApp.withBlocksRender(
+                    FallbackBlockThemeFormDbTest.class, QueuedStyles.class)
             .overrideConfigKey("quarkword.blocks-render.theme.block-theme", "true");
+
+    /**
+     * The page's late head markup names each style handle the request's rendering queued, so the test sees the queue
+     * (a queued handle without inline CSS prints nothing of its own).
+     */
+    @Alternative
+    @Priority(1)
+    @ApplicationScoped
+    public static class QueuedStyles implements RenderedAssets {
+
+        @Inject
+        BlockRenders renders;
+
+        @Override
+        public String lateHeadMarkup() {
+            StringBuilder html = new StringBuilder();
+            for (String handle : renders.scope().assets().styles()) {
+                html.append("<!-- queued style: ").append(handle).append(" -->");
+            }
+            return html.toString();
+        }
+
+        @Override
+        public String footerMarkup() {
+            return "";
+        }
+    }
 
     @Inject
     @DataSource("quarkword")
@@ -58,6 +92,6 @@ class FallbackBlockThemeFormDbTest {
                                 + "\" type=\"password\" spellcheck=\"false\" required size=\"20\" /></label> <span"
                                 + " class=\"wp-block-button\"><input type=\"submit\" name=\"Submit\""
                                 + " class=\"wp-block-button__link wp-element-button\" value=\"Enter\" /></span></p>\n</form>\n");
-        assertThat(page).doesNotContain("SECRET CONTENT");
+        assertThat(page).doesNotContain("SECRET CONTENT").contains("<!-- queued style: wp-block-button -->");
     }
 }

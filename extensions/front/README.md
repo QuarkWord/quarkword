@@ -93,9 +93,10 @@ its case, and a `HEAD` request gets the headers only. An application or a theme 
 bean of its own. Without one, the module's fallback page renders a minimal HTML page: the site's name, a post's title,
 date and content through the registered title and content filters (WordPress's password form in place of the content
 while the post's password is required, through the same filters as WordPress's `the_content` passes it), a list's linked titles with links to its previous and next page, or
-"Page not found". The form is the block-theme one (its submit button wrapped in `<span class="wp-block-button">`) when
-the blocks-render module's theme is a block theme (`quarkword.blocks-render.theme.block-theme`), and the classic one
-otherwise, as without that module; the page does not queue the `wp-block-button` stylesheet WordPress queues with it.
+"Page not found". With the blocks-render module the form is that module's (`RenderChains.passwordForm`): under a
+block theme (`quarkword.blocks-render.theme.block-theme`) its submit button is wrapped in
+`<span class="wp-block-button">` and the `wp-block-button` stylesheet is queued with it, as WordPress does; otherwise,
+and without that module, it is the classic one.
 
 The fallback page's content is what WordPress's `the_content()` prints on the post's own page: the requested content
 page of a `<!--nextpage-->` post (the posts module's `ContentPages`; `?page=2`, `/2/`; the last page for a page beyond

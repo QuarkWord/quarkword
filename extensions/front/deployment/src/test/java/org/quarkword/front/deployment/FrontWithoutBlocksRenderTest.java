@@ -38,8 +38,10 @@ class FrontWithoutBlocksRenderTest {
                         .map(Class::getName))
                 .doesNotContain(
                         "org.quarkword.front.runtime.FrontMainQueryView",
-                        "org.quarkword.front.runtime.BlocksRenderThemeKind")
-                .contains("org.quarkword.front.runtime.CurrentPage", "org.quarkword.front.runtime.ClassicThemeKind");
+                        "org.quarkword.front.runtime.BlocksRenderPasswordForm")
+                .contains(
+                        "org.quarkword.front.runtime.CurrentPage",
+                        "org.quarkword.front.runtime.ClassicFallbackPasswordForm");
         String home = "http://localhost:" + RestAssured.port;
         TestData.textOption(dataSource, TestData.MAIN, "home", home);
         TestData.textOption(dataSource, TestData.MAIN, "siteurl", home);

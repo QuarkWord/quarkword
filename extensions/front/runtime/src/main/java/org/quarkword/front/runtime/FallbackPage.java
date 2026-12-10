@@ -153,7 +153,7 @@ public class FallbackPage implements FrontRenderer {
     Instance<RenderedAssets> renderedAssets;
 
     @Inject
-    ThemeKind themeKind;
+    FallbackPasswordForm passwordForm;
 
     @Inject
     @All
@@ -210,12 +210,7 @@ public class FallbackPage implements FrontRenderer {
         // the_content() filters what get_the_content() gives: the shown text, or the password form while it is required
         String shown = password == PasswordState.NOT_REQUIRED
                 ? ContentPages.shown(post.content(), post.id().value(), request.page(), true, "", "")
-                : PasswordForm.html(
-                        post,
-                        urls.login(),
-                        permalinks.post(post),
-                        password == PasswordState.INVALID,
-                        themeKind.blockTheme());
+                : passwordForm.html(post, password == PasswordState.INVALID);
         Optional<String> content =
                 Optional.of(Filters.apply(contentFilters, shown, (filter, value) -> filter.apply(value, rendering))
                         .replace("]]>", "]]&gt;"));
