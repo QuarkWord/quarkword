@@ -198,6 +198,15 @@ public final class Kses {
         return StripTags.phpStripTags(TextUtils.wellFormed(text));
     }
 
+    /**
+     * wp_kses_no_null with its defaults: the C0 control characters other than tab, line feed and carriage return
+     * removed, then every run of backslashes followed by a run of {@code 0} characters.
+     */
+    public static String noNull(String text) {
+        Objects.requireNonNull(text, "text");
+        return NullFilter.clean(text, false);
+    }
+
     /** wp_kses_normalize_entities in the "html" context. */
     public static String normalizeEntities(String text) {
         Objects.requireNonNull(text, "text");

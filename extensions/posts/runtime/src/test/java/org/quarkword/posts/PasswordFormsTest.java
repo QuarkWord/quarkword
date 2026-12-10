@@ -11,8 +11,8 @@ import org.quarkword.core.PostId;
 import org.quarkword.core.SiteId;
 
 /**
- * The classic password form of WordPress 7.1.3's {@code get_the_password_form}, as WordPress wrote it for post 9 with
- * {@code siteurl} and {@code home} {@code http://wp.test} (plain permalinks).
+ * The password form of WordPress 7.1.3's {@code get_the_password_form}, classic and under a block theme, as WordPress
+ * wrote it for post 9 with {@code siteurl} and {@code home} {@code http://wp.test} (plain permalinks).
  */
 class PasswordFormsTest {
 
@@ -54,6 +54,27 @@ class PasswordFormsTest {
                         + " below.</p>\n\t<p><label for=\"pwbox-9\">Password: <input name=\"post_password\""
                         + " id=\"pwbox-9\" type=\"password\" spellcheck=\"false\" required size=\"20\" /></label>"
                         + " <input type=\"submit\" name=\"Submit\" value=\"Enter\" /></p></form>\n\t");
+    }
+
+    @Test
+    void blockThemeWrapsTheButton() {
+        // WordPress's form under a block theme, recorded with the same post and addresses
+        assertThat(PasswordForms.html(post(9, "s3"), LOGIN, PERMALINK, false, true))
+                .isEqualTo(
+                        "<form action=\"http://wp.test/wp-login.php?action=postpass\" class=\"post-password-form\""
+                                + " method=\"post\"><input type=\"hidden\" name=\"redirect_to\" value=\"http://wp.test/?p=9\""
+                                + " />\n\t<p>This content is password-protected. To view it, please enter the password"
+                                + " below.</p>\n\t<p><label for=\"pwbox-9\">Password: <input name=\"post_password\""
+                                + " id=\"pwbox-9\" type=\"password\" spellcheck=\"false\" required size=\"20\" /></label>"
+                                + " <span class=\"wp-block-button\"><input type=\"submit\" name=\"Submit\""
+                                + " class=\"wp-block-button__link wp-element-button\" value=\"Enter\" /></span></p></form>\n\t");
+        assertThat(PasswordForms.html(post(9, "s3"), LOGIN, PERMALINK, true, true))
+                .endsWith("<span class=\"wp-block-button\"><input type=\"submit\" name=\"Submit\""
+                        + " class=\"wp-block-button__link wp-element-button\" value=\"Enter\" /></span></p></form>\n\t")
+                .contains(" aria-describedby=\"error-pwbox-9\" /></label>");
+        // the classic overload is the classic form
+        assertThat(PasswordForms.html(post(9, "s3"), LOGIN, PERMALINK, true, false))
+                .isEqualTo(PasswordForms.html(post(9, "s3"), LOGIN, PERMALINK, true));
     }
 
     @Test

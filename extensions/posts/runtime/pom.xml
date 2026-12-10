@@ -39,6 +39,16 @@
       <version>${project.version}</version>
     </dependency>
     <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-wp-formatting</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-php-url</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
       <scope>test</scope>

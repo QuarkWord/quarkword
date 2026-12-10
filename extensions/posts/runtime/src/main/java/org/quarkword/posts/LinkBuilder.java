@@ -32,6 +32,16 @@ public interface LinkBuilder {
     String post(PostSnapshot post);
 
     /**
+     * The link to content page {@code page} of {@code post}, as WordPress's page links write it without preview
+     * arguments: the permalink for page 1 (or below); otherwise {@code add_query_arg("page", page)} on the permalink
+     * when the permalink structure is empty or the post is a draft or pending; {@code
+     * trailingslashit(permalink)} followed by the pagination base, {@code /} and the page, with the structure's
+     * trailing-slash rule, for the static front page; else {@code trailingslashit(permalink)} followed by the page,
+     * with that rule.
+     */
+    String postPage(PostSnapshot post, int page);
+
+    /**
      * The sample permalink of {@code post} (the {@code leavename} form): {@code %postname%} or {@code %pagename%}
      * stays literal in a pretty link, for the editor's permalink template.
      */

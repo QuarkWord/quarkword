@@ -33,6 +33,11 @@ class NullFilterTest {
     }
 
     @Test
+    void thePublicFilterRemovesControlsAndSlashZeroRuns() {
+        assertThat(Kses.noNull("R\u0000x\\\\00y\u000B\tz")).isEqualTo("Rxy\tz");
+    }
+
+    @Test
     void returnsTheSameInstanceWhenNothingChanges() {
         String clean = "plain <b>text</b>";
         assertThat(NullFilter.clean(clean, false)).isSameAs(clean);

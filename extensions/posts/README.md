@@ -357,9 +357,20 @@ These serve the front end and the dynamic blocks, so every module that prints po
   few.
 - `PostTitles.prefixed` adds `get_the_title`'s front-end prefixes: `Protected: ` for a post with a password (neither
   empty nor `0`), else `Private: ` for a private post. The `the_title` filters run on the result.
-- `PasswordForms.html` writes `get_the_password_form`'s classic markup, with the invalid-password notice on request.
+- `PasswordForms.html` writes `get_the_password_form`'s markup, with the invalid-password notice on request: the
+  classic markup, or with `blockTheme` the block-theme markup, whose submit button WordPress wraps in
+  `<span class="wp-block-button">` (queuing the `wp-block-button` stylesheet is the caller's).
   `PasswordForms.PROTECTED_EXCERPT` is the excerpt of a protected post. `PostPasswords.required` and the front module's
   `PostPassCookie` decide when the form replaces the content.
+- `ContentPages` splits a post's content into its `<!--nextpage-->` pages as `generate_postdata` does (`pages`,
+  `count`, and `markers`, the raw marker count of the 404 rule). `ContentPages.shown` is `get_the_content` for one page:
+  on the full view the first more tag becomes `<span id="more-{id}"></span>` and `<!--noteaser-->` drops the teaser on
+  a one-page post or page 1; otherwise the teaser is followed by the `more-link` link (the tag's own text, trimmed,
+  stripped of NUL bytes and tags, or the caller's default) and tag-balanced, and a text that is empty or `0` writes no
+  link.
+- `LinkBuilder.postPage` is `_wp_link_page`'s address of a content page: the permalink for page 1, the `page` query
+  argument on a plain link or for a draft or pending post, `page/<n>` after the static front page's permalink, `<n>`
+  after any other, with the structure's trailing slash.
 
 ### Events
 

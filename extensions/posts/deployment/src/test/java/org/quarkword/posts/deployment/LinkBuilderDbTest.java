@@ -108,6 +108,15 @@ class LinkBuilderDbTest {
                     .isEqualTo("http://posts.test/?post_type=wp_block&p=35");
             assertThat(links.postSample(snapshot(site, 7, "post", "publish", "hello")))
                     .isEqualTo("http://posts.test/?p=7");
+            // a content page: the permalink for page 1, then WordPress's add_query_arg on the plain link
+            assertThat(links.postPage(snapshot(site, 7, "post", "publish", "hello"), 1))
+                    .isEqualTo("http://posts.test/?p=7");
+            assertThat(links.postPage(snapshot(site, 7, "post", "publish", "hello"), 2))
+                    .isEqualTo("http://posts.test/?p=7&page=2");
+            assertThat(links.postPage(snapshot(site, 40, "book", "publish", "dune"), 3))
+                    .isEqualTo("http://posts.test/?book=dune&page=3");
+            assertThat(links.postPage(snapshot(site, 43, "book", "publish", "caf%c3%a9"), 2))
+                    .isEqualTo("http://posts.test/?book=caf%C3%A9&page=2");
             assertThat(links.term("category", TermId.of(4), "news")).isEqualTo("http://posts.test/?cat=4");
             assertThat(links.term("post_tag", TermId.of(9), "java")).isEqualTo("http://posts.test/?tag=java");
             assertThat(links.term("post_format", TermId.of(11), "post-format-aside"))

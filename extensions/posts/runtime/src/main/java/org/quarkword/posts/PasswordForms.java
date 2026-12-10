@@ -3,8 +3,9 @@ package org.quarkword.posts;
 import java.util.Objects;
 
 /**
- * WordPress's password form for a protected post (the classic markup of {@code get_the_password_form}), shown in
- * place of the content until the visitor's post-password cookie holds the post's password. It posts the password to
+ * WordPress's password form for a protected post ({@code get_the_password_form}, in its classic markup or in the
+ * markup WordPress writes under a block theme), shown in place of the content until the visitor's post-password cookie
+ * holds the post's password. It posts the password to
  * {@code wp-login.php?action=postpass} with the post's permalink as {@code redirect_to}; after a wrong password it
  * shows WordPress's invalid-password notice. The addresses are attribute-escaped; nothing of the post but its id is
  * written.
@@ -21,6 +22,17 @@ public final class PasswordForms {
      * {@code permalink} the post's; {@code invalid} adds the invalid-password notice.
      */
     public static String html(PostSnapshot post, String loginUrl, String permalink, boolean invalid) {
+        return html(post, loginUrl, permalink, invalid, false);
+    }
+
+    /**
+     * The form for {@code post} as {@link #html(PostSnapshot, String, String, boolean)} writes it; with {@code
+     * blockTheme}, the submit input gets the class {@code wp-block-button__link wp-element-button} and is wrapped in
+     * {@code <span class="wp-block-button">…</span>}, as WordPress writes it for a block theme. WordPress also queues the
+     * {@code wp-block-button} stylesheet then; that is the caller's to do.
+     */
+    public static String html(
+            PostSnapshot post, String loginUrl, String permalink, boolean invalid, boolean blockTheme) {
         Objects.requireNonNull(post, "post");
         Objects.requireNonNull(loginUrl, "loginUrl");
         Objects.requireNonNull(permalink, "permalink");
@@ -48,7 +60,14 @@ public final class PasswordForms {
         if (invalid) {
             html.append(" aria-describedby=\"error-").append(field).append('"');
         }
-        html.append(" /></label> <input type=\"submit\" name=\"Submit\" value=\"Enter\" /></p></form>\n\t");
+        html.append(" /></label> ");
+        if (blockTheme) {
+            html.append("<span class=\"wp-block-button\"><input type=\"submit\" name=\"Submit\"")
+                    .append(" class=\"wp-block-button__link wp-element-button\" value=\"Enter\" /></span>");
+        } else {
+            html.append("<input type=\"submit\" name=\"Submit\" value=\"Enter\" />");
+        }
+        html.append("</p></form>\n\t");
         return html.toString();
     }
 

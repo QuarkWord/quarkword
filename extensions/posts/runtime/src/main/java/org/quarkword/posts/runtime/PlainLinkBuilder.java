@@ -15,6 +15,7 @@ import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.TermId;
 import org.quarkword.core.UserId;
+import org.quarkword.lib.phpurl.PhpUrls;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PostTypes;
@@ -89,6 +90,13 @@ public class PlainLinkBuilder implements LinkBuilder {
                         : home() + "/?post_type=" + post.type() + "&p=" + id;
             }
         };
+    }
+
+    @Override
+    public String postPage(PostSnapshot post, int page) {
+        String permalink = post(post);
+        // the permalink structure is empty: every page past the first is a query argument
+        return page <= 1 ? permalink : PhpUrls.addQueryArg("page", Integer.toString(page), permalink);
     }
 
     @Override
