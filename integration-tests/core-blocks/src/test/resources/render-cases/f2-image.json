@@ -1,0 +1,43 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "image-lightbox-attachment",
+      "title": "a lightbox image naming a stored image: its URL, dimensions and srcset, the saved scale, and the overlay",
+      "url": "/",
+      "markup": "<!-- wp:image {\"id\":{id:img-a},\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true},\"scale\":\"cover\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/04/img-a.jpg\" alt=\"Saved alt\" class=\"wp-image-{id:img-a}\"/></figure>\n<!-- /wp:image -->"
+    },
+    {
+      "id": "image-lightbox-missing-attachment",
+      "title": "a lightbox image whose id names nothing: no source and no dimensions",
+      "url": "/",
+      "markup": "<!-- wp:image {\"id\":1999999999,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} -->\n<figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/04/img-a.jpg\" alt=\"Saved alt\" class=\"wp-image-{id:img-a}\"/></figure>\n<!-- /wp:image -->"
+    },
+    {
+      "id": "image-lightbox-document-and-page",
+      "title": "lightbox images naming a document (its URL, no dimensions) and a page (nothing)",
+      "url": "/",
+      "markup": "<!-- wp:image {\"id\":{id:doc-pdf},\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} -->\n<figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/04/img-a.jpg\" alt=\"Saved alt\" class=\"wp-image-{id:img-a}\"/></figure>\n<!-- /wp:image -->\n\n<!-- wp:image {\"id\":{id:plain-host},\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} -->\n<figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/04/img-a.jpg\" alt=\"Saved alt\" class=\"wp-image-{id:img-a}\"/></figure>\n<!-- /wp:image -->"
+    },
+    {
+      "id": "image-lightbox-id-as-text",
+      "title": "a lightbox image whose id is a text of digits",
+      "url": "/",
+      "markup": "<!-- wp:image {\"id\":\"{id:img-a}\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} -->\n<figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/04/img-a.jpg\" alt=\"Saved alt\" class=\"wp-image-{id:img-a}\"/></figure>\n<!-- /wp:image -->"
+    },
+    {
+      "id": "image-lightbox-fraction-id",
+      "title": "a lightbox image whose id has a fraction",
+      "url": "/",
+      "markup": "<!-- wp:image {\"id\":{id:img-a}.5,\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} -->\n<figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/04/img-a.jpg\" alt=\"Saved alt\" class=\"wp-image-{id:img-a}\"/></figure>\n<!-- /wp:image -->"
+    },
+    {
+      "id": "image-lightbox-in-the-content",
+      "title": "a lightbox image through the_content on a page with a featured image: the content filters add their attributes after the lightbox",
+      "url": "/?page_id={id:featured-host}",
+      "mode": "the_content",
+      "markup": "<!-- wp:image {\"id\":{id:img-a},\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} -->\n<figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/04/img-a.jpg\" alt=\"Saved alt\" class=\"wp-image-{id:img-a}\"/></figure>\n<!-- /wp:image -->"
+    }
+  ]
+}

@@ -110,7 +110,8 @@ public final class CoreRenders {
         String render(RenderScope scope);
     }
 
-    private static Rendered inRequest(Work work) {
+    /** {@code work} as one request on a worker thread of its own, with what it left in the request's scope. */
+    static Rendered inRequest(Work work) {
         return onWorker(() -> inRequestHere(work));
     }
 

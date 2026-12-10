@@ -2118,5 +2118,253 @@
     "family": "image",
     "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image --><!-- wp:image {\"id\":8,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a8.jpg\" alt=\"\" class=\"wp-image-8\"/></figure><!-- /wp:image -->",
     "content": true
+  },
+  {
+    "id": "qwclassic/lightbox-by-attribute",
+    "title": "image lightbox: turned on by the saved attribute in a classic theme, with a saved scale; the id names no attachment",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"id\":1999999999,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true},\"scale\":\"cover\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-aligned-outer-container",
+    "title": "image lightbox: with the classic outer container of an aligned image: the inner figure is the lightbox's",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"id\":1999999999,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"align\":\"left\",\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image alignleft size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-then-no-img-then-plain",
+    "title": "image lightbox: a lightbox image, an image without img and an image without the lightbox",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"id\":1999999999,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image --><!-- wp:image --><figure class=\"wp-block-image\"></figure><!-- /wp:image --><!-- wp:image {\"id\":1999999999,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a8.jpg\" alt=\"\" class=\"wp-image-8\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-then-no-src",
+    "title": "image lightbox: a lightbox image then an image without src: the second renders nothing",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"id\":1999999999,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image --><!-- wp:image {\"id\":1999999999,\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\"><img alt=\"x\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-two-images-one-overlay",
+    "title": "image lightbox: two lightbox images: two state entries and one overlay",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"id\":1999999999,\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\"><img src=\"http://example.org/a.jpg\" alt=\"\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\"><img src=\"http://example.org/b.jpg\" alt=\"b\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-no-figure",
+    "title": "image lightbox: no figure: the output stays, the module is queued, no state",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} --><img src=\"http://example.org/x.jpg\" alt=\"\"/><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-figure-without-img",
+    "title": "image lightbox: an img before a figure that holds none: the output stays",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true}} --><img src=\"x\" alt=\"a\"/><figure class=\"wp-block-image\"><span></span></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-valueless-attributes",
+    "title": "image lightbox: an alt, class and style without a value on the img, and on the figure",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true}} --><figure class style><img src=\"x\" alt class style/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-figure-without-class",
+    "title": "image lightbox: a figure without a class gets one",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true}} --><figure><img src=\"x\" alt=\"a\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-empty-attributes",
+    "title": "image lightbox: empty class and style values",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true}} --><figure class=\"\" style=\"\"><img src=\"x\" alt=\"a\" class=\"\" style=\"\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-decoded-values",
+    "title": "image lightbox: escaped values are read decoded into the state",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\" style=\"a&amp;b\"><img src=\"x&amp;y\" alt=\"&lt;&quot;&amp;&#39;\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-in-a-link-in-a-div",
+    "title": "image lightbox: an img inside a link inside a figure inside another element",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true}} --><div class=\"x\"><figure class=\"wp-block-image\"><a href=\"#\"><img src=\"x\" alt=\"a\"/></a></figure></div><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-img-slash",
+    "title": "image lightbox: an img whose name is followed by a slash",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\"><img/src=\"x\"></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-upper-case-figure",
+    "title": "image lightbox: an upper-case figure",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true}} --><FIGURE class=\"wp-block-image\"><img src=\"x\"></FIGURE><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-alt-zero-and-space",
+    "title": "image lightbox: an alt of 0 has no label, one of a space has one",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\"><img src=\"x\" alt=\"0\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\"><img src=\"y\" alt=\" \"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-scale-forms",
+    "title": "image lightbox: saved scales of every kind",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true},\"scale\":\"\"} --><figure class=\"wp-block-image\"><img src=\"x\" alt=\"a\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true},\"scale\":null} --><figure class=\"wp-block-image\"><img src=\"x\" alt=\"a\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true},\"scale\":0} --><figure class=\"wp-block-image\"><img src=\"x\" alt=\"a\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true},\"scale\":false} --><figure class=\"wp-block-image\"><img src=\"x\" alt=\"a\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true},\"scale\":[\"x\"]} --><figure class=\"wp-block-image\"><img src=\"x\" alt=\"a\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true},\"scale\":{\"a\":1}} --><figure class=\"wp-block-image\"><img src=\"x\" alt=\"a\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true},\"scale\":5} --><figure class=\"wp-block-image\"><img src=\"x\" alt=\"a\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true},\"scale\":true} --><figure class=\"wp-block-image\"><img src=\"x\" alt=\"a\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true},\"scale\":\"0\"} --><figure class=\"wp-block-image\"><img src=\"x\" alt=\"a\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-id-forms",
+    "title": "image lightbox: saved ids of every kind, none naming an attachment; a null id is missing",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true},\"id\":0} --><figure class=\"wp-block-image\"><img src=\"http://example.org/x.jpg\" alt=\"a\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true},\"id\":\"1999999999\"} --><figure class=\"wp-block-image\"><img src=\"http://example.org/x.jpg\" alt=\"a\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true},\"id\":\"\"} --><figure class=\"wp-block-image\"><img src=\"http://example.org/x.jpg\" alt=\"a\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true},\"id\":false} --><figure class=\"wp-block-image\"><img src=\"http://example.org/x.jpg\" alt=\"a\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true},\"id\":\"abc\"} --><figure class=\"wp-block-image\"><img src=\"http://example.org/x.jpg\" alt=\"a\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true},\"id\":-3} --><figure class=\"wp-block-image\"><img src=\"http://example.org/x.jpg\" alt=\"a\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true},\"id\":7.5} --><figure class=\"wp-block-image\"><img src=\"http://example.org/x.jpg\" alt=\"a\"/></figure><!-- /wp:image --><!-- wp:image {\"lightbox\":{\"enabled\":true},\"id\":null} --><figure class=\"wp-block-image\"><img src=\"http://example.org/x.jpg\" alt=\"a\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-link-destination-dropped",
+    "title": "image lightbox: a link destination the schema drops is the default, none",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"linkDestination\":5,\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\"><img src=\"x\" alt=\"a\"/></figure><!-- /wp:image --><!-- wp:image {\"linkDestination\":null,\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\"><img src=\"y\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-dollar-and-backslash",
+    "title": "image lightbox: a src with a dollar sign and a backslash that are no back reference",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\"><img src=\"a$b\\c.jpg\"></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-same-img-in-caption",
+    "title": "image lightbox: the same img again in the caption",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\"><img src=\"x\"><figcaption><img src=\"x\"></figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-img-text-in-comment",
+    "title": "image lightbox: an \"<img\" text in a comment before the img",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\"><!-- <img y> --><img src=\"x\"></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-img-before-figure-and-in-it",
+    "title": "image lightbox: an img before the figure and one in it",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true}} --><img src=\"x\" alt=\"a\"/><figure class=\"wp-block-image\"><img src=\"y\" alt=\"b\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-upper-case-img-lower-case-in-caption",
+    "title": "image lightbox: an upper-case img with a lower-case one in the caption",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\"><IMG SRC=\"x\" ALT=\"a\"><figcaption><img src=\"e.png\"></figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/lightbox-in-the-content",
+    "title": "image lightbox: two lightbox images through the_content",
+    "theme": "qwclassic",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"id\":1999999999,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image --><!-- wp:image {\"id\":1999999999,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a8.jpg\" alt=\"\" class=\"wp-image-8\"/></figure><!-- /wp:image -->",
+    "content": true
+  },
+  {
+    "id": "lb/lightbox-by-theme",
+    "title": "image lightbox: turned on by the theme's block-level setting, with an alt, a caption and styles; the overlay's colours are the theme's, the hostile text colour escaped",
+    "theme": "lb",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"id\":1999999999,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} --><figure class=\"wp-block-image size-large is-style-rounded\" style=\"margin:0\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"An &quot;alt&quot;\" class=\"wp-image-7\" style=\"object-fit:cover\"/><figcaption class=\"wp-element-caption\">Cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/lightbox-hostile-img",
+    "title": "image lightbox: an alt holding >, a src holding $1 and \\0, and a second img in the caption",
+    "theme": "lb",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"id\":1999999999,\"linkDestination\":\"none\"} --><figure class=\"wp-block-image\"><img src=\"http://example.org/a$1\\0.jpg\" alt=\"a>b\" class=\"wp-image-7\"/><figcaption class=\"wp-element-caption\">x<img src=\"http://example.org/emoji.png\" alt=\"\"/></figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/lightbox-missing-attachment",
+    "title": "image lightbox: an id naming no attachment",
+    "theme": "lb",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"id\":1999999999,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a99.jpg\" alt=\"\" class=\"wp-image-99\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/lightbox-without-id",
+    "title": "image lightbox: no id: the source is the img's",
+    "theme": "lb",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"linkDestination\":\"none\"} --><figure class=\"wp-block-image\"><img src=\"http://example.org/x.jpg\" alt=\"\"/></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/lightbox-without-figure",
+    "title": "image lightbox: no figure",
+    "theme": "lb",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"linkDestination\":\"none\"} --><img src=\"http://example.org/x.jpg\" alt=\"\"/><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/lightbox-in-the-content",
+    "title": "image lightbox: two images through the_content: the content filters add their attributes after the lightbox",
+    "theme": "lb",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"id\":1999999999,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image --><!-- wp:image {\"id\":1999999999,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a8.jpg\" alt=\"\" class=\"wp-image-8\"/></figure><!-- /wp:image -->",
+    "content": true
+  },
+  {
+    "id": "lbtop/lightbox-by-attribute",
+    "title": "image lightbox: turned on by the saved attribute where only the top-level setting is on; the overlay has the default colours",
+    "theme": "lbtop",
+    "family": "lightbox",
+    "markup": "<!-- wp:image {\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image\"><img src=\"x\" alt=\"b\"/></figure><!-- /wp:image -->",
+    "content": false
   }
 ]

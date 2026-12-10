@@ -10,7 +10,7 @@
 # an entry that matches no case of any theme fails every run.
 
 # The image sizes fix's inline style is queued by the first content filter here, first in the page's head in WordPress.
-qwclassic/*-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+*/*-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 
 # WordPress needs tens of seconds or runs out of memory here, beyond what a parity case may take.
 none html D17 a shortcode block whose wpautop output would exceed the default limit renders its text as saved; WordPress needs tens of seconds or runs out of memory, beyond what a parity case may take
@@ -34,3 +34,11 @@ qwclassic/image-binding-longer-id-empty-figcaption html D9 the class grows first
 
 # WordPress stops the page with a type error here, so no case can compare it.
 none html D18 an image data-id saved as a list or an object counts as no data-id; WordPress fails with a TypeError
+
+# The lightbox's trigger goes after the figure's first img only, every img keeping its markup; WordPress replaces every
+# "<img…>" text of the output by the first one's text followed by the trigger (a regular expression).
+qwclassic/lightbox-same-img-in-caption html D10 the caption's img becomes a copy of the first, directives and trigger included
+qwclassic/lightbox-img-text-in-comment html D10 the comment's "<img y>" text takes the trigger and replaces the real img
+qwclassic/lightbox-img-before-figure-and-in-it html D10 the img before the figure replaces the figure's img, and both take the trigger
+qwclassic/lightbox-upper-case-img-lower-case-in-caption html D10 the trigger follows the caption's lower-case img, not the figure's first img
+lb/lightbox-hostile-img html D10 the alt's ">" ends the match early, "$1" and "\0" are back references, and the caption's img is replaced by the first

@@ -9,6 +9,7 @@ import org.quarkword.blocks.BlockRenderContext;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.GlobalSettings;
+import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.lib.wphtml.HtmlSpan;
 import org.quarkword.lib.wphtml.HtmlTagProcessor;
 import org.quarkword.lib.wphtml.TokenType;
@@ -36,7 +37,8 @@ import org.quarkword.lib.wphtml.TokenType;
  *   <li>The lightbox decision for this image is recorded ({@link ImageRenders}): a saved {@code lightbox} attribute
  *       that is set wins, otherwise the theme's {@code core/image} lightbox setting; the lightbox applies when that
  *       setting's {@code enabled} is the boolean {@code true} and the prepared {@code linkDestination} is missing or
- *       {@code none}.
+ *       {@code none}. When it applies, the lightbox's script module {@code @wordpress/block-library/image/view} is
+ *       queued, and {@link ImageLightboxFilter} rebuilds the image after the output filters of priority 10.
  * </ol>
  *
  * The block's style is queued by the pipeline. The classic theme's outer container and duotone come from blocks-render's
@@ -46,6 +48,9 @@ import org.quarkword.lib.wphtml.TokenType;
 public class ImageRenderer implements BlockRenderer {
 
     static final String NAME = "core/image";
+
+    /** The script module of the lightbox, queued for each image that gets it. */
+    static final String VIEW_MODULE = "@wordpress/block-library/image/view";
 
     private static final String WP_IMAGE = "wp-image-";
 
@@ -101,14 +106,15 @@ public class ImageRenderer implements BlockRenderer {
             }
         }
         String html = cutEmptyCaption(processor, attributes.get("caption"));
-        context.block()
-                .ifPresent(image -> ImageRenders.of(renders.scope())
-                        .lightbox(
-                                image,
-                                lightboxOn(
-                                        image.parsedBlock().attribute("lightbox"),
-                                        attributes.get("linkDestination"),
-                                        settings)));
+        context.block().ifPresent(image -> {
+            boolean on =
+                    lightboxOn(image.parsedBlock().attribute("lightbox"), attributes.get("linkDestination"), settings);
+            RenderScope scope = renders.scope();
+            ImageRenders.of(scope).lightbox(image, on);
+            if (on) {
+                scope.assets().enqueueScriptModule(VIEW_MODULE);
+            }
+        });
         return html;
     }
 

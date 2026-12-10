@@ -211,6 +211,38 @@ class HostileAttributesTest {
     }
 
     @Test
+    void savedLightboxAttributesNeverAddMarkup() {
+        String directives = "data-wp-class--hide,data-wp-class--show,data-wp-init,data-wp-on--click,data-wp-on--load,"
+                + "data-wp-on--pointerdown,data-wp-on--pointerenter,data-wp-on--pointerleave,"
+                + "data-wp-on-window--resize";
+        List<String> trigger = List.of(
+                "BUTTON aria-haspopup,class,data-wp-bind--aria-label,data-wp-init,data-wp-on--click,"
+                        + "data-wp-style--right,data-wp-style--top,type",
+                "SVG fill,height,viewbox,width,xmlns",
+                "PATH d,fill");
+        // saved values that would close an attribute or open an element: the figure and the img keep their own
+        // attributes plus the lightbox's, the trigger is WordPress's, and the state holds the values as text
+        for (String members : List.of(
+                "\"scale\":\"\\\"><script>alert(1)</script>\"",
+                "\"id\":\"\\\"><img src=x onerror=y>\"",
+                "\"scale\":{\"\\\"><b>\":\"</figure><script>\"}",
+                "\"id\":\"1\\\" onerror=\\\"y\",\"scale\":[\"' onload='x\"]")) {
+            String markup = "<!-- wp:image {\"lightbox\":{\"enabled\":true}," + members + "} -->"
+                    + "<figure class=\"x&quot; onclick=&quot;y\" style=\"&quot;><script>\"><img src=\"x\""
+                    + " alt=\"&quot;><script>alert(1)</script>\" class=\"&lt;b&gt;\" style=\"a&quot;b\"/></figure>"
+                    + "<!-- /wp:image -->";
+            List<String> expected = new ArrayList<>();
+            expected.add("FIGURE class,data-wp-context,data-wp-interactive,data-wp-key,style");
+            expected.add("IMG alt,class," + directives + ",src,style");
+            expected.addAll(trigger);
+            String html = render(members, markup);
+            assertThat(tags(html)).as("%s: %s", members, html).isEqualTo(expected);
+            // the saved values reach the state only, never an attribute of their own
+            assertThat(html).doesNotContain("onerror").doesNotContain("onload").doesNotContain("<b>");
+        }
+    }
+
+    @Test
     void savedIconAttributesNeverAddMarkupOrDeclarations() {
         for (IconCase c : iconCases()) {
             String markup = IconTest.icon(c.attributes());

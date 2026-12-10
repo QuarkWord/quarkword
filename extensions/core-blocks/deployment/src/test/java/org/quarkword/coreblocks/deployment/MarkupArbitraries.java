@@ -896,6 +896,82 @@ public final class MarkupArbitraries {
     }
 
     /**
+     * Image blocks with the lightbox, mostly turned on by the saved attribute, on images an author saves or edits by
+     * hand: the saved {@code id} (naming no attachment, or none), {@code scale} and {@code linkDestination} in their
+     * forms, a figure with any class and style (none, without a value, empty, escaped), an {@code img} inside a link or
+     * after other tags, its {@code src}, {@code alt}, {@code class} and {@code style} present, missing, without a value
+     * or escaped, a caption, an outer element, a missing figure, and one or two images. Every image holds one
+     * {@code img} in lower case whose attribute values hold no {@code >}, {@code $} or backslash, so WordPress's
+     * regular expression finds it whole (the other shapes are hand cases).
+     */
+    public static Gen<String> lightbox() {
+        Gen<String> enabled =
+                elements("{\"enabled\":true}", "{\"enabled\":true}", "{\"enabled\":true}", "{\"enabled\":false}", "{}");
+        Gen<String> id = elements("1999999999", "\"1999999999\"", "0", "null", "\"abc\"", "false", "1.5", "-3");
+        Gen<String> scale = elements("\"cover\"", "\"contain\"", "\"\"", "null", "0", "[\"x\"]", "{\"a\":1}", "true");
+        Gen<String> link = elements("\"none\"", "\"none\"", "\"media\"", "5", "null");
+        Gen<String> opener = elements(
+                "<figure class=\"wp-block-image size-large\">",
+                "<figure class=\"wp-block-image size-large\">",
+                "<figure class=\"wp-block-image\" style=\"margin:0\">",
+                "<figure>",
+                "<figure class style>",
+                "<figure class=\"\" style=\"\">",
+                "<figure class=\"a&amp;b wp-block-image\">",
+                "<FIGURE class=\"x\">",
+                "<figure\nclass='wp-block-image is-style-rounded'>");
+        Gen<String> before = elements("", "", "", "<a href=\"x\">", "<span>s</span>", "text ", "<!-- c -->");
+        Gen<String> src = elements(
+                " src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\"",
+                " src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\"",
+                " src=x",
+                " src=\"a&amp;b\"",
+                " src");
+        Gen<String> alt = elements(
+                "", " alt=\"\"", " alt=\"An alt\"", " alt=\"0\"", " alt", " alt=\"&quot;q&quot; &amp;\"", " alt=\" \"");
+        Gen<String> imgClass = elements("", " class=\"wp-image-7\"", " class", " class=\"\"");
+        Gen<String> imgStyle = elements("", "", " style=\"object-fit:cover\"", " style");
+        Gen<String> end = elements("/>", ">", " />");
+        Gen<String> caption = elements(
+                "",
+                "",
+                "<figcaption class=\"wp-element-caption\">Cap</figcaption>",
+                "<figcaption>x <b>y</b></figcaption>");
+        Gen<String> block = random -> {
+            List<String> candidates = new ArrayList<>();
+            candidates.add("\"id\":" + id.next(random));
+            candidates.add("\"scale\":" + scale.next(random));
+            candidates.add("\"linkDestination\":" + link.next(random));
+            candidates.add("\"sizeSlug\":\"large\"");
+            String members = members(random, candidates);
+            String lightbox = "\"lightbox\":" + enabled.next(random);
+            members = members.isEmpty() ? lightbox : members + "," + lightbox;
+            String lead = before.next(random);
+            String img = "<img" + src.next(random) + alt.next(random) + imgClass.next(random) + imgStyle.next(random)
+                    + end.next(random);
+            String inner = lead + img + (lead.startsWith("<a ") ? "</a>" : "");
+            int shape = random.nextInt(12);
+            String body;
+            if (shape == 0) {
+                // no figure
+                body = inner;
+            } else if (shape == 1) {
+                // the img before a figure without one
+                body = inner + "<figure class=\"wp-block-image\"><span></span></figure>";
+            } else {
+                String figure = opener.next(random);
+                String closer = figure.startsWith("<FIGURE") ? "</FIGURE>" : "</figure>";
+                body = figure + inner + caption.next(random) + closer;
+                if (shape == 2) {
+                    body = "<div class=\"o\">" + body + "</div>";
+                }
+            }
+            return "<!-- wp:image {" + members + "} -->" + body + "<!-- /wp:image -->";
+        };
+        return random -> random.nextInt(4) == 0 ? block.next(random) + "\n\n" + block.next(random) : block.next(random);
+    }
+
+    /**
      * About a third of {@code candidates}, comma-separated, in order. Two candidates may name the same key; the later
      * one wins, as in PHP's {@code json_decode}.
      */

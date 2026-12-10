@@ -148,8 +148,19 @@ finds by itself; nothing needs configuring.
   (the bound id when there is one), escaped as given. When the `caption` attribute is empty, the first `figcaption`
   after the `img` is cut if it holds nothing but comments (D9). The renderer records per image whether the lightbox
   applies (a saved `lightbox` wins, else the theme's `core/image` lightbox setting; `enabled` must be the boolean
-  `true` and the image unlinked). It reads nothing but the block and the global settings; the classic theme's outer
-  container and duotone are blocks-render's `render_block_core/image` filters.
+  `true` and the image unlinked) and, when it does, queues the script module `@wordpress/block-library/image/view`.
+  It reads nothing but the block and the global settings; the classic theme's outer container and duotone are
+  blocks-render's `render_block_core/image` filters.
+- The image lightbox (`ImageLightboxFilter`, WordPress's `render_block_core/image` filter at priority 15): for an image
+  whose render turned it on, and that has a `figure` with an `img` after it, the `core/image` interactivity config
+  gets the lightbox's labels and its state an entry per image (under a uniqid: the image's source, srcset and
+  dimensions, the saved `alt`, classes, styles and `scale`, and the gallery context); the figure gets
+  `wp-lightbox-container` and the `core/image` directives, the `img` the lightbox's directives, and WordPress's trigger
+  button goes right after that `img` (D10). The overlay (`LightboxOverlay`) is added to the page's footer once per
+  request, with the theme.json's text and background colours when the theme has one. The source, dimensions and
+  srcset come from the attachment the saved `id` names (a positive integer or a text of digits, D19), read through
+  `RenderMedia` on the current site whoever views the page, as WordPress reads it; without an id the source is the
+  `img`'s `src`.
 - `core/details` (`DetailsFilter`, WordPress's `render_block_core/details` at priority 10): in a block that is closed
   when the page loads, every `img` gets `fetchpriority="low"`. It reads the saved `showContent` as saved, so a value
   the schema rejects still counts by PHP's truthiness.
@@ -178,6 +189,10 @@ blocks module's:
   presentation attributes. A file the pass empties gives no icon.
 - **Without the data jar nothing renders that was not saved.** Every core renderer is inactive and a core block renders
   its saved HTML, as an unregistered block does in WordPress; the application starts and says so once.
+- **The lightbox reads this site's attachments only.** An image's `id` is looked up on the current site, so an id of
+  another site's attachment (or a deleted one) shows WordPress's missing-attachment state and nothing of that
+  attachment; an id that is not a positive integer or a text of digits names nothing (D19). The overlay's colours come
+  from the theme.json and are escaped as attribute values.
 - **Saved CSS stays one declaration.** A button width is written into the `style` attribute only when it stays one
   declaration that safecss keeps whole (D7), so a saved value never adds a declaration, a rule or markup.
 - **Icon styles are the style engine's.** An icon's colours, border, padding and width are written by the style engine
@@ -218,6 +233,8 @@ blocks module's:
 | D7 | A saved button width is written only when it is one CSS declaration that WordPress's `safecss_filter_attr` keeps as it is; otherwise the whole width is left out (no `has-custom-width`, no declaration). WordPress writes the value raw, attribute-escaped only, so `1px;color:red` gives `style="width: 1px;color:red;"`: an author without `unfiltered_html` adds a declaration of their choosing. Percentages (written as a number) and dimension presets (written as a CSS variable) are unaffected. |
 | D8 | A button width saved as a list or an object, or a button dimension preset whose size is a list or an object, renders as if no width were saved. WordPress stops the page with a `TypeError`. |
 | D9 | An image's empty caption is cut on the real `figcaption` of the markup the earlier steps wrote. WordPress measures the `figcaption` before it writes the `data-id` or the rewritten class and cuts at those offsets afterwards, so a gallery image of id 7 with an empty caption renders `<img data-id="7" src="…" alt="" class="w/figcaption></figure>` and a saved data-id `123456789` renders `… alt="" ption"></figcaption></figure>`. |
+| D10 | The image lightbox puts its trigger button right after the figure's first `img` tag, once, and every `img` keeps its markup. WordPress writes it with a regular expression that replaces every `<img…>` text of the output by the first one's text followed by the trigger: an `alt` holding `>` ends the match early, `$1` and `\0` in the first `img` are expanded as back references, and an `<img` text in a comment, an `img` before the figure or a second `img` (in the caption) is replaced by the first `img` with the trigger. So `<img src="a$1\0.jpg" alt="a>b">` followed by a caption's `<img src="emoji.png">` renders, in WordPress, the first `img` cut at `a>`, the trigger inside its `alt`, and the caption's `img` replaced. When the output holds no lower-case `<img` text (an upper-case `IMG` tag alone), both write no trigger. |
 | D16 | A featured image is read through the viewer's visibility: `PostThumbnails` reads the post as the request's viewer may read it, so a post the viewer may not read (a draft, a private post of another author) has no thumbnail, its URL and alternative text included. WordPress's `get_post_thumbnail_id` reads any post it is given. A page never renders a post its viewer may not read, so no front-end output shows the difference; it closes a leak through a block naming another post. |
 | D17 | A shortcode block whose `wpautop` output would exceed lib-wp-formatting's default limit (the larger of 16 MiB and 64 × the text, in characters) renders its text as saved, with a warning. WordPress builds the paragraphs however long it takes (about 10 s for 85 KB of such text) and runs out of memory on larger text. |
 | D18 | An image `data-id` saved as a list or an object counts as no `data-id` (with a binding of `id`, the bound id is written, as in WordPress). WordPress stops the page with a `TypeError`. |
+| D19 | A lightbox image's saved `id` names an attachment only when it is a positive integer or a text of ASCII digits; any other value (`7.5`, `"7abc"`, `" 7"`, `true`, a list, `0`, `""`, `"abc"`, `false`) names none, and the image shows the missing-attachment state (`uploadedSrc: false`, `targetWidth: "none"`). WordPress reads the id with PHP's `(int)`, so `7.5`, `"7abc"` and `" 7"` name attachment 7 and `true` or a list attachment 1, and `0`, `""`, `"abc"` and `false` name the page's own attachment on an attachment's page. |
