@@ -31,6 +31,7 @@ import org.quarkword.coreblocks.runtime.blocks.IconRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ImageLightboxFilter;
 import org.quarkword.coreblocks.runtime.blocks.ImageRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ListRenderer;
+import org.quarkword.coreblocks.runtime.blocks.MediaTextRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ShortcodeBlockRenderer;
 import org.quarkword.coreblocks.runtime.blocks.VideoRenderer;
 
@@ -74,7 +75,8 @@ class CoreBlocksProcessor {
                 GalleryDataFilter.class,
                 GalleryContextFilter.class,
                 CoverRenderer.class,
-                CoverEmbed.class);
+                CoverEmbed.class,
+                MediaTextRenderer.class);
     }
 
     /**

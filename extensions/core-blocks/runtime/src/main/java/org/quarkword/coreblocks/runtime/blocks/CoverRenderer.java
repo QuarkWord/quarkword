@@ -110,7 +110,7 @@ public class CoverRenderer implements BlockRenderer {
             }
             image = backgroundDiv(
                     thumbnails.thumbnailId(post),
-                    phpTrim(Kses.stripTags(thumbnails.alt(post))),
+                    PhpValues.trim(Kses.stripTags(thumbnails.alt(post))),
                     PhpValues.truthy(attributes.get("hasParallax")),
                     PhpValues.truthy(attributes.get("isRepeated")),
                     position.orElse("50% 50%"),
@@ -351,23 +351,6 @@ public class CoverRenderer implements BlockRenderer {
 
     private static String text(JsonNode value) {
         return value != null && value.isTextual() ? value.textValue() : null;
-    }
-
-    private static String phpTrim(String text) {
-        int start = 0;
-        int end = text.length();
-        while (start < end && isTrimmed(text.charAt(start))) {
-            start++;
-        }
-        while (end > start && isTrimmed(text.charAt(end - 1))) {
-            end--;
-        }
-        return text.substring(start, end);
-    }
-
-    /** PHP's {@code trim} characters: space, tab, line feed, carriage return, NUL and vertical tab. */
-    private static boolean isTrimmed(char c) {
-        return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\u0000' || c == '\u000B';
     }
 
     private static boolean isPhpWhitespace(char c) {

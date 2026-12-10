@@ -196,6 +196,20 @@ finds by itself; nothing needs configuring.
   or VideoPress's background parameters, rebuilt from its scheme, host, path and query as WordPress rebuilds it (a
   protocol-relative source gives `src=""`, as in WordPress). No HTML, no `src` or no such figure leaves the content as
   saved. It reads the post as the viewer reads it and the attachment as WordPress reads it.
+- `core/media-text` (`MediaTextRenderer`): with a `useFeaturedImage` PHP reads as true and a current post whose
+  featured image (`PostThumbnails`) has a URL at the `post-thumbnail` size (the full image when the attachment has no
+  file of that size), the block shows that image. With `imageFill`, every `div` with the class `wp-block-media-text`
+  trades `is-image-fill` for `is-image-fill-element`. The first `figure` with the class `wp-block-media-text__media`
+  (the last one with `mediaPosition` `right`) gets the id `wp-block-media-text__media-<n>` from the request's shared
+  counter, and an empty `<img class="wp-block-media-text__featured_image">` is written after every opener text that is
+  exactly that figure's (white space aside), as WordPress's pattern finds it (D25). The content's first `figure`,
+  whatever its class, then loses its `id`, and the first such `img` after it gets the URL, `wp-image-<id>
+  size-<mediaSizeSlug, else full>`, the alternative text (tags stripped, trimmed) and, with `imageFill`,
+  `object-position` at the focal point (else `50% 50%`); without such an `img` the generated id stays. As in
+  WordPress, the media figure on the left so ends without an id, and with the media on the right an anchored figure in
+  the content column loses its id. A focal point coordinate is read as for the cover; one WordPress cannot multiply
+  makes the whole focal point count as absent (D24). It reads the post as the viewer reads it and the attachment as
+  WordPress reads it.
 - `core/details` (`DetailsFilter`, WordPress's `render_block_core/details` at priority 10): in a block that is closed
   when the page loads, every `img` gets `fetchpriority="low"`. It reads the saved `showContent` as saved, so a value
   the schema rejects still counts by PHP's truthiness.
@@ -258,6 +272,10 @@ blocks module's, and the oEmbed limit blocks-render's:
   saved. The parallax or repeated background's URL passes `esc_url`, which keeps `)` and `;` as WordPress does, so a
   URL holding them would add declarations to the `style` attribute (never leave it). Uploads and imports clean these
   characters from file names, so only an operator-configured uploads base URL or site URL could hold them.
+- **The media-text image stays an element of its own.** Its empty featured image never lands inside another tag's
+  attribute, the text of a raw-text element or an unclosed comment (D25); the size name and the alternative text are
+  written as escaped attribute values, the URL passes `esc_url`, and a focal point is a number or nothing (D24), so no
+  saved block attribute adds an attribute, a declaration or markup.
 - **Gallery gaps are WordPress's.** A gap holding a backslash, `(`, `&`, `=`, `}` or `/*` gives the default gap, so
   no saved gap ends the gallery's rule or opens a function, and the style engine keeps markup out of the stylesheet. A
   `;` inside a gap (`1px;color:red`) adds a declaration to the gallery's own rule, and a `{` passes too (`1px{`), so a
@@ -303,3 +321,5 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D21 | With `quarkword.blocks.max-query-items` set below 100, a gallery of attached media shows at most that many images. WordPress always shows up to 100. With the default of 100 there is no difference. |
 | D22 | The cover writes its featured image, or its embedded video background, only where the markup stays well-formed: WordPress's pattern match must start at a tag (or inside an HTML comment, where WordPress writes it too), and the replaced figure must end at a closing tag or inside the same comment; otherwise the next match is taken. WordPress uses the first match over the raw text, so a `<div class="wp-block-cover__inner-container">` text inside a script, a textarea, a bogus comment or another tag's attribute gets the image written into it (`<script>var a='<img …/><div class=…>';</script>`), and a figure whose `</figure>` text sits in a comment is replaced up to there, leaving ` -->` and a stray `</figure>`. |
 | D23 | A request asks oEmbed providers for at most `quarkword.blocks-render.embed.max-fetches` cover backgrounds (each URL once); a cover beyond that keeps its saved figure. WordPress asks the provider for every cover, every time it renders one. A page with at most 20 distinct cover video URLs (the default) is not affected. |
+| D24 | A media-text focal point coordinate that is a list, an object or a text starting with no number (`"a"`, `""`, `"\"><script>"`) makes the whole focal point count as absent: `object-position:50% 50%` with `imageFill`, nothing without it. WordPress stops the page with a `TypeError`, with or without `imageFill`. A missing coordinate and a text that starts with a number are read as WordPress reads them (0, and the leading number). |
+| D25 | The media-text writes its empty featured image only where the markup stays well-formed: after an opener text whose `>` ends a token (a real tag, or a bogus comment the text closes, after which the image is a tag of its own) or inside a closed HTML comment, where WordPress writes it too. WordPress writes it after every match of its pattern over the raw text, so a `<figure id="wp-block-media-text__media-1" class="wp-block-media-text__media">` text inside the text of a raw-text element (script, style, textarea, title, xmp, iframe, noembed, noframes), an attribute value, an unclosed comment or an unclosed tag at the end of the content gets `<img class="wp-block-media-text__featured_image">` written into that text. |

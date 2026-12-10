@@ -48,6 +48,15 @@ final class TokenPositions {
         return isHtmlComment(index) && offset > starts[index] ? Kind.IN_COMMENT : Kind.OTHER;
     }
 
+    /** Whether a token ends right before {@code offset}, so that what is written there starts a token of its own. */
+    boolean endsToken(int offset) {
+        if (offset <= 0) {
+            return false;
+        }
+        int index = tokenAt(offset - 1);
+        return index >= 0 && ends[index] == offset;
+    }
+
     /**
      * Whether {@code from} (inside an HTML comment) and {@code to} (exclusive) lie in the same HTML comment, before its
      * closing {@code -->}.

@@ -200,6 +200,26 @@ class HostileAttributesTest {
     }
 
     @Test
+    void savedMediaTextAttributesNeverAddMarkup() {
+        String saved = "<div class=\"wp-block-media-text is-stacked-on-mobile is-image-fill\"><figure"
+                + " class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><p>C</p>"
+                + "</div></div>";
+        // without a post the featured image adds nothing, whatever the size, focal point or position saved; the same
+        // values on the featured image path, with a post and its thumbnail, are covered by MediaTextDbTest
+        // (hostileSizeSlugStaysInTheClass, hostileContentAndAttributesStayBounded)
+        for (String attributes : List.of(
+                "\"useFeaturedImage\":true,\"mediaSizeSlug\":\"x\\\" onerror=\\\"y\"",
+                "\"useFeaturedImage\":true,\"imageFill\":true,\"focalPoint\":{\"x\":\"1px;}x{\",\"y\":\"\\\"><x\"}",
+                "\"useFeaturedImage\":true,\"mediaPosition\":\"\\\"><script>\"",
+                "\"mediaSizeSlug\":\"x\\\" onerror=\\\"y\",\"mediaLink\":\"javascript:alert(1)\"")) {
+            String markup = "<!-- wp:media-text {" + attributes + "} -->" + saved + "<!-- /wp:media-text -->";
+            String html = render(attributes, markup);
+            assertThat(tags(html)).as(attributes).isEqualTo(tags(saved));
+            assertThat(html).as(attributes).isEqualTo(saved);
+        }
+    }
+
+    @Test
     void savedImageAttributesNeverAddMarkup() {
         String binding = "\"id\":8,\"metadata\":{\"bindings\":{\"id\":{}}}";
         String saved = "<figure class=\"wp-block-image\"><img src=\"x\" class=\"wp-image-7\"/></figure>";

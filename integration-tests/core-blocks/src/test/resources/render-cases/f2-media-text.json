@@ -1,0 +1,85 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "media-text-static-image",
+      "title": "a media-text with its own image and no featured image: the saved markup",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:media-text {\"mediaId\":{id:img-a},\"mediaType\":\"image\"} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class=\"wp-block-media-text__media\"><img src=\"http://example.org/wp-content/uploads/2026/04/img-a.jpg\" alt=\"\" class=\"wp-image-{id:img-a} size-full\"/></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->"
+    },
+    {
+      "id": "media-text-featured-left",
+      "title": "the featured image in the media figure on the left, which loses the id it was given",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:media-text {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->"
+    },
+    {
+      "id": "media-text-featured-fill-focal-and-size",
+      "title": "the image fills its column at the focal point, or centred, and the size name goes in the class",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:media-text {\"useFeaturedImage\":true,\"mediaSizeSlug\":\"large\",\"imageFill\":true,\"focalPoint\":{\"x\":0.1,\"y\":0.255}} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile is-image-fill\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->\n\n<!-- wp:media-text {\"useFeaturedImage\":true,\"imageFill\":true} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile is-image-fill\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->\n\n<!-- wp:media-text {\"useFeaturedImage\":true,\"focalPoint\":{\"x\":0.1,\"y\":0.2}} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->"
+    },
+    {
+      "id": "media-text-featured-hostile-size",
+      "title": "a size name written to break out of the class stays inside it, escaped",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:media-text {\"useFeaturedImage\":true,\"mediaSizeSlug\":\"x\\\" onerror=\\\"y\"} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->"
+    },
+    {
+      "id": "media-text-featured-right",
+      "title": "the media on the right: an anchored image in the content column comes first and loses its id, the media figure keeps the generated one",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:media-text {\"useFeaturedImage\":true,\"mediaPosition\":\"right\"} -->\n<div class=\"wp-block-media-text has-media-on-the-right is-stacked-on-mobile\"><div class=\"wp-block-media-text__content\"><!-- wp:image {\"anchor\":\"keep-me\"} -->\n<figure id=\"keep-me\" class=\"wp-block-image\"><img src=\"http://example.org/i.jpg\" alt=\"\"/></figure>\n<!-- /wp:image --></div><figure class=\"wp-block-media-text__media\"></figure></div>\n<!-- /wp:media-text -->\n\n<!-- wp:media-text {\"useFeaturedImage\":true,\"mediaPosition\":\"right\"} -->\n<div class=\"wp-block-media-text has-media-on-the-right is-stacked-on-mobile\"><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div><figure class=\"wp-block-media-text__media\"></figure></div>\n<!-- /wp:media-text -->"
+    },
+    {
+      "id": "media-text-featured-figure-and-nesting",
+      "title": "a media figure with another attribute gets no image and keeps the generated id; a nested media-text gets its own image",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:media-text {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class=\"wp-block-media-text__media\" style=\"background-image:url(x)\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->\n\n<!-- wp:media-text {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:media-text {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text --></div></div>\n<!-- /wp:media-text -->"
+    },
+    {
+      "id": "media-text-featured-focal-values",
+      "title": "focal points that round half away from zero, numeric texts, booleans and a large number",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:media-text {\"useFeaturedImage\":true,\"imageFill\":true,\"focalPoint\":{\"x\":0.125,\"y\":0.005}} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile is-image-fill\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->\n\n<!-- wp:media-text {\"useFeaturedImage\":true,\"imageFill\":true,\"focalPoint\":{\"x\":\"0.333\",\"y\":\"1e-1\"}} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile is-image-fill\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->\n\n<!-- wp:media-text {\"useFeaturedImage\":true,\"imageFill\":true,\"focalPoint\":{\"x\":true,\"y\":false}} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile is-image-fill\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->\n\n<!-- wp:media-text {\"useFeaturedImage\":true,\"imageFill\":true,\"focalPoint\":{\"x\":1e+20,\"y\":-0.005}} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile is-image-fill\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->"
+    },
+    {
+      "id": "media-text-featured-opener-texts",
+      "title": "the empty image goes after each opener WordPress's pattern finds: white space as saved, inside an HTML comment, after a bogus comment; other quotes, upper case or another class find none",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:media-text {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure\nclass=\"wp-block-media-text__media\" ></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->\n\n<!-- wp:media-text {\"useFeaturedImage\":true,\"mediaPosition\":\"right\"} -->\n<div class=\"wp-block-media-text has-media-on-the-right is-stacked-on-mobile\"><div class=\"wp-block-media-text__content\"><!-- <figure id=\"wp-block-media-text__media-2\" class=\"wp-block-media-text__media\"> --></div><figure class=\"wp-block-media-text__media\"></figure></div>\n<!-- /wp:media-text -->\n\n<!-- wp:media-text {\"useFeaturedImage\":true,\"mediaPosition\":\"right\"} -->\n<div class=\"wp-block-media-text has-media-on-the-right is-stacked-on-mobile\"><div class=\"wp-block-media-text__content\"><!x <figure id=\"wp-block-media-text__media-3\" class=\"wp-block-media-text__media\"><p>z</p></div><figure class=\"wp-block-media-text__media\"></figure></div>\n<!-- /wp:media-text -->\n\n<!-- wp:media-text {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class='wp-block-media-text__media'></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->\n\n<!-- wp:media-text {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><FIGURE class=\"wp-block-media-text__media\"></FIGURE><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->\n\n<!-- wp:media-text {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class=\"wp-block-media-text__media foo\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->"
+    },
+    {
+      "id": "media-text-placeholder-inside-a-script",
+      "title": "an opener text inside a script: the image goes only to the media figure, where WordPress also writes it into the script",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:media-text {\"useFeaturedImage\":true,\"mediaPosition\":\"right\"} -->\n<div class=\"wp-block-media-text has-media-on-the-right is-stacked-on-mobile\"><div class=\"wp-block-media-text__content\"><script>var a='<figure id=\"wp-block-media-text__media-1\" class=\"wp-block-media-text__media\">';</script></div><figure class=\"wp-block-media-text__media\"></figure></div>\n<!-- /wp:media-text -->"
+    },
+    {
+      "id": "media-text-featured-id-drawn",
+      "title": "with a featured image the id is drawn even without a media figure; the gallery after it gets the next",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:media-text {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->\n\n<!-- wp:gallery -->\n<figure class=\"wp-block-gallery has-nested-images\"></figure>\n<!-- /wp:gallery -->"
+    },
+    {
+      "id": "media-text-featured-without-thumbnail",
+      "title": "a page without a featured image: the block is left as saved and draws no id",
+      "url": "/?page_id={id:plain-host}",
+      "markup": "<!-- wp:media-text {\"useFeaturedImage\":true,\"imageFill\":true} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile is-image-fill\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->\n\n<!-- wp:gallery -->\n<figure class=\"wp-block-gallery has-nested-images\"></figure>\n<!-- /wp:gallery -->"
+    },
+    {
+      "id": "media-text-featured-prepared-values",
+      "title": "boolean attributes saved as texts and numbers, and a size the schema refuses",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:media-text {\"useFeaturedImage\":\"true\"} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->\n\n<!-- wp:media-text {\"useFeaturedImage\":\"yes\"} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->\n\n<!-- wp:media-text {\"useFeaturedImage\":1,\"mediaSizeSlug\":5} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->"
+    },
+    {
+      "id": "media-text-featured-in-the-content",
+      "title": "the featured image through the_content",
+      "url": "/?page_id={id:featured-host}",
+      "mode": "the_content",
+      "markup": "<!-- wp:media-text {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->\n\n<!-- wp:media-text {\"useFeaturedImage\":true,\"imageFill\":true} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile is-image-fill\"><figure class=\"wp-block-media-text__media\"></figure><div class=\"wp-block-media-text__content\"><!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->"
+    }
+  ]
+}

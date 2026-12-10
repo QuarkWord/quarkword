@@ -96,6 +96,23 @@ public final class PhpValues {
         return Double.parseDouble(number);
     }
 
+    /** PHP's {@code trim} without a character list: space, tab, line feed, carriage return, NUL and vertical tab. */
+    public static String trim(String text) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && isTrimmed(text.charAt(start))) {
+            start++;
+        }
+        while (end > start && isTrimmed(text.charAt(end - 1))) {
+            end--;
+        }
+        return text.substring(start, end);
+    }
+
+    private static boolean isTrimmed(char c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\u0000' || c == '\u000B';
+    }
+
     private static boolean isPhpWhitespace(char c) {
         return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\u000B' || c == '\f';
     }

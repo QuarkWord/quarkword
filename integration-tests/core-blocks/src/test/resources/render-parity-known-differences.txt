@@ -31,3 +31,8 @@ none html D11 a cover focal point coordinate that is a list, an object or a text
 cover-featured-inside-a-script html D22 the featured image goes before the real inner container; WordPress writes it into the script, before the name in the script's text
 # Parity makes no outbound fetch, so no case asks an oEmbed provider.
 none html D23 a request asks oEmbed providers for cover backgrounds at most quarkword.blocks-render.embed.max-fetches times, and a background beyond that keeps the saved figure; WordPress asks for every cover
+
+# WordPress stops the page with a type error here, so no case can compare it.
+none html D24 a media-text focal point coordinate that is a list, an object or a text starting with no number counts as no focal point; WordPress fails with a TypeError
+# The media-text's empty image goes where the markup stays well-formed; WordPress places it with a pattern over the raw text.
+media-text-placeholder-inside-a-script html D25 the empty featured image goes after the real media figure only; WordPress also writes it into the script's text, after the opener text there
