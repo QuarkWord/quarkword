@@ -122,7 +122,10 @@ jobs:
             testing/wp-core-blocks/target/surefire-reports/TEST-org.quarkword.testing.wpcoreblocks.CoreAssetPhpParityTest.xml \
             testing/wp-render-parity/target/surefire-reports/TEST-org.quarkword.testing.wprenderparity.WordPressRenderSiteDbTest.xml \
             testing/wp-render-parity/target/surefire-reports/TEST-org.quarkword.testing.wprenderparity.RenderFixturesInstallDbTest.xml \
-            integration-tests/core-blocks/target/surefire-reports/TEST-org.quarkword.it.coreblocks.RenderParityDbTest.xml
+            integration-tests/core-blocks/target/surefire-reports/TEST-org.quarkword.it.coreblocks.RenderParityDbTest.xml \
+            extensions/core-blocks/deployment/target/surefire-reports/TEST-org.quarkword.coreblocks.deployment.ClassicMarkupParityTest.xml \
+            extensions/core-blocks/deployment/target/surefire-reports/TEST-org.quarkword.coreblocks.deployment.LbMarkupParityTest.xml \
+            extensions/core-blocks/deployment/target/surefire-reports/TEST-org.quarkword.coreblocks.deployment.LbtopMarkupParityTest.xml
           # the block-supports families ran in full: the blocks-render summary names supports-content's case count
           report=extensions/blocks-render/runtime/target/surefire-reports/TEST-org.quarkword.blocksrender.runtime.BlocksRenderParityTest.xml
           cases=$(grep -o 'blocks-render parity family supports-content: [0-9]* cases' "$report" | grep -o '[0-9][0-9]*' | head -n 1 || true)
@@ -143,7 +146,9 @@ jobs:
         if: matrix.java == 21 && matrix.db == 'mysql'
         # the upstream modules have none of the named tests, hence failIfNoSpecifiedTests=false; the reports, removed
         # first (the step before wrote skipped ones), must then show that the four parity tests ran. The render parity
-        # runs WordPress on its own MySQL container whatever testDb says; here QuarkWord's side runs on MySQL too.
+        # runs WordPress on its own MySQL container whatever testDb says; here QuarkWord's side runs on MySQL too. The core
+        # blocks' markup comparison runs in the PostgreSQL cell only: its WordPress side has no database, and the core
+        # blocks' database tests run on MySQL in the build step above.
         run: |
           rm -f integration-tests/rest-wp-v2/target/surefire-reports/TEST-*ParityDbTest.xml \
             integration-tests/media/target/surefire-reports/TEST-*ParityDbTest.xml \
