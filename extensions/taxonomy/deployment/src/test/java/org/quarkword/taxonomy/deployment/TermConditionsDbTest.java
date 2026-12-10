@@ -203,6 +203,39 @@ class TermConditionsDbTest {
     }
 
     @Test
+    void slugsOfAHierarchicalTaxonomyIncludeTheirDescendants() throws Exception {
+        // WordPress's tax query includes children unless told otherwise, whatever field names the terms
+        assertThat(ids(new TaxClause.Slugs("category", List.of("c3")))).containsExactlyInAnyOrder(inC3, inC7, inC8);
+        assertThat(ids(new TaxClause.Slugs("category", List.of("c7", "nope")))).containsExactly(inC7);
+        assertThat(ids(new TaxClause.Slugs("category", List.of("c3"), false))).containsExactly(inC3);
+        // a flat taxonomy has no children to include
+        assertThat(ids(new TaxClause.Slugs("post_tag", List.of("t4")))).containsExactly(inT4AndT5);
+        // the expansion counts toward the cap
+        provider.limitExpandedIds(2);
+        try {
+            assertThatThrownBy(() -> ids(new TaxClause.Slugs("category", List.of("c3"))))
+                    .isInstanceOfSatisfying(
+                            TermException.class,
+                            refused -> assertThat(refused.code()).isEqualTo("term_filter_too_large"));
+            assertThat(ids(new TaxClause.Slugs("category", List.of("c3"), false)))
+                    .containsExactly(inC3);
+        } finally {
+            provider.limitExpandedIds(JpaTermConditions.MAX_EXPANDED_IDS);
+        }
+    }
+
+    @Test
+    void aLoopInTheStoredParentsEndsTheExpansion() throws Exception {
+        // c3 made a child of its own child c7: c3 > c7 > c3 ...
+        Jdbc.update(dataSource, "update qw_term set parent_id = ? where id = ?", c7.value(), c3.value());
+        assertThat(ids(new TaxClause.Slugs("category", List.of("c7")))).containsExactlyInAnyOrder(inC3, inC7, inC8);
+        assertThat(ids(categories(List.of(c3.value()), true, Operator.IN))).containsExactlyInAnyOrder(inC3, inC7, inC8);
+        // a term that is its own parent
+        Jdbc.update(dataSource, "update qw_term set parent_id = id where id = ?", c8.value());
+        assertThat(ids(new TaxClause.Slugs("category", List.of("c8")))).containsExactly(inC8);
+    }
+
+    @Test
     void anotherSitesTermIdsResolveToNothing() throws Exception {
         SiteId other = TestData.site(dataSource);
         TermId foreign = TestData.term(dataSource, other, "category", "Foreign", "foreign", null);

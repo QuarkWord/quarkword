@@ -59,15 +59,16 @@ structure.
 controller does: `resolve(rawPath, query, viewer)` runs the request parser (the site's rewrite rules, built from its
 permalink settings and the registered post types and taxonomies, and the public query variables of the query string),
 the conditional flags, the main query as `WP_Query` builds it (types, dates, the `w` week under `start_of_week`, slug
-and id, authors, order with search relevance, search, term filters, paging, sticky posts first on a home list) as the
-`Viewer`, the visibility gate of a singular request (drafts, pending and scheduled posts as previews for a viewer with
-`edit_post`, private posts with `read_post`, an attachment by its parent's status), the preview pair and autosave
-overlay, the queried object and the 404 decision (`handle_404`), and answers a `FrontRequest`: the query variables,
-the flags (`FrontFlags`), the queried object (`QueriedObject`: a post, a term, an author, a post type archive or the
-posts page), the posts, the shown post and its date, and the status (200, 404, 403 for a bad preview pair, or the
-status a plain-permalink `error` asks for). A request the query parser itself finds not to exist (`?p=-1`,
-`?monthnum=13`) is answered 200 with the not-found flags, as WordPress sends its 404 template with a 200 then. The main
-query goes through the posts module's queries, so its `PostQueryFilter`s (`pre_get_posts`) apply to it.
+and id, authors, order with search relevance, search, term filters (a term of a hierarchical taxonomy, from `cat`,
+`category_name` or a custom taxonomy's query variable, with its descendants), paging, sticky posts first on a home list)
+as the `Viewer`, the visibility gate of a singular request (drafts, pending and scheduled posts as previews for a viewer
+with `edit_post`, private posts with `read_post`, an attachment by its parent's status), the preview pair and autosave
+overlay, the queried object and the 404 decision (`handle_404`), and answers a `FrontRequest`: the query variables, the
+flags (`FrontFlags`), the queried object (`QueriedObject`: a post, a term, an author, a post type archive or the posts
+page), the posts, the shown post and its date, and the status (200, 404, 403 for a bad preview pair, or the status a
+plain-permalink `error` asks for). A request the query parser itself finds not to exist (`?p=-1`, `?monthnum=13`) is
+answered 200 with the not-found flags, as WordPress sends its 404 template with a 200 then. The main query goes through
+the posts module's queries, so its `PostQueryFilter`s (`pre_get_posts`) apply to it.
 
 ### Redirects and headers
 

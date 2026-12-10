@@ -63,11 +63,21 @@ class MainQueryViewDbTest {
 
     @RegisterExtension
     static final QuarkusExtensionTest app = FrontApp.withBlocksRender(
-            MainQueryViewDbTest.class, Types.class, Probe.class, ProbePage.class, RestProbe.class, Genre.class);
+            MainQueryViewDbTest.class,
+            Types.class,
+            Probe.class,
+            ProbePage.class,
+            RestProbe.class,
+            Genre.class,
+            Topic.class);
 
     /** A public custom taxonomy on posts, as the WordPress runs register {@code genre}. */
     @Taxonomy(key = "genre", objectTypes = "post")
     static final class Genre {}
+
+    /** A public hierarchical custom taxonomy on posts, with query variable {@code topic}. */
+    @Taxonomy(key = "topic", objectTypes = "post", hierarchical = true)
+    static final class Topic {}
 
     static final ObjectMapper JSON = new ObjectMapper();
 
@@ -83,6 +93,8 @@ class MainQueryViewDbTest {
     static Cast cast;
     static long tag;
     static long genre;
+    static long tech;
+    static long java;
 
     /** The cast's ids by the names the WordPress fixture gives them. */
     record Cast(
@@ -257,6 +269,12 @@ class MainQueryViewDbTest {
         TermId rock = TestData.term(dataSource, TestData.MAIN, "genre", "Rock", "rock", null);
         TestData.assign(dataSource, TestData.MAIN, alpha, rock);
         TestData.assign(dataSource, TestData.MAIN, bravo, rock);
+        TermId techTopic = TestData.term(dataSource, TestData.MAIN, "topic", "Tech", "tech", null);
+        TermId javaTopic = TestData.term(dataSource, TestData.MAIN, "topic", "Java", "java", techTopic);
+        TestData.assign(dataSource, TestData.MAIN, hotel, techTopic);
+        TestData.assign(dataSource, TestData.MAIN, charlie, javaTopic);
+        tech = techTopic.value();
+        java = javaTopic.value();
         tag = cars.value();
         genre = rock.value();
         Jdbc.update(dataSource, "update qw_post set sticky = true where id = ?", charlie.value());
@@ -374,6 +392,67 @@ class MainQueryViewDbTest {
         } finally {
             TestData.dropOption(dataSource, TestData.MAIN, "posts_per_page");
         }
+    }
+
+    @Test
+    void categoryNameArchiveListsThePostsOfChildCategories() throws Exception {
+        // /category/news/ asks for category_name=news: the child category's post is listed too
+        JsonNode news = probe("/?category_name=news");
+        assertThat(strings(news.get("conditionals"))).containsExactlyInAnyOrder("is_archive", "is_category");
+        assertThat(news.get("found").asLong()).isEqualTo(2);
+        assertThat(news.get("maxPages").asInt()).isEqualTo(1);
+        assertThat(longs(news.get("posts"))).containsExactly(cast.bravo(), cast.alpha());
+        assertThat(news.get("queried"))
+                .isEqualTo(JSON.readTree("{\"term\":" + cast.news() + ",\"taxonomy\":\"category\"}"));
+
+        // a path names its last segment, which lists that category and its own children
+        JsonNode path = probe("/?category_name=news/europe");
+        assertThat(longs(path.get("posts"))).containsExactly(cast.bravo());
+        assertThat(path.get("queried"))
+                .isEqualTo(JSON.readTree("{\"term\":" + cast.europe() + ",\"taxonomy\":\"category\"}"));
+
+        // any of the listed categories, each with its children
+        JsonNode list = probe("/?category_name=zeta,news");
+        assertThat(list.get("found").asLong()).isEqualTo(3);
+        assertThat(longs(list.get("posts"))).containsExactly(cast.delta(), cast.bravo(), cast.alpha());
+
+        // the same list by id
+        JsonNode byId = probe("/?cat=" + cast.news());
+        assertThat(longs(byId.get("posts"))).containsExactly(cast.bravo(), cast.alpha());
+    }
+
+    @Test
+    void categoryNameArchiveCountsAndPagesThePostsOfChildCategories() throws Exception {
+        TestData.siteOption(dataSource, TestData.MAIN, "posts_per_page", "1");
+        try {
+            JsonNode first = probe("/?category_name=news");
+            assertThat(first.get("found").asLong()).isEqualTo(2);
+            assertThat(first.get("maxPages").asInt()).isEqualTo(2);
+            assertThat(longs(first.get("posts"))).containsExactly(cast.bravo());
+            JsonNode second = probe("/?category_name=news&paged=2");
+            assertThat(strings(second.get("conditionals")))
+                    .containsExactlyInAnyOrder("is_archive", "is_category", "is_paged");
+            assertThat(second.get("found").asLong()).isEqualTo(2);
+            assertThat(longs(second.get("posts"))).containsExactly(cast.alpha());
+        } finally {
+            TestData.dropOption(dataSource, TestData.MAIN, "posts_per_page");
+        }
+    }
+
+    @Test
+    void hierarchicalCustomTaxonomyArchiveListsThePostsOfChildTerms() throws Exception {
+        for (String target : List.of("/?topic=tech", "/?taxonomy=topic&term=tech")) {
+            JsonNode view = probe(target);
+            assertThat(strings(view.get("conditionals"))).as(target).containsExactlyInAnyOrder("is_archive", "is_tax");
+            assertThat(view.get("found").asLong()).as(target).isEqualTo(2);
+            assertThat(longs(view.get("posts"))).as(target).containsExactly(cast.hotel(), cast.charlie());
+            assertThat(view.get("queried"))
+                    .as(target)
+                    .isEqualTo(JSON.readTree("{\"term\":" + tech + ",\"taxonomy\":\"topic\"}"));
+        }
+        assertThat(longs(probe("/?topic=java").get("posts"))).containsExactly(cast.charlie());
+        // a flat taxonomy has no children: the tag archive lists its own posts only
+        assertThat(longs(probe("/?tag=cars").get("posts"))).containsExactly(cast.charlie(), cast.bravo(), cast.alpha());
     }
 
     @Test

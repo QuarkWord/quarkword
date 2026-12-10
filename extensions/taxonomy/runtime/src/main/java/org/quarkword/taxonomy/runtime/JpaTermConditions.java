@@ -25,16 +25,16 @@ import org.quarkword.taxonomy.TermException;
 /**
  * The posts module's term filters answered over this site's terms, as WordPress's tax query decides them. Term ids are
  * made positive, zeros dropped and duplicates removed, then resolved within the taxonomy on the site; with
- * {@code includeChildren} on a hierarchical taxonomy each term stands for itself and all its descendants, read level
- * by level (one query per level). An {@code IN} clause matches posts with any resolved term and nothing when none
+ * {@code includeChildren} on a hierarchical taxonomy each term stands for itself and all its descendants, read level by
+ * level (one query per level). An {@code IN} clause matches posts with any resolved term and nothing when none
  * resolved; {@code AND} matches posts with every resolved term and nothing as soon as one listed or expanded id is
- * unknown; {@code NOT IN} matches posts with none and applies no condition when none resolved. Slugs are an
- * {@code IN} by slug; a not-exists clause matches posts with no term of the taxonomy. Every id list is bound in chunks
- * of at most {@value #CHUNK} ids, each its own parameter; since every id still binds one parameter and the databases
- * refuse a statement with too many, an expansion beyond {@value #MAX_EXPANDED_IDS} ids in one clause, and more than
- * {@value #MAX_QUERY_IDS} ids bound by all the clauses of one query together (listed and expanded ids alike, counted
- * while the posts query asks for its clauses through {@link #forQuery}), are refused with {@code term_filter_too_large}
- * instead of failing in the database.
+ * unknown; {@code NOT IN} matches posts with none and applies no condition when none resolved. Slugs are an {@code IN}
+ * by slug, expanded to descendants the same way; a not-exists clause matches posts with no term of the taxonomy. Every
+ * id list is bound in chunks of at most {@value #CHUNK} ids, each its own parameter; since every id still binds one
+ * parameter and the databases refuse a statement with too many, an expansion beyond {@value #MAX_EXPANDED_IDS} ids in
+ * one clause, and more than {@value #MAX_QUERY_IDS} ids bound by all the clauses of one query together (listed and
+ * expanded ids alike, counted while the posts query asks for its clauses through {@link #forQuery}), are refused with
+ * {@code term_filter_too_large} instead of failing in the database.
  */
 @ApplicationScoped
 public class JpaTermConditions implements TermConditionProvider {
@@ -148,8 +148,9 @@ public class JpaTermConditions implements TermConditionProvider {
     }
 
     /**
-     * The posts with none of the terms, in any taxonomy: ids of 0 or less are dropped and duplicates removed, and an
-     * id names any term of the site whatever its taxonomy; an id no term has excludes nothing. The ids are bound in chunks and count toward the bound of the query they belong to.
+     * The posts with none of the terms, in any taxonomy: ids of 0 or less are dropped and duplicates removed, and an id
+     * names any term of the site whatever its taxonomy; an id no term has excludes nothing. The ids are bound in chunks
+     * and count toward the bound of the query they belong to.
      */
     @Override
     public TermCondition withoutTerms(SiteId site, List<Long> termIds, String postId, String paramPrefix) {
@@ -203,6 +204,9 @@ public class JpaTermConditions implements TermConditionProvider {
                     .setParameter("taxonomy", taxonomy.get().key())
                     .setParameter("slugs", List.copyOf(slugs))
                     .getResultList();
+            if (clause.includeChildren() && taxonomy.get().hierarchical()) {
+                resolved = withDescendants(site, taxonomy.get().key(), resolved);
+            }
         }
         count(resolved.size());
         return matching(site, resolved, TaxClause.Operator.IN, postId, prefix);

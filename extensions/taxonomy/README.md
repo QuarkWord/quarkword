@@ -238,7 +238,9 @@ The posts module's `PostQuery.taxQuery` holds the term filters; this module answ
 dropped and duplicates removed, then resolved within the taxonomy on the site; `IN` matches posts with any resolved
 term (none → the clause matches nothing), `AND` posts with every one (any listed id unknown → nothing), `NOT IN` posts
 with none (none resolved → no condition); slugs are an `IN` by slug; a not-exists clause matches posts with no term of
-the taxonomy. `includeChildren` on a hierarchical taxonomy replaces each term by itself and all its descendants, read
+the taxonomy. `includeChildren` (on by default for a slugs clause, as WordPress's tax query defaults it, so a
+`/category/news/` archive or a hierarchical custom taxonomy's query variable lists the posts of child terms too) on a
+hierarchical taxonomy replaces each term by itself and all its descendants, read
 level by level (one query per level, never a recursive call, a parent loop ends the walk). Every id list is bound in
 chunks of at most 1000 ids, each its own parameter; an expansion that would exceed
 `JpaTermConditions.MAX_EXPANDED_IDS` (10 000 ids per clause), and clauses of one query that bind more than

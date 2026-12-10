@@ -37,11 +37,19 @@ public sealed interface TaxClause {
         }
     }
 
-    /** Posts with any of the terms named by slug in one taxonomy; with no slug the clause adds no condition. */
-    record Slugs(String taxonomy, List<String> slugs) implements TaxClause {
+    /**
+     * Posts with any of the terms named by slug in one taxonomy; with no slug the clause adds no condition. With
+     * {@code includeChildren} each term stands for itself and all its descendants, as for {@link Terms}.
+     */
+    record Slugs(String taxonomy, List<String> slugs, boolean includeChildren) implements TaxClause {
         public Slugs {
             Objects.requireNonNull(taxonomy, "taxonomy");
             slugs = List.copyOf(slugs);
+        }
+
+        /** The terms with their descendants, as WordPress's tax query includes children unless told otherwise. */
+        public Slugs(String taxonomy, List<String> slugs) {
+            this(taxonomy, slugs, true);
         }
     }
 
