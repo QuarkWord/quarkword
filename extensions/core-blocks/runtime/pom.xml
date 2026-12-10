@@ -49,6 +49,12 @@
       <artifactId>quarkword-security</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- The oEmbed consumer the cover's embedded video background asks. -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-oembed</artifactId>
+      <version>${project.version}</version>
+    </dependency>
     <!-- Attachments reach the core blocks only through the media module; the module stays optional. -->
     <dependency>
       <groupId>org.quarkword</groupId>

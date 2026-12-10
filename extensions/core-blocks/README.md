@@ -21,7 +21,7 @@ of this module.
 </dependency>
 ```
 
-The extension brings the blocks, blocks-render, posts, taxonomy and security modules and the libraries
+The extension brings the blocks, blocks-render, posts, taxonomy, security and oembed modules and the libraries
 `quarkword-lib-php-date` and `quarkword-lib-php-url`. The media module is optional: attachments reach the core
 blocks only through it. Public API lives in `org.quarkword.coreblocks`; `org.quarkword.coreblocks.runtime` is
 implementation and may change.
@@ -180,6 +180,22 @@ finds by itself; nothing needs configuring.
   linked as `linkTo` says, with its caption through kses and the aspect ratio through safecss, in a wrapper with the
   gallery's support attributes. Attachments are read through `RenderMedia` on the current site, whoever views the page,
   as WordPress reads them; another source, no post or no attached image renders nothing.
+- `core/cover` (`CoverRenderer`, with `CoverEmbed`): with `backgroundType` `image` and a `useFeaturedImage` PHP reads
+  as true, the current post's featured image (`PostThumbnails`) goes right before the first `<div` tag text that holds
+  `wp-block-cover__inner-container` followed by a space, `|` or `"`, as WordPress's pattern finds it (D22): the
+  thumbnail's `img` at `sizeSlug` (else `post-thumbnail`) with `wp-block-cover__image-background`,
+  `data-object-fit="cover"` and, with a focal point, `data-object-position` and `object-position`; with `hasParallax`
+  or `isRepeated`, a `div` with the thumbnail's URL at `sizeSlug` (else `full`) as its `background-image`, the focal
+  point (else `50% 50%`) as its `background-position`, `has-parallax`/`is-repeated`, and `role="img"` with the
+  alternative text (tags stripped, trimmed) when there is one. A focal point coordinate is PHP's `round(value * 100)`:
+  a missing one counts 0, a text by its leading number; one that is a list, an object or a text starting with no number
+  makes the whole focal point count as absent (D11). With `backgroundType` `embed-video` and a `url`, the URL's oEmbed
+  HTML is asked for through the oembed module, once per URL and request (at most
+  `quarkword.blocks-render.embed.max-fetches` URLs per request, D23), and the first `figure` whose tag text holds the
+  word `wp-block-embed` becomes a `div` with an autoplaying `iframe`: the HTML's first `src`, with YouTube's, Vimeo's
+  or VideoPress's background parameters, rebuilt from its scheme, host, path and query as WordPress rebuilds it (a
+  protocol-relative source gives `src=""`, as in WordPress). No HTML, no `src` or no such figure leaves the content as
+  saved. It reads the post as the viewer reads it and the attachment as WordPress reads it.
 - `core/details` (`DetailsFilter`, WordPress's `render_block_core/details` at priority 10): in a block that is closed
   when the page loads, every `img` gets `fetchpriority="low"`. It reads the saved `showContent` as saved, so a value
   the schema rejects still counts by PHP's truthiness.
@@ -190,11 +206,12 @@ details filter (and blocks-render's paragraph class filter) runs whether the cor
 ## Configuration
 
 `quarkword.core-blocks.*` holds the core blocks' settings; there are none yet. The block queries' item limit is the
-blocks module's:
+blocks module's, and the oEmbed limit blocks-render's:
 
 | Key | Default | Meaning |
 |---|---|---|
 | `quarkword.blocks.max-query-items` | `100` | The most items a block query may ask for (posts per page, posts to show, terms per page, numbers); larger, negative "all" and unbounded requests are cut to this. Between 1 and 10,000. |
+| `quarkword.blocks-render.embed.max-fetches` | `20` | The most oEmbed provider exchanges one request starts for the content's embeds (blocks-render) and, counted apart, for the cover's embedded video backgrounds (D23): a request starts at most twice this many, each within `quarkword.oembed.timeout`. |
 
 ## Security notes
 
@@ -228,6 +245,19 @@ blocks module's:
   current site, so a post id of another site shows nothing, and a lightbox image naming another site's attachment shows
   the missing-attachment state. Captions pass `wp_kses_post` and the aspect ratio `safecss_filter_attr`, so a saved
   `1;}</style><script>` writes `aspect-ratio:1;object-fit:cover` and no markup.
+- **Cover backgrounds fetch as WordPress does, through the outbound checks.** A cover's embedded video asks the oEmbed
+  provider on every page view that renders it, as WordPress asks, but only an allow-listed provider of the oembed
+  module, through the outbound module's address checks (no loopback, private, link-local or metadata address), time
+  and size limits; each URL is asked once per request, at most `quarkword.blocks-render.embed.max-fetches` URLs per
+  request (D23), and nothing is written to the post's meta on a page view. Content embeds are cached in post meta
+  after their first view; cover backgrounds are not, so they are asked on every view that renders them. With the
+  content embeds counted apart, a request starts at most twice `max-fetches` provider exchanges, each within
+  `quarkword.oembed.timeout`. The `iframe` source passes `esc_url`. The featured image and the background never land
+  inside another tag's attributes, a script or a textarea (D22), and a focal point is a number or nothing, so no saved
+  block attribute adds a declaration or markup; the overlay colour and gradient are saved markup the render leaves as
+  saved. The parallax or repeated background's URL passes `esc_url`, which keeps `)` and `;` as WordPress does, so a
+  URL holding them would add declarations to the `style` attribute (never leave it). Uploads and imports clean these
+  characters from file names, so only an operator-configured uploads base URL or site URL could hold them.
 - **Gallery gaps are WordPress's.** A gap holding a backslash, `(`, `&`, `=`, `}` or `/*` gives the default gap, so
   no saved gap ends the gallery's rule or opens a function, and the style engine keeps markup out of the stylesheet. A
   `;` inside a gap (`1px;color:red`) adds a declaration to the gallery's own rule, and a `{` passes too (`1px{`), so a
@@ -264,9 +294,12 @@ blocks module's:
 | D8 | A button width saved as a list or an object, or a button dimension preset whose size is a list or an object, renders as if no width were saved. WordPress stops the page with a `TypeError`. |
 | D9 | An image's empty caption is cut on the real `figcaption` of the markup the earlier steps wrote. WordPress measures the `figcaption` before it writes the `data-id` or the rewritten class and cuts at those offsets afterwards, so a gallery image of id 7 with an empty caption renders `<img data-id="7" src="…" alt="" class="w/figcaption></figure>` and a saved data-id `123456789` renders `… alt="" ption"></figcaption></figure>`. |
 | D10 | The image lightbox puts its trigger button right after the figure's first `img` tag, once, and every `img` keeps its markup. WordPress writes it with a regular expression that replaces every `<img…>` text of the output by the first one's text followed by the trigger: an `alt` holding `>` ends the match early, `$1` and `\0` in the first `img` are expanded as back references, and an `<img` text in a comment, an `img` before the figure or a second `img` (in the caption) is replaced by the first `img` with the trigger. So `<img src="a$1\0.jpg" alt="a>b">` followed by a caption's `<img src="emoji.png">` renders, in WordPress, the first `img` cut at `a>`, the trigger inside its `alt`, and the caption's `img` replaced. When the output holds no lower-case `<img` text (an upper-case `IMG` tag alone), both write no trigger. |
+| D11 | A cover focal point coordinate that is a list, an object or a text starting with no number (`"a"`, `""`, `" "`) makes the whole focal point count as absent: no `data-object-position` or `object-position`, and `background-position:50% 50%`. WordPress stops the page with a `TypeError`. A missing coordinate and a text that starts with a number (`"1abc"`) are read as WordPress reads them (0, and the leading number). |
 | D16 | A featured image is read through the viewer's visibility: `PostThumbnails` reads the post as the request's viewer may read it, so a post the viewer may not read (a draft, a private post of another author) has no thumbnail, its URL and alternative text included. WordPress's `get_post_thumbnail_id` reads any post it is given. A page never renders a post its viewer may not read, so no front-end output shows the difference; it closes a leak through a block naming another post. |
 | D17 | A shortcode block whose `wpautop` output would exceed lib-wp-formatting's default limit (the larger of 16 MiB and 64 × the text, in characters) renders its text as saved, with a warning. WordPress builds the paragraphs however long it takes (about 10 s for 85 KB of such text) and runs out of memory on larger text. |
 | D18 | An image `data-id` saved as a list or an object counts as no `data-id` (with a binding of `id`, the bound id is written, as in WordPress). WordPress stops the page with a `TypeError`. |
 | D19 | A lightbox image's saved `id` names an attachment only when it is a positive integer or a text of ASCII digits; any other value (`7.5`, `"7abc"`, `" 7"`, `true`, a list, `0`, `""`, `"abc"`, `false`) names none, and the image shows the missing-attachment state (`uploadedSrc: false`, `targetWidth: "none"`). WordPress reads the id with PHP's `(int)`, so `7.5`, `"7abc"` and `" 7"` name attachment 7 and `true` or a list attachment 1, and `0`, `""`, `"abc"` and `false` name the page's own attachment on an attachment's page. |
 | D20 | A gallery of attached media whose `dynamicContent.args.order` is saved as a list or an object orders its images in descending order, as if no order were saved. WordPress stops the page with a `TypeError`. |
 | D21 | With `quarkword.blocks.max-query-items` set below 100, a gallery of attached media shows at most that many images. WordPress always shows up to 100. With the default of 100 there is no difference. |
+| D22 | The cover writes its featured image, or its embedded video background, only where the markup stays well-formed: WordPress's pattern match must start at a tag (or inside an HTML comment, where WordPress writes it too), and the replaced figure must end at a closing tag or inside the same comment; otherwise the next match is taken. WordPress uses the first match over the raw text, so a `<div class="wp-block-cover__inner-container">` text inside a script, a textarea, a bogus comment or another tag's attribute gets the image written into it (`<script>var a='<img …/><div class=…>';</script>`), and a figure whose `</figure>` text sits in a comment is replaced up to there, leaving ` -->` and a stray `</figure>`. |
+| D23 | A request asks oEmbed providers for at most `quarkword.blocks-render.embed.max-fetches` cover backgrounds (each URL once); a cover beyond that keeps its saved figure. WordPress asks the provider for every cover, every time it renders one. A page with at most 20 distinct cover video URLs (the default) is not affected. |

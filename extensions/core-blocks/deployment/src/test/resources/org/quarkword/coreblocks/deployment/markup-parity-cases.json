@@ -2942,5 +2942,69 @@
     "family": "gallery",
     "markup": "<!-- wp:gallery --><figure class=\"wp-block-gallery has-nested-images columns-default is-cropped\"><!-- wp:image {\"id\":1999999997,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} --><figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\" alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image --></figure><!-- /wp:gallery -->",
     "content": false
+  },
+  {
+    "id": "qwclassic/cover-static-image",
+    "title": "cover: its own image, no featured image: the saved markup with the layout classes",
+    "theme": "qwclassic",
+    "family": "cover",
+    "markup": "<!-- wp:cover {\"url\":\"http://example.org/x.jpg\",\"id\":7,\"dimRatio\":50,\"minHeight\":300,\"minHeightUnit\":\"px\"} --><div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><p>T</p></div></div><!-- /wp:cover -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/cover-featured-without-a-post",
+    "title": "cover: the featured image without a global post leaves it as saved",
+    "theme": "qwclassic",
+    "family": "cover",
+    "markup": "<!-- wp:cover {\"useFeaturedImage\":true,\"hasParallax\":true} --><div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><p>T</p></div></div><!-- /wp:cover -->",
+    "content": false
+  },
+  {
+    "id": "lb/cover-static-image",
+    "title": "cover: its own image, no featured image: the saved markup with the layout classes",
+    "theme": "lb",
+    "family": "cover",
+    "markup": "<!-- wp:cover {\"url\":\"http://example.org/x.jpg\",\"id\":7,\"dimRatio\":50,\"minHeight\":300,\"minHeightUnit\":\"px\"} --><div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><p>T</p></div></div><!-- /wp:cover -->",
+    "content": false
+  },
+  {
+    "id": "lb/cover-featured-without-a-post",
+    "title": "cover: the featured image without a global post leaves it as saved",
+    "theme": "lb",
+    "family": "cover",
+    "markup": "<!-- wp:cover {\"useFeaturedImage\":true,\"hasParallax\":true} --><div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><p>T</p></div></div><!-- /wp:cover -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/cover-static-image",
+    "title": "cover: its own image, no featured image: the saved markup with the layout classes",
+    "theme": "lbtop",
+    "family": "cover",
+    "markup": "<!-- wp:cover {\"url\":\"http://example.org/x.jpg\",\"id\":7,\"dimRatio\":50,\"minHeight\":300,\"minHeightUnit\":\"px\"} --><div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><p>T</p></div></div><!-- /wp:cover -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/cover-featured-without-a-post",
+    "title": "cover: the featured image without a global post leaves it as saved",
+    "theme": "lbtop",
+    "family": "cover",
+    "markup": "<!-- wp:cover {\"useFeaturedImage\":true,\"hasParallax\":true} --><div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><p>T</p></div></div><!-- /wp:cover -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/cover-video-type",
+    "title": "cover: a video background is left as saved",
+    "theme": "qwclassic",
+    "family": "cover",
+    "markup": "<!-- wp:cover {\"backgroundType\":\"video\",\"url\":\"http://example.org/v.mp4\"} --><div class=\"wp-block-cover\"><video class=\"wp-block-cover__video-background\" autoplay muted loop playsinline src=\"http://example.org/v.mp4\"></video><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><p>T</p></div></div><!-- /wp:cover -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/cover-overlay-and-supports",
+    "title": "cover: overlay colours and gradients are saved markup the render leaves alone, next to the text colour, spacing and anchor supports",
+    "theme": "qwclassic",
+    "family": "cover",
+    "markup": "<!-- wp:cover {\"customOverlayColor\":\"red;}x{\",\"customGradient\":\"linear-gradient(red,blue);}</style><script>\",\"overlayColor\":\"\\\"><x\",\"isUserOverlayColor\":true,\"anchor\":\"c\",\"style\":{\"color\":{\"text\":\"#fff\"},\"spacing\":{\"padding\":{\"top\":\"1px\"}}},\"textColor\":\"white\"} --><div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim-100 has-background-dim\" style=\"background-color:red\"></span><div class=\"wp-block-cover__inner-container\"><p>T</p></div></div><!-- /wp:cover -->",
+    "content": false
   }
 ]

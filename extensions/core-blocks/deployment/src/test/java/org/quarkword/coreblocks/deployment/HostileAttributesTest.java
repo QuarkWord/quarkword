@@ -179,6 +179,27 @@ class HostileAttributesTest {
     }
 
     @Test
+    void savedCoverAttributesNeverAddMarkup() {
+        String saved = "<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background"
+                + " has-background-dim\" style=\"background-color:red\"></span><figure class=\"wp-block-embed\">u</figure>"
+                + "<div class=\"wp-block-cover__inner-container\"><p>T</p></div></div>";
+        // overlay colours and gradients are saved markup the render leaves alone; without a post, a provider or a
+        // number, the background, the focal point and the size add nothing
+        for (String attributes : List.of(
+                "\"customOverlayColor\":\"red;}x{\",\"overlayColor\":\"\\\"><script>\"",
+                "\"customGradient\":\"linear-gradient(red,blue);}</style><script>\",\"gradient\":\"x\\\" y\"",
+                "\"backgroundType\":\"embed-video\",\"url\":\"\\\"><script>alert(1)</script>\"",
+                "\"backgroundType\":\"embed-video\",\"url\":\"javascript:alert(1)\"",
+                "\"useFeaturedImage\":true,\"hasParallax\":true,\"focalPoint\":{\"x\":\"1px;}x{\",\"y\":\"\\\"><x\"}",
+                "\"useFeaturedImage\":true,\"sizeSlug\":\"x\\\" onerror=\\\"y\"")) {
+            String markup = "<!-- wp:cover {" + attributes + "} -->" + saved + "<!-- /wp:cover -->";
+            String html = render(attributes, markup);
+            assertThat(tags(html)).as(attributes).isEqualTo(tags(saved));
+            assertThat(html).as(attributes).doesNotContain("<script").doesNotContain("x{");
+        }
+    }
+
+    @Test
     void savedImageAttributesNeverAddMarkup() {
         String binding = "\"id\":8,\"metadata\":{\"bindings\":{\"id\":{}}}";
         String saved = "<figure class=\"wp-block-image\"><img src=\"x\" class=\"wp-image-7\"/></figure>";

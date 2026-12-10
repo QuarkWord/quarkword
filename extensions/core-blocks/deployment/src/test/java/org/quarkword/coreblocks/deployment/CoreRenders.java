@@ -80,6 +80,22 @@ public final class CoreRenders {
                 .html();
     }
 
+    /**
+     * {@link #doBlocks} for {@code post}, rendered on the calling thread (which must not be an event-loop thread), so a
+     * bound on the caller's allocation and time covers the render.
+     */
+    static String doBlocksOnThisThread(BlockRendering rendering, String markup, RenderPost post) {
+        return inRequestHere(scope -> scope.withPost(Optional.of(post), () -> {
+                    StringBuilder out = new StringBuilder();
+                    for (Block block : WpBlocks.parse(markup)) {
+                        out.append(rendering.render(
+                                block, OptionalLong.of(post.id().value())));
+                    }
+                    return out.toString();
+                }))
+                .html();
+    }
+
     /** WordPress's {@code apply_filters('the_content', markup)} over {@code chain}, with {@code post} as the global post. */
     static Rendered theContent(List<ContentFilter> chain, String markup, RenderPost post) {
         RenderContext context = new RenderContext() {

@@ -1,0 +1,79 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "cover-static-image",
+      "title": "a cover with its own image and no featured image: the saved markup with its layout classes",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:cover {\"url\":\"http://example.org/wp-content/uploads/2026/04/img-a.jpg\",\"id\":{id:img-a}} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->"
+    },
+    {
+      "id": "cover-featured-plain",
+      "title": "the page's featured image as an img before the inner container, lazy outside the loop",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:cover {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->"
+    },
+    {
+      "id": "cover-featured-focal-and-size",
+      "title": "a focal point and a size the theme does not register: the full image with the object position",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:cover {\"useFeaturedImage\":true,\"focalPoint\":{\"x\":0.333,\"y\":0.7},\"sizeSlug\":\"large\"} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->"
+    },
+    {
+      "id": "cover-featured-parallax",
+      "title": "a parallax background: a div with the alternative text, the image id and the focal point",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:cover {\"useFeaturedImage\":true,\"hasParallax\":true,\"focalPoint\":{\"x\":0.25,\"y\":1}} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->"
+    },
+    {
+      "id": "cover-featured-repeated",
+      "title": "a repeated background, and one both repeated and parallax, centred without a focal point",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:cover {\"useFeaturedImage\":true,\"isRepeated\":true} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->\n\n<!-- wp:cover {\"useFeaturedImage\":true,\"hasParallax\":true,\"isRepeated\":true,\"sizeSlug\":\"thumbnail\"} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->"
+    },
+    {
+      "id": "cover-featured-focal-values",
+      "title": "focal points that round half away from zero, numeric texts and booleans",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:cover {\"useFeaturedImage\":true,\"focalPoint\":{\"x\":0.125,\"y\":0.135}} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->\n\n<!-- wp:cover {\"useFeaturedImage\":true,\"focalPoint\":{\"x\":0.285,\"y\":0.575}} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->\n\n<!-- wp:cover {\"useFeaturedImage\":true,\"hasParallax\":true,\"focalPoint\":{\"x\":-0.005,\"y\":-0.001}} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->\n\n<!-- wp:cover {\"useFeaturedImage\":true,\"focalPoint\":{\"x\":\"0.5\",\"y\":\" 0.25\"}} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->\n\n<!-- wp:cover {\"useFeaturedImage\":true,\"focalPoint\":{\"x\":true,\"y\":null}} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->\n\n<!-- wp:cover {\"useFeaturedImage\":true,\"focalPoint\":{\"x\":1e+20,\"y\":0.5}} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->"
+    },
+    {
+      "id": "cover-featured-prepared-values",
+      "title": "boolean attributes saved as texts and numbers, and a focal point the schema refuses",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:cover {\"useFeaturedImage\":\"true\"} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->\n\n<!-- wp:cover {\"useFeaturedImage\":\"yes\"} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->\n\n<!-- wp:cover {\"useFeaturedImage\":1,\"hasParallax\":\"yes\"} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->\n\n<!-- wp:cover {\"useFeaturedImage\":true,\"focalPoint\":\"0.5\"} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->"
+    },
+    {
+      "id": "cover-featured-insertion-places",
+      "title": "the image goes before the first div whose tag text holds the inner container's name followed by a space or a quote, wherever its class is",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:cover {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-cover\"><div data-x=\"wp-block-cover__inner-container\">d</div><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->\n\n<!-- wp:cover {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-cover\"><!-- <div class=\"wp-block-cover__inner-container\"> --><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->\n\n<!-- wp:cover {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-cover\"><div class='wp-block-cover__inner-container'>s</div></div>\n<!-- /wp:cover -->\n\n<!-- wp:cover {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-cover\"><div class=\"x wp-block-cover__inner-container-x\">s</div><div class=\"a wp-block-cover__inner-container|b\">p</div></div>\n<!-- /wp:cover -->"
+    },
+    {
+      "id": "cover-featured-inside-a-script",
+      "title": "an inner container's name inside a script comes first: the image goes before the real inner container, where WordPress writes it into the script",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:cover {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-cover\"><script>var a='<div class=\"wp-block-cover__inner-container\">';</script><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->"
+    },
+    {
+      "id": "cover-featured-no-inner-container",
+      "title": "without an inner container nothing is inserted; a video background and a cover without the featured image are left as saved",
+      "url": "/?page_id={id:featured-host}",
+      "markup": "<!-- wp:cover {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-cover\"><p>x</p></div>\n<!-- /wp:cover -->\n\n<!-- wp:cover {\"useFeaturedImage\":true,\"backgroundType\":\"video\"} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->\n\n<!-- wp:cover {\"useFeaturedImage\":false,\"hasParallax\":true} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->"
+    },
+    {
+      "id": "cover-featured-without-thumbnail",
+      "title": "a page without a featured image: both paths leave the cover as saved",
+      "url": "/?page_id={id:plain-host}",
+      "markup": "<!-- wp:cover {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->\n\n<!-- wp:cover {\"useFeaturedImage\":true,\"hasParallax\":true} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->"
+    },
+    {
+      "id": "cover-featured-in-the-content",
+      "title": "the featured image through the_content: the content filters add the loading attributes",
+      "url": "/?page_id={id:featured-host}",
+      "mode": "the_content",
+      "markup": "<!-- wp:cover {\"useFeaturedImage\":true} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->\n\n<!-- wp:cover {\"useFeaturedImage\":true,\"isRepeated\":true} -->\n<div class=\"wp-block-cover\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:paragraph -->\n<p>T</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->"
+    }
+  ]
+}
