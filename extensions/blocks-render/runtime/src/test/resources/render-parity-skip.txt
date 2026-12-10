@@ -30,7 +30,7 @@ bt-152 css D1 core/navigation-link has no renderer here (the core blocks module 
 bt-171 html D1 core/site-title has no renderer here (the core blocks module renders it); Group with a wp-elements class: dynamic blocks like core/site-title nested inside are unaffected
 none excerpt_remove_blocks D14 no excerpt_allowed_blocks and excerpt_allowed_wrapper_blocks filters: the allowed lists are WordPress's constants
 none the_content D15 a shortcode handler re-entering the_content inside a block post: WordPress leaves wpautop at priority -1 and corrupts later posts; QuarkWord keeps the request's order
-none the_content D16 the playlist shortcode is registered but not rendered (its renderer comes with the core blocks module)
+none the_content D16 without the core blocks module the playlist shortcode is registered but not rendered; this comparison runs without that module, and the core blocks module compares its playlist itself
 none get_the_excerpt D18 an unclosed <!-- wp:more (or a void <!-- wp:more /-->) followed by about 1,000,000 bytes with no line feed and no " -->" makes WordPress's delimiter regex hit pcre.backtrack_limit and empty the teaser; QuarkWord keeps the text (66,666 openers agree, 66,667 differ; hostile test)
 # WordPress's typography support stops with a type error on a non-empty array text value (README D20); ApplySupportsTest pins QuarkWord's answer and its neighbours.
 none supports_render D20 a non-empty array in style.typography.fontFamily, fontStyle, fontWeight, letterSpacing, textDecoration or textTransform is a PHP TypeError in WordPress; QuarkWord leaves the value out

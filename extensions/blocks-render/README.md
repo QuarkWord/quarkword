@@ -618,8 +618,9 @@ chain run without any scope uses a per-thread stand-in that forgets both at ever
 Shortcodes come from `CoreShortcodes`: WordPress's own names first (`wp_caption`, `caption`, `gallery`, `playlist`,
 `audio`, `video`, `embed`; `caption`, `wp_caption`, `gallery`, `audio` and `video` render as described below,
 `embed` renders as nothing at priority 11, as in WordPress, and `playlist` is a registered name that keeps its
-text), then every `ShortcodeProvider` bean's map in registration order, the order `Filters.ordered` gives the beans
-(higher `@Priority` first, none counting as 0, equal priorities by fully qualified class name). As WordPress's
+text unless the core blocks module's provider renders it), then every `ShortcodeProvider` bean's map in registration
+order, the order `Filters.ordered` gives the beans (higher `@Priority` first, none counting as 0, equal priorities by
+fully qualified class name). As WordPress's
 `add_shortcode` does, a later registration of a name replaces the earlier handler and the name keeps its place: a
 provider naming a core tag (`gallery`, `caption`, …) replaces WordPress's handler, and of two providers naming the
 same tag the one with the lower `@Priority` (registered later) wins. The registry drives `wptexturize` (registered tags are
@@ -819,9 +820,9 @@ they are integers (a string width counts as none, as PHP's `is_int` reads it). `
 `wp_get_attachment_image_src`, the main file when there is no file of that size. `mediaTracks(query, type)` lists the
 audio or video attachments of a gallery-shaped query with what a playlist track writes: title, caption, description,
 file URL, type, the display keys of `wp_get_attachment_id3_keys` that are not empty (an empty set is PHP's empty array,
-`[]` in JSON), the stored width and height, the track's own featured image at `full` and `thumbnail`, and
-`wp_get_attachment_link`. `MediaRenderMedia` serves them from the media
-module's stored attachments, with the site's image sizes and the theme's content width; without the media module the
+`[]` in JSON), whether any metadata is stored, the stored width and height, the track's own featured image at `full`
+and `thumbnail`, and `wp_get_attachment_link`. `MediaRenderMedia` serves them from the media module's stored
+attachments, with the site's image sizes and the theme's content width; without the media module the
 default bean answers no attachment and the content tags add only the loading attributes.
 
 ### The block-hooks pass
@@ -1180,7 +1181,7 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D13 | There is no `block_default_classname` filter: the generated wrapper class of a dynamic block is always `wp-block-` plus the block name (`/` as `-`, a leading `core-` dropped), where a WordPress plugin can rename or remove it through that filter. QuarkWord offers no SPI for that; a type without `supports.className` gets no generated class in both. |
 | D14 | The allowed blocks of a generated excerpt are WordPress's constants: there are no `excerpt_allowed_blocks` and `excerpt_allowed_wrapper_blocks` filters, so a plugin cannot add a block type to excerpts (QuarkWord offers no SPI for that yet). |
 | D15 | A shortcode handler that runs the `the_content` chain while a block post's own pass is between `do_blocks` and the restored `wpautop`: WordPress runs the inner pass with no `wpautop` at all, then its restore hook fires twice and leaves `wpautop` at priority -1 for the rest of the request, which corrupts every later block post of that request. QuarkWord runs the inner pass with the restored `wpautop` and leaves the request's order as it is. No core shortcode does this. |
-| D16 | The `playlist` shortcode is a registered name whose text is kept (so `wptexturize` and `shortcode_unautop` treat it as WordPress does), but it is not rendered: WordPress prints its player markup. The playlist renderer comes with the core blocks module, which already holds WordPress's playlist templates. |
+| D16 | Without the core blocks module (`quarkword-core-blocks`), the `playlist` shortcode is a registered name whose text is kept (so `wptexturize` and `shortcode_unautop` treat it as WordPress does), but it is not rendered: WordPress prints its player markup. With that module, its `[playlist]` renders as WordPress renders it (its own differences are that module's), and replaces the kept text. |
 | D17 | More than about a thousand inline note markers (`<mark class="wp-note">`) in one block: WordPress's tag processor flushes its queued removals part-way and leaves one marker pair (from the 1,002nd sibling note on) or one bare `</mark>` or one whole marker (999, 1,000 and 1,500 nested notes) in the rendered output; `InlineNoteMarkersFilter` collects the spans and splices the content once, so every marker is unwrapped and the text kept, as WordPress does up to 1,001 siblings and at exactly 1,001 nested notes. The raw content keeps the markers in both. |
 | D18 | WordPress removes the `core/more` delimiters of an excerpt's teaser with a backtracking regular expression; when an unclosed `<!-- wp:more` or `<!-- /wp:more` (a void `<!-- wp:more /-->` is one) is followed by about 1,000,000 bytes with no line feed and no ` -->` (PHP's `pcre.backtrack_limit`), PCRE gives up and WordPress's teaser, and so the generated excerpt, is empty. QuarkWord's linear scan keeps the text. A size artefact of PCRE, not a rule: 66,666 openers of 15 bytes on one line agree, 66,667 differ, and one opener followed by 999,900 bytes agrees. |
 | D19 | `FluidTypography.fontSizeValue`'s settings argument is typed JSON: an object merged over the theme settings, or a boolean (the deprecated fluid switch). WordPress's `wp_get_typography_font_size_value` passes its settings argument through `wp_parse_args`, which also reads a text as a URL query string (`typography[fluid]=1` turns fluid typography on); QuarkWord treats a text, a number or a list as no override (debug log). No core caller passes text. |
