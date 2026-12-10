@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Objects;
 import java.util.Optional;
 import org.quarkword.core.SiteOptions;
 
@@ -66,10 +67,32 @@ public final class Avatars {
      * {@code initials} parameter with that default image. Empty when the site does not show avatars.
      */
     public static Optional<String> url(Optional<String> email, String name, int size, SiteOptions options) {
+        return data(email, name, size, options).map(AvatarData::url);
+    }
+
+    /**
+     * The avatar of a user with {@code email} at {@code size} pixels, as WordPress's {@code get_avatar_data} gives it:
+     * the URL {@link #url} builds (the size's absolute value, 96 for 0; {@code name} gives the {@code initials}
+     * parameter with that default image), and whether an avatar was found, which is exactly whether the address was
+     * hashed (any address but an empty one and "0"). Empty when the site does not show avatars.
+     */
+    public static Optional<AvatarData> data(Optional<String> email, String name, int size, SiteOptions options) {
         if (!options.flag("show_avatars", true)) {
             return Optional.empty();
         }
-        return Optional.of(BASE + hash(email.orElse("")) + "?s=" + size(size) + query(name, options));
+        String hash = hash(email.orElse(""));
+        return Optional.of(new AvatarData(BASE + hash + "?s=" + size(size) + query(name, options), !hash.isEmpty()));
+    }
+
+    /**
+     * An avatar: its URL, and whether the user's address gave a hash ({@code found_avatar}); an avatar not found shows
+     * the site's default image, which WordPress marks with the {@code avatar-default} class.
+     */
+    public record AvatarData(String url, boolean found) {
+
+        public AvatarData {
+            Objects.requireNonNull(url, "url");
+        }
     }
 
     /**
@@ -128,9 +151,9 @@ public final class Avatars {
 
     /**
      * WordPress's initials of a name: the first two characters when the name has no space or holds a Han, Hiragana,
-     * Katakana or Hangul character; else the first character and the one after the last space, where WordPress takes
-     * the last space's position in UTF-8 bytes as a position in characters (so a multibyte name may give another
-     * character, or none); the case is kept.
+     * Katakana or Hangul character ({@link #cjk}); else the first character and the one after the last space, where
+     * WordPress takes the last space's position in UTF-8 bytes as a position in characters (so a multibyte name may
+     * give another character, or none); the case is kept.
      */
     static String initials(String name) {
         if (name.isEmpty()) {
@@ -139,11 +162,7 @@ public final class Avatars {
         int[] points = name.codePoints().toArray();
         boolean cjk = false;
         for (int point : points) {
-            Character.UnicodeScript script = Character.UnicodeScript.of(point);
-            if (script == Character.UnicodeScript.HAN
-                    || script == Character.UnicodeScript.HIRAGANA
-                    || script == Character.UnicodeScript.KATAKANA
-                    || script == Character.UnicodeScript.HANGUL) {
+            if (cjk(point)) {
                 cjk = true;
                 break;
             }
@@ -159,6 +178,96 @@ public final class Avatars {
         }
         return initials.toString();
     }
+
+    /**
+     * Whether the code point is Han, Hiragana, Katakana or Hangul as PHP's PCRE {@code \p{...}} classes match them:
+     * by script extension, so marks and punctuation these scripts share (such as U+00B7, U+3001 and U+30FC) count.
+     */
+    private static boolean cjk(int point) {
+        int low = 0;
+        int high = CJK.length / 2 - 1;
+        while (low <= high) {
+            int mid = (low + high) >>> 1;
+            if (point < CJK[2 * mid]) {
+                high = mid - 1;
+            } else if (point > CJK[2 * mid + 1]) {
+                low = mid + 1;
+            } else {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Unicode data: the code points PHP 8.4.28's {@code /\p{Han}|\p{Hiragana}|\p{Katakana}|\p{Hangul}/u} matches
+     * (PCRE2 10.49, Unicode 17.0), as sorted, disjoint first and last pairs. Listed from a php run over every code
+     * point, so the answer does not depend on the JDK's Unicode version.
+     */
+    private static final int[] CJK = {
+        0xB7, 0xB7,
+        0x305, 0x305,
+        0x323, 0x323,
+        0x1100, 0x11FF,
+        0x2E80, 0x2E99,
+        0x2E9B, 0x2EF3,
+        0x2F00, 0x2FD5,
+        0x2FF0, 0x2FFF,
+        0x3001, 0x3003,
+        0x3005, 0x3011,
+        0x3013, 0x301F,
+        0x3021, 0x3035,
+        0x3037, 0x303F,
+        0x3041, 0x3096,
+        0x3099, 0x30FF,
+        0x3131, 0x318E,
+        0x3190, 0x319F,
+        0x31C0, 0x31E5,
+        0x31EF, 0x321E,
+        0x3220, 0x3247,
+        0x3260, 0x327E,
+        0x3280, 0x32B0,
+        0x32C0, 0x32CB,
+        0x32D0, 0x3370,
+        0x337B, 0x337F,
+        0x33E0, 0x33FE,
+        0x3400, 0x4DBF,
+        0x4E00, 0x9FFF,
+        0xA700, 0xA707,
+        0xA960, 0xA97C,
+        0xAC00, 0xD7A3,
+        0xD7B0, 0xD7C6,
+        0xD7CB, 0xD7FB,
+        0xF900, 0xFA6D,
+        0xFA70, 0xFAD9,
+        0xFE45, 0xFE46,
+        0xFF61, 0xFFBE,
+        0xFFC2, 0xFFC7,
+        0xFFCA, 0xFFCF,
+        0xFFD2, 0xFFD7,
+        0xFFDA, 0xFFDC,
+        0x16FE2, 0x16FE3,
+        0x16FF0, 0x16FF6,
+        0x1AFF0, 0x1AFF3,
+        0x1AFF5, 0x1AFFB,
+        0x1AFFD, 0x1AFFE,
+        0x1B000, 0x1B122,
+        0x1B132, 0x1B132,
+        0x1B150, 0x1B152,
+        0x1B155, 0x1B155,
+        0x1B164, 0x1B167,
+        0x1D360, 0x1D371,
+        0x1F200, 0x1F200,
+        0x1F250, 0x1F251,
+        0x20000, 0x2A6DF,
+        0x2A700, 0x2B81D,
+        0x2B820, 0x2CEAD,
+        0x2CEB0, 0x2EBE0,
+        0x2EBF0, 0x2EE5D,
+        0x2F800, 0x2FA1D,
+        0x30000, 0x3134A,
+        0x31350, 0x33479
+    };
 
     /** Whether PHP reads the text as true: neither empty nor {@code "0"}. */
     private static boolean phpTrue(String text) {

@@ -36,10 +36,11 @@ public class UserProfileEntity {
     public String nicename;
 
     /**
-     * The biography (WordPress's {@code description}), read only: no QuarkWord path writes it, so WordPress's
-     * {@code pre_user_description} filter has nothing to apply. A writer added later must apply it.
+     * The biography (WordPress's {@code description}), null when the user has none. Every writer stores it through
+     * WordPress's {@code pre_user_description} save filter ({@link ProfileProvisioning#storedBio}); today only an import
+     * writes it, when it creates the profile.
      */
-    @Column(name = "bio", insertable = false, updatable = false)
+    @Column(name = "bio")
     public String bio;
 
     @Column(name = "primary_site_id")

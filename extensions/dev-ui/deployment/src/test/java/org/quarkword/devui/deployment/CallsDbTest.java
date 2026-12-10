@@ -7,6 +7,8 @@ import static org.quarkword.devui.deployment.DevUiClient.texts;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.quarkus.test.QuarkusDevModeTest;
 import io.quarkus.value.registry.ValueRegistry;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.MethodOrderer;
@@ -67,10 +69,14 @@ class CallsDbTest {
         assertThat(persistence.get("dbKind").asText()).isEqualTo(TestDb.kind());
         assertThat(persistence.get("historyTable").asText()).isEqualTo("qw_schema_history");
         JsonNode migrations = persistence.get("migrations");
-        assertThat(texts(migrations, "version"))
-                .containsExactly(
-                        "1.001", "1.002", "1.003", "1.004", "1.005", "1.006", "1.007", "2.001", "3.001", "3.002",
-                        "4.001", "4.002", "5.001", "5.002", "5.003", "6.001");
+        List<String> versions = new ArrayList<>(List.of(
+                "1.001", "1.002", "1.003", "1.004", "1.005", "1.006", "1.007", "2.001", "3.001", "3.002", "4.001",
+                "4.002", "5.001", "5.002", "5.003", "6.001"));
+        if (TestDb.kind().equals("mysql")) {
+            // MySQL widens the biography column to longtext; PostgreSQL's text needs no migration
+            versions.add(versions.indexOf("3.002") + 1, "3.003");
+        }
+        assertThat(texts(migrations, "version")).containsExactlyElementsOf(versions);
         assertThat(texts(migrations, "success")).containsOnly("true");
         assertThat(migrations.get(0).get("script").asText()).isEqualTo("V1_001__persistence_create_tables.sql");
     }

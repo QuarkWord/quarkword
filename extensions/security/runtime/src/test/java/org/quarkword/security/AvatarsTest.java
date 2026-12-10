@@ -8,11 +8,13 @@ import com.fasterxml.jackson.databind.node.TextNode;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.quarkword.core.SiteOptions;
+import org.quarkword.core.UserId;
 
 class AvatarsTest {
 
@@ -141,6 +143,84 @@ class AvatarsTest {
         assertThat(url(Map.of("avatar_default", "00", "avatar_rating", "00"))).endsWith("?s=24&d=00&r=00");
         assertThat(Avatars.forcedDefault(24, options(Map.of("avatar_default", "0", "avatar_rating", "0"))))
                 .isEqualTo("https://secure.gravatar.com/avatar/?s=24&f=y");
+    }
+
+    @Test
+    void foundFlagFollowsTheHash() {
+        Optional<Avatars.AvatarData> bob =
+                Avatars.data(Optional.of(" Bob.Writer@Example.COM "), "", 48, options(Map.of()));
+        // the hash and URL WordPress gave this address
+        assertThat(bob)
+                .contains(new Avatars.AvatarData(
+                        "https://secure.gravatar.com/avatar/"
+                                + "a76c76ed8af8f08d093fa95f70b7f350a18cb919d4c4b3d486840aa374008f3a?s=48&d=mm&r=g",
+                        true));
+        // no address, an empty one or PHP's false "0": no hash, so no avatar found
+        Avatars.AvatarData none = new Avatars.AvatarData("https://secure.gravatar.com/avatar/?s=24&d=mm&r=g", false);
+        assertThat(Avatars.data(Optional.empty(), "", 24, options(Map.of()))).contains(none);
+        assertThat(Avatars.data(Optional.of(""), "", 24, options(Map.of()))).contains(none);
+        assertThat(Avatars.data(Optional.of("0"), "", 24, options(Map.of()))).contains(none);
+        // a size of 0 is 96, a negative size its absolute value, as url() takes them
+        assertThat(Avatars.data(Optional.of("a@b.c"), "", 0, options(Map.of()))
+                        .orElseThrow()
+                        .url())
+                .endsWith("?s=96&d=mm&r=g");
+        assertThat(Avatars.data(Optional.of("a@b.c"), "", -5, options(Map.of()))
+                        .orElseThrow()
+                        .url())
+                .endsWith("?s=5&d=mm&r=g");
+        // the name gives the initials with that default image, as url() gives them
+        assertThat(Avatars.data(Optional.of("a@b.c"), "Jane Doe", 24, options(Map.of("avatar_default", "initials")))
+                        .orElseThrow()
+                        .url())
+                .isEqualTo(
+                        Avatars.url(Optional.of("a@b.c"), "Jane Doe", 24, options(Map.of("avatar_default", "initials")))
+                                .orElseThrow());
+        assertThat(Avatars.data(Optional.of("a@b.c"), "", 24, options(Map.of("show_avatars", "0"))))
+                .isEmpty();
+    }
+
+    @Test
+    void initialsOfAnEscapedDisplayName() {
+        // the display name as WordPress stores it, escaped; the initials WordPress gave it
+        assertThat(Avatars.data(
+                                Optional.of("Bob.Writer@Example.COM"),
+                                "Bob Writer &amp; \"Co\"",
+                                32,
+                                options(Map.of("avatar_default", "initials")))
+                        .orElseThrow()
+                        .url())
+                .isEqualTo("https://secure.gravatar.com/avatar/"
+                        + "a76c76ed8af8f08d093fa95f70b7f350a18cb919d4c4b3d486840aa374008f3a"
+                        + "?s=32&d=initials&r=g&initials=B%22");
+    }
+
+    @Test
+    void sharedMarksOfTheseScriptsCountAsTheyDoForPhp() {
+        // PHP's script classes include characters these scripts share with others; the values WordPress gave
+        Map<String, String> initials = Map.of("avatar_default", "initials");
+        assertThat(named("a@b.c", "Gal\u00B7la Puig", initials)).endsWith("&initials=Ga");
+        assertThat(named("a@b.c", "\u30FC a", initials)).endsWith("&initials=%E3%83%BC%20");
+        assertThat(named("a@b.c", "Bob\u3001Writer x", initials)).endsWith("&initials=Bo");
+    }
+
+    @Test
+    void initialsNameIsTheDisplayNameElseTheNicename() {
+        assertThat(Avatars.initialsName(profile("Bob Writer", "bob"))).isEqualTo("Bob Writer");
+        assertThat(Avatars.initialsName(profile("", "bob"))).isEqualTo("bob");
+    }
+
+    private static UserProfile profile(String displayName, String nicename) {
+        return new UserProfile(
+                UserId.of(7),
+                "subject",
+                displayName,
+                nicename,
+                Optional.empty(),
+                Optional.empty(),
+                Instant.EPOCH,
+                Optional.empty(),
+                Optional.empty());
     }
 
     private static String named(String email, String name, Map<String, String> values) {

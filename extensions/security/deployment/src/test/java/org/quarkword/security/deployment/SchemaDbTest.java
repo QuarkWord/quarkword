@@ -47,6 +47,27 @@ class SchemaDbTest {
                         "db/quarkword/" + TestDb.kind() + "/V1_001__persistence_create_tables.sql",
                         "db/quarkword/" + TestDb.kind() + "/V3_001__security_create_tables.sql",
                         "db/quarkword/" + TestDb.kind() + "/V3_002__security_profile_email.sql");
+        if (TestDb.kind().equals("mysql")) {
+            assertThat(Jdbc.strings(
+                            dataSource,
+                            "select script from qw_schema_history where success = true and type = 'SQL'"
+                                    + " order by installed_rank"))
+                    .containsSubsequence(
+                            "db/quarkword/mysql/V3_002__security_profile_email.sql",
+                            "db/quarkword/mysql/V3_003__security_profile_bio.sql");
+        }
+    }
+
+    @Test
+    void profilesHaveANullableBiographyOfAnyLength() {
+        String schemaFilter =
+                TestDb.kind().equals("postgresql") ? "table_schema = current_schema()" : "table_schema = database()";
+        // MySQL's longtext, as WordPress's user meta value; PostgreSQL's text has no limit
+        assertThat(Jdbc.strings(
+                        dataSource,
+                        "select concat(lower(data_type), ':', is_nullable) from information_schema.columns where "
+                                + schemaFilter + " and table_name = 'qw_user_profile' and column_name = 'bio'"))
+                .containsExactly(TestDb.kind().equals("postgresql") ? "text:YES" : "longtext:YES");
     }
 
     @Test

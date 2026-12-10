@@ -254,4 +254,45 @@ class NewUserTest {
         assertThat(without.lastName()).contains("Doe");
         assertThat(without.username()).isEqualTo("jdoe");
     }
+
+    @Test
+    void theDescriptionIsKeptAsGivenAndHandedOn() {
+        NewUser user = new NewUser(
+                "jdoe",
+                Optional.of("jdoe@example.com"),
+                "John Doe",
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Set.of(),
+                "Bio <script>x</script>");
+        // the profile filters it when it stores it, as it does the display name
+        assertThat(user.description()).isEqualTo("Bio <script>x</script>");
+        assertThat(user.withRequiredActions(Set.of(RequiredAction.UPDATE_PASSWORD))
+                        .description())
+                .isEqualTo("Bio <script>x</script>");
+        assertThat(user.withoutEmail().description()).isEqualTo("Bio <script>x</script>");
+        assertThat(NewUser.of("jdoe", "John").description()).isEmpty();
+        assertThat(new NewUser(
+                                "jdoe",
+                                Optional.empty(),
+                                "John",
+                                Optional.empty(),
+                                Optional.empty(),
+                                Optional.empty(),
+                                Set.of())
+                        .description())
+                .isEmpty();
+        assertThatThrownBy(() -> new NewUser(
+                        "jdoe",
+                        Optional.empty(),
+                        "John",
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.empty(),
+                        Set.of(),
+                        null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("description");
+    }
 }

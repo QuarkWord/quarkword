@@ -10,8 +10,8 @@ import org.quarkword.lib.wpkses.Kses;
 
 /**
  * A user to create in the identity provider and in QuarkWord, with the fields WordPress keeps of a user: login
- * ({@code user_login}), e-mail, display name, first and last name, and the stored password hash when the user keeps
- * their password.
+ * ({@code user_login}), e-mail, display name, first and last name, the stored password hash when the user keeps their
+ * password, and the biography ({@code description}).
  *
  * <p>The username is sent to the identity provider unchanged, which may refuse it. It has 1 to {@value #MAX_USERNAME}
  * characters, as WordPress's login, is not {@code 0} (WordPress counts it as empty) and does not start or end with
@@ -28,6 +28,10 @@ import org.quarkword.lib.wpkses.Kses;
  * its {@code sanitize_email} would change or empty, is refused rather than changed. Lengths count code points, except
  * the e-mail's, which counts UTF-16 units as a profile's does.
  *
+ * <p>The {@code description} (WordPress's biography) is kept as given; the profile stores it through WordPress's
+ * {@code pre_user_description} save filter. It is empty when the user has none. It is not sent to the identity
+ * provider.
+ *
  * <p>{@code requiredActions} are what the user must do at their first sign-in, such as choosing a password when the
  * import has no hash of theirs; none by default. The identity provider applies them to a user it creates; a user it
  * already had keeps its own. {@link RequiredAction#UPDATE_PASSWORD} is not applied to a user with a password hash,
@@ -40,7 +44,8 @@ public record NewUser(
         Optional<String> firstName,
         Optional<String> lastName,
         Optional<PasswordHash> password,
-        Set<RequiredAction> requiredActions) {
+        Set<RequiredAction> requiredActions,
+        String description) {
 
     /** The longest username WordPress creates. */
     public static final int MAX_USERNAME = 60;
@@ -59,6 +64,7 @@ public record NewUser(
         Objects.requireNonNull(lastName, "lastName");
         Objects.requireNonNull(password, "password");
         Objects.requireNonNull(requiredActions, "requiredActions");
+        Objects.requireNonNull(description, "description");
         // the names of a user made from another NewUser are plain text already; the rule is not idempotent ("<" is
         // what a first pass may leave, and a second pass removes it), so it runs once
         boolean plain = requiredActions instanceof AlreadyPlain;
@@ -95,7 +101,19 @@ public record NewUser(
         }
     }
 
-    /** A user who is asked for no action at their first sign-in. */
+    /** A user without description. */
+    public NewUser(
+            String username,
+            Optional<String> email,
+            String displayName,
+            Optional<String> firstName,
+            Optional<String> lastName,
+            Optional<PasswordHash> password,
+            Set<RequiredAction> requiredActions) {
+        this(username, email, displayName, firstName, lastName, password, requiredActions, "");
+    }
+
+    /** A user without description who is asked for no action at their first sign-in. */
     public NewUser(
             String username,
             Optional<String> email,
@@ -111,7 +129,8 @@ public record NewUser(
      * kept as they are: they are not made plain text a second time.
      */
     public NewUser withRequiredActions(Set<RequiredAction> actions) {
-        return new NewUser(username, email, displayName, firstName, lastName, password, new AlreadyPlain(actions));
+        return new NewUser(
+                username, email, displayName, firstName, lastName, password, new AlreadyPlain(actions), description);
     }
 
     /** This user without e-mail address; the names are kept as they are, as by {@link #withRequiredActions}. */
@@ -123,10 +142,11 @@ public record NewUser(
                 firstName,
                 lastName,
                 password,
-                new AlreadyPlain(requiredActions));
+                new AlreadyPlain(requiredActions),
+                description);
     }
 
-    /** A user without e-mail, names or password hash. */
+    /** A user without e-mail, names, password hash or description. */
     public static NewUser of(String username, String displayName) {
         return new NewUser(
                 username, Optional.empty(), displayName, Optional.empty(), Optional.empty(), Optional.empty());

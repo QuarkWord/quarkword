@@ -157,6 +157,9 @@ editor's lock dialogs and discussion settings) and the block renderers.
 - `urls(email, name, options)` gives the URLs at 24, 48 and 96 pixels, keyed by size; `url(email, name, size,
   options)` gives one URL at any positive size. The forms without a name add no initials. Both give nothing when the
   site's `show_avatars` option is off.
+- `data(email, name, size, options)` is WordPress's `get_avatar_data`: the same URL, and whether an avatar was found,
+  which is exactly whether the address was hashed. The `<img>` of an avatar not found carries WordPress's
+  `avatar-default` class. A size of 0 is 96 and a negative size its absolute value, in every form.
 - The address is trimmed as PHP trims, its ASCII letters lower-cased, and hashed with SHA-256. An empty address, or
   `0`, gives the URL without a hash.
 - `avatar_default` (default `mystery`) is sent as `d`: `mystery` and `mysteryman` as `mm`, and nothing for
@@ -164,7 +167,8 @@ editor's lock dialogs and discussion settings) and the block renderers.
   an empty value or `0`.
 - With the `initials` default, the initials of `initialsName(profile)` (the display name, else the nicename) are added
   last, by WordPress's rule: the first two characters of a name without a space or with a Han, Hiragana, Katakana or
-  Hangul character, else the first character and the one after the last space, found as WordPress finds it.
+  Hangul character (by script extension, as PHP's PCRE matches them, so `·`, `、` and `ー` count), else the first
+  character and the one after the last space, found as WordPress finds it.
 - `forcedDefault(size, options)` is the default image forced (`f=y`), whether or not the site shows avatars.
 - Only the URLs are built here: the `<img>` markup of `get_avatar` belongs to its renderers.
 
@@ -464,13 +468,17 @@ saving user's capabilities. Every path that writes a profile applies them once:
 | import (`UserImports`, `UserProfileProvisioner.provisionImported`) | display name of the `NewUser`, else derived from its names | the display-name filter (a derived one as a first login) |
 | any of these | nicename | WordPress's nicename rules (see Users) |
 | any of these | e-mail | not filtered (D29) |
+| import, when it creates the profile | biography, from the `NewUser`'s `description` | `pre_user_description`: kses with the basic tags, and `rel` and `target` on links |
 
 The module provides the persistence module's `SiteRoleNames` from each site's role table, so a write of the
 `default_role` option names a role of the site (else `subscriber`), as WordPress's `sanitize_option` decides.
 
-No path writes a biography: the profile's `bio` column is only read, so `pre_user_description` has nothing to filter.
-Later logins never change the names. The REST API's user creation and update answer 501, and the Dev UI only reads
-users.
+The biography filter does not depend on the saving user's capabilities either: `Bio <em>line</em> one` keeps its
+emphasis, `<script>x()</script>` is stored as `x()`, and `<a href="x" rel="me" target="_blank" onclick="y">` keeps
+`href`, `rel` and `target`. An empty description, or `0`, stores none. Logins never write a biography, and an import of
+a subject that already has a profile keeps its biography. MySQL stores the biography as `longtext`, as WordPress's user
+meta value, so its length is unbounded on both databases. Later logins never change the names. The REST API's user
+creation and update answer 501, and the Dev UI only reads users.
 
 ## Differences from WordPress
 
