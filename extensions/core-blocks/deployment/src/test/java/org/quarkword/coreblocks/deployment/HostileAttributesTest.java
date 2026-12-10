@@ -1,0 +1,212 @@
+package org.quarkword.coreblocks.deployment;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.quarkus.test.QuarkusExtensionTest;
+import jakarta.inject.Inject;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.blocks.BlockRendering;
+import org.quarkword.lib.wphtml.HtmlTagProcessor;
+
+/**
+ * Saved attributes written to break out of the markup a core block renders: an author without {@code unfiltered_html}
+ * saves values that would close an attribute, open an element or add a CSS declaration. The page never gains an
+ * element, an attribute or a declaration beyond those the block documents: each render has the saved markup's tags
+ * with their attribute names (plus the attributes the block adds), and the {@code style} the block writes holds exactly
+ * the expected declarations. Each render, and each oversized value, stays within {@link Bounded}'s bound.
+ */
+class HostileAttributesTest {
+
+    @RegisterExtension
+    static final QuarkusExtensionTest app =
+            CoreBlocksApp.with(HostileAttributesTest.class, CoreRenders.class, Bounded.class, ButtonTest.class);
+
+    private static final int MEGABYTE = 1 << 20;
+
+    private static final int ELEMENTS = 100_000;
+
+    /** The saved button the width cases share. */
+    private static final String BUTTON =
+            "<div class=\"wp-block-button\" style=\"margin:0\">" + ButtonTest.LINK + "</div>";
+
+    @Inject
+    BlockRendering rendering;
+
+    /**
+     * One saved block: its markup, the saved HTML the render works on, the attribute added to the first tag (or none)
+     * and the properties of the first tag's style after the render, in order.
+     */
+    record Case(String label, String markup, String saved, String addedToFirst, List<String> firstStyle) {}
+
+    private static Case buttonWidth(String json, List<String> style) {
+        boolean added = !style.equals(List.of("margin"));
+        return new Case(
+                "button width " + json,
+                "<!-- wp:button " + ButtonTest.width(json) + " -->" + BUTTON + "<!-- /wp:button -->",
+                BUTTON,
+                added ? "style" : "",
+                style);
+    }
+
+    private static List<Case> cases() {
+        List<String> none = List.of("margin");
+        List<String> width = List.of("width", "margin");
+        List<Case> cases = new ArrayList<>();
+        // a declaration added after the width, or a rule broken out of: the whole width is left out
+        cases.add(buttonWidth("\"1px;background:url(//x)\"", none));
+        cases.add(buttonWidth("\"1px}a{b:c\"", none));
+        cases.add(buttonWidth("\"1px;}x{color:red\"", none));
+        cases.add(buttonWidth("\"1px);color:red\"", none));
+        cases.add(buttonWidth("\"\\\"a\\n;color:red\"", none));
+        // backslash sequences: CSS escapes, an escaped semicolon, a trailing backslash
+        cases.add(buttonWidth("\"1px\\\\;color:red\"", none));
+        cases.add(buttonWidth("\"\\\\3b color:red\"", none));
+        cases.add(buttonWidth("\"1px\\\\\"", none));
+        cases.add(buttonWidth("\"\\\\\\\"><script>\"", none));
+        // a value that closes the attribute is escaped as an attribute value, as WordPress writes it: one declaration
+        // whose string runs to the end, so the saved one after it is part of it
+        cases.add(buttonWidth("\"\\\"><script>\"", List.of("width")));
+        cases.add(buttonWidth("\"'a;b\"", List.of("width")));
+        cases.add(buttonWidth("\"'><script>alert(1)</script>\"", none));
+        // a percentage is written as the number PHP reads, and a preset slug in kebab case
+        cases.add(buttonWidth("\"\\\"><x;y:z%\"", List.of("--wp--block-button--width", "margin")));
+        cases.add(buttonWidth("\"var:preset|dimension|\\\"><x;y:z\"", width));
+        cases.add(buttonWidth("\"var:preset|dimension|)};x{\"", width));
+        return cases;
+    }
+
+    private String render(String label, String markup) {
+        return Bounded.bounded(label, markup.length(), () -> CoreRenders.doBlocksOnThisThread(rendering, markup));
+    }
+
+    @Test
+    void savedAttributesNeverAddMarkupOrDeclarations() {
+        for (Case c : cases()) {
+            String html = render(c.label(), c.markup());
+            List<String> expected = tags(c.saved());
+            if (!c.addedToFirst().isEmpty()) {
+                expected.set(0, withAttribute(expected.get(0), c.addedToFirst()));
+            }
+            assertThat(tags(html))
+                    .as("tags and attribute names of %s: %s", c.label(), html)
+                    .isEqualTo(expected);
+            HtmlTagProcessor first = new HtmlTagProcessor(html);
+            assertThat(first.nextTag()).isTrue();
+            String style = first.getAttribute("style");
+            assertThat(properties(style == null ? "" : style))
+                    .as("declarations of %s: %s", c.label(), html)
+                    .isEqualTo(c.firstStyle());
+        }
+    }
+
+    @Test
+    void oversizedWidths() {
+        String saved = "<div class=\"wp-block-button\">" + ButtonTest.LINK + "</div>";
+        // a megabyte value is one declaration: it is written as WordPress writes it
+        String letters = "a".repeat(MEGABYTE);
+        assertThat(render("a megabyte width", button("\"" + letters + "\"", saved)))
+                .isEqualTo("<div style=\"width: " + letters + ";\" class=\"wp-block-button has-custom-width\">"
+                        + ButtonTest.LINK + "</div>");
+        // a hundred thousand declarations: none is written
+        String many = "1px" + ";color:red".repeat(ELEMENTS);
+        assertThat(render("a hundred thousand declarations", button("\"" + many + "\"", saved)))
+                .isEqualTo(saved);
+        // a megabyte number before the %: PHP's number is infinite
+        assertThat(render("a megabyte percentage", button("\"" + "9".repeat(MEGABYTE) + "%\"", saved)))
+                .isEqualTo("<div style=\"--wp--block-button--width: INF;\" class=\"wp-block-button has-custom-width"
+                        + " wp-block-button__width\">" + ButtonTest.LINK + "</div>");
+        // a megabyte preset slug, in kebab case
+        String slug = "aB".repeat(MEGABYTE / 2);
+        String html = render("a megabyte preset slug", button("\"var:preset|dimension|" + slug + "\"", saved));
+        assertThat(html)
+                .startsWith("<div style=\"width: var(--wp--preset--dimension--a-ba-b")
+                .endsWith(")" + ";\" class=\"wp-block-button has-custom-width\">" + ButtonTest.LINK + "</div>");
+        // a value nested a hundred thousand parentheses deep stays one declaration, read without recursion
+        String nested = "calc(" + "(".repeat(ELEMENTS) + "1px" + ")".repeat(ELEMENTS) + ")";
+        String calc = render("a hundred thousand parentheses", button("\"" + nested + "\"", saved));
+        assertThat(tags(calc)).isEqualTo(withFirst(tags(saved), "style"));
+    }
+
+    private static String button(String widthJson, String saved) {
+        return "<!-- wp:button " + ButtonTest.width(widthJson) + " -->" + saved + "<!-- /wp:button -->";
+    }
+
+    private static List<String> withFirst(List<String> tags, String attribute) {
+        List<String> out = new ArrayList<>(tags);
+        out.set(0, withAttribute(out.get(0), attribute));
+        return out;
+    }
+
+    /** Each opening tag of {@code html}, as its name and its attribute names in sorted order. */
+    static List<String> tags(String html) {
+        List<String> out = new ArrayList<>();
+        HtmlTagProcessor processor = new HtmlTagProcessor(html);
+        while (processor.nextTag()) {
+            Set<String> names = new TreeSet<>(processor.getAttributeNamesWithPrefix(""));
+            out.add(processor.getTag() + " " + String.join(",", names));
+        }
+        return out;
+    }
+
+    private static String withAttribute(String tag, String attribute) {
+        int space = tag.indexOf(' ');
+        Set<String> names = new TreeSet<>();
+        String list = tag.substring(space + 1);
+        if (!list.isEmpty()) {
+            names.addAll(List.of(list.split(",")));
+        }
+        names.add(attribute);
+        return tag.substring(0, space) + " " + String.join(",", names);
+    }
+
+    /**
+     * The property names of a style attribute's declarations, in order, as a browser splits them: at each {@code ;}
+     * outside a quoted string (which ends at its quote or a line break) and outside parentheses, a backslash escaping
+     * the next character; empty parts are skipped.
+     */
+    static List<String> properties(String style) {
+        List<String> names = new ArrayList<>();
+        StringBuilder part = new StringBuilder();
+        char quote = 0;
+        int depth = 0;
+        for (int i = 0; i < style.length(); i++) {
+            char c = style.charAt(i);
+            if (c == '\\' && i + 1 < style.length()) {
+                part.append(c).append(style.charAt(++i));
+                continue;
+            }
+            if (quote != 0) {
+                if (c == quote || c == '\n') {
+                    quote = 0;
+                }
+            } else if (c == '"' || c == '\'') {
+                quote = c;
+            } else if (c == '(') {
+                depth++;
+            } else if (c == ')') {
+                depth = Math.max(0, depth - 1);
+            } else if (c == ';' && depth == 0) {
+                add(names, part);
+                part.setLength(0);
+                continue;
+            }
+            part.append(c);
+        }
+        add(names, part);
+        return names;
+    }
+
+    private static void add(List<String> names, CharSequence declaration) {
+        String text = declaration.toString().strip();
+        if (!text.isEmpty()) {
+            int colon = text.indexOf(':');
+            names.add((colon < 0 ? text : text.substring(0, colon)).strip().toLowerCase(Locale.ROOT));
+        }
+    }
+}

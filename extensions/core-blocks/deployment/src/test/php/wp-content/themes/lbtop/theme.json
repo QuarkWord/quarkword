@@ -1,1 +1,2 @@
-{"version":3,"settings":{"lightbox":{"enabled":true}}}
+{"version":3,"settings":{"lightbox":{"enabled":true},
+ "blocks":{"core/button":{"dimensions":{"dimensionSizes":[{"slug":"50","size":"12rem","name":"Fifty"},{"slug":"semi","size":"40%","name":"Semi"},{"slug":"bad","size":"1px;color:red","name":"Bad"}]}}}}}

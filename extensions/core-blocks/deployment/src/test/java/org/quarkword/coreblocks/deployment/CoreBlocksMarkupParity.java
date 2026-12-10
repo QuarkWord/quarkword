@@ -75,14 +75,14 @@ public final class CoreBlocksMarkupParity {
 
     /**
      * The comparisons each theme's full run must make: its green count (every aspect of every case, less the
-     * comparisons the known differences cover, which do not count) less 1. On qwclassic, 19 hand cases and the five
-     * generated families, three comparisons covered; on lb and lbtop, 16 hand cases each. Every block task that adds
-     * cases raises them.
+     * comparisons the known differences cover, which do not count) less 1. On qwclassic, 80 hand cases and the six
+     * generated families, eight comparisons covered; on lb, 41 hand cases, one covered; on lbtop, 24 hand cases. Every
+     * block task that adds cases raises them.
      */
     static final Map<String, Integer> MIN_COMPARISONS = Map.of(
-            "qwclassic", (19 + 5 * GENERATED_PER_FAMILY) * 7 - 3 - 1,
-            "lb", 16 * 7 - 1,
-            "lbtop", 16 * 7 - 1);
+            "qwclassic", (80 + 6 * GENERATED_PER_FAMILY) * 7 - 8 - 1,
+            "lb", 41 * 7 - 1 - 1,
+            "lbtop", 24 * 7 - 1);
 
     /** The generated families, by name, in run order. */
     static final Map<String, Supplier<Gen<String>>> FAMILIES = families();
@@ -120,6 +120,7 @@ public final class CoreBlocksMarkupParity {
         families.put("list", MarkupArbitraries::list);
         families.put("details", MarkupArbitraries::details);
         families.put("shortcode", MarkupArbitraries::shortcode);
+        families.put("button", MarkupArbitraries::button);
         return families;
     }
 

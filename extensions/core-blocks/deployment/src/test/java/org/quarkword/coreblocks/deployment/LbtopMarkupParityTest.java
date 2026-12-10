@@ -12,7 +12,10 @@ import org.quarkword.blocks.BlockRendering;
 import org.quarkword.core.ContentFilter;
 import org.quarkword.core.Filters;
 
-/** The core blocks' markup compared with WordPress 7.1.3 on {@code lbtop}, the block theme whose theme.json sets the lightbox at the top level only: see {@link CoreBlocksMarkupParity}. */
+/**
+ * The core blocks' markup compared with WordPress 7.1.3 on {@code lbtop}, the block theme whose theme.json sets the
+ * lightbox at the top level only and gives the button width presets of its own: see {@link CoreBlocksMarkupParity}.
+ */
 @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
 class LbtopMarkupParityTest {
 

@@ -23,6 +23,78 @@ public final class PhpValues {
         return value != null && value.isIntegralNumber() && value.canConvertToLong();
     }
 
+    /**
+     * PHP's {@code (string)} of a decoded JSON scalar: a text as it is, an integer in decimal, a float with
+     * {@link #floatString}, {@code true} "1", {@code false} and null "". Null for an array or object, which PHP cannot
+     * use as a string.
+     */
+    public static String scalarString(JsonNode value) {
+        if (value == null || value.isContainerNode()) {
+            return null;
+        }
+        return org.quarkword.core.runtime.PhpValues.toPhpString(value);
+    }
+
+    /**
+     * PHP's {@code (float)} of a string: its leading number after white space (space, tab, line feed, carriage
+     * return, vertical tab, form feed), an optional sign, digits with an optional fraction and an optional exponent;
+     * 0 when it starts with none. A number too large for a double is infinite, as in PHP.
+     */
+    public static double toDouble(String text) {
+        int length = text.length();
+        int i = 0;
+        while (i < length && isPhpWhitespace(text.charAt(i))) {
+            i++;
+        }
+        int start = i;
+        if (i < length && (text.charAt(i) == '+' || text.charAt(i) == '-')) {
+            i++;
+        }
+        int digits = 0;
+        while (i < length && isDigit(text.charAt(i))) {
+            i++;
+            digits++;
+        }
+        if (i < length && text.charAt(i) == '.') {
+            int afterPoint = i + 1;
+            int fraction = 0;
+            while (afterPoint < length && isDigit(text.charAt(afterPoint))) {
+                afterPoint++;
+                fraction++;
+            }
+            if (digits + fraction > 0) {
+                i = afterPoint;
+                digits += fraction;
+            }
+        }
+        if (digits == 0) {
+            return 0;
+        }
+        if (i < length && (text.charAt(i) == 'e' || text.charAt(i) == 'E')) {
+            int exponent = i + 1;
+            if (exponent < length && (text.charAt(exponent) == '+' || text.charAt(exponent) == '-')) {
+                exponent++;
+            }
+            int exponentDigits = exponent;
+            while (exponent < length && isDigit(text.charAt(exponent))) {
+                exponent++;
+            }
+            if (exponent > exponentDigits) {
+                i = exponent;
+            }
+        }
+        String number = text.substring(start, i);
+        return Double.parseDouble(number);
+    }
+
+    private static boolean isPhpWhitespace(char c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\u000B' || c == '\f';
+    }
+
+    private static boolean isDigit(char c) {
+        return c >= '0' && c <= '9';
+    }
+
     /** PHP 8's {@code (string)} of a float, with the default {@code precision} of 14 digits: {@code 1.5}, {@code 2}, {@code 1.0E+25}. */
     public static String floatString(double value) {
         return org.quarkword.core.runtime.PhpValues.floatString(value);

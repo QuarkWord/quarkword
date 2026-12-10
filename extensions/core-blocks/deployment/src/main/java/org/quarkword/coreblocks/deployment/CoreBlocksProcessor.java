@@ -18,6 +18,7 @@ import org.quarkword.coreblocks.runtime.CoreBlockTypes;
 import org.quarkword.coreblocks.runtime.CoreBlocksConfig;
 import org.quarkword.coreblocks.runtime.CoreStyleRegistry;
 import org.quarkword.coreblocks.runtime.ScopePostThumbnails;
+import org.quarkword.coreblocks.runtime.blocks.ButtonRenderer;
 import org.quarkword.coreblocks.runtime.blocks.DetailsFilter;
 import org.quarkword.coreblocks.runtime.blocks.HeadingRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ListRenderer;
@@ -52,7 +53,8 @@ class CoreBlocksProcessor {
                 HeadingRenderer.class,
                 ListRenderer.class,
                 DetailsFilter.class,
-                ShortcodeBlockRenderer.class);
+                ShortcodeBlockRenderer.class,
+                ButtonRenderer.class);
     }
 
     /**

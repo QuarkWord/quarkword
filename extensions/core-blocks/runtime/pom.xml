@@ -78,6 +78,12 @@
       <artifactId>quarkword-lib-wp-formatting</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- The button width's preset name in kebab case. -->
+    <dependency>
+      <groupId>org.quarkword.lib</groupId>
+      <artifactId>quarkword-lib-wp-style-engine</artifactId>
+      <version>${project.version}</version>
+    </dependency>
     <dependency>
       <groupId>org.quarkword.lib</groupId>
       <artifactId>quarkword-lib-php-date</artifactId>

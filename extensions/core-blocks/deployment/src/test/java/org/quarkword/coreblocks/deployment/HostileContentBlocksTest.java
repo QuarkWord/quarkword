@@ -144,4 +144,36 @@ class HostileContentBlocksTest {
                 "a shortcode block of pre placeholders", "<!-- wp:shortcode -->" + text + "<!-- /wp:shortcode -->");
         assertThat(html).isEqualTo(text);
     }
+
+    @Test
+    void buttonLinkAfterAHundredThousandTags() {
+        String tags = "<span>".repeat(ELEMENTS);
+        String html = render(
+                "a button link after a hundred thousand tags",
+                "<!-- wp:button --><div class=\"wp-block-button\">" + tags + "<a>Go</a></div><!-- /wp:button -->");
+        assertThat(html).isEqualTo("<div class=\"wp-block-button\">" + tags + "<a>Go</a></div>");
+        // a hundred thousand tags and no link: the button is empty
+        String empty = render(
+                "a hundred thousand tags without a link",
+                "<!-- wp:button --><div class=\"wp-block-button\">" + tags + "</div><!-- /wp:button -->");
+        assertThat(empty).isEmpty();
+    }
+
+    @Test
+    void buttonLinkHoldingAHundredThousandComments() {
+        String comments = "<!-- c -->".repeat(ELEMENTS);
+        String empty = render(
+                "a button link holding a hundred thousand comments",
+                "<!-- wp:button --><div class=\"wp-block-button\"><a>" + comments + "</a></div><!-- /wp:button -->");
+        assertThat(empty).isEmpty();
+        String text = "a".repeat(MEGABYTE);
+        String full = render(
+                "a megabyte button text after the comments",
+                "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"50%\"}}} --><div class=\"wp-block-button\"><a>"
+                        + comments + text + "</a></div><!-- /wp:button -->");
+        assertThat(full)
+                .startsWith("<div style=\"--wp--block-button--width: 50;\" class=\"wp-block-button has-custom-width"
+                        + " wp-block-button__width wp-block-button__width-50\"><a><!-- c -->")
+                .endsWith(text + "</a></div>");
+    }
 }

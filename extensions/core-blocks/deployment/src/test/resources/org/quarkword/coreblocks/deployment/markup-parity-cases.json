@@ -406,5 +406,757 @@
     "family": "shortcode",
     "markup": "<!-- wp:shortcode -->\n[yr]\nline two\n<!-- /wp:shortcode -->",
     "content": true
+  },
+  {
+    "id": "qwclassic/button-plain",
+    "title": "button: a link renders as saved",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-empty-link",
+    "title": "button: an empty link renders nothing",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\"></a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-comment-only-link",
+    "title": "button: a link holding only a comment renders nothing",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a class=\"wp-block-button__link\"><!-- x --></a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-space-link",
+    "title": "button: a link holding a space is kept",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a class=\"wp-block-button__link\"> </a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-button-element",
+    "title": "button: a button element is kept",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"tagName\":\"button\"} --><div class=\"wp-block-button\"><button type=\"button\" class=\"wp-block-button__link wp-element-button\">Go</button></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-no-link",
+    "title": "button: content without a link or button element renders nothing",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><span>Go</span></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-void",
+    "title": "button: a void block renders nothing and queues nothing",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-image-only-link",
+    "title": "button: a link holding only an image is kept",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a class=\"wp-block-button__link\"><img src=\"x\"></a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-50-percent",
+    "title": "button: saved width \"50%\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"50%\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-33-3-percent",
+    "title": "button: saved width \"33.3%\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"33.3%\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-100-percent",
+    "title": "button: saved width \"100%\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"100%\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-abc-percent",
+    "title": "button: saved width \"abc%\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"abc%\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-200px",
+    "title": "button: saved width \"200px\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"200px\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-preset-half-ish",
+    "title": "button: saved width \"var:preset|dimension|half-ish\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|half-ish\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-preset-wide-box",
+    "title": "button: saved width \"var:preset|dimension|wideBox\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|wideBox\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-preset-nope",
+    "title": "button: saved width \"var:preset|dimension|nope\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|nope\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-preset-50",
+    "title": "button: saved width \"var:preset|dimension|50\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|50\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-injected-declaration",
+    "title": "button: saved width \"1px;color:red\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"1px;color:red\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-attribute-breakout",
+    "title": "button: saved width \"\\\"><x\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"\\\"><x\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-number-50",
+    "title": "button: saved width 50",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":50}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-text-0",
+    "title": "button: saved width \"0\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"0\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-without-wrapper-class",
+    "title": "button: a width with no wp-block-button class leaves the markup",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"50%\"}}} --><div class=\"x\"><a class=\"wp-block-button__link\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-preset-without-saved-style",
+    "title": "button: a preset width on a wrapper without a style",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|half-ish\"}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-legacy-width-markup",
+    "title": "button: markup saved with the pre-7.0 width attribute is kept",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"width\":50} --><div class=\"wp-block-button has-custom-width wp-block-button__width-50\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-in-buttons",
+    "title": "button: a 50% width inside a buttons block",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:buttons --><div class=\"wp-block-buttons\"><!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"50%\"}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button --></div><!-- /wp:buttons -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-plain",
+    "title": "button: a link renders as saved",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-empty-link",
+    "title": "button: an empty link renders nothing",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\"></a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-comment-only-link",
+    "title": "button: a link holding only a comment renders nothing",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a class=\"wp-block-button__link\"><!-- x --></a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-space-link",
+    "title": "button: a link holding a space is kept",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a class=\"wp-block-button__link\"> </a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-button-element",
+    "title": "button: a button element is kept",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"tagName\":\"button\"} --><div class=\"wp-block-button\"><button type=\"button\" class=\"wp-block-button__link wp-element-button\">Go</button></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-no-link",
+    "title": "button: content without a link or button element renders nothing",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><span>Go</span></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-void",
+    "title": "button: a void block renders nothing and queues nothing",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button /-->",
+    "content": false
+  },
+  {
+    "id": "lb/button-image-only-link",
+    "title": "button: a link holding only an image is kept",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a class=\"wp-block-button__link\"><img src=\"x\"></a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-width-50-percent",
+    "title": "button: saved width \"50%\"",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"50%\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-width-33-3-percent",
+    "title": "button: saved width \"33.3%\"",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"33.3%\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-width-100-percent",
+    "title": "button: saved width \"100%\"",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"100%\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-width-abc-percent",
+    "title": "button: saved width \"abc%\"",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"abc%\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-width-200px",
+    "title": "button: saved width \"200px\"",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"200px\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-width-preset-half-ish",
+    "title": "button: saved width \"var:preset|dimension|half-ish\"",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|half-ish\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-width-preset-wide-box",
+    "title": "button: saved width \"var:preset|dimension|wideBox\"",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|wideBox\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-width-preset-nope",
+    "title": "button: saved width \"var:preset|dimension|nope\"",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|nope\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-width-preset-50",
+    "title": "button: saved width \"var:preset|dimension|50\"",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|50\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-width-injected-declaration",
+    "title": "button: saved width \"1px;color:red\"",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"1px;color:red\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-width-attribute-breakout",
+    "title": "button: saved width \"\\\"><x\"",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"\\\"><x\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-width-number-50",
+    "title": "button: saved width 50",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":50}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-width-text-0",
+    "title": "button: saved width \"0\"",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"0\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-width-without-wrapper-class",
+    "title": "button: a width with no wp-block-button class leaves the markup",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"50%\"}}} --><div class=\"x\"><a class=\"wp-block-button__link\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-width-preset-without-saved-style",
+    "title": "button: a preset width on a wrapper without a style",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|half-ish\"}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-legacy-width-markup",
+    "title": "button: markup saved with the pre-7.0 width attribute is kept",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:button {\"width\":50} --><div class=\"wp-block-button has-custom-width wp-block-button__width-50\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/button-width-in-buttons",
+    "title": "button: a 50% width inside a buttons block",
+    "theme": "lb",
+    "family": "button",
+    "markup": "<!-- wp:buttons --><div class=\"wp-block-buttons\"><!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"50%\"}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button --></div><!-- /wp:buttons -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-content-nested-link",
+    "title": "button: content <a><a>x</a></a>",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a><a>x</a></a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-content-funky-comment",
+    "title": "button: content <a></3></a>",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a></3></a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-content-bogus-comment",
+    "title": "button: content <a><!x></a>",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a><!x></a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-content-processing-instruction",
+    "title": "button: content <a><?x></a>",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a><?x></a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-content-cdata-lookalike",
+    "title": "button: content <a><![CDATA[x]]></a>",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a><![CDATA[x]]></a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-content-upper-case-closer",
+    "title": "button: content <a></A>",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a></A></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-content-other-closer",
+    "title": "button: content <a></b></a>",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a></b></a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-content-unclosed-link-text",
+    "title": "button: content <a>text",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a>text</div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-content-self-closing-link",
+    "title": "button: content <a/>x",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a/>x</div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-content-link-in-span",
+    "title": "button: content <span><a></a></span>x",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><span><a></a></span>x</div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-content-empty-button-element",
+    "title": "button: content <button></button>",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><button></button></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-text-only",
+    "title": "button: content without any tag is kept",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button -->Go<!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-saved-style-empty",
+    "title": "button: the width goes before a saved style \"\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"200px\"}}} --><div class=\"wp-block-button\" style=\"\"><a class=\"wp-block-button__link\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-saved-style-zero",
+    "title": "button: the width goes before a saved style \"0\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"200px\"}}} --><div class=\"wp-block-button\" style=\"0\"><a class=\"wp-block-button__link\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-saved-style-spaces",
+    "title": "button: the width goes before a saved style \"  \"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"200px\"}}} --><div class=\"wp-block-button\" style=\"  \"><a class=\"wp-block-button__link\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-saved-style-double-zero",
+    "title": "button: the width goes before a saved style \"00\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"200px\"}}} --><div class=\"wp-block-button\" style=\"00\"><a class=\"wp-block-button__link\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-saved-style-trailing-semicolon",
+    "title": "button: the width goes before a saved style \"a:b;\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"200px\"}}} --><div class=\"wp-block-button\" style=\"a:b;\"><a class=\"wp-block-button__link\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-saved-style-bare",
+    "title": "button: the width replaces a style attribute without a value",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"50%\"}}} --><div class=\"wp-block-button\" style><a class=\"wp-block-button__link\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-first-tag-with-class",
+    "title": "button: the first tag with the class takes the width",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"200px\"}}} --><p class=\"wp-block-button\">x</p><div class=\"wp-block-button\"><a class=\"wp-block-button__link\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-percent-number-forms",
+    "title": "button: saved width \"1e2%\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"1e2%\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-percent-exact-only",
+    "title": "button: saved width \"50.0%\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"50.0%\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-percent-infinite",
+    "title": "button: saved width \"1e400%\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"1e400%\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-true",
+    "title": "button: saved width true",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":true}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-float",
+    "title": "button: saved width 50.5",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":50.5}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-unknown-preset-percent",
+    "title": "button: saved width \"var:preset|dimension|x%\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|x%\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-preset-hostile-slug",
+    "title": "button: saved width \"var:preset|dimension|\\\"><x;y:z\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|\\\"><x;y:z\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-other-preset-kind",
+    "title": "button: saved width \"var:preset|spacing|50\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|spacing|50\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-quoted-semicolon",
+    "title": "button: saved width \"'a;b'\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"'a;b'\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-unterminated-quote",
+    "title": "button: saved width \"'a;b\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"'a;b\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-calc",
+    "title": "button: saved width \"calc(1px + 2px)\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"calc(1px + 2px)\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-safecss-drops",
+    "title": "button: saved width \"url(x)\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"url(x)\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-rule-breakout",
+    "title": "button: saved width \"1px}a{b:c\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"1px}a{b:c\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-declaration-after-paren",
+    "title": "button: saved width \"1px);color:red\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"1px);color:red\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-escaped-semicolon",
+    "title": "button: saved width \"1px\\\\;color:red\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"1px\\\\;color:red\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/button-width-preset-50",
+    "title": "button: saved width \"var:preset|dimension|50\" with the theme's button presets",
+    "theme": "lbtop",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|50\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/button-width-preset-semi",
+    "title": "button: saved width \"var:preset|dimension|semi\" with the theme's button presets",
+    "theme": "lbtop",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|semi\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/button-width-preset-bad",
+    "title": "button: saved width \"var:preset|dimension|bad\" with the theme's button presets",
+    "theme": "lbtop",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|bad\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/button-width-preset-25",
+    "title": "button: saved width \"var:preset|dimension|25\" with the theme's button presets",
+    "theme": "lbtop",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|25\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/button-width-preset-semi-case",
+    "title": "button: saved width \"var:preset|dimension|Semi\" with the theme's button presets",
+    "theme": "lbtop",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|Semi\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/button-width-50-percent",
+    "title": "button: saved width \"50%\" with the theme's button presets",
+    "theme": "lbtop",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"50%\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/button-width-200px",
+    "title": "button: saved width \"200px\" with the theme's button presets",
+    "theme": "lbtop",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"200px\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/button-plain",
+    "title": "button: a link renders as saved",
+    "theme": "lbtop",
+    "family": "button",
+    "markup": "<!-- wp:button --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-script-breakout",
+    "title": "button: saved width \"\\\"><script>\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"\\\"><script>\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/button-width-single-quote-script",
+    "title": "button: saved width \"'><script>x</script>\"",
+    "theme": "qwclassic",
+    "family": "button",
+    "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"'><script>x</script>\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
+    "content": false
   }
 ]

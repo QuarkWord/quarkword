@@ -118,6 +118,14 @@ finds by itself; nothing needs configuring.
   content and content without such a tag come back as they are. They read nothing but the content.
 - `core/shortcode` (`ShortcodeBlockRenderer`): `wpautop` over the saved text, nothing else; its shortcodes expand when
   `the_content` runs `do_shortcode`, as in WordPress.
+- `core/button` (`ButtonRenderer`): a button whose content has tags but no link or button element, or whose first
+  link or button holds nothing but comments, renders nothing; content without any tag comes back as saved. A saved
+  `style.dimensions.width` goes on the first tag with the class `wp-block-button`: `has-custom-width`, and for a
+  percentage `wp-block-button__width` (with `wp-block-button__width-25`, `-50`, `-75` or `-100` for those exact
+  values) and `--wp--block-button--width: <n>`; otherwise `width: <value>`, or
+  `width: var(--wp--preset--dimension--<slug>)` for a dimension preset. Presets are looked up in the button's own
+  `dimensionSizes` setting only (custom, then theme, then default; the first preset with the slug answers), as
+  WordPress does. A width that is not one declaration safecss keeps as it is is left out (D7).
 - `core/details` (`DetailsFilter`, WordPress's `render_block_core/details` at priority 10): in a block that is closed
   when the page loads, every `img` gets `fetchpriority="low"`. It reads the saved `showContent` as saved, so a value
   the schema rejects still counts by PHP's truthiness.
@@ -146,6 +154,8 @@ blocks module's:
   presentation attributes. A file the pass empties gives no icon.
 - **Without the data jar nothing renders that was not saved.** Every core renderer is inactive and a core block renders
   its saved HTML, as an unregistered block does in WordPress; the application starts and says so once.
+- **Saved CSS stays one declaration.** A button width is written into the `style` attribute only when it stays one
+  declaration that safecss keeps whole (D7), so a saved value never adds a declaration, a rule or markup.
 - **Block queries will be capped.** `quarkword.blocks.max-query-items` is the bound the core renderers that query
   apply to what a block's saved attributes ask for (a `perPage` of a million, or `-1` for all); no renderer of this
   release queries yet.
@@ -175,5 +185,7 @@ blocks module's:
 | D4 | (no longer a difference: the core types register in WordPress's order, which the core data records) |
 | D5 | The style registry holds the core block handles, the shared block library handles and `wp-mediaelement`, not every default style WordPress registers (php: 305 after `init` on a classic theme), so another WordPress default handle that a third-party renderer enqueues is dropped. A site that forces separate core block asset loading on or off (`should_load_separate_core_block_assets`) is not modelled. |
 | D6 | A render's queued styles list `wp-img-auto-sizes-contain` when the content filters first run in the request (blocks-render's D21); WordPress enqueues it first in the page's head (`wp_head`, priority 0). A page prints it where WordPress does. |
+| D7 | A saved button width is written only when it is one CSS declaration that WordPress's `safecss_filter_attr` keeps as it is; otherwise the whole width is left out (no `has-custom-width`, no declaration). WordPress writes the value raw, attribute-escaped only, so `1px;color:red` gives `style="width: 1px;color:red;"`: an author without `unfiltered_html` adds a declaration of their choosing. Percentages (written as a number) and dimension presets (written as a CSS variable) are unaffected. |
+| D8 | A button width saved as a list or an object, or a button dimension preset whose size is a list or an object, renders as if no width were saved. WordPress stops the page with a `TypeError`. |
 | D16 | A featured image is read through the viewer's visibility: `PostThumbnails` reads the post as the request's viewer may read it, so a post the viewer may not read (a draft, a private post of another author) has no thumbnail, its URL and alternative text included. WordPress's `get_post_thumbnail_id` reads any post it is given. A page never renders a post its viewer may not read, so no front-end output shows the difference; it closes a leak through a block naming another post. |
 | D17 | A shortcode block whose `wpautop` output would exceed lib-wp-formatting's default limit (the larger of 16 MiB and 64 × the text, in characters) renders its text as saved, with a warning. WordPress builds the paragraphs however long it takes (about 10 s for 85 KB of such text) and runs out of memory on larger text. |

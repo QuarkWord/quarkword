@@ -314,6 +314,112 @@ public final class MarkupArbitraries {
     }
 
     /**
+     * Button blocks: saved widths of every kind WordPress writes as given (percentages in every number form, the
+     * button's and unknown dimension presets, lengths, functions, numbers and booleans, falsy values, values that close
+     * the attribute but stay one declaration), around wrappers with or without the block's class and a saved style, and
+     * content that makes a button empty (no link, an empty link, comments only) or not (text, an image, a button
+     * element, a funky comment). Widths that add a declaration are hand cases of their own.
+     */
+    public static Gen<String> button() {
+        Gen<String> width = elements(
+                "\"50%\"",
+                "\"25%\"",
+                "\"75%\"",
+                "\"100%\"",
+                "\"33.3%\"",
+                "\"50.0%\"",
+                "\" 50%\"",
+                "\"1e2%\"",
+                "\"abc%\"",
+                "\"-5%\"",
+                "\"%\"",
+                "\"var:preset|dimension|25\"",
+                "\"var:preset|dimension|50\"",
+                "\"var:preset|dimension|100\"",
+                "\"var:preset|dimension|half-ish\"",
+                "\"var:preset|dimension|wideBox\"",
+                "\"var:preset|dimension|nope\"",
+                "\"var:preset|dimension|x%\"",
+                "\"var:preset|dimension|A B\"",
+                "\"var:preset|dimension|\"",
+                "\"var:preset|spacing|50\"",
+                "\"200px\"",
+                "\"1.5em\"",
+                "\"calc(1px + 2px)\"",
+                "\"var(--x)\"",
+                "\"fit-content\"",
+                "\"1px !important\"",
+                "\"\\\"><x\"",
+                "\"'a;b'\"",
+                "\"0.0\"",
+                "50",
+                "50.5",
+                "0",
+                "true",
+                "false",
+                "null",
+                "\"0\"",
+                "\"\"",
+                "[]",
+                "{}");
+        Gen<String> other = elements(
+                "",
+                "",
+                ",\"className\":\"c\"",
+                ",\"tagName\":\"button\"",
+                ",\"width\":50",
+                ",\"textAlign\":\"center\"");
+        Gen<String> attributes = random -> {
+            int kind = random.nextInt(6);
+            if (kind == 0) {
+                return "";
+            }
+            if (kind == 1) {
+                return " {\"tagName\":\"button\"}";
+            }
+            if (kind == 2) {
+                return " {\"style\":{\"dimensions\":\"x\"}}";
+            }
+            return " {\"style\":{\"dimensions\":{\"width\":" + width.next(random) + "}}" + other.next(random) + "}";
+        };
+        Gen<String> wrapper = elements(
+                "<div class=\"wp-block-button\">",
+                "<div class=\"wp-block-button\">",
+                "<div class=\"wp-block-button\" style=\"margin:0\">",
+                "<div class=\"wp-block-button\" style=\"\">",
+                "<div class=\"wp-block-button\" style=\"0\">",
+                "<div class=\"wp-block-button\" style>",
+                "<div style=\"color:red;\" class=\"x wp-block-button\">",
+                "<div class=\"wp-block-button has-custom-width wp-block-button__width-50\">",
+                "<div class=\"x\">",
+                "<div class=\"WP-BLOCK-BUTTON\">",
+                "<p class=\"wp-block-button\">x</p><div class=\"wp-block-button\">");
+        Gen<String> inner = elements(
+                "<a class=\"wp-block-button__link wp-element-button\">Go</a>",
+                "<a class=\"wp-block-button__link wp-element-button\">Go</a>",
+                "<a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/\">Go</a>",
+                "<a class=\"wp-block-button__link\"></a>",
+                "<a class=\"wp-block-button__link\"><!-- x --></a>",
+                "<a class=\"wp-block-button__link\"> </a>",
+                "<a class=\"wp-block-button__link\"><img src=\"x\"></a>",
+                "<button type=\"button\" class=\"wp-block-button__link\">Go</button>",
+                "<button></button>",
+                "<span>Go</span>",
+                "Go",
+                "",
+                "<a><a>x</a></a>",
+                "<a></3></a>",
+                "<a><!x></a>",
+                "<A>Go</A>",
+                "<a>text",
+                "<!-- c --><a>Go</a>");
+        Gen<String> body = random -> {
+            return wrapper.next(random) + inner.next(random) + (random.nextInt(6) == 0 ? "" : "</div>");
+        };
+        return blocks("button", attributes, body);
+    }
+
+    /**
      * One to three blocks of {@code name}, each void, empty or with a {@code body}, with free text or line breaks
      * between them.
      */
