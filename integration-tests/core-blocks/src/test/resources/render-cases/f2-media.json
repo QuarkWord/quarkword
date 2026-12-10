@@ -1,0 +1,68 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "media-video-dimensions",
+      "title": "a video naming a stored video: its dimensions and aspect ratio on the video tag",
+      "url": "/",
+      "markup": "<!-- wp:video {\"id\":{id:clip-mp4}} -->\n<figure class=\"wp-block-video\"><video controls src=\"http://example.org/wp-content/uploads/2026/04/clip.mp4\"></video></figure>\n<!-- /wp:video -->"
+    },
+    {
+      "id": "media-video-saved-style",
+      "title": "a video tag with a saved style, one with a style without a value, and saved dimensions",
+      "url": "/",
+      "markup": "<!-- wp:video {\"id\":{id:clip-mp4}} -->\n<figure class=\"wp-block-video\"><video controls style=\"width:50%\" src=\"http://example.org/wp-content/uploads/2026/04/clip.mp4\"></video></figure>\n<!-- /wp:video -->\n\n<!-- wp:video {\"id\":{id:clip-mp4}} -->\n<figure class=\"wp-block-video\"><video style controls></video></figure>\n<!-- /wp:video -->\n\n<!-- wp:video {\"id\":{id:clip-mp4}} -->\n<figure class=\"wp-block-video\"><video width=\"10\" height=\"20\" controls></video></figure>\n<!-- /wp:video -->"
+    },
+    {
+      "id": "media-video-upper-case",
+      "title": "an upper-case video tag alone is left, and is changed once the lower-case text is elsewhere in the content",
+      "url": "/",
+      "markup": "<!-- wp:video {\"id\":{id:clip-mp4}} -->\n<figure class=\"wp-block-video\"><VIDEO controls src=\"x\"></VIDEO></figure>\n<!-- /wp:video -->\n\n<!-- wp:video {\"id\":{id:clip-mp4}} -->\n<figure class=\"wp-block-video\"><VIDEO src=\"x\"></VIDEO><!-- <video --></figure>\n<!-- /wp:video -->"
+    },
+    {
+      "id": "media-video-text-only",
+      "title": "the text <video in a paragraph and a comment, without a video tag",
+      "url": "/",
+      "markup": "<!-- wp:video {\"id\":{id:clip-mp4}} -->\n<figure class=\"wp-block-video\"><p>&lt;video</p><!-- <video --><span></span></figure>\n<!-- /wp:video -->"
+    },
+    {
+      "id": "media-video-ids-that-do-not-count",
+      "title": "ids that are text, a float, a page, a document without dimensions and an id naming nothing",
+      "url": "/",
+      "markup": "<!-- wp:video {\"id\":\"{id:clip-mp4}\"} -->\n<figure class=\"wp-block-video\"><video controls src=\"http://example.org/wp-content/uploads/2026/04/clip.mp4\"></video></figure>\n<!-- /wp:video -->\n\n<!-- wp:video {\"id\":{id:clip-mp4}.0} -->\n<figure class=\"wp-block-video\"><video controls src=\"http://example.org/wp-content/uploads/2026/04/clip.mp4\"></video></figure>\n<!-- /wp:video -->\n\n<!-- wp:video {\"id\":{id:plain-host}} -->\n<figure class=\"wp-block-video\"><video controls src=\"http://example.org/wp-content/uploads/2026/04/clip.mp4\"></video></figure>\n<!-- /wp:video -->\n\n<!-- wp:video {\"id\":{id:doc-pdf}} -->\n<figure class=\"wp-block-video\"><video controls src=\"http://example.org/wp-content/uploads/2026/04/clip.mp4\"></video></figure>\n<!-- /wp:video -->\n\n<!-- wp:video {\"id\":1999999999} -->\n<figure class=\"wp-block-video\"><video controls src=\"http://example.org/wp-content/uploads/2026/04/clip.mp4\"></video></figure>\n<!-- /wp:video -->"
+    },
+    {
+      "id": "media-video-of-a-draft-parent",
+      "title": "a video attached to a draft is read whoever views the page",
+      "url": "/",
+      "markup": "<!-- wp:video {\"id\":{id:clip-mp4b}} -->\n<figure class=\"wp-block-video\"><video controls src=\"http://example.org/wp-content/uploads/2026/04/clip-b.mp4\"></video></figure>\n<!-- /wp:video -->"
+    },
+    {
+      "id": "media-video-in-the-content",
+      "title": "a video through the_content on a page",
+      "url": "/?page_id={id:plain-host}",
+      "mode": "the_content",
+      "markup": "<!-- wp:video {\"id\":{id:clip-mp4}} -->\n<figure class=\"wp-block-video\"><video controls src=\"http://example.org/wp-content/uploads/2026/04/clip.mp4\"></video></figure>\n<!-- /wp:video -->"
+    },
+    {
+      "id": "media-file-preview",
+      "title": "the file preview of a stored PDF: the directives, the label and the view module",
+      "url": "/",
+      "markup": "<!-- wp:file {\"id\":{id:doc-pdf},\"href\":\"http://example.org/wp-content/uploads/2026/04/doc.pdf\",\"displayPreview\":true} -->\n<div class=\"wp-block-file\"><object class=\"wp-block-file__embed\" data=\"http://example.org/wp-content/uploads/2026/04/doc.pdf\" type=\"application/pdf\" style=\"width:100%;height:600px\" aria-label=\"Document\"></object><a id=\"wp-block-file--media-1\" href=\"http://example.org/wp-content/uploads/2026/04/doc.pdf\">Document</a><a href=\"http://example.org/wp-content/uploads/2026/04/doc.pdf\" class=\"wp-block-file__button wp-element-button\" download aria-describedby=\"wp-block-file--media-1\">Download</a></div>\n<!-- /wp:file -->"
+    },
+    {
+      "id": "media-file-preview-in-the-content",
+      "title": "the file preview through the_content on a page",
+      "url": "/?page_id={id:plain-host}",
+      "mode": "the_content",
+      "markup": "<!-- wp:file {\"id\":{id:doc-pdf},\"href\":\"http://example.org/wp-content/uploads/2026/04/doc.pdf\",\"displayPreview\":true} -->\n<div class=\"wp-block-file\"><object class=\"wp-block-file__embed\" data=\"http://example.org/wp-content/uploads/2026/04/doc.pdf\" type=\"application/pdf\" style=\"width:100%;height:600px\" aria-label=\"Document\"></object><a id=\"wp-block-file--media-1\" href=\"http://example.org/wp-content/uploads/2026/04/doc.pdf\">Document</a><a href=\"http://example.org/wp-content/uploads/2026/04/doc.pdf\" class=\"wp-block-file__button wp-element-button\" download aria-describedby=\"wp-block-file--media-1\">Download</a></div>\n<!-- /wp:file -->"
+    },
+    {
+      "id": "media-file-without-preview",
+      "title": "a file block without a preview",
+      "url": "/",
+      "markup": "<!-- wp:file {\"id\":{id:doc-pdf},\"href\":\"http://example.org/wp-content/uploads/2026/04/doc.pdf\"} -->\n<div class=\"wp-block-file\"><a id=\"wp-block-file--media-1\" href=\"http://example.org/wp-content/uploads/2026/04/doc.pdf\">Document</a><a href=\"http://example.org/wp-content/uploads/2026/04/doc.pdf\" class=\"wp-block-file__button wp-element-button\" download aria-describedby=\"wp-block-file--media-1\">Download</a></div>\n<!-- /wp:file -->"
+    }
+  ]
+}

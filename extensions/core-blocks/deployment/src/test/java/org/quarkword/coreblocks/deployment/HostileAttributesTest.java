@@ -39,19 +39,36 @@ class HostileAttributesTest {
     BlockRendering rendering;
 
     /**
-     * One saved block: its markup, the saved HTML the render works on, the attribute added to the first tag (or none)
-     * and the properties of the first tag's style after the render, in order.
+     * One saved block: its markup, the tags expected after the render (each as {@link #tags} writes it: the saved
+     * markup's tags with the attributes the block documents added) and the properties of the first tag's style after
+     * the render, in order.
      */
-    record Case(String label, String markup, String saved, String addedToFirst, List<String> firstStyle) {}
+    record Case(String label, String markup, List<String> expectedTags, List<String> firstStyle) {}
 
     private static Case buttonWidth(String json, List<String> style) {
         boolean added = !style.equals(List.of("margin"));
         return new Case(
                 "button width " + json,
                 "<!-- wp:button " + ButtonTest.width(json) + " -->" + BUTTON + "<!-- /wp:button -->",
-                BUTTON,
-                added ? "style" : "",
+                added ? withFirst(tags(BUTTON), "style") : tags(BUTTON),
                 style);
+    }
+
+    /** A file block with a preview whose object holds the saved {@code aria-label} attribute text. */
+    private static Case fileLabel(String label) {
+        String saved = "<div class=\"wp-block-file\"><object data=\"http://example.org/doc.pdf\"" + label
+                + "></object><a href=\"http://example.org/doc.pdf\">doc</a></div>";
+        List<String> expected = withFirst(tags(saved), "data-wp-interactive");
+        String object = expected.get(1);
+        for (String attribute : List.of("aria-label", "data-wp-bind--hidden", "hidden")) {
+            object = withAttribute(object, attribute);
+        }
+        expected.set(1, object);
+        return new Case(
+                "file label" + label,
+                "<!-- wp:file {\"displayPreview\":true} -->" + saved + "<!-- /wp:file -->",
+                expected,
+                List.of());
     }
 
     private static List<Case> cases() {
@@ -78,6 +95,12 @@ class HostileAttributesTest {
         cases.add(buttonWidth("\"\\\"><x;y:z%\"", List.of("--wp--block-button--width", "margin")));
         cases.add(buttonWidth("\"var:preset|dimension|\\\"><x;y:z\"", width));
         cases.add(buttonWidth("\"var:preset|dimension|)};x{\"", width));
+        // a file label that would close the attribute or open an element is written escaped, inside "Embed of …."
+        cases.add(fileLabel(" aria-label=\"&quot;&gt;&lt;script&gt;\""));
+        cases.add(fileLabel(" aria-label='\"><script>alert(1)</script>'"));
+        cases.add(fileLabel(" aria-label=\"&#34; onerror=&#34;x\""));
+        cases.add(fileLabel(" aria-label=\"x\" aria-label=\"\"><img src=x onerror=y>\""));
+        cases.add(fileLabel(" aria-label=\"\u0000\u2028&amp;lt;b&gt;\""));
         return cases;
     }
 
@@ -89,13 +112,9 @@ class HostileAttributesTest {
     void savedAttributesNeverAddMarkupOrDeclarations() {
         for (Case c : cases()) {
             String html = render(c.label(), c.markup());
-            List<String> expected = tags(c.saved());
-            if (!c.addedToFirst().isEmpty()) {
-                expected.set(0, withAttribute(expected.get(0), c.addedToFirst()));
-            }
             assertThat(tags(html))
                     .as("tags and attribute names of %s: %s", c.label(), html)
-                    .isEqualTo(expected);
+                    .isEqualTo(c.expectedTags());
             HtmlTagProcessor first = new HtmlTagProcessor(html);
             assertThat(first.nextTag()).isTrue();
             String style = first.getAttribute("style");

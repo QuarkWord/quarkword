@@ -1158,5 +1158,373 @@
     "family": "button",
     "markup": "<!-- wp:button {\"style\":{\"dimensions\":{\"width\":\"'><script>x</script>\"}}} --><div class=\"wp-block-button\" style=\"margin:0\"><a class=\"wp-block-button__link wp-element-button\">Go</a></div><!-- /wp:button -->",
     "content": false
+  },
+  {
+    "id": "qwclassic/file-no-preview",
+    "title": "file: without a preview the content is kept",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"id\":9,\"href\":\"http://example.org/wp-content/uploads/2026/01/doc.pdf\"} --><div class=\"wp-block-file\"><a id=\"wp-block-file--media-1\" href=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\">doc</a><a href=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\" class=\"wp-block-file__button wp-element-button\" download aria-describedby=\"wp-block-file--media-1\">Download</a></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-preview",
+    "title": "file: a preview gets the directives and the label",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"id\":9,\"href\":\"http://example.org/wp-content/uploads/2026/01/doc.pdf\",\"displayPreview\":true} --><div class=\"wp-block-file\"><object data=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\" type=\"application/pdf\" style=\"width:100%;height:600px\" aria-label=\"doc\"></object><a id=\"wp-block-file--media-1\" href=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\">doc</a></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-preview-label-pdf-embed",
+    "title": "file: the label PDF embed stays",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><div class=\"wp-block-file\"><object class=\"wp-block-file__embed\" data=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\" type=\"application/pdf\" aria-label=\"PDF embed\"></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-preview-no-label",
+    "title": "file: no label gives PDF embed",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><div class=\"wp-block-file\"><object data=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\"></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-preview-hostile-label",
+    "title": "file: a hostile label is escaped once",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><div class=\"wp-block-file\"><object data=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\" aria-label=\"&quot;&gt;&lt;script&gt;\"></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-preview-no-object",
+    "title": "file: without an object the content is kept and the module queued",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><div class=\"wp-block-file\"><a href=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\">doc</a></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-preview-text-1",
+    "title": "file: displayPreview \"1\" counts",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":\"1\"} --><div class=\"wp-block-file\"><object data=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\"></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-label-without-value",
+    "title": "file: a label without a value",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><div class=\"wp-block-file\"><object aria-label data=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\"></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-label-zero",
+    "title": "file: the label \"0\"",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><div class=\"wp-block-file\"><object aria-label=\"0\" data=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\"></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-label-empty",
+    "title": "file: an empty label",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><div class=\"wp-block-file\"><object aria-label=\"\" data=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\"></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-label-reference",
+    "title": "file: a label with a character reference",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><div class=\"wp-block-file\"><object aria-label=\"a &amp; b\" data=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\"></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-label-space",
+    "title": "file: a label of one space",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><div class=\"wp-block-file\"><object aria-label=\" \" data=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\"></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-label-lower-case-pdf-embed",
+    "title": "file: the label pdf embed in lower case",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><div class=\"wp-block-file\"><object aria-label=\"pdf embed\"></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-object-first",
+    "title": "file: the object is the first tag",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><object data=\"x\"></object><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-two-objects",
+    "title": "file: only the first object changes",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><div class=\"wp-block-file\"><object aria-label=\"a\"></object><object aria-label=\"b\"></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-upper-case-object",
+    "title": "file: upper-case tag and attribute names",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><div class=\"wp-block-file\"><OBJECT ARIA-LABEL=\"Doc\"></OBJECT></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-text-only",
+    "title": "file: text without a tag",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} -->just text<!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-void",
+    "title": "file: a void block with a preview",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-saved-directives",
+    "title": "file: saved directives are replaced",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><div data-wp-interactive=\"other\" class=\"wp-block-file\"><object hidden=\"no\" data-wp-bind--hidden=\"x\"></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-comment-first",
+    "title": "file: a comment before the first tag",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><!-- c --><div class=\"wp-block-file\"><object></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-display-preview-text-false",
+    "title": "file: displayPreview \"false\"",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":\"false\"} --><div class=\"wp-block-file\"><object></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-display-preview-text-0",
+    "title": "file: displayPreview \"0\"",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":\"0\"} --><div class=\"wp-block-file\"><object></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-display-preview-text-yes",
+    "title": "file: displayPreview \"yes\"",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":\"yes\"} --><div class=\"wp-block-file\"><object></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-display-preview-number-1",
+    "title": "file: displayPreview 1",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":1} --><div class=\"wp-block-file\"><object></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-display-preview-number-0",
+    "title": "file: displayPreview 0",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":0} --><div class=\"wp-block-file\"><object></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-display-preview-false",
+    "title": "file: displayPreview false",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":false} --><div class=\"wp-block-file\"><object></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-display-preview-text-true",
+    "title": "file: displayPreview \"true\"",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":\"true\"} --><div class=\"wp-block-file\"><object></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-display-preview-list",
+    "title": "file: displayPreview [1]",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":[1]} --><div class=\"wp-block-file\"><object></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-display-preview-null",
+    "title": "file: displayPreview null",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":null} --><div class=\"wp-block-file\"><object></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/file-display-preview-empty-text",
+    "title": "file: displayPreview \"\"",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":\"\"} --><div class=\"wp-block-file\"><object></object></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/video-attachment-missing",
+    "title": "video: an id naming no post",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:video {\"id\":1999999999} --><figure class=\"wp-block-video\"><video controls src=\"http://example.org/v.mp4\"></video></figure><!-- /wp:video -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/video-id-text",
+    "title": "video: an id saved as text",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:video {\"id\":\"11\"} --><figure class=\"wp-block-video\"><video controls src=\"http://example.org/v.mp4\"></video></figure><!-- /wp:video -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/video-id-float",
+    "title": "video: an id saved as a float",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:video {\"id\":11.0} --><figure class=\"wp-block-video\"><video src=\"x\"></video></figure><!-- /wp:video -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/video-no-video-tag",
+    "title": "video: no video tag",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:video {\"id\":1999999999} --><figure class=\"wp-block-video\"><p>&lt;video</p></figure><!-- /wp:video -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/video-text-only",
+    "title": "video: <video in text and a comment only",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:video {\"id\":1999999999} --><figure class=\"wp-block-video\"><p>&lt;video</p><!-- <video --><span></span></figure><!-- /wp:video -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/video-upper-case-tag",
+    "title": "video: an upper-case tag",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:video {\"id\":1999999999} --><figure class=\"wp-block-video\"><VIDEO controls src=\"x\"></VIDEO></figure><!-- /wp:video -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/video-void",
+    "title": "video: a void block",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:video {\"id\":1999999999} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/video-no-id",
+    "title": "video: no id",
+    "theme": "qwclassic",
+    "family": "file",
+    "markup": "<!-- wp:video {} --><figure class=\"wp-block-video\"><video controls src=\"http://example.org/v.mp4\"></video></figure><!-- /wp:video -->",
+    "content": false
+  },
+  {
+    "id": "lb/file-no-preview",
+    "title": "file: without a preview the content is kept",
+    "theme": "lb",
+    "family": "file",
+    "markup": "<!-- wp:file {\"id\":9,\"href\":\"http://example.org/wp-content/uploads/2026/01/doc.pdf\"} --><div class=\"wp-block-file\"><a id=\"wp-block-file--media-1\" href=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\">doc</a><a href=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\" class=\"wp-block-file__button wp-element-button\" download aria-describedby=\"wp-block-file--media-1\">Download</a></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "lb/file-preview",
+    "title": "file: a preview gets the directives and the label",
+    "theme": "lb",
+    "family": "file",
+    "markup": "<!-- wp:file {\"id\":9,\"href\":\"http://example.org/wp-content/uploads/2026/01/doc.pdf\",\"displayPreview\":true} --><div class=\"wp-block-file\"><object data=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\" type=\"application/pdf\" style=\"width:100%;height:600px\" aria-label=\"doc\"></object><a id=\"wp-block-file--media-1\" href=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\">doc</a></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "lb/file-preview-no-object",
+    "title": "file: without an object the content is kept and the module queued",
+    "theme": "lb",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><div class=\"wp-block-file\"><a href=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\">doc</a></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "lb/video-attachment-missing",
+    "title": "video: an id naming no post",
+    "theme": "lb",
+    "family": "file",
+    "markup": "<!-- wp:video {\"id\":1999999999} --><figure class=\"wp-block-video\"><video controls src=\"http://example.org/v.mp4\"></video></figure><!-- /wp:video -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/file-no-preview",
+    "title": "file: without a preview the content is kept",
+    "theme": "lbtop",
+    "family": "file",
+    "markup": "<!-- wp:file {\"id\":9,\"href\":\"http://example.org/wp-content/uploads/2026/01/doc.pdf\"} --><div class=\"wp-block-file\"><a id=\"wp-block-file--media-1\" href=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\">doc</a><a href=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\" class=\"wp-block-file__button wp-element-button\" download aria-describedby=\"wp-block-file--media-1\">Download</a></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/file-preview",
+    "title": "file: a preview gets the directives and the label",
+    "theme": "lbtop",
+    "family": "file",
+    "markup": "<!-- wp:file {\"id\":9,\"href\":\"http://example.org/wp-content/uploads/2026/01/doc.pdf\",\"displayPreview\":true} --><div class=\"wp-block-file\"><object data=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\" type=\"application/pdf\" style=\"width:100%;height:600px\" aria-label=\"doc\"></object><a id=\"wp-block-file--media-1\" href=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\">doc</a></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/file-preview-no-object",
+    "title": "file: without an object the content is kept and the module queued",
+    "theme": "lbtop",
+    "family": "file",
+    "markup": "<!-- wp:file {\"displayPreview\":true} --><div class=\"wp-block-file\"><a href=\"http://example.org/wp-content/uploads/2026/01/doc.pdf\">doc</a></div><!-- /wp:file -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/video-attachment-missing",
+    "title": "video: an id naming no post",
+    "theme": "lbtop",
+    "family": "file",
+    "markup": "<!-- wp:video {\"id\":1999999999} --><figure class=\"wp-block-video\"><video controls src=\"http://example.org/v.mp4\"></video></figure><!-- /wp:video -->",
+    "content": false
   }
 ]

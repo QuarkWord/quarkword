@@ -126,6 +126,15 @@ finds by itself; nothing needs configuring.
   `width: var(--wp--preset--dimension--<slug>)` for a dimension preset. Presets are looked up in the button's own
   `dimensionSizes` setting only (custom, then theme, then default; the first preset with the slug answers), as
   WordPress does. A width that is not one declaration safecss keeps as it is is left out (D7).
+- `core/file` (`FileRenderer`): with a truthy `displayPreview` it queues the script module
+  `@wordpress/block-library/file/view`, puts `data-wp-interactive="core/file"` on the content's first tag, and gives
+  the first `object` after it `data-wp-bind--hidden="!state.hasPdfPreview"`, `hidden` and the label
+  `Embed of <saved label>.` (or `PDF embed` when the saved label is missing, empty, `0` or `PDF embed`). Content
+  without such an `object` comes back as saved, with the module still queued. It reads nothing but the block.
+- `core/video` (`VideoRenderer`): when the content holds the text `<video`, the `id` is an integer above 0 that names
+  an attachment of the site, and that attachment's metadata stores a width and a height above 0, the first `video`
+  tag gets them and `style="aspect-ratio: <w> / <h>;<saved style>"`. It reads the attachment through `RenderMedia`,
+  whoever views the page, as WordPress reads it.
 - `core/details` (`DetailsFilter`, WordPress's `render_block_core/details` at priority 10): in a block that is closed
   when the page loads, every `img` gets `fetchpriority="low"`. It reads the saved `showContent` as saved, so a value
   the schema rejects still counts by PHP's truthiness.

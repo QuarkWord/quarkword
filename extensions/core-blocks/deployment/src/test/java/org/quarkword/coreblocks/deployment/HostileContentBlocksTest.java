@@ -176,4 +176,47 @@ class HostileContentBlocksTest {
                         + " wp-block-button__width wp-block-button__width-50\"><a><!-- c -->")
                 .endsWith(text + "</a></div>");
     }
+
+    @Test
+    void filePreviewAfterAHundredThousandTags() {
+        String tags = "<span>".repeat(ELEMENTS);
+        String html = render(
+                "a file object after a hundred thousand tags",
+                "<!-- wp:file {\"displayPreview\":true} --><div class=\"wp-block-file\">" + tags
+                        + "<object></object></div><!-- /wp:file -->");
+        assertThat(html)
+                .isEqualTo("<div data-wp-interactive=\"core/file\" class=\"wp-block-file\">" + tags
+                        + "<object aria-label=\"PDF embed\" data-wp-bind--hidden=\"!state.hasPdfPreview\" hidden>"
+                        + "</object></div>");
+        // a hundred thousand tags and no object: the content as saved
+        String saved = "<div class=\"wp-block-file\">" + tags + "</div>";
+        assertThat(render(
+                        "a hundred thousand tags without an object",
+                        "<!-- wp:file {\"displayPreview\":true} -->" + saved + "<!-- /wp:file -->"))
+                .isEqualTo(saved);
+    }
+
+    @Test
+    void megabyteFileLabel() {
+        String label = "a&amp;".repeat(MEGABYTE / 8);
+        String html = render(
+                "a megabyte file label",
+                "<!-- wp:file {\"displayPreview\":true} --><div class=\"wp-block-file\"><object aria-label=\"" + label
+                        + "\"></object></div><!-- /wp:file -->");
+        assertThat(html)
+                .isEqualTo("<div data-wp-interactive=\"core/file\" class=\"wp-block-file\"><object"
+                        + " data-wp-bind--hidden=\"!state.hasPdfPreview\" hidden aria-label=\"Embed of " + label
+                        + ".\"></object></div>");
+    }
+
+    @Test
+    void videoTextAfterAHundredThousandTags() {
+        // no attachment is read for an id naming none, whatever the content holds
+        String tags = "<span>".repeat(ELEMENTS);
+        String saved = "<figure class=\"wp-block-video\">" + tags + "<video src=\"x\"></video></figure>";
+        assertThat(render(
+                        "a video tag after a hundred thousand tags",
+                        "<!-- wp:video {\"id\":1999999999} -->" + saved + "<!-- /wp:video -->"))
+                .isEqualTo(saved);
+    }
 }

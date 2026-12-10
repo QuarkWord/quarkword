@@ -420,6 +420,111 @@ public final class MarkupArbitraries {
     }
 
     /**
+     * File and video blocks, half each. File blocks: every saved form of {@code displayPreview} (booleans, numbers, the
+     * texts the boolean schema takes and one it rejects, null, a list), a wrapper or none, and objects with any
+     * label (none, without a value, empty, {@code "0"}, {@code PDF embed} in either case, text with references, a
+     * hostile one), in upper case, first or second, with links and comments around them. Video blocks: ids that name
+     * no attachment (text, float, zero, negative, a boolean, a number no test stores), around a lower- or upper-case
+     * {@code video} tag, the text {@code <video} in a paragraph, a comment or an unfinished tag, and saved styles and
+     * dimensions.
+     */
+    public static Gen<String> file() {
+        Gen<String> preview = elements(
+                "true",
+                "true",
+                "true",
+                "false",
+                "1",
+                "0",
+                "\"1\"",
+                "\"0\"",
+                "\"true\"",
+                "\"false\"",
+                "\"yes\"",
+                "\"\"",
+                "null",
+                "[1]",
+                "{}");
+        Gen<String> fileAttributes = random -> {
+            int kind = random.nextInt(8);
+            if (kind == 0) {
+                return "";
+            }
+            String id = random.nextBoolean() ? "" : "\"id\":9,\"href\":\"http://example.org/doc.pdf\",";
+            return " {" + id + "\"displayPreview\":" + preview.next(random) + "}";
+        };
+        Gen<String> label = elements(
+                "",
+                "",
+                " aria-label=\"doc\"",
+                " aria-label",
+                " aria-label=\"\"",
+                " aria-label=\"0\"",
+                " aria-label=\" \"",
+                " aria-label=\"PDF embed\"",
+                " aria-label=\"pdf embed\"",
+                " ARIA-LABEL=\"Doc\"",
+                " aria-label=\"a &amp; b &#8217;\"",
+                " aria-label=\"&quot;&gt;&lt;script&gt;\"",
+                " aria-label='x\"y'",
+                " aria-label=\"x\" aria-label=\"y\"");
+        Gen<String> objectOpen = elements(
+                "<object data=\"http://example.org/doc.pdf\" type=\"application/pdf\"",
+                "<object",
+                "<object class=\"wp-block-file__embed\" style=\"width:100%;height:600px\"",
+                "<OBJECT",
+                "<object hidden=\"no\" data-wp-bind--hidden=\"x\"");
+        Gen<String> object = random -> objectOpen.next(random) + label.next(random) + "></object>";
+        Gen<String> other = elements(
+                "",
+                "",
+                "<a href=\"http://example.org/doc.pdf\">doc</a>",
+                "<a href=\"http://example.org/doc.pdf\" class=\"wp-block-file__button wp-element-button\" download>"
+                        + "Download</a>",
+                "<!-- <object> -->",
+                "text",
+                "<p>&lt;object</p>");
+        Gen<String> wrapper = elements(
+                "<div class=\"wp-block-file\">",
+                "<div class=\"wp-block-file\">",
+                "<div data-wp-interactive=\"other\" class=\"wp-block-file\">",
+                "<DIV CLASS=\"wp-block-file x\">",
+                "<!-- c --><div class=\"wp-block-file\">",
+                "");
+        Gen<String> fileBody = random -> {
+            String open = wrapper.next(random);
+            StringBuilder inner = new StringBuilder(other.next(random));
+            int objects = random.nextInt(4) == 0 ? 0 : 1 + random.nextInt(2);
+            for (int i = 0; i < objects; i++) {
+                inner.append(object.next(random)).append(other.next(random));
+            }
+            return open + inner + (open.isEmpty() ? "" : "</div>");
+        };
+        Gen<String> id =
+                elements("1999999999", "1999999999", "\"11\"", "11.0", "1.1e1", "0", "-11", "true", "null", "[11]");
+        Gen<String> videoAttributes = random -> random.nextInt(6) == 0 ? "" : " {\"id\":" + id.next(random) + "}";
+        Gen<String> videoTag = elements(
+                "<video controls src=\"http://example.org/v.mp4\"></video>",
+                "<video controls src=\"http://example.org/v.mp4\"></video>",
+                "<video controls style=\"width:50%\" src=\"x\"></video>",
+                "<video style controls></video>",
+                "<video width=\"10\" height=\"20\" controls></video>",
+                "<VIDEO controls src=\"x\"></VIDEO>",
+                "<video-x></video-x><VIDEO src=\"x\"></VIDEO>",
+                "<p>&lt;video</p>",
+                "<!-- <video --><span></span>",
+                "<video",
+                "<video src=a></video><video src=b></video>",
+                "");
+        Gen<String> videoBody = random -> "<figure class=\"wp-block-video\">" + videoTag.next(random)
+                + (random.nextInt(4) == 0 ? "<figcaption class=\"wp-element-caption\">c</figcaption>" : "")
+                + "</figure>";
+        Gen<String> files = blocks("file", fileAttributes, fileBody);
+        Gen<String> videos = blocks("video", videoAttributes, videoBody);
+        return random -> random.nextBoolean() ? files.next(random) : videos.next(random);
+    }
+
+    /**
      * One to three blocks of {@code name}, each void, empty or with a {@code body}, with free text or line breaks
      * between them.
      */
