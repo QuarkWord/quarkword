@@ -200,12 +200,12 @@ The limit row is covered by unit tests. A row that is no longer a difference kee
 | D9 | (no longer a difference: attribute numbers of any length are read as PHP's `json_decode` reads them) | | |
 | D10 | an integer beyond 64 bits put into a block through the API stays exact and is written so | PHP has no such integers: they are floats (`1.2345678901234567e+19`) | precision; parsed attributes have none |
 | D11 | a number that overflows to infinity is written as `null` | encoding fails and all attributes are dropped | that is data loss |
-| D12 | `{"0":"x","1":"y"}` stays an object | becomes a list, written `["x","y"]`, which no longer parses as attributes | that corrupts the block |
+| D12 | `{"0":"x","1":"y"}` stays an object, when serialized and when read by `decodeJson` | becomes a list (`json_decode($text, true)` gives one too), written `["x","y"]`, which no longer parses as attributes | that corrupts the block |
 | D13 | `{}` inside attributes stays `{}` | written as `[]` | same meaning |
 | D20 | attributes of any size parse in linear time | PCRE limits turn the whole document into one freeform block | robustness |
 | (limit) | the text repeated into recovered copies is bounded by the larger of `maxRecoveredChars` (default 8 000 000) and `recoveredCharsPerInputChar` (default 16) times the input length; exceeding it throws `BlockParseException` | builds the tree, bounded only by PHP's `memory_limit` | each block left open at the end repeats the rest of the document, so 1024 unclosed openers before 1 MB of text would copy about 1 GB |
 
-D10 to D13 concern `serialize` and `serializeCanonical`. `stripCustomCss` writes the attributes it changes as
+D10 to D13 concern `serialize` and `serializeCanonical`, and D12 `decodeJson` too. `stripCustomCss` writes the attributes it changes as
 WordPress does: integers beyond 64 bits become floats, `{}` and numeric-key objects become lists, and an attribute
 number that overflows to infinity removes all attributes of that block. Its comparison with WordPress lives in the
 posts module (`SaveParityTest`), not in this module's parity tests.
