@@ -77,3 +77,5 @@ e197e1f2a78b4b6ffffd1687bdedf0c254d2a8cf013f6d8c8e55c0ac53facd3e  wp-includes/cl
 # save filters (persistence, security)
 55bbf47fb835a0f64f28423d475b51f7fa72479f319fca417b4f23990d44f897  wp-includes/default-filters.php
 c837321fbf722f89a080324f3c742b0c44e5853c9bd6d305cb894b5f664fc6cc  wp-includes/user.php
+# the time-to-read block counter (lib-wp-formatting)
+ff369002ad2bfbd3e30f4a5e6eff9a8777b78ab1473ee3338a1f98ce9bafe11d  wp-includes/blocks/post-time-to-read.php
