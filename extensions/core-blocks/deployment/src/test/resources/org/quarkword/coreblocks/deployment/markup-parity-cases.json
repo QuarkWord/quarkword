@@ -4334,5 +4334,29 @@
     "family": "footnotes",
     "markup": "<!-- wp:footnotes {\"style\":{\"color\":{\"text\":\"#f00\"},\"typography\":{\"fontSize\":\"2rem\"}},\"fontSize\":\"large\",\"anchor\":\"fns\"} /-->",
     "content": false
+  },
+  {
+    "id": "qwclassic/playlist-without-tracks-in-the-content",
+    "title": "playlist: the page's own tracks for a logged-out visitor, an id naming no attachment and an id list naming none: nothing, and nothing queued",
+    "theme": "qwclassic",
+    "family": "playlist",
+    "markup": "[playlist]\n\n[playlist ids=\"5\"]\n\n[playlist ids=\" , \"]",
+    "content": true
+  },
+  {
+    "id": "lb/playlist-without-tracks-in-the-content",
+    "title": "playlist: the page's own tracks for a logged-out visitor, an id naming no attachment and an id list naming none: nothing, and nothing queued",
+    "theme": "lb",
+    "family": "playlist",
+    "markup": "[playlist]\n\n[playlist ids=\"5\"]\n\n[playlist ids=\" , \"]",
+    "content": true
+  },
+  {
+    "id": "lbtop/playlist-without-tracks-in-the-content",
+    "title": "playlist: the page's own tracks for a logged-out visitor, an id naming no attachment and an id list naming none: nothing, and nothing queued",
+    "theme": "lbtop",
+    "family": "playlist",
+    "markup": "[playlist]\n\n[playlist ids=\"5\"]\n\n[playlist ids=\" , \"]",
+    "content": true
   }
 ]

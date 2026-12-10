@@ -398,6 +398,11 @@ public class MediaRenderMedia implements RenderMedia {
             }
 
             @Override
+            public boolean hasMetadata() {
+                return !metadata.isEmpty();
+            }
+
+            @Override
             public OptionalInt width() {
                 return width;
             }

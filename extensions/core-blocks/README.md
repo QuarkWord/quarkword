@@ -247,6 +247,22 @@ finds by itself; nothing needs configuring.
   included: ids and contents that are numbers, booleans or null as PHP writes them (`5`, `1`, nothing), an id that is
   a list or an object as `Array`, and a missing key, or an entry that is a number, a boolean, null or a list, as
   nothing. An entry that is a text, or whose content is a list or an object, is skipped (D12).
+- `[playlist]` (`PlaylistShortcode`, a `ShortcodeProvider` that replaces blocks-render's kept text): WordPress's
+  player markup for the audio attachments (or, for any `type` but `audio`, the video ones) an `ids` or `include` list
+  names, in the list's order unless `orderby` says otherwise, or for the children of the post `id` names (by default
+  the current post). The children are shown only to a viewer with `read_post` on that post, so never to a logged-out
+  visitor, and only when its password is not required for the request; an `ids` list lists the attachments it names,
+  whoever asks, as in WordPress. An `id` names a post only when it is an integer above 0 or a text of ASCII digits, and
+  an id list with no piece lists nothing (D28). The markup is an empty `audio` or `video` element sized from the
+  theme's `$content_width` (less 22 pixels; 640 by 360 without one, a video track's own dimensions resizing the
+  height), a `<noscript>` list of links to the files and the tracks as JSON in a
+  `<script type="application/json">`, written as `wp_json_encode` with `JSON_HEX_TAG | JSON_UNESCAPED_SLASHES` writes
+  it. Each track has its file, type (D30), title, caption, description, the display keys of its stored metadata,
+  a video's dimensions (D29), and, unless `images` is empty or `0`, its own featured image at `full` and `thumbnail`,
+  or the type's icon without one. The first playlist of a request that shows tracks queues the style
+  `wp-mediaelement` and the script `wp-playlist` and adds WordPress's playlist templates to the footer (D31); the
+  player itself is the scripts' work. There is no `post_playlist` filter and no feed form. The `core/playlist` block
+  is not rendered yet.
 - `core/details` (`DetailsFilter`, WordPress's `render_block_core/details` at priority 10): in a block that is closed
   when the page loads, every `img` gets `fetchpriority="low"`. It reads the saved `showContent` as saved, so a value
   the schema rejects still counts by PHP's truthiness.
@@ -317,6 +333,12 @@ blocks module's, and the oEmbed limit blocks-render's:
   author's private post) and of a protected post whose password the request did not give are not written (D15). Each
   footnote's content passes `wp_kses_post` when it renders, whatever its author could save, and its id is
   attribute-escaped, so no stored footnote adds a script, an event handler or an attribute.
+- **Playlists list only what the viewer may read.** The children of a post are listed only for a viewer with
+  `read_post` on it whose request gave its password, if it has one; a post of another site, or a draft the viewer may
+  not read, lists nothing. A garbled `id` (`0`, text, `" 5"`) or an id list with no piece lists nothing (D28), where
+  WordPress lists attachments of the whole site or reads the id loosely. The tracks' JSON escapes `<` and `>`, so no title, caption or tag closes its script;
+  the style is attribute-escaped. As in WordPress, the link list prints each title as stored (titles pass the save
+  filters of their author), and an `ids` list shows the attachments it names whatever their parent.
 - **Gallery gaps are WordPress's.** A gap holding a backslash, `(`, `&`, `=`, `}` or `/*` gives the default gap, so
   no saved gap ends the gallery's rule or opens a function, and the style engine keeps markup out of the stylesheet. A
   `;` inside a gap (`1px;color:red`) adds a declaration to the gallery's own rule, and a `{` passes too (`1px{`), so a
@@ -370,3 +392,8 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D25 | The media-text writes its empty featured image only where the markup stays well-formed: after an opener text whose `>` ends a token (a real tag, or a bogus comment the text closes, after which the image is a tag of its own) or inside a closed HTML comment, where WordPress writes it too. WordPress writes it after every match of its pattern over the raw text, so a `<figure id="wp-block-media-text__media-1" class="wp-block-media-text__media">` text inside the text of a raw-text element (script, style, textarea, title, xmp, iframe, noembed, noframes), an attribute value, an unclosed comment or an unclosed tag at the end of the content gets `<img class="wp-block-media-text__featured_image">` written into that text. |
 | D26 | A tabs anchor saved as a list or an object counts as no anchor: the block draws a `tabs_<n>` id. WordPress stops the page with a `TypeError`. |
 | D27 | A gallery of attached media whose context `postId` is a number not written as an integer or a text of ASCII digits (`" 5"`, `5.7`, `"1e1"`), or is not a number (`"5abc"`, `true`, a list), shows no images. WordPress reads the first as the post it rounds to (`" 5"` and `5.7` as post 5, `"1e1"` as post 10), and for the second queries with no parent at all, listing up to 100 image attachments of the whole site, those attached to posts the viewer may not read included. The render pipeline gives integer ids, so only a block providing its own `postId` context can show the difference. |
+| D28 | A `[playlist]` whose `id` is `0`, `""` or text (`abc`), or is written otherwise than as an integer or ASCII digits (`" 5"`, `5abc`, `5.7`), lists nothing; so does one with no `id` and no current post, and one whose `ids` or `include` list parses to no piece (`" , "`, `","`). WordPress reads the `id` with PHP's `(int)`: `0`, `""`, text and no current post list the unattached audio or video of the whole site without any check, and `" 5"`, `5abc` and `5.7` name post 5; a list with no piece lists one attachment of the whole site. Other inputs (a negative or out-of-range `id`, a list naming only `0` or text) give nothing on both. |
+| D29 | A video track whose stored width or height is not an integer (a text `"1000"`, a fraction) is sized as one without dimensions (640 by 360, the height of the track before it). WordPress uses any non-empty value. QuarkWord's media module stores integers, so only metadata written otherwise can show it. |
+| D30 | A track's `type` is the attachment's stored type and its icon the stored type's kind (`audio.svg` or `video.svg`). WordPress takes the type from the file URL's extension through its default type list (`wp_get_mime_types`) and the icon from the stored file's extension first. The media module stores the type its allowed types give the file name's extension, so they differ for a file URL that does not end in the file's extension, and for an extension that `quarkword.media.allowed-types` maps to another type than WordPress's default list. |
+| D31 | The playlist templates are added to the footer markup when the first playlist renders, after any footer markup added before them (the lightbox overlay). WordPress prints them at `wp_footer` priority 0, before the overlay. |
+| D32 | On a classic theme's page, the lightbox overlay is printed before the duotone SVG filters in the footer. WordPress prints the duotone filters first (`WP_Duotone::output_footer_assets`, hooked to `wp_footer` at priority 10 when WordPress loads), then the overlay (hooked at priority 10 when the first lightbox image renders), whatever the blocks' order. |

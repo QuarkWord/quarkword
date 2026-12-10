@@ -44,3 +44,17 @@ none html D12 a footnote entry that is a text or whose content is a list or an o
 none html D15 a post the viewer may not read, or a postId context that is neither an integer above 0 nor a text of digits, gives no footnotes here; WordPress reads any post's footnotes (a negative id even past the password), and no case renders such a post
 # The render pipeline gives integer post ids; no case gives a gallery another postId context.
 none html D27 a gallery of attached media whose postId context is a number not written as an integer or digits, or not a number, shows no images; WordPress reads the first as the rounded post and runs the second with no parent filter, listing the whole site's image attachments
+
+# The image sizes fix's inline style is queued by the first content filter here, first in the page's head in WordPress.
+playlist-*-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+# A playlist id names a post only when it is an integer above 0 or a text of digits, and an id list must name an id.
+playlist-garbled-ids-in-the-content html D28 an id that is text and an id list naming no id list nothing; WordPress lists the unattached audio of the whole site for the first and an attachment of the whole site for the second
+playlist-garbled-ids-in-the-content scripts D28 nothing is listed, so the playlist script is not queued; WordPress queues it for the attachments it lists
+playlist-garbled-ids-in-the-content footer D28 nothing is listed, so the playlist templates are not added; WordPress prints them for the attachments it lists
+# The media module stores integer dimensions and the type the file name gives, so no case can show these.
+none html D29 a video track's width or height stored as text or a fraction counts as none; the media module stores integers
+none html D30 a track's type and icon come from the stored type; WordPress reads the file URL's extension through its default type list, which the stored type follows unless the URL does not end in the extension or quarkword.media.allowed-types maps the extension to another type
+# The playlist templates follow the footer markup added before them; WordPress prints them at priority 0.
+playlist-after-a-lightbox-in-the-content footer D31 the templates come after the lightbox overlay added before them; WordPress prints them first (wp_footer priority 0)
+# The comparison's footer holds only what a render adds to wp_footer; WordPress hooks the duotone filters when it loads.
+none footer D32 the lightbox overlay prints before the duotone SVG filters; WordPress prints the duotone filters first, and the comparison's footer aspect does not hold them

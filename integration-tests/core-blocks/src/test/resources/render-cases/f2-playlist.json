@@ -1,0 +1,116 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "playlist-ids-audio-in-the-content",
+      "title": "two audio playlists by id: the second with a hostile style, no track list and no images; the style, the script and the templates once",
+      "url": "/?page_id={id:playlist-host}",
+      "mode": "the_content",
+      "markup": "[playlist ids=\"{id:tone-wav}\"]\n\n[playlist ids=\"{id:tone-wav}\" style=\"dark&quot; x\" tracklist=\"false\" images=\"0\"]"
+    },
+    {
+      "id": "playlist-ids-video-in-the-content",
+      "title": "a video playlist by id in the list's order, a draft's attachment included; any type but audio is video",
+      "url": "/?page_id={id:playlist-host}",
+      "mode": "the_content",
+      "markup": "[playlist type=\"video\" ids=\"{id:clip-mp4b},{id:clip-mp4}\"]\n\n[playlist type=\"AUDIO\" ids=\"{id:clip-mp4}\"]"
+    },
+    {
+      "id": "playlist-no-tracks-in-the-content",
+      "title": "no audio among the named attachments, and an id naming nothing: nothing, and nothing queued",
+      "url": "/?page_id={id:playlist-host}",
+      "mode": "the_content",
+      "markup": "[playlist ids=\"{id:doc-pdf}\"]\n\n[playlist ids=\"999999\"]"
+    },
+    {
+      "id": "playlist-children-anonymous-in-the-content",
+      "title": "the page's own audio and video for a logged-out visitor: nothing, as read_post needs a user",
+      "url": "/?page_id={id:playlist-host}",
+      "mode": "the_content",
+      "markup": "[playlist]\n\n[playlist type=\"video\"]"
+    },
+    {
+      "id": "playlist-children-reader-in-the-content",
+      "title": "the page's own audio and video for a logged-in subscriber",
+      "url": "/?page_id={id:playlist-host}",
+      "mode": "the_content",
+      "asUser": "reader",
+      "markup": "[playlist]\n\n[playlist type=\"video\"]"
+    },
+    {
+      "id": "playlist-children-draft-reader-in-the-content",
+      "title": "a draft's video for a subscriber: nothing",
+      "url": "/?page_id={id:playlist-host}",
+      "mode": "the_content",
+      "asUser": "reader",
+      "markup": "[playlist type=\"video\" id=\"{id:playlist-draft}\"]"
+    },
+    {
+      "id": "playlist-children-draft-admin-in-the-content",
+      "title": "a draft's video for an administrator",
+      "url": "/?page_id={id:playlist-host}",
+      "mode": "the_content",
+      "asUser": "alice",
+      "markup": "[playlist type=\"video\" id=\"{id:playlist-draft}\"]"
+    },
+    {
+      "id": "playlist-children-password-in-the-content",
+      "title": "the audio of a page with a password the visitor did not give: nothing",
+      "url": "/?page_id={id:plain-host}",
+      "mode": "the_content",
+      "asUser": "reader",
+      "writes": {
+        "posts": [
+          {
+            "ref": "playlist-host",
+            "id": 1115,
+            "type": "page",
+            "title": "Playlist Host",
+            "content": "Content of Playlist Host.",
+            "dateLocal": "2025-08-06 09:00:00",
+            "password": "pw"
+          }
+        ]
+      },
+      "markup": "[playlist id=\"{id:playlist-host}\"]"
+    },
+    {
+      "id": "playlist-children-password-given-in-the-content",
+      "title": "the audio of a page with a password the visitor gave",
+      "url": "/?page_id={id:plain-host}",
+      "mode": "the_content",
+      "asUser": "reader",
+      "postPassword": "pw",
+      "writes": {
+        "posts": [
+          {
+            "ref": "playlist-host",
+            "id": 1115,
+            "type": "page",
+            "title": "Playlist Host",
+            "content": "Content of Playlist Host.",
+            "dateLocal": "2025-08-06 09:00:00",
+            "password": "pw"
+          }
+        ]
+      },
+      "markup": "[playlist id=\"{id:playlist-host}\"]"
+    },
+    {
+      "id": "playlist-garbled-ids-in-the-content",
+      "title": "an id that is text and an id list naming no id",
+      "url": "/?page_id={id:playlist-host}",
+      "mode": "the_content",
+      "asUser": "alice",
+      "markup": "[playlist id=\"abc\"]\n\n[playlist ids=\" , \"]"
+    },
+    {
+      "id": "playlist-after-a-lightbox-in-the-content",
+      "title": "a playlist after a lightbox image: both footers",
+      "url": "/?page_id={id:playlist-host}",
+      "mode": "the_content",
+      "markup": "<!-- wp:image {\"id\":{id:img-a},\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} -->\n<figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/04/img-a.jpg\" alt=\"\" class=\"wp-image-{id:img-a}\"/></figure>\n<!-- /wp:image -->\n\n[playlist ids=\"{id:tone-wav}\"]"
+    }
+  ]
+}

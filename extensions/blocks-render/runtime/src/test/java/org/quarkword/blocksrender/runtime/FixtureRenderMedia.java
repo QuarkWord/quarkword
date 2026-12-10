@@ -258,6 +258,11 @@ final class FixtureRenderMedia implements RenderMedia {
                 }
 
                 @Override
+                public boolean hasMetadata() {
+                    return !TrackFacts.phpEmpty(stored);
+                }
+
+                @Override
                 public OptionalInt width() {
                     return TrackFacts.dimension(stored == null ? null : stored.get("width"));
                 }

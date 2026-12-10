@@ -111,6 +111,12 @@ public interface RenderMedia {
          */
         ObjectNode meta();
 
+        /**
+         * Whether its metadata ({@code wp_get_attachment_metadata}) holds anything: WordPress writes a video track's
+         * dimensions only then.
+         */
+        boolean hasMetadata();
+
         /** The width its metadata stores, when that is an integer. */
         OptionalInt width();
 
@@ -126,12 +132,11 @@ public interface RenderMedia {
         /**
          * Its own featured image at {@code full}; empty when it has none ({@link #thumbnailId()} 0, where WordPress
          * shows the type's icon) or when the featured image has no image there ({@link #thumbnailId()} not 0: a
-         * missing post or a file that is no image, where WordPress writes a source whose {@code src}, {@code width}
-         * and {@code height} are all {@code null}).
+         * missing post or a file that is no image, where WordPress writes no {@code image} for the track).
          */
         Optional<ImageSource> image();
 
-        /** {@link #image()} at {@code thumbnail}. */
+        /** {@link #image()} at {@code thumbnail}; WordPress writes the track's {@code thumb} only when it is present. */
         Optional<ImageSource> thumb();
 
         /**

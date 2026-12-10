@@ -38,6 +38,12 @@
       "url": "/?page_id={id:featured-host}",
       "mode": "the_content",
       "markup": "<!-- wp:image {\"id\":{id:img-a},\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} -->\n<figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/04/img-a.jpg\" alt=\"Saved alt\" class=\"wp-image-{id:img-a}\"/></figure>\n<!-- /wp:image -->"
+    },
+    {
+      "id": "image-duotone-then-lightbox",
+      "title": "a duotone image, then a lightbox image: the duotone filter and the overlay in the footer, in WordPress's order",
+      "url": "/",
+      "markup": "<!-- wp:image {\"id\":{id:img-a},\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"style\":{\"color\":{\"duotone\":[\"#000000\",\"#ffffff\"]}}} -->\n<figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/04/img-a.jpg\" alt=\"\" class=\"wp-image-{id:img-a}\"/></figure>\n<!-- /wp:image -->\n\n<!-- wp:image {\"id\":{id:img-a},\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"lightbox\":{\"enabled\":true}} -->\n<figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/04/img-a.jpg\" alt=\"\" class=\"wp-image-{id:img-a}\"/></figure>\n<!-- /wp:image -->"
     }
   ]
 }

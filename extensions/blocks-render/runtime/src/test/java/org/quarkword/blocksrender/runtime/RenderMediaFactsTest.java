@@ -119,6 +119,7 @@ class RenderMediaFactsTest {
         assertThat(song.fileUrl()).isEqualTo(UPLOADS + "/2026/11/song.mp3");
         assertThat(song.mimeType()).isEqualTo("audio/mpeg");
         assertThat(song.meta()).isEqualTo(json("{\"length_formatted\":\"3:20\"}"));
+        assertThat(song.hasMetadata()).isTrue();
         assertThat(song.width()).isEmpty();
         assertThat(song.image()).isEmpty();
         assertThat(song.thumb()).isEmpty();
@@ -142,8 +143,8 @@ class RenderMediaFactsTest {
 
     @Test
     void aTrackWhoseFeaturedImageHasNoImageKeepsItsId() {
-        // WordPress 7.1.3: a track whose _thumbnail_id names a document or a missing post writes a source of nulls;
-        // only a track without one gets the type's icon
+        // WordPress 7.1.3: a track whose _thumbnail_id names a document or a missing post writes no image and no
+        // thumb; only a track without one gets the type's icon
         GalleryQuery song = new GalleryQuery(
                 Optional.of(List.of(13L)), 0, List.of(), List.of(new PostOrder(OrderKey.POST_IN, true)), false, false);
         MediaTrack document = FixtureRenderMedia.standard()
