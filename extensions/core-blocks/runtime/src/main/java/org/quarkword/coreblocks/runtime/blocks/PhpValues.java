@@ -24,6 +24,15 @@ public final class PhpValues {
     }
 
     /**
+     * PHP's {@code (int)} of a decoded JSON value: an integer as it is; a float truncated, taken modulo 2^64 beyond the
+     * range and 0 when not finite; a numeric text by its leading number, saturating at the range's ends (0 when
+     * infinite); true 1; null, false and an empty list or object 0, any other list or object 1.
+     */
+    public static long toLong(JsonNode value) {
+        return org.quarkword.core.runtime.PhpValues.toLong(value);
+    }
+
+    /**
      * PHP's {@code (string)} of a decoded JSON scalar: a text as it is, an integer in decimal, a float with
      * {@link #floatString}, {@code true} "1", {@code false} and null "". Null for an array or object, which PHP cannot
      * use as a string.

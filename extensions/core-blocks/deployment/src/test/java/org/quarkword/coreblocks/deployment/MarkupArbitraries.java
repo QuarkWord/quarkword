@@ -3,7 +3,11 @@ package org.quarkword.coreblocks.deployment;
 import static org.quarkword.testing.gen.Gens.elements;
 import static org.quarkword.testing.gen.Gens.lists;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.random.RandomGenerator;
+import org.quarkword.coreblocks.runtime.ClasspathCoreAssetData;
 import org.quarkword.testing.gen.Gen;
 
 /**
@@ -522,6 +526,255 @@ public final class MarkupArbitraries {
         Gen<String> files = blocks("file", fileAttributes, fileBody);
         Gen<String> videos = blocks("video", videoAttributes, videoBody);
         return random -> random.nextBoolean() ? files.next(random) : videos.next(random);
+    }
+
+    /**
+     * Icon blocks: every icon of WordPress's icon library by name, and names it does not hold (no prefix, another case,
+     * white space, a path, a number, a list); text, background and border colours as presets (named, empty,
+     * {@code "0"}, hostile slugs) and custom values (lengths, presets, values the schema or the style engine rejects);
+     * border radius, style, width and sides, padding and width in every saved form; rotations as integers, floats,
+     * numeric texts and values the number schema rejects; flips in every form the boolean schema takes or rejects;
+     * labels; and the wrapper's class name, alignment, anchor and margin. Each block is void, empty or around saved
+     * markup the render replaces.
+     */
+    public static Gen<String> icon() {
+        List<String> names = new ArrayList<>();
+        for (String name : new ClasspathCoreAssetData(MarkupArbitraries.class.getClassLoader()).names()) {
+            names.add("\"" + name + "\"");
+        }
+        Gen<String> known = elements(names);
+        Gen<String> unknown = elements(
+                "\"core/nope\"",
+                "\"arrow-left\"",
+                "\"core/ARROW-LEFT\"",
+                "\"core/arrow-left \"",
+                "\" core/arrow-left\"",
+                "\"core/\"",
+                "\"\"",
+                "\"0\"",
+                "\"core/../arrow-left\"",
+                "\"social/wordpress\"",
+                "5",
+                "true",
+                "null",
+                "[\"core/arrow-left\"]",
+                "{}");
+        Gen<String> name = random -> random.nextInt(6) == 0 ? unknown.next(random) : known.next(random);
+        Gen<String> slug = elements(
+                "\"vivid-red\"",
+                "\"black\"",
+                "\"white\"",
+                "\"Black Bg\"",
+                "\"a b\\\"x\"",
+                "\"\"",
+                "\"0\"",
+                "\"x_y\"",
+                "\"vividRed2\"",
+                "5",
+                "null",
+                "[\"x\"]");
+        Gen<String> colour = elements(
+                "\"#00f\"",
+                "\"red\"",
+                "\"rgb(1, 2, 3)\"",
+                "\"var:preset|color|vivid-red\"",
+                "\"var:preset|color|a b\"",
+                "\"var(--x)\"",
+                "\"\"",
+                "\"0\"",
+                "\"#0f0;}x{\"",
+                "\"url(x)\"",
+                "5",
+                "true",
+                "null",
+                "[\"red\"]");
+        Gen<String> length = elements(
+                "\"4px\"",
+                "\"1em\"",
+                "\"0\"",
+                "\"\"",
+                "\"var:preset|spacing|20\"",
+                "\"var:preset|spacing|x y\"",
+                "\"calc(1px + 2px)\"",
+                "\"1px;}x{\"",
+                "\"1px\\\"><x\"",
+                "\"-1px\"",
+                "5",
+                "0",
+                "true",
+                "null",
+                "[\"1px\"]");
+        Gen<String> borderStyle = elements("\"solid\"", "\"dashed\"", "\"none\"", "\"\"", "\"x;y\"", "1");
+        Gen<String> side = random -> "{"
+                + members(
+                        random,
+                        List.of(
+                                "\"color\":" + colour.next(random),
+                                "\"width\":" + length.next(random),
+                                "\"style\":" + borderStyle.next(random)))
+                + "}";
+        Gen<String> radius = random -> switch (random.nextInt(3)) {
+            case 0 -> length.next(random);
+            case 1 ->
+                "{"
+                        + members(
+                                random,
+                                List.of(
+                                        "\"topLeft\":" + length.next(random),
+                                        "\"topRight\":" + length.next(random),
+                                        "\"bottomLeft\":" + length.next(random),
+                                        "\"bottomRight\":" + length.next(random)))
+                        + "}";
+            default -> elements("\"x\"", "[]", "null").next(random);
+        };
+        Gen<String> border = random -> random.nextInt(8) == 0
+                ? elements("\"x\"", "[\"a\"]", "null", "{}").next(random)
+                : "{"
+                        + members(
+                                random,
+                                List.of(
+                                        "\"color\":" + colour.next(random),
+                                        "\"radius\":" + radius.next(random),
+                                        "\"style\":" + borderStyle.next(random),
+                                        "\"width\":" + length.next(random),
+                                        "\"top\":" + side.next(random),
+                                        "\"right\":" + side.next(random),
+                                        "\"bottom\":" + side.next(random),
+                                        "\"left\":" + side.next(random)))
+                        + "}";
+        Gen<String> sides = random -> random.nextBoolean()
+                ? length.next(random)
+                : "{"
+                        + members(
+                                random,
+                                List.of(
+                                        "\"top\":" + length.next(random),
+                                        "\"right\":" + length.next(random),
+                                        "\"bottom\":" + length.next(random),
+                                        "\"left\":" + length.next(random)))
+                        + "}";
+        Gen<String> style = random -> random.nextInt(10) == 0
+                ? elements("\"x\"", "[]", "null", "{\"color\":\"red\"}").next(random)
+                : "{"
+                        + members(
+                                random,
+                                List.of(
+                                        "\"color\":{"
+                                                + members(
+                                                        random,
+                                                        List.of(
+                                                                "\"text\":" + colour.next(random),
+                                                                "\"background\":" + colour.next(random),
+                                                                "\"gradient\":\"linear-gradient(red,blue)\""))
+                                                + "}",
+                                        "\"border\":" + border.next(random),
+                                        "\"spacing\":{"
+                                                + members(
+                                                        random,
+                                                        List.of(
+                                                                "\"padding\":" + sides.next(random),
+                                                                "\"margin\":" + sides.next(random),
+                                                                "\"blockGap\":" + length.next(random)))
+                                                + "}",
+                                        "\"dimensions\":{"
+                                                + members(
+                                                        random,
+                                                        List.of(
+                                                                "\"width\":" + length.next(random),
+                                                                "\"height\":" + length.next(random),
+                                                                "\"minHeight\":" + length.next(random)))
+                                                + "}",
+                                        "\"typography\":{\"fontSize\":\"9px\"}",
+                                        "\"shadow\":\"0 0 1px red\""))
+                        + "}";
+        Gen<String> rotation = elements(
+                "90",
+                "180",
+                "270",
+                "-90",
+                "0",
+                "45.7",
+                "0.9",
+                "-0.5",
+                "1e30",
+                "9223372036854775808",
+                "\"90\"",
+                "\" 90\"",
+                "\"90 \"",
+                "\"-90.9\"",
+                "\"1e3\"",
+                "\"1e30\"",
+                "\"-0\"",
+                "\"abc\"",
+                "\"0x1A\"",
+                "\"90deg\"",
+                "true",
+                "null",
+                "[90]");
+        Gen<String> flip = elements(
+                "true", "true", "false", "1", "0", "\"true\"", "\"false\"", "\"1\"", "\"0\"", "\"yes\"", "null", "[]");
+        Gen<String> label = elements(
+                "\"Back\"",
+                "\"Back \\\"<x>\"",
+                "\"a&amp;b\"",
+                "\" \"",
+                "\"\"",
+                "\"0\"",
+                "\"é \\u2028\"",
+                "5",
+                "null",
+                "[\"x\"]");
+        Gen<String> other = elements(
+                "\"className\":\"extra\"",
+                "\"className\":\"a  b wp-block-icon\"",
+                "\"className\":\"x\\\"y\"",
+                "\"align\":\"center\"",
+                "\"align\":\"wide\"",
+                "\"align\":\"nope\"",
+                "\"anchor\":\"a1\"",
+                "\"anchor\":\"\\\"><x\"",
+                "\"metadata\":{\"name\":\"n\"}",
+                "\"unknown\":1");
+        Gen<String> attributes = random -> {
+            if (random.nextInt(12) == 0) {
+                return "";
+            }
+            List<String> all = new ArrayList<>();
+            all.add("\"icon\":" + name.next(random));
+            all.add("\"textColor\":" + slug.next(random));
+            all.add("\"backgroundColor\":" + slug.next(random));
+            all.add("\"borderColor\":" + slug.next(random));
+            all.add("\"style\":" + style.next(random));
+            all.add("\"rotation\":" + rotation.next(random));
+            all.add("\"flipHorizontal\":" + flip.next(random));
+            all.add("\"flipVertical\":" + flip.next(random));
+            all.add("\"ariaLabel\":" + label.next(random));
+            all.add(other.next(random));
+            all.add(other.next(random));
+            // the name always comes first and is kept most of the time; the rest are kept one time in three
+            String first = random.nextInt(10) == 0 ? "" : all.get(0);
+            String rest = members(random, all.subList(1, all.size()));
+            return " {" + first + (!first.isEmpty() && !rest.isEmpty() ? "," : "") + rest + "}";
+        };
+        Gen<String> body = elements("", "<div class=\"wp-block-icon\"><svg></svg></div>", "x", "<p>saved</p>");
+        return blocks("icon", attributes, body);
+    }
+
+    /**
+     * About a third of {@code candidates}, comma-separated, in order. Two candidates may name the same key; the later
+     * one wins, as in PHP's {@code json_decode}.
+     */
+    private static String members(RandomGenerator random, List<String> candidates) {
+        StringBuilder out = new StringBuilder();
+        for (String candidate : candidates) {
+            if (random.nextInt(3) == 0) {
+                if (!out.isEmpty()) {
+                    out.append(',');
+                }
+                out.append(candidate);
+            }
+        }
+        return out.toString();
     }
 
     /**

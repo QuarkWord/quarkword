@@ -24,8 +24,8 @@ import org.quarkword.lib.wphtml.HtmlTagProcessor;
 class HostileAttributesTest {
 
     @RegisterExtension
-    static final QuarkusExtensionTest app =
-            CoreBlocksApp.with(HostileAttributesTest.class, CoreRenders.class, Bounded.class, ButtonTest.class);
+    static final QuarkusExtensionTest app = CoreBlocksApp.with(
+            HostileAttributesTest.class, CoreRenders.class, Bounded.class, ButtonTest.class, IconTest.class);
 
     private static final int MEGABYTE = 1 << 20;
 
@@ -122,6 +122,118 @@ class HostileAttributesTest {
                     .as("declarations of %s: %s", c.label(), html)
                     .isEqualTo(c.firstStyle());
         }
+    }
+
+    /**
+     * One saved icon: the attribute members after its name, the tags expected after the render (as {@link #tags}
+     * writes them) and the properties of the {@code svg} tag's style, in order.
+     */
+    record IconCase(String attributes, List<String> expectedTags, List<String> svgStyle) {}
+
+    private static IconCase icon(String attributes, String wrapper, String svg, List<String> svgStyle) {
+        return new IconCase(attributes, List.of("DIV " + wrapper, "SVG " + svg, "PATH d"), svgStyle);
+    }
+
+    private static List<IconCase> iconCases() {
+        String hidden = "aria-hidden,focusable,viewbox,xmlns";
+        String styled = "aria-hidden,focusable,style,viewbox,xmlns";
+        String styledClass = "aria-hidden,class,focusable,style,viewbox,xmlns";
+        List<IconCase> cases = new ArrayList<>();
+        // a width that breaks out of its rule: the style engine's sanitiser keeps the width alone
+        cases.add(icon("\"style\":{\"dimensions\":{\"width\":\"1px;}x{\"}}", "class", styled, List.of("width")));
+        cases.add(icon(
+                "\"style\":{\"spacing\":{\"padding\":\"1px;}</style><script>\"}}",
+                "class",
+                styled,
+                List.of("padding")));
+        // a value that closes the attribute is escaped as an attribute value
+        cases.add(icon(
+                "\"style\":{\"border\":{\"width\":\"1px\\\"><script>\"}}", "class", styled, List.of("border-width")));
+        // a second declaration inside a style value is written as WordPress's style engine writes it, as for the
+        // same value of any block's colour, border, spacing or dimensions support
+        cases.add(icon(
+                "\"style\":{\"dimensions\":{\"width\":\"1px;color:red\"}}",
+                "class",
+                styled,
+                List.of("width", "color")));
+        // a hostile preset slug becomes a kebab-case name in the class and the custom property
+        cases.add(icon("\"textColor\":\"a b\\\"x\"", "class", styledClass, List.of("color")));
+        cases.add(icon("\"textColor\":\"x\\\" onload=\\\"y\"", "class", styledClass, List.of("color")));
+        cases.add(icon(
+                "\"backgroundColor\":\"\\\"><script>\",\"borderColor\":\"}x{\"",
+                "class",
+                styledClass,
+                List.of("background-color")));
+        // a label, a class name and an anchor that would close the attribute are escaped
+        cases.add(icon(
+                "\"ariaLabel\":\"\\\"><script>alert(1)</script>\"",
+                "class",
+                "aria-label,role,viewbox,xmlns",
+                List.of()));
+        cases.add(icon("\"className\":\"x\\\" onclick=\\\"y\"", "class", hidden, List.of()));
+        cases.add(icon("\"anchor\":\"\\\"><img src=x onerror=y>\"", "class,id", hidden, List.of()));
+        // a rotation the number schema rejects adds nothing
+        cases.add(icon("\"rotation\":\"90deg;color:red\"", "class", hidden, List.of()));
+        return cases;
+    }
+
+    @Test
+    void savedIconAttributesNeverAddMarkupOrDeclarations() {
+        for (IconCase c : iconCases()) {
+            String markup = IconTest.icon(c.attributes());
+            String html = render(c.attributes(), markup);
+            assertThat(tags(html))
+                    .as("tags and attribute names of %s: %s", c.attributes(), html)
+                    .isEqualTo(c.expectedTags());
+            HtmlTagProcessor svg = new HtmlTagProcessor(html);
+            assertThat(svg.nextTag("svg")).isTrue();
+            String style = svg.getAttribute("style");
+            assertThat(properties(style == null ? "" : style))
+                    .as("declarations of %s: %s", c.attributes(), html)
+                    .isEqualTo(c.svgStyle());
+        }
+    }
+
+    @Test
+    void iconLabelsAreEscapedAsWordPressEscapesThem() {
+        // a single quote is written as a reference, so it cannot close the attribute
+        assertThat(render("an icon label with single quotes", IconTest.icon("\"ariaLabel\":\"x' onload='y\"")))
+                .isEqualTo(IconTest.arrowLeft("aria-label=\"x&apos; onload=&apos;y\" role=\"img\""));
+        // a NUL, a line separator and a byte order mark are written as they are
+        assertThat(render(
+                        "an icon label with invisible characters",
+                        IconTest.icon("\"ariaLabel\":\"a\\u0000b\\u2028c\uFEFF\"")))
+                .isEqualTo(IconTest.arrowLeft("aria-label=\"a\u0000b\u2028c\uFEFF\" role=\"img\""));
+    }
+
+    @Test
+    void oversizedIconValues() {
+        // a megabyte label is written escaped once
+        String label = "a\\\"".repeat(MEGABYTE / 4);
+        String html = render("a megabyte icon label", IconTest.icon("\"ariaLabel\":\"" + label + "\""));
+        assertThat(html)
+                .isEqualTo(IconTest.arrowLeft("aria-label=\"" + "a&quot;".repeat(MEGABYTE / 4) + "\" role=\"img\""));
+        // a megabyte preset slug, in kebab case
+        String slug = "aB".repeat(MEGABYTE / 2);
+        String colour = render("a megabyte preset slug", IconTest.icon("\"textColor\":\"" + slug + "\""));
+        assertThat(colour)
+                .startsWith("<div class=\"wp-block-icon\"><svg style=\"color:var(--wp--preset--color--a-ba-b");
+        assertThat(tags(colour))
+                .containsExactly("DIV class", "SVG aria-hidden,class,focusable,style,viewbox,xmlns", "PATH d");
+        // a hundred thousand declarations in one width: as the style engine writes them, within the bound
+        String many = "1px" + ";color:red".repeat(ELEMENTS);
+        String widths = render(
+                "a hundred thousand declarations in an icon width",
+                IconTest.icon("\"style\":{\"dimensions\":{\"width\":\"" + many + "\"}}"));
+        assertThat(tags(widths))
+                .containsExactly("DIV class", "SVG aria-hidden,focusable,style,viewbox,xmlns", "PATH d");
+        // a megabyte of digits is an infinite number to PHP, whose integer is 0: no rotation
+        assertThat(render("a megabyte rotation", IconTest.icon("\"rotation\":\"" + "9".repeat(MEGABYTE) + "\"")))
+                .isEqualTo(IconTest.arrowLeft(IconTest.HIDDEN));
+        // a hundred thousand class names stay on the wrapper
+        String classes = "c ".repeat(ELEMENTS);
+        assertThat(tags(render("a hundred thousand class names", IconTest.icon("\"className\":\"" + classes + "\""))))
+                .containsExactly("DIV class", "SVG aria-hidden,focusable,viewbox,xmlns", "PATH d");
     }
 
     @Test

@@ -1526,5 +1526,413 @@
     "family": "file",
     "markup": "<!-- wp:video {\"id\":1999999999} --><figure class=\"wp-block-video\"><video controls src=\"http://example.org/v.mp4\"></video></figure><!-- /wp:video -->",
     "content": false
+  },
+  {
+    "id": "qwclassic/icon-basic",
+    "title": "icon: an icon of the library in the block's wrapper",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-unknown",
+    "title": "icon: a name the library does not hold renders nothing",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/nope\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-no-name",
+    "title": "icon: a block without a name renders nothing",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-unprefixed",
+    "title": "icon: a name without the core/ prefix renders nothing",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"arrow-left\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-other-case",
+    "title": "icon: a name in another case renders nothing",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/Arrow-Left\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-name-not-text",
+    "title": "icon: a name the string schema rejects renders nothing",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":[\"core/arrow-left\"]} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-saved-markup-replaced",
+    "title": "icon: saved inner markup is replaced by the icon",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\"} --><div>saved</div><!-- /wp:icon -->x",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-all-styles",
+    "title": "icon: colours, border, padding, width, flips, rotation, label and the wrapper's supports",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"textColor\":\"vivid-red\",\"backgroundColor\":\"black\",\"borderColor\":\"white\",\"flipHorizontal\":true,\"flipVertical\":true,\"rotation\":90,\"ariaLabel\":\"Back \\\"<x>\",\"style\":{\"border\":{\"radius\":\"4px\",\"width\":\"2px\",\"style\":\"solid\",\"top\":{\"color\":\"#f00\",\"width\":\"1px\"}},\"spacing\":{\"padding\":\"var:preset|spacing|20\",\"margin\":{\"top\":\"var:preset|spacing|20\"}},\"dimensions\":{\"width\":\"48px\"},\"color\":{\"text\":\"#00f\"}},\"className\":\"extra\",\"align\":\"center\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-custom-colours-float-rotation-hostile-slug",
+    "title": "icon: a float rotation, a hostile preset slug and a width that breaks out of its rule",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"rotation\":45.7,\"textColor\":\"a b\\\"x\",\"style\":{\"color\":{\"background\":\"#0f0\"},\"dimensions\":{\"width\":\"1px;}x{\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-rotation-string",
+    "title": "icon: a numeric text rotation",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"rotation\":\"90\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-rotation-negative",
+    "title": "icon: a negative rotation",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"rotation\":-90} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-rotation-below-one",
+    "title": "icon: a rotation whose integer is 0 adds none",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"rotation\":0.9} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-rotation-rejected",
+    "title": "icon: a rotation the number schema rejects adds none",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"rotation\":\"abc\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-rotation-big-float",
+    "title": "icon: a float rotation beyond the integer range wraps around as PHP converts it",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"rotation\":1e+30} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-rotation-big-text",
+    "title": "icon: a numeric text rotation beyond the integer range saturates",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"rotation\":\"1e30\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-rotation-infinite-text",
+    "title": "icon: a numeric text of more than 308 digits is infinite: no rotation",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"rotation\":\"999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-flip-texts",
+    "title": "icon: flips saved as the texts the boolean schema takes, and one it rejects",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"flipHorizontal\":\"false\",\"flipVertical\":\"yes\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-flip-with-rotation",
+    "title": "icon: a flip class of its own is written before the style",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"flipHorizontal\":true,\"rotation\":90} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-flip-with-engine-class",
+    "title": "icon: a flip joins the style engine's class names",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"flipVertical\":true,\"textColor\":\"\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-flip-with-label",
+    "title": "icon: a flip on a labelled icon",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"flipVertical\":true,\"ariaLabel\":\"L\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-label-empty",
+    "title": "icon: an empty label leaves the icon hidden",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"ariaLabel\":\"\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-label-zero",
+    "title": "icon: the label 0 leaves the icon hidden",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"ariaLabel\":\"0\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-label-space",
+    "title": "icon: a label of one space labels the icon",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"ariaLabel\":\" \"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-label-reference",
+    "title": "icon: a saved character reference in a label is printed as text",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"ariaLabel\":\"a&amp;b\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-label-hostile",
+    "title": "icon: a label that would close the attribute is escaped",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"ariaLabel\":\"\\\"><script>alert(1)</script>\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-wrapper-supports",
+    "title": "icon: alignment, anchor and margin go on the wrapper, padding on the icon",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"align\":\"center\",\"anchor\":\"a1\",\"style\":{\"spacing\":{\"margin\":{\"top\":\"3px\"},\"padding\":\"4px\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-class-name",
+    "title": "icon: the class name goes on the wrapper",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"className\":\"a  b wp-block-icon\",\"align\":\"wide\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-presets-win",
+    "title": "icon: saved presets win over the custom colours",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"backgroundColor\":\"black\",\"style\":{\"color\":{\"background\":\"#fff\",\"text\":\"#000\"}},\"textColor\":\"white\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-preset-empty",
+    "title": "icon: an empty preset name still wins over the custom colour",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"textColor\":\"\",\"style\":{\"color\":{\"text\":\"#00f\",\"gradient\":\"linear-gradient(red,blue)\"}},\"gradient\":\"x\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-preset-zero",
+    "title": "icon: the preset name 0",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"textColor\":\"0\",\"style\":{\"color\":{\"text\":\"#00f\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-preset-not-text",
+    "title": "icon: a preset name the string schema rejects counts as not saved",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"textColor\":5} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-border-preset-and-sides",
+    "title": "icon: the border preset replaces the border colour, not the sides' colours",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"borderColor\":\"red\",\"style\":{\"border\":{\"top\":{\"color\":\"#0f0\",\"width\":\"1px\"},\"radius\":\"2px\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-border-preset-text-border",
+    "title": "icon: the border preset with a saved border that is text",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"borderColor\":\"red\",\"style\":{\"border\":\"x\"}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-border-radius-corners",
+    "title": "icon: border radius by corner and a calc width",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"style\":{\"dimensions\":{\"width\":\"calc(1px + 2px)\"},\"border\":{\"radius\":{\"topLeft\":\"1px\",\"topRight\":\"2px\",\"bottomLeft\":\"3px\",\"bottomRight\":\"4px\"},\"style\":\"dashed\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-only-some-styles-reach-the-icon",
+    "title": "icon: height, typography, gap, shadow and link colours do not reach the icon",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"style\":{\"dimensions\":{\"height\":\"5px\",\"minHeight\":\"6px\",\"aspectRatio\":\"1\"},\"typography\":{\"fontSize\":\"9px\"},\"spacing\":{\"blockGap\":\"3px\",\"padding\":{\"top\":\"1px\",\"left\":\"var:preset|spacing|30\"}},\"shadow\":\"0 0 1px red\",\"color\":{\"link\":\"red\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-style-not-objects",
+    "title": "icon: style values that are not objects add nothing",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"style\":{\"border\":\"x\",\"spacing\":[\"a\"],\"dimensions\":{\"width\":5}}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-colours-not-text",
+    "title": "icon: colours that are not text give the classes without declarations",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"style\":{\"color\":{\"text\":5,\"background\":true}}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-width-second-declaration",
+    "title": "icon: a width holding a second declaration, as the style engine writes it",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"style\":{\"dimensions\":{\"width\":\"1px;color:red\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-padding-closing-style",
+    "title": "icon: a padding that would close a style element",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"style\":{\"spacing\":{\"padding\":\"1px;}</style><script>\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-border-width-closing-attribute",
+    "title": "icon: a border width that would close the attribute",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"style\":{\"border\":{\"width\":\"1px\\\"><script>\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-dimension-preset-width",
+    "title": "icon: a dimension preset width",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|half-ish\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/icon-border-side-order",
+    "title": "icon: a side's colour, style and width come out in that order; the radius's corners in the saved order",
+    "theme": "qwclassic",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"style\":{\"border\":{\"left\":{\"width\":\"4px\",\"style\":\"dashed\",\"color\":\"#0f0\",\"radius\":\"3px\"},\"top\":{\"foo\":\"x\",\"width\":\"1px\"},\"radius\":{\"bottomRight\":\"1px\",\"topLeft\":\"2px\"}},\"spacing\":{\"padding\":{\"left\":\"1px\",\"top\":\"2px\"}}}} /-->",
+    "content": false
+  },
+  {
+    "id": "lb/icon-basic",
+    "title": "icon: an icon of the library in the block's wrapper",
+    "theme": "lb",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\"} /-->",
+    "content": false
+  },
+  {
+    "id": "lb/icon-unknown",
+    "title": "icon: a name the library does not hold renders nothing",
+    "theme": "lb",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/nope\"} /-->",
+    "content": false
+  },
+  {
+    "id": "lb/icon-all-styles",
+    "title": "icon: colours, border, padding, width, flips, rotation, label and the wrapper's supports",
+    "theme": "lb",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"textColor\":\"vivid-red\",\"backgroundColor\":\"black\",\"borderColor\":\"white\",\"flipHorizontal\":true,\"flipVertical\":true,\"rotation\":90,\"ariaLabel\":\"Back \\\"<x>\",\"style\":{\"border\":{\"radius\":\"4px\",\"width\":\"2px\",\"style\":\"solid\",\"top\":{\"color\":\"#f00\",\"width\":\"1px\"}},\"spacing\":{\"padding\":\"var:preset|spacing|20\",\"margin\":{\"top\":\"var:preset|spacing|20\"}},\"dimensions\":{\"width\":\"48px\"},\"color\":{\"text\":\"#00f\"}},\"className\":\"extra\",\"align\":\"center\"} /-->",
+    "content": false
+  },
+  {
+    "id": "lb/icon-wrapper-supports",
+    "title": "icon: alignment, anchor and margin go on the wrapper, padding on the icon",
+    "theme": "lb",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"align\":\"center\",\"anchor\":\"a1\",\"style\":{\"spacing\":{\"margin\":{\"top\":\"3px\"},\"padding\":\"4px\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "lb/icon-dimension-preset-width",
+    "title": "icon: a dimension preset width",
+    "theme": "lb",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|half-ish\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "lbtop/icon-basic",
+    "title": "icon: an icon of the library in the block's wrapper",
+    "theme": "lbtop",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\"} /-->",
+    "content": false
+  },
+  {
+    "id": "lbtop/icon-all-styles",
+    "title": "icon: colours, border, padding, width, flips, rotation, label and the wrapper's supports",
+    "theme": "lbtop",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"textColor\":\"vivid-red\",\"backgroundColor\":\"black\",\"borderColor\":\"white\",\"flipHorizontal\":true,\"flipVertical\":true,\"rotation\":90,\"ariaLabel\":\"Back \\\"<x>\",\"style\":{\"border\":{\"radius\":\"4px\",\"width\":\"2px\",\"style\":\"solid\",\"top\":{\"color\":\"#f00\",\"width\":\"1px\"}},\"spacing\":{\"padding\":\"var:preset|spacing|20\",\"margin\":{\"top\":\"var:preset|spacing|20\"}},\"dimensions\":{\"width\":\"48px\"},\"color\":{\"text\":\"#00f\"}},\"className\":\"extra\",\"align\":\"center\"} /-->",
+    "content": false
+  },
+  {
+    "id": "lbtop/icon-wrapper-supports",
+    "title": "icon: alignment, anchor and margin go on the wrapper, padding on the icon",
+    "theme": "lbtop",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"align\":\"center\",\"anchor\":\"a1\",\"style\":{\"spacing\":{\"margin\":{\"top\":\"3px\"},\"padding\":\"4px\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "lbtop/icon-dimension-preset-width",
+    "title": "icon: a dimension preset width",
+    "theme": "lbtop",
+    "family": "icon",
+    "markup": "<!-- wp:icon {\"icon\":\"core/arrow-left\",\"style\":{\"dimensions\":{\"width\":\"var:preset|dimension|half-ish\"}}} /-->",
+    "content": false
   }
 ]

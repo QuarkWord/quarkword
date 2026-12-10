@@ -135,6 +135,13 @@ finds by itself; nothing needs configuring.
   an attachment of the site, and that attachment's metadata stores a width and a height above 0, the first `video`
   tag gets them and `style="aspect-ratio: <w> / <h>;<saved style>"`. It reads the attachment through `RenderMedia`,
   whoever views the page, as WordPress reads it.
+- `core/icon` (`IconRenderer`): the icon `icon` names (`core/<name>`) from WordPress's icon library (`CoreIcons`), in
+  `<div <wrapper attributes>>`; an empty name or one the library does not hold renders nothing. The `svg` gets the
+  style engine's CSS and class names for the text, background and border colours (a saved `textColor`,
+  `backgroundColor` or `borderColor` wins over the custom colour), the border, `style.spacing.padding` and
+  `style.dimensions.width`; `is-flip-horizontal`/`is-flip-vertical`; `rotate: <n>deg;` for a rotation whose PHP
+  integer is not 0; and `role="img"` with the `ariaLabel`, or `aria-hidden="true" focusable="false"` without one. The
+  wrapper takes the class name, alignment, anchor and margin. It reads nothing but the block and the icon library.
 - `core/details` (`DetailsFilter`, WordPress's `render_block_core/details` at priority 10): in a block that is closed
   when the page loads, every `img` gets `fetchpriority="low"`. It reads the saved `showContent` as saved, so a value
   the schema rejects still counts by PHP's truthiness.
@@ -165,6 +172,12 @@ blocks module's:
   its saved HTML, as an unregistered block does in WordPress; the application starts and says so once.
 - **Saved CSS stays one declaration.** A button width is written into the `style` attribute only when it stays one
   declaration that safecss keeps whole (D7), so a saved value never adds a declaration, a rule or markup.
+- **Icon styles are the style engine's.** An icon's colours, border, padding and width are written by the style engine
+  and `safecss_filter_attr`, as WordPress writes them and as blocks-render's colour, border, spacing and dimensions
+  supports write the same values on any block: a value that breaks out of its rule (`1px;}x{`) keeps only its first
+  declaration, while a second declaration inside a value (`1px;color:red`) is written, as on those supports
+  (blocks-render leaves hardening them to the security review of public pages). Attribute values and the label are
+  escaped, so no saved value adds markup.
 - **Block queries will be capped.** `quarkword.blocks.max-query-items` is the bound the core renderers that query
   apply to what a block's saved attributes ask for (a `perPage` of a million, or `-1` for all); no renderer of this
   release queries yet.
