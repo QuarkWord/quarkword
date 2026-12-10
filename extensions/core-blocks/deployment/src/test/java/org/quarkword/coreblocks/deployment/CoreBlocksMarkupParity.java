@@ -306,6 +306,7 @@ public final class CoreBlocksMarkupParity {
                 text.append(line.strip()).append('\n');
             }
         }
+        Files.createDirectories(OUT);
         Path file = OUT.resolve("known-differences-" + theme + ".txt");
         Files.writeString(file, text);
         return ParitySkipList.load(file);
