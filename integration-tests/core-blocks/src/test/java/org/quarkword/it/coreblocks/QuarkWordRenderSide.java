@@ -349,6 +349,7 @@ public class QuarkWordRenderSide {
                 .pingStatus(RenderFixtures.COMMENT_STATUS);
         PostId id = PostId.of(post.id());
         asAdmin(() -> {
+            boolean wasSticky = replace && posts.stickyPosts().contains(id);
             if (replace) {
                 posts.update(id, changes.editDate(true).build());
             } else {
@@ -372,7 +373,9 @@ public class QuarkWordRenderSide {
             byTaxonomy.forEach((taxonomy, refs) -> terms.setPostTerms(id, taxonomy, refs, false));
             if (post.sticky()) {
                 posts.stick(id);
-            } else if (replace) {
+            } else if (replace && (post.type().equals("post") || wasSticky)) {
+                // QuarkWord refuses to unstick a post of another type that is not sticky, which WordPress's
+                // unstick_post leaves as it is; a replaced row that was sticky is unstuck whatever its new type
                 posts.unstick(id);
             }
             if (post.format().isPresent()) {

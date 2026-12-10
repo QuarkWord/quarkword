@@ -24,6 +24,32 @@ public final class PhpValues {
     }
 
     /**
+     * The post or attachment id a saved or context value names: an integer above 0, or a text of 1 to 18 ASCII digits
+     * whose value is above 0 ({@code "7"}, {@code "07"}); 0 for anything else (absent, null, negative, a fraction, a
+     * text with a sign, white space or other characters, a boolean, a list or an object).
+     */
+    public static long positiveId(JsonNode value) {
+        if (value == null) {
+            return 0;
+        }
+        if (isInt(value)) {
+            return Math.max(value.longValue(), 0);
+        }
+        if (!value.isTextual()
+                || value.textValue().isEmpty()
+                || value.textValue().length() > 18) {
+            return 0;
+        }
+        String text = value.textValue();
+        for (int i = 0; i < text.length(); i++) {
+            if (!isDigit(text.charAt(i))) {
+                return 0;
+            }
+        }
+        return Long.parseLong(text);
+    }
+
+    /**
      * PHP's {@code (int)} of a decoded JSON value: an integer as it is; a float truncated, taken modulo 2^64 beyond the
      * range and 0 when not finite; a numeric text by its leading number, saturating at the range's ends (0 when
      * infinite); true 1; null, false and an empty list or object 0, any other list or object 1.

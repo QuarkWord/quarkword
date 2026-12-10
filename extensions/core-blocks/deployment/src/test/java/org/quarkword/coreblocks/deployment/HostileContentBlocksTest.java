@@ -2,6 +2,7 @@ package org.quarkword.coreblocks.deployment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.node.TextNode;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
 import java.util.List;
@@ -11,6 +12,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
+import org.quarkword.posts.PostChanges;
+import org.quarkword.posts.PostMeta;
+import org.quarkword.posts.PostSnapshot;
+import org.quarkword.posts.Posts;
+import org.quarkword.security.SystemIdentity;
 
 /**
  * Saved content written to make the content blocks' renderers and filters slow or hungry: megabytes of content, a
@@ -33,6 +39,15 @@ class HostileContentBlocksTest {
 
     @Inject
     BlockRendering rendering;
+
+    @Inject
+    Posts posts;
+
+    @Inject
+    PostMeta meta;
+
+    @Inject
+    SystemIdentity system;
 
     private String render(String label, String markup) {
         return Bounded.bounded(label, markup.length(), () -> CoreRenders.doBlocksOnThisThread(rendering, markup));
@@ -534,5 +549,58 @@ class HostileContentBlocksTest {
         // the outermost block draws the first id, before its inner blocks; each level's panel is its block's first
         assertThat(html).contains("id=\"tabs_1-tab-0\"").contains("id=\"tabs_" + levels + "-tab-0\"");
         assertThat(html).doesNotContain("-tab-1\"");
+    }
+
+    /** A published page whose {@code footnotes} meta is {@code notes}, stored as given. */
+    private PostSnapshot footnotesPage(String notes) throws Exception {
+        PostSnapshot page = system.call(() -> posts.create(PostChanges.builder()
+                .type("page")
+                .status("publish")
+                .title("Notes")
+                .build()));
+        system.call(() -> meta.update(page.id(), "footnotes", TextNode.valueOf(notes)));
+        return page;
+    }
+
+    private String footnotes(String label, String notes) throws Exception {
+        PostSnapshot page = footnotesPage(notes);
+        return Bounded.bounded(
+                label,
+                notes.length(),
+                () -> CoreRenders.doBlocksOnThisThread(rendering, "<!-- wp:footnotes /-->", page.renderPost()));
+    }
+
+    @Test
+    void footnotesOfAHundredThousandEntries() throws Exception {
+        String entry = "{\"id\":\"n\",\"content\":\"<em>c</em>\"}";
+        String html = footnotes("a hundred thousand footnotes", "[" + (entry + ",").repeat(ELEMENTS - 1) + entry + "]");
+        assertThat(html)
+                .startsWith("<ol class=\"wp-block-footnotes\"><li id=\"n\"><em>c</em> <a href=\"#n-link\"")
+                .contains("aria-label=\"Jump to footnote reference " + ELEMENTS + "\"")
+                .endsWith("</a></li></ol>");
+        // a hundred thousand entries that are skipped, then one footnote
+        String skipped = footnotes(
+                "a hundred thousand skipped entries",
+                "[" + "\"x\",{\"id\":\"s\",\"content\":[1]},".repeat(ELEMENTS / 2) + entry + "]");
+        assertThat(skipped).contains("reference 1\"").doesNotContain("reference 2\"");
+    }
+
+    @Test
+    void fiveMegabyteFootnotesMeta() throws Exception {
+        String text = "a".repeat(5 * MEGABYTE);
+        String html = footnotes(
+                "a five-megabyte footnote", "[{\"id\":\"" + text + "\",\"content\":\"<b>" + text + "</b>\"}]");
+        assertThat(html)
+                .isEqualTo("<ol class=\"wp-block-footnotes\"><li id=\"" + text + "\"><b>" + text + "</b> <a href=\"#"
+                        + text + "-link\" aria-label=\"Jump to footnote reference 1\">\u21A9\uFE0E</a></li></ol>");
+        // content nested deep and many tags in one footnote, and JSON nested far beyond PHP's depth
+        String deep = "<div>".repeat(LEVELS) + "x" + "</div>".repeat(LEVELS);
+        assertThat(footnotes("a footnote of deep markup", "[{\"id\":\"d\",\"content\":\"" + deep + "\"}]"))
+                .contains("<li id=\"d\">" + deep + " <a");
+        String tags = "<span>".repeat(ELEMENTS);
+        assertThat(footnotes("a footnote of a hundred thousand tags", "[{\"id\":\"t\",\"content\":\"" + tags + "\"}]"))
+                .startsWith("<ol class=\"wp-block-footnotes\"><li id=\"t\"><span>");
+        assertThat(footnotes("JSON nested a hundred thousand deep", "[".repeat(ELEMENTS) + "]".repeat(ELEMENTS)))
+                .isEmpty();
     }
 }

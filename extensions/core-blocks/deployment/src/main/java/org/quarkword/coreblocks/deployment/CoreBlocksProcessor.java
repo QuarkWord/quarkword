@@ -25,6 +25,7 @@ import org.quarkword.coreblocks.runtime.blocks.CoverEmbed;
 import org.quarkword.coreblocks.runtime.blocks.CoverRenderer;
 import org.quarkword.coreblocks.runtime.blocks.DetailsFilter;
 import org.quarkword.coreblocks.runtime.blocks.FileRenderer;
+import org.quarkword.coreblocks.runtime.blocks.FootnotesRenderer;
 import org.quarkword.coreblocks.runtime.blocks.GalleryContextFilter;
 import org.quarkword.coreblocks.runtime.blocks.GalleryDataFilter;
 import org.quarkword.coreblocks.runtime.blocks.GalleryRenderer;
@@ -88,7 +89,8 @@ class CoreBlocksProcessor {
                 TabsContextFilter.class,
                 TabsRenderer.class,
                 TabListRenderer.class,
-                TabPanelRenderer.class);
+                TabPanelRenderer.class,
+                FootnotesRenderer.class);
     }
 
     /**

@@ -136,7 +136,7 @@ public class ImageLightboxFilter implements BlockOutputFilter {
         JsonNode targetHeight = TextNode.valueOf("none");
         JsonNode id = parsed.attribute("id");
         if (id != null && !id.isNull()) {
-            long attachmentId = attachmentId(id);
+            long attachmentId = PhpValues.positiveId(id);
             Optional<AttachmentView> attachment = attachmentId > 0 ? media.attachment(attachmentId) : Optional.empty();
             uploadedSrc = attachment
                     .flatMap(AttachmentView::fileUrl)
@@ -226,28 +226,6 @@ public class ImageLightboxFilter implements BlockOutputFilter {
             return TextNode.valueOf(value);
         }
         return processor.hasAttribute(name) ? BooleanNode.TRUE : NullNode.getInstance();
-    }
-
-    /**
-     * The attachment a saved id names: a positive integer, or a text of ASCII digits, read as a number; 0 (nothing)
-     * for anything else, a number too large for an id included. WordPress reads any value with PHP's {@code (int)},
-     * so a fraction, a text with more after its digits and {@code true} name an attachment there, and 0 its page's
-     * own (a difference from WordPress, in the module's README).
-     */
-    static long attachmentId(JsonNode id) {
-        if (PhpValues.isInt(id)) {
-            return id.longValue();
-        }
-        if (!id.isTextual() || id.textValue().isEmpty() || id.textValue().length() > 18) {
-            return 0;
-        }
-        String text = id.textValue();
-        for (int i = 0; i < text.length(); i++) {
-            if (text.charAt(i) < '0' || text.charAt(i) > '9') {
-                return 0;
-            }
-        }
-        return Long.parseLong(text);
     }
 
     /**

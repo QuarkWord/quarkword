@@ -1,0 +1,136 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "footnotes-host",
+      "title": "the page's footnotes after the paragraph that refers to them: kses keeps the emphasis, drops the script tags and cleans the link",
+      "url": "/?page_id={id:notes-host}",
+      "markup": "<!-- wp:paragraph -->\n<p>Text<sup data-fn=\"f1\" class=\"fn\"><a href=\"#f1\" id=\"f1-link\">1</a></sup></p>\n<!-- /wp:paragraph -->\n\n<!-- wp:footnotes /-->"
+    },
+    {
+      "id": "footnotes-host-in-the-content",
+      "title": "the same through the_content",
+      "url": "/?page_id={id:notes-host}",
+      "mode": "the_content",
+      "markup": "<!-- wp:paragraph -->\n<p>Text<sup data-fn=\"f1\" class=\"fn\"><a href=\"#f1\" id=\"f1-link\">1</a></sup></p>\n<!-- /wp:paragraph -->\n\n<!-- wp:footnotes /-->"
+    },
+    {
+      "id": "footnotes-wrapper-supports",
+      "title": "the wrapper's colour, preset background, font size and anchor",
+      "url": "/?page_id={id:notes-host}",
+      "markup": "<!-- wp:footnotes {\"style\":{\"color\":{\"text\":\"#f00\"}},\"backgroundColor\":\"black\",\"fontSize\":\"large\",\"anchor\":\"fns\",\"className\":\"my-notes\"} /-->"
+    },
+    {
+      "id": "footnotes-scalars-and-hostile-ids",
+      "title": "ids and contents that are numbers, booleans and null, written as PHP writes them; an id written to break out of its attribute stays inside it, escaped",
+      "url": "/?page_id={id:notes-host}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "notes-host",
+            "id": 1113,
+            "type": "page",
+            "title": "Notes Host",
+            "content": "Content of Notes Host.",
+            "dateLocal": "2025-08-04 09:00:00",
+            "meta": {
+              "footnotes": "[{\"id\":\"\\\"><x\",\"content\":\"c\"},{\"id\":5,\"content\":7},{\"id\":true,\"content\":null},{\"id\":1.5,\"content\":1.0},{\"id\":1e20,\"content\":false},{\"id\":\"a&amp;b<'\",\"content\":\"A & B &nosuch; <img src=x onerror=y>\"}]"
+            }
+          }
+        ]
+      },
+      "markup": "<!-- wp:footnotes /-->"
+    },
+    {
+      "id": "footnotes-object",
+      "title": "footnotes saved as an object are taken by value, in order",
+      "url": "/?page_id={id:notes-host}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "notes-host",
+            "id": 1113,
+            "type": "page",
+            "title": "Notes Host",
+            "content": "Content of Notes Host.",
+            "dateLocal": "2025-08-04 09:00:00",
+            "meta": {
+              "footnotes": "{\"a\":{\"id\":\"k\",\"content\":\"obj\"},\"b\":{\"id\":\"l\",\"content\":\"<em>two</em>\"}}"
+            }
+          }
+        ]
+      },
+      "markup": "<!-- wp:footnotes /-->"
+    },
+    {
+      "id": "footnotes-not-a-list",
+      "title": "footnotes that are not JSON, or JSON that is no list, give nothing",
+      "url": "/?page_id={id:notes-host}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "notes-host",
+            "id": 1113,
+            "type": "page",
+            "title": "Notes Host",
+            "content": "Content of Notes Host.",
+            "dateLocal": "2025-08-04 09:00:00",
+            "meta": {
+              "footnotes": "\"str\""
+            }
+          }
+        ]
+      },
+      "markup": "<!-- wp:footnotes /-->"
+    },
+    {
+      "id": "footnotes-empty-list",
+      "title": "an empty list gives nothing",
+      "url": "/?page_id={id:notes-host}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "notes-host",
+            "id": 1113,
+            "type": "page",
+            "title": "Notes Host",
+            "content": "Content of Notes Host.",
+            "dateLocal": "2025-08-04 09:00:00",
+            "meta": {
+              "footnotes": "[]"
+            }
+          }
+        ]
+      },
+      "markup": "<!-- wp:footnotes /-->"
+    },
+    {
+      "id": "footnotes-plain-page",
+      "title": "a page without footnotes gives nothing",
+      "url": "/?page_id={id:plain-host}",
+      "markup": "<!-- wp:footnotes /-->"
+    },
+    {
+      "id": "footnotes-locked",
+      "title": "a protected page whose password the visitor did not give: no footnotes",
+      "url": "/?page_id={id:notes-locked}",
+      "markup": "<!-- wp:paragraph -->\n<p>Text<sup data-fn=\"f1\" class=\"fn\"><a href=\"#f1\" id=\"f1-link\">1</a></sup></p>\n<!-- /wp:paragraph -->\n\n<!-- wp:footnotes /-->"
+    },
+    {
+      "id": "footnotes-locked-with-password",
+      "title": "the same page with its password given: its footnotes",
+      "url": "/?page_id={id:notes-locked}",
+      "postPassword": "pw",
+      "markup": "<!-- wp:paragraph -->\n<p>Text<sup data-fn=\"f1\" class=\"fn\"><a href=\"#f1\" id=\"f1-link\">1</a></sup></p>\n<!-- /wp:paragraph -->\n\n<!-- wp:footnotes /-->"
+    },
+    {
+      "id": "footnotes-locked-with-password-in-the-content",
+      "title": "the protected page's footnotes through the_content, its password given",
+      "url": "/?page_id={id:notes-locked}",
+      "postPassword": "pw",
+      "mode": "the_content",
+      "markup": "<!-- wp:paragraph -->\n<p>Text<sup data-fn=\"f1\" class=\"fn\"><a href=\"#f1\" id=\"f1-link\">1</a></sup></p>\n<!-- /wp:paragraph -->\n\n<!-- wp:footnotes /-->"
+    }
+  ]
+}

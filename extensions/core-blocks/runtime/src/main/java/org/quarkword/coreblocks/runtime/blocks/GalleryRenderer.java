@@ -185,14 +185,16 @@ public class GalleryRenderer implements BlockRenderer {
     }
 
     /**
-     * The post whose attachments the gallery shows: the context's {@code postId}, else the current post; 0 for none.
+     * The post whose attachments the gallery shows: the context's {@code postId} when it names one
+     * ({@link PhpValues#positiveId}), the current post when the context has none or null, as WordPress's {@code ??}
+     * reads it; 0 (no images) for any other value.
      */
     private static long postId(BlockRenderContext context, RenderScope scope) {
-        JsonNode postId = context.blockContext().get("postId");
-        if (postId != null && PhpValues.isInt(postId) && postId.longValue() > 0) {
-            return postId.longValue();
+        JsonNode value = context.blockContext().get("postId");
+        if (value == null || value.isNull()) {
+            return scope.currentPost().map(post -> post.id().value()).orElse(0L);
         }
-        return scope.currentPost().map(post -> post.id().value()).orElse(0L);
+        return PhpValues.positiveId(value);
     }
 
     /**

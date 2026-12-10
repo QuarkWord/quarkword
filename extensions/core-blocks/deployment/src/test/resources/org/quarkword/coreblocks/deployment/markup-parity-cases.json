@@ -4310,5 +4310,29 @@
     "family": "tabs",
     "markup": "<!-- wp:tabs {\"anchor\":-1e400} --><div class=\"wp-block-tabs\"><!-- wp:tab-list --><div role=\"tablist\" class=\"wp-block-tab-list\"><button type=\"button\" role=\"tab\">One</button><button type=\"button\" role=\"tab\">Two</button></div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class=\"wp-block-tab-panels\"><!-- wp:tab-panel {\"label\":\"One\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P0</p></section><!-- /wp:tab-panel --><!-- wp:tab-panel {\"label\":\"Two\"} --><section role=\"tabpanel\" tabindex=\"0\" class=\"wp-block-tab-panel\"><p>P1</p></section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->",
     "content": false
+  },
+  {
+    "id": "qwclassic/footnotes-no-post",
+    "title": "footnotes: no post, with wrapper supports: nothing, and no style queued",
+    "theme": "qwclassic",
+    "family": "footnotes",
+    "markup": "<!-- wp:footnotes {\"style\":{\"color\":{\"text\":\"#f00\"},\"typography\":{\"fontSize\":\"2rem\"}},\"fontSize\":\"large\",\"anchor\":\"fns\"} /-->",
+    "content": false
+  },
+  {
+    "id": "lb/footnotes-in-the-content",
+    "title": "footnotes: the content post, which has no footnotes, with wrapper supports: nothing, and no style queued",
+    "theme": "lb",
+    "family": "footnotes",
+    "markup": "<!-- wp:footnotes {\"style\":{\"color\":{\"text\":\"#f00\"},\"typography\":{\"fontSize\":\"2rem\"}},\"fontSize\":\"large\",\"anchor\":\"fns\"} /-->",
+    "content": true
+  },
+  {
+    "id": "lbtop/footnotes-no-post",
+    "title": "footnotes: no post, with wrapper supports: nothing, and no style queued",
+    "theme": "lbtop",
+    "family": "footnotes",
+    "markup": "<!-- wp:footnotes {\"style\":{\"color\":{\"text\":\"#f00\"},\"typography\":{\"fontSize\":\"2rem\"}},\"fontSize\":\"large\",\"anchor\":\"fns\"} /-->",
+    "content": false
   }
 ]

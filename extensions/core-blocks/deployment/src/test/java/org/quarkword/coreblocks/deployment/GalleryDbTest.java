@@ -3,6 +3,8 @@ package org.quarkword.coreblocks.deployment;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
 import io.quarkus.test.QuarkusExtensionTest;
@@ -21,11 +23,13 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
+import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.RenderMedia;
 import org.quarkword.core.PostId;
 import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
 import org.quarkword.coreblocks.deployment.CoreRenders.Rendered;
+import org.quarkword.lib.wpblocks.WpBlocks;
 import org.quarkword.lib.wphtml.HtmlTagProcessor;
 import org.quarkword.media.Media;
 import org.quarkword.media.MediaSnapshot;
@@ -61,6 +65,9 @@ class GalleryDbTest {
 
     @Inject
     BlockRendering rendering;
+
+    @Inject
+    BlockRenders renders;
 
     @Inject
     Media media;
@@ -188,6 +195,56 @@ class GalleryDbTest {
                 empty);
         assertThat(none.html()).isEqualTo(GalleryTest.opened(1) + "</figure>");
         assertThat(none.supportCss()).isEqualTo(GalleryTest.rule(1, GalleryTest.FALLBACK));
+    }
+
+    @Test
+    void contextPostIdAsAnIntegerOrDigitText() throws Exception {
+        Host host = host();
+        long id = host.page().id().value();
+        JsonNodeFactory nodes = JsonNodeFactory.instance;
+        // no current post: the context alone names the post whose attachments show
+        Map<JsonNode, Boolean> named = new LinkedHashMap<>();
+        named.put(nodes.numberNode(id), true);
+        named.put(nodes.textNode(Long.toString(id)), true);
+        named.put(nodes.textNode("0" + id), true);
+        named.put(nodes.textNode(" " + id), false);
+        named.put(nodes.numberNode(id + 0.7), false);
+        for (Map.Entry<JsonNode, Boolean> c : named.entrySet()) {
+            String html = galleryWithContext(nodes.objectNode().set("postId", c.getKey()), Optional.empty());
+            if (c.getValue()) {
+                assertThat(html).as(c.getKey().toString()).contains(host.newer().url());
+            } else {
+                assertThat(html).as(c.getKey().toString()).doesNotContain("<img");
+            }
+        }
+        // with the host as the current post: only an absent or null postId falls back to it, as WordPress's ?? does;
+        // any other value that names no post shows no images
+        assertThat(galleryWithContext(nodes.objectNode(), Optional.of(host.page())))
+                .contains(host.newer().url());
+        assertThat(galleryWithContext(nodes.objectNode().putNull("postId"), Optional.of(host.page())))
+                .contains(host.newer().url());
+        for (JsonNode rejected : List.of(
+                nodes.numberNode(0),
+                nodes.textNode("0"),
+                nodes.textNode(""),
+                nodes.booleanNode(false),
+                nodes.numberNode(-id),
+                nodes.textNode("-" + id),
+                nodes.textNode(id + "abc"),
+                nodes.booleanNode(true),
+                nodes.arrayNode().add(id))) {
+            assertThat(galleryWithContext(nodes.objectNode().set("postId", rejected), Optional.of(host.page())))
+                    .as(rejected.toString())
+                    .doesNotContain("<img");
+        }
+    }
+
+    /** The attached-media gallery rendered with exactly {@code context}, {@code current} the current post. */
+    private String galleryWithContext(ObjectNode context, Optional<RenderPost> current) {
+        String markup = gallery("{\"dynamicContent\":" + DYNAMIC + "}", "");
+        return CoreRenders.inRequest(scope -> scope.withPost(
+                        current, () -> renders.render(WpBlocks.parse(markup).get(0), context, true)))
+                .html();
     }
 
     @Test
