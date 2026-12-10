@@ -3,8 +3,10 @@
 WordPress's core block types for QuarkWord. The module registers every core block type (`core/paragraph`,
 `core/latest-posts`, ...) from the WordPress core data on the application's class path, gives the core block
 renderers the data they print (the icon library, the social link services, the playlist templates), and tells the
-render pipeline which style handles WordPress registers. The core block renderers themselves come in later releases
-of this module.
+render pipeline which style handles WordPress registers. It renders the content blocks as WordPress renders them:
+heading, list, details, shortcode, button, file, video, icon, image with its lightbox, gallery, cover, media-text,
+accordion, tabs and footnotes, and the `[playlist]` shortcode. The other dynamic core blocks (the post, query, site
+and navigation blocks, and the playlist block) are not rendered yet.
 
 ## Installation
 
@@ -267,8 +269,11 @@ finds by itself; nothing needs configuring.
   when the page loads, every `img` gets `fetchpriority="low"`. It reads the saved `showContent` as saved, so a value
   the schema rejects still counts by PHP's truthiness.
 
-A renderer is active only while its block type is registered. A block filter is not: like WordPress's hooks, the
-details filter (and blocks-render's paragraph class filter) runs whether the core data is on the class path or not.
+A renderer is active only while its block type is registered. A block filter is not: like WordPress's hooks, which
+run for a block of an unregistered type, the details filter, the image lightbox filter, the gallery's data and context
+filters and the tabs context filter (and blocks-render's paragraph class filter) run whether the core data is on the
+class path or not. Without the data the lightbox filter finds no image the image renderer turned it on for, so it
+changes nothing.
 
 ## Configuration
 
@@ -330,21 +335,35 @@ blocks module's, and the oEmbed limit blocks-render's:
   written as escaped attribute values, the URL passes `esc_url`, and a focal point is a number or nothing (D24), so no
   saved block attribute adds an attribute, a declaration or markup.
 - **Footnotes show only what the viewer may read.** The footnotes of a post the viewer may not read (a draft, another
-  author's private post) and of a protected post whose password the request did not give are not written (D15). Each
-  footnote's content passes `wp_kses_post` when it renders, whatever its author could save, and its id is
+  author's private post) and of a protected post whose password the request did not give are not written (D15). A
+  negative `postId` names no post, where WordPress checks the password of the negative id (none) and then reads the
+  footnotes of the positive one, showing a protected post's footnotes without its password; QuarkWord drops negative ids
+  (D15). Each footnote's content passes `wp_kses_post` when it renders, whatever its author could save, and its id is
   attribute-escaped, so no stored footnote adds a script, an event handler or an attribute.
-- **Playlists list only what the viewer may read.** The children of a post are listed only for a viewer with
-  `read_post` on it whose request gave its password, if it has one; a post of another site, or a draft the viewer may
-  not read, lists nothing. A garbled `id` (`0`, text, `" 5"`) or an id list with no piece lists nothing (D28), where
-  WordPress lists attachments of the whole site or reads the id loosely. The tracks' JSON escapes `<` and `>`, so no title, caption or tag closes its script;
-  the style is attribute-escaped. As in WordPress, the link list prints each title as stored (titles pass the save
-  filters of their author), and an `ids` list shows the attachments it names whatever their parent.
+- **Playlists list only what the viewer may read.** The children of a post are listed only for a viewer with `read_post`
+  on it whose request gave its password, if it has one; a post of another site, or a draft the viewer may not read,
+  lists nothing. A garbled `id` (`0`, text, `" 5"`) or an id list with no piece lists nothing (D28), where WordPress
+  lists attachments of the whole site or reads the id loosely. The tracks' JSON escapes `<` and `>`, so no title,
+  caption or tag closes its script; the style is attribute-escaped. As in WordPress, the link list prints each title as
+  stored (titles pass the save filters of their author), and an `ids` list shows the attachments it names whatever their
+  parent.
 - **Gallery gaps are WordPress's.** A gap holding a backslash, `(`, `&`, `=`, `}` or `/*` gives the default gap, so
   no saved gap ends the gallery's rule or opens a function, and the style engine keeps markup out of the stylesheet. A
   `;` inside a gap (`1px;color:red`) adds a declaration to the gallery's own rule, and a `{` passes too (`1px{`), so a
   browser reads the rest of the `block-supports` stylesheet as part of that custom property and drops the later rules
   (still inside the style element), both as WordPress writes them (blocks-render leaves hardening such values to the
   security review of public pages).
+- **Tab ids are escaped once and cannot break the page.** A tabs anchor or a panel's anchor is written as an escaped
+  attribute value, once, so a saved `"><script>` stays text and each button controls its panel (D13). A saved
+  `activeTabIndex` or anchor that JSON cannot hold (a number beyond the double range, `1e400`) never makes the render
+  fail: the context is left out, as WordPress leaves it out, and the ids read `INF` or `-INF`. An anchor saved as a list
+  or an object counts as none (D26).
+- **Interactivity state holds saved text.** The `core/image` state holds each lightbox image's saved alternative text
+  and classes, and the `core/tabs` state the tab ids, as saved (a `</script>` included). The state is collected per
+  request and this module does not print it; whoever prints it must escape `<`, `>` and `&` in the JSON.
+- **Hostile saved markup stays bounded.** Every renderer that reads saved markup or attributes is tested against
+  megabyte content, 100,000 repeated elements, 500-deep nesting and hostile attribute values, within 10 seconds and a
+  bounded allocation, and none recurses once per element.
 
 ## Testing
 
@@ -355,17 +374,33 @@ blocks module's, and the oEmbed limit blocks-render's:
   the 115 core types (each its `block.json` with its handles, in WordPress's registration order), every icon against
   WordPress's icon registry, the style registry of a classic theme, and that every data file is a native-image
   resource.
+- Each content block has hand tests of its own (`<Block>Test`, and `<Block>DbTest` where it reads posts or
+  attachments, on PostgreSQL and MySQL), with values taken from WordPress 7.1.3 runs. `HostileAttributesTest` checks
+  that no saved attribute adds an element, an attribute or a CSS declaration WordPress would not write, and
+  `HostileContentBlocksTest` bounds the time and memory of every renderer on hostile markup. `RequestIsolationDbTest`
+  renders two pages on two sites at once and checks that their gallery, accordion and tab ids, uniqid values,
+  lightbox overlay and interactivity state stay apart.
+- The markup comparison (`ClassicMarkupParityTest`, `LbMarkupParityTest`, `LbtopMarkupParityTest`, `-Pwp-parity`)
+  boots WordPress 7.1.3 without a database on three themes (a classic theme without theme.json, a theme.json theme
+  with the image lightbox and a gallery gap, and one whose lightbox setting is top-level, which the image block does not
+  read) and renders the same block markup in an application whose global
+  settings are WordPress's own for that theme. It compares the html, the queued styles and script modules, the
+  interactivity state and config, the `block-supports` styles and the footer of the module's hand cases on every theme
+  and of thirteen generated families (2,000 cases each, seeded) on the classic theme;
+  `markup-parity-known-differences.txt` lists its deliberate differences.
 - `integration-tests/core-blocks` renders with the data and the front module and compares the renders with WordPress
-  7.1.3 on a real database (`RenderParityDbTest`, `-Pwp-parity`, PostgreSQL and MySQL); its
-  `render-parity-known-differences.txt` lists the rows below, and `KnownDifferenceLabelsTest` checks that both list the
-  same labels. Its native test starts with the data in the image and stops a block that renders itself at the
-  request's render depth.
+  7.1.3 on a real database (`RenderParityDbTest`, `-Pwp-parity`, PostgreSQL and MySQL), for the groundwork cases and
+  each content block's family of cases (attachments, featured images, footnotes meta, playlists, posts in a loop);
+  its `render-parity-known-differences.txt` lists its deliberate differences, and `KnownDifferenceLabelsTest` checks
+  that the two files together use every current row below and no other. Its native test starts with the data in the
+  image, renders a heading, an icon and a gallery as WordPress renders them, and stops a block that renders itself at
+  the request's render depth.
 
 ## Differences from WordPress
 
 | Label | Difference |
 |---|---|
-| D1 | Without the WordPress core data on the class path no core block type is registered: core blocks render as blocks of unregistered types, their renderers are inactive, and `/wp/v2/block-types` lists no core type. WordPress always registers its core types. |
+| D1 | Without the WordPress core data on the class path no core block type is registered: core blocks render as blocks of unregistered types, their renderers are inactive (the module's block filters still run, as WordPress's hooks run for an unregistered type), and `/wp/v2/block-types` lists no core type. WordPress always registers its core types. |
 | D2 | `core/post-comments` is not registered. WordPress registers this hidden legacy block in PHP, without a `block.json` (php: style handles `wp-block-post-comments`, `wp-block-buttons` and `wp-block-button`, a render callback, API version 1). The core data holds only the types that have a `block.json`. |
 | D3 | (no longer a difference: `CoreIcons.svg` gives each icon after `wp_kses` with the icon registry's SVG allow-list, as WordPress's icon registry holds it) |
 | D4 | (no longer a difference: the core types register in WordPress's order, which the core data records) |

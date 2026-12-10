@@ -189,12 +189,15 @@ String saved = WpBlocks.serialize(remapped);
 
 ## Differences from WordPress
 
-Checked by the `wp-parity` profile; each is listed in `src/test/resources/wp-parity-skip.txt` with
-its audit item.
+Checked by the `wp-parity` profile; each row a parity case can show is listed in
+`src/test/resources/wp-parity-skip.txt` with its audit item. D10 is not: it concerns integers put into
+a block through the API, and every parity case parses text, whose numbers are read as PHP reads them.
+The limit row is covered by unit tests. A row that is no longer a difference keeps its label, marked so.
 
 | Item | QuarkWord | WordPress | Reason |
 |---|---|---|---|
 | D5 | a text chunk `"0"` is kept | dropped (PHP's `empty("0")`); a block whose content is `"0"` is written void | that is data loss |
+| D9 | (no longer a difference: attribute numbers of any length are read as PHP's `json_decode` reads them) | | |
 | D10 | an integer beyond 64 bits put into a block through the API stays exact and is written so | PHP has no such integers: they are floats (`1.2345678901234567e+19`) | precision; parsed attributes have none |
 | D11 | a number that overflows to infinity is written as `null` | encoding fails and all attributes are dropped | that is data loss |
 | D12 | `{"0":"x","1":"y"}` stays an object | becomes a list, written `["x","y"]`, which no longer parses as attributes | that corrupts the block |

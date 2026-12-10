@@ -17,6 +17,8 @@ import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.coreblocks.CoreAssetData;
 import org.quarkword.coreblocks.CoreIcons;
+import org.quarkword.lib.wpstyleengine.StyleEngine;
+import org.quarkword.lib.wpstyleengine.StylesheetOptions;
 
 /**
  * Test scaffolding, not part of any API: what the application holds of WordPress's core block data, and the render of
@@ -27,12 +29,28 @@ import org.quarkword.coreblocks.CoreIcons;
 @Produces(MediaType.APPLICATION_JSON)
 public class ItCoreBlocksResource {
 
+    /** A saved gallery of two images (ids 7 and 8, which name nothing here: a static gallery never reads them). */
+    static final String GALLERY =
+            "<!-- wp:gallery {\"linkTo\":\"none\"} --><figure class=\"wp-block-gallery has-nested-images"
+                    + " columns-default is-cropped\"><!-- wp:image {\"id\":7,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->"
+                    + "<figure class=\"wp-block-image size-large\"><img src=\"http://example.org/wp-content/uploads/2026/01/a7.jpg\""
+                    + " alt=\"\" class=\"wp-image-7\"/></figure><!-- /wp:image --><!-- wp:image {\"id\":8,\"sizeSlug\":\"large\","
+                    + "\"linkDestination\":\"none\"} --><figure class=\"wp-block-image size-large\"><img"
+                    + " src=\"http://example.org/wp-content/uploads/2026/01/a8.jpg\" alt=\"\" class=\"wp-image-8\"/></figure>"
+                    + "<!-- /wp:image --></figure><!-- /wp:gallery -->";
+
     /** The fixed markups, by name. */
     static final Map<String, String> MARKUP = Map.of(
             "paragraph",
             "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph -->",
             "self",
-            "<!-- wp:" + ItSelfBlock.NAME + " /-->");
+            "<!-- wp:" + ItSelfBlock.NAME + " /-->",
+            "heading",
+            "<!-- wp:heading --><h2>A heading</h2><!-- /wp:heading -->",
+            "icon",
+            "<!-- wp:icon {\"icon\":\"core/arrow-left\"} /-->",
+            "gallery",
+            GALLERY);
 
     /** The rendering of the current site, outside any post. */
     private record Rendering(SiteId site) implements RenderContext {}
@@ -76,7 +94,10 @@ public class ItCoreBlocksResource {
         return out;
     }
 
-    /** {@code do_blocks} of the fixed markup {@code name} in this request: the html and the style handles queued. */
+    /**
+     * {@code do_blocks} of the fixed markup {@code name} in this request: the html, the style handles queued and the
+     * {@code block-supports} styles the render stored.
+     */
     @GET
     @Path("/render/{name}")
     public Map<String, Object> render(@PathParam("name") String name) {
@@ -88,6 +109,9 @@ public class ItCoreBlocksResource {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("html", html);
         out.put("styles", scope.assets().styles());
+        out.put(
+                "supportCss",
+                StyleEngine.stylesheetFromContext(scope.styleStores(), "block-supports", StylesheetOptions.defaults()));
         return out;
     }
 }

@@ -523,18 +523,38 @@ public record RenderFixtures(
         return Collections.unmodifiableSet(refs);
     }
 
+    /**
+     * The user of the fixture set whose ref is {@code ref}.
+     *
+     * @throws IllegalArgumentException when no user of the set has that ref
+     */
     public User user(String ref) {
         return users.stream().filter(u -> u.ref().equals(ref)).findFirst().orElseThrow(() -> missing(ref));
     }
 
+    /**
+     * The term of the fixture set whose ref is {@code ref}.
+     *
+     * @throws IllegalArgumentException when no term of the set has that ref
+     */
     public Term term(String ref) {
         return terms.stream().filter(t -> t.ref().equals(ref)).findFirst().orElseThrow(() -> missing(ref));
     }
 
+    /**
+     * The post (not an attachment) of the fixture set whose ref is {@code ref}.
+     *
+     * @throws IllegalArgumentException when no post of the set has that ref
+     */
     public Post post(String ref) {
         return posts.stream().filter(p -> p.ref().equals(ref)).findFirst().orElseThrow(() -> missing(ref));
     }
 
+    /**
+     * The attachment of the fixture set whose ref is {@code ref}.
+     *
+     * @throws IllegalArgumentException when no attachment of the set has that ref
+     */
     public Attachment attachment(String ref) {
         return attachments.stream().filter(a -> a.ref().equals(ref)).findFirst().orElseThrow(() -> missing(ref));
     }
