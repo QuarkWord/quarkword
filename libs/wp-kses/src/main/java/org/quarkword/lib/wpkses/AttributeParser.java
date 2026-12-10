@@ -25,9 +25,15 @@ final class AttributeParser {
      * of each lowercase name, in source order. Empty when a quoted value is not closed: the tag is incomplete.
      */
     static List<HairAttribute> parse(String attr) {
-        Map<String, HairAttribute> found = new LinkedHashMap<>();
         int n = attr.length();
         int i = 0;
+        while (i < n && (TextUtils.isHtmlSpace(attr.charAt(i)) || attr.charAt(i) == '/')) {
+            i++;
+        }
+        if (i >= n) {
+            return List.of();
+        }
+        Map<String, HairAttribute> found = new LinkedHashMap<>();
         while (true) {
             while (i < n && (TextUtils.isHtmlSpace(attr.charAt(i)) || attr.charAt(i) == '/')) {
                 i++;

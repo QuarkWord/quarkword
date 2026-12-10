@@ -5,6 +5,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The attributes one allowed element may keep, by lowercase name. The key {@code data-*} also allows every
@@ -19,10 +21,15 @@ public final class ElementRule {
 
     private final Map<String, AttributeRule> attributes;
     private final boolean openingTags;
+    private final Set<String> required;
 
     ElementRule(Map<String, AttributeRule> attributes, boolean openingTags) {
         this.attributes = Collections.unmodifiableMap(new LinkedHashMap<>(attributes));
         this.openingTags = openingTags;
+        this.required = attributes.entrySet().stream()
+                .filter(e -> e.getValue().required())
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     /** The element is allowed, but none of its attributes. */
@@ -67,6 +74,11 @@ public final class ElementRule {
         Map<String, AttributeRule> copy = new LinkedHashMap<>(attributes);
         copy.remove(name);
         return new ElementRule(copy, openingTags);
+    }
+
+    /** The names of the attributes a start tag must keep, computed once rather than per tag. */
+    Set<String> requiredAttributes() {
+        return required;
     }
 
     boolean allowsOpeningTags() {

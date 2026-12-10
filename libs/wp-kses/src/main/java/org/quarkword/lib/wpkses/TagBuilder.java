@@ -1,8 +1,7 @@
 package org.quarkword.lib.wpkses;
 
-import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /** wp_kses_attr: rebuilds an allowed start tag from its accepted attributes. */
@@ -16,19 +15,14 @@ final class TagBuilder {
         if (rule.attributes().isEmpty()) {
             return "<" + element + slash + ">";
         }
-        Set<String> missing = new LinkedHashSet<>();
-        for (Map.Entry<String, AttributeRule> e : rule.attributes().entrySet()) {
-            if (e.getValue().required()) {
-                missing.add(e.getKey());
-            }
+        Set<String> required = rule.requiredAttributes();
+        List<HairAttribute> attributes = AttributeParser.parse(attr);
+        if (attributes.isEmpty()) {
+            return required.isEmpty() ? "<" + element + slash + ">" : stripped(element, selfClosing);
         }
-        Set<String> required = Set.copyOf(missing);
-        // A start tag that loses a required attribute keeps its bare name, since its end tag stays anyway;
-        // a self-closing one disappears.
-        String stripped = selfClosing ? "" : "<" + element + ">";
+        Set<String> missing = new HashSet<>(required);
         KsesConfig config = run.config();
         StringBuilder kept = new StringBuilder();
-        List<HairAttribute> attributes = AttributeParser.parse(attr);
         for (HairAttribute a : attributes) {
             String value = a.value();
             if (value != null && config.uriAttributes().contains(a.name())) {
@@ -42,13 +36,21 @@ final class TagBuilder {
                 kept.append(' ').append(result.whole());
                 missing.remove(a.name());
             } else if (required.contains(a.name())) {
-                return stripped;
+                return stripped(element, selfClosing);
             }
         }
         if (!missing.isEmpty()) {
-            return stripped;
+            return stripped(element, selfClosing);
         }
         return "<" + element + withoutAngleBrackets(kept) + slash + ">";
+    }
+
+    /**
+     * A start tag that loses a required attribute keeps its bare name, since its end tag stays anyway; a
+     * self-closing one disappears.
+     */
+    private static String stripped(String element, boolean selfClosing) {
+        return selfClosing ? "" : "<" + element + ">";
     }
 
     /** Whether the attribute text ends with '/', allowing whitespace around it. */
