@@ -15,3 +15,4 @@ none - D9 decided at run time: where the zone data's daylight flag differs, its 
 hand/other-form/* mysql2date D10 PHP's parser reads forms beyond WordPress's stored shape; QuarkWord returns no value
 none - D11 human_time_diff reads a "to" of 0 as the current time; HumanTimeDiff.between takes both times explicitly
 none - D12 a gmt_offset whose number is longer than 64 characters counts as no number
+hand/strtotime-left-to-php/* strtotime D13 forms StrToTime does not read: PHP reads them, QuarkWord gives no time

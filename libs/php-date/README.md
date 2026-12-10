@@ -46,12 +46,22 @@ WpDates.mysql2date("F j, Y", "", true, site, names);                      // Opt
 WpDates.dateI18n("Y-m-d H:i", 1_772_600_767L, false, site, names);       // "2026-03-04 05:06"
 
 HumanTimeDiff.between(0, 5_400);                            // "2 hours"
+
+StrToTime.parse("2020-05-06T07:08:09+02:00");               // OptionalLong[1588741689], PHP's strtotime in UTC
+StrToTime.parse("tomorrow");                                // OptionalLong.empty(): relative forms are not read
 ```
 
 `WpTimezone.of` gives the same zone as a plain `ZoneId`, and every function also takes a `ZoneId`. A `SiteZone` also
 carries what PHP prints for the zone: the name as it was given, an abbreviation (`EST`) or a fixed offset
 (`+05:30:15`). `HumanTimeDiff.between` takes both times; WordPress's `human_time_diff($from)` uses the current time
 when `to` is omitted or 0, so pass the current time.
+
+`StrToTime.parse` is PHP's `strtotime` for the date-time texts WordPress's blocks write and read, in WordPress's
+default zone UTC: ISO 8601 date-times (`T`, `t` or spaces between date and time, seconds and a fraction optional), the
+basic form `20260304T050607`, a date alone, each with an optional `Z` or offset, and `@<seconds>`. Months 0–12,
+days 0–31, hours 0–24, minutes 0–59 and seconds 0–60 are accepted and roll over as PHP rolls them (`2026-02-30` is
+March 2, month 0 is December of the year before, hour 24 the next midnight, second 60 the next minute); a field beyond
+these gives no time. Every other text, and text longer than 64 characters, gives `OptionalLong.empty()`, PHP's `false`.
 
 ## Format letters
 
@@ -101,7 +111,7 @@ declension rules come with the first locale that needs them.
 ## Performance and safety
 
 Every function reads its input once, in time linear in its length, and allocates in proportion to its output. Zone
-names longer than 64 characters and offset numbers longer than 64 characters are not read. `HostileDateTest` bounds
+names, offset numbers and `strtotime` texts longer than 64 characters are not read. `HostileDateTest` bounds
 time and allocation for:
 - megabyte formats, including zone letters in a long region id;
 - runs of backslashes;
@@ -130,13 +140,15 @@ same rows. The `wp-parity` profile checks each row in one of three ways:
 | D10 | `mysql2date` reads only the stored shape `[sign]YYYY-M-D[( \|T)H:I[:S[.fraction]]]` with white space around; other text gives `Optional.empty()` | reads everything PHP's date parser reads (`2026/01/01`, time zone suffixes, five-digit years, relative dates) | WordPress stores only that shape; a full PHP date parser is out of scope |
 | D11 | `HumanTimeDiff.between` takes both times explicitly | reads a `to` of 0 as the current time | no clock inside the library |
 | D12 | a `gmt_offset` whose number is longer than 64 characters counts as no number | reads it | bounded parsing of option text |
+| D13 | `StrToTime.parse` reads only the ISO 8601, basic and `@` forms its Javadoc lists, with two-digit fields (four-digit years), offsets with hours 0–24 and minutes 0–59, and ASCII white space around the text; other text gives `OptionalLong.empty()`: relative forms (`tomorrow`, `+1 day`, `now`), zone abbreviations (`CET`, `EST`, `GMT+2`), one-digit fields (`2026-3-4`, `5:06:07`), a basic date alone (`20260304`), a basic date whose month is beyond 12 (`19479224T2440`, which PHP reads as other fields), an hour alone (`2026-03-04T05`), five-digit years, other white space (a no-break space), short or signed years (`26-03-04`, `-2026-03-04`, `+2026-03-04`), offsets beyond ±24:59, with three digits or with seconds (`+25`, `+123`, `+1:5`, `+01:00:00`), NUL or line breaks inside or after the text, the 14-digit form `20260304050607`, a fraction after the minutes, a zone after an `@` time, an `@` time with more than 24 digits (PHP reads only 24), a fractional `@` time below the 64-bit range, and text longer than 64 characters | reads all of these (`tomorrow` is the next midnight by the clock) | WordPress's blocks write ISO 8601 date-times; a full PHP date parser is out of scope, and the length bound keeps parsing cheap |
 
 ## Parity testing
 
 `mvn verify -Pwp-parity` needs `php` 8.4 and network. It downloads the pinned WordPress 7.1.3 files into
 `.cache/wp-source/` and compares:
 - `PhpDate.format` with PHP's `DateTime::format`;
-- `wpDate`, `dateI18n`, `mysql2date`, `HumanTimeDiff.between` and `WpTimezone` with WordPress's functions.
+- `wpDate`, `dateI18n`, `mysql2date`, `HumanTimeDiff.between` and `WpTimezone` with WordPress's functions;
+- `StrToTime.parse` with PHP's `strtotime` in UTC.
 
 The cases are at least 2,000 generated per function, plus the cases behind the differences above:
 - formats from every letter, `T` and `I` included, with escapes and multibyte text;
@@ -145,7 +157,8 @@ The cases are at least 2,000 generated per function, plus the cases behind the d
 - zone names in mixed case and with the leading characters PHP skips;
 - odd stored dates;
 - local times around daylight-saving changes in every region;
-- `date_i18n` timestamps whose years have five to twelve digits.
+- `date_i18n` timestamps whose years have five to twelve digits;
+- date-time texts in every form `StrToTime` reads, with fields that roll over, and junk PHP refuses.
 
 Each case id names its zone. Where PHP's zone data and the JDK's disagree at a case's instant, the run decides from
 the data, prints the counts and zones, and never hides a passing comparison:

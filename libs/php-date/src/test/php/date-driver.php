@@ -6,11 +6,12 @@
  * Oracle driver for lib-php-date. A case is {"fn", ...}: the driver sets the case's timezone_string and gmt_offset
  * options, runs the named function and returns {"value": typed tree, "warnings": [...]}, or {"fatal": class, ...}
  * when PHP throws. Functions: php_date (DateTime::format in a named zone), wp_date, date_i18n, mysql2date,
- * human_time_diff, wp_timezone_string, and zone_letters ({"string": wp_timezone_string(), "letters": wp_date of
- * "P Z|e|T|I|p"}). Where WordPress fails or warns on an input, "absent" holds its value with that input absent (an
- * empty timezone_string, an empty date_i18n result, the NUL a trailing backslash prints dropped). With "probe", the
- * case also returns what the zone data says at that Unix time ("z": offsets a day, two hours and one hour around it,
- * "t", "i" and "p" there). The case {"fn": "versions"} returns PHP's time zone data version.
+ * human_time_diff, wp_timezone_string, zone_letters ({"string": wp_timezone_string(), "letters": wp_date of
+ * "P Z|e|T|I|p"}) and strtotime (of "text", in the zone UTC that WordPress sets). Where WordPress fails or warns on
+ * an input, "absent" holds its value with that input absent (an empty timezone_string, an empty date_i18n result,
+ * the NUL a trailing backslash prints dropped). With "probe", the case also returns what the zone data says at that
+ * Unix time ("z": offsets a day, two hours and one hour around it, "t", "i" and "p" there). The case
+ * {"fn": "versions"} returns PHP's time zone data version.
  */
 
 declare(strict_types=1);
@@ -86,6 +87,13 @@ function qw_probe(DateTimeZone $zone, int $ts): array
     return ['z' => $offsets, 't' => $here->format('T'), 'i' => $here->format('I'), 'p' => $here->format('p')];
 }
 
+/** PHP's strtotime in WordPress's default zone, UTC. */
+function qw_strtotime(string $text): int|false
+{
+    date_default_timezone_set('UTC');
+    return strtotime($text);
+}
+
 /** A function's value; "absent" is WordPress's value when the input it fails on is absent. */
 function qw_case(array $in): array
 {
@@ -107,6 +115,7 @@ function qw_case(array $in): array
         'mysql2date' => mysql2date($in['format'], $in['date'], $in['translate']),
         'human_time_diff' => human_time_diff((int) $in['from'], (int) $in['to']),
         'wp_timezone_string' => wp_timezone_string(),
+        'strtotime' => qw_strtotime($in['text']),
         default => throw new InvalidArgumentException('unknown function ' . $in['fn']),
     });
     if (isset($out['fatal']) && 'date_i18n' === $in['fn']) {

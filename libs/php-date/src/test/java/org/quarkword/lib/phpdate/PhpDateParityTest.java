@@ -26,6 +26,7 @@ import java.util.random.RandomGenerator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.quarkword.testing.gen.Gen;
+import org.quarkword.testing.gen.Gens;
 import org.quarkword.testing.gen.Properties;
 import org.quarkword.testing.wporacle.GeneratedCases;
 import org.quarkword.testing.wporacle.ParityRun;
@@ -59,7 +60,7 @@ class PhpDateParityTest {
         "wp-includes/functions.php", "wp-includes/formatting.php", "wp-includes/class-wp-locale.php"
     };
     static final int PER_FAMILY = 2_000;
-    static final int MIN_COMPARISONS = 15_000;
+    static final int MIN_COMPARISONS = 17_000;
     static final long FIRST = -2_177_452_800L; // 1901-01-01
     static final long LAST = 4_133_980_799L; // 2100-12-31
     static final long YEAR_10000 = 253_402_300_800L;
@@ -174,6 +175,7 @@ class PhpDateParityTest {
         cases.addAll(daylightEdgeCases());
         cases.addAll(humanTimeDiffCases());
         cases.addAll(timezoneCases());
+        cases.addAll(strtotimeCases());
         cases.addAll(handCases());
 
         List<PhpOracle.Case> batch = new ArrayList<>();
@@ -521,6 +523,130 @@ class PhpDateParityTest {
         return new DateCase(id, in, "zone", ZONE_FORMAT, zone, ts, f -> PhpDate.format(f, ts, zone) + " / " + string);
     }
 
+    /**
+     * {@code strtotime} on generated date-time texts: ISO, MySQL-style and basic forms with random fields (out-of-range
+     * days, months, hours and seconds that roll over among them), fractions, zones and white space; {@code @} times;
+     * and junk: a field beyond what PHP rolls, or a character PHP never reads inserted anywhere. Relative words, zone
+     * abbreviations and the other forms README D13 names are never generated.
+     */
+    static List<DateCase> strtotimeCases() {
+        Gen<DateCase> gen = random -> {
+            String text = switch (random.nextInt(10)) {
+                case 0, 1 -> unixTimeText(random);
+                case 2, 3 -> junkDateText(random);
+                default -> dateTimeText(random, false);
+            };
+            return strtotimeCase("-", text);
+        };
+        return numbered("strtotime/", GeneratedCases.sample(gen, "20261210-strtotime", PER_FAMILY + 400));
+    }
+
+    static DateCase strtotimeCase(String id, String text) {
+        ObjectNode in = NODES.objectNode().put("fn", "strtotime").put("text", text);
+        return new DateCase(id, in, "strtotime", null, null, null, f -> {
+            OptionalLong parsed = StrToTime.parse(text);
+            return parsed.isPresent() ? Long.toString(parsed.getAsLong()) : FALSE;
+        });
+    }
+
+    /** Characters PHP's date parser never reads, wherever they stand. */
+    static final String UNREAD = "!\"#$%&'*;<=>?[\\]^_`{|}~";
+
+    static final List<String> PADS = List.of("", "", "", " ", "  ", "\t", "\n", "\r", "\u000b", "\f", " \t");
+
+    /** A text {@link StrToTime} reads, or with {@code outOfRange} one field beyond what PHP rolls over. */
+    static String dateTimeText(RandomGenerator random, boolean outOfRange) {
+        int year = random.nextInt(4) == 0 ? random.nextInt(0, 10_000) : random.nextInt(1900, 2101);
+        int month = random.nextInt(8) == 0 ? random.nextInt(0, 13) : random.nextInt(1, 13);
+        int day = random.nextInt(6) == 0 ? random.nextInt(0, 32) : random.nextInt(1, 29);
+        int hour = random.nextInt(8) == 0 ? 24 : random.nextInt(0, 24);
+        int minute = random.nextInt(0, 60);
+        int second = random.nextInt(10) == 0 ? 60 : random.nextInt(0, 60);
+        boolean basic = random.nextInt(5) == 0;
+        // PHP reads a basic date whose month is beyond 12 as other forms, so the basic form never gets one
+        int field = outOfRange ? (basic ? random.nextInt(1, 4) : random.nextInt(5)) : -1;
+        switch (field) {
+            case 0 -> month = random.nextInt(13, 100);
+            case 1 -> day = random.nextInt(32, 100);
+            case 2 -> hour = random.nextInt(25, 100);
+            case 3 -> second = random.nextInt(61, 100);
+            case 4 -> minute = random.nextInt(60, 100);
+            default -> {}
+        }
+        StringBuilder text = new StringBuilder(pick(random, PADS));
+        boolean withTime;
+        if (basic) {
+            text.append(String.format(Locale.ROOT, "%04d%02d%02d", year, month, day))
+                    .append(random.nextBoolean() ? 'T' : 't')
+                    .append(String.format(Locale.ROOT, "%02d%02d", hour, minute));
+            if (field == 3 || random.nextInt(4) > 0) {
+                text.append(String.format(Locale.ROOT, "%02d", second));
+            }
+            withTime = true;
+        } else {
+            text.append(String.format(Locale.ROOT, "%04d-%02d-%02d", year, month, day));
+            withTime = field >= 2 || random.nextInt(5) > 0;
+            if (withTime) {
+                text.append(pick(random, List.of("T", "T", "t", " ", " ", "  ", "\t")))
+                        .append(String.format(Locale.ROOT, "%02d:%02d", hour, minute));
+                if (field == 3 || random.nextInt(4) > 0) {
+                    text.append(String.format(Locale.ROOT, ":%02d", second));
+                    if (random.nextInt(4) == 0) {
+                        text.append('.').append(Gens.strings("0123456789", 0, 9).next(random));
+                    }
+                }
+            }
+        }
+        if (random.nextInt(3) > 0) {
+            text.append(pick(random, List.of("", "", " ", "  ", "\t"))).append(zoneText(random));
+        }
+        return text.append(pick(random, PADS)).toString();
+    }
+
+    /** {@code Z}, {@code z} or an offset of at most 24 hours in each form {@link StrToTime} reads. */
+    static String zoneText(RandomGenerator random) {
+        int kind = random.nextInt(7);
+        if (kind == 0) {
+            return random.nextBoolean() ? "Z" : "z";
+        }
+        String sign = random.nextBoolean() ? "+" : "-";
+        int hours = random.nextInt(6) == 0 ? random.nextInt(13, 25) : random.nextInt(0, 15);
+        int minutes = random.nextInt(3) == 0 ? random.nextInt(0, 60) : 15 * random.nextInt(4);
+        return sign
+                + switch (kind) {
+                    case 1 -> Integer.toString(hours % 10);
+                    case 2 -> String.format(Locale.ROOT, "%02d", hours);
+                    case 3 -> String.format(Locale.ROOT, "%02d%02d", hours, minutes);
+                    case 4 -> String.format(Locale.ROOT, "%d:%02d", hours % 10, minutes);
+                    default -> String.format(Locale.ROOT, "%02d:%02d", hours, minutes);
+                };
+    }
+
+    /** {@code @} and an integer, negative or not, sometimes with one to six fraction digits. */
+    static String unixTimeText(RandomGenerator random) {
+        long seconds = switch (random.nextInt(4)) {
+            case 0 -> random.nextLong(-100, 100);
+            case 1 -> random.nextLong(Long.MIN_VALUE + 1, Long.MAX_VALUE);
+            default -> random.nextLong(-5_000_000_000L, 5_000_000_000L);
+        };
+        StringBuilder text = new StringBuilder(pick(random, PADS)).append('@').append(seconds);
+        if (random.nextInt(3) == 0) {
+            text.append('.').append(Gens.strings("0123456789", 1, 6).next(random));
+        }
+        return text.append(pick(random, PADS)).toString();
+    }
+
+    /** A text PHP refuses: a field beyond its roll-over, or a character it never reads inserted anywhere. */
+    static String junkDateText(RandomGenerator random) {
+        if (random.nextBoolean()) {
+            return dateTimeText(random, true);
+        }
+        String text = random.nextInt(4) == 0 ? unixTimeText(random) : dateTimeText(random, false);
+        int at = random.nextInt(0, text.length() + 1);
+        char junk = UNREAD.charAt(random.nextInt(UNREAD.length()));
+        return text.substring(0, at) + junk + text.substring(at);
+    }
+
     /** The cases behind the README's differences that generated inputs avoid. */
     static List<DateCase> handCases() {
         List<DateCase> cases = new ArrayList<>();
@@ -566,6 +692,25 @@ class PhpDateParityTest {
         List<String> junk = List.of("UTC+3", "Europe/Paris ", "\nEurope/Paris", "Not/AZone", "05:00", "Europe/Paris)");
         for (String name : junk) {
             cases.add(zoneCase("tz-junk/" + name.strip(), name, "-3", 1_782_864_000L));
+        }
+        List<String> leftToPhp = List.of(
+                "tomorrow",
+                "+1 day",
+                "2026-03-04 05:06:07 CET",
+                "2026-03-04 05:06:07EST",
+                "2026-03-04 05:06:07 GMT+2",
+                "2026-3-4",
+                "2026-03-04 5:06:07",
+                "20260304",
+                "19479224T2440+08",
+                "@" + "0".repeat(24) + "5",
+                "@-" + "0".repeat(24) + "5.5",
+                "2026-03-04T05",
+                "99999-01-01",
+                "2026-03-04\u00a0",
+                "2026-03-04T05:06:07.000000000000000000000000000000000000000000000000");
+        for (String text : leftToPhp) {
+            cases.add(strtotimeCase("strtotime-left-to-php", text));
         }
         return numbered("hand/", cases);
     }
