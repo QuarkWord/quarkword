@@ -899,7 +899,7 @@ theme module's (M3g). Outside a request and outside `ScopeAccess.run` both are e
 | `quarkword.blocks-render.omit-loading-threshold` | `3` | `wp_omit_loading_attr_threshold`: how many images and iframes of the main loop load eagerly. |
 | `quarkword.blocks-render.lazy-loading` | `true` | `wp_lazy_loading_enabled`, for every context. |
 | `quarkword.blocks-render.max-depth` | `512` | How deep blocks may nest in parsed content (1 to 1,024), and the render depth of one request: a nested block takes one level, a re-entry from a renderer or a block filter 32. Deeper content is left as stored, and a render past the request's depth gives `""` (D11). |
-| `quarkword.blocks-render.embed.max-fetches` | `20` | oEmbed provider exchanges one request may start (D41). |
+| `quarkword.blocks-render.embed.max-fetches` | `20` | oEmbed provider exchanges one request may start for the content's embeds (D41). With the core blocks module, the cover's embedded video backgrounds are counted apart against the same number, so a request starts at most twice this many exchanges, each within `quarkword.oembed.timeout`. |
 | `quarkword.blocks-render.theme.html5` | `comment-form,comment-list,search-form,gallery,caption,style,script` | The theme's `html5` support. |
 | `quarkword.blocks-render.theme.responsive-embeds` | `true` | `responsive-embeds`. |
 | `quarkword.blocks-render.theme.align-wide` | `true` | `align-wide`. |
