@@ -90,7 +90,8 @@ class FilterOrderTest {
 
     /**
      * WordPress's callbacks as QuarkWord's beans; the core blocks' own callbacks (gallery, latest posts,
-     * navigation, query) come with those blocks in M3f and keep their sub-orders free.
+     * navigation, query) are beans of the core blocks module, which checks their order in its own application; here
+     * they keep their sub-orders free.
      */
     static final Map<String, String> BEANS = Map.ofEntries(
             Map.entry("wp_render_typography_support", "TypographyFilter"),
@@ -106,11 +107,11 @@ class FilterOrderTest {
             Map.entry("wp_render_block_visibility_support", "VisibilityFilter"),
             Map.entry("wp_render_custom_css_class_name", "CustomCssClassFilter"),
             Map.entry("wp_render_block_states_support", "StatesFilter"),
-            Map.entry("block_core_navigation_add_support_classes_to_container", "M3f"),
-            Map.entry("block_core_gallery_data_id_backcompatibility", "M3f"),
-            Map.entry("block_core_latest_posts_migrate_categories", "M3f"),
-            Map.entry("block_core_navigation_typographic_presets_backcompatibility", "M3f"),
-            Map.entry("block_core_query_disable_enhanced_pagination", "M3f"),
+            Map.entry("block_core_navigation_add_support_classes_to_container", "core blocks module"),
+            Map.entry("block_core_gallery_data_id_backcompatibility", "core blocks module"),
+            Map.entry("block_core_latest_posts_migrate_categories", "core blocks module"),
+            Map.entry("block_core_navigation_typographic_presets_backcompatibility", "core blocks module"),
+            Map.entry("block_core_query_disable_enhanced_pagination", "core blocks module"),
             Map.entry("wp_render_elements_support_styles", "ElementsDataFilter"),
             Map.entry("wp_add_parent_layout_to_parsed_block", "ParentLayoutDataFilter"),
             Map.entry("wp_render_block_style_variation_support_styles", "VariationDataFilter"),
@@ -136,13 +137,13 @@ class FilterOrderTest {
         return out;
     }
 
-    /** WordPress's callbacks of {@code hook} at priority 10 as bean names, without the M3f ones. */
+    /** WordPress's callbacks of {@code hook} at priority 10 as bean names, without the core blocks module's. */
     private static List<String> wordPressBeans(String hook) {
         List<String> out = new ArrayList<>();
         for (String[] callback : dumped(hook)) {
             String bean = BEANS.get(callback[1]);
             assertThat(bean).as("a bean for %s", callback[1]).isNotNull();
-            if ("10".equals(callback[0]) && !"M3f".equals(bean)) {
+            if ("10".equals(callback[0]) && !"core blocks module".equals(bean)) {
                 out.add(bean);
             }
         }

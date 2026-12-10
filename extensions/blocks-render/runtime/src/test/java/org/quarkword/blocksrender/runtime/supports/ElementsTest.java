@@ -66,7 +66,9 @@ class ElementsTest {
     }
 
     @Test
-    @Disabled("M3f core renderers: core/site-title has no renderer before M3f (bt-171)")
+    @Disabled(
+            "core/site-title renders through its own renderer (bt-171), which blocks-render does not have and the core"
+                    + " blocks module does not provide yet")
     void dynamicBlocksInsideAnElementsGroupAreUnaffected() {
         assertRecorded(
                 171,

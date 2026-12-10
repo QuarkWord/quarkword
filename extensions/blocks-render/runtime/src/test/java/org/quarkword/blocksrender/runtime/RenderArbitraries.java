@@ -21,7 +21,8 @@ import org.quarkword.testing.wporacle.OracleJson;
  * the attachment fixtures of {@code render-fixtures.json}, URLs alone on a line for autoembed, and the case inputs of
  * each driver function built from them. The pieces are the shapes WordPress and QuarkWord are known to agree on: the
  * generators leave out the inputs of the README's deliberate differences (oversized inputs, PHP type errors, the
- * core blocks M3f ships, {@code playlist}, attribute JSON that lib-wp-blocks writes differently).
+ * core blocks whose renderers the core blocks module provides, {@code playlist}, attribute JSON that lib-wp-blocks
+ * writes differently).
  */
 final class RenderArbitraries {
 
@@ -833,7 +834,7 @@ final class RenderArbitraries {
         };
     }
 
-    // --- the full chains (the M3c formatting chains with blocks) -----------------------------------------------------
+    // --- the full chains (the formatting chains with blocks) ---------------------------------------------------------
 
     /** A text for the full chains: classic text with the test shortcodes and smilies, and a block or two. */
     static Gen<String> chainText() {
@@ -2050,7 +2051,8 @@ final class RenderArbitraries {
 
     /**
      * A button: its colours, typography, border, padding and shadow are serialised on the link, as the block skips
-     * them on its wrapper. No {@code dimensions.width}: the core button's own renderer writes that markup, M3f's.
+     * them on its wrapper. No {@code dimensions.width}: the core button's own renderer, in the core blocks
+     * module, writes that markup.
      */
     private static void button(Post p, StringBuilder out) {
         p.budget--;

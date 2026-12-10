@@ -55,9 +55,9 @@ class StatesTest {
 
     @Test
     void aNavigationLinkStoresItsRuleOnTheInstanceClass() {
-        // the class and the rule of the recorded item. WordPress renders the link with its core renderer
-        // (M3f core renderers); with saved markup the class lands on the first tag here, and php stores the same rule
-        // for the same attributes
+        // the class and the rule of the recorded item. WordPress renders the link with its core renderer, which the
+        // core blocks module does not provide yet; with saved markup the class lands on the first tag here, and php
+        // stores the same rule for the same attributes
         JsonNode item = ReaderItems.readerD(152);
         String markup =
                 "<!-- wp:navigation-link {\"label\":\"Home\",\"url\":\"https://example.org/\",\"kind\":\"custom\","

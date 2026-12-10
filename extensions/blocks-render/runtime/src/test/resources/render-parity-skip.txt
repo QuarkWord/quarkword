@@ -17,7 +17,7 @@ none stored_styles D8 about 1.6 MB of </style> followed by <style>x repeats make
 # The attribute validator's PHP type-error shapes (README D7); the pairs are unit tests on php-recorded answers, no oracle case reaches them.
 none attributes D7 a format check on a list or a map (ip: on any non-string) with no or a non-built-in type is a PHP type error in WordPress; QuarkWord refuses the value
 # The chain's responses to the libraries' limits (README D10, D11, D12) are unit tests on inputs no oracle case carries.
-none the_content D10 wpautop output over the configured limit: WordPress runs out of memory; QuarkWord passes the step's input on, without paragraphs
+none the_content D10 wpautop output over the configured limit: WordPress needs tens of seconds or runs out of memory, beyond what a parity case may take; QuarkWord passes the step's input on, without paragraphs
 none the_content D11 a post nested beyond quarkword.blocks-render.max-depth levels (512 by default; the harness parses to 1,024) or over a million blocks: WordPress's parser has no limit; QuarkWord's block-hooks pass and do_blocks leave the content as stored (a deliberate safety bound)
 none the_content D12 shortcode handlers nesting their expansions beyond 64 levels: WordPress has no limit; QuarkWord's do_shortcode leaves the content as it arrived
 # The reader-cases family replays the block-supports recordings' items (supports-cases/bs-*.jsonl, bt.jsonl). The items
