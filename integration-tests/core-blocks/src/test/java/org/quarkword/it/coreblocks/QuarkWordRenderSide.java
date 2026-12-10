@@ -85,7 +85,8 @@ import org.quarkword.testing.wprenderparity.WordPressRenderSite;
  * the markup once the front end resolved the request.
  *
  * <p>Not supported yet, and refused when a fixture asks for them: classic menus, template and template part themes
- * and areas, user descriptions, and a case whose {@code $_GET} differs from its URL's query.
+ * and areas, and a case whose {@code $_GET} differs from its URL's query. A user's description is imported with the
+ * user, through WordPress's save filter.
  */
 @ApplicationScoped
 @SiteScopedNativeSql
@@ -236,7 +237,8 @@ public class QuarkWordRenderSide {
                             Optional.of(user.firstName()).filter(n -> !n.isEmpty()),
                             Optional.of(user.lastName()).filter(n -> !n.isEmpty()),
                             Optional.empty(),
-                            Set.of())));
+                            Set.of(),
+                            user.description())));
             asSystem(() -> memberships.add(siteId, profile.id(), user.role()));
             ids.put(user.ref(), profile.id().value());
             last = Math.max(last, profile.id().value());
@@ -530,11 +532,6 @@ public class QuarkWordRenderSide {
         for (RenderFixtures.Post post : fixtures.posts()) {
             if (post.theme().isPresent() || post.area().isPresent()) {
                 refused.add("the theme or area of " + post.ref());
-            }
-        }
-        for (RenderFixtures.User user : fixtures.users()) {
-            if (!user.description().isEmpty()) {
-                refused.add("the description of " + user.ref());
             }
         }
         if (!refused.isEmpty()) {

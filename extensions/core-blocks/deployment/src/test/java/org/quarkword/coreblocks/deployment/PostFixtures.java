@@ -12,6 +12,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -107,8 +108,24 @@ public class PostFixtures {
 
     /** A new user with {@code displayName} (stored as WordPress's save filters store it) and {@code email}. */
     public UserProfile user(String displayName, Optional<String> email) throws Exception {
+        return user(displayName, email, "");
+    }
+
+    /**
+     * A new user with {@code displayName} and {@code email}, and the biography {@code description} (stored through
+     * WordPress's {@code pre_user_description} save filter; empty for none).
+     */
+    public UserProfile user(String displayName, Optional<String> email, String description) throws Exception {
         String username = "fx" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
-        NewUser user = new NewUser(username, email, displayName, Optional.empty(), Optional.empty(), Optional.empty());
+        NewUser user = new NewUser(
+                username,
+                email,
+                displayName,
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Set.of(),
+                description);
         return system.call(() -> imports.importUser(user)).profile();
     }
 

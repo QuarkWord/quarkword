@@ -43,9 +43,9 @@ Then the same with `-DtestDb=mysql`. The parity run needs php 8.4 with mysqli an
 
 ## The QuarkWord side
 
-`QuarkWordRenderSide` builds the fixtures through QuarkWord's APIs (options, imported profiles and memberships, terms,
-posts with kept ids, uploads, featured images), as the fixtures' administrator, and renders each case through the
-front module's own route with the case's cookies, preview session and option overrides, its writes made before and
-undone after, and the clock pinned to the second WordPress rendered at. `ProbeBlocks` are the Java twins of the
-harness's probe blocks. Classic menus, template theme and area terms, user descriptions, a case whose `$_GET` differs
-from its URL and a case-level permalink structure are refused with a message until a family needs them.
+`QuarkWordRenderSide` builds the fixtures through QuarkWord's APIs (options, imported profiles with their descriptions
+and memberships, terms, posts with kept ids, uploads, featured images), as the fixtures' administrator, and renders each
+case through the front module's own route with the case's cookies, preview session and option overrides, its writes made
+before and undone after, and the clock pinned to the second WordPress rendered at. `ProbeBlocks` are the Java twins of
+the harness's probe blocks. Classic menus, template theme and area terms, a case whose `$_GET` differs from its URL and
+a case-level permalink structure are refused with a message until a family needs them.
