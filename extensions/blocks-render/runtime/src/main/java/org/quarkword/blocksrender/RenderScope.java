@@ -88,8 +88,13 @@ public interface RenderScope {
     /**
      * PHP's {@code uniqid(prefix)} in shape: {@code prefix} followed by 13 lower-case hexadecimal digits, eight of the
      * seconds and five of the microseconds of a time. The first call reads the clock; each later call of the request
-     * takes the next microsecond, so the ids of a request never repeat and rise in order. The value depends on the
-     * clock, as WordPress's does, so parity compares its shape.
+     * takes the next microsecond, so the ids of a request never repeat and rise in order. A value another request has
+     * taken is passed over (the next free microsecond is taken), so two requests never share one, as PHP's
+     * {@code uniqid} never repeats within its process; across requests this is stricter than WordPress, whose separate
+     * PHP processes can share a value. A value is therefore the later of the clock and the next above every value
+     * already taken in the application, so a clock set earlier than a value already taken (a test's pinned clock)
+     * gives values from that later point. The value depends on the clock, as WordPress's does, so parity compares its
+     * shape.
      */
     String uniqid(String prefix);
 

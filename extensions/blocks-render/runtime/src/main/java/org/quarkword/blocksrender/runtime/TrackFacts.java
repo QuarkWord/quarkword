@@ -58,7 +58,11 @@ final class TrackFacts {
         return value.isContainerNode() && value.isEmpty();
     }
 
-    /** A metadata dimension as PHP's {@code is_int} counts it: an integer that fits; empty for anything else. */
+    /**
+     * A metadata dimension as PHP's {@code is_int} counts it: an integer that fits; empty for anything else. WordPress's
+     * playlist uses any non-empty value, a text {@code "1000"} included; the core blocks module's README lists that
+     * difference (its D29).
+     */
     static OptionalInt dimension(JsonNode value) {
         return value != null && value.isIntegralNumber() && value.canConvertToInt()
                 ? OptionalInt.of(value.intValue())

@@ -62,6 +62,25 @@ class RenderScopeStateTest {
     }
 
     @Test
+    void twoRequestsNeverTakeTheSameUniqid() {
+        // the first request counts a thousand microseconds ahead of the clock; the second, started at once, passes
+        // over every value the first took, and the first then passes over the second's
+        RequestRenderScope first = new RequestRenderScope();
+        RequestRenderScope second = new RequestRenderScope();
+        Set<String> firstIds = new HashSet<>();
+        Set<String> secondIds = new HashSet<>();
+        for (int i = 0; i < 1_000; i++) {
+            firstIds.add(first.uniqid(""));
+        }
+        for (int i = 0; i < 1_000; i++) {
+            secondIds.add(second.uniqid(""));
+            firstIds.add(first.uniqid(""));
+        }
+        assertThat(firstIds).hasSize(2_000).doesNotContainAnyElementsOf(secondIds);
+        assertThat(secondIds).hasSize(1_000);
+    }
+
+    @Test
     void interactivityStateMergesAsWordPress() {
         InteractivityData data = new RequestRenderScope().interactivity();
         data.state("core/x", object("{\"a\":{\"b\":1}}"));
@@ -93,6 +112,68 @@ class RenderScopeStateTest {
                 .isEqualTo("{\"a\":{\"b\":1,\"c\":2},\"l\":[3,2]}");
         assertThat(data.allState()).isEmpty();
         assertThat(data.allConfig().keySet()).containsExactly("core/x");
+    }
+
+    @Test
+    void mergesInPlaceKeepPhpShapes() {
+        // the values of a php run of array_replace_recursive on the same arrays, as wp_json_encode prints them
+        InteractivityData data = new RequestRenderScope().interactivity();
+        // a list whose new keys continue its indexes stays a list; one that skips an index becomes a map
+        data.mergeState("core/x", object("{\"l\":[1,2],\"g\":[1,2]}"));
+        data.mergeState("core/x", object("{\"l\":{\"2\":3,\"0\":9,\"3\":4},\"g\":{\"3\":4}}"));
+        assertThat(php(data.state("core/x", object("{}"))))
+                .isEqualTo("{\"l\":[9,2,3,4],\"g\":{\"0\":1,\"1\":2,\"3\":4}}");
+        // two empty maps merged are an empty list; a map keyed 0, 1 in order is a list once merged
+        data = new RequestRenderScope().interactivity();
+        data.mergeState("core/x", object("{\"e\":{},\"m\":{\"0\":\"a\"}}"));
+        data.mergeState("core/x", object("{\"e\":{},\"m\":{\"1\":\"b\"}}"));
+        assertThat(php(data.state("core/x", object("{}")))).isEqualTo("{\"e\":[],\"m\":[\"a\",\"b\"]}");
+        // a map's keys keep their places, merged ones included, and new keys go last
+        data = new RequestRenderScope().interactivity();
+        data.mergeState("core/x", object("{\"m\":{\"a\":{\"p\":1},\"b\":2}}"));
+        data.mergeState("core/x", object("{\"m\":{\"c\":3,\"a\":{\"q\":4}}}"));
+        assertThat(php(data.state("core/x", object("{}"))))
+                .isEqualTo("{\"m\":{\"a\":{\"p\":1,\"q\":4},\"b\":2,\"c\":3}}");
+        // a value read at a path is a copy; a missing key or namespace reads nothing
+        assertThat(data.stateValue("core/x", "m", "a").orElseThrow().toString()).isEqualTo("{\"p\":1,\"q\":4}");
+        ((ObjectNode) data.stateValue("core/x", "m").orElseThrow()).put("z", 9);
+        assertThat(data.stateValue("core/x", "m", "z")).isEmpty();
+        assertThat(data.stateValue("core/none", "m")).isEmpty();
+        assertThat(data.stateValue("core/x", "m", "b", "deeper")).isEmpty();
+        // configuration merges alike, apart from the state
+        data.mergeConfig("core/x", object("{\"c\":1}"));
+        assertThat(php(data.config("core/x", object("{}")))).isEqualTo("{\"c\":1}");
+    }
+
+    @Test
+    void aHundredThousandEntriesMergeInLinearTime() {
+        // one entry per lightbox image, as a page of a hundred thousand of them adds: each merge costs what it adds
+        int entries = 100_000;
+        List<ObjectNode> values = new ArrayList<>(entries);
+        long size = 0;
+        for (int i = 0; i < entries; i++) {
+            ObjectNode value = JsonNodeFactory.instance.objectNode();
+            ObjectNode entry = value.putObject("metadata").putObject("id" + i);
+            for (int j = 0; j < 16; j++) {
+                entry.put("k" + j, "value" + j);
+            }
+            size += value.toString().length();
+            values.add(value);
+        }
+        InteractivityData data = new RequestRenderScope().interactivity();
+        int read = bounded("a hundred thousand state merges", size, () -> {
+            int found = 0;
+            for (ObjectNode value : values) {
+                data.mergeState("core/image", value);
+            }
+            for (int i = 0; i < entries; i += 1_000) {
+                found += data.stateValue("core/image", "metadata", "id" + i).isPresent() ? 1 : 0;
+            }
+            return found;
+        });
+        assertThat(read).isEqualTo(100);
+        assertThat(data.stateValue("core/image", "metadata").orElseThrow().size())
+                .isEqualTo(entries);
     }
 
     @Test

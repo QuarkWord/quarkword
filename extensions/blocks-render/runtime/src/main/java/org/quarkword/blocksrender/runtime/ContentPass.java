@@ -9,9 +9,9 @@ import java.util.function.Supplier;
  * after {@code shortcode_unautop}, so that every later pass of the same request runs {@code wpautop} there. The pass
  * flag is reset when a pass starts, so an aborted pass leaves nothing behind. The state lives in the request's
  * {@link RenderScope}; a chain run without any scope uses a per-thread stand-in that forgets both flags at the start
- * of each pass. It also counts the {@code do_blocks} steps of {@code the_content} running on the calling thread (a
- * render runs on one thread), so a renderer can tell that it renders inside that filter, as WordPress's
- * {@code doing_filter('the_content')} tells; the count is back to its value when each step ends, whatever happens.
+ * of each pass. It also counts the {@code do_blocks} steps of {@code the_content} running in the scope, so a renderer
+ * can tell that it renders inside that filter, as WordPress's {@code doing_filter('the_content')} tells; the count is
+ * back to its value when each step ends, whatever happens.
  * Only {@code DoBlocksFilter} marks its step: WordPress's filter also covers the shortcodes and embeds of
  * {@code the_content}, so a shortcode or embed handler that makes media with loading attributes must run itself inside
  * {@link #inTheContent(Supplier)} to be judged as WordPress judges it.
@@ -20,11 +20,10 @@ public final class ContentPass {
 
     private static final ThreadLocal<ContentPass> WITHOUT_SCOPE = ThreadLocal.withInitial(() -> new ContentPass(false));
 
-    private static final ThreadLocal<int[]> DO_BLOCKS_DEPTH = ThreadLocal.withInitial(() -> new int[1]);
-
     private final boolean requestWide;
     private boolean skipAutop;
     private boolean autopMoved;
+    private int doBlocksDepth;
 
     ContentPass(boolean requestWide) {
         this.requestWide = requestWide;
@@ -41,12 +40,12 @@ public final class ContentPass {
      * returns, whatever happens.
      */
     public static <T> T inTheContent(Supplier<T> work) {
-        int[] depth = DO_BLOCKS_DEPTH.get();
-        depth[0]++;
+        ContentPass pass = current();
+        pass.doBlocksDepth++;
         try {
             return work.get();
         } finally {
-            depth[0]--;
+            pass.doBlocksDepth--;
         }
     }
 
@@ -55,7 +54,7 @@ public final class ContentPass {
      * depth, a nested render included): WordPress's {@code doing_filter('the_content')} as a block renderer sees it.
      */
     public static boolean inTheContent() {
-        return DO_BLOCKS_DEPTH.get()[0] > 0;
+        return current().doBlocksDepth > 0;
     }
 
     /** A new pass of {@code the_content} begins: the per-pass flag is cleared. */

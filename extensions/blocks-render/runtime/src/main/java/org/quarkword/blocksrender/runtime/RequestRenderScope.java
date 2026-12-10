@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import org.jboss.logging.Logger;
@@ -89,6 +90,13 @@ public class RequestRenderScope implements RenderScope {
     private Optional<String> secureHost = Optional.empty();
     private final Deque<RenderContext> stepContexts = new ArrayDeque<>();
     private long uniqidLast = -1;
+
+    /**
+     * The last uniqid value any request of the application took, so no two requests take the same one, as PHP's
+     * {@code uniqid} never repeats within its process. Shared on purpose: it holds no request's data.
+     */
+    private static final AtomicLong UNIQID_TAKEN = new AtomicLong(-1);
+
     private final Map<String, Set<String>> guards = new HashMap<>();
     private final Map<PostKey, Optional<PostSnapshot>> postCache = new HashMap<>();
     private Optional<String> excerptMore = Optional.empty();
@@ -388,12 +396,15 @@ public class RequestRenderScope implements RenderScope {
     @Override
     public String uniqid(String prefix) {
         Objects.requireNonNull(prefix, "prefix");
+        long next;
         if (uniqidLast < 0) {
             Instant now = clock.get();
-            uniqidLast = Math.max(0, now.getEpochSecond() * 1_000_000L + now.getNano() / 1_000);
+            next = Math.max(0, now.getEpochSecond() * 1_000_000L + now.getNano() / 1_000);
         } else {
-            uniqidLast++;
+            next = uniqidLast + 1;
         }
+        // above every value taken before, in any request
+        uniqidLast = UNIQID_TAKEN.updateAndGet(taken -> Math.max(next, taken + 1));
         StringBuilder id = new StringBuilder(prefix.length() + 13).append(prefix);
         hex(id, uniqidLast / 1_000_000L, 8);
         hex(id, uniqidLast % 1_000_000L, 5);
