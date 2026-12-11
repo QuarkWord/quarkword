@@ -22,8 +22,8 @@ import org.quarkword.security.UserProfile;
 
 /**
  * A loop whose items name posts a visitor may not read (a draft, another author's private post, a post of another
- * site, an id no post has) beside one the visitor may read, on both databases: the post blocks show nothing of the
- * posts the visitor may not read, and what WordPress shows of the readable one.
+ * site, an id no post has) beside one the visitor may read, on both databases: the post blocks (the avatar among them)
+ * show nothing of the posts the visitor may not read, and what WordPress shows of the readable one.
  */
 class PostBlocksVisibilityDbTest {
 
@@ -45,19 +45,23 @@ class PostBlocksVisibilityDbTest {
     private static final String EXCERPT =
             "<div class=\"wp-block-post-excerpt\"><p class=\"wp-block-post-excerpt__excerpt\">Shown body. </p></div>";
 
+    /** The Gravatar address of {@code wanda@example.test}. */
+    private static final String AVATAR =
+            "https://secure.gravatar.com/avatar/" + "20cf0ccfb9789b3695e338d06c488b9f42c85bd4791a77d92eaf37ad251e07e5";
+
     /** The readable item's date, on the site's default zone (UTC). */
     private static final String DATE = "<time datetime=\"2026-03-04T04:06:07+00:00\">March 4, 2026</time>";
 
     /** The post blocks rendered in each item, separated so that an empty one shows. */
     private static final String BLOCKS =
             "<!-- wp:qw-test/notes-loop --><!-- wp:post-title {\"isLink\":true} /-->|<!-- wp:read-more /-->|"
-                    + "<!-- wp:post-excerpt /-->|<!-- wp:post-date {\"isLink\":true} /-->"
-                    + "<!-- /wp:qw-test/notes-loop -->";
+                    + "<!-- wp:post-excerpt /-->|<!-- wp:post-date {\"isLink\":true} /-->|"
+                    + "<!-- wp:avatar {\"isLink\":true} /--><!-- /wp:qw-test/notes-loop -->";
 
     /** {@link #BLOCKS} with an unlinked title. */
     private static final String UNLINKED =
             "<!-- wp:qw-test/notes-loop --><!-- wp:post-title /-->|<!-- wp:read-more /-->|<!-- wp:post-excerpt /-->"
-                    + "|<!-- wp:post-date /--><!-- /wp:qw-test/notes-loop -->";
+                    + "|<!-- wp:post-date /-->|<!-- wp:avatar /--><!-- /wp:qw-test/notes-loop -->";
 
     @Inject
     PostFixtures fixtures;
@@ -84,8 +88,11 @@ class PostBlocksVisibilityDbTest {
     void unreadableContextPostsShowNothing() throws Exception {
         UserProfile other = fixtures.user("Otto Other", Optional.of("otto@example.test"));
         fixtures.member(PostFixtures.MAIN, other.id(), "author");
-        PostSnapshot shown = fixtures.create(
-                PostFixtures.post("Shown", "<p>Shown body.</p>").dateGmt(Instant.parse("2026-03-04T04:06:07Z")));
+        UserProfile writer = fixtures.user("Wanda Writer", Optional.of("wanda@example.test"));
+        fixtures.member(PostFixtures.MAIN, writer.id(), "author");
+        PostSnapshot shown = fixtures.create(PostFixtures.post("Shown", "<p>Shown body.</p>")
+                .author(writer.id())
+                .dateGmt(Instant.parse("2026-03-04T04:06:07Z")));
         PostSnapshot draft =
                 fixtures.create(PostFixtures.post("Draft", "<p>Draft body.</p>").status("draft"));
         PostSnapshot hidden = fixtures.create(PostFixtures.post("Hidden", "<p>Hidden body.</p>")
@@ -103,21 +110,29 @@ class PostBlocksVisibilityDbTest {
         // the loop is on a page the visitor reads, so the global post is readable while four items are not
         PostSnapshot page = fixtures.create(PostFixtures.page("Host page", "<p>Host body.</p>"));
         String link = CoreRenders.inRequest(scope -> links.post(shown)).html();
+        String authorLink =
+                CoreRenders.inRequest(scope -> links.author(writer.id())).html();
+        // the readable item's author's avatar; in the main loop, so the first media are not lazy
+        String avatar = "<img alt='Wanda Writer Avatar' src='" + AVATAR + "?s=96&#038;d=mm&#038;r=g' srcset='" + AVATAR
+                + "?s=192&#038;d=mm&#038;r=g 2x' class='avatar avatar-96 photo wp-block-avatar__image' height='96'"
+                + " width='96' decoding='async'/>";
 
         String readable = "<li><h2 class=\"wp-block-post-title\"><a href=\"" + link + "\" target=\"_self\" >Shown</a>"
                 + "</h2>|<a class=\"wp-block-read-more\" href=\"" + link + "\" target=\"_self\">Read more"
                 + "<span class=\"screen-reader-text\">: Shown</span></a>|" + EXCERPT
                 + "|<div class=\"wp-block-post-date\">"
-                + "<a href=\"" + link + "\">" + DATE + "</a></div></li>";
+                + "<a href=\"" + link + "\">" + DATE + "</a></div>|<div class=\"wp-block-avatar\"><a href=\""
+                + authorLink + "\" target=\"_self\"  class=\"wp-block-avatar__link\">" + avatar + "</a></div></li>";
         String unlinked = "<li><h2 class=\"wp-block-post-title\">Shown</h2>|<a class=\"wp-block-read-more\" href=\""
                 + link + "\" target=\"_self\">Read more<span class=\"screen-reader-text\">: Shown</span></a>|" + EXCERPT
-                + "|<div class=\"wp-block-post-date\">" + DATE + "</div></li>";
+                + "|<div class=\"wp-block-post-date\">" + DATE + "</div>|<div class=\"wp-block-avatar\">" + avatar
+                + "</div></li>";
         String linkedItems = onPage(page, BLOCKS);
         String unlinkedItems = onPage(page, UNLINKED);
-        assertThat(linkedItems).isEqualTo(readable + "<li>|||</li>".repeat(4));
-        assertThat(unlinkedItems).isEqualTo(unlinked + "<li>|||</li>".repeat(4));
+        assertThat(linkedItems).isEqualTo(readable + "<li>||||</li>".repeat(4));
+        assertThat(unlinkedItems).isEqualTo(unlinked + "<li>||||</li>".repeat(4));
         for (String items : List.of(linkedItems, unlinkedItems)) {
-            for (String name : List.of("Draft", "Hidden", "Elsewhere", "Host page", "Host body")) {
+            for (String name : List.of("Draft", "Hidden", "Elsewhere", "Host page", "Host body", "Otto")) {
                 assertThat(items).doesNotContain(name);
             }
         }

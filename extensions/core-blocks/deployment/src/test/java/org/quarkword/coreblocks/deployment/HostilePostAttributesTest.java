@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
 import org.quarkword.lib.wphtml.HtmlTagProcessor;
 import org.quarkword.posts.PostSnapshot;
+import org.quarkword.security.UserProfile;
 
 /**
  * Saved post block attributes written to break out of the markup, as an author without {@code unfiltered_html} could
@@ -137,8 +138,29 @@ class HostilePostAttributesTest {
                         "post-date format of a megabyte",
                         "<!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z\",\"format\":\""
                                 + "\\\\<Y".repeat(MEGABYTE / 4) + "\"} /-->",
-                        List.of("DIV class", "TIME datetime")));
+                        List.of("DIV class", "TIME datetime")),
+                new Case(
+                        "avatar target, class, border colour and radius breaking out",
+                        "<!-- wp:avatar {\"isLink\":true,\"linkTarget\":\"_top\\\"x\",\"borderColor\":\"x\\\" onload=\\\"y\","
+                                + "\"className\":\"a\\\" b\",\"style\":{\"border\":{\"radius\":\"1px\\\" onload=\\\"x\"}}} /-->",
+                        List.of("DIV class", "A class,href,target", AVATAR_IMG)),
+                new Case(
+                        "avatar link target of a megabyte",
+                        "<!-- wp:avatar {\"isLink\":true,\"linkTarget\":\"" + "x\\\" ".repeat(MEGABYTE / 3)
+                                + "\"} /-->",
+                        List.of("DIV class", "A class,href,target", AVATAR_IMG)),
+                new Case(
+                        "avatar border colour of a megabyte",
+                        "<!-- wp:avatar {\"borderColor\":\"" + "x\\\" ".repeat(MEGABYTE / 3) + "\"} /-->",
+                        List.of("DIV class", AVATAR_IMG)),
+                new Case(
+                        "avatar size of a megabyte",
+                        "<!-- wp:avatar {\"size\":\"" + "9".repeat(MEGABYTE) + "\"} /-->",
+                        List.of("DIV class", AVATAR_IMG)));
     }
+
+    /** The avatar image's tag as {@link #tags} writes it. */
+    private static final String AVATAR_IMG = "IMG alt,class,decoding,height,loading,src,srcset,width";
 
     /** A NUL in read more's text and target, as WordPress writes them: kses drops it, the attribute keeps it. */
     @Test
@@ -173,9 +195,38 @@ class HostilePostAttributesTest {
                 .endsWith("\">ax<img src=\"x\">\" onclick=\"z</a></p></div>");
     }
 
+    /**
+     * A NUL in the avatar's link target and a border radius of a megabyte, as WordPress writes them: the target keeps
+     * the NUL; safecss keeps the radius and each {@code 1px} after it as written, a declaration no browser reads.
+     */
+    @Test
+    void nulInAvatarTargetAndBorderRadiusOfAMegabyte() throws Exception {
+        UserProfile author = fixtures.user("Pat", Optional.of("pat@example.test"));
+        fixtures.member(PostFixtures.MAIN, author.id(), "author");
+        PostSnapshot post =
+                fixtures.create(PostFixtures.post("Plain", "<p>Body.</p>").author(author.id()));
+        String html = CoreRenders.doBlocks(
+                        rendering,
+                        "<!-- wp:avatar {\"isLink\":true,\"linkTarget\":\"_blank\\u0000\\\" onclick=\\\"x\"} /-->",
+                        Optional.of(post.renderPost()))
+                .html();
+        assertThat(html).contains(" target=\"_blank\u0000&quot; onclick=&quot;x\"  class=\"wp-block-avatar__link\">");
+        String radius = "1px;".repeat(MEGABYTE / 4);
+        String markup = "<!-- wp:avatar {\"style\":{\"border\":{\"radius\":\"" + radius + "\"}}} /-->";
+        String big = Bounded.bounded(
+                "avatar border radius of a megabyte",
+                markup.length(),
+                () -> CoreRenders.doBlocksOnThisThread(rendering, markup, post.renderPost()));
+        assertThat(big).contains(" height='96' width='96'  style=\"border-radius:" + radius + "\" loading='lazy'");
+    }
+
     @Test
     void savedAttributesNeverAddMarkupOrDeclarations() throws Exception {
-        PostSnapshot post = fixtures.create(PostFixtures.post("Hello \"World\" -- it's <em>here</em>", "<p>Body.</p>"));
+        // an author, so the avatar has a user to show
+        UserProfile author = fixtures.user("Bob <b>Writer</b> & \"Co\"", Optional.of(" Bob.Writer@Example.COM "));
+        fixtures.member(PostFixtures.MAIN, author.id(), "author");
+        PostSnapshot post = fixtures.create(PostFixtures.post("Hello \"World\" -- it's <em>here</em>", "<p>Body.</p>")
+                .author(author.id()));
         for (Case c : cases()) {
             String html = Bounded.bounded(
                     c.label(),

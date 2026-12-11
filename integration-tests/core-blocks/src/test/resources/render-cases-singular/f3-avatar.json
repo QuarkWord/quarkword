@@ -1,0 +1,144 @@
+{
+  "fixtures": "singular",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "singular-avatar-default",
+      "title": "the defaults on the post's page: the author's Gravatar at 96 pixels, lazy outside the loop",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:avatar /-->"
+    },
+    {
+      "id": "singular-avatar-default-in-the-content",
+      "title": "the defaults through the_content: no loading attributes, as the content pass leaves them to its own step",
+      "url": "/2026/03/hello-world-its-here/",
+      "mode": "the_content",
+      "markup": "<!-- wp:avatar /-->"
+    },
+    {
+      "id": "singular-avatar-border-blank-link",
+      "title": "size 40 linked to the author's posts in a new tab, with a preset border colour over a custom one, a radius and a width",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:avatar {\"size\":40,\"isLink\":true,\"linkTarget\":\"_blank\",\"borderColor\":\"contrast\",\"style\":{\"border\":{\"radius\":\"50%\",\"width\":\"2px\",\"color\":\"#f00\"}}} /-->"
+    },
+    {
+      "id": "singular-avatar-self-link",
+      "title": "a link with the default target: no label, so two spaces before the class",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:avatar {\"isLink\":true} /-->"
+    },
+    {
+      "id": "singular-avatar-link-targets",
+      "title": "targets that only look like _blank, or break out of the attribute, or are empty",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:avatar {\"isLink\":true,\"linkTarget\":\"_BLANK\"} /--><!-- wp:avatar {\"isLink\":true,\"linkTarget\":\"_top\\\"x\"} /--><!-- wp:avatar {\"isLink\":true,\"linkTarget\":\"\"} /--><!-- wp:avatar {\"isLink\":\"false\"} /--><!-- wp:avatar {\"isLink\":\"0\"} /-->"
+    },
+    {
+      "id": "singular-avatar-borders",
+      "title": "border styles through the style engine: custom colour and style, sides with a preset, an empty preset, a quote, a refused value, a non-object border, and sides in another order than WordPress rebuilds them",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:avatar {\"style\":{\"border\":{\"color\":\"#f00\",\"style\":\"dashed\"}}} /--><!-- wp:avatar {\"borderColor\":\"contrast\",\"style\":{\"border\":{\"top\":{\"color\":\"red\",\"width\":\"1px\"},\"color\":\"#00f\"}}} /--><!-- wp:avatar {\"style\":{\"border\":{\"top\":{\"color\":\"var:preset|color|x y\",\"width\":\"1px\"},\"radius\":{\"topLeft\":\"2px\"}}}} /--><!-- wp:avatar {\"borderColor\":\"\",\"style\":{\"border\":{\"color\":\"#00f\"}}} /--><!-- wp:avatar {\"style\":{\"border\":{\"color\":\"red\\\"x\"}}} /--><!-- wp:avatar {\"style\":{\"border\":{\"radius\":\"1px\\\" onload=\\\"x\"}}} /--><!-- wp:avatar {\"style\":{\"border\":\"x\"}} /--><!-- wp:avatar {\"borderColor\":\"x\\\" onload=\\\"y\",\"className\":\"a\\\" b\"} /--><!-- wp:avatar {\"style\":{\"border\":{\"left\":{\"width\":\"1px\",\"style\":\"dashed\",\"color\":\"var:preset|color|z\"}}}} /--><!-- wp:avatar {\"style\":{\"border\":{\"bottom\":{\"width\":\"2px\",\"style\":\"solid\",\"color\":\"#0f0\"},\"width\":\"3px\",\"radius\":\"4px\"}}} /-->"
+    },
+    {
+      "id": "singular-avatar-user-id",
+      "title": "a userId attribute names another user; an id no user has shows the default image and links to that id",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:avatar {\"userId\":{id:alice}} /--><!-- wp:avatar {\"userId\":\"{id:alice}\"} /--><!-- wp:avatar {\"userId\":999999,\"isLink\":true,\"linkTarget\":\"_blank\"} /-->"
+    },
+    {
+      "id": "singular-avatar-user-id-empty-or-refused",
+      "title": "a userId PHP reads as empty writes nothing; one the schema refuses is dropped, so the post's author shows",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:avatar {\"userId\":0} /--><!-- wp:avatar {\"userId\":\"0\"} /--><!-- wp:avatar {\"userId\":0.0} /--><!-- wp:avatar {\"userId\":\"2abc\"} /--><!-- wp:avatar {\"userId\":\"\"} /--><!-- wp:avatar {\"userId\":true} /-->"
+    },
+    {
+      "id": "singular-avatar-no-email",
+      "title": "a user without an e-mail address: the default image without a hash, marked avatar-default",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:avatar {\"userId\":{id:noemail},\"size\":24} /-->"
+    },
+    {
+      "id": "singular-avatar-sizes",
+      "title": "sizes as PHP casts them: a fraction, a negative, text, 0, text with an exponent, a float beyond the integer range, the integer range's ends and a saturating text",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:avatar {\"size\":1.7} /--><!-- wp:avatar {\"size\":-5} /--><!-- wp:avatar {\"size\":\"20\"} /--><!-- wp:avatar {\"size\":0} /--><!-- wp:avatar {\"size\":\"1e3\"} /--><!-- wp:avatar {\"size\":\" 20\"} /--><!-- wp:avatar {\"size\":1e30} /--><!-- wp:avatar {\"size\":-9223372036854775808} /--><!-- wp:avatar {\"size\":9223372036854775807} /--><!-- wp:avatar {\"size\":4611686018427387904} /--><!-- wp:avatar {\"size\":\"9999999999999999999\"} /--><!-- wp:avatar {\"size\":\"abc\"} /-->"
+    },
+    {
+      "id": "singular-avatar-show-avatars-off",
+      "title": "the site does not show avatars: an empty wrapper, and an empty link",
+      "url": "/2026/03/hello-world-its-here/",
+      "options": {
+        "show_avatars": "0"
+      },
+      "markup": "<!-- wp:avatar /--><!-- wp:avatar {\"isLink\":true,\"linkTarget\":\"_blank\"} /-->"
+    },
+    {
+      "id": "singular-avatar-identicon-pg",
+      "title": "the identicon default image and a PG rating, lower-cased",
+      "url": "/2026/03/hello-world-its-here/",
+      "options": {
+        "avatar_default": "identicon",
+        "avatar_rating": "PG"
+      },
+      "markup": "<!-- wp:avatar {\"size\":32} /-->"
+    },
+    {
+      "id": "singular-avatar-initials",
+      "title": "the initials default image: the initials of the escaped display name",
+      "url": "/2026/03/hello-world-its-here/",
+      "options": {
+        "avatar_default": "initials"
+      },
+      "markup": "<!-- wp:avatar {\"size\":32} /--><!-- wp:avatar {\"userId\":{id:noemail}} /-->"
+    },
+    {
+      "id": "singular-avatar-gravatar-default",
+      "title": "the Gravatar logo as the default image: no d parameter",
+      "url": "/2026/03/hello-world-its-here/",
+      "options": {
+        "avatar_default": "gravatar_default"
+      },
+      "markup": "<!-- wp:avatar {\"size\":32} /-->"
+    },
+    {
+      "id": "singular-avatar-url-default",
+      "title": "an address as the default image, encoded",
+      "url": "/2026/03/hello-world-its-here/",
+      "options": {
+        "avatar_default": "http://wp.test/def.png?a=1&b=2"
+      },
+      "markup": "<!-- wp:avatar {\"size\":32} /-->"
+    },
+    {
+      "id": "singular-avatar-no-rating",
+      "title": "an empty rating and a default image of 0: neither parameter",
+      "url": "/2026/03/hello-world-its-here/",
+      "options": {
+        "avatar_rating": "",
+        "avatar_default": "0"
+      },
+      "markup": "<!-- wp:avatar {\"size\":32} /--><!-- wp:avatar {\"size\":32} /-->"
+    },
+    {
+      "id": "singular-avatar-loop",
+      "title": "four avatars in each item of a loop over a category archive: the first three media of the request are not lazy, and a large one takes the high priority",
+      "url": "/category/other/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:avatar {\"size\":300} /--><!-- wp:avatar /--><!-- wp:avatar {\"size\":0} /--><!-- wp:avatar /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "singular-avatar-protected",
+      "title": "a password-protected post without its password: its author's avatar all the same",
+      "url": "/2026/03/locked/",
+      "markup": "<!-- wp:avatar {\"isLink\":true} /-->"
+    },
+    {
+      "id": "singular-avatar-author-archive-without-posts",
+      "title": "the archive of an author without posts: no post, so the author query variable names the user",
+      "url": "/author/alice/",
+      "markup": "<!-- wp:avatar /--><!-- wp:avatar {\"isLink\":true,\"linkTarget\":\"_blank\"} /-->"
+    }
+  ]
+}
