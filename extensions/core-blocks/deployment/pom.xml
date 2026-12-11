@@ -174,4 +174,41 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!-- The cold depth run: PostContentDepthTest alone, in a JVM that only interprets, where a render needs the most
+         stack. Active with -Dcold.depth=true; the default run skips the class. -->
+    <profile>
+      <id>cold-depth</id>
+      <activation>
+        <property>
+          <name>cold.depth</name>
+          <value>true</value>
+        </property>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>cold-depth</id>
+                <goals>
+                  <goal>test</goal>
+                </goals>
+                <configuration>
+                  <test>PostContentDepthTest</test>
+                  <argLine>-Xint ${surefire.argLine.additional}</argLine>
+                  <systemPropertyVariables>
+                    <cold.depth>true</cold.depth>
+                  </systemPropertyVariables>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

@@ -145,6 +145,14 @@ public final class CoreRenders {
         return onWorker(() -> inRequestHere(work));
     }
 
+    /**
+     * {@link #inRequest} on the calling thread (which must not be an event-loop thread), so a bound on the caller's
+     * stack, allocation and time covers the render.
+     */
+    static Rendered inRequestOnThisThread(Work work) {
+        return inRequestHere(work);
+    }
+
     private static Rendered inRequestHere(Work work) {
         ManagedContext requestContext = Arc.container().requestContext();
         requestContext.activate();

@@ -36,6 +36,7 @@ import org.quarkword.coreblocks.runtime.blocks.ImageRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.MediaTextRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PlaylistShortcode;
+import org.quarkword.coreblocks.runtime.blocks.PostContentRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostTitleRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ReadMoreRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ShortcodeBlockRenderer;
@@ -96,7 +97,8 @@ class CoreBlocksProcessor {
                 FootnotesRenderer.class,
                 PlaylistShortcode.class,
                 PostTitleRenderer.class,
-                ReadMoreRenderer.class);
+                ReadMoreRenderer.class,
+                PostContentRenderer.class);
     }
 
     /**

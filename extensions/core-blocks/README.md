@@ -294,6 +294,18 @@ context's `postId` names (an integer above 0 or a text of ASCII digits), read as
   followed by `<span class="screen-reader-text">: <title></span>` with the post's prefixed, filtered title (or
   `untitled post <postId>` for an empty one). A non-empty `justifyContent` adds `is-justified-<value>`. Nothing is
   written without a context `postId` or when the context post is not one the viewer may read.
+- `core/post-content` (`PostContentRenderer`): the global post's content as `get_the_content()` gives it (the page
+  the request shows, the more tag as the main query decides it, or the password form, which under a block theme has
+  the button block's markup and queues its stylesheet), followed by the page links when the post holds a
+  `core/nextpage` block, with `]]>` written `]]&gt;`, then through the `the_content` filters, in a `div` (or the
+  `tagName` `main`, `section` or `article`, in any case) with the class `entry-content`. Nothing is written without a
+  context `postId`, without a global post, or when the result is empty or `0`. The block is guarded per request by
+  its context `postId`, read as a PHP array key, as WordPress's static guard is: a post-content block nested in one
+  for the same id writes nothing, so a post holding the block shows its content once; siblings render in full, and a
+  plain `the_content` pass over such a post is not guarded, so its content shows twice there, as in WordPress. A
+  chain of posts showing one another stops at the first post seen again, or at the request's render depth (blocks-render's D11). A
+  `postId` that is a list or an object, which no core block provides and on which WordPress stops the page, writes
+  nothing (D46).
 
 ## Configuration
 
@@ -457,3 +469,4 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D35 | Through `the_content`, a block attribute holding a number beyond the double range (`1e400`) is written `null` when the block-hooks pass re-serialises the post, and the block's other attributes are kept (blocks-render's D5, lib-wp-blocks's D11): a lightbox image keeps its lightbox, and a gallery of attached media its images. WordPress cannot encode the number, so that pass drops every attribute of the block: the image renders without its lightbox and the gallery as an empty static one. `do_blocks` alone gives the same output as WordPress. |
 | D36 | A post title `level` that PHP does not read as the integer 0 or as an integer from 1 to 6 renders the default `h2`; WordPress writes the tag name it gets (`<h7>`, `<h-1>`, and `<h0>` for `"0"` or `0.0`). |
 | D37 | The post blocks that show something of the post their context names (the post title and read more) read it through the viewer's visibility, so a post the viewer may not read (a draft, another author's private post, a post of another site), or an id that is not a positive integer or that names no post, shows nothing. WordPress reads any post: the title of the global post linked to it, and read more with its title and link. |
+| D46 | A post content block whose context `postId` is a list or an object writes nothing; WordPress stops the page with a fatal error, since PHP refuses such a value as the key of its guard. No core block provides such a `postId`. |

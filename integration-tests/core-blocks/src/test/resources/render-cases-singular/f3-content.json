@@ -1,0 +1,131 @@
+{
+  "fixtures": "singular",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "singular-content-main",
+      "title": "the singular post's content through its filters, in the block's wrapper",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-content /-->"
+    },
+    {
+      "id": "singular-content-tag-names",
+      "title": "the wrapper's tag: an allowed name in any case, else div",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-content {\"tagName\":\"SECTION\"} /--><!-- wp:post-content {\"tagName\":\"main\"} /--><!-- wp:post-content {\"tagName\":\"span\"} /--><!-- wp:post-content {\"tagName\":5} /--><!-- wp:post-content {\"tagName\":[\"main\"]} /-->"
+    },
+    {
+      "id": "singular-content-self",
+      "title": "a post holding post-content, through its own block: the content once, the inner block empty",
+      "url": "/2026/02/self/",
+      "markup": "<!-- wp:post-content /-->"
+    },
+    {
+      "id": "singular-content-self-siblings",
+      "title": "two sibling blocks of a post holding post-content both render in full",
+      "url": "/2026/02/self/",
+      "markup": "<!-- wp:post-content /--><!-- wp:post-content /-->"
+    },
+    {
+      "id": "singular-content-self-the-content",
+      "title": "a post holding post-content through the_content: the outer pass is not guarded, so the content shows twice",
+      "url": "/2026/02/self/",
+      "mode": "the_content",
+      "markup": "<!-- wp:paragraph -->\n<p>Before.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:post-content /-->\n\n<!-- wp:paragraph -->\n<p>After.</p>\n<!-- /wp:paragraph -->"
+    },
+    {
+      "id": "singular-content-protected",
+      "title": "a password-protected post without its password: the password form",
+      "url": "/2026/03/locked/",
+      "markup": "<!-- wp:post-content /-->"
+    },
+    {
+      "id": "singular-content-protected-password",
+      "title": "a password-protected post with its password: its content",
+      "url": "/2026/03/locked/",
+      "postPassword": "secret",
+      "markup": "<!-- wp:post-content /-->"
+    },
+    {
+      "id": "singular-content-more",
+      "title": "a post with a more tag on its own page: the more span and the rest",
+      "url": "/2026/02/more/",
+      "markup": "<!-- wp:post-content /-->"
+    },
+    {
+      "id": "singular-content-more-in-a-list",
+      "title": "a post with a more tag in a day archive's loop: the teaser and the more link",
+      "url": "/2026/02/16/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:post-content /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "singular-content-paged-one",
+      "title": "the first page of a post split by a page break, with its page links, inside the loop as a singular template renders it (through the_content)",
+      "url": "/2026/02/paged/",
+      "markup": "<!-- wp:post-content /-->",
+      "mode": "the_content"
+    },
+    {
+      "id": "singular-content-paged-two",
+      "title": "the second page of a post split by a page break, with its page links, inside the loop as a singular template renders it (through the_content)",
+      "url": "/2026/02/paged/2/",
+      "markup": "<!-- wp:post-content /-->",
+      "mode": "the_content"
+    },
+    {
+      "id": "singular-content-loop",
+      "title": "a loop over a category archive: each item's content",
+      "url": "/category/other/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:post-content /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "singular-content-empty",
+      "title": "a post with no content: nothing, not even the wrapper",
+      "url": "/2025/02/empty-body/",
+      "markup": "<!-- wp:post-content /-->"
+    },
+    {
+      "id": "singular-content-cdata",
+      "title": "a content holding the end of a CDATA section",
+      "url": "/2025/02/cdata/",
+      "markup": "<!-- wp:post-content /-->"
+    },
+    {
+      "id": "singular-content-zero",
+      "title": "a post whose content is 0 goes through wpautop",
+      "url": "/2025/08/zero-body/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "zerobody",
+            "id": 1051,
+            "title": "Zero body",
+            "content": "0",
+            "authorRef": "bob",
+            "dateLocal": "2025-08-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "slug": "zero-body"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-content /-->"
+    },
+    {
+      "id": "singular-content-mutual",
+      "title": "a loop over two posts that each hold post-content: each shows its own content once",
+      "url": "/2025/06/01/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:post-content /--><!-- /wp:qw-test/loop -->"
+    }
+  ]
+}

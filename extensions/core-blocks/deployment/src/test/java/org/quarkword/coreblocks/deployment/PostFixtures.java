@@ -147,6 +147,14 @@ public class PostFixtures {
         return post;
     }
 
+    /** {@code post} with its content replaced by {@code content}. */
+    public PostSnapshot update(PostSnapshot post, String content) throws Exception {
+        return on(
+                post.site(),
+                () -> posts.update(
+                        post.id(), PostChanges.builder().content(content).build()));
+    }
+
     /** A category of the main site named {@code name}, under {@code parent} (0 for none). */
     public TermSnapshot category(String name, long parent) throws Exception {
         TermSnapshot term = on(
