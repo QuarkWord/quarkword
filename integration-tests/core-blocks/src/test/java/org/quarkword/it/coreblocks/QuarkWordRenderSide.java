@@ -18,11 +18,11 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -474,7 +474,14 @@ public class QuarkWordRenderSide {
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement update = connection.prepareStatement(
                         "update qw_post set modified_at = ? where site_id = ? and id = ?")) {
-            update.setTimestamp(1, Timestamp.from(at));
+            // as the application binds it (UTC on both databases), not through java.sql.Timestamp, which MySQL's
+            // driver writes in the JVM's own zone
+            boolean mysql = connection
+                    .getMetaData()
+                    .getDatabaseProductName()
+                    .toLowerCase()
+                    .contains("mysql");
+            update.setObject(1, mysql ? LocalDateTime.ofInstant(at, ZoneOffset.UTC) : at.atOffset(ZoneOffset.UTC));
             update.setLong(2, siteId.value());
             update.setLong(3, post.id());
             if (update.executeUpdate() != 1) {
