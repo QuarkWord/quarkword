@@ -761,10 +761,14 @@ REST controller do before the filters run.
 `get_the_excerpt` is `TrimExcerptFilter` (10.0), WordPress's `wp_trim_excerpt`: an excerpt that is not blank after a
 PHP trim is manual and passes unchanged; a blank one is generated from the context's post, else the scope's current
 post (without either it is generated from no content, as in WordPress: empty, or the "more" text alone for a negative
-length). The text is `PostTeaser.of(content)`, what `get_the_content('')` gives outside the post's own singular
-view: page one of a `<!--nextpage-->` post (a line feed right before or after a break dropped, the `core/nextpage`
-delimiters dropped, a leading break dropped once), cut at the first `<!--more-->` (`<!--more`, any text without a
-line feed, `-->`) with the cut text's tags balanced; when that page names the `core/more` block (`<!-- wp:more ` or
+length). The text is what `get_the_content('')` gives with the request's main query setting the post up, whatever
+loop the post comes from, as WordPress's `generate_postdata` does: the main query's content page (at least 1), shown
+in full (the more tag written as its `<span>`) when the post is the queried object of a single post or page view, or
+when it has several pages and the page is above 1, with no more link (`ContentPages.shown`); a post neither shown in
+full nor past its first page, and any post without a main query, gives `PostTeaser.of(content)`: page one of a
+`<!--nextpage-->` post (a line feed right before or after a break dropped, the `core/nextpage` delimiters dropped,
+a leading break dropped once), cut at the first `<!--more-->` (`<!--more`, any text without a line feed, `-->`)
+with the cut text's tags balanced; when that page names the `core/more` block (`<!-- wp:more ` or
 `<!-- wp:core/more `), each `<!-- wp:more` or `<!-- /wp:more` up to the first ` -->` on its line is removed before the
 cut, as WordPress does; a page without a more tag is left as stored. Then, as WordPress:
 the registered shortcodes are stripped, `ExcerptBlocks.remove` (`excerpt_remove_blocks`) keeps the allowed leaf

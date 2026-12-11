@@ -205,6 +205,43 @@ class RenderChainsContentDbTest {
         });
     }
 
+    /**
+     * A generated excerpt starts from {@code get_the_content('')} with the main query setting the post up, whether the
+     * main query lists the post or not: the whole content on the post's own page, the page the request shows, and
+     * otherwise (a list, or no main query) the teaser of the first page.
+     */
+    @Test
+    void getExcerptGeneratesFromTheContentTheMainQueryShows() throws Exception {
+        PostSnapshot more = create(post(
+                "More",
+                "<!-- wp:paragraph -->\n<p>Teaser text.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:more -->\n<!--more-->\n"
+                        + "<!-- /wp:more -->\n\n<!-- wp:paragraph -->\n<p>Rest text.</p>\n<!-- /wp:paragraph -->"));
+        PostSnapshot paged = create(post("Paged", PAGED));
+        PostSnapshot other =
+                create(post("Other", PAGED.replace("Page one.", "Other one.").replace("Page two.", "Other two.")));
+        assertThat(excerptIn(Optional.of(single(more, 0)), more)).isEqualTo("Teaser text. Rest text.");
+        // another post with a more tag on a post's own page is not the queried object: its teaser
+        assertThat(excerptIn(Optional.of(single(paged, 0)), more)).isEqualTo("Teaser text.");
+        // a post the main query does not list takes the main query's page all the same
+        assertThat(excerptIn(Optional.of(single(paged, 2)), other)).isEqualTo("Other two.");
+        assertThat(excerptIn(Optional.of(home(paged, 2)), other)).isEqualTo("Other two.");
+        assertThat(excerptIn(Optional.of(single(paged, 1)), other)).isEqualTo("Other one.");
+        assertThat(excerptIn(Optional.of(home(more, 0)), more)).isEqualTo("Teaser text.");
+        assertThat(excerptIn(Optional.empty(), more)).isEqualTo("Teaser text.");
+        assertThat(excerptIn(Optional.of(single(paged, 2)), paged)).isEqualTo("Page two.");
+        assertThat(excerptIn(Optional.of(home(paged, 2)), paged)).isEqualTo("Page two.");
+        assertThat(excerptIn(Optional.of(single(paged, 9)), paged)).isEqualTo("Page two.");
+        assertThat(excerptIn(Optional.of(single(paged, 0)), paged)).isEqualTo("Page one.");
+        assertThat(excerptIn(Optional.empty(), paged)).isEqualTo("Page one.");
+    }
+
+    private String excerptIn(Optional<MainQuery> query, PostSnapshot post) throws Exception {
+        return inRequest(() -> {
+            query.ifPresent(queries::set);
+            return chains.getExcerpt(post, RenderChains.ExcerptOverrides.NONE);
+        });
+    }
+
     @Test
     void getTheContentPasswordFormUnderABlockTheme() throws Exception {
         PostSnapshot locked = create(post("Locked", "A<!--more-->B").password("s3"));

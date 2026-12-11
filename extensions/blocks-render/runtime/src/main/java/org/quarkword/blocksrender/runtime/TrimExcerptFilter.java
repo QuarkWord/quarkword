@@ -11,6 +11,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import org.jboss.logging.Logger;
+import org.quarkword.blocksrender.MainQuery;
+import org.quarkword.blocksrender.Queried;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.runtime.chain.ContentTagsFilter;
 import org.quarkword.blocksrender.runtime.chain.DoBlocksFilter;
@@ -19,15 +21,20 @@ import org.quarkword.core.Filters;
 import org.quarkword.core.GetExcerptFilter;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
+import org.quarkword.core.SiteId;
 import org.quarkword.core.WordPressPriority;
 import org.quarkword.lib.wpformatting.ExcerptOptions;
 import org.quarkword.lib.wpformatting.Excerpts;
 import org.quarkword.lib.wpformatting.FormattingLimitException;
+import org.quarkword.posts.ContentPages;
 
 /**
  * WordPress's {@code wp_trim_excerpt} on {@code get_the_excerpt}, priority 10. An excerpt that is not blank after a
- * PHP trim is a manual excerpt and passes unchanged. A blank one is generated from the context's post: the teaser of
- * the content's first page ({@link PostTeaser}), the registered shortcodes stripped, the blocks reduced
+ * PHP trim is a manual excerpt and passes unchanged. A blank one is generated from the context's post: its content as
+ * {@code get_the_content('')} gives it with the request's main query setting the post up, whatever loop the post comes
+ * from (the main query's content page, and the whole page with the more tag written as its {@code <span>} when the
+ * post is the main query's queried single post or page, or has several pages and the page is above 1; else, and
+ * without a main query, the teaser of the first page, {@link PostTeaser}; no more link either way), the registered shortcodes stripped, the blocks reduced
  * ({@link ExcerptBlocks}), the footnote markers removed, then the {@code the_content} chain without {@code do_blocks}
  * and {@code wp_filter_content_tags}, so block content keeps {@code wpautop}; every {@code ]]>} becomes
  * {@code ]]&gt;}, and the text is trimmed to the context's excerpt length (WordPress's 55 words when none is given)
@@ -83,7 +90,7 @@ public class TrimExcerptFilter implements GetExcerptFilter {
             RenderScope scope = ScopeAccess.current();
             SecureRendering.note(ctx);
             Optional<RenderPost> post = ctx.post().isPresent() ? ctx.post() : scope.currentPost();
-            String content = post.map(p -> PostTeaser.of(p.content())).orElse("");
+            String content = post.map(p -> source(p, ctx.site(), scope)).orElse("");
             return scope.withPost(post, () -> {
                 try {
                     return Excerpts.trimExcerpt(excerpt, content, options(ctx));
@@ -93,6 +100,31 @@ public class TrimExcerptFilter implements GetExcerptFilter {
                 }
             });
         });
+    }
+
+    /**
+     * {@code get_the_content('', false, post)}: WordPress sets any post up with its main query
+     * ({@code generate_postdata}), so the page is the main query's {@code page} (at least 1) and the post is shown in
+     * full when it is the queried object of a single post or page view, or when it has several pages and the page is
+     * above 1. A post shown in full or past its first page gives that page; otherwise the teaser of the first page.
+     */
+    private static String source(RenderPost post, SiteId site, RenderScope scope) {
+        Optional<MainQuery> found = scope.mainQuery();
+        if (found.isPresent()) {
+            MainQuery query = found.get();
+            int page = Math.max(query.page(), 1);
+            boolean more = query.queried().orElse(null) instanceof Queried.Post queried
+                    && queried.post().id().equals(post.id())
+                    && queried.post().site().equals(site)
+                    && (query.is("is_single") || query.is("is_page"));
+            if (page > 1 && ContentPages.count(post.content()) > 1) {
+                more = true;
+            }
+            if (more || page > 1) {
+                return ContentPages.shown(post.content(), post.id().value(), page, more, "", "");
+            }
+        }
+        return PostTeaser.of(post.content());
     }
 
     /** {@code excerpt_more}: WordPress's default, or the override of the running {@code get_the_excerpt} call. */
