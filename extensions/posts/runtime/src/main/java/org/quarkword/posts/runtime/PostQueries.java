@@ -18,6 +18,7 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -1210,7 +1211,10 @@ public class PostQueries {
      * The ORDER BY clause (see {@link OrderKey}). A search with no key, or with {@code RELEVANCE} first, orders by
      * rank (when WordPress ranks it), then by date in the relevance key's direction (newest first without one), then
      * by id the same way; the keys after the relevance key are dropped. Otherwise: the keys that apply, newest first
-     * when none does, then the id in the first key's direction; nothing for {@code NONE}.
+     * when none does, then the id in the first key's direction; nothing for {@code NONE}. A key given again is left
+     * out, so the clause never holds more keys than {@link OrderKey} has. {@code RAND} is the
+     * database's random function, and {@code COMMENT_COUNT} adds no expression but still sets the id's direction when
+     * it comes first.
      */
     String orderClause(PostQuery query, Optional<SearchTerms.Parsed> parsed, Where where) {
         List<PostOrder> requested = query.orderBy();
@@ -1223,12 +1227,19 @@ public class PostQueries {
                     .orElse(" order by " + byDate);
         }
         List<PostOrder> orders = new ArrayList<>();
+        Set<OrderKey> seen = EnumSet.noneOf(OrderKey.class);
         for (PostOrder order : requested) {
             if (order.key() == OrderKey.NONE) {
                 return "";
             }
+            if (!seen.add(order.key())) {
+                // a key given again cannot change the order the first one set
+                continue;
+            }
             if ((order.key() == OrderKey.POST_IN && query.postIn().isEmpty())
                     || (order.key() == OrderKey.NAME_IN && query.nameIn().isEmpty())
+                    || (order.key() == OrderKey.PARENT_IN
+                            && query.parentInOrder().isEmpty())
                     || order.key() == OrderKey.RELEVANCE) {
                 continue;
             }
@@ -1239,12 +1250,18 @@ public class PostQueries {
         }
         List<String> parts = new ArrayList<>();
         for (PostOrder order : orders) {
-            parts.add(
-                    switch (order.key()) {
-                        case POST_IN -> position("p.id", postIds(query.postIn()), where);
-                        case NAME_IN -> position("p.slug", slugsForQuery(query.nameIn()), where);
-                        default -> codePointOrdered(order.key()) + direction(order.ascending());
-                    });
+            switch (order.key()) {
+                case POST_IN -> parts.add(position("p.id", postIds(query.postIn()), where));
+                case NAME_IN -> parts.add(position("p.slug", slugsForQuery(query.nameIn()), where));
+                case PARENT_IN ->
+                    parts.add(position(expression(OrderKey.PARENT), query.parentInOrder(), where)
+                            + direction(order.ascending()));
+                case RAND -> parts.add(Dialects.postgresql(posts.getSession()) ? "random()" : "rand()");
+                case COMMENT_COUNT -> {
+                    // every post counts 0 comments: nothing to order by
+                }
+                default -> parts.add(codePointOrdered(order.key()) + direction(order.ascending()));
+            }
         }
         PostOrder first = orders.get(0);
         if (first.key() != OrderKey.POST_IN && first.key() != OrderKey.NAME_IN) {
@@ -1288,7 +1305,8 @@ public class PostQueries {
             case TYPE -> "p.type";
             case ID -> "p.id";
             case MENU_ORDER -> "p.menuOrder";
-            case POST_IN, NAME_IN, RELEVANCE, NONE -> throw new IllegalArgumentException("no expression for " + key);
+            case POST_IN, NAME_IN, RELEVANCE, NONE, RAND, COMMENT_COUNT, PARENT_IN ->
+                throw new IllegalArgumentException("no expression for " + key);
         };
     }
 

@@ -42,6 +42,8 @@ import org.quarkword.core.UserId;
  * parentIn}, which wins over {@code parentNotIn}; {@code id} over {@code postIn}, which wins over {@code postNotIn}.
  * {@code parentInTopLevel} adds the top-level posts to {@code parentIn} (WordPress's {@code post_parent__in} holding
  * 0), {@code parentNotInTopLevel} leaves them out next to {@code parentNotIn}; either alone is a list too.
+ * {@code parentInOrder} holds the parents of {@code parentIn} in the order first given, 0 for the top level, which is
+ * what {@link OrderKey#PARENT_IN} orders by.
  * {@code name} and {@code title} are trimmed as PHP trims, and a blank one applies no condition; {@code title} matches
  * the whole title, ignoring case. {@code nameIn} (WordPress's {@code post_name__in}) matches posts whose slug is one of
  * the slugs given, each sanitized as a slug from a URL, next to {@code name}; a query by it alone is not for one post.
@@ -131,7 +133,8 @@ public record PostQuery(
         Map<String, JsonNode> conditions,
         List<String> searchAlso,
         boolean parentInTopLevel,
-        boolean parentNotInTopLevel) {
+        boolean parentNotInTopLevel,
+        List<Long> parentInOrder) {
 
     /**
      * The longest search string, in bytes of UTF-8, that is searched for; a longer one is ignored, as WordPress empties
@@ -207,6 +210,7 @@ public record PostQuery(
                 ordered.put(Objects.requireNonNull(key, "key"), Objects.requireNonNull(argument, "argument")));
         conditions = Collections.unmodifiableMap(ordered);
         searchAlso = List.copyOf(new LinkedHashSet<>(searchAlso));
+        parentInOrder = List.copyOf(new LinkedHashSet<>(parentInOrder));
     }
 
     /** A query for one post, by id or by a slug that is not blank: never paged, and each post found is checked. */
@@ -293,6 +297,7 @@ public record PostQuery(
         builder.searchAlso.addAll(searchAlso);
         builder.parentInTopLevel = parentInTopLevel;
         builder.parentNotInTopLevel = parentNotInTopLevel;
+        builder.parentInOrder.addAll(parentInOrder);
         return builder;
     }
 
@@ -329,6 +334,7 @@ public record PostQuery(
         private final Set<String> searchAlso = new LinkedHashSet<>();
         private boolean parentInTopLevel;
         private boolean parentNotInTopLevel;
+        private final Set<Long> parentInOrder = new LinkedHashSet<>();
 
         private Builder() {}
 
@@ -368,6 +374,9 @@ public record PostQuery(
 
         public Builder parentIn(PostId... values) {
             parentIn.addAll(Arrays.asList(values));
+            for (PostId value : values) {
+                parentInOrder.add(value.value());
+            }
             return this;
         }
 
@@ -384,6 +393,7 @@ public record PostQuery(
                 } else {
                     parentIn.add(PostId.of(value));
                 }
+                parentInOrder.add(value);
             }
             return this;
         }
@@ -573,7 +583,8 @@ public record PostQuery(
                     conditions,
                     List.copyOf(searchAlso),
                     parentInTopLevel,
-                    parentNotInTopLevel);
+                    parentNotInTopLevel,
+                    List.copyOf(parentInOrder));
         }
     }
 }
