@@ -32,7 +32,8 @@ class ProtectedPostBlocksDbTest {
             Jdbc.class);
 
     /** Every post block, each followed by a bar so that an empty one shows. */
-    static final String BLOCKS = "<!-- wp:post-title /-->|<!-- wp:post-content /-->|";
+    static final String BLOCKS =
+            "<!-- wp:post-title /-->|<!-- wp:post-content /-->|" + "<!-- wp:post-excerpt {\"moreText\":\"More\"} /-->|";
 
     @Inject
     PostFixtures fixtures;
@@ -87,12 +88,20 @@ class ProtectedPostBlocksDbTest {
                 "<div class=\"entry-content wp-block-post-content is-layout-flow wp-block-post-content-is-layout-flow\">\n<p class=\"wp-block-paragraph\">Hidden"
                         + " words here.</p>\n</div>|";
 
-        // no cookie: the prefixed title and the password form
-        assertThat(visit(locked, 0)).isEqualTo(title + form);
-        // the cookie for this post: its content
-        assertThat(visit(locked, id)).isEqualTo(title + content);
+        String more = "</p><p class=\"wp-block-post-excerpt__more-text\"><a class=\"wp-block-post-excerpt__more-link\""
+                + " href=\"" + urls[1] + "\">More</a></p></div>|";
+        String literal = "<div class=\"wp-block-post-excerpt\"><p class=\"wp-block-post-excerpt__excerpt\">There is no"
+                + " excerpt because this is a protected post." + more;
+        String excerpt =
+                "<div class=\"wp-block-post-excerpt\"><p class=\"wp-block-post-excerpt__excerpt\">Hidden words here."
+                        + more;
+
+        // no cookie: the prefixed title, the password form and the excerpt's literal with its more link
+        assertThat(visit(locked, 0)).isEqualTo(title + form + literal);
+        // the cookie for this post: its content and its excerpt
+        assertThat(visit(locked, id)).isEqualTo(title + content + excerpt);
         // the cookie for another post unlocks nothing here
-        assertThat(visit(locked, other.id().value())).isEqualTo(title + form);
+        assertThat(visit(locked, other.id().value())).isEqualTo(title + form + literal);
     }
 
     /** {@link #BLOCKS} on {@code post}'s own page, for a visitor whose cookie gives the password of {@code given}. */

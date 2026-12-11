@@ -603,4 +603,54 @@ class HostileContentBlocksTest {
         assertThat(footnotes("JSON nested a hundred thousand deep", "[".repeat(ELEMENTS) + "]".repeat(ELEMENTS)))
                 .isEmpty();
     }
+
+    private PostSnapshot post(String content, String excerpt) throws Exception {
+        return system.call(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("publish")
+                .title("Large")
+                .content(content)
+                .excerpt(excerpt)
+                .build()));
+    }
+
+    private String excerpt(String label, PostSnapshot post, String markup) {
+        long size = post.content().length() + post.excerpt().length() + markup.length();
+        return Bounded.bounded(
+                label, size, () -> CoreRenders.doBlocksOnThisThread(rendering, markup, post.renderPost()));
+    }
+
+    private static final String EXCERPT_OPEN =
+            "<div class=\"wp-block-post-excerpt\"><p class=\"wp-block-post-excerpt__excerpt\">";
+
+    @Test
+    void excerptGeneratedFromFiveMegabytesOfAMillionWords() throws Exception {
+        String words = "word ".repeat(1_000_000);
+        PostSnapshot post = post("<!-- wp:paragraph -->\n<p>" + words + "</p>\n<!-- /wp:paragraph -->", "");
+        String html = excerpt("an excerpt generated from a million words", post, "<!-- wp:post-excerpt /-->");
+        assertThat(html).isEqualTo(EXCERPT_OPEN + "word ".repeat(54) + "word&hellip; </p></div>");
+    }
+
+    @Test
+    void excerptGeneratedFromAFiveMegabyteWord() throws Exception {
+        String word = "a".repeat(5 * MEGABYTE);
+        PostSnapshot post = post(word, "");
+        String html = excerpt("an excerpt generated from a five-megabyte word", post, "<!-- wp:post-excerpt /-->");
+        assertThat(html).isEqualTo(EXCERPT_OPEN + word + " </p></div>");
+    }
+
+    /** A stored excerpt as large as MySQL's excerpt column (WordPress's too) holds: 64 KB. */
+    @Test
+    void storedExcerptOfSevenThousandMarkedUpWords() throws Exception {
+        String words = "<b>w</b> ".repeat(7_000);
+        PostSnapshot post = post("<p>Body.</p>", words);
+        String html = excerpt(
+                "a stored excerpt of seven thousand marked-up words",
+                post,
+                "<!-- wp:post-excerpt {\"excerptLength\":-1,\"moreText\":\"M\",\"showMoreOnNewLine\":false} /-->");
+        assertThat(html)
+                .startsWith(
+                        EXCERPT_OPEN + "w ".repeat(6_998) + "w&hellip; <a class=\"wp-block-post-excerpt__more-link\"")
+                .endsWith("\">M</a></p></div>");
+    }
 }

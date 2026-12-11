@@ -306,6 +306,20 @@ context's `postId` names (an integer above 0 or a text of ASCII digits), read as
   chain of posts showing one another stops at the first post seen again, or at the request's render depth (blocks-render's D11). A
   `postId` that is a list or an object, which no core block provides and on which WordPress stops the page, writes
   nothing (D46).
+- `core/post-excerpt` (`PostExcerptRenderer`): `get_the_excerpt` of the context post, asked for at 101 words (and
+  with an empty excerpt more text when the block has a more text): WordPress's literal for a password-protected post
+  whose password the visitor has not given, a stored excerpt as stored, else one generated from the content page the
+  request shows, with the blocks an excerpt may not hold (post-content and post-excerpt among them) left out, so the
+  generation never renders the block again. The excerpt is then cut with `wp_trim_words` to `excerptLength` words with
+  `&hellip;`, which strips every tag, a stored excerpt's too. The length is cast as PHP's `(int)` casts it (`"3"` as
+  3, a fraction as its whole part toward zero, `-0.9` as 0, a float beyond the integer range wrapped modulo 2^64 and
+  an infinite one as 0, a numeric text saturating at the range's ends); `-1` and `-2` keep all words but the last and
+  lower numbers none. A length cast to the largest integer (`9223372036854775807`, a larger integer text, `"1e300"`),
+  on which WordPress stops the page, counts as absent, so the default 55 applies (D47). A non-empty `moreText` adds a
+  link to the post, its text through `wp_kses_post`, in a paragraph of its own unless `showMoreOnNewLine` is set and
+  false as PHP reads it; inline, the link follows a space, and the space is written even without a link. The legacy
+  `textAlign` attribute and a link colour add their classes before the support classes. Nothing is written without a
+  context `postId` or when the context post is not one the viewer may read (D37).
 
 ## Configuration
 
@@ -468,5 +482,6 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D34 | A gallery of attached media shows the images of a post only when the viewer may read that post (not a draft or a private post of another author) and, when the post has a password, the request gave it; otherwise it renders nothing. WordPress lists the attached images of any post the context names, so a protected post's images show in a loop without its password. QuarkWord reads them as the `[gallery]` and `[playlist]` shortcodes, the footnotes block (D15) and featured images (D16) read theirs. |
 | D35 | Through `the_content`, a block attribute holding a number beyond the double range (`1e400`) is written `null` when the block-hooks pass re-serialises the post, and the block's other attributes are kept (blocks-render's D5, lib-wp-blocks's D11): a lightbox image keeps its lightbox, and a gallery of attached media its images. WordPress cannot encode the number, so that pass drops every attribute of the block: the image renders without its lightbox and the gallery as an empty static one. `do_blocks` alone gives the same output as WordPress. |
 | D36 | A post title `level` that PHP does not read as the integer 0 or as an integer from 1 to 6 renders the default `h2`; WordPress writes the tag name it gets (`<h7>`, `<h-1>`, and `<h0>` for `"0"` or `0.0`). |
-| D37 | The post blocks that show something of the post their context names (the post title and read more) read it through the viewer's visibility, so a post the viewer may not read (a draft, another author's private post, a post of another site), or an id that is not a positive integer or that names no post, shows nothing. WordPress reads any post: the title of the global post linked to it, and read more with its title and link. |
+| D37 | The post blocks that show something of the post their context names (the post title, read more and the excerpt) read it through the viewer's visibility, so a post the viewer may not read (a draft, another author's private post, a post of another site), or an id that is not a positive integer or that names no post, shows nothing. WordPress reads any post: the title of the global post linked to it, read more with its title and link, and the excerpt of any post, a private post's or a draft's included. |
 | D46 | A post content block whose context `postId` is a list or an object writes nothing; WordPress stops the page with a fatal error, since PHP refuses such a value as the key of its guard. No core block provides such a `postId`. |
+| D47 | A post excerpt `excerptLength` that PHP's `(int)` casts to the largest integer (`9223372036854775807`, a larger integer text such as `"9223372036854775808"`, or `"1e300"`) counts as absent, so the default 55 words apply; WordPress stops the page, since one more than that integer is a float, which its word split refuses with a type error. Floats beyond the range (`1e300`, `1e400`) wrap or become 0 in both. |

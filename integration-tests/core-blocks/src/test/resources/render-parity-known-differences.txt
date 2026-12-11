@@ -37,6 +37,10 @@ singular-content-loop styles D6 wp-img-auto-sizes-contain is queued when the_con
 singular-content-cdata styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 singular-content-zero styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 singular-content-mutual styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+singular-excerpt-in-pass styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+singular-excerpt-classic-in-pass styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+singular-excerpt-inside-own-post-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+singular-excerpt-inside-own-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 # A featured image is read only for a post the viewer may read; every post of the run is one the visitor may read.
 none html D16 a post the viewer may not read has no featured image here; WordPress reads any post's thumbnail id, and no case renders such a post
 
@@ -98,5 +102,7 @@ mixed-infinite-attributes-in-the-content footer D35 the lightbox image adds the 
 # WordPress writes the tag name a post title level gives, which no well-formed page holds.
 none html D36 a post title level outside the integers 0 to 6 renders the default h2; WordPress writes <h7>, <h-1> or <h0>, invalid markup the comparison does not render
 # The post blocks read their context post as the viewer may read it; every loop of the singular run lists posts the visitor may read.
-none html D37 a post the viewer may not read, named by a block's context, shows no title and no read more; no visitor's main query of the run lists such a post
+none html D37 a post the viewer may not read, named by a block's context, shows no title, no read more and no excerpt; no visitor's main query of the run lists such a post
 none html D46 a post content block whose context postId is a list or an object writes nothing; no core block provides such a postId, so no case can render one
+# WordPress stops the page with a type error, which the harness cannot compare.
+none html D47 a post excerpt length PHP casts to the largest integer (9223372036854775807, "1e300") renders the default 55 words; WordPress fatals, so no case can render one

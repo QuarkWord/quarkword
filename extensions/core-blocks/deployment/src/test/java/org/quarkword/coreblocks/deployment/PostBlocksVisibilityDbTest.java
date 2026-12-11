@@ -40,14 +40,19 @@ class PostBlocksVisibilityDbTest {
 
     private static final JsonNodeFactory JSON = JsonNodeFactory.instance;
 
+    /** The readable item's excerpt. */
+    private static final String EXCERPT =
+            "<div class=\"wp-block-post-excerpt\"><p class=\"wp-block-post-excerpt__excerpt\">Shown body. </p></div>";
+
     /** The post blocks rendered in each item, separated so that an empty one shows. */
     private static final String BLOCKS =
-            "<!-- wp:qw-test/notes-loop --><!-- wp:post-title {\"isLink\":true} /-->|<!-- wp:read-more /-->"
+            "<!-- wp:qw-test/notes-loop --><!-- wp:post-title {\"isLink\":true} /-->|<!-- wp:read-more /-->|"
+                    + "<!-- wp:post-excerpt /-->"
                     + "<!-- /wp:qw-test/notes-loop -->";
 
     /** {@link #BLOCKS} with an unlinked title. */
     private static final String UNLINKED =
-            "<!-- wp:qw-test/notes-loop --><!-- wp:post-title /-->|<!-- wp:read-more /-->"
+            "<!-- wp:qw-test/notes-loop --><!-- wp:post-title /-->|<!-- wp:read-more /-->|<!-- wp:post-excerpt /-->"
                     + "<!-- /wp:qw-test/notes-loop -->";
 
     @Inject
@@ -75,13 +80,14 @@ class PostBlocksVisibilityDbTest {
     void unreadableContextPostsShowNothing() throws Exception {
         UserProfile other = fixtures.user("Otto Other", Optional.of("otto@example.test"));
         fixtures.member(PostFixtures.MAIN, other.id(), "author");
-        PostSnapshot shown = fixtures.create(PostFixtures.post("Shown", "<p>s</p>"));
+        PostSnapshot shown = fixtures.create(PostFixtures.post("Shown", "<p>Shown body.</p>"));
         PostSnapshot draft =
-                fixtures.create(PostFixtures.post("Draft", "<p>d</p>").status("draft"));
-        PostSnapshot hidden = fixtures.create(
-                PostFixtures.post("Hidden", "<p>h</p>").status("private").author(other.id()));
+                fixtures.create(PostFixtures.post("Draft", "<p>Draft body.</p>").status("draft"));
+        PostSnapshot hidden = fixtures.create(PostFixtures.post("Hidden", "<p>Hidden body.</p>")
+                .status("private")
+                .author(other.id()));
         PostSnapshot elsewhere =
-                fixtures.create(fixtures.site("elsewhere"), PostFixtures.post("Elsewhere", "<p>e</p>"));
+                fixtures.create(fixtures.site("elsewhere"), PostFixtures.post("Elsewhere", "<p>Elsewhere body.</p>"));
         loop.items = List.of(
                 item(shown.id().value()),
                 item(draft.id().value()),
@@ -90,20 +96,21 @@ class PostBlocksVisibilityDbTest {
                 item(999999));
 
         // the loop is on a page the visitor reads, so the global post is readable while four items are not
-        PostSnapshot page = fixtures.create(PostFixtures.page("Host page", "<p>p</p>"));
+        PostSnapshot page = fixtures.create(PostFixtures.page("Host page", "<p>Host body.</p>"));
         String link = CoreRenders.inRequest(scope -> links.post(shown)).html();
 
         String readable = "<li><h2 class=\"wp-block-post-title\"><a href=\"" + link + "\" target=\"_self\" >Shown</a>"
                 + "</h2>|<a class=\"wp-block-read-more\" href=\"" + link + "\" target=\"_self\">Read more"
-                + "<span class=\"screen-reader-text\">: Shown</span></a></li>";
+                + "<span class=\"screen-reader-text\">: Shown</span></a>|" + EXCERPT + "</li>";
         String unlinked = "<li><h2 class=\"wp-block-post-title\">Shown</h2>|<a class=\"wp-block-read-more\" href=\""
-                + link + "\" target=\"_self\">Read more<span class=\"screen-reader-text\">: Shown</span></a></li>";
+                + link + "\" target=\"_self\">Read more<span class=\"screen-reader-text\">: Shown</span></a>|" + EXCERPT
+                + "</li>";
         String linkedItems = onPage(page, BLOCKS);
         String unlinkedItems = onPage(page, UNLINKED);
-        assertThat(linkedItems).isEqualTo(readable + "<li>|</li>".repeat(4));
-        assertThat(unlinkedItems).isEqualTo(unlinked + "<li>|</li>".repeat(4));
+        assertThat(linkedItems).isEqualTo(readable + "<li>||</li>".repeat(4));
+        assertThat(unlinkedItems).isEqualTo(unlinked + "<li>||</li>".repeat(4));
         for (String items : List.of(linkedItems, unlinkedItems)) {
-            for (String name : List.of("Draft", "Hidden", "Elsewhere", "Host page")) {
+            for (String name : List.of("Draft", "Hidden", "Elsewhere", "Host page", "Host body")) {
                 assertThat(items).doesNotContain(name);
             }
         }

@@ -1,0 +1,224 @@
+{
+  "fixtures": "singular",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "singular-excerpt-main",
+      "title": "a generated excerpt with the default length: the trailing space before the paragraph's end",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-excerpt /-->"
+    },
+    {
+      "id": "singular-excerpt-inline-more",
+      "title": "five words, with marked-up more text inline after the excerpt",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-excerpt {\"excerptLength\":5,\"moreText\":\"Read <b>on</b><script>x</script>\",\"showMoreOnNewLine\":false} /-->"
+    },
+    {
+      "id": "singular-excerpt-more-new-line",
+      "title": "the default length with more text on a line of its own",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-excerpt {\"moreText\":\"More\"} /-->"
+    },
+    {
+      "id": "singular-excerpt-lengths-around-101",
+      "title": "lengths of 101 and 200 against the 101 words the block asks the excerpt for",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-excerpt {\"excerptLength\":101} /--><!-- wp:post-excerpt {\"excerptLength\":200} /-->"
+    },
+    {
+      "id": "singular-excerpt-manual-trimmed",
+      "title": "a stored excerpt is cut too, and its tags stripped",
+      "url": "/2026/02/manual/",
+      "markup": "<!-- wp:post-excerpt {\"excerptLength\":4} /-->"
+    },
+    {
+      "id": "singular-excerpt-manual",
+      "title": "a stored excerpt with the default length, its tags stripped",
+      "url": "/2026/02/manual/",
+      "markup": "<!-- wp:post-excerpt /-->"
+    },
+    {
+      "id": "singular-excerpt-protected",
+      "title": "a password-protected post without its password: the literal and the more link",
+      "url": "/2026/03/locked/",
+      "markup": "<!-- wp:post-excerpt {\"moreText\":\"More\"} /-->"
+    },
+    {
+      "id": "singular-excerpt-protected-password",
+      "title": "a password-protected post with its password: its excerpt",
+      "url": "/2026/03/locked/",
+      "postPassword": "secret",
+      "markup": "<!-- wp:post-excerpt {\"moreText\":\"More\"} /-->"
+    },
+    {
+      "id": "singular-excerpt-loop",
+      "title": "a loop over a category archive: each item's excerpt",
+      "url": "/category/other/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:post-excerpt {\"excerptLength\":3} /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "singular-excerpt-length-values",
+      "title": "a numeric text, zero and minus one as lengths",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-excerpt {\"excerptLength\":\"3\"} /--><!-- wp:post-excerpt {\"excerptLength\":0} /--><!-- wp:post-excerpt {\"excerptLength\":-1} /-->"
+    },
+    {
+      "id": "singular-excerpt-length-odd-values",
+      "title": "fractions, negative values below minus one and texts with white space as lengths",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-excerpt {\"excerptLength\":2.5} /--><!-- wp:post-excerpt {\"excerptLength\":-2} /--><!-- wp:post-excerpt {\"excerptLength\":-3} /--><!-- wp:post-excerpt {\"excerptLength\":\" 4 \"} /--><!-- wp:post-excerpt {\"excerptLength\":\"1e1\"} /--><!-- wp:post-excerpt {\"excerptLength\":\"abc\"} /--><!-- wp:post-excerpt {\"excerptLength\":true} /-->"
+    },
+    {
+      "id": "singular-excerpt-length-casts",
+      "title": "lengths PHP casts beyond the integer range, infinite or between minus one and zero",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-excerpt {\"excerptLength\":1e300} /--><!-- wp:post-excerpt {\"excerptLength\":-1e300} /--><!-- wp:post-excerpt {\"excerptLength\":1e400} /--><!-- wp:post-excerpt {\"excerptLength\":2e19} /--><!-- wp:post-excerpt {\"excerptLength\":-0.9} /--><!-- wp:post-excerpt {\"excerptLength\":\"-1e300\"} /--><!-- wp:post-excerpt {\"excerptLength\":\"1e400\"} /-->"
+    },
+    {
+      "id": "singular-excerpt-self",
+      "title": "the excerpt of a post holding post-content leaves that block out",
+      "url": "/2026/02/self/",
+      "markup": "<!-- wp:post-excerpt /-->"
+    },
+    {
+      "id": "singular-excerpt-more-own-page",
+      "title": "a post with a more tag on its own page: the excerpt comes from the whole content",
+      "url": "/2026/02/more/",
+      "markup": "<!-- wp:post-excerpt /-->"
+    },
+    {
+      "id": "singular-excerpt-more-in-a-list",
+      "title": "a post with a more tag in a day archive's loop: the excerpt comes from the teaser",
+      "url": "/2026/02/16/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:post-excerpt /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "singular-excerpt-paged-two",
+      "title": "the second page of a post split by a page break: the excerpt comes from that page",
+      "url": "/2026/02/paged/2/",
+      "markup": "<!-- wp:post-excerpt /-->"
+    },
+    {
+      "id": "singular-excerpt-align-link-colour",
+      "title": "the legacy alignment, hostile, with a link colour",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-excerpt {\"textAlign\":\"left\",\"excerptLength\":2} /--><!-- wp:post-excerpt {\"textAlign\":\"center\\\" x=\\\"y\",\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}}},\"excerptLength\":2} /-->"
+    },
+    {
+      "id": "singular-excerpt-more-text-values",
+      "title": "more texts that are empty as PHP reads them, or empty once filtered, and new-line flags the schema refuses",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-excerpt {\"excerptLength\":2,\"moreText\":\"0\"} /--><!-- wp:post-excerpt {\"excerptLength\":2,\"moreText\":\"\"} /--><!-- wp:post-excerpt {\"excerptLength\":2,\"moreText\":\"<script></script>\"} /--><!-- wp:post-excerpt {\"excerptLength\":2,\"moreText\":\"M\",\"showMoreOnNewLine\":0} /--><!-- wp:post-excerpt {\"excerptLength\":2,\"moreText\":\"M\",\"showMoreOnNewLine\":\"false\"} /--><!-- wp:post-excerpt {\"excerptLength\":2,\"moreText\":\"M\",\"showMoreOnNewLine\":null} /-->"
+    },
+    {
+      "id": "singular-excerpt-hostile-more-text",
+      "title": "more text with NUL bytes, broken tags and an event handler",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-excerpt {\"excerptLength\":2,\"moreText\":\"a\\u0000<scr\\u0000ipt>x</script><img src=x onerror=y>\\\" onclick=\\\"z\"} /-->"
+    },
+    {
+      "id": "singular-excerpt-in-pass",
+      "title": "a post-excerpt block inside its own post's content, before an image, through the_content: the excerpt as at top level and the image's loading attributes kept",
+      "url": "/2025/02/in-pass/",
+      "mode": "the_content",
+      "markup": "<!-- wp:paragraph -->\n<p>Lead \"text\" with a few more words after it.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:post-excerpt {\"excerptLength\":4} /-->\n\n<!-- wp:image {\"id\":{id:photo}} -->\n<figure class=\"wp-block-image\"><img src=\"http://example.org/wp-content/uploads/2026/03/photo.jpg\" alt=\"\" class=\"wp-image-{id:photo}\"/></figure>\n<!-- /wp:image -->"
+    },
+    {
+      "id": "singular-excerpt-classic",
+      "title": "the excerpt of a classic post with a shortcode and texturized text, at top level",
+      "url": "/2025/08/classic-excerpt/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "classicexc",
+            "id": 1060,
+            "title": "Classic excerpt",
+            "content": "Classic \"quote\" -- text [caption]cap[/caption] more\n\nsecond para",
+            "authorRef": "bob",
+            "dateLocal": "2025-08-10 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "slug": "classic-excerpt"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-excerpt /-->"
+    },
+    {
+      "id": "singular-excerpt-classic-in-pass",
+      "title": "the excerpt of a classic post generated inside a the_content pass",
+      "url": "/2025/08/classic-excerpt/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "classicexc",
+            "id": 1060,
+            "title": "Classic excerpt",
+            "content": "Classic \"quote\" -- text [caption]cap[/caption] more\n\nsecond para",
+            "authorRef": "bob",
+            "dateLocal": "2025-08-10 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "slug": "classic-excerpt"
+          }
+        ]
+      },
+      "mode": "the_content",
+      "markup": "<!-- wp:post-excerpt /-->"
+    },
+    {
+      "id": "singular-excerpt-inside-own-post-content",
+      "title": "a post holding post-excerpt and post-content blocks (one in a quote, two in a group) through its own post-content block: each excerpt leaves those blocks out, and the inner post-content writes nothing",
+      "url": "/2025/08/self-excerpt/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "selfexc",
+            "id": 1061,
+            "title": "Self excerpt",
+            "content": "<!-- wp:paragraph -->\n<p>Lead words.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:post-excerpt /-->\n\n<!-- wp:post-content /-->\n\n<!-- wp:quote -->\n<blockquote class=\"wp-block-quote\"><!-- wp:post-excerpt /--></blockquote>\n<!-- /wp:quote -->\n\n<!-- wp:group -->\n<div class=\"wp-block-group\"><!-- wp:paragraph -->\n<p>Grouped words.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:post-excerpt {\"excerptLength\":1} /-->\n\n<!-- wp:post-content /--></div>\n<!-- /wp:group -->\n\n<!-- wp:paragraph -->\n<p>Tail words.</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2025-08-11 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "slug": "self-excerpt"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-content /-->"
+    },
+    {
+      "id": "singular-excerpt-inside-own-the-content",
+      "title": "the same post through the_content",
+      "url": "/2025/08/self-excerpt/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "selfexc",
+            "id": 1061,
+            "title": "Self excerpt",
+            "content": "<!-- wp:paragraph -->\n<p>Lead words.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:post-excerpt /-->\n\n<!-- wp:post-content /-->\n\n<!-- wp:quote -->\n<blockquote class=\"wp-block-quote\"><!-- wp:post-excerpt /--></blockquote>\n<!-- /wp:quote -->\n\n<!-- wp:group -->\n<div class=\"wp-block-group\"><!-- wp:paragraph -->\n<p>Grouped words.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:post-excerpt {\"excerptLength\":1} /-->\n\n<!-- wp:post-content /--></div>\n<!-- /wp:group -->\n\n<!-- wp:paragraph -->\n<p>Tail words.</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2025-08-11 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "slug": "self-excerpt"
+          }
+        ]
+      },
+      "mode": "the_content",
+      "markup": "<!-- wp:paragraph -->\n<p>Lead words.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:post-excerpt /-->\n\n<!-- wp:post-content /-->\n\n<!-- wp:quote -->\n<blockquote class=\"wp-block-quote\"><!-- wp:post-excerpt /--></blockquote>\n<!-- /wp:quote -->\n\n<!-- wp:group -->\n<div class=\"wp-block-group\"><!-- wp:paragraph -->\n<p>Grouped words.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:post-excerpt {\"excerptLength\":1} /-->\n\n<!-- wp:post-content /--></div>\n<!-- /wp:group -->\n\n<!-- wp:paragraph -->\n<p>Tail words.</p>\n<!-- /wp:paragraph -->"
+    }
+  ]
+}

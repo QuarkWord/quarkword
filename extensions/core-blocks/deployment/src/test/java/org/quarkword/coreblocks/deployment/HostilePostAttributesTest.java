@@ -90,7 +90,25 @@ class HostilePostAttributesTest {
                 new Case(
                         "post-title legacy alignment of a megabyte",
                         "<!-- wp:post-title {\"textAlign\":\"" + "x\\\" ".repeat(MEGABYTE / 3) + "\"} /-->",
-                        List.of("H2 class", "EM ")));
+                        List.of("H2 class", "EM ")),
+                new Case(
+                        "post-excerpt more text with NUL, markup and quotes",
+                        "<!-- wp:post-excerpt {\"excerptLength\":2,\"moreText\":\"a\\u0000<scr\\u0000ipt>x</script>"
+                                + "<img src=x onerror=y>\\\" onclick=\\\"z\",\"showMoreOnNewLine\":false} /-->",
+                        List.of("DIV class", "P class", "A class,href", "IMG src")),
+                new Case(
+                        "post-excerpt legacy alignment and link colour",
+                        "<!-- wp:post-excerpt {\"textAlign\":\"center\\\" x=\\\"y\",\"style\":{\"elements\":"
+                                + "{\"link\":{\"color\":{\"text\":\"#f00\"}}}}} /-->",
+                        List.of("DIV class", "P class")),
+                new Case(
+                        "post-excerpt more text of a megabyte",
+                        "<!-- wp:post-excerpt {\"moreText\":\"<b>" + "a".repeat(MEGABYTE) + "</b>\"} /-->",
+                        List.of("DIV class", "P class", "P class", "A class,href", "B ")),
+                new Case(
+                        "post-excerpt legacy alignment of a megabyte",
+                        "<!-- wp:post-excerpt {\"textAlign\":\"" + "x\\\" ".repeat(MEGABYTE / 3) + "\"} /-->",
+                        List.of("DIV class", "P class")));
     }
 
     /** A NUL in read more's text and target, as WordPress writes them: kses drops it, the attribute keeps it. */
@@ -104,6 +122,26 @@ class HostilePostAttributesTest {
                         Optional.of(post.renderPost()))
                 .html();
         assertThat(html).contains(" target=\"_blank\u0000&quot; onclick=&quot;x\">ax<span ");
+    }
+
+    /**
+     * A NUL, a broken script tag, an event handler and stray quotes in the excerpt's more text, as WordPress writes
+     * them: kses drops the NUL bytes, the script tag and the handler, and leaves the quotes as text.
+     */
+    @Test
+    void nulAndQuotesInExcerptMoreText() throws Exception {
+        PostSnapshot post = fixtures.create(PostFixtures.post("Plain", "<p>Body text here.</p>"));
+        String html = CoreRenders.doBlocks(
+                        rendering,
+                        "<!-- wp:post-excerpt {\"excerptLength\":2,\"moreText\":\"a\\u0000<scr\\u0000ipt>x</script>"
+                                + "<img src=x onerror=y>\\\" onclick=\\\"z\"} /-->",
+                        Optional.of(post.renderPost()))
+                .html();
+        assertThat(html)
+                .startsWith(
+                        "<div class=\"wp-block-post-excerpt\"><p class=\"wp-block-post-excerpt__excerpt\">Body"
+                                + " text&hellip;</p><p class=\"wp-block-post-excerpt__more-text\"><a class=\"wp-block-post-excerpt__more-link\" href=\"")
+                .endsWith("\">ax<img src=\"x\">\" onclick=\"z</a></p></div>");
     }
 
     @Test
