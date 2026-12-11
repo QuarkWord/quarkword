@@ -138,3 +138,4 @@ t13-button-width html D1 core/button has no renderer without the core blocks mod
 none supports_render D47 no late block type registration: every type gets the support attributes, where WordPress gives a type registered after init 22 none and its supports see unvalidated values
 none supports_render D48 theme.json partial variations are not registered as block styles by the shipped RegisteredBlockStyles (M3h): the layout gap fallback ignores their blockGap
 none main_query D49 the REST render of a password form never shows the invalid-password notice; WordPress shows it when the request carries the post-password cookie and its referrer is the post's permalink (no parity family renders a REST request with a referrer)
+none bindings D50 no block bindings are processed by the pipeline: no case of this comparison binds an attribute; the core blocks module compares the post date's own core/post-data binding
