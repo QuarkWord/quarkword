@@ -22,6 +22,7 @@ import org.quarkword.blocks.BlockRendering;
 import org.quarkword.blocks.BlockType;
 import org.quarkword.blocks.BlockTypeProvider;
 import org.quarkword.blocksrender.BlockRenders;
+import org.quarkword.blocksrender.LoopItem;
 import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.Queried;
 import org.quarkword.blocksrender.RenderChains;
@@ -322,6 +323,80 @@ class PostContentDbTest {
                 .isEqualTo("<div" + WRAPPER + "\n<p class=\"wp-block-paragraph\">Teaser text.</p>\n\n\n\n <a href=\""
                         + permalink + "#more-" + id + "\" class=\"more-link\"><span aria-label=\"Continue reading"
                         + " More\">(more&hellip;)</span></a></div>");
+    }
+
+    /**
+     * After a post loop nested in an outer custom item, WordPress's reset gives the post data to the main query's post
+     * while the global post stays the item's: the item's post-content shows the main query's post, and its
+     * time-to-read counts that post's shown page.
+     */
+    @Test
+    void afterANestedLoopTheItemShowsTheMainQueryPost() throws Exception {
+        PostSnapshot charlie = fixtures.create(PostFixtures.post("Charlie", "Content of Charlie."));
+        PostSnapshot kilo = fixtures.create(PostFixtures.post("Kilo", "Content of Kilo."));
+        PostSnapshot india = fixtures.create(PostFixtures.post("India", "Content of India."));
+        PostSnapshot zulu = fixtures.create(PostFixtures.post(
+                "Zulu",
+                "<!-- wp:paragraph -->\n<p>one</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:more -->\n<!--more-->\n"
+                        + "<!-- /wp:more -->\n\n<!-- wp:paragraph -->\n<p>rest</p>\n<!-- /wp:paragraph -->\n\n"
+                        + "<!-- wp:nextpage -->\n<!--nextpage-->\n<!-- /wp:nextpage -->\n\n<!-- wp:paragraph -->\n"
+                        + "<p>two</p>\n<!-- /wp:paragraph -->"));
+        String markup = "<!-- wp:post-content /--><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /-->";
+        long id = kilo.id().value();
+        String home = CoreRenders.inRequest(scope -> {
+                    queries.set(home(charlie));
+                    return renders.withLoopPost(kilo.renderPost(), LoopItem.secondary(scope.inTheLoop()), () -> {
+                        String before = render("<!-- wp:post-content /-->", OptionalLong.of(id));
+                        renders.withLoopPost(india.renderPost(), LoopItem.secondary(scope.inTheLoop()), () -> "");
+                        renders.resetPostData();
+                        return before + "|" + render("<!-- wp:post-content /-->", OptionalLong.of(id));
+                    });
+                })
+                .html();
+        assertThat(home)
+                .isEqualTo("<div" + WRAPPER + "<p>Content of Kilo.</p>\n</div>|<div" + WRAPPER
+                        + "<p>Content of Charlie.</p>\n</div>");
+        String paged = CoreRenders.inRequest(scope -> {
+                    queries.set(singular(zulu, 2));
+                    return renders.withLoopPost(kilo.renderPost(), LoopItem.secondary(scope.inTheLoop()), () -> {
+                        renders.withLoopPost(india.renderPost(), LoopItem.secondary(scope.inTheLoop()), () -> "");
+                        renders.resetPostData();
+                        return render(markup, OptionalLong.of(id));
+                    });
+                })
+                .html();
+        assertThat(paged)
+                .isEqualTo("<div" + WRAPPER + "\n\n\n<p class=\"wp-block-paragraph\">two</p>\n</div>"
+                        + "<div class=\"wp-block-post-time-to-read\">1 word</div>");
+    }
+
+    /**
+     * A protected main post the visitor has not unlocked, as the post data after a nested loop: the item's
+     * post-content shows that post's password form, and its time-to-read counts the form's words, as that post's own
+     * page shows them (WordPress shows and counts the protected content there).
+     */
+    @Test
+    void aProtectedPostDataPostShowsItsFormAfterANestedLoop() throws Exception {
+        PostSnapshot mike =
+                fixtures.create(PostFixtures.post("Mike", MAIN_CONTENT).password("pw"));
+        PostSnapshot kilo = fixtures.create(PostFixtures.post("Kilo", "Content of Kilo."));
+        PostSnapshot india = fixtures.create(PostFixtures.post("India", "Content of India."));
+        String markup = "<!-- wp:post-content /--><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /-->";
+        long id = kilo.id().value();
+        String html = CoreRenders.inRequest(scope -> {
+                    queries.set(singular(mike, 0));
+                    return renders.withLoopPost(kilo.renderPost(), LoopItem.secondary(scope.inTheLoop()), () -> {
+                        renders.withLoopPost(india.renderPost(), LoopItem.secondary(scope.inTheLoop()), () -> "");
+                        renders.resetPostData();
+                        return render(markup, OptionalLong.of(id));
+                    });
+                })
+                .html();
+        assertThat(html)
+                .startsWith("<div" + WRAPPER + "<form action=\"")
+                .contains("<label for=\"pwbox-" + mike.id().value() + "\">")
+                .doesNotContain("First paragraph")
+                .endsWith("</div><div class=\"wp-block-post-time-to-read\">13 words</div>");
     }
 
     /** {@code markup} rendered on {@code post}'s own page: it is the global post and the top-level context post. */

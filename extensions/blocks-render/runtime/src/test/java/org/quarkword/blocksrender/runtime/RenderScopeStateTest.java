@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.quarkword.blocksrender.InteractivityData;
+import org.quarkword.blocksrender.LoopItem;
 import org.quarkword.blocksrender.PhpJsonEncode;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.SiteId;
@@ -216,7 +217,7 @@ class RenderScopeStateTest {
     void theLoopFlagFollowsTheLoopItem() {
         RequestRenderScope scope = new RequestRenderScope();
         assertThat(scope.inTheLoop()).isFalse();
-        boolean inside = scope.withLoopPost(RenderScopeTest.post(3), scope::inTheLoop);
+        boolean inside = scope.withLoopPost(RenderScopeTest.post(3), LoopItem.mainLoop(), scope::inTheLoop);
         assertThat(inside).isTrue();
         assertThat(scope.inTheLoop()).isFalse();
     }

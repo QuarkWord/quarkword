@@ -298,10 +298,10 @@ stored parents' slugs, as WordPress's does, whoever may read those parents.
   followed by `<span class="screen-reader-text">: <title></span>` with the post's prefixed, filtered title (or
   `untitled post <postId>` for an empty one). A non-empty `justifyContent` adds `is-justified-<value>`. Nothing is
   written without a context `postId` or when the context post is not one the viewer may read.
-- `core/post-content` (`PostContentRenderer`): the global post's content as `get_the_content()` gives it (the page
-  the request shows, the more tag as the main query decides it, or the password form, which under a block theme has
-  the button block's markup and queues its stylesheet), followed by the page links when the post holds a
-  `core/nextpage` block, with `]]>` written `]]&gt;`, then through the `the_content` filters, in a `div` (or the
+- `core/post-content` (`PostContentRenderer`): the content `get_the_content()` gives without a post (the post data's
+  page, the more tag as the query that set it up decides it, or the global post's password form, which under a block
+  theme has the button block's markup and queues its stylesheet), followed by the page links when the global post
+  holds a `core/nextpage` block, with `]]>` written `]]&gt;`, then through the `the_content` filters, in a `div` (or the
   `tagName` `main`, `section` or `article`, in any case) with the class `entry-content`. Nothing is written without a
   context `postId`, without a global post, or when the result is empty or `0`. The block is guarded per request by
   its context `postId`, read as a PHP array key, as WordPress's static guard is: a post-content block nested in one
@@ -436,9 +436,9 @@ stored parents' slugs, as WordPress's does, whoever may read those parents.
   fall-back repeats. On an attachment's page, a parent the viewer may not read is not named (D37).
 - `core/post-time-to-read` (`PostTimeToReadRenderer`): `<div wrapper>text</div>`, the time it takes to read the
   global post, or its word count. Nothing is written without a context `postId` or without a global post; the
-  context's post is only a gate, and the words are always the global post's: `get_the_content()` (the content page
-  the request shows, the more tag as the main query decides it, or the password form while the post's password is
-  required), counted by lib-wp-formatting's `ReadingTime` in the site's word count type (`words` for English; only
+  context's post is only a gate, and the words are `get_the_content()`'s without a post (the post data's content
+  page, the more tag as the query that set it up decides it, or the global post's password form while its password
+  is required), counted by lib-wp-formatting's `ReadingTime` in the site's word count type (`words` for English; only
   the exact names `characters_excluding_spaces` and `characters_including_spaces` count characters; a text with an
   unclosed `<!--` followed by 999,999 or more bytes of UTF-8 (PHP's default PCRE JIT), which WordPress counts as 0,
   is counted, lib-wp-formatting D13). The `time` mode (the default) writes `min–max minutes` with a truthy `displayAsRange` (the default), the

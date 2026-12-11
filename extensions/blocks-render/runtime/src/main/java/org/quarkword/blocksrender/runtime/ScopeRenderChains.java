@@ -14,6 +14,7 @@ import java.util.OptionalInt;
 import java.util.function.UnaryOperator;
 import org.jboss.logging.Logger;
 import org.quarkword.blocksrender.BlockRenders;
+import org.quarkword.blocksrender.LoopItem;
 import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.MainQueryView;
 import org.quarkword.blocksrender.Queried;
@@ -146,8 +147,8 @@ public class ScopeRenderChains implements RenderChains {
     }
 
     /**
-     * Whether the main loop set {@code post} up: its global post or one of its posts (a stand-in until secondary loops,
-     * whose items WordPress sets up with their own query, are refined).
+     * Whether the main loop set {@code post} up: its global post or one of its posts. A secondary loop's items take
+     * their own query's flags only as the post data ({@link #contentState()}), never here.
      */
     private static boolean setUpBy(MainQuery query, PostSnapshot post) {
         return query.globalPost().filter(global -> samePost(global, post)).isPresent()
@@ -172,6 +173,86 @@ public class ScopeRenderChains implements RenderChains {
         });
     }
 
+    @Override
+    public String getTheContent() {
+        return ScopeAccess.run(() -> {
+            Optional<PostSnapshot> global = globalPost();
+            if (global.isEmpty()) {
+                return "";
+            }
+            PostSnapshot post = global.get();
+            if (passwordRequired(post)) {
+                return passwordForm(post);
+            }
+            Optional<PostData> data = postData();
+            if (data.isEmpty()) {
+                return "";
+            }
+            PostSnapshot shown = data.get().post();
+            if (!samePost(shown, post) && passwordRequired(shown)) {
+                // a protected post's content never shows through another post's blocks: its own password form, as on
+                // its own page (WordPress shows the content here)
+                return passwordForm(shown);
+            }
+            ContentState state = data.get().state();
+            String label = "<span aria-label=\"Continue reading " + titleAttribute(post) + "\">(more&hellip;)</span>";
+            return ContentPages.shown(
+                    data.get().post().content(),
+                    post.id().value(),
+                    state.page(),
+                    state.more(),
+                    links.post(post),
+                    label);
+        });
+    }
+
+    @Override
+    public Optional<ContentState> contentState() {
+        return ScopeAccess.run(() -> postData().map(PostData::state));
+    }
+
+    /** The post data's post and its page state; empty without a readable post. */
+    private record PostData(PostSnapshot post, ContentState state) {}
+
+    /**
+     * WordPress's post data globals: the post the last loop item, reset or setup set up, with the page and more flag
+     * of the query that did; until one does, the global post with the main query's flags. Empty when there is no such
+     * post or the viewer may not read it.
+     */
+    private Optional<PostData> postData() {
+        RequestRenderScope scope = ScopeAccess.currentImpl();
+        Optional<RequestRenderScope.PostData> data = scope.postData();
+        if (data.isEmpty()) {
+            return globalPost().map(post -> new PostData(post, contentState(post)));
+        }
+        LoopItem item = data.get().item();
+        return snapshot(scope, data.get().post()).map(post -> {
+            if (item.mainQuery()) {
+                return new PostData(post, contentState(post));
+            }
+            int pages = ContentPages.count(post.content());
+            int page = item.page();
+            return new PostData(post, new ContentState(page, pages, pages > 1 && page > 1, pages > 1));
+        });
+    }
+
+    /** The global post: the scope's current post as the request shows it ({@link #snapshot}). */
+    private Optional<PostSnapshot> globalPost() {
+        RequestRenderScope scope = ScopeAccess.currentImpl();
+        return scope.currentPost().flatMap(post -> snapshot(scope, post));
+    }
+
+    /**
+     * {@code post} as the request shows it: the main query's global post when it is that post (with a preview's
+     * changes), else as the viewer may read it.
+     */
+    private static Optional<PostSnapshot> snapshot(RequestRenderScope scope, RenderPost post) {
+        Optional<PostSnapshot> global = scope.mainQuery()
+                .flatMap(MainQuery::globalPost)
+                .filter(main -> main.id().equals(post.id()));
+        return global.isPresent() ? global : scope.post(post.id());
+    }
+
     /** {@code the_title_attribute} of {@code post}: its front-end title, tags stripped, attribute-escaped. */
     private String titleAttribute(PostSnapshot post) {
         String title = title(post);
@@ -181,31 +262,44 @@ public class ScopeRenderChains implements RenderChains {
     @Override
     public String linkPages(PostSnapshot post) {
         Objects.requireNonNull(post, "post");
+        return ScopeAccess.run(() -> linkPages(post, contentState(post)));
+    }
+
+    @Override
+    public String linkPages() {
         return ScopeAccess.run(() -> {
-            ContentState state = contentState(post);
-            if (!state.multipage()) {
+            Optional<PostSnapshot> global = globalPost();
+            if (global.isEmpty()) {
                 return "";
             }
-            Optional<MainQuery> query = ScopeAccess.current().mainQuery();
-            Optional<Map<String, Object>> previewArgs =
-                    query.filter(q -> q.is("is_preview")).map(q -> previewArgs(q, post));
-            StringBuilder html = new StringBuilder("<p class=\"post-nav-links\">Pages:");
-            for (int i = 1; i <= state.pages(); i++) {
-                html.append(' ');
-                if (i != state.page() || (!state.more() && state.page() == 1)) {
-                    html.append("<a href=\"")
-                            .append(KSES.escUrl(pageLink(post, i, previewArgs)))
-                            .append("\" class=\"post-page-numbers\">")
-                            .append(i)
-                            .append("</a>");
-                } else {
-                    html.append("<span class=\"post-page-numbers current\" aria-current=\"page\">")
-                            .append(i)
-                            .append("</span>");
-                }
-            }
-            return html.append("</p>").toString();
+            return postData().map(data -> linkPages(global.get(), data.state())).orElse("");
         });
+    }
+
+    /** {@code wp_link_pages} with the page state {@code state}, every address one of {@code post}'s pages. */
+    private String linkPages(PostSnapshot post, ContentState state) {
+        if (!state.multipage()) {
+            return "";
+        }
+        Optional<MainQuery> query = ScopeAccess.current().mainQuery();
+        Optional<Map<String, Object>> previewArgs =
+                query.filter(q -> q.is("is_preview")).map(q -> previewArgs(q, post));
+        StringBuilder html = new StringBuilder("<p class=\"post-nav-links\">Pages:");
+        for (int i = 1; i <= state.pages(); i++) {
+            html.append(' ');
+            if (i != state.page() || (!state.more() && state.page() == 1)) {
+                html.append("<a href=\"")
+                        .append(KSES.escUrl(pageLink(post, i, previewArgs)))
+                        .append("\" class=\"post-page-numbers\">")
+                        .append(i)
+                        .append("</a>");
+            } else {
+                html.append("<span class=\"post-page-numbers current\" aria-current=\"page\">")
+                        .append(i)
+                        .append("</span>");
+            }
+        }
+        return html.append("</p>").toString();
     }
 
     /** {@code _wp_link_page(i)}'s address: the page's link, through {@code get_preview_post_link} in a preview. */

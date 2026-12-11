@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.function.Supplier;
 import org.quarkword.blocks.BlockInstance;
 import org.quarkword.blocksrender.BlockRenders;
+import org.quarkword.blocksrender.LoopItem;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.core.RenderPost;
 import org.quarkword.lib.wpblocks.Block;
@@ -52,9 +53,32 @@ public class PipelineBlockRenders implements BlockRenders {
 
     @Override
     public <T> T withLoopPost(RenderPost post, Supplier<T> work) {
+        return withLoopPost(post, LoopItem.mainLoop(), work);
+    }
+
+    @Override
+    public <T> T withLoopPost(RenderPost post, LoopItem item, Supplier<T> work) {
         Objects.requireNonNull(post, "post");
+        Objects.requireNonNull(item, "item");
         Objects.requireNonNull(work, "work");
-        return ScopeAccess.run(() -> ScopeAccess.currentImpl().withLoopPost(post, work));
+        return ScopeAccess.run(() -> ScopeAccess.currentImpl().withLoopPost(post, item, work));
+    }
+
+    @Override
+    public void resetPostData() {
+        ScopeAccess.run(() -> {
+            ScopeAccess.currentImpl().resetPostData();
+            return null;
+        });
+    }
+
+    @Override
+    public void setupPostData(RenderPost previous) {
+        Objects.requireNonNull(previous, "previous");
+        ScopeAccess.run(() -> {
+            ScopeAccess.currentImpl().setupPostData(previous);
+            return null;
+        });
     }
 
     @Override

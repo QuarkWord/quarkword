@@ -31,6 +31,7 @@ import org.jboss.logging.Logger;
 import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.ContentMedia;
 import org.quarkword.blocksrender.InteractivityData;
+import org.quarkword.blocksrender.LoopItem;
 import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.MainQueryView;
 import org.quarkword.blocksrender.RenderScope;
@@ -70,13 +71,14 @@ public class RequestRenderScope implements RenderScope {
     private final Ids ids = new Ids();
     private final CollectedAssets assets;
     private final ContentPass contentPass = new ContentPass(true);
-    private final Deque<Optional<RenderPost>> posts = new ArrayDeque<>();
+    private final Deque<Frame> posts = new ArrayDeque<>();
+    private final Deque<LoopItem> loopItems = new ArrayDeque<>();
+    private Optional<PostData> postData = Optional.empty();
     private final Map<Class<?>, Object> slots = new LinkedHashMap<>();
     private final boolean scriptDebug;
     private Optional<Block> blockToRender = Optional.empty();
     private int renderDepth;
     private boolean depthLimitWarned;
-    private boolean inTheLoop;
     private final List<ObjectNode> contextLayers = new ArrayList<>();
     private final Supplier<SiteId> site;
     private final Supplier<String> viewer;
@@ -205,7 +207,7 @@ public class RequestRenderScope implements RenderScope {
     @Override
     public Optional<RenderPost> currentPost() {
         if (!posts.isEmpty()) {
-            return posts.peek();
+            return posts.peek().post();
         }
         // the $post wp() leaves, before any render or loop sets one
         return mainQuery().flatMap(MainQuery::globalPost).map(PostSnapshot::renderPost);
@@ -224,7 +226,7 @@ public class RequestRenderScope implements RenderScope {
     public <T> T withPost(Optional<RenderPost> post, Supplier<T> work) {
         Objects.requireNonNull(post, "post");
         Objects.requireNonNull(work, "work");
-        posts.push(post);
+        posts.push(new Frame(post, Optional.empty()));
         try {
             return work.get();
         } finally {
@@ -312,24 +314,71 @@ public class RequestRenderScope implements RenderScope {
 
     @Override
     public boolean inTheLoop() {
-        return inTheLoop;
+        return loopItem().map(LoopItem::inTheLoop).orElse(false);
+    }
+
+    @Override
+    public Optional<LoopItem> loopItem() {
+        return Optional.ofNullable(loopItems.peek());
     }
 
     /**
-     * Runs {@code work} as one loop item, WordPress's {@code the_post()}: {@code post} is the current post and
-     * {@link #inTheLoop()} is true; both are restored afterwards, whatever happens.
+     * Runs {@code work} as one loop item set up by {@code item}: {@code post} is the current post and the innermost
+     * loop item is {@code item}, both restored afterwards, whatever happens; the post data becomes {@code post} with
+     * {@code item}'s flags and is not restored, as WordPress's globals are not.
      */
-    <T> T withLoopPost(RenderPost post, Supplier<T> work) {
+    <T> T withLoopPost(RenderPost post, LoopItem item, Supplier<T> work) {
         Objects.requireNonNull(post, "post");
+        Objects.requireNonNull(item, "item");
         Objects.requireNonNull(work, "work");
-        boolean wasInTheLoop = inTheLoop;
-        inTheLoop = true;
+        postData = Optional.of(new PostData(post, item));
+        posts.push(new Frame(Optional.of(post), Optional.of(item)));
+        loopItems.push(item);
         try {
-            return withPost(Optional.of(post), work);
+            return work.get();
         } finally {
-            inTheLoop = wasInTheLoop;
+            loopItems.pop();
+            posts.pop();
         }
     }
+
+    /**
+     * {@code wp_reset_postdata()}: the post data becomes the post of the innermost item that moves the main query
+     * (not a clone's), else the main query's first post, with the main query's flags; left as it is without either.
+     */
+    void resetPostData() {
+        Optional<RenderPost> main = Optional.empty();
+        for (Frame frame : posts) {
+            if (frame.item().filter(LoopItem::movesMainQuery).isPresent()) {
+                main = frame.post();
+                break;
+            }
+        }
+        if (main.isEmpty()) {
+            main = mainQuery().flatMap(MainQuery::globalPost).map(PostSnapshot::renderPost);
+        }
+        main.ifPresent(post -> postData = Optional.of(new PostData(post, LoopItem.mainLoop())));
+    }
+
+    /** The global {@code setup_postdata(previous)}: the post data becomes {@code previous} with the main flags. */
+    void setupPostData(RenderPost previous) {
+        Objects.requireNonNull(previous, "previous");
+        postData = Optional.of(new PostData(previous, LoopItem.mainLoop()));
+    }
+
+    /**
+     * The post data {@code get_the_content()} without a post reads: the post and the item that last set it up; empty
+     * until a loop item, a reset or a setup sets one (the current post with the main query's flags is meant then).
+     */
+    Optional<PostData> postData() {
+        return postData;
+    }
+
+    /** One entry of the current-post stack: the post, and the loop item that pushed it (none for a plain post). */
+    private record Frame(Optional<RenderPost> post, Optional<LoopItem> item) {}
+
+    /** WordPress's post data globals: the post set up and the query that set it up. */
+    record PostData(RenderPost post, LoopItem item) {}
 
     /** The state of the {@code the_content} chain in this request: the wpautop guard's flags. */
     ContentPass contentPass() {

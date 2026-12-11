@@ -82,8 +82,14 @@ public interface RenderScope {
      */
     RenderContext renderContext();
 
-    /** True inside {@code BlockRenders.withLoopPost}: WordPress's {@code in_the_loop()}. */
+    /**
+     * WordPress's {@code in_the_loop()}: the {@link LoopItem#inTheLoop()} of the innermost running loop item, false
+     * outside any.
+     */
     boolean inTheLoop();
+
+    /** The innermost running loop item ({@code BlockRenders.withLoopPost}); empty outside any loop. */
+    Optional<LoopItem> loopItem();
 
     /**
      * PHP's {@code uniqid(prefix)} in shape: {@code prefix} followed by 13 lower-case hexadecimal digits, eight of the

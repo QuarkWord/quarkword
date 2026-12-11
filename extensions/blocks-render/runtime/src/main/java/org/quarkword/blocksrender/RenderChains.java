@@ -38,29 +38,54 @@ public interface RenderChains {
      * {@code generate_postdata}'s page state for a post, as the request's main query sets it up.
      *
      * @param page the content page to show: the main query's {@code page} (at least 1) for a post the main loop sets
-     *     up (its global post or one of its posts), else 1; not clamped to {@code pages}. Membership of the main query
-     *     stands in for "set up by the main loop": the items of a secondary loop, which WordPress sets up with that
-     *     loop's own {@code page} and flags, are refined with the loops that set them up
+     *     up (its global post or one of its posts), else 1; not clamped to {@code pages}. For the post data of an item
+     *     of a secondary query ({@link #contentState()}), that query's page
      * @param pages the number of content pages ({@code ContentPages.count})
      * @param more whether the post is shown in full: the main query's queried object is the post and the main query's
      *     {@code is_page} or {@code is_single} holds, or the post has more than one page and {@code page} is above 1
-     *     (the main loop's flags, refined for secondary loops as {@code page} is)
+     *     (for a secondary query's item, only the second rule)
      * @param multipage whether the post has more than one page
      */
     record ContentState(int page, int pages, boolean more, boolean multipage) {}
 
-    /** {@link ContentState} of {@code post} in this request. */
+    /**
+     * {@link ContentState} of {@code post} as the request's main query sets it up ({@code generate_postdata} of the
+     * main query, which {@code get_the_content} uses when it is given a post), wherever it is called.
+     */
     ContentState contentState(PostSnapshot post);
 
     /**
+     * The {@link ContentState} of the post data, the globals {@code get_the_content()} without a post reads: of the
+     * post the last loop item set up ({@code BlockRenders.withLoopPost} with a {@link LoopItem}), with that item's
+     * flags, or the post {@link BlockRenders#resetPostData} or {@link BlockRenders#setupPostData} set up, with the main
+     * query's; before any of them, of the global post ({@link RenderScope#currentPost()}) with the main query's. An
+     * item of a secondary query shows page 1 and is not shown in full unless that page is past the first. Empty when
+     * there is no such post or the viewer may not read it.
+     */
+    Optional<ContentState> contentState();
+
+    /**
      * {@code get_the_content()} for {@code post} with its {@link ContentState}: the password form
-     * ({@link #passwordForm}) while {@link #passwordRequired} holds, else the content page as {@code ContentPages.shown}
-     * gives it with WordPress's default more-link text, {@code <span aria-label="Continue reading %s">(more&hellip;)</span>}
-     * where {@code %s} is {@code the_title_attribute} of the post: {@link #title} (with its {@code Protected: } or
-     * {@code Private: } prefix), tags stripped, attribute-escaped, or nothing for an empty title. The more link goes to
-     * the post's permalink. No content filter runs.
+     * ({@link #passwordForm}) while {@link #passwordRequired} holds, else the content page as
+     * {@code ContentPages.shown} gives it with WordPress's default more-link text,
+     * {@code <span aria-label="Continue reading %s">(more&hellip;)</span>} where {@code %s} is
+     * {@code the_title_attribute} of the post: {@link #title} (with its {@code Protected: } or {@code Private: }
+     * prefix), tags stripped, attribute-escaped, or nothing for an empty title. The more link goes to the post's
+     * permalink. No content filter runs.
      */
     String getTheContent(PostSnapshot post);
+
+    /**
+     * {@code get_the_content()} without a post, as post-content and post-time-to-read call it: the content page of
+     * the post data's post in its state ({@link #contentState()}), with the global post
+     * ({@link RenderScope#currentPost()}) giving the rest: the password check and form, the {@code more-<id>} anchor,
+     * the more link's address and its label. The two are one post except after a post loop nested in a loop item,
+     * where WordPress shows the content of the main query's current post inside the outer item
+     * ({@link BlockRenders#resetPostData}). When the post data's post is another post whose password is required and
+     * not given, its own password form is the answer, as its own page shows it; WordPress shows its content there,
+     * since it checks the global post's password only. {@code ""} without a global post the viewer may read.
+     */
+    String getTheContent();
 
     /**
      * {@code wp_link_pages(['echo' => 0])} with WordPress's defaults for {@code post} in its {@link ContentState}:
@@ -73,6 +98,13 @@ public interface RenderChains {
      * {@code esc_url} escapes it.
      */
     String linkPages(PostSnapshot post);
+
+    /**
+     * {@code wp_link_pages(['echo' => 0])} without a post: the pages and the shown page of the post data
+     * ({@link #contentState()}), each address one of the global post's pages, as {@link #getTheContent()} pairs them.
+     * {@code ""} without a global post the viewer may read.
+     */
+    String linkPages();
 
     /**
      * {@code apply_filters('the_content', text)} for the scope's current post, in the scope's loop state: no post is

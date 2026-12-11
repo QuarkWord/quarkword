@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocksrender.BlockRenders;
+import org.quarkword.blocksrender.LoopItem;
 import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.MainQueryView;
 import org.quarkword.blocksrender.Queried;
@@ -191,11 +192,35 @@ class RenderChainsContentDbTest {
         assertThat(stateIn(single(one, 3), one)).isEqualTo(new ContentState(3, 1, true, false));
         assertThat(stateIn(query(paged, Set.of("is_page", "is_singular"), true, 0, Map.of()), paged))
                 .isEqualTo(new ContentState(1, 2, true, true));
-        // a post the main loop did not set up starts at its first page, not queried (the stand-in for an item of a
-        // secondary loop, which WordPress sets up with that loop's own page and flags)
+        // a post the main loop did not set up starts at its first page, not queried
         assertThat(stateIn(single(paged, 2), other)).isEqualTo(new ContentState(1, 2, false, true));
         // a REST render has no main query
         assertThat(inRequest(() -> chains.contentState(paged))).isEqualTo(new ContentState(1, 2, false, true));
+    }
+
+    /**
+     * The main query's multipage post as an item of a secondary query on its own second page: without a post,
+     * {@code get_the_content()} shows the item's first page with its more link, while the content and the excerpt
+     * given the post take the main query's second page, wherever they are called.
+     */
+    @Test
+    void excerptAndContentOfASecondaryItem() throws Exception {
+        PostSnapshot paged = create(post("Paged", PAGED));
+        String[] out = inRequest(() -> {
+            queries.set(single(paged, 2));
+            return renders.withLoopPost(paged.renderPost(), LoopItem.secondary(scope.inTheLoop()), () -> new String[] {
+                chains.getTheContent(),
+                chains.contentState().orElseThrow().toString(),
+                chains.getTheContent(paged),
+                chains.getExcerpt(paged, RenderChains.ExcerptOverrides.NONE)
+            });
+        });
+        assertThat(out)
+                .containsExactly(
+                        "<!-- wp:paragraph -->\n<p>Page one.</p>\n<!-- /wp:paragraph -->\n\n",
+                        new ContentState(1, 2, false, true).toString(),
+                        "\n\n<!-- wp:paragraph -->\n<p>Page two.</p>\n<!-- /wp:paragraph -->",
+                        "Page two.");
     }
 
     private ContentState stateIn(MainQuery query, PostSnapshot post) throws Exception {

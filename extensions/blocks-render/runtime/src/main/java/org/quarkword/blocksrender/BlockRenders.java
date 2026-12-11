@@ -52,12 +52,40 @@ public interface BlockRenders {
     List<Block> parseBlocks(String content);
 
     /**
-     * Runs {@code work} as one loop item, WordPress's {@code the_post()}: {@code post} is the scope's current post (the
-     * global post that post-title and post-content read) and the scope is in the loop for the duration; both are
-     * restored afterwards, whatever happens. Pair it with {@link #renderInner} given the post's {@code postId}, so the
-     * global post and the context agree, as WordPress keeps them.
+     * Runs {@code work} as one loop item of the main query, WordPress's {@code the_post()}:
+     * {@code withLoopPost(post, LoopItem.mainLoop(), work)}.
      */
     <T> T withLoopPost(RenderPost post, Supplier<T> work);
+
+    /**
+     * Runs {@code work} as one loop item set up by the query {@code item} describes, WordPress's {@code the_post()}:
+     * {@code post} is the scope's current post (the global post that post-title and post-time-to-read read) and
+     * {@link RenderScope#inTheLoop()} answers {@code item.inTheLoop()} for the duration, both restored afterwards,
+     * whatever happens. The post data ({@code get_the_content()} without a post, the page links) is set to
+     * {@code post} with the page and {@code more} flag {@code item} gives, and stays so when the item ends, as
+     * WordPress's globals do, until the next item, {@link #resetPostData()} or {@link #setupPostData}. Pair it with
+     * {@link #renderInner} given the post's {@code postId}, so the global post and the context agree, as WordPress
+     * keeps them.
+     */
+    <T> T withLoopPost(RenderPost post, LoopItem item, Supplier<T> work);
+
+    /**
+     * WordPress's {@code wp_reset_postdata()}, as a post loop calls it when it ends: the post data becomes the main
+     * query's current post with the main query's flags. That post is the post of the innermost running item that moves
+     * the main query ({@link LoopItem#movesMainQuery()}: a main-loop item, or an inherit item outside the main loop;
+     * never an item of the clone an inherit loop runs inside the main loop), else the main query's first post
+     * ({@link MainQuery#globalPost()}); without one (a REST render, a query that found nothing) the post data is left
+     * as the last item set it. The current post is not changed: WordPress restores its global post around every block,
+     * so a block after the loop still reads the item's own post, while {@code get_the_content()} without a post shows
+     * the post data's content.
+     */
+    void resetPostData();
+
+    /**
+     * WordPress's global {@code setup_postdata(previous)}, as latest-posts restores the post it found after its list:
+     * the post data becomes {@code previous} with the main query's flags. The current post is not changed.
+     */
+    void setupPostData(RenderPost previous);
 
     /**
      * The render scope of the running request, the one every render of this request shares (WordPress's per-request

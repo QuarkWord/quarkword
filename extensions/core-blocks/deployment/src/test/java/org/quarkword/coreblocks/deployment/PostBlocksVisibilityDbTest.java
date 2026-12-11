@@ -189,7 +189,7 @@ class PostBlocksVisibilityDbTest {
     }
 
     @Test
-    void timeToReadCountsTheGlobalPostWhateverTheContextNames() throws Exception {
+    void timeToReadCountsThePostDataWhateverTheContextNames() throws Exception {
         UserProfile other = fixtures.user("Otto Other", Optional.of("otto@example.test"), "Otto's own words.");
         fixtures.member(PostFixtures.MAIN, other.id(), "author");
         String five = "<p>Five words of hidden text.</p>";
@@ -206,15 +206,16 @@ class PostBlocksVisibilityDbTest {
                 item(999999));
         PostSnapshot page = fixtures.create(PostFixtures.page("Host page", "<p>One two three.</p>"));
 
-        // WordPress counts the global post, never the post the context names: the readable item is the loop's global
-        // post, so its own two words; the others leave the host page global, so its three words, never their five
+        // WordPress counts get_the_content() of the post data, never the post the context names: the readable item
+        // sets the post data up, so its own two words; the others are no loop items, so the post data stays on it and
+        // they count its two words too, never the five words of a post the visitor may not read
         String items = onPage(
                 page,
                 "<!-- wp:qw-test/notes-loop --><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /-->"
                         + "<!-- /wp:qw-test/notes-loop -->");
         assertThat(items)
                 .isEqualTo("<li><div class=\"wp-block-post-time-to-read\">2 words</div></li>"
-                        + "<li><div class=\"wp-block-post-time-to-read\">3 words</div></li>".repeat(4));
+                        + "<li><div class=\"wp-block-post-time-to-read\">2 words</div></li>".repeat(4));
     }
 
     @Test

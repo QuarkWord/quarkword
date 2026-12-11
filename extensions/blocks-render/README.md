@@ -106,10 +106,11 @@ ThemeSupports theme;       // current_theme_supports: theme.has("html5", "captio
   gradients, duotone presets, font and spacing sizes, root `styles.spacing.blockGap` of `24px`, and no
   `settings.spacing.blockGap`, `position`, `layout` or `viewport`. A theme module replaces the bean.
 - `ThemeSupports` answers `current_theme_supports` for QuarkWord's synthetic theme, from
-  `quarkword.blocks-render.theme.*`: `html5` (default `comment-form,comment-list,search-form,gallery,caption,style,script`),
-  `responsive-embeds` and `align-wide` (true), `disable-layout-styles` (false),
-  `content-width` (unset), `stylesheet` (`quarkword`), `block-theme` (false). `appearance-tools` is not configurable
-  and answers false: the global settings bean would not follow it, so it waits for a theme-backed bean.
+  `quarkword.blocks-render.theme.*`: `html5` (default
+  `comment-form,comment-list,search-form,gallery,caption,style,script`), `responsive-embeds` and `align-wide` (true),
+  `disable-layout-styles` (false), `content-width` (unset), `stylesheet` (`quarkword`), `block-theme` (false).
+  `appearance-tools` is not configurable and answers false: the global settings bean would not follow it, so it waits
+  for a theme-backed bean.
 - `StyleRegistry` answers which style handles are registered (`wp_styles()->registered`): `RenderScope.assets()`
   queues a style handle only when the registry knows it, as `wp_enqueue_style` drops a handle nobody registered. The
   default bean (`AllHandlesStyleRegistry`) knows every handle; the core blocks module replaces it with the handles
@@ -161,8 +162,10 @@ public class PostListRenderer implements BlockRenderer {
 
 Each item renders the block's inner blocks again with the post's `postId` and `postType` in their context and the
 post as the current post, as post-template does with `the_post()`: blocks that read the context and blocks that read
-the global post (post-title, post-content) see the same post (`ReadmeExampleTest`). As in WordPress, the item's blocks
-get only that: the context the list block and its ancestors provide (`queryId`, `query`) is not passed on.
+the global post (post-title, post-content) see the same post (`ReadmeExampleTest`). A real post loop also passes the
+`LoopItem` of its query and calls `resetPostData()` after its last item (see "Loop items and the post data"). As in
+WordPress, the item's blocks get only that: the context the list block and its ancestors provide (`queryId`, `query`) is
+not passed on.
 
 - `instance(parsed, availableContext)` is `new WP_Block(parsed, availableContext)`: the parsed block as given, with
   exactly that context available. Its render runs no `pre_render_block`, `render_block_data` or
@@ -179,8 +182,16 @@ get only that: the context the list block and its ancestors provide (`queryId`, 
 - `parseBlocks(content)` is `parse_blocks` as the pipeline parses: the parser's limits, the render depth left as the
   nesting cap inside a render (a refusal there gives no blocks), and the `0` chunks WordPress's parser drops dropped.
   Parse with it, not with lib-wp-blocks directly, before rendering a list of blocks through `instance`.
-- `withLoopPost(post, work)` is one loop item: the post is `RenderScope.currentPost()` and the scope is in the loop
-  for the duration, both restored afterwards.
+- `withLoopPost(post, item, work)` is one loop item, `the_post()`: the post is `RenderScope.currentPost()` and
+  `RenderScope.loopItem()` is `item` for the duration, both restored afterwards. `LoopItem` names the query that set
+  the item up: `LoopItem.mainLoop()` for the main query (the main loop, and an inherit post-template outside it, which
+  loops over the main query itself), `LoopItem.mainQueryClone()` for an inherit post-template inside the main loop
+  (`scope.inTheLoop()`), which loops over a clone of the main query, and `LoopItem.secondary(scope.inTheLoop())` for
+  a custom post-template's or latest-posts' query.
+  `withLoopPost(post, work)` is `withLoopPost(post, LoopItem.mainLoop(), work)`. The item also sets the post data
+  (see "Loop items and the post data"), which is not restored when the item ends.
+- `resetPostData()` is `wp_reset_postdata()`, which a post loop calls when it ends, and `setupPostData(previous)` is
+  the global `setup_postdata(previous)` latest-posts calls after its list. Both change only the post data.
 - `scope()` is the request's `RenderScope`, the one every render of the request shares: renderers, block filters and
   shortcode handlers reach the request's counters, slots, assets and posts through it. Outside a request context it
   is the scope of the outermost render (or `ScopeAccess.run`) the call is nested in; with neither it throws.
@@ -248,7 +259,9 @@ never see each other's ids, guards, caches or interactivity state (`RenderScopeS
   `password` parameter); its post and main-loop flag are the first render's, so a renderer takes its post from its
   own block context and `currentPost()`. Before any render it is a context for the request's current site with
   nothing else known.
-- `inTheLoop()` is `in_the_loop()`: true inside `BlockRenders.withLoopPost`.
+- `inTheLoop()` is `in_the_loop()`: the `inTheLoop` of the innermost running loop item (`loopItem()`), false outside
+  any. It answers for the main query: true in its items and in an inherit loop's items, and in a secondary query's
+  item what it was around the item.
 - `uniqid(prefix)` is PHP's `uniqid` in shape: the prefix and 13 lower-case hex digits (eight of seconds, five of
   microseconds). The first call reads the clock and each later call takes the next microsecond, so a request's ids
   never repeat and rise in order. The value depends on the clock in both, so parity compares the shape.
@@ -288,8 +301,9 @@ the application's chain beans:
   or the `GetExcerptFilter` chain, not wrapped. `ExcerptOverrides` carries the `excerpt_length` and `excerpt_more` the
   block sets for the call (post-excerpt: 101 words and, when it prints its own more link, an empty more; latest-posts:
   its length). QuarkWord has no `excerpt_length` or `excerpt_more` filter beans, so a given value is the one used.
-- `contentState(post)` is `generate_postdata`'s page state for the request's main query: the page is the main query's
-  `page` (at least 1) for a post the main loop sets up (its global post or one of its posts; secondary loops are refined later), else 1; the post is
+- `contentState(post)` is `generate_postdata`'s page state for the request's main query, as `get_the_content` given a
+  post uses it wherever it is called: the page is the main query's
+  `page` (at least 1) for a post the main loop sets up (its global post or one of its posts), else 1; the post is
   shown in full when it is the queried object of an `is_page` or `is_single` request, or when it has several pages
   and the page is above 1. `getTheContent(post)` is `get_the_content()` in that state: the password form while the
   password is required, else the shown content page (the posts module's `ContentPages`) with WordPress's default more
@@ -297,9 +311,11 @@ the application's chain beans:
   filter runs. `linkPages(post)` is `wp_link_pages(['echo' => 0])` with WordPress's defaults: `""` for a one-page
   post, else `<p class="post-nav-links">Pages: …</p>` with the shown page as a `current` span and the others as
   links, each a page link (`LinkBuilder.postPage`) that keeps a preview's `preview_id`, `preview_nonce` and
-  `preview=true`, as WordPress's page links do. `contentFilters(text)` is `apply_filters('the_content', text)` for the
-  scope's current post in its loop state (no post pushed, nothing replaced afterwards), and `filterTitle(text, post)`
-  the `TitleFilter` chain without a prefix, as adjacent post links filter a title.
+  `preview=true`, as WordPress's page links do. `getTheContent()`, `linkPages()` and `contentState()` without a post
+  read the post data instead (see "Loop items and the post data"). `contentFilters(text)` is
+  `apply_filters('the_content', text)` for the scope's current post in its loop state (no post pushed, nothing replaced
+  afterwards), and `filterTitle(text, post)` the `TitleFilter` chain without a prefix, as adjacent post links filter a
+  title.
 - `blockContentFilters(content, context)` is `_wp_apply_block_content_filters`, which template parts and latest-posts
   apply to raw content: `shortcode_unautop`, `do_shortcode`, `do_blocks`, `wptexturize`, `convert_smilies`,
   `wp_filter_content_tags` in the given context and `autoembed`, as the content chain's own steps do them, for the
@@ -307,6 +323,37 @@ the application's chain beans:
   rendering itself. `blockContentFilters(content, context, kind, key)` is the form with WordPress's seen-ids argument,
   as template-part passes it: empty with nothing run while the key is held, otherwise the key is held around the
   `do_blocks` step only.
+
+### Loop items and the post data
+
+WordPress keeps two things apart while it loops, and QuarkWord does the same (`LoopItemsDbTest`, with values from php
+runs of WordPress 7.1.3):
+
+- The global post (`$post`, `RenderScope.currentPost()`), which post-title, post-time-to-read's gate and
+  post-navigation-link read. WordPress restores it around every block it renders, so it is always the enclosing
+  item's post; QuarkWord restores it per frame.
+- The post data (`$pages`, `$page`, `$more`), which `get_the_content()` and `wp_link_pages()` read when they are given
+  no post (`RenderChains.getTheContent()`, `linkPages()` and `contentState()`; post-content and post-time-to-read use
+  them). Each loop item sets it to its post with its query's flags, and nothing restores it when the item ends:
+  - a main-query or inherit item shows the main query's page, in full on the queried post's own page or past page 1;
+  - a secondary item shows page 1, in full only past page 1, so the main query's own multipage post listed by a
+    custom Query on its second page shows its teaser and more link;
+  - `resetPostData()` gives it to the main query's current post with the main query's flags: the post of the
+    innermost item that moves the main query (a main-loop item, or an inherit item outside the main loop; never an
+    item of the clone an inherit loop runs inside the main loop, so a reset there comes back to the main loop's post),
+    else the main query's first post; with neither (a REST render, a search that found nothing), it stays as the
+    last item left it;
+  - a render of a post's content outside any render and any loop item (a REST answer's posts, one by one) sets the
+    post data up for that post first, as WordPress's `setup_postdata` does, so a loop in one post never leaves its
+    post data to the next;
+  - `setupPostData(previous)` gives it to `previous` with the main query's flags.
+
+So, as in WordPress, an outer custom item that holds a post loop shows, after that loop, the content of the main
+query's current post in its post-content block (on the home page, the first post's; on a single post's second page,
+that post's second page), while its post-title still shows the item's own post. The more anchor, the more link and
+every page link take the global post's id and address; the page count and the shown page are the post data's. The
+post shown is one the viewer may read, but WordPress shows it even when its password is required and not given;
+QuarkWord shows that post's password form instead (D51).
 
 ### The main query
 
@@ -1011,7 +1058,7 @@ priority is WordPress's, the position the order of the callbacks registered at t
 | `EmbedShortcode`, `EmbedCache` | `WP_Embed::shortcode`, the `_oembed_*` post meta | `[embed]` |
 | `HttpsMigration` | `wp_update_https_migration_required` | `update_option_home` |
 | `LoadingOptimization` | `wp_get_loading_optimization_attributes` | |
-| `RequestRenderScope`, `Ids` | the request's globals and statics: `$post`, `wp_unique_id`, `wp_unique_prefixed_id`, `in_the_loop`, `uniqid`, the renderers' seen-id guards, the object cache of posts | |
+| `RequestRenderScope`, `Ids` | the request's globals and statics: `$post`, the post data (`$pages`, `$page`, `$more`), `wp_unique_id`, `wp_unique_prefixed_id`, `in_the_loop`, `uniqid`, the renderers' seen-id guards, the object cache of posts | |
 | `ScopeInteractivityData` | `wp_interactivity_state`, `wp_interactivity_config` (collected, not printed) | |
 | `ScopeRenderChains` | `get_the_title`, `post_password_required`, `get_the_password_form`, `the_content()`, `the_excerpt()`, `_wp_apply_block_content_filters`, `generate_postdata`'s page state, `get_the_content()`, `wp_link_pages`, `apply_filters('the_content')`, `apply_filters('the_title')` | |
 | `WpIds`, `PhpJsonEncode` | `wp_unique_id_from_values`, `wp_json_encode` | |
@@ -1234,3 +1281,4 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D48 | Theme.json partial variations are not registered as block styles: WordPress's `wp_register_block_style_variations_from_theme_json_partials` registers the variations of a theme's partials (Twenty Twenty-Five's `section-1` to `section-5` for group, columns and column, named by slug or the kebab case of the title); the shipped `RegisteredBlockStyles` knows only the entries of the block types' `styles` lists until the theme-styles module (M3h) replaces it, so a block using such a variation takes the root or block gap as its layout gap fallback where WordPress takes the variation's `blockGap`. Classic themes have no partials. |
 | D49 | A REST render never shows the password form's invalid-password notice: WordPress applies its rule (the `wp-postpass_` cookie set and the referrer equal to the post's permalink) in REST requests too, but QuarkWord's REST requests have no front-end page whose referrer and cookie the main-query view reads, so the default view (and the front module's view outside a front-end page) answers no notice. |
 | D50 | The render pipeline processes no block bindings (`metadata.bindings`): WordPress's `WP_Block::process_block_bindings` replaces each bound attribute of a supported block with its source's value before the render callback runs (`core/post-meta`, `core/pattern-overrides`, `core/post-data`, `core/term-data`). The core blocks module's post date reads its own `core/post-data` binding, as WordPress's post date also does; every other binding keeps the saved attribute. |
+| D51 | A password-protected post's content never shows through another post's blocks: after a post loop nested in a loop item, WordPress's `get_the_content()` without a post (post-content, post-time-to-read) shows the content of the post data's post (the main query's current post, or, in a REST request with no main query, the last loop item's post), even when that post's password is required and the visitor has not given it, because it checks the password of the global post only. QuarkWord shows that post's own password form instead, as its own page shows it, and post-time-to-read counts the form's words (security). |

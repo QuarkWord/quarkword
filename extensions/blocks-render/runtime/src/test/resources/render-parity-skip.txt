@@ -139,3 +139,4 @@ none supports_render D47 no late block type registration: every type gets the su
 none supports_render D48 theme.json partial variations are not registered as block styles by the shipped RegisteredBlockStyles (M3h): the layout gap fallback ignores their blockGap
 none main_query D49 the REST render of a password form never shows the invalid-password notice; WordPress shows it when the request carries the post-password cookie and its referrer is the post's permalink (no parity family renders a REST request with a referrer)
 none bindings D50 no block bindings are processed by the pipeline: no case of this comparison binds an attribute; the core blocks module compares the post date's own core/post-data binding
+none post_data D51 a protected post data post shows its password form, not its content, after a nested post loop; WordPress shows the content (no parity family nests a post loop: pinned by LoopItemsDbTest, PostContentDbTest and the REST collection test)

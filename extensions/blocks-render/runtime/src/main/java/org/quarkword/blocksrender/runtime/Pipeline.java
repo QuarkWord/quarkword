@@ -207,7 +207,10 @@ public class Pipeline {
     /**
      * WordPress's {@code do_blocks}: the content's top-level blocks rendered and joined, nothing trimmed and nothing
      * added. When {@code ctx} names a post, it is the current post for the duration; otherwise the scope's current
-     * post stands. The scope notes {@code ctx} (the first render context of a request is its outer one). Called from
+     * post stands. A call outside any render and any loop item that names a post sets the post data up for it first
+     * ({@code setup_postdata}, with the main query's flags), as WordPress does for each post it renders on its own
+     * (a REST answer's post, the main loop's post), so a loop in one post's content never leaves its post data to the
+     * next post. The scope notes {@code ctx} (the first render context of a request is its outer one). Called from
      * inside a render (a renderer's own {@code do_blocks}), it re-enters the pipeline ({@link #reentered}): the content
      * is parsed with what is left of the request's render depth as its nesting cap (at least one level), its blocks
      * render on top of the running ones, and content the parser refuses there renders as {@code ""}, as any render past
@@ -221,6 +224,12 @@ public class Pipeline {
         return ScopeAccess.run(() -> {
             RequestRenderScope scope = ScopeAccess.currentImpl();
             scope.noteRenderContext(ctx);
+            if (scope.renderDepth() == 0
+                    && ctx.post().isPresent()
+                    && scope.loopItem().isEmpty()) {
+                // setup_postdata(post), as WordPress's REST controller and the_post() do before a post's content
+                scope.setupPostData(ctx.post().get());
+            }
             Supplier<String> work = () -> {
                 List<Block> blocks = parseBlocks(content, scope);
                 StringBuilder out = new StringBuilder(content.length());

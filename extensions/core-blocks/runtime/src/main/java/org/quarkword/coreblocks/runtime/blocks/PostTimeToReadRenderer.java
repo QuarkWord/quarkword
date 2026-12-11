@@ -19,15 +19,16 @@ import org.quarkword.posts.PostSnapshot;
 
 /**
  * {@code core/post-time-to-read}, as WordPress's render callback writes it: {@code <div wrapper>text</div>}, where the
- * text is the time it takes to read the global post's shown content, or its word count.
+ * text is the time it takes to read the shown content, or its word count.
  *
  * <ul>
- *   <li>Nothing is written without a context {@code postId}, or without a global post. The context's post is only a
- *       gate: the words counted are always the global post's ({@link PostReads#globalPost}).
- *   <li>The text counted is {@code get_the_content()} of the global post ({@link RenderChains#getTheContent}): the
- *       content page the request shows, the more tag as the main query decides it, or the password form while the
- *       post's password is required. It is counted with the time-to-read counter ({@link ReadingTime#count}) in the
- *       site's word count type, {@code words} for English.
+ *   <li>Nothing is written without a context {@code postId}, or without a global post ({@link PostReads#globalPost}).
+ *       The context's post is only a gate.
+ *   <li>The text counted is {@code get_the_content()} without a post ({@link RenderChains#getTheContent()}): the
+ *       content page of the post data's post (the global post, except after a post loop nested in a loop item, where
+ *       it is the main query's current post), the more tag as the query that set it up decides it, or the global
+ *       post's password form while its password is required. It is counted with the time-to-read counter
+ *       ({@link ReadingTime#count}) in the site's word count type, {@code words} for English.
  *   <li>{@code displayMode} {@code time} (the default) writes minutes at {@code averageReadingSpeed} words a minute
  *       (189 by default): with a truthy {@code displayAsRange} (the default) {@code min–max minutes}, where the bounds
  *       are the minutes times 0.8 and times 1.2, and the upper bound is one more than the lower when both are equal;
@@ -84,7 +85,7 @@ public class PostTimeToReadRenderer implements BlockRenderer {
         String text = "";
         if (mode.equals("time") || mode.equals("words")) {
             WordCountType type = countType(WORD_COUNT_TYPE);
-            int count = ReadingTime.count(chains.getTheContent(global.get()), type);
+            int count = ReadingTime.count(chains.getTheContent(), type);
             text = mode.equals("words")
                     ? countText(count, type)
                     : timeText(

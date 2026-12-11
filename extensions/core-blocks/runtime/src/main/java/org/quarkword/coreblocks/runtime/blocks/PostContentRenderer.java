@@ -18,8 +18,8 @@ import org.quarkword.lib.wpblocks.WpBlocks;
 import org.quarkword.posts.PostSnapshot;
 
 /**
- * {@code core/post-content}, as WordPress's render callback writes it: the global post's content
- * ({@link PostReads#globalPost}) through the {@code the_content} filters, in {@code <tag wrapper>…</tag>}.
+ * {@code core/post-content}, as WordPress's render callback writes it: the post data's content
+ * ({@link RenderChains#getTheContent()}) through the {@code the_content} filters, in {@code <tag wrapper>…</tag>}.
  *
  * <ul>
  *   <li>Nothing is written without a context {@code postId}.
@@ -29,9 +29,11 @@ import org.quarkword.posts.PostSnapshot;
  *       the content rendered by a plain {@code the_content} call is not guarded. The key is the id as a PHP array key
  *       reads it ({@code 5} and {@code "5"} are one key, {@code "05"} another); an id that is a list or an object, on
  *       which WordPress stops the page, writes nothing.
- *   <li>The content is {@code get_the_content()} of the global post ({@link RenderChains#getTheContent}: the shown
- *       page, the more tag as the main query decides it, or the password form), with the page links
- *       ({@link RenderChains#linkPages}) added when the post's stored content holds a {@code core/nextpage} block;
+ *   <li>The content is {@code get_the_content()} without a post ({@link RenderChains#getTheContent()}: the shown
+ *       page of the post data's post, the more tag as the query that set it up decides it, or the global post's
+ *       password form), with the page links ({@link RenderChains#linkPages()}) added when the global post's stored
+ *       content holds a {@code core/nextpage} block. After a post loop nested in a loop item, the post data is the
+ *       main query's current post, so the item shows that post's content, as WordPress does;
  *       then {@code ]]>} is written {@code ]]&gt;}, then the {@code the_content} filters run
  *       ({@link RenderChains#contentFilters}).
  *   <li>An empty result ({@code ""} or {@code "0"}, as PHP reads it), or no global post, writes nothing.
@@ -86,16 +88,15 @@ public class PostContentRenderer implements BlockRenderer {
         return "<" + tag + " " + wrapper.attributes(extra) + ">" + content + "</" + tag + ">";
     }
 
-    /** The global post's content page, with its page links, through the {@code the_content} filters. */
+    /** The post data's content page, with its page links, through the {@code the_content} filters. */
     private String content(RenderScope scope) {
         Optional<PostSnapshot> global = PostReads.globalPost(scope);
         if (global.isEmpty()) {
             return "";
         }
-        PostSnapshot post = global.get();
-        String content = chains.getTheContent(post);
-        if (WpBlocks.hasBlock(post.content(), "core/nextpage")) {
-            content += chains.linkPages(post);
+        String content = chains.getTheContent();
+        if (WpBlocks.hasBlock(global.get().content(), "core/nextpage")) {
+            content += chains.linkPages();
         }
         return chains.contentFilters(content.replace("]]>", "]]&gt;"));
     }
