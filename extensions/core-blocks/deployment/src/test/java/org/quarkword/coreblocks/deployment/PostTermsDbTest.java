@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.agroal.api.AgroalDataSource;
+import io.quarkus.agroal.DataSource;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
 import java.util.List;
@@ -17,8 +19,11 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpblocks.WpBlocks;
+import org.quarkword.persistence.SiteScope;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostSnapshot;
+import org.quarkword.posts.Posts;
+import org.quarkword.security.SystemIdentity;
 import org.quarkword.taxonomy.Taxonomy;
 import org.quarkword.taxonomy.TermSnapshot;
 
@@ -72,6 +77,19 @@ class PostTermsDbTest {
 
     @Inject
     FootnotesDbTest.Loop loop;
+
+    @Inject
+    Posts posts;
+
+    @Inject
+    SiteScope sites;
+
+    @Inject
+    SystemIdentity system;
+
+    @Inject
+    @DataSource("quarkword")
+    AgroalDataSource dataSource;
 
     TermSnapshot news;
 
@@ -339,6 +357,41 @@ class PostTermsDbTest {
                         "<!-- wp:qw-test/notes-loop --><!-- wp:post-terms {\"term\":\"category\"} /-->"
                                 + "<!-- /wp:qw-test/notes-loop -->"))
                 .isEqualTo(shown.repeat(3) + "<li></li>".repeat(12));
+    }
+
+    /**
+     * A post deleted after the request read it (by another request, so this one's read is not forgotten) has no
+     * terms to show, and the page still renders.
+     */
+    @Test
+    void aPostDeletedAfterTheRequestReadItShowsNothing() throws Exception {
+        PostSnapshot gone = sites.call(
+                PostFixtures.MAIN,
+                () -> system.call(() ->
+                        posts.create(PostFixtures.post("Gone", "<p>Gone.</p>").build())));
+        fixtures.terms(gone, "category", news.id());
+        String markup = "<!-- wp:post-terms {\"term\":\"category\"} /-->";
+        assertThat(on(gone, markup))
+                .isEqualTo("<div class=\"taxonomy-category wp-block-post-terms\">" + link(news, "News &amp; Views")
+                        + "</div>");
+        String html = CoreRenders.inRequest(scope -> {
+                    queries.set(TestMainQueries.singular(gone));
+                    return scope.withPost(Optional.of(gone.renderPost()), () -> {
+                        assertThat(scope.post(gone.id())).isPresent();
+                        Jdbc.update(
+                                dataSource,
+                                "delete from qw_post where id = ?",
+                                gone.id().value());
+                        StringBuilder out = new StringBuilder();
+                        for (Block block : WpBlocks.parse(markup + "|")) {
+                            out.append(rendering.render(
+                                    block, OptionalLong.of(gone.id().value())));
+                        }
+                        return out.toString();
+                    });
+                })
+                .html();
+        assertThat(html).isEqualTo("|");
     }
 
     /** {@code markup} rendered on {@code post}'s own request: the post is the main query's and the global post. */

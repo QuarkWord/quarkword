@@ -17,9 +17,11 @@ import org.quarkword.blocksrender.supports.BlockWrapper;
 import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.lib.wpkses.Kses;
 import org.quarkword.posts.LinkBuilder;
+import org.quarkword.posts.PostException;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.taxonomy.PostFormats;
 import org.quarkword.taxonomy.Taxonomies;
+import org.quarkword.taxonomy.TermException;
 import org.quarkword.taxonomy.TermSnapshot;
 import org.quarkword.taxonomy.Terms;
 
@@ -90,8 +92,8 @@ public class PostTermsRenderer implements BlockRenderer {
         List<TermSnapshot> found;
         try {
             found = terms.postTerms(post.get().id(), taxonomy);
-        } catch (UnauthorizedException | ForbiddenException refused) {
-            // the viewer may not read the post: nothing of it is shown
+        } catch (UnauthorizedException | ForbiddenException | PostException | TermException refused) {
+            // the viewer may not read the post, or it is gone since this request read it: nothing of it is shown
             return "";
         }
         if (found.isEmpty()) {
