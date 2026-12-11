@@ -22,6 +22,8 @@ import org.quarkword.coreblocks.runtime.blocks.AccordionItemRenderer;
 import org.quarkword.coreblocks.runtime.blocks.AccordionRenderer;
 import org.quarkword.coreblocks.runtime.blocks.AvatarMarkup;
 import org.quarkword.coreblocks.runtime.blocks.AvatarRenderer;
+import org.quarkword.coreblocks.runtime.blocks.BreadcrumbItems;
+import org.quarkword.coreblocks.runtime.blocks.BreadcrumbsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ButtonRenderer;
 import org.quarkword.coreblocks.runtime.blocks.CoverEmbed;
 import org.quarkword.coreblocks.runtime.blocks.CoverRenderer;
@@ -124,7 +126,9 @@ class CoreBlocksProcessor {
                 PostFeaturedImageRenderer.class,
                 PostTermsRenderer.class,
                 PostNavigationLinkRenderer.class,
-                PostTimeToReadRenderer.class);
+                PostTimeToReadRenderer.class,
+                BreadcrumbsRenderer.class,
+                BreadcrumbItems.class);
     }
 
     /**

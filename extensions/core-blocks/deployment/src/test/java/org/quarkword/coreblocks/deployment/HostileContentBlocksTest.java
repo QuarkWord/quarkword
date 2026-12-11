@@ -3,9 +3,12 @@ package org.quarkword.coreblocks.deployment;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.node.TextNode;
+import io.agroal.api.AgroalDataSource;
+import io.quarkus.agroal.DataSource;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -18,6 +21,10 @@ import org.quarkword.posts.PostMeta;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
 import org.quarkword.security.SystemIdentity;
+import org.quarkword.taxonomy.TermChanges;
+import org.quarkword.taxonomy.TermRef;
+import org.quarkword.taxonomy.TermSnapshot;
+import org.quarkword.taxonomy.Terms;
 
 /**
  * Saved content written to make the content blocks' renderers and filters slow or hungry: megabytes of content, a
@@ -29,7 +36,7 @@ class HostileContentBlocksTest {
 
     @RegisterExtension
     static final QuarkusExtensionTest app =
-            CoreBlocksApp.with(HostileContentBlocksTest.class, CoreRenders.class, Bounded.class);
+            CoreBlocksApp.with(HostileContentBlocksTest.class, CoreRenders.class, Bounded.class, Jdbc.class);
 
     private static final int MEGABYTE = 1 << 20;
 
@@ -49,6 +56,13 @@ class HostileContentBlocksTest {
 
     @Inject
     SystemIdentity system;
+
+    @Inject
+    Terms terms;
+
+    @Inject
+    @DataSource("quarkword")
+    AgroalDataSource dataSource;
 
     private String render(String label, String markup) {
         return Bounded.bounded(label, markup.length(), () -> CoreRenders.doBlocksOnThisThread(rendering, markup));
@@ -705,5 +719,131 @@ class HostileContentBlocksTest {
         assertThat(html)
                 .isEqualTo(TIME_OPEN + "</div>" + TIME_OPEN + "1 minute</div>" + TIME_OPEN + "1–2 minutes</div>"
                         + TIME_OPEN + "1–2 minutes</div>");
+    }
+
+    private static final String BREADCRUMBS = "<!-- wp:breadcrumbs /-->";
+
+    /** Each stored post or term a trail reads, in the allocation bound's unit: about a kilobyte of row and markup. */
+    private static final long ROW = 1_000;
+
+    private PostSnapshot page(String title) throws Exception {
+        return system.call(() -> posts.create(PostChanges.builder()
+                .type("page")
+                .status("publish")
+                .title(title)
+                .content("<p>x</p>")
+                .build()));
+    }
+
+    /** Sets the stored parent of {@code post} to {@code parent} directly, as no API would write a loop. */
+    private void parent(PostSnapshot post, PostSnapshot parent) {
+        assertThat(Jdbc.update(
+                        dataSource,
+                        "update qw_post set parent_id = ? where id = ?",
+                        parent.id().value(),
+                        post.id().value()))
+                .isEqualTo(1);
+    }
+
+    private String breadcrumbs(String label, long rows, PostSnapshot post) {
+        return Bounded.boundedOnStack(
+                label,
+                rows * ROW,
+                HALF_A_WORKER_STACK,
+                () -> CoreRenders.doBlocksOnThisThread(rendering, BREADCRUMBS, post.renderPost()));
+    }
+
+    private static int items(String html) {
+        int count = 0;
+        for (int at = html.indexOf("<li>"); at >= 0; at = html.indexOf("<li>", at + 1)) {
+            count++;
+        }
+        return count;
+    }
+
+    @Test
+    void breadcrumbsOfAPageFiveHundredDeep() throws Exception {
+        List<PostSnapshot> pages = new ArrayList<>();
+        for (int i = 0; i < LEVELS; i++) {
+            pages.add(page("Level " + i));
+        }
+        // written directly: each save through the API walks the whole chain above it
+        for (int i = 1; i < LEVELS; i++) {
+            parent(pages.get(i), pages.get(i - 1));
+        }
+        String html = breadcrumbs("breadcrumbs of a page 500 deep", LEVELS, pages.get(LEVELS - 1));
+        // home, the 499 ancestors farthest first, then the page
+        assertThat(items(html)).isEqualTo(LEVELS + 1);
+        assertThat(html.indexOf(">Level 0</a>")).isLessThan(html.indexOf(">Level 1</a>"));
+        assertThat(html).endsWith("<li><span aria-current=\"page\">Level " + (LEVELS - 1) + "</span></li></ol></nav>");
+    }
+
+    @Test
+    void breadcrumbsOfAPostInACategoryFiveHundredDeep() throws Exception {
+        List<TermSnapshot> categories = new ArrayList<>();
+        for (int i = 0; i < LEVELS; i++) {
+            String name = "Depth " + i;
+            categories.add(system.call(() ->
+                    terms.create("category", TermChanges.builder().name(name).build())));
+        }
+        for (int i = 1; i < LEVELS; i++) {
+            assertThat(Jdbc.update(
+                            dataSource,
+                            "update qw_term set parent_id = ? where id = ?",
+                            categories.get(i - 1).id().value(),
+                            categories.get(i).id().value()))
+                    .isEqualTo(1);
+        }
+        PostSnapshot post = post("<p>x</p>", "");
+        TermSnapshot deepest = categories.get(LEVELS - 1);
+        system.call(() -> terms.setPostTerms(post.id(), "category", List.of(TermRef.id(deepest.id())), false));
+        String html = breadcrumbs("breadcrumbs of a post in a category 500 deep", LEVELS, post);
+        // home, the category's 499 ancestors and the category, then the post
+        assertThat(items(html)).isEqualTo(LEVELS + 2);
+        assertThat(html.indexOf(">Depth 0</a>")).isLessThan(html.indexOf(">Depth 1</a>"));
+        assertThat(html).contains(">Depth " + (LEVELS - 1) + "</a></li><li><span aria-current=\"page\">Large</span>");
+    }
+
+    @Test
+    void breadcrumbsEndWhereStoredParentsLoop() throws Exception {
+        PostSnapshot a = page("Loop A");
+        PostSnapshot b = page("Loop B");
+        PostSnapshot c = page("Loop C");
+        PostSnapshot d = page("Below the loop");
+        // C under B under A under C, and D under A
+        parent(a, c);
+        parent(b, a);
+        parent(c, b);
+        parent(d, a);
+        String looped = breadcrumbs("breadcrumbs of a page in a loop of parents", 4, c);
+        // the walk stops when it comes back to the page itself
+        assertThat(items(looped)).isEqualTo(4);
+        assertThat(looped)
+                .contains(">Loop A</a></li><li><a href=")
+                .contains(">Loop B</a></li><li><span aria-current=\"page\">Loop C</span>");
+        String below = breadcrumbs("breadcrumbs of a page under a loop of parents", 4, d);
+        // and at a page it has already listed
+        assertThat(items(below)).isEqualTo(5);
+        assertThat(below)
+                .contains(">Loop B</a></li><li><a href=")
+                .contains(">Loop C</a></li><li><a href=")
+                .contains(">Loop A</a></li><li><span aria-current=\"page\">Below the loop</span>");
+
+        // two categories each the other's parent
+        TermSnapshot x = system.call(() ->
+                terms.create("category", TermChanges.builder().name("Cycle X").build()));
+        TermSnapshot y = system.call(() ->
+                terms.create("category", TermChanges.builder().name("Cycle Y").build()));
+        Jdbc.update(dataSource, "update qw_term set parent_id = ? where id = ?", y.id().value(), x.id().value());
+        Jdbc.update(dataSource, "update qw_term set parent_id = ? where id = ?", x.id().value(), y.id().value());
+        PostSnapshot post = post("<p>x</p>", "");
+        system.call(() -> terms.setPostTerms(post.id(), "category", List.of(TermRef.id(x.id())), false));
+        String cycled = breadcrumbs("breadcrumbs of a post in a loop of categories", 4, post);
+        // the term's ancestors stop at the first one met again: X's parent Y, then Y's parent X
+        assertThat(items(cycled)).isEqualTo(5);
+        assertThat(cycled)
+                .contains(">Cycle X</a></li><li><a href=")
+                .contains(">Cycle Y</a></li><li><a href=")
+                .endsWith(">Cycle X</a></li><li><span aria-current=\"page\">Large</span></li></ol></nav>");
     }
 }

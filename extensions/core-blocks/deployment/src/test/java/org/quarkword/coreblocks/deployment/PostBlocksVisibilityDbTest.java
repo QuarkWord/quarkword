@@ -217,6 +217,45 @@ class PostBlocksVisibilityDbTest {
                         + "<li><div class=\"wp-block-post-time-to-read\">3 words</div></li>".repeat(4));
     }
 
+    @Test
+    void breadcrumbsListNothingOfUnreadableContextPosts() throws Exception {
+        UserProfile other = fixtures.user("Otto Other", Optional.of("otto@example.test"), "Otto's own words.");
+        fixtures.member(PostFixtures.MAIN, other.id(), "author");
+        PostSnapshot shown = fixtures.create(PostFixtures.post("Shown", "<p>Shown body.</p>"));
+        PostSnapshot draft =
+                fixtures.create(PostFixtures.post("Draft", "<p>Draft body.</p>").status("draft"));
+        PostSnapshot hidden = fixtures.create(PostFixtures.post("Hidden", "<p>Hidden body.</p>")
+                .status("private")
+                .author(other.id()));
+        PostSnapshot elsewhere =
+                fixtures.create(fixtures.site("elsewhere"), PostFixtures.post("Elsewhere", "<p>Elsewhere body.</p>"));
+        TermSnapshot topic = fixtures.category("Topic", 0);
+        TermSnapshot secret = fixtures.category("Secret topic", 0);
+        fixtures.terms(shown, "category", topic.id());
+        fixtures.terms(draft, "category", secret.id());
+        fixtures.terms(hidden, "category", secret.id());
+        loop.items = List.of(
+                item(shown.id().value()),
+                item(draft.id().value()),
+                item(hidden.id().value()),
+                item(elsewhere.id().value()),
+                item(999999));
+        PostSnapshot page = fixtures.create(PostFixtures.page("Host page", "<p>Host body.</p>"));
+        String home = CoreRenders.inRequest(scope -> links.home()).html();
+
+        // the readable item's trail; nothing at all for the others (WordPress writes the trail of any post)
+        String items =
+                onPage(page, "<!-- wp:qw-test/notes-loop --><!-- wp:breadcrumbs /--><!-- /wp:qw-test/notes-loop -->");
+        assertThat(items)
+                .isEqualTo("<li><nav style=\"--separator: &quot;/&quot;\" class=\"wp-block-breadcrumbs\""
+                        + " aria-label=\"Breadcrumbs\"><ol><li><a href=\"" + home + "/\">Home</a></li><li><a href=\""
+                        + home + "/?cat=" + topic.id().value() + "\">Topic</a></li><li><span aria-current=\"page\">"
+                        + "Shown</span></li></ol></nav></li>" + "<li></li>".repeat(4));
+        for (String name : List.of("Draft", "Hidden", "Elsewhere", "Secret", "Host page")) {
+            assertThat(items).doesNotContain(name);
+        }
+    }
+
     /** {@code markup} rendered on {@code page}'s own request: the page is the main query's and the global post. */
     private String onPage(PostSnapshot page, String markup) {
         return CoreRenders.inRequest(scope -> {

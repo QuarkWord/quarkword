@@ -461,6 +461,82 @@ class HostilePostAttributesTest {
     }
 
     /**
+     * Breadcrumbs separators written to end the custom property, add a declaration or break out of the attribute, and
+     * separators of a megabyte: the style holds at most the one {@code --separator} declaration, and the markup is the
+     * trail's own.
+     */
+    @Test
+    void breadcrumbsSeparatorsNeverAddMarkupOrDeclarations() throws Exception {
+        PostSnapshot post = fixtures.create(PostFixtures.post("Hello \"World\" -- it's <em>here</em>", "<p>Body.</p>"));
+        fixtures.terms(post, "category", fixtures.category("Local", 0).id());
+        List<String> trail = List.of(
+                "NAV aria-label,class,style",
+                "OL ",
+                "LI ",
+                "A href",
+                "LI ",
+                "A href",
+                "LI ",
+                "SPAN aria-current",
+                "EM ");
+        // the style WordPress writes for each, except where the filter would keep a declaration of its own (null:
+        // only the one declaration, or none, is asserted)
+        String[][] cases = {
+            {"\\\"><script>x</script>", ""},
+            {"a;}x{color:red", "--separator: \"a"},
+            // WordPress writes color:red
+            {"x\\\";color:red;\\\"", ""},
+            {"\\\\0\\\";color:red;\\\"", ""},
+            // WordPress writes color:red;x&quot; here, with no quote in the separator
+            {"a&b;color:red;x", ""},
+            {"a\\u0000\\\"><scr\\u0000ipt>", ""},
+            {";color:red", "--separator: \";color:red\""},
+            {"';color:red;'", "--separator: \"';color:red;'\""},
+            {"x:y;--z:\\\"w\\\"", "--separator: \"x:y"},
+            {"a\\r\\tb", "--separator: \"ab\""},
+            {"x".repeat(MEGABYTE), "--separator: \"" + "x".repeat(MEGABYTE) + "\""},
+            {"\\\"".repeat(MEGABYTE / 2), ""},
+            {";}".repeat(MEGABYTE / 2), null},
+            {"x\\\";y:z;".repeat(MEGABYTE / 9), ""},
+        };
+        for (String[] c : cases) {
+            String markup = "<!-- wp:breadcrumbs {\"separator\":\"" + c[0] + "\"} /-->";
+            String html = Bounded.bounded(
+                    "breadcrumbs separator",
+                    markup.length(),
+                    () -> CoreRenders.doBlocksOnThisThread(rendering, markup, post.renderPost()));
+            String label = c[0].length() > 40 ? c[0].substring(0, 40) + "…" : c[0];
+            assertThat(tags(html)).as("tags of separator %s", label).isEqualTo(trail);
+            HtmlTagProcessor processor = new HtmlTagProcessor(html);
+            assertThat(processor.nextTag()).isTrue();
+            String style = processor.getAttribute("style");
+            if (c[1] != null) {
+                assertThat(style).as("style of separator %s", label).isEqualTo(c[1]);
+            }
+            // nothing outside the separator's string: it opens the style, and its first unescaped quote ends it
+            if (!style.isEmpty()) {
+                assertThat(style).as("style of separator %s", label).startsWith("--separator: \"");
+                int end = closingQuote(style, "--separator: \"".length());
+                assertThat(end == -1 || end == style.length() - 1)
+                        .as("style of separator %s ends with its string", label)
+                        .isTrue();
+            }
+        }
+    }
+
+    /** The index of the first quote from {@code from} on that no backslash escapes; -1 when there is none. */
+    private static int closingQuote(String css, int from) {
+        for (int i = from; i < css.length(); i++) {
+            if (css.charAt(i) == '\\') {
+                i++;
+            } else if (css.charAt(i) == '"') {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
      * The post navigation link on a post's own page, with a next post: a type, arrow or alignment breaking out, labels
      * holding markup, labels of a megabyte, and labels of placeholders that would repeat a long title or the whole link
      * until the page is gigabytes long, where WordPress stops at its memory limit and QuarkWord writes the wrapper
