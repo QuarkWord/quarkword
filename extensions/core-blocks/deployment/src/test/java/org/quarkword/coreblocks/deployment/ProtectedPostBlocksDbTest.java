@@ -36,7 +36,8 @@ class ProtectedPostBlocksDbTest {
 
     /** Every post block, each followed by a bar so that an empty one shows. */
     static final String BLOCKS = "<!-- wp:post-title /-->|<!-- wp:post-content /-->|"
-            + "<!-- wp:post-excerpt {\"moreText\":\"More\"} /-->|" + "<!-- wp:post-date /-->|";
+            + "<!-- wp:post-excerpt {\"moreText\":\"More\"} /-->|" + "<!-- wp:post-date /-->|"
+            + "<!-- wp:post-time-to-read {\"displayMode\":\"words\"} /-->|";
 
     @Inject
     PostFixtures fixtures;
@@ -103,12 +104,16 @@ class ProtectedPostBlocksDbTest {
         String date = "<div class=\"wp-block-post-date\"><time datetime=\"2026-03-04T04:06:07+00:00\">March 4, 2026"
                 + "</time></div>|";
 
-        // no cookie: the prefixed title, the password form, the excerpt's literal with its more link, and no date
-        assertThat(visit(locked, 0)).isEqualTo(title + form + literal + "|");
-        // the cookie for this post: its content, its excerpt and its date
-        assertThat(visit(locked, id)).isEqualTo(title + content + excerpt + date);
+        String formWords = "<div class=\"wp-block-post-time-to-read\">13 words</div>|";
+        String contentWords = "<div class=\"wp-block-post-time-to-read\">3 words</div>|";
+
+        // no cookie: the prefixed title, the password form, the excerpt's literal with its more link, no date, and the
+        // form's words
+        assertThat(visit(locked, 0)).isEqualTo(title + form + literal + "|" + formWords);
+        // the cookie for this post: its content, its excerpt, its date and its words
+        assertThat(visit(locked, id)).isEqualTo(title + content + excerpt + date + contentWords);
         // the cookie for another post unlocks nothing here
-        assertThat(visit(locked, other.id().value())).isEqualTo(title + form + literal + "|");
+        assertThat(visit(locked, other.id().value())).isEqualTo(title + form + literal + "|" + formWords);
     }
 
     @Test

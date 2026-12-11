@@ -430,6 +430,21 @@ context's `postId` names (an integer above 0 or a text of ASCII digits), read as
   where WordPress compares the local `post_date` text: they differ only for posts saved before a change of the site's
   zone (posts D3, the local date is derived from the stored instant) and for posts dated within the hour a DST
   fall-back repeats. On an attachment's page, a parent the viewer may not read is not named (D37).
+- `core/post-time-to-read` (`PostTimeToReadRenderer`): `<div wrapper>text</div>`, the time it takes to read the
+  global post, or its word count. Nothing is written without a context `postId` or without a global post; the
+  context's post is only a gate, and the words are always the global post's: `get_the_content()` (the content page
+  the request shows, the more tag as the main query decides it, or the password form while the post's password is
+  required), counted by lib-wp-formatting's `ReadingTime` in the site's word count type (`words` for English; only
+  the exact names `characters_excluding_spaces` and `characters_including_spaces` count characters; a text with an
+  unclosed `<!--` followed by 999,999 or more bytes of UTF-8 (PHP's default PCRE JIT), which WordPress counts as 0,
+  is counted, lib-wp-formatting D13). The `time` mode (the default) writes `min–max minutes` with a truthy `displayAsRange` (the default), the
+  minutes at `averageReadingSpeed` (189 by default) times 0.8 and 1.2, the upper bound raised to one more than the
+  lower when they are equal, or else `n minute(s)`. Each number is rounded half away from zero, cast as PHP's `(int)` casts a
+  float (wrapped beyond the integer range, 0 when infinite) and raised to at least 1, and has no thousands separator;
+  a negative speed gives one minute. A speed PHP reads as zero (`0`, `0.0`, `"0"`, `"0.0"`, `1e-400`) counts as
+  absent, so 189 applies (D43). The `words` mode writes `n word(s)` (`n character(s)` for a character type) with a
+  thousands separator; any other mode writes an empty `<div>`. The legacy `has-text-align-<textAlign>` class is
+  added when `textAlign` is not empty as PHP reads it.
 
 ## Configuration
 
@@ -598,6 +613,7 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D40 | A post whose author was deleted keeps no author (the database clears the post's author when the user is deleted), so the post author, author name and author biography blocks and the avatar write nothing for it. WordPress keeps the deleted user's id on the post and writes the post author block with the default avatar (`avatar-default`, no hash) and an empty name, the author name block with an empty name (linked to that id's archive, `/author/`, when `isLink` is set), and the avatar block with the default image and the alt ` Avatar`. |
 | D41 | A post featured image style value (`aspectRatio`, `height`, `width`, `scale`, `customOverlayColor`, `customGradient`) that WordPress's `safecss_filter_attr` would drop or change, or that holds a `;` (where safecss ends a declaration), counts as not set: it writes no declaration, an aspect ratio no `width:100%;`, a width no `height:auto;` and a custom gradient no `has-background-gradient` class. WordPress writes each such value as safecss keeps it, with its `;`, so a saved aspect ratio `1";background:url(x)` gives `aspect-ratio:1&quot;;background:url(x);width:100%;`, a custom overlay colour `red;background-image:url(http://e/x.png)` adds an overlay background of the author's choosing, and a dropped value leaves its `;` (`height:1px;;;`). Values safecss keeps whole, quotes and empty declarations included, are written as WordPress writes them. |
 | D42 | A post featured image with `useFirstImageFromPost` reads a password-protected post's content only when the request gave that post's password; otherwise it shows the post's featured image, or nothing. WordPress copies the first image of the protected content to any visitor. |
+| D43 | A post time-to-read `averageReadingSpeed` that PHP reads as zero (`0`, `0.0`, `-0.0`, a numeric text such as `"0"`, `"0.0"`, `" 0"` or `"-0"`, or a number too small for a double such as `1e-400`) counts as absent, so the default 189 words a minute applies; WordPress stops the page with a division by zero. |
 | D46 | A post content block whose context `postId` is a list or an object writes nothing; WordPress stops the page with a fatal error, since PHP refuses such a value as the key of its guard. Likewise the post author and author name blocks write nothing when the context's `postType` is a list or an object, where WordPress stops the page with a type error. No core block provides such a `postId` or `postType`. |
 | D47 | A post excerpt `excerptLength` that PHP's `(int)` casts to the largest integer (`9223372036854775807`, a larger integer text such as `"9223372036854775808"`, or `"1e300"`) counts as absent, so the default 55 words apply; WordPress stops the page, since one more than that integer is a float, which its word split refuses with a type error. Floats beyond the range (`1e300`, `1e400`) wrap or become 0 in both. |
 | D48 | A post navigation link whose placeholders would grow it past 16 times the length of what it is made of (its label, the adjacent post's title, date and permalink) plus 65,536 characters is left out, so the block writes its wrapper `<div>` without a link. A label holding `%title` many times repeats the title, and one written beside the title holding `%link` repeats the whole link: a label of a megabyte and a long title make a page of gigabytes. WordPress writes such a link whatever its size and fails only when it reaches its memory limit, so a link between the bound and that limit (from about 160 KB up to a few megabytes) is written by WordPress and left out here. Links within the bound are written as WordPress writes them. |

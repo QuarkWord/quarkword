@@ -657,4 +657,53 @@ class HostileContentBlocksTest {
                         EXCERPT_OPEN + "w ".repeat(6_998) + "w&hellip; <a class=\"wp-block-post-excerpt__more-link\"")
                 .endsWith("\">M</a></p></div>");
     }
+
+    private static final String TIME_OPEN = "<div class=\"wp-block-post-time-to-read\">";
+
+    @Test
+    void timeToReadOfAHundredThousandWords() throws Exception {
+        PostSnapshot post =
+                post("<!-- wp:paragraph -->\n<p>" + "word ".repeat(ELEMENTS) + "</p>\n<!-- /wp:paragraph -->", "");
+        String html = excerpt(
+                "the time to read a hundred thousand words",
+                post,
+                "<!-- wp:post-time-to-read /--><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /-->"
+                        + "<!-- wp:post-time-to-read {\"displayAsRange\":false} /-->");
+        assertThat(html)
+                .isEqualTo(TIME_OPEN + "423–635 minutes</div>" + TIME_OPEN + "100,000 words</div>" + TIME_OPEN
+                        + "529 minutes</div>");
+    }
+
+    @Test
+    void timeToReadOfAMegabyteOfTagsCommentsAndEntities() throws Exception {
+        String content = "<a".repeat(MEGABYTE / 4) + "<!--".repeat(MEGABYTE / 8) + "&a".repeat(MEGABYTE / 4);
+        PostSnapshot post = post(content, "");
+        String html = excerpt(
+                "the time to read a megabyte of unclosed tags, comments and entities",
+                post,
+                "<!-- wp:post-time-to-read {\"displayMode\":\"words\"} /-->");
+        // the dashes of the openers split the letters into two words; WordPress's comment pattern gives up on this
+        // text and counts 0 (lib-wp-formatting D13), smaller texts of this shape count 2 there too
+        assertThat(html).isEqualTo(TIME_OPEN + "2 words</div>");
+    }
+
+    @Test
+    void timeToReadMegabyteAttributes() throws Exception {
+        PostSnapshot post = post("<p>Three short words.</p>", "");
+        // a megabyte mode is no mode; a megabyte number is infinite, and a megabyte fraction is zero (the default)
+        String mode = "x".repeat(MEGABYTE);
+        String huge = "1" + "0".repeat(MEGABYTE);
+        String tiny = "0." + "0".repeat(MEGABYTE) + "1";
+        String html = excerpt(
+                "a time to read block with megabyte attributes",
+                post,
+                "<!-- wp:post-time-to-read {\"displayMode\":\"" + mode + "\"} /-->"
+                        + "<!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"" + huge
+                        + "\"} /-->"
+                        + "<!-- wp:post-time-to-read {\"averageReadingSpeed\":" + huge + "} /-->"
+                        + "<!-- wp:post-time-to-read {\"averageReadingSpeed\":\"" + tiny + "\"} /-->");
+        assertThat(html)
+                .isEqualTo(TIME_OPEN + "</div>" + TIME_OPEN + "1 minute</div>" + TIME_OPEN + "1–2 minutes</div>"
+                        + TIME_OPEN + "1–2 minutes</div>");
+    }
 }

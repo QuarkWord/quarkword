@@ -1,0 +1,335 @@
+{
+  "fixtures": "singular",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "singular-time-to-read-defaults",
+      "title": "a 500-word post with the defaults: a range of minutes",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-time-to-read /-->"
+    },
+    {
+      "id": "singular-time-to-read-single-words-speed",
+      "title": "a single time, the word count, and a speed of 100",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-time-to-read {\"displayAsRange\":false} /--><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":100} /-->"
+    },
+    {
+      "id": "singular-time-to-read-short-post",
+      "title": "a short post with markup, entities and dashes: the range bumped to two minutes, and its words",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-time-to-read /--><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false} /-->"
+    },
+    {
+      "id": "singular-time-to-read-unknown-modes",
+      "title": "display modes other than time and words write an empty wrapper; a mode the schema refuses is the default",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-time-to-read {\"displayMode\":\"x\"} /--><!-- wp:post-time-to-read {\"displayMode\":\"\"} /--><!-- wp:post-time-to-read {\"displayMode\":\"Time\"} /--><!-- wp:post-time-to-read {\"displayMode\":\"words \"} /--><!-- wp:post-time-to-read {\"displayMode\":\"0\"} /--><!-- wp:post-time-to-read {\"displayMode\":\"words\\u0000\"} /--><!-- wp:post-time-to-read {\"displayMode\":5} /--><!-- wp:post-time-to-read {\"displayMode\":null} /--><!-- wp:post-time-to-read {\"displayMode\":[\"words\"]} /-->"
+    },
+    {
+      "id": "singular-time-to-read-protected",
+      "title": "a protected post without its password counts the password form",
+      "url": "/2026/03/locked/",
+      "markup": "<!-- wp:post-time-to-read {\"displayMode\":\"words\"} /--><!-- wp:post-time-to-read /-->"
+    },
+    {
+      "id": "singular-time-to-read-protected-password",
+      "title": "a protected post with its password counts its content",
+      "url": "/2026/03/locked/",
+      "postPassword": "secret",
+      "markup": "<!-- wp:post-time-to-read {\"displayMode\":\"words\"} /--><!-- wp:post-time-to-read /-->"
+    },
+    {
+      "id": "singular-time-to-read-loop",
+      "title": "a loop over a category archive: each item's own content",
+      "url": "/category/other/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /--><!-- wp:post-time-to-read /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "singular-time-to-read-paged-one",
+      "title": "the first page of a split post only",
+      "url": "/2026/02/paged/",
+      "markup": "<!-- wp:post-time-to-read {\"displayMode\":\"words\"} /-->"
+    },
+    {
+      "id": "singular-time-to-read-paged-two",
+      "title": "the second page of a split post only",
+      "url": "/2026/02/paged/2/",
+      "markup": "<!-- wp:post-time-to-read {\"displayMode\":\"words\"} /-->"
+    },
+    {
+      "id": "singular-time-to-read-paged-in-the-content",
+      "title": "the first page of a split post through the_content",
+      "url": "/2026/02/paged/",
+      "mode": "the_content",
+      "markup": "<!-- wp:post-time-to-read {\"displayMode\":\"words\"} /-->"
+    },
+    {
+      "id": "singular-time-to-read-paged-two-of-a-longer-page",
+      "title": "the second page of a split post whose pages differ",
+      "url": "/2025/09/paged-three/2/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "pagedthree",
+            "id": 1079,
+            "title": "Paged three",
+            "content": "<!-- wp:paragraph -->\n<p>Page one.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:nextpage -->\n<!--nextpage-->\n<!-- /wp:nextpage -->\n\n<!-- wp:paragraph -->\n<p>Page two words.</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2025-09-20 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "slug": "paged-three"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-time-to-read {\"displayMode\":\"words\"} /-->"
+    },
+    {
+      "id": "singular-time-to-read-more-own-page",
+      "title": "a post with a more tag on its own page: the whole content",
+      "url": "/2026/02/more/",
+      "markup": "<!-- wp:post-time-to-read {\"displayMode\":\"words\"} /-->"
+    },
+    {
+      "id": "singular-time-to-read-more-in-a-list",
+      "title": "a post with a more tag in a list: the teaser and the more link",
+      "url": "/2026/02/16/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "singular-time-to-read-empty-body",
+      "title": "a post with no content: no words, one minute",
+      "url": "/2025/02/empty-body/",
+      "markup": "<!-- wp:post-time-to-read /--><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false} /-->"
+    },
+    {
+      "id": "singular-time-to-read-rounding-94",
+      "title": "94 words at the default speed and at 100: half away from zero, and the number's thousands separator",
+      "url": "/2025/09/words-94/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "words94",
+            "id": 1070,
+            "title": "Words 94",
+            "content": "<!-- wp:paragraph -->\n<p>word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2025-09-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "slug": "words-94"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-time-to-read /--><!-- wp:post-time-to-read {\"displayAsRange\":false} /--><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":100} /-->"
+    },
+    {
+      "id": "singular-time-to-read-rounding-95",
+      "title": "95 words at the default speed and at 100: half away from zero, and the number's thousands separator",
+      "url": "/2025/09/words-95/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "words95",
+            "id": 1071,
+            "title": "Words 95",
+            "content": "<!-- wp:paragraph -->\n<p>word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2025-09-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "slug": "words-95"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-time-to-read /--><!-- wp:post-time-to-read {\"displayAsRange\":false} /--><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":100} /-->"
+    },
+    {
+      "id": "singular-time-to-read-rounding-283",
+      "title": "283 words at the default speed and at 100: half away from zero, and the number's thousands separator",
+      "url": "/2025/09/words-283/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "words283",
+            "id": 1072,
+            "title": "Words 283",
+            "content": "<!-- wp:paragraph -->\n<p>word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2025-09-03 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "slug": "words-283"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-time-to-read /--><!-- wp:post-time-to-read {\"displayAsRange\":false} /--><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":100} /-->"
+    },
+    {
+      "id": "singular-time-to-read-rounding-284",
+      "title": "284 words at the default speed and at 100: half away from zero, and the number's thousands separator",
+      "url": "/2025/09/words-284/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "words284",
+            "id": 1073,
+            "title": "Words 284",
+            "content": "<!-- wp:paragraph -->\n<p>word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2025-09-04 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "slug": "words-284"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-time-to-read /--><!-- wp:post-time-to-read {\"displayAsRange\":false} /--><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":100} /-->"
+    },
+    {
+      "id": "singular-time-to-read-rounding-472",
+      "title": "472 words at the default speed and at 100: half away from zero, and the number's thousands separator",
+      "url": "/2025/09/words-472/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "words472",
+            "id": 1074,
+            "title": "Words 472",
+            "content": "<!-- wp:paragraph -->\n<p>word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2025-09-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "slug": "words-472"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-time-to-read /--><!-- wp:post-time-to-read {\"displayAsRange\":false} /--><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":100} /-->"
+    },
+    {
+      "id": "singular-time-to-read-rounding-473",
+      "title": "473 words at the default speed and at 100: half away from zero, and the number's thousands separator",
+      "url": "/2025/09/words-473/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "words473",
+            "id": 1075,
+            "title": "Words 473",
+            "content": "<!-- wp:paragraph -->\n<p>word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2025-09-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "slug": "words-473"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-time-to-read /--><!-- wp:post-time-to-read {\"displayAsRange\":false} /--><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":100} /-->"
+    },
+    {
+      "id": "singular-time-to-read-rounding-1234",
+      "title": "1234 words at the default speed and at 100: half away from zero, and the number's thousands separator",
+      "url": "/2025/09/words-1234/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "words1234",
+            "id": 1076,
+            "title": "Words 1234",
+            "content": "<!-- wp:paragraph -->\n<p>word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2025-09-07 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "slug": "words-1234"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-time-to-read /--><!-- wp:post-time-to-read {\"displayAsRange\":false} /--><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":100} /-->"
+    },
+    {
+      "id": "singular-time-to-read-speeds-numeric",
+      "title": "speeds as a float, numeric texts with white space, an exponent and a fraction",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":100.0} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100.0} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"100\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":\"100\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\" 100\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":\" 100\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"100 \"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":\"100 \"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"1e2\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":\"1e2\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":2.5} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":2.5} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\".5\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":\".5\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"5.\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":\"5.\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"+50\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":\"+50\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"0100\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":\"0100\"} /-->"
+    },
+    {
+      "id": "singular-time-to-read-speeds-negative",
+      "title": "negative speeds give negative minutes, clamped to one",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":-5} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":-5} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":-189} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":-189} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":-0.5} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":-0.5} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"-1e300\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":\"-1e300\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":-1e+300} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":-1e+300} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"-9223372036854775808\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":\"-9223372036854775808\"} /-->"
+    },
+    {
+      "id": "singular-time-to-read-speeds-huge",
+      "title": "speeds beyond the integer range or infinite: one minute",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":1e+300} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":1e+300} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":20000000000000000000} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":20000000000000000000} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":9223372036854775807} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":9223372036854775807} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"1e400\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":\"1e400\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"9223372036854775808\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":\"9223372036854775808\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":1e400} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":1e400} /-->"
+    },
+    {
+      "id": "singular-time-to-read-speeds-tiny",
+      "title": "tiny speeds: many minutes, printed as PHP prints the number",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":0.1} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":0.1} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":0.001} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":0.001} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":1e-10} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":1e-10} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":1e-300} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":1e-300} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"1e-300\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":\"1e-300\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":5e-324} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":5e-324} /-->"
+    },
+    {
+      "id": "singular-time-to-read-speeds-schema",
+      "title": "speeds the number schema refuses take the default",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":true} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":false} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"abc\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":null} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":[]} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":{}} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"1e\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"0x1A\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\" \"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"100\\u0000\"} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":\"1 00\"} /-->"
+    },
+    {
+      "id": "singular-time-to-read-range-values",
+      "title": "display-as-range values as PHP reads them, and values the boolean schema refuses",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-time-to-read {\"averageReadingSpeed\":100,\"displayAsRange\":false} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100,\"displayAsRange\":true} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100,\"displayAsRange\":0} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100,\"displayAsRange\":1} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100,\"displayAsRange\":\"0\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100,\"displayAsRange\":\"1\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100,\"displayAsRange\":\"false\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100,\"displayAsRange\":\"true\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100,\"displayAsRange\":\"\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100,\"displayAsRange\":\"x\"} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100,\"displayAsRange\":null} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":100,\"displayAsRange\":2} /-->"
+    },
+    {
+      "id": "singular-time-to-read-align-and-supports",
+      "title": "the legacy alignment and the wrapper's supports",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-time-to-read {\"textAlign\":\"center\"} /--><!-- wp:post-time-to-read {\"textAlign\":\"center\\\" x=\\\"y\"} /--><!-- wp:post-time-to-read {\"textAlign\":\"\"} /--><!-- wp:post-time-to-read {\"textAlign\":\"0\"} /--><!-- wp:post-time-to-read {\"textAlign\":0} /--><!-- wp:post-time-to-read {\"textAlign\":null} /--><!-- wp:post-time-to-read {\"className\":\"x\",\"anchor\":\"a\",\"style\":{\"typography\":{\"fontSize\":\"12px\",\"textAlign\":\"right\"},\"color\":{\"text\":\"#123456\"}},\"backgroundColor\":\"accent\"} /-->"
+    },
+    {
+      "id": "singular-time-to-read-speeds-rounding-order",
+      "title": "speeds where the range's products land on a half: the order of the division and the factor",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-time-to-read {\"averageReadingSpeed\":400} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":80} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":48} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":133.33333333333334} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":72.72727272727273} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":109.0909090909091} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":53.333333333333336} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":38.70967741935484} /-->"
+    },
+    {
+      "id": "singular-time-to-read-speeds-beyond-the-integer-range",
+      "title": "minutes beyond the integer range are cast as PHP casts a float: wrapped, or none",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":2.5e-17} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":2.5e-17} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":4e-17} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":4e-17} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":5.4e-17} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":5.4e-17} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":6e-17} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":6e-17} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":5.421010862427522e-17} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":5.421010862427522e-17} /--><!-- wp:post-time-to-read {\"displayAsRange\":false,\"averageReadingSpeed\":1e-16} /--><!-- wp:post-time-to-read {\"averageReadingSpeed\":1e-16} /-->"
+    },
+    {
+      "id": "singular-time-to-read-words-mode-single",
+      "title": "the words mode ignores the range and the speed",
+      "url": "/2026/02/long/",
+      "markup": "<!-- wp:post-time-to-read {\"displayMode\":\"words\",\"displayAsRange\":false,\"averageReadingSpeed\":-1} /-->"
+    },
+    {
+      "id": "singular-time-to-read-default-in-the-content",
+      "title": "the default block through the_content",
+      "url": "/2026/02/long/",
+      "mode": "the_content",
+      "markup": "<!-- wp:post-time-to-read /-->"
+    }
+  ]
+}

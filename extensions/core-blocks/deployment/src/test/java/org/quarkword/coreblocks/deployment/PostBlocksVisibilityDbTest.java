@@ -188,6 +188,35 @@ class PostBlocksVisibilityDbTest {
         }
     }
 
+    @Test
+    void timeToReadCountsTheGlobalPostWhateverTheContextNames() throws Exception {
+        UserProfile other = fixtures.user("Otto Other", Optional.of("otto@example.test"), "Otto's own words.");
+        fixtures.member(PostFixtures.MAIN, other.id(), "author");
+        String five = "<p>Five words of hidden text.</p>";
+        PostSnapshot shown = fixtures.create(PostFixtures.post("Shown", "<p>Shown body.</p>"));
+        PostSnapshot draft = fixtures.create(PostFixtures.post("Draft", five).status("draft"));
+        PostSnapshot hidden = fixtures.create(
+                PostFixtures.post("Hidden", five).status("private").author(other.id()));
+        PostSnapshot elsewhere = fixtures.create(fixtures.site("elsewhere"), PostFixtures.post("Elsewhere", five));
+        loop.items = List.of(
+                item(shown.id().value()),
+                item(draft.id().value()),
+                item(hidden.id().value()),
+                item(elsewhere.id().value()),
+                item(999999));
+        PostSnapshot page = fixtures.create(PostFixtures.page("Host page", "<p>One two three.</p>"));
+
+        // WordPress counts the global post, never the post the context names: the readable item is the loop's global
+        // post, so its own two words; the others leave the host page global, so its three words, never their five
+        String items = onPage(
+                page,
+                "<!-- wp:qw-test/notes-loop --><!-- wp:post-time-to-read {\"displayMode\":\"words\"} /-->"
+                        + "<!-- /wp:qw-test/notes-loop -->");
+        assertThat(items)
+                .isEqualTo("<li><div class=\"wp-block-post-time-to-read\">2 words</div></li>"
+                        + "<li><div class=\"wp-block-post-time-to-read\">3 words</div></li>".repeat(4));
+    }
+
     /** {@code markup} rendered on {@code page}'s own request: the page is the main query's and the global post. */
     private String onPage(PostSnapshot page, String markup) {
         return CoreRenders.inRequest(scope -> {

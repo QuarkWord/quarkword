@@ -47,6 +47,7 @@ singular-featured-default-in-the-content styles D6 wp-img-auto-sizes-contain is 
 singular-featured-first-image-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 singular-terms-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 singular-navigation-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+singular-time-to-read-*-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 # A featured image is read only for a post the viewer may read; every post of the run is one the visitor may read.
 none html D16 a post the viewer may not read has no featured image here, nor does a featured image block whose context postId is not an integer above 0 or a text of digits; WordPress reads any post's thumbnail id, " 6" and 6.7 as post 6, and no case renders such a post
 
@@ -116,6 +117,8 @@ none html D46 a post content block whose context postId is a list or an object, 
 none html D47 a post excerpt length PHP casts to the largest integer (9223372036854775807, "1e300") renders the default 55 words; WordPress fatals, so no case can render one
 # WordPress stops the page at its memory limit, which the harness cannot compare.
 none html D48 a post navigation link whose placeholders would repeat a long title or the whole link past 16 times its input plus 65,536 characters is left out, the wrapper kept; WordPress fatals at its memory limit, so no case can render one
+# WordPress stops the page with a division by zero, which the harness cannot compare.
+none html D43 a time-to-read speed PHP reads as zero (0, 0.0, "0", "0.0", " 0", "-0", 1e-400) renders at the default 189 words a minute; WordPress fatals, so no case can render one
 # A deleted author's posts keep no author: the database clears it, where WordPress keeps the deleted user's id.
 singular-author-deleted html D40 the post author, author name and author biography blocks and the avatar write nothing; WordPress writes the default avatar and an empty name, linked to /author/
 singular-author-deleted styles D40 no author block is written, so no block style is queued; WordPress queues the post author, author name and avatar styles
