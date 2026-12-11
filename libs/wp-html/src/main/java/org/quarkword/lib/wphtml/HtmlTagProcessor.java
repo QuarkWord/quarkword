@@ -39,6 +39,10 @@ public final class HtmlTagProcessor {
     /** The most {@link #seek} calls that move the processor; later ones fail. */
     public static final int MAX_SEEK_OPS = 1000;
 
+    /** {@link Kses#wordPress()}'s URI attribute names, shared by every processor that uses it. */
+    private static final Set<String> WORDPRESS_URI_ATTRIBUTES =
+            Set.copyOf(Kses.wordPress().uriAttributes());
+
     private static final int BEFORE = 0;
     private static final int ON_TOKEN = 1;
     private static final int ENDED = 2;
@@ -58,7 +62,7 @@ public final class HtmlTagProcessor {
     private final Map<String, HtmlSpan> bookmarks = new HashMap<>();
     /** The seeks that moved the processor. */
     private int seeks;
-    /** The ASCII-lowercased URI attribute names, built on first use. */
+    /** The URI attribute names, looked up on first use. */
     private Set<String> uriAttributes;
 
     private int state = BEFORE;
@@ -608,7 +612,7 @@ public final class HtmlTagProcessor {
 
     private boolean isUriAttribute(String name) {
         if (uriAttributes == null) {
-            uriAttributes = new HashSet<>(kses.uriAttributes());
+            uriAttributes = kses == Kses.wordPress() ? WORDPRESS_URI_ATTRIBUTES : new HashSet<>(kses.uriAttributes());
         }
         return uriAttributes.contains(Ascii.lower(name));
     }
