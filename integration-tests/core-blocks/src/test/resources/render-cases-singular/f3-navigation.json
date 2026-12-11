@@ -1,0 +1,233 @@
+{
+  "fixtures": "singular",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "singular-navigation-defaults",
+      "title": "the previous and next posts of the main post: the earlier post, and the later post of the same date",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-navigation-link {\"type\":\"previous\"} /--><!-- wp:post-navigation-link /-->"
+    },
+    {
+      "id": "singular-navigation-same-date",
+      "title": "from the later post of two of the same date: the earlier one by id before it, the protected post after it",
+      "url": "/2026/03/same-time/",
+      "markup": "<!-- wp:post-navigation-link {\"type\":\"previous\"} /--><!-- wp:post-navigation-link /-->"
+    },
+    {
+      "id": "singular-navigation-labels-arrows",
+      "title": "titles with an arrow or a chevron, the link label, a raw label with markup and placeholders, a label beside the title",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-navigation-link {\"type\":\"previous\",\"showTitle\":true,\"arrow\":\"arrow\"} /--><!-- wp:post-navigation-link {\"showTitle\":true,\"linkLabel\":true,\"arrow\":\"chevron\"} /--><!-- wp:post-navigation-link {\"label\":\"Go <b>%title</b> on %date<script>x</script>\"} /--><!-- wp:post-navigation-link {\"type\":\"previous\",\"label\":\"<i>Prev</i>\",\"showTitle\":true} /--><!-- wp:post-navigation-link {\"label\":\"L\",\"showTitle\":true,\"linkLabel\":true} /-->"
+    },
+    {
+      "id": "singular-navigation-arrows-replace-the-label",
+      "title": "an arrow replaces the label written beside the title; the link label keeps it",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-navigation-link {\"type\":\"previous\",\"label\":\"<i>Prev</i>\",\"showTitle\":true,\"arrow\":\"chevron\"} /--><!-- wp:post-navigation-link {\"label\":\"Up <b>%date</b>\",\"showTitle\":true,\"linkLabel\":true,\"arrow\":\"arrow\"} /--><!-- wp:post-navigation-link {\"type\":\"previous\",\"showTitle\":true,\"linkLabel\":true,\"arrow\":\"none\"} /-->"
+    },
+    {
+      "id": "singular-navigation-title-filters",
+      "title": "the next post's title through the title filters, without a prefix, and its date in the date format",
+      "url": "/2026/03/earlier-post/",
+      "markup": "<!-- wp:post-navigation-link {\"showTitle\":true} /--><!-- wp:post-navigation-link {\"label\":\"%title -- %date\",\"showTitle\":true,\"linkLabel\":true} /-->"
+    },
+    {
+      "id": "singular-navigation-date-format",
+      "title": "the date placeholder follows the date_format option",
+      "url": "/2026/03/hello-world-its-here/",
+      "options": {
+        "date_format": "j/n/Y \\a\\t g:i"
+      },
+      "markup": "<!-- wp:post-navigation-link {\"label\":\"%date\"} /-->"
+    },
+    {
+      "id": "singular-navigation-empty-title",
+      "title": "from the protected post a visitor skips the private post and the draft; the next post has no title",
+      "url": "/2026/03/locked/",
+      "markup": "<!-- wp:post-navigation-link {\"showTitle\":true} /--><!-- wp:post-navigation-link {\"showTitle\":true,\"linkLabel\":true} /--><!-- wp:post-navigation-link {\"label\":\"[%title]\"} /-->"
+    },
+    {
+      "id": "singular-navigation-zero-title",
+      "title": "a next post titled 0",
+      "url": "/2026/03/locked/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "next",
+            "id": 1003,
+            "title": "0",
+            "content": "<!-- wp:paragraph -->\n<p>Later.</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2026-03-08 10:00:00",
+            "termRefs": [
+              "other"
+            ],
+            "slug": "later-zero"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-navigation-link {\"showTitle\":true} /--><!-- wp:post-navigation-link {\"showTitle\":true,\"linkLabel\":true} /-->"
+    },
+    {
+      "id": "singular-navigation-placeholders-in-texts",
+      "title": "placeholders inside the title and inside labels",
+      "url": "/2026/03/locked/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "next",
+            "id": 1003,
+            "title": "A %date %title %link B",
+            "content": "<!-- wp:paragraph -->\n<p>Later.</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2026-03-08 10:00:00",
+            "termRefs": [
+              "other"
+            ],
+            "slug": "later-placeholders"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-navigation-link {\"showTitle\":true} /--><!-- wp:post-navigation-link {\"label\":\"%title|%date|%link\",\"showTitle\":true} /--><!-- wp:post-navigation-link {\"label\":\"%link %title %date\",\"showTitle\":true,\"linkLabel\":true} /--><!-- wp:post-navigation-link {\"label\":\"%link\"} /-->"
+    },
+    {
+      "id": "singular-navigation-same-term",
+      "title": "in the same category: nothing before the main post in its categories, the later post of its date after it",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-navigation-link {\"type\":\"previous\",\"taxonomy\":\"category\",\"showTitle\":true} /--><!-- wp:post-navigation-link {\"taxonomy\":\"category\",\"showTitle\":true} /-->"
+    },
+    {
+      "id": "singular-navigation-same-term-skips",
+      "title": "in the same category the next post jumps over posts of other categories",
+      "url": "/2026/03/earlier-post/",
+      "markup": "<!-- wp:post-navigation-link {\"taxonomy\":\"category\",\"showTitle\":true} /--><!-- wp:post-navigation-link {\"type\":\"previous\",\"taxonomy\":\"category\"} /-->"
+    },
+    {
+      "id": "singular-navigation-taxonomies",
+      "title": "no tags, no format, an unknown taxonomy, names that differ in case or space, and texts PHP reads as empty",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-navigation-link {\"taxonomy\":\"post_tag\"} /--><!-- wp:post-navigation-link {\"taxonomy\":\"post_format\"} /--><!-- wp:post-navigation-link {\"taxonomy\":\"nope\"} /--><!-- wp:post-navigation-link {\"taxonomy\":\"Category\"} /--><!-- wp:post-navigation-link {\"taxonomy\":\"category \"} /--><!-- wp:post-navigation-link {\"taxonomy\":\"0\"} /--><!-- wp:post-navigation-link {\"taxonomy\":\"\"} /--><!-- wp:post-navigation-link {\"taxonomy\":5} /--><!-- wp:post-navigation-link {\"taxonomy\":\"genre\"} /-->"
+    },
+    {
+      "id": "singular-navigation-hostile",
+      "title": "types other than next or previous, arrows not in the map, and legacy alignments breaking out",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-navigation-link {\"type\":\"up\"} /--><!-- wp:post-navigation-link {\"type\":\"Next\"} /--><!-- wp:post-navigation-link {\"type\":\"next \"} /--><!-- wp:post-navigation-link {\"type\":\"\"} /--><!-- wp:post-navigation-link {\"type\":5} /--><!-- wp:post-navigation-link {\"arrow\":\"x\\\"y\",\"textAlign\":\"right\"} /--><!-- wp:post-navigation-link {\"arrow\":\"ARROW\",\"textAlign\":\"r\\\" onclick=\\\"x\"} /--><!-- wp:post-navigation-link {\"type\":\"previous\",\"arrow\":\"\",\"showTitle\":true} /-->"
+    },
+    {
+      "id": "singular-navigation-legacy-alignment-values",
+      "title": "legacy alignment values PHP casts",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-navigation-link {\"textAlign\":\"\"} /--><!-- wp:post-navigation-link {\"textAlign\":\"0\"} /--><!-- wp:post-navigation-link {\"textAlign\":0} /--><!-- wp:post-navigation-link {\"textAlign\":false} /--><!-- wp:post-navigation-link {\"textAlign\":true} /--><!-- wp:post-navigation-link {\"textAlign\":1.5} /--><!-- wp:post-navigation-link {\"textAlign\":null} /-->"
+    },
+    {
+      "id": "singular-navigation-label-values",
+      "title": "labels PHP reads as empty, a space, and a label the schema refuses",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-navigation-link {\"label\":\"\"} /--><!-- wp:post-navigation-link {\"label\":\"0\"} /--><!-- wp:post-navigation-link {\"label\":\" \"} /--><!-- wp:post-navigation-link {\"label\":5} /--><!-- wp:post-navigation-link {\"label\":\"0\",\"showTitle\":true} /--><!-- wp:post-navigation-link {\"label\":\"0\",\"showTitle\":true,\"linkLabel\":true} /--><!-- wp:post-navigation-link {\"showTitle\":\"1\"} /--><!-- wp:post-navigation-link {\"showTitle\":true,\"linkLabel\":1} /-->"
+    },
+    {
+      "id": "singular-navigation-hostile-label",
+      "title": "a label with a NUL and a broken script, raw in the link, and through kses beside the title and as the link label",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-navigation-link {\"label\":\"a\\u0000<scr\\u0000ipt>x</script>\\\" onclick=\\\"y\"} /--><!-- wp:post-navigation-link {\"label\":\"a\\u0000<scr\\u0000ipt>x</script><img src=x onerror=y>\",\"showTitle\":true} /--><!-- wp:post-navigation-link {\"label\":\"<a href=\\\"javascript:z\\\">q</a>\",\"showTitle\":true,\"linkLabel\":true} /--><!-- wp:post-navigation-link {\"label\":\"a\\u0000<scr\\u0000ipt>x</script><img src=x onerror=y>\",\"showTitle\":true,\"linkLabel\":true} /-->"
+    },
+    {
+      "id": "singular-navigation-wrapper-supports",
+      "title": "the anchor, a class name, colours and typography of the wrapper",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-navigation-link {\"anchor\":\"nav-a\",\"className\":\"extra\",\"style\":{\"typography\":{\"textAlign\":\"center\",\"fontSize\":\"12px\"},\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}}},\"textColor\":\"contrast\"} /-->"
+    },
+    {
+      "id": "singular-navigation-home",
+      "title": "the home is not singular",
+      "url": "/",
+      "markup": "<!-- wp:post-navigation-link {\"type\":\"previous\"} /--><!-- wp:post-navigation-link /-->"
+    },
+    {
+      "id": "singular-navigation-archive",
+      "title": "a category archive is not singular",
+      "url": "/category/news/",
+      "markup": "<!-- wp:post-navigation-link {\"type\":\"previous\"} /--><!-- wp:post-navigation-link /-->"
+    },
+    {
+      "id": "singular-navigation-pages",
+      "title": "pages are adjacent among pages by date, and have no categories",
+      "url": "/grand-co/1019-2/",
+      "markup": "<!-- wp:post-navigation-link {\"type\":\"previous\",\"showTitle\":true} /--><!-- wp:post-navigation-link {\"showTitle\":true} /--><!-- wp:post-navigation-link {\"taxonomy\":\"category\"} /-->"
+    },
+    {
+      "id": "singular-navigation-book",
+      "title": "a custom post type among its own posts, and in the same term of its taxonomy",
+      "url": "/book/dune/",
+      "markup": "<!-- wp:post-navigation-link {\"type\":\"previous\"} /--><!-- wp:post-navigation-link {\"showTitle\":true} /--><!-- wp:post-navigation-link {\"taxonomy\":\"genre\"} /--><!-- wp:post-navigation-link {\"taxonomy\":\"category\"} /-->"
+    },
+    {
+      "id": "singular-navigation-private-as-admin",
+      "title": "an administrator sees the private post as the next one, unprefixed",
+      "url": "/2026/03/locked/",
+      "asUser": "alice",
+      "markup": "<!-- wp:post-navigation-link {\"showTitle\":true} /-->"
+    },
+    {
+      "id": "singular-navigation-private-as-its-author",
+      "title": "the private post's author sees it as the next one",
+      "url": "/2026/03/locked/",
+      "asUser": "bob",
+      "markup": "<!-- wp:post-navigation-link {\"showTitle\":true} /-->"
+    },
+    {
+      "id": "singular-navigation-private-as-subscriber",
+      "title": "a subscriber does not see another user's private post",
+      "url": "/2026/03/locked/",
+      "asUser": "eve",
+      "markup": "<!-- wp:post-navigation-link {\"showTitle\":true} /-->"
+    },
+    {
+      "id": "singular-navigation-from-private-as-admin",
+      "title": "from the private post, as an administrator: the draft is never adjacent",
+      "url": "/2026/03/mine/",
+      "asUser": "alice",
+      "markup": "<!-- wp:post-navigation-link {\"type\":\"previous\",\"showTitle\":true} /--><!-- wp:post-navigation-link {\"showTitle\":true} /-->"
+    },
+    {
+      "id": "singular-navigation-protected-adjacent",
+      "title": "the protected post is adjacent, its title unprefixed",
+      "url": "/2026/03/same-time/",
+      "markup": "<!-- wp:post-navigation-link {\"showTitle\":true} /-->"
+    },
+    {
+      "id": "singular-navigation-protected-with-password",
+      "title": "the protected post's own page with its password",
+      "url": "/2026/03/locked/",
+      "postPassword": "secret",
+      "markup": "<!-- wp:post-navigation-link {\"type\":\"previous\"} /--><!-- wp:post-navigation-link /-->"
+    },
+    {
+      "id": "singular-navigation-attachment",
+      "title": "an attachment's previous post is its parent; no attachment is next, with attachment pages on",
+      "url": "/2026/03/hello-world-its-here/attached/",
+      "markup": "<!-- wp:post-navigation-link {\"type\":\"previous\"} /--><!-- wp:post-navigation-link {\"showTitle\":true} /--><!-- wp:post-navigation-link {\"type\":\"previous\",\"showTitle\":true,\"taxonomy\":\"category\"} /-->",
+      "options": {
+        "wp_attachment_pages_enabled": "1"
+      }
+    },
+    {
+      "id": "singular-navigation-unattached",
+      "title": "an attachment without a parent, with attachment pages on",
+      "url": "/photo/",
+      "markup": "<!-- wp:post-navigation-link {\"type\":\"previous\",\"showTitle\":true} /--><!-- wp:post-navigation-link /-->",
+      "options": {
+        "wp_attachment_pages_enabled": "1"
+      }
+    },
+    {
+      "id": "singular-navigation-in-the-content",
+      "title": "the blocks through the content filters of the main post",
+      "url": "/2026/03/hello-world-its-here/",
+      "mode": "the_content",
+      "markup": "<!-- wp:post-navigation-link {\"type\":\"previous\",\"label\":\"Back -- \\\"%title\\\"\"} /--><!-- wp:post-navigation-link {\"showTitle\":true,\"arrow\":\"arrow\"} /-->"
+    }
+  ]
+}

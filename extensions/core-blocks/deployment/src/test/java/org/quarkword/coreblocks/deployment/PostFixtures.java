@@ -215,14 +215,21 @@ public class PostFixtures {
      * text {@code alt} and no generated sizes (so no srcset is written for it). The source file is deleted at once.
      */
     public MediaSnapshot image(SiteId site, String name, int width, int height, String alt) throws Exception {
+        return image(site, name, width, height, alt, Optional.empty());
+    }
+
+    /** {@link #image(SiteId, String, int, int, String)}, attached to {@code parent} when given. */
+    public MediaSnapshot image(SiteId site, String name, int width, int height, String alt, Optional<PostId> parent)
+            throws Exception {
         Path file = Files.createTempFile(Path.of("target"), "post-fixture", ".jpg");
         try {
             ImageIO.write(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "jpg", file.toFile());
-            Upload upload = Upload.builder(name, file)
+            Upload.Builder builder = Upload.builder(name, file)
                     .declaredType("image/jpeg")
                     .altText(alt)
-                    .generateSubSizes(false)
-                    .build();
+                    .generateSubSizes(false);
+            parent.ifPresent(builder::parent);
+            Upload upload = builder.build();
             // an upload is processed outside any transaction: the main site's is the default outside a site scope;
             // another site's is stored in its scope's transaction, then processed with that transaction set aside
             MediaSnapshot image;

@@ -110,7 +110,8 @@ public class PostDataBinding {
         return field.isTextual() ? Optional.of(field.textValue()) : Optional.empty();
     }
 
-    private static String mysqlDate(LocalDateTime local) {
+    /** WordPress's stored form of a local date-time: {@code Y-m-d H:i:s}. */
+    static String mysqlDate(LocalDateTime local) {
         return String.format(
                 "%04d-%02d-%02d %02d:%02d:%02d",
                 local.getYear(),

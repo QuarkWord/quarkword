@@ -4,15 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
+import org.quarkword.lib.wpblocks.Block;
+import org.quarkword.lib.wpblocks.WpBlocks;
 import org.quarkword.lib.wphtml.HtmlTagProcessor;
 import org.quarkword.media.MediaSnapshot;
 import org.quarkword.posts.PostSnapshot;
@@ -33,7 +37,8 @@ class HostilePostAttributesTest {
             Bounded.class,
             PostFixtures.class,
             PostFixtures.Provisioner.class,
-            Jdbc.class);
+            Jdbc.class,
+            TestMainQueries.class);
 
     /**
      * One saved block: its markup, and the tags and sorted attribute names of WordPress's output for it (as
@@ -48,6 +53,9 @@ class HostilePostAttributesTest {
 
     @Inject
     BlockRendering rendering;
+
+    @Inject
+    TestMainQueries queries;
 
     @AfterEach
     void cleanUp() throws Exception {
@@ -450,6 +458,110 @@ class HostilePostAttributesTest {
                         .isNull();
             }
         }
+    }
+
+    /**
+     * The post navigation link on a post's own page, with a next post: a type, arrow or alignment breaking out, labels
+     * holding markup, labels of a megabyte, and labels of placeholders that would repeat a long title or the whole link
+     * until the page is gigabytes long, where WordPress stops at its memory limit and QuarkWord writes the wrapper
+     * without a link.
+     */
+    @Test
+    void postNavigationLinkAttributesNeverAddMarkup() throws Exception {
+        PostSnapshot first = fixtures.create(
+                PostFixtures.post("Main", "<p>Body.</p>").dateGmt(Instant.parse("2021-03-04T05:06:07Z")));
+        PostSnapshot second = fixtures.create(
+                PostFixtures.post("Same time", "<p>Body.</p>").dateGmt(Instant.parse("2021-03-05T05:06:07Z")));
+        // the longest title MySQL stores
+        fixtures.create(
+                PostFixtures.post("t".repeat(65_535), "<p>Body.</p>").dateGmt(Instant.parse("2021-03-06T05:06:07Z")));
+        String placeholders = "%title".repeat(MEGABYTE / 6);
+        String links = "%link".repeat(MEGABYTE / 5);
+        List<Object[]> cases = List.of(
+                new Object[] {
+                    "post-navigation-link type breaking out",
+                    first,
+                    "<!-- wp:post-navigation-link {\"type\":\"previous\\\" x=\\\"y\"} /-->",
+                    List.of()
+                },
+                new Object[] {
+                    "post-navigation-link arrow and alignment breaking out",
+                    first,
+                    "<!-- wp:post-navigation-link {\"arrow\":\"arrow\\\" onclick=\\\"x\",\"textAlign\":\"r\\\""
+                            + " onclick=\\\"x\"} /-->",
+                    List.of("DIV class", "A href,rel")
+                },
+                new Object[] {
+                    "post-navigation-link link label with a script and a javascript: link",
+                    first,
+                    "<!-- wp:post-navigation-link {\"label\":\"<a href=\\\"javascript:z\\\">q</a><script>x</script>\","
+                            + "\"showTitle\":true,\"linkLabel\":true} /-->",
+                    List.of("DIV class", "A href,rel", "SPAN class", "A href", "SPAN class")
+                },
+                new Object[] {
+                    "post-navigation-link label of a megabyte in the link",
+                    first,
+                    "<!-- wp:post-navigation-link {\"label\":\"<b>" + "a".repeat(MEGABYTE) + "</b>\"} /-->",
+                    List.of("DIV class", "A href,rel", "B ")
+                },
+                new Object[] {
+                    "post-navigation-link label of a megabyte beside the title",
+                    first,
+                    "<!-- wp:post-navigation-link {\"label\":\"<b>" + "a".repeat(MEGABYTE)
+                            + "</b>\\u0000<script>x</script>\",\"showTitle\":true} /-->",
+                    List.of("DIV class", "SPAN class", "B ", "A href,rel")
+                },
+                new Object[] {
+                    "post-navigation-link label of a megabyte of %title with a long title",
+                    second,
+                    "<!-- wp:post-navigation-link {\"label\":\"" + placeholders + "\"} /-->",
+                    List.of("DIV class")
+                },
+                new Object[] {
+                    "post-navigation-link link label of a megabyte of %title with a long title",
+                    second,
+                    "<!-- wp:post-navigation-link {\"label\":\"" + placeholders
+                            + "\",\"showTitle\":true,\"linkLabel\":true} /-->",
+                    List.of("DIV class")
+                },
+                new Object[] {
+                    "post-navigation-link label of a megabyte of %link beside a long title",
+                    second,
+                    "<!-- wp:post-navigation-link {\"label\":\"" + links + "\",\"showTitle\":true} /-->",
+                    List.of("DIV class")
+                });
+        // one render first, outside the bound, so the bound does not count the first request's set-up
+        navigation(first, "<!-- wp:post-navigation-link /-->");
+        for (Object[] c : cases) {
+            String label = (String) c[0];
+            PostSnapshot global = (PostSnapshot) c[1];
+            String markup = (String) c[2];
+            String html = Bounded.bounded(label, markup.length(), () -> navigation(global, markup));
+            assertThat(tags(html)).as("tags and attribute names of %s", label).isEqualTo(c[3]);
+            assertThat(html).as("%s", label).doesNotContain("<script").doesNotContain("javascript:");
+            if (((List<?>) c[3]).size() == 1) {
+                // the link is left out, the wrapper kept
+                assertThat(html)
+                        .as("%s", label)
+                        .isEqualTo("<div class=\"post-navigation-link-next wp-block-post-navigation-link\"></div>");
+            }
+        }
+    }
+
+    /** {@code markup} rendered on the calling thread as {@code global}'s own page, a singular request. */
+    private String navigation(PostSnapshot global, String markup) {
+        return CoreRenders.inRequestHere(scope -> {
+                    queries.set(TestMainQueries.singular(global));
+                    return scope.withPost(Optional.of(global.renderPost()), () -> {
+                        StringBuilder out = new StringBuilder();
+                        for (Block block : WpBlocks.parse(markup)) {
+                            out.append(rendering.render(
+                                    block, OptionalLong.of(global.id().value())));
+                        }
+                        return out.toString();
+                    });
+                })
+                .html();
     }
 
     /** Each opening tag of {@code html}, as its upper-case name and its attribute names in sorted order. */

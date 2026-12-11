@@ -153,7 +153,7 @@ public final class CoreRenders {
         return inRequestHere(work);
     }
 
-    private static Rendered inRequestHere(Work work) {
+    static Rendered inRequestHere(Work work) {
         ManagedContext requestContext = Arc.container().requestContext();
         requestContext.activate();
         try {
