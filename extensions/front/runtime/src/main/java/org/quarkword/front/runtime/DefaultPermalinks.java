@@ -1,9 +1,12 @@
 package org.quarkword.front.runtime;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.event.Reception;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -21,9 +24,13 @@ import org.quarkword.front.FrontUrls;
 import org.quarkword.front.Permalinks;
 import org.quarkword.lib.phpurl.PagenumLinks;
 import org.quarkword.lib.phpurl.PhpUrls;
+import org.quarkword.posts.PostDeleted;
 import org.quarkword.posts.PostPermissions;
+import org.quarkword.posts.PostRestored;
+import org.quarkword.posts.PostSaved;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PostStatuses;
+import org.quarkword.posts.PostTrashed;
 import org.quarkword.posts.PostTypes;
 import org.quarkword.posts.runtime.Hierarchy;
 import org.quarkword.posts.runtime.PostEntity;
@@ -33,15 +40,23 @@ import org.quarkword.posts.runtime.Slugs;
 import org.quarkword.security.UserProfile;
 import org.quarkword.security.UserProfiles;
 import org.quarkword.taxonomy.Taxonomies;
+import org.quarkword.taxonomy.TermCreated;
+import org.quarkword.taxonomy.TermDeleted;
 import org.quarkword.taxonomy.TermSnapshot;
+import org.quarkword.taxonomy.TermUpdated;
 import org.quarkword.taxonomy.Terms;
+import org.quarkword.taxonomy.runtime.TermEntity;
+import org.quarkword.taxonomy.runtime.TermHierarchy;
+import org.quarkword.taxonomy.runtime.TermRepository;
 
 /**
  * WordPress's link template over the current site's options and registries. A post's link is plain when its status
  * is not viewable, unless it is private and the current visitor may read it (or protected and the editor's template
  * is wanted); an attachment takes its parent's status. Parents and the pages of the reading settings are read as
  * stored, without capability checks, as WordPress reads them while building a link. The structure is read once per
- * request.
+ * request. Each parent read for a link path (a page's ancestors, a hierarchical term's) is kept for the rest of the
+ * request, as WordPress's object cache keeps them, so a trail of links to every level of a deep hierarchy reads each
+ * level once; a saved, trashed, restored or deleted post and a created, updated or deleted term empty the kept reads.
  */
 @RequestScoped
 public class DefaultPermalinks implements Permalinks {
@@ -75,7 +90,25 @@ public class DefaultPermalinks implements Permalinks {
     @Inject
     UserProfiles profiles;
 
+    @Inject
+    TermRepository termRows;
+
     private Structure structure;
+
+    /** The parent and slug of each post read for a link path in this request, by site and id. */
+    private final Map<PostKey, Optional<Node>> storedPosts = new HashMap<>();
+
+    /** The parent and slug of each term read for a link path in this request, by site, taxonomy and id. */
+    private final Map<TermKey, Optional<Node>> storedTerms = new HashMap<>();
+
+    /** A post read for a link path: its site and id. */
+    private record PostKey(SiteId site, long id) {}
+
+    /** A term read for a link path: its site, taxonomy and id. */
+    private record TermKey(SiteId site, String taxonomy, long id) {}
+
+    /** A stored row's parent id (empty for none) and slug. */
+    private record Node(Optional<Long> parent, String slug) {}
 
     Structure structure() {
         if (structure == null) {
@@ -278,15 +311,43 @@ public class DefaultPermalinks implements Permalinks {
         return defaultCategory.map(TermSnapshot::slug).orElse("");
     }
 
-    /** The slugs of the term's ancestors, farthest first, then its own, joined with slashes. */
+    /**
+     * The slugs of the term's ancestors, farthest first, then its own, joined with slashes. The ancestors are
+     * WordPress's {@code get_ancestors} (none for a taxonomy without hierarchy), read as stored.
+     */
     private String hierarchicalSlug(TermSnapshot term, String taxonomy) {
-        List<TermId> ancestors = terms.ancestors(term.id(), taxonomy);
+        boolean hierarchical =
+                taxonomies.find(taxonomy).map(TaxonomyDefinition::hierarchical).orElse(false);
+        SiteId siteId = site.siteId();
+        List<TermId> ancestors = hierarchical
+                ? TermHierarchy.ancestors(term.id(), id -> storedTermParent(siteId, taxonomy, id))
+                : List.of();
         List<String> slugs = new ArrayList<>();
         for (int i = ancestors.size() - 1; i >= 0; i--) {
-            terms.find(ancestors.get(i), taxonomy).ifPresent(ancestor -> slugs.add(ancestor.slug()));
+            storedTerm(siteId, taxonomy, ancestors.get(i)).ifPresent(ancestor -> slugs.add(ancestor.slug()));
         }
         slugs.add(term.slug());
         return String.join("/", slugs);
+    }
+
+    /** The stored parent of the term when that parent is a term of the same taxonomy, as the taxonomy module reads it. */
+    private Optional<TermId> storedTermParent(SiteId siteId, String taxonomy, TermId id) {
+        return storedTerm(siteId, taxonomy, id)
+                .flatMap(Node::parent)
+                .map(TermId::of)
+                .filter(parent -> storedTerm(siteId, taxonomy, parent).isPresent());
+    }
+
+    /** The term's stored parent and slug, read once per request. */
+    private Optional<Node> storedTerm(SiteId siteId, String taxonomy, TermId id) {
+        TermKey key = new TermKey(siteId, taxonomy, id.value());
+        Optional<Node> held = storedTerms.get(key);
+        if (held == null) {
+            held = termRows.findTerm(siteId, id, taxonomy)
+                    .map((TermEntity row) -> new Node(Optional.ofNullable(row.parentId), row.slug));
+            storedTerms.put(key, held);
+        }
+        return held;
     }
 
     /** WordPress's {@code get_page_uri}: the ancestors' slugs, farthest first, then the post's own. */
@@ -301,17 +362,55 @@ public class DefaultPermalinks implements Permalinks {
         List<PostId> ancestors = Hierarchy.ancestors(
                 post.id(),
                 post.parent(),
-                id -> posts.findPost(siteId, id)
-                        .flatMap(row -> Optional.ofNullable(row.parentId))
-                        .map(PostId::of));
+                id -> storedPost(siteId, id).flatMap(Node::parent).map(PostId::of));
         StringBuilder path = new StringBuilder();
         for (PostId ancestor : ancestors) {
-            Optional<PostEntity> row = posts.findPost(siteId, ancestor);
-            if (row.isPresent() && !PostRules.phpEmpty(row.get().slug)) {
-                path.insert(0, row.get().slug + "/");
+            Optional<Node> row = storedPost(siteId, ancestor);
+            if (row.isPresent() && !PostRules.phpEmpty(row.get().slug())) {
+                path.insert(0, row.get().slug() + "/");
             }
         }
         return path.toString();
+    }
+
+    /** The post's stored parent and slug, read once per request. */
+    private Optional<Node> storedPost(SiteId siteId, PostId id) {
+        PostKey key = new PostKey(siteId, id.value());
+        Optional<Node> held = storedPosts.get(key);
+        if (held == null) {
+            held = posts.findPost(siteId, id)
+                    .map((PostEntity row) -> new Node(Optional.ofNullable(row.parentId), row.slug));
+            storedPosts.put(key, held);
+        }
+        return held;
+    }
+
+    void postSaved(@Observes(notifyObserver = Reception.IF_EXISTS) PostSaved event) {
+        storedPosts.clear();
+    }
+
+    void postTrashed(@Observes(notifyObserver = Reception.IF_EXISTS) PostTrashed event) {
+        storedPosts.clear();
+    }
+
+    void postRestored(@Observes(notifyObserver = Reception.IF_EXISTS) PostRestored event) {
+        storedPosts.clear();
+    }
+
+    void postDeleted(@Observes(notifyObserver = Reception.IF_EXISTS) PostDeleted event) {
+        storedPosts.clear();
+    }
+
+    void termCreated(@Observes(notifyObserver = Reception.IF_EXISTS) TermCreated event) {
+        storedTerms.clear();
+    }
+
+    void termUpdated(@Observes(notifyObserver = Reception.IF_EXISTS) TermUpdated event) {
+        storedTerms.clear();
+    }
+
+    void termDeleted(@Observes(notifyObserver = Reception.IF_EXISTS) TermDeleted event) {
+        storedTerms.clear();
     }
 
     @Override
@@ -342,11 +441,9 @@ public class DefaultPermalinks implements Permalinks {
                 : urls.home("?taxonomy=" + taxonomy + "&term=" + value);
     }
 
-    /** A post format term's slug without its {@code post-format-} prefix, as the format links name it. */
+    /** A post format term's slug without any {@code post-format-} in it, as WordPress's format links name it. */
     private static String formatSlug(String taxonomy, String slug) {
-        return taxonomy.equals("post_format") && slug.startsWith(POST_FORMAT_PREFIX)
-                ? slug.substring(POST_FORMAT_PREFIX.length())
-                : slug;
+        return taxonomy.equals("post_format") ? slug.replace(POST_FORMAT_PREFIX, "") : slug;
     }
 
     @Override
