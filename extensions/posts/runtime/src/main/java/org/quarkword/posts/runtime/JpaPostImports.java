@@ -14,12 +14,14 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 import org.quarkword.core.PostId;
+import org.quarkword.core.QuarkWordClock;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.persistence.runtime.JsonValues;
 import org.quarkword.posts.MetaKeyDefinition;
 import org.quarkword.posts.PostException;
 import org.quarkword.posts.PostImports;
+import org.quarkword.posts.PostParentChanged;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.RegisteredMeta;
 import org.quarkword.posts.SaveFilters;
@@ -28,7 +30,8 @@ import org.quarkword.posts.SaveFilters;
  * The importer's writes. Each checks the {@code import} capability and the post first, then takes the site's post
  * lock and the post's row lock and reads the row again under it, as every writer of the meta column must. Fields are
  * written on the managed row: meta, parent and text move the version, so an editor's save based on an older read is
- * refused, but the modification date stays and no save event fires.
+ * refused, but the modification date stays and no save event fires. Setting a parent fires {@link PostParentChanged}
+ * alone, so caches of the post's parent (its permalink's path) forget it.
  */
 @ApplicationScoped
 public class JpaPostImports implements PostImports {
@@ -50,6 +53,12 @@ public class JpaPostImports implements PostImports {
 
     @Inject
     RegisteredMeta registered;
+
+    @Inject
+    PostEvents events;
+
+    @Inject
+    QuarkWordClock clock;
 
     @Override
     public <T> T filtered(Supplier<T> work) {
@@ -160,6 +169,7 @@ public class JpaPostImports implements PostImports {
             posts.flush();
             return null;
         });
+        events.parentChanged(siteId, PostDates.now(clock), post, parent);
     }
 
     @Override

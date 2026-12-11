@@ -271,7 +271,7 @@ writes move the version, so an editor's save based on an older read is refused.
 - `stick(post)`: sticky for any type and password, as the importer's `stick_post` does.
 - `setParent(post, parent)` and `replaceText(post, content, excerpt)`: the parent and text backfills the importer writes
   with plain SQL. The parent must be a post of the same site, with no loop check; the text is stored as given, with no
-  kses.
+  kses. Setting a parent fires `PostParentChanged` (no save event, so no revision).
 - `filtered(work)`: runs the work with every save of the calling thread filtered, whatever the caller may save
   unfiltered. This is WordPress's `force_filtered_html_on_import`, which a network turns on for every import: kses on
   title, content and excerpt, custom CSS stripped from blocks (also for a caller with `edit_css`), the `footnotes`
@@ -392,6 +392,7 @@ it for rollback, whatever the exception type) and again to `@ObservesAsync` obse
 | `PostDeleted` | `deleted_post`, `deleted_post_{type}` | after the delete, with the post's id and type |
 | `AttachmentAdded` | `add_attachment` | an attachment created by `create`, in place of the save events |
 | `AttachmentEdited` | `edit_attachment`, `attachment_updated` | an attachment updated by `update`, with the attachment before and after, in place of the save events |
+| `PostParentChanged` | (none) | `PostImports.setParent`, with the post and its new parent; the importer's other writes fire nothing |
 
 Saves of attachments by `create` and `update` fire `AttachmentAdded` and `AttachmentEdited` instead of the save events
 (`PostStatusChanged`, `PostPublished`, `PostScheduled`, `PostUpdated`, `PostSaved`, `PostCreated`), as WordPress
@@ -406,6 +407,9 @@ post's assignments.
 
 The revisions module observes `PostSaved` (except for a new post) and `PostDeleting` inside the saving transaction: it
 saves a revision after every update-like save, and removes a deleted post's revisions one by one.
+
+The front module's permalinks observe the save, trash, restore and delete events, `PostParentChanged`,
+`AttachmentAdded` and `AttachmentEdited`: each forgets the parents and slugs read for link paths earlier in the request.
 
 The scheduling module calls `publishIfDue` as the system identity for due posts, which fires the publish events as
 `publish` does.

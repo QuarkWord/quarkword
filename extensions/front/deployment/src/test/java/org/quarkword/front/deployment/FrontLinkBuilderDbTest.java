@@ -24,6 +24,7 @@ import org.quarkword.core.UserId;
 import org.quarkword.front.runtime.FrontLinkBuilder;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostChanges;
+import org.quarkword.posts.PostImports;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
 import org.quarkword.posts.runtime.PostEntity;
@@ -68,6 +69,9 @@ class FrontLinkBuilderDbTest {
 
     @Inject
     Terms terms;
+
+    @Inject
+    PostImports imports;
 
     @BeforeEach
     void cast() {
@@ -280,6 +284,37 @@ class FrontLinkBuilderDbTest {
                     "category",
                     TermChanges.builder().parent(other.value()).build());
             assertThat(links.term("category", leaf, "leaf")).isEqualTo(HOME + "/category/other/leaf/");
+            return null;
+        });
+    }
+
+    /**
+     * A link built after an import re-parented one of the page's ancestors in the same request follows the change, as
+     * does one built after an ancestor that is an attachment was edited: neither write is a post save.
+     */
+    @Test
+    void anImportedParentAndAnEditedAttachmentAreReadAgain() throws Exception {
+        UserId admin = TestData.profile(dataSource, "importer", "importer-" + site.value());
+        TestData.member(dataSource, TestData.MAIN, admin, "[\"administrator\"]");
+        TestData.member(dataSource, site, admin, "[\"administrator\"]");
+        String date = "2025-11-20T10:15:30Z";
+        PostId first = TestData.post(dataSource, site, "page", "publish", "first", alice, null, date, false);
+        PostId second = TestData.post(dataSource, site, "page", "publish", "second", alice, null, date, false);
+        PostId middle = TestData.post(dataSource, site, "page", "publish", "middle", alice, first, date, false);
+        PostId leaf = TestData.post(dataSource, site, "page", "publish", "leaf", alice, middle, date, false);
+        Identities.onSite(site, Identities.user(admin), () -> {
+            assertThat(links.post(snapshot(leaf))).isEqualTo(HOME + "/first/middle/leaf/");
+            imports.setParent(middle, second);
+            assertThat(links.post(snapshot(leaf))).isEqualTo(HOME + "/second/middle/leaf/");
+            return null;
+        });
+
+        PostId file = TestData.post(dataSource, site, "attachment", "inherit", "file", alice, null, date, false);
+        PostId under = TestData.post(dataSource, site, "page", "publish", "under", alice, file, date, false);
+        Identities.onSite(site, Identities.user(admin), () -> {
+            assertThat(links.post(snapshot(under))).isEqualTo(HOME + "/file/under/");
+            posts.update(file, PostChanges.builder().slug("renamed").build());
+            assertThat(links.post(snapshot(under))).isEqualTo(HOME + "/renamed/under/");
             return null;
         });
     }

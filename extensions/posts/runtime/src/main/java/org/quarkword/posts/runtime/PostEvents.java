@@ -13,6 +13,7 @@ import org.quarkword.posts.AttachmentEdited;
 import org.quarkword.posts.PostCreated;
 import org.quarkword.posts.PostDeleted;
 import org.quarkword.posts.PostDeleting;
+import org.quarkword.posts.PostParentChanged;
 import org.quarkword.posts.PostPublished;
 import org.quarkword.posts.PostRestored;
 import org.quarkword.posts.PostSaved;
@@ -68,6 +69,9 @@ public class PostEvents {
 
     @Inject
     Event<StickyChanged> stickyChanged;
+
+    @Inject
+    Event<PostParentChanged> parentChanged;
 
     @Inject
     Event<PostTrashed> trashedEvent;
@@ -152,6 +156,11 @@ public class PostEvents {
     /** A post was stuck or unstuck. */
     public void sticky(SiteId site, Instant at, PostId post, boolean sticky) {
         transactions.publish(stickyChanged, new StickyChanged(site, at, post, sticky));
+    }
+
+    /** An import set a post's parent. */
+    public void parentChanged(SiteId site, Instant at, PostId post, PostId parent) {
+        transactions.publish(parentChanged, new PostParentChanged(site, at, post, parent));
     }
 
     /** A post was moved to the trash; fired for every type, attachments included. */

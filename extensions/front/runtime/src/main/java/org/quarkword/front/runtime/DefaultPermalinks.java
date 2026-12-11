@@ -24,7 +24,10 @@ import org.quarkword.front.FrontUrls;
 import org.quarkword.front.Permalinks;
 import org.quarkword.lib.phpurl.PagenumLinks;
 import org.quarkword.lib.phpurl.PhpUrls;
+import org.quarkword.posts.AttachmentAdded;
+import org.quarkword.posts.AttachmentEdited;
 import org.quarkword.posts.PostDeleted;
+import org.quarkword.posts.PostParentChanged;
 import org.quarkword.posts.PostPermissions;
 import org.quarkword.posts.PostRestored;
 import org.quarkword.posts.PostSaved;
@@ -95,7 +98,10 @@ public class DefaultPermalinks implements Permalinks {
 
     private Structure structure;
 
-    /** The parent and slug of each post read for a link path in this request, by site and id. */
+    /**
+     * The parent and slug of each post read for a link path in this request, by site and id; forgotten on any post
+     * save, trash, restore or deletion, an import's parent change and an attachment's addition or edit.
+     */
     private final Map<PostKey, Optional<Node>> storedPosts = new HashMap<>();
 
     /** The parent and slug of each term read for a link path in this request, by site, taxonomy and id. */
@@ -398,6 +404,18 @@ public class DefaultPermalinks implements Permalinks {
     }
 
     void postDeleted(@Observes(notifyObserver = Reception.IF_EXISTS) PostDeleted event) {
+        storedPosts.clear();
+    }
+
+    void parentChanged(@Observes(notifyObserver = Reception.IF_EXISTS) PostParentChanged event) {
+        storedPosts.clear();
+    }
+
+    void attachmentAdded(@Observes(notifyObserver = Reception.IF_EXISTS) AttachmentAdded event) {
+        storedPosts.clear();
+    }
+
+    void attachmentEdited(@Observes(notifyObserver = Reception.IF_EXISTS) AttachmentEdited event) {
         storedPosts.clear();
     }
 
