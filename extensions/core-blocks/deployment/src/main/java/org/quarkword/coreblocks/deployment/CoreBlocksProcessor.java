@@ -47,6 +47,7 @@ import org.quarkword.coreblocks.runtime.blocks.PostDataBinding;
 import org.quarkword.coreblocks.runtime.blocks.PostDateRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostExcerptRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostFeaturedImageRenderer;
+import org.quarkword.coreblocks.runtime.blocks.PostTermsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostTitleRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ReadMoreRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ShortcodeBlockRenderer;
@@ -118,7 +119,8 @@ class CoreBlocksProcessor {
                 PostAuthorRenderer.class,
                 PostAuthorNameRenderer.class,
                 PostAuthorBiographyRenderer.class,
-                PostFeaturedImageRenderer.class);
+                PostFeaturedImageRenderer.class,
+                PostTermsRenderer.class);
     }
 
     /**

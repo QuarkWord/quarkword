@@ -40,6 +40,7 @@ import org.quarkword.security.SystemIdentity;
 import org.quarkword.security.UserImports;
 import org.quarkword.security.UserProfile;
 import org.quarkword.security.UserProvisioner;
+import org.quarkword.taxonomy.PostFormats;
 import org.quarkword.taxonomy.TermChanges;
 import org.quarkword.taxonomy.TermRef;
 import org.quarkword.taxonomy.TermSnapshot;
@@ -66,6 +67,9 @@ public class PostFixtures {
 
     @Inject
     Terms terms;
+
+    @Inject
+    PostFormats formats;
 
     @Inject
     UserImports imports;
@@ -170,11 +174,19 @@ public class PostFixtures {
 
     /** A category of the main site named {@code name}, under {@code parent} (0 for none). */
     public TermSnapshot category(String name, long parent) throws Exception {
-        TermSnapshot term = on(
-                MAIN,
-                () -> terms.create(
-                        "category",
-                        TermChanges.builder().name(name).parent(parent).build()));
+        return term("category", name, parent);
+    }
+
+    /**
+     * A term of the main site's {@code taxonomy} named {@code name} (stored as WordPress's save filters store it),
+     * under {@code parent} (0 for none; a flat taxonomy takes none).
+     */
+    public TermSnapshot term(String taxonomy, String name, long parent) throws Exception {
+        TermChanges.Builder changes = TermChanges.builder().name(name);
+        if (parent != 0) {
+            changes.parent(parent);
+        }
+        TermSnapshot term = on(MAIN, () -> terms.create(taxonomy, changes.build()));
         createdTerms.add(term);
         return term;
     }
@@ -183,6 +195,14 @@ public class PostFixtures {
     public void terms(PostSnapshot post, String taxonomy, TermId... ids) throws Exception {
         List<TermRef> refs = Arrays.stream(ids).map(TermRef::id).toList();
         on(post.site(), () -> terms.setPostTerms(post.id(), taxonomy, refs, false));
+    }
+
+    /** Sets {@code post}'s format ({@code aside}, {@code gallery}…), a term of the {@code post_format} taxonomy. */
+    public void format(PostSnapshot post, String slug) throws Exception {
+        on(post.site(), () -> {
+            formats.set(post.id(), slug);
+            return null;
+        });
     }
 
     /** Sets {@code post}'s featured image ({@code _thumbnail_id}, stored as text as WordPress stores it). */

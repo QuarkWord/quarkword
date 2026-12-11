@@ -203,7 +203,47 @@ class HostilePostAttributesTest {
                         "post-author justification of a megabyte",
                         "<!-- wp:post-author {\"showAvatar\":false,\"itemsJustification\":\""
                                 + "x\\\" ".repeat(MEGABYTE / 3) + "\"} /-->",
-                        List.of("DIV class", "DIV class", "P class")));
+                        List.of("DIV class", "DIV class", "P class")),
+                new Case(
+                        "post-terms separator, prefix, suffix and alignment breaking out",
+                        "<!-- wp:post-terms {\"term\":\"category\",\"prefix\":\"Tags: <b>x</b><script>s</script>\\\""
+                                + " onclick=\\\"y\",\"suffix\":\"<i>end</i><img src=x onerror=y>\",\"separator\":"
+                                + "\" <|> \\\"><script>\",\"textAlign\":\"center\\\" x=\\\"y\"} /-->",
+                        List.of(
+                                "DIV class",
+                                "SPAN class",
+                                "B ",
+                                "A href,rel",
+                                "SPAN class",
+                                "A href,rel",
+                                "SPAN class",
+                                "I ",
+                                "IMG src")),
+                new Case(
+                        "post-terms separator and prefix with NUL",
+                        "<!-- wp:post-terms {\"term\":\"category\",\"separator\":\"a\\u0000\\\"><scr\\u0000ipt>x"
+                                + "</script>\",\"prefix\":\"a\\u0000<scr\\u0000ipt>x</script>\"} /-->",
+                        List.of("DIV class", "SPAN class", "A href,rel", "SPAN class", "A href,rel")),
+                new Case(
+                        "post-terms prefix of a megabyte",
+                        "<!-- wp:post-terms {\"term\":\"category\",\"prefix\":\"<b>" + "a".repeat(MEGABYTE)
+                                + "</b>\"} /-->",
+                        List.of("DIV class", "SPAN class", "B ", "A href,rel", "SPAN class", "A href,rel")),
+                new Case(
+                        "post-terms suffix of a megabyte",
+                        "<!-- wp:post-terms {\"term\":\"category\",\"suffix\":\"<b>" + "a".repeat(MEGABYTE)
+                                + "</b>\"} /-->",
+                        List.of("DIV class", "A href,rel", "SPAN class", "A href,rel", "SPAN class", "B ")),
+                new Case(
+                        "post-terms separator of a megabyte",
+                        "<!-- wp:post-terms {\"term\":\"category\",\"separator\":\"" + "x\\\" ".repeat(MEGABYTE / 3)
+                                + "\"} /-->",
+                        List.of("DIV class", "A href,rel", "SPAN class", "A href,rel")),
+                new Case(
+                        "post-terms legacy alignment of a megabyte",
+                        "<!-- wp:post-terms {\"term\":\"category\",\"textAlign\":\"" + "x\\\" ".repeat(MEGABYTE / 3)
+                                + "\"} /-->",
+                        List.of("DIV class", "A href,rel", "SPAN class", "A href,rel")));
     }
 
     /** The avatar image's tag as {@link #tags} writes it. */
@@ -353,6 +393,26 @@ class HostilePostAttributesTest {
                         + " style=\"object-fit:cover;\"></figure>");
     }
 
+    /**
+     * A post terms prefix of a megabyte of unclosed tags: kses keeps each tag, as WordPress's does (its output holds
+     * the same 349,525 {@code <i>} tags), in time and memory linear in the prefix.
+     */
+    @Test
+    void postTermsPrefixOfAMegabyteOfTags() throws Exception {
+        PostSnapshot post = fixtures.create(PostFixtures.post("Plain", "<p>Body.</p>"));
+        fixtures.terms(post, "category", fixtures.category("Local", 0).id());
+        String markup =
+                "<!-- wp:post-terms {\"term\":\"category\",\"prefix\":\"" + "<i>".repeat(MEGABYTE / 3) + "\"} /-->";
+        String html = Bounded.bounded(
+                "post terms prefix of a megabyte of tags",
+                markup.length(),
+                () -> CoreRenders.doBlocksOnThisThread(rendering, markup, post.renderPost()));
+        List<String> tags = tags(html);
+        assertThat(tags).hasSize(MEGABYTE / 3 + 3);
+        assertThat(tags.subList(0, 3)).containsExactly("DIV class", "SPAN class", "I ");
+        assertThat(tags.subList(tags.size() - 2, tags.size())).containsExactly("I ", "A href,rel");
+    }
+
     /** {@code markup} rendered for {@code post}, bounded. */
     private String featured(PostSnapshot post, String markup) {
         return Bounded.bounded(
@@ -369,6 +429,12 @@ class HostilePostAttributesTest {
         fixtures.member(PostFixtures.MAIN, author.id(), "author");
         PostSnapshot post = fixtures.create(PostFixtures.post("Hello \"World\" -- it's <em>here</em>", "<p>Body.</p>")
                 .author(author.id()));
+        // two categories, so the post terms block writes a separator
+        fixtures.terms(
+                post,
+                "category",
+                fixtures.category("Local", 0).id(),
+                fixtures.category("News & Views", 0).id());
         for (Case c : cases()) {
             String html = Bounded.bounded(
                     c.label(),

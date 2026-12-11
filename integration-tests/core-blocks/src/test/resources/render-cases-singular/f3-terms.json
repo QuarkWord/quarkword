@@ -1,0 +1,128 @@
+{
+  "fixtures": "singular",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "singular-terms-categories",
+      "title": "the post's categories with the default separator, a child category linked under its parent's slug, and a name stored with an entity",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-terms {\"term\":\"category\"} /-->"
+    },
+    {
+      "id": "singular-terms-tags-prefix-suffix-separator",
+      "title": "tags ordered by name ignoring case, a prefix and a suffix through kses, a separator with markup escaped, and the legacy alignment",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-terms {\"term\":\"post_tag\",\"prefix\":\"Tags: <b>x</b><script>s</script>\",\"suffix\":\"<i>end</i>\",\"separator\":\" <|> \",\"textAlign\":\"center\"} /-->"
+    },
+    {
+      "id": "singular-terms-empty-separator",
+      "title": "a separator PHP reads as empty is a single space; a space is kept",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-terms {\"term\":\"category\",\"separator\":\"\"} /--><!-- wp:post-terms {\"term\":\"category\",\"separator\":\"0\"} /--><!-- wp:post-terms {\"term\":\"category\",\"separator\":\" \"} /-->"
+    },
+    {
+      "id": "singular-terms-gates",
+      "title": "no taxonomy, one that is not publicly queryable, one that is not registered, a post without a format, and taxonomy names that name none",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-terms /--><!-- wp:post-terms {\"term\":\"nav_menu\"} /--><!-- wp:post-terms {\"term\":\"nope\"} /--><!-- wp:post-terms {\"term\":\"post_format\"} /--><!-- wp:post-terms {\"term\":\"Category\"} /--><!-- wp:post-terms {\"term\":\"\"} /--><!-- wp:post-terms {\"term\":\"0\"} /--><!-- wp:post-terms {\"term\":5} /-->"
+    },
+    {
+      "id": "singular-terms-no-tags",
+      "title": "a post without tags writes nothing, even with a prefix",
+      "url": "/2026/03/earlier-post/",
+      "markup": "<!-- wp:post-terms {\"term\":\"post_tag\",\"prefix\":\"P\"} /-->"
+    },
+    {
+      "id": "singular-terms-page",
+      "title": "a page has no categories",
+      "url": "/grand-co/1019-2/child-page/",
+      "markup": "<!-- wp:post-terms {\"term\":\"category\"} /--><!-- wp:post-terms {\"term\":\"post_tag\"} /-->"
+    },
+    {
+      "id": "singular-terms-custom-taxonomy",
+      "title": "a book's term of a hierarchical custom taxonomy with an entity in its name, and a taxonomy not attached to books",
+      "url": "/book/dune/",
+      "markup": "<!-- wp:post-terms {\"term\":\"genre\"} /--><!-- wp:post-terms {\"term\":\"category\"} /-->"
+    },
+    {
+      "id": "singular-terms-protected",
+      "title": "a password-protected post's terms are shown without its password",
+      "url": "/2026/03/locked/",
+      "markup": "<!-- wp:post-terms {\"term\":\"category\",\"prefix\":\"In \"} /-->"
+    },
+    {
+      "id": "singular-terms-loop",
+      "title": "a loop over a parent category's archive (its child's posts included, one moved a day earlier so no two dates tie): each post's categories and tags",
+      "url": "/category/news/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "sametime",
+            "id": 1005,
+            "title": "Same time",
+            "content": "<!-- wp:paragraph -->\n<p>Same.</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2026-03-03 05:06:07",
+            "termRefs": [
+              "local"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:post-terms {\"term\":\"category\"} /--><!-- wp:post-terms {\"term\":\"post_tag\",\"separator\":\" / \"} /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "singular-terms-hostile",
+      "title": "a prefix and a suffix carrying a NUL, a script, an event handler, a javascript: link, a filtered style and unclosed tags; a separator with quotes, markup and references; a class name, an anchor and an alignment breaking out",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-terms {\"term\":\"category\",\"prefix\":\"a\\u0000<scr\\u0000ipt>x</script>\\\" onclick=\\\"y<p style=\\\"color:red;behavior:url(x)\\\" data-x=\\\"1\\\">p</p>&bogus; & <b>\",\"suffix\":\"<img src=x onerror=y><a href=\\\"javascript:z\\\">q</a><em>z\",\"separator\":\"a\\u0000b&amp;c&x\\\"y'z &lt; &#039; &nbsp; &#0; \\\"><script>\",\"className\":\"a\\\" onclick=\\\"b\",\"anchor\":\"x\\\" y=\\\"z\",\"textAlign\":\"left\\\" x=\\\"y\"} /-->"
+    },
+    {
+      "id": "singular-terms-wrapper-supports",
+      "title": "colours, typography, spacing, a border and a link colour on the wrapper, which goes through kses with the prefix",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-terms {\"term\":\"category\",\"prefix\":\"P\",\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}},\"color\":{\"text\":\"#123456\",\"background\":\"#fff\"},\"typography\":{\"fontSize\":\"12px\",\"textAlign\":\"right\",\"letterSpacing\":\"1px\"},\"spacing\":{\"padding\":{\"top\":\"1px\"}},\"border\":{\"radius\":\"3px\",\"width\":\"1px\",\"style\":\"solid\",\"color\":\"#000\"}},\"fontFamily\":\"x\"} /-->"
+    },
+    {
+      "id": "singular-terms-legacy-alignment-values",
+      "title": "the legacy alignment written as PHP writes the set value: empty, \"0\", true, a float",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-terms {\"term\":\"category\",\"textAlign\":\"\"} /--><!-- wp:post-terms {\"term\":\"category\",\"textAlign\":\"0\"} /--><!-- wp:post-terms {\"term\":\"category\",\"textAlign\":true} /--><!-- wp:post-terms {\"term\":\"category\",\"textAlign\":1.5} /--><!-- wp:post-terms {\"term\":\"category\",\"textAlign\":null} /-->"
+    },
+    {
+      "id": "singular-terms-in-the-content",
+      "title": "through the_content: the terms' markup after the content filters",
+      "url": "/2026/03/hello-world-its-here/",
+      "mode": "the_content",
+      "markup": "<!-- wp:post-terms {\"term\":\"post_tag\",\"prefix\":\"Tags -- \\\"quoted\\\" \",\"separator\":\" -- \"} /-->"
+    },
+    {
+      "id": "singular-terms-post-format",
+      "title": "a post with a format: the format term is written with the format's label, linked to the format's archive",
+      "url": "/2026/03/later-in-news/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "next2",
+            "id": 1004,
+            "title": "Later in news",
+            "content": "<!-- wp:paragraph -->\n<p>Later news.</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2026-03-09 10:00:00",
+            "termRefs": [
+              "news"
+            ],
+            "format": "aside"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-terms {\"term\":\"post_format\"} /--><!-- wp:qw-test/loop --><!-- wp:post-terms {\"term\":\"post_format\",\"prefix\":\"F: \"} /--><!-- /wp:qw-test/loop -->"
+    }
+  ]
+}

@@ -45,6 +45,7 @@ singular-avatar-default-in-the-content styles D6 wp-img-auto-sizes-contain is qu
 singular-author-defaults-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 singular-featured-default-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 singular-featured-first-image-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+singular-terms-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 # A featured image is read only for a post the viewer may read; every post of the run is one the visitor may read.
 none html D16 a post the viewer may not read has no featured image here, nor does a featured image block whose context postId is not an integer above 0 or a text of digits; WordPress reads any post's thumbnail id, " 6" and 6.7 as post 6, and no case renders such a post
 
@@ -106,7 +107,7 @@ mixed-infinite-attributes-in-the-content footer D35 the lightbox image adds the 
 # WordPress writes the tag name a post title level gives, which no well-formed page holds.
 none html D36 a post title level outside the integers 0 to 6 renders the default h2; WordPress writes <h7>, <h-1> or <h0>, invalid markup the comparison does not render
 # The post blocks read their context post as the viewer may read it; every loop of the singular run lists posts the visitor may read.
-none html D37 a post the viewer may not read, named by a block's context, shows no title, no read more, no excerpt, no post date or post date link, and no avatar, name or biography of its author; no visitor's main query of the run lists such a post
+none html D37 a post the viewer may not read, named by a block's context, shows no title, no read more, no excerpt, no post date or post date link, no avatar, name or biography of its author, and no terms; no visitor's main query of the run lists such a post
 # An avatar userId or author query variable that is not a positive id counts as absent; WordPress reads its absolute value or hashes it.
 none html D39 a negative, fractional or non-digit avatar userId shows the post's author, and such an author query variable no avatar and no post author blocks; WordPress shows user 5 for -5, user 1 for 1.5, the default image for "00", hashes other author text, and writes the post author blocks with an empty name (numeric text such as " 2", "+2" or "2.0" names user 2, and -2 shows user 2's avatar); the run's cases use only ids both read alike
 none html D46 a post content block whose context postId is a list or an object, and a post author or author name block whose context postType is one, write nothing; no core block provides such a postId or postType, so no case can render one
