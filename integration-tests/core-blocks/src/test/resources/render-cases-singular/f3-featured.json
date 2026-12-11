@@ -1,0 +1,177 @@
+{
+  "fixtures": "singular",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "singular-featured-default",
+      "title": "the defaults on the post's page: the full image as the post-thumbnail size, lazy outside the loop",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-featured-image /-->"
+    },
+    {
+      "id": "singular-featured-default-in-the-content",
+      "title": "the defaults through the_content: the thumbnail's loading attributes are left to the content pass",
+      "url": "/2026/03/hello-world-its-here/",
+      "mode": "the_content",
+      "markup": "<!-- wp:post-featured-image /-->"
+    },
+    {
+      "id": "singular-featured-medium-link-dimensions",
+      "title": "the medium size linked to the post in a new tab with a rel, an aspect ratio, a width, a height and a scale",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-featured-image {\"sizeSlug\":\"medium\",\"isLink\":true,\"rel\":\"nofollow\",\"linkTarget\":\"_blank\",\"aspectRatio\":\"16/9\",\"width\":\"300px\",\"height\":\"200px\",\"scale\":\"contain\"} /-->"
+    },
+    {
+      "id": "singular-featured-aspect-auto",
+      "title": "the aspect ratio auto with a width only: the full width and an automatic height",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-featured-image {\"aspectRatio\":\"auto\",\"width\":\"50%\"} /-->"
+    },
+    {
+      "id": "singular-featured-overlay-border",
+      "title": "an overlay with a preset and a custom colour and gradient, and a border whose classes replace the size classes",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-featured-image {\"dimRatio\":50,\"overlayColor\":\"base\",\"gradient\":\"g1\",\"customGradient\":\"linear-gradient(red,blue)\",\"customOverlayColor\":\"#123\",\"style\":{\"border\":{\"radius\":\"8px\",\"width\":\"1px\",\"style\":\"solid\"}},\"borderColor\":\"contrast\"} /-->"
+    },
+    {
+      "id": "singular-featured-hostile-styles",
+      "title": "style values carrying declarations of their own: WordPress writes the extra declarations, QuarkWord leaves those values out",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-featured-image {\"aspectRatio\":\"1\\\";background:url(x)\",\"height\":\"1px;background:url(javascript:x)\",\"width\":\"expression(alert(1))\",\"scale\":\"cover\\\" onerror=\\\"x\",\"dimRatio\":10,\"customOverlayColor\":\"red;background-image:url(http://e/x.png)\",\"customGradient\":\"url(x)\"} /-->"
+    },
+    {
+      "id": "singular-featured-kept-styles",
+      "title": "style values safecss keeps whole: quotes escaped once, white space kept, an empty declaration, a colon in the value, and custom overlay values with a quote and a markup character",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-featured-image {\"aspectRatio\":\"'4/3'\",\"width\":\"'1px'\"} /--><!-- wp:post-featured-image {\"aspectRatio\":\" 16/9 \",\"height\":\" 5px \"} /--><!-- wp:post-featured-image {\"width\":\" \"} /--><!-- wp:post-featured-image {\"aspectRatio\":\"color:red\",\"scale\":\"fill\",\"height\":\"var(--x)\",\"dimRatio\":30,\"customOverlayColor\":\"red\\\"x\",\"customGradient\":\"a<b\"} /--><!-- wp:post-featured-image {\"aspectRatio\":\"a<b\"} /-->"
+    },
+    {
+      "id": "singular-featured-empty-styles",
+      "title": "empty and zero style values: a height or width of 0 is written, an aspect ratio or scale of 0 is not, and no declaration leaves no style attribute",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-featured-image {\"width\":\"0\"} /--><!-- wp:post-featured-image {\"height\":\"0\",\"aspectRatio\":\"0\"} /--><!-- wp:post-featured-image {\"width\":\"\",\"height\":\"\",\"aspectRatio\":\"\"} /--><!-- wp:post-featured-image {\"aspectRatio\":\"Auto\"} /--><!-- wp:post-featured-image {\"scale\":\"\"} /--><!-- wp:post-featured-image {\"scale\":\"0\"} /--><!-- wp:post-featured-image {\"scale\":\"\",\"style\":{\"border\":{\"color\":\"red\"}}} /-->"
+    },
+    {
+      "id": "singular-featured-overlay-values",
+      "title": "overlay dim ratios as PHP prints them, slugs written as given, and zero or empty values",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-featured-image {\"dimRatio\":\"50\"} /--><!-- wp:post-featured-image {\"dimRatio\":55.5} /--><!-- wp:post-featured-image {\"dimRatio\":1e+30} /--><!-- wp:post-featured-image {\"dimRatio\":\"0.0\"} /--><!-- wp:post-featured-image {\"dimRatio\":\" 5\"} /--><!-- wp:post-featured-image {\"dimRatio\":0.0} /--><!-- wp:post-featured-image {\"dimRatio\":0,\"overlayColor\":\"base\",\"customOverlayColor\":\"#123\"} /--><!-- wp:post-featured-image {\"dimRatio\":\"x\"} /--><!-- wp:post-featured-image {\"dimRatio\":-5,\"overlayColor\":\"a\\\" b\"} /--><!-- wp:post-featured-image {\"dimRatio\":10,\"gradient\":\"0\",\"overlayColor\":\"0\",\"customGradient\":\"0\"} /--><!-- wp:post-featured-image {\"dimRatio\":40,\"customOverlayColor\":\"\",\"customGradient\":\"\",\"gradient\":\"\",\"overlayColor\":\"\"} /--><!-- wp:post-featured-image {\"dimRatio\":10,\"customOverlayColor\":\" red \"} /-->"
+    },
+    {
+      "id": "singular-featured-borders-shadow",
+      "title": "border sides rebuilt in WordPress's order with a preset over a custom colour, on the image and the overlay, and shadows on the image only",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-featured-image {\"dimRatio\":5,\"style\":{\"border\":{\"top\":{\"width\":\"1px\",\"style\":\"dashed\",\"color\":\"var:preset|color|z\"}}}} /--><!-- wp:post-featured-image {\"dimRatio\":5,\"borderColor\":\"x\",\"style\":{\"border\":{\"color\":\"red\",\"left\":{\"color\":\"blue\",\"width\":\"2px\"}}}} /--><!-- wp:post-featured-image {\"style\":{\"shadow\":\"var:preset|shadow|natural\"},\"dimRatio\":30} /--><!-- wp:post-featured-image {\"style\":{\"shadow\":\"0 0 1px red\"}} /--><!-- wp:post-featured-image {\"style\":{\"shadow\":\"var:preset|shadow|a\\\" b\"}} /--><!-- wp:post-featured-image {\"style\":{\"shadow\":[\"x\"]}} /--><!-- wp:post-featured-image {\"style\":{\"border\":{\"radius\":{\"topLeft\":\"2px\"},\"color\":\"#f00'\"},\"shadow\":\"0 0 'a'\"}} /-->"
+    },
+    {
+      "id": "singular-featured-link-attributes",
+      "title": "link targets and rels: empty, \"0\", breaking out of their attributes, an isLink of \"0\" and 1, and size slugs that are empty or break out",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-featured-image {\"isLink\":true,\"linkTarget\":\"\",\"rel\":\"\"} /--><!-- wp:post-featured-image {\"isLink\":true,\"rel\":\"0\"} /--><!-- wp:post-featured-image {\"isLink\":\"0\"} /--><!-- wp:post-featured-image {\"isLink\":1} /--><!-- wp:post-featured-image {\"sizeSlug\":\"\"} /--><!-- wp:post-featured-image {\"sizeSlug\":\"medium\\\" x=\\\"y\",\"isLink\":true,\"linkTarget\":\"_blank\\\"><script>\",\"rel\":\"noopener\\\" onmouseover=\\\"x\"} /--><!-- wp:post-featured-image {\"dimRatio\":10,\"overlayColor\":\"a\\\" onload=\\\"x\",\"gradient\":\"g\\\"><script>\",\"className\":\"c\\\" d\"} /-->"
+    },
+    {
+      "id": "singular-featured-first-image",
+      "title": "no featured image: nothing without useFirstImageFromPost, else the first image of the raw content copied with the block's style",
+      "url": "/2026/02/has-image/",
+      "markup": "<!-- wp:post-featured-image /--><!-- wp:post-featured-image {\"useFirstImageFromPost\":true,\"height\":\"100px\"} /-->"
+    },
+    {
+      "id": "singular-featured-first-image-styled",
+      "title": "the first image with a link, an overlay, a border, a shadow and an aspect ratio; and an escaped value escaped again",
+      "url": "/2026/02/has-image/",
+      "markup": "<!-- wp:post-featured-image {\"useFirstImageFromPost\":true,\"isLink\":true,\"dimRatio\":20,\"style\":{\"border\":{\"color\":\"red\",\"width\":\"1px\"},\"shadow\":\"0 0 1px red\"},\"borderColor\":\"x\",\"aspectRatio\":\"4/3\"} /--><!-- wp:post-featured-image {\"useFirstImageFromPost\":true,\"aspectRatio\":\"'4/3'\",\"scale\":\"'x'\"} /--><!-- wp:post-featured-image {\"useFirstImageFromPost\":true,\"scale\":\"\"} /--><!-- wp:post-featured-image {\"useFirstImageFromPost\":\"0\"} /-->"
+    },
+    {
+      "id": "singular-featured-first-image-in-the-content",
+      "title": "the first image through the_content: the content pass adds its loading attributes to the copied image and counts it among the request's media",
+      "url": "/2026/02/has-image/",
+      "mode": "the_content",
+      "markup": "<!-- wp:post-featured-image {\"useFirstImageFromPost\":true,\"height\":\"100px\"} /--><!-- wp:post-featured-image {\"useFirstImageFromPost\":true} /-->"
+    },
+    {
+      "id": "singular-featured-dead-thumbnail",
+      "title": "a featured image id naming no attachment: nothing, and nothing from a content without an image",
+      "url": "/2026/02/dead-thumb/",
+      "markup": "<!-- wp:post-featured-image /--><!-- wp:post-featured-image {\"useFirstImageFromPost\":true} /-->"
+    },
+    {
+      "id": "singular-featured-protected",
+      "title": "a password-protected post without its password: its featured image, the link's alternative text prefixed",
+      "url": "/2026/03/locked/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "protected",
+            "id": 1006,
+            "title": "Locked",
+            "content": "<!-- wp:paragraph -->\n<p>Hidden words here.</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2026-03-05 10:00:00",
+            "password": "secret",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "thumbnailRef": "photo"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-featured-image {\"isLink\":true} /--><!-- wp:post-featured-image {\"useFirstImageFromPost\":true} /-->"
+    },
+    {
+      "id": "singular-featured-first-image-protected",
+      "title": "the first image of a password-protected post's content without its password: WordPress shows it, QuarkWord does not",
+      "url": "/2025/02/secret-image/",
+      "markup": "<!-- wp:post-featured-image {\"useFirstImageFromPost\":true} /-->"
+    },
+    {
+      "id": "singular-featured-first-image-protected-password",
+      "title": "the first image of a password-protected post's content with its password",
+      "url": "/2025/02/secret-image/",
+      "postPassword": "secret",
+      "markup": "<!-- wp:post-featured-image {\"useFirstImageFromPost\":true} /-->"
+    },
+    {
+      "id": "singular-featured-untitled-loop",
+      "title": "a loop over a category archive: a post without a featured image, and an untitled one whose link's alternative text names its id",
+      "url": "/category/other/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "next",
+            "id": 1003,
+            "title": "",
+            "content": "<!-- wp:paragraph -->\n<p>Later.</p>\n<!-- /wp:paragraph -->",
+            "authorRef": "bob",
+            "dateLocal": "2026-03-08 10:00:00",
+            "termRefs": [
+              "other"
+            ],
+            "thumbnailRef": "photo"
+          }
+        ]
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:post-featured-image {\"isLink\":true} /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "singular-featured-loop-count",
+      "title": "four featured images in the loop of the post's page: the first three media of the request are not lazy, and the first large one takes the high priority",
+      "url": "/2026/03/hello-world-its-here/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:post-featured-image {\"sizeSlug\":\"thumbnail\"} /--><!-- wp:post-featured-image {\"sizeSlug\":\"large\"} /--><!-- wp:post-featured-image {\"sizeSlug\":\"large\"} /--><!-- wp:post-featured-image {\"sizeSlug\":\"large\"} /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "singular-featured-loop-with-title-and-avatar",
+      "title": "a featured image beside an avatar and the title in the loop: they share the request's count of media",
+      "url": "/2026/03/hello-world-its-here/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:avatar /--><!-- wp:post-featured-image /--><!-- wp:post-title /--><!-- wp:post-featured-image /--><!-- wp:post-featured-image /--><!-- /wp:qw-test/loop -->"
+    }
+  ]
+}

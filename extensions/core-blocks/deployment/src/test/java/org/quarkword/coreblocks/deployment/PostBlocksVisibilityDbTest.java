@@ -16,15 +16,16 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpblocks.WpBlocks;
+import org.quarkword.media.MediaSnapshot;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.security.UserProfile;
 
 /**
  * A loop whose items name posts a visitor may not read (a draft, another author's private post, a post of another
- * site, an id no post has) beside one the visitor may read, on both databases: the post blocks (the avatar and the
- * author blocks among them) show nothing of the posts the visitor may not read, and what WordPress shows of the
- * readable one.
+ * site, an id no post has) beside one the visitor may read, on both databases: the post blocks (the avatar, the
+ * author blocks and the featured image among them) show nothing of the posts the visitor may not read, and what
+ * WordPress shows of the readable one.
  */
 class PostBlocksVisibilityDbTest {
 
@@ -56,18 +57,20 @@ class PostBlocksVisibilityDbTest {
     /** The author blocks, each with what it can show of the author: avatar, link, biography. */
     private static final String AUTHORS =
             "<!-- wp:post-author {\"showBio\":true,\"isLink\":true} /-->|<!-- wp:post-author-name {\"isLink\":true} /-->|"
-                    + "<!-- wp:post-author-biography /-->";
+                    + "<!-- wp:post-author-biography /-->|";
 
     /** The post blocks rendered in each item, separated so that an empty one shows. */
     private static final String BLOCKS =
             "<!-- wp:qw-test/notes-loop --><!-- wp:post-title {\"isLink\":true} /-->|<!-- wp:read-more /-->|"
                     + "<!-- wp:post-excerpt /-->|<!-- wp:post-date {\"isLink\":true} /-->|"
-                    + "<!-- wp:avatar {\"isLink\":true} /-->|" + AUTHORS + "<!-- /wp:qw-test/notes-loop -->";
+                    + "<!-- wp:avatar {\"isLink\":true} /-->|" + AUTHORS
+                    + "<!-- wp:post-featured-image {\"isLink\":true} /--><!-- /wp:qw-test/notes-loop -->";
 
     /** {@link #BLOCKS} with an unlinked title. */
     private static final String UNLINKED =
             "<!-- wp:qw-test/notes-loop --><!-- wp:post-title /-->|<!-- wp:read-more /-->|<!-- wp:post-excerpt /-->"
-                    + "|<!-- wp:post-date /-->|<!-- wp:avatar /-->|" + AUTHORS + "<!-- /wp:qw-test/notes-loop -->";
+                    + "|<!-- wp:post-date /-->|<!-- wp:avatar /-->|" + AUTHORS
+                    + "<!-- wp:post-featured-image /--><!-- /wp:qw-test/notes-loop -->";
 
     @Inject
     PostFixtures fixtures;
@@ -106,6 +109,12 @@ class PostBlocksVisibilityDbTest {
                 .author(other.id()));
         PostSnapshot elsewhere =
                 fixtures.create(fixtures.site("elsewhere"), PostFixtures.post("Elsewhere", "<p>Elsewhere body.</p>"));
+        // every post of the loop has a featured image; only the readable one may show it
+        MediaSnapshot image = fixtures.image(PostFixtures.MAIN, "shown.jpg", 2000, 1500, "Shown image");
+        for (PostSnapshot post : List.of(shown, draft, hidden)) {
+            fixtures.thumbnail(post, image.post().id().value());
+        }
+        fixtures.thumbnail(elsewhere, image.post().id().value());
         loop.items = List.of(
                 item(shown.id().value()),
                 item(draft.id().value()),
@@ -130,7 +139,12 @@ class PostBlocksVisibilityDbTest {
                 + authorLink + "\" target=\"_self\">Wanda Writer</a></p><p class=\"wp-block-post-author__bio\">Wanda"
                 + " writes.</p></div></div>|<div class=\"wp-block-post-author-name\"><a href=\"" + authorLink
                 + "\" target=\"_self\" class=\"wp-block-post-author-name__link\">Wanda Writer</a></div>|<div"
-                + " class=\"wp-block-post-author-biography\">Wanda writes.</div>";
+                + " class=\"wp-block-post-author-biography\">Wanda writes.</div>|";
+        // the readable item's featured image: its third medium in the main loop and its first large one
+        String featured =
+                "<img width=\"2000\" height=\"1500\" src=\"" + image.url() + "\" class=\"attachment-post-thumbnail"
+                        + " size-post-thumbnail wp-post-image\" alt=\"%s\" style=\"object-fit:cover;\" decoding=\"async\""
+                        + " fetchpriority=\"high\" />";
 
         String readable = "<li><h2 class=\"wp-block-post-title\"><a href=\"" + link + "\" target=\"_self\" >Shown</a>"
                 + "</h2>|<a class=\"wp-block-read-more\" href=\"" + link + "\" target=\"_self\">Read more"
@@ -138,15 +152,17 @@ class PostBlocksVisibilityDbTest {
                 + "|<div class=\"wp-block-post-date\">"
                 + "<a href=\"" + link + "\">" + DATE + "</a></div>|<div class=\"wp-block-avatar\"><a href=\""
                 + authorLink + "\" target=\"_self\"  class=\"wp-block-avatar__link\">" + avatar + "</a></div>" + authors
-                + "</li>";
+                + "<figure class=\"wp-block-post-featured-image\"><a href=\"" + link + "\" target=\"_self\" >"
+                + featured.formatted("Shown") + "</a></figure></li>";
         String unlinked = "<li><h2 class=\"wp-block-post-title\">Shown</h2>|<a class=\"wp-block-read-more\" href=\""
                 + link + "\" target=\"_self\">Read more<span class=\"screen-reader-text\">: Shown</span></a>|" + EXCERPT
                 + "|<div class=\"wp-block-post-date\">" + DATE + "</div>|<div class=\"wp-block-avatar\">" + avatar
-                + "</div>" + authors + "</li>";
+                + "</div>" + authors + "<figure class=\"wp-block-post-featured-image\">"
+                + featured.formatted("Shown image") + "</figure></li>";
         String linkedItems = onPage(page, BLOCKS);
         String unlinkedItems = onPage(page, UNLINKED);
-        assertThat(linkedItems).isEqualTo(readable + "<li>|||||||</li>".repeat(4));
-        assertThat(unlinkedItems).isEqualTo(unlinked + "<li>|||||||</li>".repeat(4));
+        assertThat(linkedItems).isEqualTo(readable + "<li>||||||||</li>".repeat(4));
+        assertThat(unlinkedItems).isEqualTo(unlinked + "<li>||||||||</li>".repeat(4));
         for (String items : List.of(linkedItems, unlinkedItems)) {
             for (String name : List.of("Draft", "Hidden", "Elsewhere", "Host page", "Host body", "Otto", "own words")) {
                 assertThat(items).doesNotContain(name);

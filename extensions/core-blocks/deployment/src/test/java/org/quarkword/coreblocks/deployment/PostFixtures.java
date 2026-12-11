@@ -3,10 +3,14 @@ package org.quarkword.coreblocks.deployment;
 import com.fasterxml.jackson.databind.node.TextNode;
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Inject;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -16,9 +20,14 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
+import javax.imageio.ImageIO;
+import org.quarkword.core.PostId;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TermId;
 import org.quarkword.core.UserId;
+import org.quarkword.media.Media;
+import org.quarkword.media.MediaSnapshot;
+import org.quarkword.media.Upload;
 import org.quarkword.persistence.SiteScope;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostMeta;
@@ -37,12 +46,11 @@ import org.quarkword.taxonomy.TermSnapshot;
 import org.quarkword.taxonomy.Terms;
 
 /**
- * The post blocks' test fixtures: users, posts, pages, categories, post terms, featured images and sites, made through
- * the modules' public APIs as the system identity (users through the import path, so WordPress's save filters apply),
- * on the main site unless a site is named. A test class adds this bean, {@link Provisioner} and {@link Jdbc} to its
- * archive and calls
- * {@link #cleanUp} after each test: the posts, terms and memberships it made are deleted. Users stay (no API deletes
- * one); each has a username of its own. Sites stay, without posts.
+ * The post blocks' test fixtures: users, posts, pages, categories, post terms, images, featured images and sites, made
+ * through the modules' public APIs as the system identity (users through the import path, so WordPress's save filters
+ * apply), on the main site unless a site is named. A test class adds this bean, {@link Provisioner} and {@link Jdbc}
+ * to its archive and calls {@link #cleanUp} after each test: the images, posts, terms and memberships it made are
+ * deleted. Users stay (no API deletes one); each has a username of its own. Sites stay, without posts.
  */
 @ApplicationScoped
 public class PostFixtures {
@@ -63,6 +71,9 @@ public class PostFixtures {
     UserImports imports;
 
     @Inject
+    Media media;
+
+    @Inject
     Memberships memberships;
 
     @Inject
@@ -78,6 +89,8 @@ public class PostFixtures {
     private final List<PostSnapshot> createdPosts = new CopyOnWriteArrayList<>();
 
     private final List<TermSnapshot> createdTerms = new CopyOnWriteArrayList<>();
+
+    private final List<MediaSnapshot> createdImages = new CopyOnWriteArrayList<>();
 
     private final List<Member> createdMembers = new CopyOnWriteArrayList<>();
 
@@ -177,6 +190,38 @@ public class PostFixtures {
         on(post.site(), () -> meta.update(post.id(), "_thumbnail_id", TextNode.valueOf(Long.toString(attachment))));
     }
 
+    /**
+     * A JPEG of {@code width} by {@code height} pixels uploaded on {@code site} as {@code name}, with the alternative
+     * text {@code alt} and no generated sizes (so no srcset is written for it). The source file is deleted at once.
+     */
+    public MediaSnapshot image(SiteId site, String name, int width, int height, String alt) throws Exception {
+        Path file = Files.createTempFile(Path.of("target"), "post-fixture", ".jpg");
+        try {
+            ImageIO.write(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "jpg", file.toFile());
+            Upload upload = Upload.builder(name, file)
+                    .declaredType("image/jpeg")
+                    .altText(alt)
+                    .generateSubSizes(false)
+                    .build();
+            // an upload is processed outside any transaction: the main site's is the default outside a site scope;
+            // another site's is stored in its scope's transaction, then processed with that transaction set aside
+            MediaSnapshot image;
+            if (site.equals(MAIN)) {
+                image = system.call(() -> media.upload(upload));
+            } else {
+                PostId stored = on(site, () -> media.store(upload)).post().id();
+                image = sites.call(
+                        site,
+                        () -> QuarkusTransaction.suspendingExisting()
+                                .call(() -> system.call(() -> media.process(stored))));
+            }
+            createdImages.add(image);
+            return image;
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
     /** A new site of the network named {@code name}. */
     public SiteId site(String name) {
         String domain = "fixtures-" + UUID.randomUUID() + ".test";
@@ -185,8 +230,14 @@ public class PostFixtures {
                 .get(0)));
     }
 
-    /** Deletes what the fixtures made since the last clean-up: posts, terms, memberships, newest first. */
+    /** Deletes what the fixtures made since the last clean-up: images, posts, terms, memberships, newest first. */
     public void cleanUp() throws Exception {
+        List<MediaSnapshot> imagesMade = new ArrayList<>(createdImages);
+        Collections.reverse(imagesMade);
+        createdImages.clear();
+        for (MediaSnapshot image : imagesMade) {
+            on(image.post().site(), () -> media.delete(image.post().id()));
+        }
         List<PostSnapshot> postsMade = new ArrayList<>(createdPosts);
         Collections.reverse(postsMade);
         createdPosts.clear();

@@ -134,13 +134,14 @@ public class AvatarRenderer implements BlockRenderer {
     }
 
     /**
-     * The style object of the image's border, rebuilt from {@code style.border} (when it is an object) in WordPress's
-     * order: {@code radius}, {@code style}, {@code width}, then {@code color} (the {@code borderColor} preset when that
-     * attribute is set as text, else the saved colour), then each of {@code top}, {@code right}, {@code bottom} and
-     * {@code left} that is an object, as a new object of its {@code color}, {@code style} and {@code width} only, in
-     * that order. The style engine writes a side's declarations in this order.
+     * The style object of the image's border (WordPress rebuilds the post featured image's border the same way),
+     * rebuilt from {@code style.border} (when it is an object) in WordPress's order: {@code radius}, {@code style},
+     * {@code width}, then {@code color} (the {@code borderColor} preset when that attribute is set as text, else the
+     * saved colour), then each of {@code top}, {@code right}, {@code bottom} and {@code left} that is an object, as a
+     * new object of its {@code color}, {@code style} and {@code width} only, in that order. The style engine writes a
+     * side's declarations in this order.
      */
-    private static ObjectNode borderStyles(ObjectNode attributes) {
+    static ObjectNode borderStyles(ObjectNode attributes) {
         JsonNodeFactory nodes = JsonNodeFactory.instance;
         ObjectNode style = nodes.objectNode();
         JsonNode saved = attributes.get("style");

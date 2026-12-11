@@ -14,12 +14,14 @@ import org.quarkword.core.PostId;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
+import org.quarkword.media.MediaSnapshot;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostSnapshot;
 
 /**
  * A password-protected post on its own page, with and without its password, on both databases: each post block shows
- * what WordPress shows for it, and only the post's own password (the visitor's cookie for it) unlocks it.
+ * what WordPress shows for it, and only the post's own password (the visitor's cookie for it) unlocks it. The
+ * featured image shows either way, as in WordPress; the first image of the post's content needs the password.
  */
 class ProtectedPostBlocksDbTest {
 
@@ -109,11 +111,49 @@ class ProtectedPostBlocksDbTest {
         assertThat(visit(locked, other.id().value())).isEqualTo(title + form + literal + "|");
     }
 
+    @Test
+    void theFeaturedImageShowsAndTheFirstImageNeedsThePassword() throws Exception {
+        MediaSnapshot photo = fixtures.image(PostFixtures.MAIN, "locked.jpg", 2000, 1500, "Alt");
+        String content = "<p><img src=\"http://wp.test/secret.jpg\"></p>";
+        PostSnapshot locked =
+                fixtures.create(PostFixtures.post("Locked", content).password("secret"));
+        fixtures.thumbnail(locked, photo.post().id().value());
+        PostSnapshot imageOnly =
+                fixtures.create(PostFixtures.post("Image only", content).password("secret"));
+        String both = "<!-- wp:post-featured-image {\"isLink\":true} /-->|"
+                + "<!-- wp:post-featured-image {\"useFirstImageFromPost\":true} /-->|";
+        String url = CoreRenders.inRequest(scope -> links.post(locked)).html();
+
+        // the featured image, with the prefixed title as the link's alternative text, wins over the first image
+        String image =
+                "<img width=\"2000\" height=\"1500\" src=\"" + photo.url() + "\" class=\"attachment-post-thumbnail"
+                        + " size-post-thumbnail wp-post-image\" alt=\"Protected: Locked\" style=\"object-fit:cover;\""
+                        + " decoding=\"async\" loading=\"lazy\" />";
+        String featured = "<figure class=\"wp-block-post-featured-image\"><a href=\"" + url + "\" target=\"_self\" >"
+                + image + "</a></figure>|<figure class=\"wp-block-post-featured-image\">"
+                + image.replace(" alt=\"Protected: Locked\"", " alt=\"Alt\"") + "</figure>|";
+        assertThat(visit(locked, 0, both)).isEqualTo(featured);
+        assertThat(visit(locked, locked.id().value(), both)).isEqualTo(featured);
+
+        // without a featured image: the first image only with the post's own password
+        String first = "<!-- wp:post-featured-image {\"useFirstImageFromPost\":true} /-->|";
+        assertThat(visit(imageOnly, 0, first)).isEqualTo("|");
+        assertThat(visit(imageOnly, locked.id().value(), first)).isEqualTo("|");
+        assertThat(visit(imageOnly, imageOnly.id().value(), first))
+                .isEqualTo("<figure class=\"wp-block-post-featured-image\"><img src=\"http://wp.test/secret.jpg\""
+                        + " style=\"object-fit:cover;\"></figure>|");
+    }
+
     /** {@link #BLOCKS} on {@code post}'s own page, for a visitor whose cookie gives the password of {@code given}. */
     private String visit(PostSnapshot post, long given) {
+        return visit(post, given, BLOCKS);
+    }
+
+    /** {@code markup} on {@code post}'s own page, for a visitor whose cookie gives the password of {@code given}. */
+    private String visit(PostSnapshot post, long given, String markup) {
         return CoreRenders.inRequest(scope -> {
                     queries.set(TestMainQueries.singular(post));
-                    return pipeline.doBlocks(BLOCKS, new Visit(post.site(), Optional.of(post.renderPost()), given));
+                    return pipeline.doBlocks(markup, new Visit(post.site(), Optional.of(post.renderPost()), given));
                 })
                 .html();
     }

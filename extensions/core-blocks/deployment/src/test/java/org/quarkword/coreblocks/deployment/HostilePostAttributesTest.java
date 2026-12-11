@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
 import org.quarkword.lib.wphtml.HtmlTagProcessor;
+import org.quarkword.media.MediaSnapshot;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.security.UserProfile;
 
@@ -264,6 +265,100 @@ class HostilePostAttributesTest {
                 markup.length(),
                 () -> CoreRenders.doBlocksOnThisThread(rendering, markup, post.renderPost()));
         assertThat(big).contains(" height='96' width='96'  style=\"border-radius:" + radius + "\" loading='lazy'");
+    }
+
+    /**
+     * The featured image's saved attributes written to break out, as WordPress writes them where its output is safe
+     * (escaped link target, rel, size and slugs, the NUL kept in an attribute), and without the declarations
+     * WordPress adds from an aspect ratio or an overlay colour carrying its own: the image keeps only
+     * {@code object-fit:cover}, the overlay no declaration. Each render is bounded, a megabyte inputs among them.
+     */
+    @Test
+    void featuredImageAttributesNeverAddMarkupOrDeclarations() throws Exception {
+        MediaSnapshot photo = fixtures.image(PostFixtures.MAIN, "hostile.jpg", 2000, 1500, "Alt");
+        PostSnapshot post = fixtures.create(PostFixtures.post("Plain", "<p>Body.</p>"));
+        fixtures.thumbnail(post, photo.post().id().value());
+        String img = "<img width=\"2000\" height=\"1500\" src=\"" + photo.url() + "\" class=\"";
+        String tail = " decoding=\"async\" loading=\"lazy\" />";
+
+        // WordPress writes aspect-ratio:1&quot;;background:url(x);width:100%; and
+        // background-color: red;background-image:url(http://e/x.png)
+        assertThat(featured(
+                        post,
+                        "<!-- wp:post-featured-image {\"aspectRatio\":\"1\\\";background:url(x)\",\"dimRatio\":10,"
+                                + "\"customOverlayColor\":\"red;background-image:url(http://e/x.png)\"} /-->"))
+                .isEqualTo(
+                        "<figure class=\"wp-block-post-featured-image\">" + img
+                                + "attachment-post-thumbnail size-post-thumbnail wp-post-image\" alt=\"Alt\""
+                                + " style=\"object-fit:cover;\"" + tail
+                                + "<span class=\"wp-block-post-featured-image__overlay"
+                                + " has-background-dim has-background-dim-10\" style=\"\" aria-hidden=\"true\"></span></figure>");
+        // the target, rel and size escaped where they are written, a NUL kept as WordPress keeps it
+        String linked = featured(
+                post,
+                "<!-- wp:post-featured-image {\"isLink\":true,\"linkTarget\":\"_blank\\u0000\\\" onclick=\\\"x\","
+                        + "\"rel\":\"noopener\\\" onmouseover=\\\"x\",\"sizeSlug\":\"me\\u0000dium\\\" x=\\\"y\"} /-->");
+        assertThat(linked)
+                .contains(
+                        " target=\"_blank\u0000&quot; onclick=&quot;x\" rel=\"noopener&quot; onmouseover=&quot;x\"><img ")
+                .contains(" class=\"attachment-me\u0000dium&quot; x=&quot;y size-me\u0000dium&quot; x=&quot;y"
+                        + " wp-post-image\" ");
+        assertThat(tags(linked))
+                .containsExactly(
+                        "FIGURE class", "A href,rel,target", "IMG alt,class,decoding,height,loading,src,style,width");
+        // slugs written as given, the class attribute escaped as a whole
+        assertThat(featured(
+                        post,
+                        "<!-- wp:post-featured-image {\"dimRatio\":10,\"overlayColor\":\"a\\\" onload=\\\"x\","
+                                + "\"gradient\":\"g\\\"><script>\",\"className\":\"c\\\" d\"} /-->"))
+                .isEqualTo("<figure class=\"c&quot; d wp-block-post-featured-image\">" + img
+                        + "attachment-post-thumbnail size-post-thumbnail wp-post-image\" alt=\"Alt\""
+                        + " style=\"object-fit:cover;\"" + tail + "<span class=\"wp-block-post-featured-image__overlay"
+                        + " has-background-dim has-background-dim-10 has-a&quot; onload=&quot;x-background-color"
+                        + " has-background-gradient has-g&quot;&gt;&lt;script&gt;-gradient-background\" style=\"\""
+                        + " aria-hidden=\"true\"></span></figure>");
+
+        // megabyte values: each is escaped or left out in time and memory linear in its size
+        String breakout = "x\\\" ".repeat(MEGABYTE / 3);
+        List<String> big = List.of(
+                "{\"isLink\":true,\"linkTarget\":\"" + breakout + "\",\"rel\":\"" + breakout + "\"}",
+                "{\"sizeSlug\":\"" + breakout + "\"}",
+                "{\"aspectRatio\":\"" + "1/".repeat(MEGABYTE / 2) + "\",\"width\":\"" + breakout + "\"}",
+                "{\"dimRatio\":10,\"customGradient\":\"linear-gradient(" + "red,".repeat(MEGABYTE / 4)
+                        + "blue)\",\"customOverlayColor\":\"" + breakout + "\",\"overlayColor\":\"" + breakout + "\"}",
+                "{\"dimRatio\":\"" + "9".repeat(MEGABYTE) + "\"}");
+        for (String attributes : big) {
+            String markup = "<!-- wp:post-featured-image " + attributes + " /-->";
+            String html = Bounded.bounded(
+                    "featured image " + attributes.substring(0, 20),
+                    markup.length(),
+                    () -> CoreRenders.doBlocksOnThisThread(rendering, markup, post.renderPost()));
+            assertThat(html)
+                    .startsWith("<figure class=\"wp-block-post-featured-image\">")
+                    .endsWith("</figure>");
+            assertThat(tags(html).get(0)).isEqualTo("FIGURE class");
+            for (String tag : tags(html)) {
+                assertThat(tag).doesNotContain("onload", "onclick", "onmouseover", ",x,", " x,");
+            }
+        }
+        // the first image of a megabyte of content, at its end
+        PostSnapshot long_ = fixtures.create(PostFixtures.post(
+                "Long", "<p>" + "a <b>b</b> ".repeat(MEGABYTE / 10) + "</p><img src=\"http://wp.test/end.jpg\">"));
+        String first = "<!-- wp:post-featured-image {\"useFirstImageFromPost\":true} /-->";
+        assertThat(Bounded.bounded(
+                        "first image after a megabyte of content",
+                        long_.content().length(),
+                        () -> CoreRenders.doBlocksOnThisThread(rendering, first, long_.renderPost())))
+                .isEqualTo("<figure class=\"wp-block-post-featured-image\"><img src=\"http://wp.test/end.jpg\""
+                        + " style=\"object-fit:cover;\"></figure>");
+    }
+
+    /** {@code markup} rendered for {@code post}, bounded. */
+    private String featured(PostSnapshot post, String markup) {
+        return Bounded.bounded(
+                "featured image",
+                markup.length(),
+                () -> CoreRenders.doBlocksOnThisThread(rendering, markup, post.renderPost()));
     }
 
     @Test

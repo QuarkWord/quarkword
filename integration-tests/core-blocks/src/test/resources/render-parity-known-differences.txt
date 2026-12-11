@@ -43,8 +43,10 @@ singular-excerpt-inside-own-post-content styles D6 wp-img-auto-sizes-contain is 
 singular-excerpt-inside-own-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 singular-avatar-default-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 singular-author-defaults-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+singular-featured-default-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+singular-featured-first-image-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 # A featured image is read only for a post the viewer may read; every post of the run is one the visitor may read.
-none html D16 a post the viewer may not read has no featured image here; WordPress reads any post's thumbnail id, and no case renders such a post
+none html D16 a post the viewer may not read has no featured image here, nor does a featured image block whose context postId is not an integer above 0 or a text of digits; WordPress reads any post's thumbnail id, " 6" and 6.7 as post 6, and no case renders such a post
 
 # A lightbox image's id names an attachment only when it is a positive integer or a text of digits.
 image-lightbox-fraction-id interactivityState D19 an id with a fraction names no attachment; WordPress reads it with (int) and shows img-a's source and size
@@ -113,3 +115,8 @@ none html D47 a post excerpt length PHP casts to the largest integer (9223372036
 # A deleted author's posts keep no author: the database clears it, where WordPress keeps the deleted user's id.
 singular-author-deleted html D40 the post author, author name and author biography blocks and the avatar write nothing; WordPress writes the default avatar and an empty name, linked to /author/
 singular-author-deleted styles D40 no author block is written, so no block style is queued; WordPress queues the post author, author name and avatar styles
+# A featured image style value that safecss would drop or change, or that holds a ;, counts as not set.
+singular-featured-hostile-styles html D41 the aspect ratio, height, width, scale and custom overlay colour carrying declarations of their own are left out; WordPress writes aspect-ratio:1&quot;;background:url(x);width:100%;height:1px;;; on the image and background-color: red;background-image:url(http://e/x.png) on the overlay
+# The first image of a password-protected post's content is read only with that post's password.
+singular-featured-first-image-protected html D42 the block writes nothing without the password; WordPress copies the first image of the protected content
+singular-featured-first-image-protected styles D42 nothing is written, so the block's style is not queued; WordPress queues the post featured image style
