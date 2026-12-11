@@ -320,6 +320,23 @@ context's `postId` names (an integer above 0 or a text of ASCII digits), read as
   false as PHP reads it; inline, the link follows a space, and the space is written even without a link. The legacy
   `textAlign` attribute and a link colour add their classes before the support classes. Nothing is written without a
   context `postId` or when the context post is not one the viewer may read (D37).
+- `core/post-date` (`PostDateRenderer`, with `PostDataBinding`): `<time datetime="D">text</time>` in a `div`. `D` is
+  the `datetime` attribute; without one, and without a `metadata.bindings.datetime` binding that has both a `source`
+  and `args`, the block reads WordPress's `core/post-data` source itself: the context post's `modified` date when
+  `displayType` is exactly `modified` (adding the class `wp-block-post-date__modified-date`), else its `date`. A
+  binding to `core/post-data` (`field` `date`, `modified` or `link`, or the legacy `key` when `field` is empty)
+  replaces the attribute whenever the source has a value, `""` included; bindings to other sources are not processed
+  (blocks-render's D50). The source has no value without a context `postId`, for a post the viewer may not read
+  (D37), or for a password-protected post whose password the request has not given. A date is the post date in
+  PHP's `c` form: QuarkWord stores the GMT time and shows it in the zone the site has now, so after a zone change it
+  keeps the time where WordPress keeps the local wall time (posts D3); a modification date counts only when later
+  than the date, else it is `""`. Nothing is written when `D` is empty or `0`. The text is `wp_date` of `D` in the
+  site's zone with the `format`, or the `date_format` option when the format is empty as PHP reads it; for the format
+  `human-diff` it is `human_time_diff` to now with ` ago`, or ` from now` for a later date. `D` is read as
+  `strtotime` reads ISO 8601 and MySQL date-times; another text, such as `tomorrow`, has no text, and reads as the
+  Unix epoch under `human-diff` (D38). A truthy `isLink` with a context `postId` wraps the time in a link to the
+  context post (an empty `href` for a post the viewer may not read). The modified-date class, the legacy `textAlign`
+  attribute and a link colour add their classes, in that order, before the support classes.
 
 ## Configuration
 
@@ -482,6 +499,7 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D34 | A gallery of attached media shows the images of a post only when the viewer may read that post (not a draft or a private post of another author) and, when the post has a password, the request gave it; otherwise it renders nothing. WordPress lists the attached images of any post the context names, so a protected post's images show in a loop without its password. QuarkWord reads them as the `[gallery]` and `[playlist]` shortcodes, the footnotes block (D15) and featured images (D16) read theirs. |
 | D35 | Through `the_content`, a block attribute holding a number beyond the double range (`1e400`) is written `null` when the block-hooks pass re-serialises the post, and the block's other attributes are kept (blocks-render's D5, lib-wp-blocks's D11): a lightbox image keeps its lightbox, and a gallery of attached media its images. WordPress cannot encode the number, so that pass drops every attribute of the block: the image renders without its lightbox and the gallery as an empty static one. `do_blocks` alone gives the same output as WordPress. |
 | D36 | A post title `level` that PHP does not read as the integer 0 or as an integer from 1 to 6 renders the default `h2`; WordPress writes the tag name it gets (`<h7>`, `<h-1>`, and `<h0>` for `"0"` or `0.0`). |
-| D37 | The post blocks that show something of the post their context names (the post title, read more and the excerpt) read it through the viewer's visibility, so a post the viewer may not read (a draft, another author's private post, a post of another site), or an id that is not a positive integer or that names no post, shows nothing. WordPress reads any post: the title of the global post linked to it, read more with its title and link, and the excerpt of any post, a private post's or a draft's included. |
+| D37 | The post blocks that show something of the post their context names (the post title, read more, the excerpt and the post date) read it through the viewer's visibility, so a post the viewer may not read (a draft, another author's private post, a post of another site), or an id that is not a positive integer or that names no post, shows nothing: the post date has no date of its own and links a literal date to an empty `href`. WordPress reads any post: the title of the global post linked to it, read more with its title and link, the excerpt of any post, a private post's or a draft's included, and the post date's link; its post date source refuses a post the viewer may not read, but reads an id with a zero fraction (`42.0`). For the post date's link, WordPress also links a literal date to the global post when the context id is `0`, `"0"`, `""` or `false`, and reads digits after white space (`" 7"`) as that post (its link and its date); QuarkWord writes an empty `href` and no date there. |
+| D38 | A post date `datetime` that `strtotime` reads but that is not one of the ISO 8601 or MySQL date-time forms lib-php-date's `StrToTime` reads (a relative text such as `tomorrow`, a zone abbreviation, one-digit fields, a NUL inside the text) has no date text, and under the format `human-diff` reads as the Unix epoch (`57 years ago`); WordPress formats the date PHP reads (`tomorrow` is the next midnight). A text PHP cannot read either has no text, and reads as the epoch under `human-diff`, in both. |
 | D46 | A post content block whose context `postId` is a list or an object writes nothing; WordPress stops the page with a fatal error, since PHP refuses such a value as the key of its guard. No core block provides such a `postId`. |
 | D47 | A post excerpt `excerptLength` that PHP's `(int)` casts to the largest integer (`9223372036854775807`, a larger integer text such as `"9223372036854775808"`, or `"1e300"`) counts as absent, so the default 55 words apply; WordPress stops the page, since one more than that integer is a float, which its word split refuses with a type error. Floats beyond the range (`1e300`, `1e400`) wrap or become 0 in both. |

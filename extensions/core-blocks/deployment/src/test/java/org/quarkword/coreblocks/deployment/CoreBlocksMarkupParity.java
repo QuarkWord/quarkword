@@ -75,11 +75,11 @@ public final class CoreBlocksMarkupParity {
 
     /**
      * The comparisons each theme's full run must make: its green count (every aspect of every case, less the
-     * comparisons the known differences cover, which do not count) less 1. The full run was green with 184,885
-     * comparisons on qwclassic (416 hand cases and the thirteen generated families, 27 comparisons covered), 554 on lb
+     * comparisons the known differences cover, which do not count) less 1. The full run was green with 198,947
+     * comparisons on qwclassic (425 hand cases and the fourteen generated families, 28 comparisons covered), 554 on lb
      * (80 hand cases, six covered) and 341 on lbtop (49 hand cases, two covered). Raise them with the cases added.
      */
-    static final Map<String, Integer> MIN_COMPARISONS = Map.of("qwclassic", 184_884, "lb", 553, "lbtop", 340);
+    static final Map<String, Integer> MIN_COMPARISONS = Map.of("qwclassic", 198_946, "lb", 553, "lbtop", 340);
 
     /** The generated families, by name, in run order. */
     static final Map<String, Supplier<Gen<String>>> FAMILIES = families();
@@ -125,6 +125,7 @@ public final class CoreBlocksMarkupParity {
         families.put("gallery", MarkupArbitraries::gallery);
         families.put("accordion", MarkupArbitraries::accordion);
         families.put("tabs", MarkupArbitraries::tabs);
+        families.put("post-date", MarkupArbitraries::postDate);
         return families;
     }
 

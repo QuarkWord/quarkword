@@ -7,7 +7,7 @@
  * behaviour): the options come from $GLOBALS['QW_OPTIONS'], every other query returns no rows (wp-content/db.php).
  * Set $GLOBALS['QW_ABSPATH'] to the release tree's wordpress/ directory before requiring this file. The theme is the
  * environment variable QW_THEME (a theme under wp-content/themes here: qwclassic, lb or lbtop; default qwclassic).
- * The site is http://example.org.
+ * The site is http://example.org, with QuarkWord's default time zone options (no zone name, offset 0) and date format.
  */
 error_reporting(E_ALL & ~E_DEPRECATED);
 if (empty($GLOBALS['QW_ABSPATH'])) {
@@ -31,8 +31,8 @@ require ABSPATH . 'wp-includes/version.php';
 $GLOBALS['QW_OPTIONS'] = array(
     'siteurl' => 'http://example.org', 'home' => 'http://example.org', 'blogname' => 'Test', 'blogdescription' => '',
     'blog_charset' => 'UTF-8', 'template' => QW_THEME, 'stylesheet' => QW_THEME, 'active_plugins' => array(),
-    'db_version' => (string) $wp_db_version, 'permalink_structure' => '', 'WPLANG' => '', 'timezone_string' => 'UTC',
-    'gmt_offset' => '0', 'use_smilies' => '1', 'cron' => array('version' => 2),
+    'db_version' => (string) $wp_db_version, 'permalink_structure' => '', 'WPLANG' => '', 'timezone_string' => '',
+    'gmt_offset' => '0', 'date_format' => 'F j, Y', 'use_smilies' => '1', 'cron' => array('version' => 2),
 );
 define('WP_CONTENT_DIR', __DIR__ . '/wp-content');
 define('WP_CONTENT_URL', 'http://example.org/wp-content');

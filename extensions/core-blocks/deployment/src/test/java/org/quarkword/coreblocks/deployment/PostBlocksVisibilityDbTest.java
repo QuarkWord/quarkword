@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -44,16 +45,19 @@ class PostBlocksVisibilityDbTest {
     private static final String EXCERPT =
             "<div class=\"wp-block-post-excerpt\"><p class=\"wp-block-post-excerpt__excerpt\">Shown body. </p></div>";
 
+    /** The readable item's date, on the site's default zone (UTC). */
+    private static final String DATE = "<time datetime=\"2026-03-04T04:06:07+00:00\">March 4, 2026</time>";
+
     /** The post blocks rendered in each item, separated so that an empty one shows. */
     private static final String BLOCKS =
             "<!-- wp:qw-test/notes-loop --><!-- wp:post-title {\"isLink\":true} /-->|<!-- wp:read-more /-->|"
-                    + "<!-- wp:post-excerpt /-->"
+                    + "<!-- wp:post-excerpt /-->|<!-- wp:post-date {\"isLink\":true} /-->"
                     + "<!-- /wp:qw-test/notes-loop -->";
 
     /** {@link #BLOCKS} with an unlinked title. */
     private static final String UNLINKED =
             "<!-- wp:qw-test/notes-loop --><!-- wp:post-title /-->|<!-- wp:read-more /-->|<!-- wp:post-excerpt /-->"
-                    + "<!-- /wp:qw-test/notes-loop -->";
+                    + "|<!-- wp:post-date /--><!-- /wp:qw-test/notes-loop -->";
 
     @Inject
     PostFixtures fixtures;
@@ -80,7 +84,8 @@ class PostBlocksVisibilityDbTest {
     void unreadableContextPostsShowNothing() throws Exception {
         UserProfile other = fixtures.user("Otto Other", Optional.of("otto@example.test"));
         fixtures.member(PostFixtures.MAIN, other.id(), "author");
-        PostSnapshot shown = fixtures.create(PostFixtures.post("Shown", "<p>Shown body.</p>"));
+        PostSnapshot shown = fixtures.create(
+                PostFixtures.post("Shown", "<p>Shown body.</p>").dateGmt(Instant.parse("2026-03-04T04:06:07Z")));
         PostSnapshot draft =
                 fixtures.create(PostFixtures.post("Draft", "<p>Draft body.</p>").status("draft"));
         PostSnapshot hidden = fixtures.create(PostFixtures.post("Hidden", "<p>Hidden body.</p>")
@@ -101,14 +106,16 @@ class PostBlocksVisibilityDbTest {
 
         String readable = "<li><h2 class=\"wp-block-post-title\"><a href=\"" + link + "\" target=\"_self\" >Shown</a>"
                 + "</h2>|<a class=\"wp-block-read-more\" href=\"" + link + "\" target=\"_self\">Read more"
-                + "<span class=\"screen-reader-text\">: Shown</span></a>|" + EXCERPT + "</li>";
+                + "<span class=\"screen-reader-text\">: Shown</span></a>|" + EXCERPT
+                + "|<div class=\"wp-block-post-date\">"
+                + "<a href=\"" + link + "\">" + DATE + "</a></div></li>";
         String unlinked = "<li><h2 class=\"wp-block-post-title\">Shown</h2>|<a class=\"wp-block-read-more\" href=\""
                 + link + "\" target=\"_self\">Read more<span class=\"screen-reader-text\">: Shown</span></a>|" + EXCERPT
-                + "</li>";
+                + "|<div class=\"wp-block-post-date\">" + DATE + "</div></li>";
         String linkedItems = onPage(page, BLOCKS);
         String unlinkedItems = onPage(page, UNLINKED);
-        assertThat(linkedItems).isEqualTo(readable + "<li>||</li>".repeat(4));
-        assertThat(unlinkedItems).isEqualTo(unlinked + "<li>||</li>".repeat(4));
+        assertThat(linkedItems).isEqualTo(readable + "<li>|||</li>".repeat(4));
+        assertThat(unlinkedItems).isEqualTo(unlinked + "<li>|||</li>".repeat(4));
         for (String items : List.of(linkedItems, unlinkedItems)) {
             for (String name : List.of("Draft", "Hidden", "Elsewhere", "Host page", "Host body")) {
                 assertThat(items).doesNotContain(name);

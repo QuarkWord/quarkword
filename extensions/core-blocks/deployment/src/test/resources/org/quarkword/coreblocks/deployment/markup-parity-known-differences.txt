@@ -63,3 +63,6 @@ qwclassic/tabs-state-key-int-collide html D14 the block anchored true (the key 1
 
 # WordPress stops the page with a type error here, so no case can compare it.
 none html D26 a tabs anchor saved as a list or an object counts as no anchor (the block draws a tabs_<n> id); WordPress fails with a TypeError
+
+# A post date reads the ISO 8601 and MySQL date-times of StrToTime; PHP's strtotime reads more.
+qwclassic/post-date-texts-only-php-reads html D38 tomorrow, a zone abbreviation, one-digit fields and a NUL inside the text have no date text; WordPress formats the date PHP reads

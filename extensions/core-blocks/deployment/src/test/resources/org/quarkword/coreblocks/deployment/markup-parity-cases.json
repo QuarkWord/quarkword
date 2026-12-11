@@ -4344,6 +4344,78 @@
     "content": true
   },
   {
+    "id": "qwclassic/post-date-literal-without-context",
+    "title": "post-date: without a post the block writes nothing, and a literal date is written as it is",
+    "theme": "qwclassic",
+    "family": "post-date",
+    "markup": "<!-- wp:post-date /--><!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/post-date-literal-with-offset",
+    "title": "post-date: a literal date with an offset, formatted in the site zone",
+    "theme": "qwclassic",
+    "family": "post-date",
+    "markup": "<!-- wp:post-date {\"datetime\":\"2020-05-06T07:08:09+02:00\",\"format\":\"Y-m-d H:i\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/post-date-hostile-datetime",
+    "title": "post-date: a datetime written to break out of the attribute is escaped and has no text",
+    "theme": "qwclassic",
+    "family": "post-date",
+    "markup": "<!-- wp:post-date {\"datetime\":\"\\\"><script>x</script>\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/post-date-hostile-datetime-human-diff",
+    "title": "post-date: a text strtotime refuses reads as the epoch under human-diff",
+    "theme": "qwclassic",
+    "family": "post-date",
+    "markup": "<!-- wp:post-date {\"datetime\":\"\\\"><script>x</script>\",\"format\":\"human-diff\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/post-date-format-values",
+    "title": "post-date: an empty format, \"0\" and a number use the date_format option; Human-diff is a plain format",
+    "theme": "qwclassic",
+    "family": "post-date",
+    "markup": "<!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z\",\"format\":\"\"} /--><!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z\",\"format\":\"0\"} /--><!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z\",\"format\":5} /--><!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z\",\"format\":\"Human-diff\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/post-date-datetime-values",
+    "title": "post-date: an empty or zero datetime, a number and null write nothing",
+    "theme": "qwclassic",
+    "family": "post-date",
+    "markup": "<!-- wp:post-date {\"datetime\":\"\"} /--><!-- wp:post-date {\"datetime\":\"0\"} /--><!-- wp:post-date {\"datetime\":5} /--><!-- wp:post-date {\"datetime\":null} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/post-date-link-binding-and-classes-without-context",
+    "title": "post-date: isLink and a post data binding without a post keep the literal date; alignment and link colour add classes",
+    "theme": "qwclassic",
+    "family": "post-date",
+    "markup": "<!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z\",\"isLink\":true,\"textAlign\":\"right\",\"displayType\":\"modified\",\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"red\"}}}},\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/post-date-binding-of-other-sources",
+    "title": "post-date: bindings to other sources: post meta without a post has no value; an unknown source is not processed",
+    "theme": "qwclassic",
+    "family": "post-date",
+    "markup": "<!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"x\"}}}}} /--><!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z\",\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/nope\",\"args\":{\"key\":\"x\"}}}}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/post-date-texts-only-php-reads",
+    "title": "post-date: a relative text, a zone abbreviation, one-digit fields and a NUL inside the text",
+    "theme": "qwclassic",
+    "family": "post-date",
+    "markup": "<!-- wp:post-date {\"datetime\":\"tomorrow\"} /--><!-- wp:post-date {\"datetime\":\"2020-01-01 10:00 CET\"} /--><!-- wp:post-date {\"datetime\":\"2026-3-4\"} /--><!-- wp:post-date {\"datetime\":\"2020-01-01\\u0000T00:00:00Z\"} /-->",
+    "content": false
+  },
+  {
     "id": "lb/playlist-without-tracks-in-the-content",
     "title": "playlist: the page's own tracks for a logged-out visitor, an id naming no attachment and an id list naming none: nothing, and nothing queued",
     "theme": "lb",

@@ -108,7 +108,36 @@ class HostilePostAttributesTest {
                 new Case(
                         "post-excerpt legacy alignment of a megabyte",
                         "<!-- wp:post-excerpt {\"textAlign\":\"" + "x\\\" ".repeat(MEGABYTE / 3) + "\"} /-->",
-                        List.of("DIV class", "P class")));
+                        List.of("DIV class", "P class")),
+                new Case(
+                        "post-date datetime breaking out",
+                        "<!-- wp:post-date {\"datetime\":\"\\\"><script>x</script>\",\"isLink\":true} /-->",
+                        List.of("DIV class", "A href", "TIME datetime")),
+                new Case(
+                        "post-date datetime with NUL under human-diff",
+                        "<!-- wp:post-date {\"datetime\":\"2020\\u0000\\\"><script>x</script>\","
+                                + "\"format\":\"human-diff\"} /-->",
+                        List.of("DIV class", "TIME datetime")),
+                new Case(
+                        "post-date format writing markup",
+                        "<!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z\",\"format\":\"\\\\<\\\\s\\\\c\\\\r"
+                                + "\\\\i\\\\p\\\\t\\\\> \\\\\\\" \\\\o\\\\n\\\\c\\\\l\\\\i\\\\c\\\\k=x\"} /-->",
+                        List.of("DIV class", "TIME datetime")),
+                new Case(
+                        "post-date legacy alignment and link colour",
+                        "<!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z\",\"textAlign\":\"center\\\" x=\\\"y\","
+                                + "\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}}}} /-->",
+                        List.of("DIV class", "TIME datetime")),
+                new Case(
+                        "post-date datetime of a megabyte",
+                        "<!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z" + " ".repeat(MEGABYTE)
+                                + "\\\"><b>\",\"format\":\"human-diff\"} /-->",
+                        List.of("DIV class", "TIME datetime")),
+                new Case(
+                        "post-date format of a megabyte",
+                        "<!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z\",\"format\":\""
+                                + "\\\\<Y".repeat(MEGABYTE / 4) + "\"} /-->",
+                        List.of("DIV class", "TIME datetime")));
     }
 
     /** A NUL in read more's text and target, as WordPress writes them: kses drops it, the attribute keeps it. */

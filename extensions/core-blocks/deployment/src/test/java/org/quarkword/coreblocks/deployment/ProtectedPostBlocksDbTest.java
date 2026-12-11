@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
+import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -32,8 +33,8 @@ class ProtectedPostBlocksDbTest {
             Jdbc.class);
 
     /** Every post block, each followed by a bar so that an empty one shows. */
-    static final String BLOCKS =
-            "<!-- wp:post-title /-->|<!-- wp:post-content /-->|" + "<!-- wp:post-excerpt {\"moreText\":\"More\"} /-->|";
+    static final String BLOCKS = "<!-- wp:post-title /-->|<!-- wp:post-content /-->|"
+            + "<!-- wp:post-excerpt {\"moreText\":\"More\"} /-->|" + "<!-- wp:post-date /-->|";
 
     @Inject
     PostFixtures fixtures;
@@ -66,7 +67,8 @@ class ProtectedPostBlocksDbTest {
                 fixtures.create(PostFixtures.post("Other", "<p>Other.</p>").password("other"));
         PostSnapshot locked = fixtures.create(
                 PostFixtures.post("Locked", "<!-- wp:paragraph -->\n<p>Hidden words here.</p>\n<!-- /wp:paragraph -->")
-                        .password("secret"));
+                        .password("secret")
+                        .dateGmt(Instant.parse("2026-03-04T04:06:07Z")));
         long id = locked.id().value();
         String[] urls = CoreRenders.inRequest(scope -> queries.loginUrl() + "\u0000" + links.post(locked))
                 .html()
@@ -96,12 +98,15 @@ class ProtectedPostBlocksDbTest {
                 "<div class=\"wp-block-post-excerpt\"><p class=\"wp-block-post-excerpt__excerpt\">Hidden words here."
                         + more;
 
-        // no cookie: the prefixed title, the password form and the excerpt's literal with its more link
-        assertThat(visit(locked, 0)).isEqualTo(title + form + literal);
-        // the cookie for this post: its content and its excerpt
-        assertThat(visit(locked, id)).isEqualTo(title + content + excerpt);
+        String date = "<div class=\"wp-block-post-date\"><time datetime=\"2026-03-04T04:06:07+00:00\">March 4, 2026"
+                + "</time></div>|";
+
+        // no cookie: the prefixed title, the password form, the excerpt's literal with its more link, and no date
+        assertThat(visit(locked, 0)).isEqualTo(title + form + literal + "|");
+        // the cookie for this post: its content, its excerpt and its date
+        assertThat(visit(locked, id)).isEqualTo(title + content + excerpt + date);
         // the cookie for another post unlocks nothing here
-        assertThat(visit(locked, other.id().value())).isEqualTo(title + form + literal);
+        assertThat(visit(locked, other.id().value())).isEqualTo(title + form + literal + "|");
     }
 
     /** {@link #BLOCKS} on {@code post}'s own page, for a visitor whose cookie gives the password of {@code given}. */

@@ -1,0 +1,168 @@
+{
+  "fixtures": "singular",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "singular-date-default",
+      "title": "the legacy reading with the defaults: the local post date in Paris and the date_format option",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-date /-->"
+    },
+    {
+      "id": "singular-date-format-escapes-link",
+      "title": "a format with escapes, a zone abbreviation and name, linked to the post",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-date {\"format\":\"D, d M Y H:i:s \\\\<\\\\b\\\\> T e\",\"isLink\":true} /-->"
+    },
+    {
+      "id": "singular-date-modified-later",
+      "title": "the modification date when later than the date, with its class",
+      "url": "/2026/01/edited/",
+      "markup": "<!-- wp:post-date {\"displayType\":\"modified\"} /-->"
+    },
+    {
+      "id": "singular-date-modified-never",
+      "title": "a post never modified since its date: nothing",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-date {\"displayType\":\"modified\"} /-->"
+    },
+    {
+      "id": "singular-date-modified-name-exact",
+      "title": "only the exact name modified asks for the modification date",
+      "url": "/2026/01/edited/",
+      "markup": "<!-- wp:post-date {\"displayType\":\"Modified\"} /-->"
+    },
+    {
+      "id": "singular-date-literal",
+      "title": "a literal date with an offset, formatted in Paris",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-date {\"datetime\":\"2020-05-06T07:08:09+02:00\",\"format\":\"Y-m-d H:i\"} /-->"
+    },
+    {
+      "id": "singular-date-hostile-datetime",
+      "title": "a literal date written to break out of the attribute",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-date {\"datetime\":\"\\\"><script>x</script>\"} /-->"
+    },
+    {
+      "id": "singular-date-binding-date",
+      "title": "a binding to the post data date, without the modified class",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} /-->"
+    },
+    {
+      "id": "singular-date-binding-modified",
+      "title": "a binding to the post data modification date, without the modified class",
+      "url": "/2026/01/edited/",
+      "markup": "<!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"modified\"}}}}} /-->"
+    },
+    {
+      "id": "singular-date-binding-modified-never-replaces-literal",
+      "title": "the source's empty modification date replaces a literal date",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z\",\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"modified\"}}}}} /-->"
+    },
+    {
+      "id": "singular-date-binding-empty-arguments",
+      "title": "empty arguments: the block does not read the source itself and the source has no value; a literal date stays",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\",\"args\":{}}}}} /--><!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z\",\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\",\"args\":{}}}}} /-->"
+    },
+    {
+      "id": "singular-date-binding-legacy-key",
+      "title": "the legacy key when the field is empty as PHP reads it, and the field before the key",
+      "url": "/2026/01/edited/",
+      "markup": "<!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\",\"args\":{\"key\":\"modified\"}}}}} /--><!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"0\",\"key\":\"modified\"}}}}} /--><!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\",\"key\":\"modified\"}}}}} /-->"
+    },
+    {
+      "id": "singular-date-binding-no-value",
+      "title": "an unknown field, a list field and text or list arguments have no value",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"Date\"}}}}} /--><!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\",\"args\":{\"field\":[\"date\"]}}}}} /--><!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\",\"args\":\"field\"}}}} /--><!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\",\"args\":[\"date\"]}}}} /-->"
+    },
+    {
+      "id": "singular-date-binding-link",
+      "title": "the link field is a date PHP cannot read",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} /-->"
+    },
+    {
+      "id": "singular-date-binding-without-source-or-args",
+      "title": "a binding without a source or without arguments, or not an object, leaves the block's own reading",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"args\":{\"field\":\"modified\"}}}}} /--><!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\"}}}} /--><!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":\"x\"}}} /-->"
+    },
+    {
+      "id": "singular-date-binding-other-sources",
+      "title": "a post meta binding of an unregistered key has no value; an unknown source is not processed",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"x\"}}}}} /--><!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z\",\"metadata\":{\"bindings\":{\"datetime\":{\"source\":5,\"args\":{\"field\":\"date\"}}}}} /-->"
+    },
+    {
+      "id": "singular-date-human-diff",
+      "title": "the distance from the post date to now",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-date {\"format\":\"human-diff\"} /-->"
+    },
+    {
+      "id": "singular-date-protected",
+      "title": "a password-protected post without its password: nothing, and a literal date stays",
+      "url": "/2026/03/locked/",
+      "markup": "<!-- wp:post-date /--><!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z\"} /-->"
+    },
+    {
+      "id": "singular-date-protected-password",
+      "title": "a password-protected post with its password: its date",
+      "url": "/2026/03/locked/",
+      "postPassword": "secret",
+      "markup": "<!-- wp:post-date /-->"
+    },
+    {
+      "id": "singular-date-private-author",
+      "title": "a private post for its author: its date",
+      "url": "/2026/03/mine/",
+      "asUser": "bob",
+      "markup": "<!-- wp:post-date {\"isLink\":true} /-->"
+    },
+    {
+      "id": "singular-date-offset-site",
+      "title": "a site with an offset and no zone name: c and T on a literal date",
+      "url": "/2026/03/hello-world-its-here/",
+      "options": {
+        "timezone_string": "",
+        "gmt_offset": "5.5"
+      },
+      "markup": "<!-- wp:post-date {\"datetime\":\"2026-03-04T05:06:07+05:30\",\"format\":\"c | Y-m-d H:i T\"} /-->"
+    },
+    {
+      "id": "singular-date-date-format-option",
+      "title": "the date_format option with escapes",
+      "url": "/2026/03/hello-world-its-here/",
+      "options": {
+        "date_format": "d/m/Y \\a\\t g:i a"
+      },
+      "markup": "<!-- wp:post-date /-->"
+    },
+    {
+      "id": "singular-date-align-link-colour",
+      "title": "the legacy alignment and a link colour, and with the modified class first",
+      "url": "/2026/01/edited/",
+      "markup": "<!-- wp:post-date {\"textAlign\":\"right\",\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"red\"}}}}} /--><!-- wp:post-date {\"displayType\":\"modified\",\"textAlign\":\"center\\\" x=\\\"y\",\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}}}} /-->"
+    },
+    {
+      "id": "singular-date-loop",
+      "title": "a loop over a category archive: each item's linked date",
+      "url": "/category/other/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:post-date {\"isLink\":true} /--><!-- wp:post-date {\"displayType\":\"modified\"} /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "singular-date-format-values",
+      "title": "empty, zero and numeric formats use the date_format option",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-date {\"format\":\"\"} /--><!-- wp:post-date {\"format\":\"0\"} /--><!-- wp:post-date {\"format\":5} /--><!-- wp:post-date {\"format\":\"Human-diff\"} /-->"
+    }
+  ]
+}

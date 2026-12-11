@@ -1446,6 +1446,127 @@ public final class MarkupArbitraries {
     }
 
     /**
+     * Post date blocks with a literal {@code datetime} and no post: one to three void blocks, each with a date-time in
+     * a form PHP's {@code strtotime} and lib-php-date's {@code StrToTime} both read (ISO 8601 and MySQL date-times with
+     * or without seconds, a fraction or a zone, the basic form, a date alone, {@code @} times, white space around, edge
+     * fields that roll over) or a text both refuse, and a {@code format} drawn from PHP's date letters, backslash
+     * escapes and literal characters, empty, or absent (the {@code date_format} option), with the legacy alignment,
+     * link colour, {@code isLink}, {@code displayType} and a {@code core/post-data} binding (no value without a post).
+     * Texts PHP reads and {@code StrToTime} does not, and {@code human-diff} (the clock is not pinned), are left out.
+     */
+    public static Gen<String> postDate() {
+        Gen<String> two = random -> String.format(Locale.ROOT, "%02d", random.nextInt(100));
+        Gen<String> year =
+                elements("2026", "2020", "1999", "2000", "1970", "1969", "1000", "2999", "9999", "2038", "0001");
+        Gen<String> month = elements("01", "02", "03", "06", "10", "12", "00");
+        Gen<String> day = elements("01", "04", "15", "28", "29", "30", "31", "00");
+        Gen<String> hour = elements("00", "05", "12", "13", "23", "24");
+        Gen<String> minute = elements("00", "06", "30", "59");
+        Gen<String> second = elements("00", "07", "59", "60");
+        Gen<String> zone = elements(
+                "", "", "", "Z", "z", "+02:00", "-05:00", "+0530", "+05", "-1", "+14:00", " +01:00", "+00:00",
+                "-12:00");
+        Gen<String> readable = random -> {
+            String date = year.next(random) + "-" + month.next(random) + "-" + day.next(random);
+            String time = hour.next(random) + ":" + minute.next(random);
+            String seconds = random.nextBoolean() ? ":" + second.next(random) : "";
+            String fraction = random.nextInt(6) == 0 && !seconds.isEmpty() ? "." + two.next(random) : "";
+            return switch (random.nextInt(9)) {
+                case 0 -> date;
+                case 1 -> date + " " + time + seconds + fraction;
+                case 2 ->
+                    date.replace("-", "") + "T" + time.replace(":", "") + seconds.replace(":", "") + zone.next(random);
+                case 3 ->
+                    "@"
+                            + elements("0", "1", "-5", "1.5", "86400", "1772600767", "-1772600767", "253402300799")
+                                    .next(random);
+                case 4 -> "  " + date + "T" + time + seconds + zone.next(random) + " ";
+                case 5 -> date + "t" + time + seconds + zone.next(random);
+                default -> date + "T" + time + seconds + fraction + zone.next(random);
+            };
+        };
+        Gen<String> refused = elements(
+                "\"><script>x</script>",
+                "abc",
+                "",
+                "0",
+                "1",
+                "12",
+                "2026-13-01",
+                "2026-03-32",
+                "2026-03-04T05:60:00",
+                "@",
+                "@x",
+                "-",
+                "j",
+                "<b>2026</b>");
+        Gen<String> datetime = random -> random.nextInt(5) == 0 ? refused.next(random) : readable.next(random);
+        Gen<String> letter = elements(
+                "d", "D", "j", "l", "N", "S", "w", "z", "W", "F", "m", "M", "n", "t", "L", "o", "Y", "y", "a", "A", "B",
+                "g", "G", "h", "H", "i", "s", "u", "v", "e", "I", "O", "P", "p", "T", "Z", "c", "r", "U", "X", "x", " ",
+                ", ", "-", "/", ":", "<", "&", "\"", "\\\\", "\\Y", "\\a\\t", "\\\\d", "\\r", "é");
+        Gen<String> format = random -> switch (random.nextInt(8)) {
+            case 0 -> null;
+            case 1 ->
+                elements("", "0", "F j, Y", "Y-m-d H:i", "D, d M Y H:i:s \\<\\b\\> T e")
+                        .next(random);
+            default -> {
+                StringBuilder out = new StringBuilder();
+                int letters = 1 + random.nextInt(6);
+                for (int i = 0; i < letters; i++) {
+                    out.append(letter.next(random));
+                }
+                yield out.toString();
+            }
+        };
+        Gen<String> block = random -> {
+            List<String> members = new ArrayList<>();
+            if (random.nextInt(8) != 0) {
+                members.add("\"datetime\":" + jsonText(datetime.next(random)));
+            }
+            String f = format.next(random);
+            if (f != null) {
+                members.add("\"format\":" + jsonText(f));
+            }
+            for (String optional : List.of(
+                    "\"isLink\":true",
+                    "\"textAlign\":\"center\"",
+                    "\"displayType\":\"modified\"",
+                    "\"className\":\"c\"",
+                    "\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}}}",
+                    "\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\","
+                            + "\"args\":{\"field\":\"date\"}}}}")) {
+                if (random.nextInt(4) == 0) {
+                    members.add(optional);
+                }
+            }
+            return "<!-- wp:post-date {" + String.join(",", members) + "} /-->";
+        };
+        return lists(block, 1, 3).map(blocks -> String.join("\n\n", blocks));
+    }
+
+    /**
+     * {@code text} as a JSON string as WordPress's block serializer writes it: quotes and backslashes escaped, and
+     * {@code -}, {@code <}, {@code >} and {@code &} as Unicode escapes, so the comment delimiter cannot be closed.
+     */
+    private static String jsonText(String text) {
+        StringBuilder out = new StringBuilder("\"");
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            switch (c) {
+                case '"' -> out.append("\\\"");
+                case '\\' -> out.append("\\\\");
+                case '-' -> out.append("\\u002d");
+                case '<' -> out.append("\\u003c");
+                case '>' -> out.append("\\u003e");
+                case '&' -> out.append("\\u0026");
+                default -> out.append(c);
+            }
+        }
+        return out.append('"').toString();
+    }
+
+    /**
      * About a third of {@code candidates}, comma-separated, in order. Two candidates may name the same key; the later
      * one wins, as in PHP's {@code json_decode}.
      */
