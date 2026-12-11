@@ -119,7 +119,7 @@ class ImportJobsDbTest {
                         ImportPhase.FIXUPS,
                         ImportPhase.RECOUNT,
                         ImportPhase.REPORT);
-        assertThat(spooled).doesNotExist();
+        awaitGone(spooled);
         assertThat(Jdbc.strings(
                         dataSource,
                         "select base_site_url from qw_import_job where id = ? and spool_file is null"
@@ -429,7 +429,7 @@ class ImportJobsDbTest {
         assertThat(failed.counts()).containsEntry("posts_created", 1L);
         assertThat(failed.problems()).extracting(ImportProblem::code).containsExactly("quarkword_import_failed");
         assertThat(failed.finishedAt()).isPresent();
-        assertThat(spooled).doesNotExist();
+        awaitGone(spooled);
         assertThat(hooks.aborts()).contains(new RecordingAbortHook.Abort(id.value(), ImportState.FAILED, true));
         assertThat(steps.ofJob(id.value())).extracting(TestSteps.Seen::phase).doesNotContain(ImportPhase.FIXUPS);
     }
@@ -466,7 +466,7 @@ class ImportJobsDbTest {
         assertThat(cancelled.problems()).isEmpty();
         assertThat(secondRan).isFalse();
         assertThat(mapKeys(site)).containsExactly("k1");
-        assertThat(spooled).doesNotExist();
+        awaitGone(spooled);
         assertThat(hooks.aborts()).contains(new RecordingAbortHook.Abort(id.value(), ImportState.CANCELLED, true));
         // the site is free again
         worker.stopForTest();
@@ -679,11 +679,7 @@ class ImportJobsDbTest {
         assertThat(reached.await(WAIT.toSeconds(), TimeUnit.SECONDS)).isTrue();
         Jdbc.update(dataSource, "delete from qw_site where id = ?", site.value());
         release.countDown();
-        long deadline = System.nanoTime() + WAIT.toNanos();
-        while (System.nanoTime() < deadline && Files.exists(spooled)) {
-            Thread.sleep(50);
-        }
-        assertThat(spooled).doesNotExist();
+        awaitGone(spooled);
         assertThat(hooks.aborts()).noneMatch(abort -> abort.job() == id.value());
     }
 
@@ -722,7 +718,7 @@ class ImportJobsDbTest {
         Path failedCsv = Path.of(csvFile(failed));
         worker.startForTest();
         awaitState(failed, "FAILED");
-        assertThat(failedCsv).doesNotExist();
+        awaitGone(failedCsv);
         assertThat(Jdbc.strings(dataSource, "select csv_file from qw_import_job where id = ?", failed.value()))
                 .containsExactly((String) null);
 
@@ -748,7 +744,7 @@ class ImportJobsDbTest {
         assertThat(Jdbc.strings(dataSource, "select problems from qw_import_job where id = ?", id.value())
                         .get(0))
                 .contains("quarkword_import_failed");
-        assertThat(spooled).doesNotExist();
+        awaitGone(spooled);
         assertThat(hooks.aborts()).contains(new RecordingAbortHook.Abort(id.value(), ImportState.FAILED, true));
         worker.stopForTest();
         cancel(site, alice, start(site, alice));
@@ -982,6 +978,18 @@ class ImportJobsDbTest {
             Thread.sleep(50);
         }
         assertThat(state(id)).as("state of job %s", id.value()).isEqualTo(state);
+    }
+
+    /**
+     * Waits for a spooled file of a job the worker ended: the worker commits the end first and deletes the files after,
+     * so a test that has seen the ended row can still find the file for a moment.
+     */
+    private static void awaitGone(Path file) throws InterruptedException {
+        long deadline = System.nanoTime() + WAIT.toNanos();
+        while (System.nanoTime() < deadline && Files.exists(file)) {
+            Thread.sleep(50);
+        }
+        assertThat(file).doesNotExist();
     }
 
     private void awaitRow(ImportId id, String state, ImportPhase phase, long position) throws InterruptedException {

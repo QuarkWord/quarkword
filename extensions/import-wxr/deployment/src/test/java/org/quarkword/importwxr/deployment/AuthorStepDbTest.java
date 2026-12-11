@@ -498,7 +498,7 @@ class AuthorStepDbTest {
             assertThat(AuthorWorld.awaitEnd(dataSource, failed)).isEqualTo("FAILED");
             assertThat(idp.calls()).hasSize(1);
             assertThat(idp.calls().get(0).user().password()).isPresent();
-            assertThat(failedCsv).doesNotExist();
+            AuthorWorld.awaitGone(failedCsv);
             assertThat(log.text()).contains("the identity provider broke on NewUser[username=alice");
             assertNothingLeaked(failed, failing, failedCsv, log);
 
@@ -531,7 +531,7 @@ class AuthorStepDbTest {
             worker.startForTest();
             assertThat(AuthorWorld.awaitEnd(dataSource, cancelled)).isEqualTo("CANCELLED");
             assertThat(idp.asked()).endsWith("provision:bob", "username:carol");
-            assertThat(cancelledCsv).doesNotExist();
+            AuthorWorld.awaitGone(cancelledCsv);
             assertNothingLeaked(cancelled, cancelling, cancelledCsv, log);
             assertThat(status(cancelled).authors())
                     .extracting(AuthorOutcome::login, AuthorOutcome::created, AuthorOutcome::passwordImported)
@@ -550,7 +550,7 @@ class AuthorStepDbTest {
             worker.startForTest();
             assertThat(AuthorWorld.awaitEnd(dataSource, begun)).isEqualTo("CANCELLED");
             assertThat(idp.asked()).endsWith("provision:alice");
-            assertThat(begunCsv).doesNotExist();
+            AuthorWorld.awaitGone(begunCsv);
             assertNothingLeaked(begun, creating, begunCsv, log);
             // the user the identity provider had made by then is told: created, and not yet recorded
             assertThat(status(begun).authors())

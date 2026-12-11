@@ -203,6 +203,18 @@ public final class AuthorWorld {
                 .get(0);
     }
 
+    /**
+     * Waits for a spooled file of a job the worker ended: the worker commits the end first and deletes the files after,
+     * so a test that has seen the ended row can still find the file for a moment.
+     */
+    public static void awaitGone(Path file) throws InterruptedException {
+        long deadline = System.nanoTime() + WAIT.toNanos();
+        while (System.nanoTime() < deadline && Files.exists(file)) {
+            Thread.sleep(50);
+        }
+        assertThat(file).doesNotExist();
+    }
+
     /** Waits until the job has ended, and answers its state. */
     public static String awaitEnd(AgroalDataSource dataSource, ImportId id) throws InterruptedException {
         long deadline = System.nanoTime() + WAIT.toNanos();
