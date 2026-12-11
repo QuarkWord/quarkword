@@ -30,7 +30,8 @@ import org.quarkword.posts.TermQueryVariables;
  * https. The request's scheme is the HTTP request's after the proxy headers the server trusts; outside a request
  * nothing is https. A term link uses the taxonomy's query variable
  * ({@link TermQueryVariables}, from the taxonomy module); a taxonomy without one, or any taxonomy but the built-in ones
- * when that module is absent, names the taxonomy and the term.
+ * when that module is absent, names the taxonomy and the term. A post format's link names the format without any
+ * {@code post-format-} in its term slug, and the static front page's link is the home address with a slash.
  */
 @DefaultBean
 @ApplicationScoped
@@ -38,6 +39,9 @@ public class PlainLinkBuilder implements LinkBuilder {
 
     /** The statuses whose links are plain whatever the type (the sample form included). */
     static final Set<String> PLAIN_STATUSES = Set.of("draft", "pending", "auto-draft", "future");
+
+    /** The prefix of a post format term's slug: the format's link leaves out every occurrence, as WordPress does. */
+    private static final String POST_FORMAT_PREFIX = "post-format-";
 
     @Inject
     SiteContext site;
@@ -79,7 +83,7 @@ public class PlainLinkBuilder implements LinkBuilder {
         long id = post.id().value();
         return switch (post.type()) {
             case "post" -> home() + "/?p=" + id;
-            case "page" -> home() + "/?page_id=" + id;
+            case "page" -> frontPage(id) ? home() + "/" : home() + "/?page_id=" + id;
             case "attachment" -> home() + "/?attachment_id=" + id;
             default -> {
                 Optional<String> queryVar = types.find(post.type()).flatMap(PostTypeDefinition::queryVar);
@@ -109,7 +113,7 @@ public class PlainLinkBuilder implements LinkBuilder {
         return switch (taxonomy) {
             case "category" -> home() + "/?cat=" + term.value();
             case "post_tag" -> home() + "/?tag=" + slug;
-            case "post_format" -> home() + "/?post_format=" + slug;
+            case "post_format" -> home() + "/?post_format=" + slug.replace(POST_FORMAT_PREFIX, "");
             default -> {
                 Optional<String> queryVar =
                         queryVariables.isResolvable() ? queryVariables.get().of(taxonomy) : Optional.empty();
@@ -155,6 +159,12 @@ public class PlainLinkBuilder implements LinkBuilder {
     @Override
     public String search(String query) {
         return home() + "/?s=" + Slugs.phpUrlencode(query);
+    }
+
+    /** Whether the page {@code id} is the static front page, whose link is the home address. */
+    private boolean frontPage(long id) {
+        return site.options().string("show_on_front", "").equals("page")
+                && site.options().number("page_on_front", 0) == id;
     }
 
     /** The option {@code name} without trailing slash, or the site record's {@code http} address without it. */

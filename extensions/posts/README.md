@@ -442,7 +442,8 @@ not), never null; one that throws stops the call.
   stored scheme and `siteUrl()` is http), `admin(path)` (https also when `siteurl` is stored with https), `rest(route)`,
   `post(post)`, `postSample(post)` (the editor's template with `%postname%`/`%pagename%` literal), `term`, `author`,
   `postTypeArchive`, `postFormat`, `date` and `search`. The default bean, `PlainLinkBuilder`, writes the links of an
-  empty permalink structure (`home/?p=7`, `home/?page_id=21`, `home/?book=dune` for a custom type with a query
+  empty permalink structure (`home/?p=7`, `home/?page_id=21`, `home/` for the static front page,
+  `home/?post_format=aside` for the `post-format-aside` term, `home/?book=dune` for a custom type with a query
   variable and a slug outside the draft, pending, scheduled and auto-draft statuses, else `home/?post_type=book&p=40`,
   `home/?cat=4`, `home/?tag=java`, `home/?taxonomy=genre&term=scifi` for a taxonomy whose query variable this module
   does not know, `home/?author=1`, `home/?m=202511`, `home/?s=java+21`, `home/index.php?rest_route=/wp/v2/posts`,

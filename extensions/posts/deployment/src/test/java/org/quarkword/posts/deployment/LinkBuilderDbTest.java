@@ -119,8 +119,14 @@ class LinkBuilderDbTest {
                     .isEqualTo("http://posts.test/?book=caf%C3%A9&page=2");
             assertThat(links.term("category", TermId.of(4), "news")).isEqualTo("http://posts.test/?cat=4");
             assertThat(links.term("post_tag", TermId.of(9), "java")).isEqualTo("http://posts.test/?tag=java");
+            // a format's link names the format, without the term slug's post-format- prefix
             assertThat(links.term("post_format", TermId.of(11), "post-format-aside"))
-                    .isEqualTo("http://posts.test/?post_format=post-format-aside");
+                    .isEqualTo("http://posts.test/?post_format=aside");
+            assertThat(links.term("post_format", TermId.of(13), "aside"))
+                    .isEqualTo("http://posts.test/?post_format=aside");
+            // every post-format- goes, not only a leading one
+            assertThat(links.term("post_format", TermId.of(14), "x-post-format-y"))
+                    .isEqualTo("http://posts.test/?post_format=x-y");
             assertThat(links.term("genre", TermId.of(12), "scifi"))
                     .isEqualTo("http://posts.test/?taxonomy=genre&term=scifi");
             assertThat(links.author(UserId.of(1))).isEqualTo("http://posts.test/?author=1");
@@ -146,8 +152,18 @@ class LinkBuilderDbTest {
         SiteId secure = siteAt("https://posts.test/blog");
         TestData.siteOption(dataSource, secure, "show_on_front", "\"page\"");
         TestData.siteOption(dataSource, secure, "page_for_posts", "21");
+        TestData.siteOption(dataSource, secure, "page_on_front", "22");
         onSite(secure, () -> {
             assertThat(links.home()).isEqualTo("https://posts.test/blog");
+            // the static front page links to the home address, its later pages to the page argument on it
+            assertThat(links.post(snapshot(secure, 22, "page", "publish", "front")))
+                    .isEqualTo("https://posts.test/blog/");
+            assertThat(links.postSample(snapshot(secure, 22, "page", "publish", "front")))
+                    .isEqualTo("https://posts.test/blog/");
+            assertThat(links.postPage(snapshot(secure, 22, "page", "publish", "front"), 2))
+                    .isEqualTo("https://posts.test/blog/?page=2");
+            assertThat(links.post(snapshot(secure, 21, "page", "publish", "blog")))
+                    .isEqualTo("https://posts.test/blog/?page_id=21");
             assertThat(links.postTypeArchive("post")).contains("https://posts.test/blog/?page_id=21");
             assertThat(links.post(snapshot(secure, 7, "post", "publish", "hello")))
                     .isEqualTo("https://posts.test/blog/?p=7");
