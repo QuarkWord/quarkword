@@ -308,6 +308,22 @@ class PostDateDbTest {
                 .isEqualTo(
                         ("<li><div class=\"wp-block-post-date\"><a href=\"\">" + time + "</a></div></li>").repeat(2));
         assertThat(inLoop(main, "<!-- wp:post-date {\"isLink\":true} /-->")).isEqualTo("<li></li>".repeat(2));
+        // ids that are not a positive integer name no post here, the global post included. WordPress links a literal
+        // date to the global post for 0, "0", "" and false, and reads " 7", 7.0 and "7.0" as post 7 (its date and its
+        // link); QuarkWord writes an empty link and no date (D37)
+        long id = main.id().value();
+        loop.items = List.of(
+                JSON.objectNode().put("postId", 0),
+                JSON.objectNode().put("postId", "0"),
+                JSON.objectNode().put("postId", ""),
+                JSON.objectNode().put("postId", false),
+                JSON.objectNode().put("postId", " " + id),
+                JSON.objectNode().put("postId", (double) id),
+                JSON.objectNode().put("postId", id + ".0"));
+        assertThat(inLoop(main, "<!-- wp:post-date {\"isLink\":true} /-->")).isEqualTo("<li></li>".repeat(7));
+        assertThat(inLoop(main, "<!-- wp:post-date {\"datetime\":\"2020-01-01T00:00:00Z\",\"isLink\":true} /-->"))
+                .isEqualTo(
+                        ("<li><div class=\"wp-block-post-date\"><a href=\"\">" + time + "</a></div></li>").repeat(7));
     }
 
     @Test

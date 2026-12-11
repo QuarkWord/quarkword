@@ -435,6 +435,37 @@ class PostNavigationLinkDbTest {
                         + home + "/?p=" + main.id().value() + "\" rel=\"prev\">Previous</a></div>" + EMPTY_NEXT);
     }
 
+    /**
+     * An attachment page whose parent the viewer may not read (a draft, another author's private post): an empty
+     * previous link, never the parent's title or link. WordPress names the parent (D37). The main query holds the
+     * attachment page; the block reads no context post of its own.
+     */
+    @Test
+    void attachmentWhoseParentTheViewerMayNotReadHasNoPreviousLink() throws Exception {
+        UserProfile otto = fixtures.user("Otto", Optional.of("otto@example.test"));
+        fixtures.member(PostFixtures.MAIN, otto.id(), "author");
+        String block = "<!-- wp:post-navigation-link {\"type\":\"previous\",\"showTitle\":true} /-->" + NEXT;
+        for (PostSnapshot parent : List.of(draft, mine)) {
+            MediaSnapshot attached =
+                    fixtures.image(PostFixtures.MAIN, "hidden-parent.jpg", 120, 80, "", Optional.of(parent.id()));
+            PostSnapshot attachment = attached.post();
+            MainQuery query = attachmentQuery(attachment);
+            for (Optional<UserId> viewer : List.of(Optional.<UserId>empty(), Optional.of(otto.id()))) {
+                String html = renderFromTheMainQuery(attachment, block, query, viewer);
+                assertThat(html)
+                        .as("%s for %s", parent.title(), viewer)
+                        .isEqualTo(EMPTY_PREVIOUS + EMPTY_NEXT)
+                        .doesNotContain(parent.title())
+                        .doesNotContain("p=" + parent.id().value());
+            }
+            // its author reads it: the link names it
+            assertThat(renderFromTheMainQuery(attachment, block, query, Optional.of(bob.id())))
+                    .isEqualTo("<div class=\"post-navigation-link-previous wp-block-post-navigation-link\"><a href=\""
+                            + home + "/?p=" + parent.id().value() + "\" rel=\"prev\">" + parent.title() + "</a></div>"
+                            + EMPTY_NEXT);
+        }
+    }
+
     /** A singular main query for the attachment page of {@code attachment}. */
     private static MainQuery attachmentQuery(PostSnapshot attachment) {
         return new MainQuery(
@@ -505,6 +536,25 @@ class PostNavigationLinkDbTest {
                             .setIdentity(identity(id)));
                     query.ifPresent(queries::set);
                     return renderHere(scope, global, markup);
+                })
+                .html();
+    }
+
+    /** {@code markup} with {@code global} as the current post and the main query's, and no context post id. */
+    private String renderFromTheMainQuery(PostSnapshot global, String markup, MainQuery query, Optional<UserId> user) {
+        return CoreRenders.inRequest(scope -> {
+                    user.ifPresent(id -> Arc.container()
+                            .instance(CurrentIdentityAssociation.class)
+                            .get()
+                            .setIdentity(identity(id)));
+                    queries.set(query);
+                    return scope.withPost(Optional.of(global.renderPost()), () -> {
+                        StringBuilder out = new StringBuilder();
+                        for (Block block : WpBlocks.parse(markup)) {
+                            out.append(rendering.render(block, OptionalLong.empty()));
+                        }
+                        return out.toString();
+                    });
                 })
                 .html();
     }

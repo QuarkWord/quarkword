@@ -170,6 +170,48 @@ class PostContentDepthTest {
         assertThat(count(theContent, "<p class=\"wp-block-paragraph\">A</p>")).isEqualTo(2);
     }
 
+    /**
+     * Post A holds its paragraph, post-content and an excerpt of B; B holds its paragraph and post-content. A's
+     * paragraph and B's excerpt show as often as WordPress shows them (once through A's own block, twice as two
+     * siblings or through the_content), and B's paragraph never: the generated excerpt leaves B's post-content out.
+     */
+    @Test
+    void aPostHoldingItsContentAndAnExcerptOfAnother() throws Exception {
+        PostSnapshot b = fixtures.create(PostFixtures.post("B", paragraph("Bee words") + "\n\n" + POST_CONTENT));
+        PostSnapshot a = fixtures.create(PostFixtures.post(
+                "A",
+                paragraph("Aye words") + "\n\n" + POST_CONTENT + "\n\n<!-- wp:qw-test/one-post {\"id\":"
+                        + b.id().value() + "} --><!-- wp:post-excerpt /--><!-- /wp:qw-test/one-post -->"));
+        String aye = "<p class=\"wp-block-paragraph\">Aye words</p>";
+        String bee = "<p class=\"wp-block-paragraph\">Bee words</p>";
+        String excerpt = "<p class=\"wp-block-post-excerpt__excerpt\">Bee words";
+
+        String own = on(a, POST_CONTENT);
+        assertThat(count(own, aye)).isEqualTo(1);
+        assertThat(count(own, excerpt)).isEqualTo(1);
+        assertThat(count(own, "<div class=\"entry-content")).isEqualTo(1);
+        assertThat(own).doesNotContain(bee);
+
+        String siblings = on(a, POST_CONTENT + POST_CONTENT);
+        assertThat(count(siblings, aye)).isEqualTo(2);
+        assertThat(count(siblings, excerpt)).isEqualTo(2);
+        assertThat(count(siblings, "<div class=\"entry-content")).isEqualTo(2);
+        assertThat(siblings).doesNotContain(bee);
+
+        String theContent = cold(
+                "the_content of a post holding post-content and an excerpt of another",
+                a.content().length(),
+                () -> CoreRenders.inRequestOnThisThread(scope -> {
+                            queries.set(TestMainQueries.singular(a));
+                            return chains.content(a);
+                        })
+                        .html());
+        assertThat(count(theContent, aye)).isEqualTo(2);
+        assertThat(count(theContent, excerpt)).isEqualTo(2);
+        assertThat(count(theContent, "<div class=\"entry-content")).isEqualTo(1);
+        assertThat(theContent).doesNotContain(bee);
+    }
+
     @Test
     void aCycleOfPostsStopsAtTheFirstPostAgain() throws Exception {
         // A shows B, B shows C, C shows A: the guard holds A when C reaches it

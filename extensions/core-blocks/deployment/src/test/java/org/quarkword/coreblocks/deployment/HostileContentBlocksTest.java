@@ -634,8 +634,11 @@ class HostileContentBlocksTest {
 
     private String excerpt(String label, PostSnapshot post, String markup) {
         long size = post.content().length() + post.excerpt().length() + markup.length();
-        return Bounded.bounded(
-                label, size, () -> CoreRenders.doBlocksOnThisThread(rendering, markup, post.renderPost()));
+        return Bounded.boundedOnStack(
+                label,
+                size,
+                HALF_A_WORKER_STACK,
+                () -> CoreRenders.doBlocksOnThisThread(rendering, markup, post.renderPost()));
     }
 
     private static final String EXCERPT_OPEN =

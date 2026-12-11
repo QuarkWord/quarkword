@@ -17,6 +17,8 @@ import org.quarkword.core.SiteId;
 import org.quarkword.media.MediaSnapshot;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostSnapshot;
+import org.quarkword.security.UserProfile;
+import org.quarkword.taxonomy.TermSnapshot;
 
 /**
  * A password-protected post on its own page, with and without its password, on both databases: each post block shows
@@ -37,7 +39,9 @@ class ProtectedPostBlocksDbTest {
     /** Every post block, each followed by a bar so that an empty one shows. */
     static final String BLOCKS = "<!-- wp:post-title /-->|<!-- wp:post-content /-->|"
             + "<!-- wp:post-excerpt {\"moreText\":\"More\"} /-->|" + "<!-- wp:post-date /-->|"
-            + "<!-- wp:post-time-to-read {\"displayMode\":\"words\"} /-->|";
+            + "<!-- wp:post-time-to-read {\"displayMode\":\"words\"} /-->|"
+            + "<!-- wp:post-terms {\"term\":\"category\"} /-->|<!-- wp:post-author {\"showAvatar\":false} /-->|"
+            + "<!-- wp:post-author /-->|<!-- wp:avatar /-->|";
 
     @Inject
     PostFixtures fixtures;
@@ -66,14 +70,20 @@ class ProtectedPostBlocksDbTest {
 
     @Test
     void everyPostBlockFollowsThePassword() throws Exception {
+        UserProfile bob = fixtures.user("Bob <b>Writer</b> & \"Co\"", Optional.of(" Bob.Writer@Example.COM "));
+        fixtures.member(PostFixtures.MAIN, bob.id(), "author");
+        TermSnapshot local = fixtures.category("Local", 0);
         PostSnapshot other =
                 fixtures.create(PostFixtures.post("Other", "<p>Other.</p>").password("other"));
         PostSnapshot locked = fixtures.create(
                 PostFixtures.post("Locked", "<!-- wp:paragraph -->\n<p>Hidden words here.</p>\n<!-- /wp:paragraph -->")
                         .password("secret")
+                        .author(bob.id())
                         .dateGmt(Instant.parse("2026-03-04T04:06:07Z")));
+        fixtures.terms(locked, "category", local.id());
         long id = locked.id().value();
-        String[] urls = CoreRenders.inRequest(scope -> queries.loginUrl() + "\u0000" + links.post(locked))
+        String[] urls = CoreRenders.inRequest(scope -> queries.loginUrl() + "\u0000" + links.post(locked) + "\u0000"
+                        + links.term("category", local.id(), local.slug()))
                 .html()
                 .split("\u0000", -1);
 
@@ -107,13 +117,18 @@ class ProtectedPostBlocksDbTest {
         String formWords = "<div class=\"wp-block-post-time-to-read\">13 words</div>|";
         String contentWords = "<div class=\"wp-block-post-time-to-read\">3 words</div>|";
 
+        // the terms, the author and the avatar show with or without the password, as in WordPress
+        String shown = "<div class=\"taxonomy-category wp-block-post-terms\"><a href=\"" + urls[2]
+                + "\" rel=\"tag\">Local</a></div>|" + PostAuthorDbTest.PLAIN + "|" + PostAuthorDbTest.DEFAULT + "|"
+                + AvatarDbTest.DEFAULT + "|";
+
         // no cookie: the prefixed title, the password form, the excerpt's literal with its more link, no date, and the
         // form's words
-        assertThat(visit(locked, 0)).isEqualTo(title + form + literal + "|" + formWords);
+        assertThat(visit(locked, 0)).isEqualTo(title + form + literal + "|" + formWords + shown);
         // the cookie for this post: its content, its excerpt, its date and its words
-        assertThat(visit(locked, id)).isEqualTo(title + content + excerpt + date + contentWords);
+        assertThat(visit(locked, id)).isEqualTo(title + content + excerpt + date + contentWords + shown);
         // the cookie for another post unlocks nothing here
-        assertThat(visit(locked, other.id().value())).isEqualTo(title + form + literal + "|" + formWords);
+        assertThat(visit(locked, other.id().value())).isEqualTo(title + form + literal + "|" + formWords + shown);
     }
 
     @Test

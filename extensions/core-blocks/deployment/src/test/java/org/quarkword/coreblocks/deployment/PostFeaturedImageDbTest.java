@@ -302,6 +302,10 @@ class PostFeaturedImageDbTest {
         assertThat(overlayOf("{\"customOverlayColor\":\"red\\u0000;x:y\",\"customGradient\":\"url(javascript:x)\","
                         + "\"dimRatio\":30}"))
                 .isEqualTo(overlay("has-background-dim has-background-dim-30", ""));
+        // a custom gradient holding a ';' gives no gradient class and no declaration; WordPress writes the class and
+        // background-image: linear-gradient(red,blue);color:red
+        assertThat(overlayOf("{\"dimRatio\":30,\"customGradient\":\"linear-gradient(red,blue);color:red\"}"))
+                .isEqualTo(overlay("has-background-dim has-background-dim-30", ""));
     }
 
     @Test
