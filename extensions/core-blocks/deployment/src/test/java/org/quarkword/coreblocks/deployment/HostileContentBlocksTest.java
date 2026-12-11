@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.node.TextNode;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -501,6 +502,9 @@ class HostileContentBlocksTest {
                 "tabs of a hundred thousand panels and buttons",
                 // each panel's output is read again by the tabs block's opener pass
                 (long) markup.length() * 3,
+                // 200,001 blocks, each through the whole render pipeline: about 2.2 s on a developer machine and
+                // 10 s on a CI runner (four processors shared by four module builds, C1 only), the common limit
+                Duration.ofSeconds(30),
                 () -> CoreRenders.doBlocksOnThisThread(rendering, markup));
         String last = "tabs_1-tab-" + (ELEMENTS - 1);
         assertThat(html)

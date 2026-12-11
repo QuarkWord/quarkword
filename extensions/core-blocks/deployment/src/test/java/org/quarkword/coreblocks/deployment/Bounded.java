@@ -25,7 +25,15 @@ public final class Bounded {
     private Bounded() {}
 
     public static <T> T bounded(String label, long size, Supplier<T> work) {
-        return assertTimeoutPreemptively(LIMIT, () -> {
+        return bounded(label, size, LIMIT, work);
+    }
+
+    /**
+     * {@link #bounded} with a time budget of its own, for work whose size makes the common limit too close to what a
+     * shared CI runner takes. Every caller says why its work needs the budget; the allocation bound is the common one.
+     */
+    public static <T> T bounded(String label, long size, Duration limit, Supplier<T> work) {
+        return assertTimeoutPreemptively(limit, () -> {
             var threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();
             long before = threads.getCurrentThreadAllocatedBytes();
             T result = work.get();
