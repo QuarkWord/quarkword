@@ -113,6 +113,23 @@ class ReadingTimeTest {
         }
     }
 
+    /**
+     * An unclosed comment opener followed by 999,999 bytes counts as the shorter texts of its shape count in WordPress
+     * (2 words; every character but the space), where WordPress's comment pattern gives up and counts 0 (D13).
+     */
+    @Test
+    void unclosedCommentPastTheBacktrackLimitIsCounted() {
+        String text = "a <!--" + "x".repeat(999_999);
+        assertThat(bounded("words", text.length(), () -> ReadingTime.count(text, WORDS)))
+                .isEqualTo(2);
+        assertThat(ReadingTime.count(text, CHARACTERS_EXCLUDING_SPACES)).isEqualTo(1_000_004);
+        assertThat(ReadingTime.count(text, CHARACTERS_INCLUDING_SPACES)).isEqualTo(1_000_005);
+        // just below the limit WordPress gives the same counts (2; 1,000,003 and 1,000,004 for 999,998 bytes)
+        String shorter = "a <!--" + "x".repeat(999_998);
+        assertThat(ReadingTime.count(shorter, WORDS)).isEqualTo(2);
+        assertThat(ReadingTime.count(shorter, CHARACTERS_EXCLUDING_SPACES)).isEqualTo(1_000_003);
+    }
+
     private static <T> T bounded(String label, long size, Supplier<T> work) {
         return assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
             var threads = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();

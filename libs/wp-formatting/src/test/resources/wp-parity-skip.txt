@@ -2,16 +2,16 @@
 # Format: <case-id-or-glob> <aspect-or-glob> <item> <reason>. A case of "none" documents a difference no oracle
 # case can show. An entry whose comparisons all match WordPress fails the run: delete it.
 # Task 2: wpautop
-fa-g160 autop D1 WordPress's backtrack limit makes wpautop return "" for a long <li paragraph (1,000,000 characters after <li>, as little as 166,674 for repeated <p><li); QuarkWord formats it in linear time
-fa-p-li-100k autop D1 WordPress's backtrack limit makes wpautop return "" for a long <li paragraph (1,000,000 characters after <li>, as little as 166,674 for repeated <p><li); QuarkWord formats it in linear time
-fa-script-1mb autop D2 WordPress's backtrack limit makes wpautop return "" when a script, style, svg or math opener without a closer is followed by 999,993 characters, or by as little as 333,336 of repeated x and a blank line; QuarkWord formats it
-fa-style-1mb autop D2 WordPress's backtrack limit makes wpautop return "" when a script, style, svg or math opener without a closer is followed by 999,993 characters, or by as little as 333,336 of repeated x and a blank line; QuarkWord formats it
-fa-svg-333k autop D2 WordPress's backtrack limit makes wpautop return "" when a script, style, svg or math opener without a closer is followed by 999,993 characters, or by as little as 333,336 of repeated x and a blank line; QuarkWord formats it
+fa-g160 autop D1 WordPress's backtrack limit makes wpautop return "" for a long <li paragraph (1,000,000 bytes of UTF-8 after <li>, as little as 166,674 for repeated <p><li; PHP's default PCRE JIT); QuarkWord formats it in linear time
+fa-p-li-100k autop D1 WordPress's backtrack limit makes wpautop return "" for a long <li paragraph (1,000,000 bytes of UTF-8 after <li>, as little as 166,674 for repeated <p><li; PHP's default PCRE JIT); QuarkWord formats it in linear time
+fa-script-1mb autop D2 WordPress's backtrack limit makes wpautop return "" when a script, style, svg or math opener without a closer is followed by 999,993 bytes of UTF-8, or by as little as 333,336 of repeated x and a blank line (PHP's default PCRE JIT); QuarkWord formats it
+fa-style-1mb autop D2 WordPress's backtrack limit makes wpautop return "" when a script, style, svg or math opener without a closer is followed by 999,993 bytes of UTF-8, or by as little as 333,336 of repeated x and a blank line (PHP's default PCRE JIT); QuarkWord formats it
+fa-svg-333k autop D2 WordPress's backtrack limit makes wpautop return "" when a script, style, svg or math opener without a closer is followed by 999,993 bytes of UTF-8, or by as little as 333,336 of repeated x and a blank line (PHP's default PCRE JIT); QuarkWord formats it
 none none D3 wpautop refuses, with FormattingLimitException, input whose typed pre placeholders would expand past a configurable output cap (default: the larger of 16 MiB or 64 times the input); WordPress builds the text until PHP's memory_limit kills the request
 # Task 3: wptexturize
 none none D4 run_wptexturize is a per-instance option (Texturize.Builder.enabled); WordPress keeps a false answer for the rest of the process, even across resets
-ft-comment-1m texturize D5 WordPress's backtrack limit makes the wptexturize split fail on a comment holding 999,996 or more hyphens, and PHP then throws a TypeError; QuarkWord texturizes the text around the comment
-ft-times-1m texturize D6 WordPress's backtrack limit makes wptexturize return "" when the second number of a product such as 1x1 runs 999,999 or more digits into a letter or underscore; QuarkWord returns the text with that product unchanged
+ft-comment-1m texturize D5 WordPress's backtrack limit makes the wptexturize split fail on a comment holding 999,996 or more bytes of hyphens (PHP's default PCRE JIT), and PHP then throws a TypeError; QuarkWord texturizes the text around the comment
+ft-times-1m texturize D6 WordPress's backtrack limit makes wptexturize return "" when the second number of a product such as 1x1 runs 999,999 or more bytes of digits into a letter or underscore (PHP's default PCRE JIT); QuarkWord returns the text with that product unchanged
 none none D7 TexturizeStrings values are inserted literally and an empty closing quote is rejected; WordPress reads $1, ${1} or \1 in the prime, double-prime, closing-quote and dash strings as regex backreferences and fails on an empty closing quote
 # Task 4: convert_chars and capital_P_dangit
 none none D8 capital_P_dangit takes its mode and opening double quote as arguments (CapitalPMode, TexturizeStrings); WordPress reads the mode from the running filter and translates the quote once, keeping it for the rest of the request even after a locale switch
@@ -20,8 +20,8 @@ none none D9 the smiley table is WordPress's default 43 codes; the smilies filte
 # Task 6: excerpts
 none none D10 wp_trim_words and the wp_trim_excerpt helper take the word-count type, the UTF-8 charset flag, the excerpt length and the more text as arguments, and the shortcode, block and content steps as caller hooks; WordPress reads the locale's type and blog_charset, runs get_the_content and the_content itself, and applies the wp_trim_words, excerpt_length, excerpt_more and wp_trim_excerpt filters
 # Task 7: force_balance_tags
-t7-custom-tail-18 force_balance D11 WordPress's backtrack limit stops force_balance_tags at a custom-element-like name with 18 or more characters after its first hyphen that does not end a tag: the rest of the text is copied unbalanced and only the elements already open are closed; QuarkWord balances the rest
-t7-custom-tail-closer force_balance D11 WordPress's backtrack limit stops force_balance_tags at a custom-element-like name with 18 or more characters after its first hyphen that does not end a tag: the rest of the text is copied unbalanced and only the elements already open are closed; QuarkWord balances the rest
+t7-custom-tail-18 force_balance D11 WordPress's backtrack limit stops force_balance_tags at a custom-element-like name with 18 or more of a-z, 0-9, '.', '_' and '-' after its first hyphen that does not end a tag (an upper-case or multibyte character ends the name): the rest of the text is copied unbalanced and only the elements already open are closed; QuarkWord balances the rest
+t7-custom-tail-closer force_balance D11 WordPress's backtrack limit stops force_balance_tags at a custom-element-like name with 18 or more of a-z, 0-9, '.', '_' and '-' after its first hyphen that does not end a tag (an upper-case or multibyte character ends the name): the rest of the text is copied unbalanced and only the elements already open are closed; QuarkWord balances the rest
 # Task 8: generated parity
 none none D12 strings are UTF-16: invalid UTF-8 cannot reach the library, and a lone surrogate passes through as one code point, except where Kses.stripAllTags runs (wp_trim_words, wp_html_excerpt, the wp_trim_excerpt helper), which turns it into U+FFFD
 # The time-to-read counter
