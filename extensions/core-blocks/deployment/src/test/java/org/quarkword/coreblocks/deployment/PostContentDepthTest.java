@@ -9,6 +9,7 @@ import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.lang.management.ManagementFactory;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -33,9 +34,10 @@ import org.quarkword.posts.PostSnapshot;
 
 /**
  * Posts that reach themselves through {@code core/post-content}, rendered cold: in a JVM that only interprets
- * ({@code -Xint}, the {@code cold-depth} test run, {@code -Dcold.depth=true}) and on a 512 KB thread, where a render
- * needs the most stack. Each render stops as WordPress's guard stops it, or at the request's render depth, and never
- * overflows the stack; each stays within {@link Bounded}'s bound. The default test run skips this class.
+ * ({@code -Xint}, the {@code cold-depth} test run, {@code -Dcold.depth=true}), as the first request after start-up
+ * renders, and on a 512 KB stack. Each render stops as WordPress's guard stops it, or at the request's render depth,
+ * and never overflows the stack; each stays within {@link Bounded}'s allocation bound and the {@link #COLD_LIMIT}. The
+ * default test run skips this class.
  */
 @EnabledIf("cold")
 class PostContentDepthTest {
@@ -56,6 +58,14 @@ class PostContentDepthTest {
             OnePostRenderer.class);
 
     private static final long STACK = 512 * 1024;
+
+    /**
+     * The time budget of a cold render. An interpreting JVM renders many times slower than a compiled one, and a shared
+     * CI runner slower again: the megabyte of content takes about 3.5 s on a developer machine and took more than 10 s
+     * on a CI runner. Work that grew with the square of the content would take hours on a megabyte, so the budget still
+     * tells linear work from quadratic.
+     */
+    private static final Duration COLD_LIMIT = Duration.ofSeconds(60);
 
     private static final JsonNodeFactory JSON = JsonNodeFactory.instance;
 
@@ -270,7 +280,7 @@ class PostContentDepthTest {
         return linked;
     }
 
-    /** {@code markup} on {@code post}'s own page, cold, on a 512 KB thread, within {@link Bounded}'s bound. */
+    /** {@code markup} on {@code post}'s own page, cold, on a 512 KB stack, within {@link Bounded}'s bound. */
     private String on(PostSnapshot post, String markup) {
         return cold(
                 "post-content of " + post.title(),
@@ -290,7 +300,7 @@ class PostContentDepthTest {
     }
 
     private static String cold(String label, long size, Supplier<String> work) {
-        return Bounded.boundedOnStack(label, size, STACK, work);
+        return Bounded.boundedOnStack(label, size, STACK, COLD_LIMIT, work);
     }
 
     private static String paragraph(String text) {
