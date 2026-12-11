@@ -185,13 +185,11 @@ public class PostFeaturedImageRenderer implements BlockRenderer {
     }
 
     /**
-     * Whether {@code value} stays one declaration of {@code property} that safecss keeps as it is: no {@code ;} at all
-     * (safecss reads each one as the end of a declaration, even inside a quoted string, and keeps the declarations it
-     * makes of the rest: {@code 1";background:url(x)} is two to it), and {@link CssValues#singleDeclaration}'s check.
+     * Whether {@code value} stays one declaration of {@code property} that safecss keeps as it is ({@link
+     * CssValues#singleDeclaration}: no {@code ;} at all, even inside a quoted string).
      */
     private static boolean oneDeclaration(String property, String value) {
-        return value.indexOf(';') < 0
-                && CssValues.singleDeclaration(property, value).isPresent();
+        return CssValues.singleDeclaration(property, value).isPresent();
     }
 
     /** The shadow declarations of {@code style.shadow}, through the style engine. */

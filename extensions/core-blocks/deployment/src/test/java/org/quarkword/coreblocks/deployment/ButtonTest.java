@@ -146,7 +146,6 @@ class ButtonTest {
         widths.put("\"calc(1px + 2px)\"", "width: calc(1px + 2px)");
         widths.put("\"1px !important\"", "width: 1px !important");
         widths.put("\"\\\"><x\"", "width: &quot;&gt;&lt;x");
-        widths.put("\"'a;b'\"", "width: &apos;a;b&apos;");
         widths.forEach((json, declaration) -> assertThat(widthHtml(json))
                 .as(json)
                 .isEqualTo("<div class=\"wp-block-button has-custom-width\" style=\"" + declaration + "; margin:0\">"
@@ -223,7 +222,13 @@ class ButtonTest {
                 "\"expression(x)\"",
                 "\"1px/*x*/\"",
                 "\"a\\\\b\"",
-                "\"1px\\\\;color:red\"")) {
+                "\"1px\\\\;color:red\"",
+                // safecss ends a declaration at every ';', inside quotes too: a quoted ';' counts as one
+                "\"1\\\";background:url(x)\"",
+                "\"\\\"a;b\\\"\"",
+                "\"'1;2'\"",
+                // WordPress writes this one whole (width: 'a;b'), safecss keeping both parts: left out all the same
+                "\"'a;b'\"")) {
             assertThat(widthHtml(json)).as(json).isEqualTo(none);
         }
         // a value that does not end in % is written raw by WordPress, though it starts as a percentage

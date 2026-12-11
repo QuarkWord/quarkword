@@ -356,7 +356,6 @@ public final class MarkupArbitraries {
                 "\"fit-content\"",
                 "\"1px !important\"",
                 "\"\\\"><x\"",
-                "\"'a;b'\"",
                 "\"0.0\"",
                 "50",
                 "50.5",

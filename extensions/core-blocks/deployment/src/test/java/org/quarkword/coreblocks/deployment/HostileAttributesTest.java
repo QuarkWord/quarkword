@@ -90,7 +90,8 @@ class HostileAttributesTest {
         // a value that closes the attribute is escaped as an attribute value, as WordPress writes it: one declaration
         // whose string runs to the end, so the saved one after it is part of it
         cases.add(buttonWidth("\"\\\"><script>\"", List.of("width")));
-        cases.add(buttonWidth("\"'a;b\"", List.of("width")));
+        // a ';' anywhere, even inside a string, leaves the width out: safecss ends a declaration at each one
+        cases.add(buttonWidth("\"'a;b\"", none));
         cases.add(buttonWidth("\"'><script>alert(1)</script>\"", none));
         // a percentage is written as the number PHP reads, and a preset slug in kebab case
         cases.add(buttonWidth("\"\\\"><x;y:z%\"", List.of("--wp--block-button--width", "margin")));

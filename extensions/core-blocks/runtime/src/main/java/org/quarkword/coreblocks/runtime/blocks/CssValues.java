@@ -17,8 +17,7 @@ final class CssValues {
 
     /**
      * The declaration {@code "<property>: <value>"} when safecss keeps it whole as one declaration; empty when the
-     * value would add a declaration (a {@code ;} outside a string or a function), holds a brace, or safecss drops or
-     * changes it.
+     * value holds a {@code ;} anywhere, holds a brace outside a quoted string, or safecss drops or changes it.
      */
     static Optional<String> singleDeclaration(String property, String value) {
         if (!staysOneDeclaration(value)) {
@@ -30,13 +29,17 @@ final class CssValues {
     }
 
     /**
-     * Whether a browser reads {@code value} as part of one declaration: no {@code ;} outside a quoted string or a
-     * parenthesised group, and no brace. A string ends at its closing quote or at a line break (where CSS ends a bad
-     * string, so a {@code ;} after the break would count); a backslash escapes the next character.
+     * Whether {@code value} stays part of one declaration, for a browser and for safecss alike: no {@code ;} at all
+     * (safecss ends a declaration at every {@code ;}, inside a quoted string or a function too, and keeps the
+     * declarations it makes of the rest: {@code 1";background:url(x)} is two to it), and no brace outside a quoted
+     * string. A string ends at its closing quote or at a line break (where CSS ends a bad string); a backslash escapes
+     * the next character.
      */
     static boolean staysOneDeclaration(String value) {
+        if (value.indexOf(';') >= 0) {
+            return false;
+        }
         char quote = 0;
-        int depth = 0;
         int length = value.length();
         for (int i = 0; i < length; i++) {
             char c = value.charAt(i);
@@ -52,15 +55,8 @@ final class CssValues {
             }
             switch (c) {
                 case '"', '\'' -> quote = c;
-                case '(' -> depth++;
-                case ')' -> depth = Math.max(0, depth - 1);
                 case '{', '}' -> {
                     return false;
-                }
-                case ';' -> {
-                    if (depth == 0) {
-                        return false;
-                    }
                 }
                 default -> {}
             }

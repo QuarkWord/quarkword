@@ -22,6 +22,8 @@ qwclassic/button-width-safecss-drops html D7 safecss drops width: url(x): the wh
 qwclassic/button-width-rule-breakout html D7 the saved width 1px}a{b:c holds braces: the whole width is left out
 qwclassic/button-width-declaration-after-paren html D7 the saved width 1px);color:red adds a declaration after its unmatched parenthesis: the whole width is left out
 qwclassic/button-width-escaped-semicolon html D7 safecss drops a width with a backslash (1px\;color:red): the whole width is left out
+qwclassic/button-width-quoted-semicolon html D7 the saved width 'a;b' holds a ; (where safecss ends a declaration, quotes or not): the whole width is left out
+qwclassic/button-width-unterminated-quote html D7 the saved width 'a;b holds a ; (where safecss ends a declaration, quotes or not): the whole width is left out
 
 # WordPress stops the page with a type error here, so no case can compare it.
 none html D8 a button width saved as a list or an object, or a button preset whose size is one, renders as if no width were saved; WordPress fails with a TypeError
