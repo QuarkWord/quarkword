@@ -8,8 +8,10 @@ import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,11 +21,13 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TermId;
 import org.quarkword.core.UserId;
+import org.quarkword.persistence.SiteScopedNativeSql;
 import org.quarkword.posts.AdjacentPosts;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostSnapshot;
@@ -38,7 +42,9 @@ import org.quarkword.posts.TermConditionProvider;
  * protected} (password) on 5 March, {@code private} (bob's) on 6 March, {@code next} (no title) on 8 March and {@code
  * next2} on 9 March, a draft, an earlier post {@code paged} on 17 February and three pages with one date. Terms come
  * from a test provider: categories {@code news}, {@code local}, {@code other}, tags {@code zeta} and {@code alpha}.
+ * The large-site case writes its posts with plain JDBC, each row naming its site.
  */
+@SiteScopedNativeSql
 class AdjacentPostsDbTest {
 
     static final long NEWS = 2;
@@ -302,5 +308,69 @@ class AdjacentPostsDbTest {
         assertThat(around("o1", Identities.user(admin))).containsExactly("-", "o3");
         assertThat(around("o3", Identities.user(admin))).containsExactly("o1", "-");
         assertThat(around("o1", Identities.user(bob))).containsExactly("-", "o2");
+    }
+
+    /**
+     * A site with 5,000 published posts an hour apart, two of them at the same time: every neighbour is the post next
+     * by date, then by id, found by one query each that reads the type and status index in date order, so asking
+     * around 200 posts stays within the time limit on a large site.
+     */
+    @Test
+    @Timeout(120)
+    void aLargeSiteFindsEachNeighbourByDate() throws Exception {
+        int count = 5_000;
+        SiteId large = TestData.siteIn(dataSource, "UTC");
+        Instant first = Instant.parse("2020-01-01T00:00:00Z");
+        List<Long> ids = new ArrayList<>();
+        try (var connection = dataSource.getConnection();
+                var insert = connection.prepareStatement("insert into qw_post (site_id, type, status, slug, title,"
+                        + " content, excerpt, published_at, created_at, modified_at, comment_status, ping_status, guid)"
+                        + " values (?, 'post', 'publish', ?, ?, '', '', " + TestDb.instant() + ", " + TestDb.now()
+                        + ", " + TestDb.now() + ", 'open', 'open', ?)")) {
+            for (int i = 0; i < count; i++) {
+                // posts 2500 and 2501 share their date
+                Instant date = first.plus(i == 2501 ? 2500 : i, ChronoUnit.HOURS);
+                insert.setLong(1, large.value());
+                insert.setString(2, "large-" + i);
+                insert.setString(3, "Large " + i);
+                insert.setString(4, TestDb.instantText(date.toString()));
+                insert.setString(5, "large-guid-" + large.value() + "-" + i);
+                insert.addBatch();
+            }
+            insert.executeBatch();
+        }
+        // inserted in date order, the two posts with one date in id order
+        Jdbc.strings(dataSource, "select id from qw_post where site_id = ? order by id", large.value())
+                .forEach(id -> ids.add(Long.parseLong(id)));
+        assertThat(ids).hasSize(count);
+        long started = System.nanoTime();
+        Identities.onSite(large, Identities.anonymous(), () -> {
+            for (int i = 1; i < count - 1; i += 25) {
+                PostSnapshot post = posts.find(PostId.of(ids.get(i))).orElseThrow();
+                assertThat(adjacent.adjacent(post, true, false, List.of(), "category")
+                                .map(p -> p.id().value()))
+                        .as("before post %d", i)
+                        .contains(ids.get(i - 1));
+                assertThat(adjacent.adjacent(post, false, false, List.of(), "category")
+                                .map(p -> p.id().value()))
+                        .as("after post %d", i)
+                        .contains(ids.get(i + 1));
+            }
+            // the two posts with one date: by id
+            PostSnapshot tieFirst = posts.find(PostId.of(ids.get(2500))).orElseThrow();
+            assertThat(adjacent.adjacent(tieFirst, false, false, List.of(), "category")
+                            .map(p -> p.id().value()))
+                    .contains(ids.get(2501));
+            PostSnapshot tieSecond = posts.find(PostId.of(ids.get(2501))).orElseThrow();
+            assertThat(adjacent.adjacent(tieSecond, true, false, List.of(), "category")
+                            .map(p -> p.id().value()))
+                    .contains(ids.get(2500));
+            // the ends of the site
+            PostSnapshot oldest = posts.find(PostId.of(ids.get(0))).orElseThrow();
+            assertThat(adjacent.adjacent(oldest, true, false, List.of(), "category"))
+                    .isEmpty();
+            return null;
+        });
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(60));
     }
 }

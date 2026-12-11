@@ -80,7 +80,7 @@ public class JpaAdjacentPosts implements AdjacentPosts {
         Set<Long> excluded = new LinkedHashSet<>();
         excludedTerms.forEach(term -> excluded.add(term.value()));
         Map<String, Object> params = new LinkedHashMap<>();
-        String date = PostQueries.expression(OrderKey.DATE);
+        String date = dateColumn();
         StringBuilder where = new StringBuilder("p.siteId = :site and p.type = :type");
         params.put("site", TenantIds.param(site));
         params.put("type", post.type());
@@ -127,6 +127,18 @@ public class JpaAdjacentPosts implements AdjacentPosts {
                         PostEntity.class);
         params.forEach(query::setParameter);
         return query.setMaxResults(1).getResultList().stream().findFirst().map(PostEntity::toSnapshot);
+    }
+
+    /**
+     * The post date the query compares and orders by. WordPress compares {@code post_date}; a post of a status whose
+     * date does not float (published, private) always has its GMT date, so the stored date itself is compared, and
+     * the type and status index gives the rows in date order. Only when a registered status the query reads floats
+     * does the modification date stand in for a missing one, as the date order of the post queries does.
+     */
+    private String dateColumn() {
+        boolean floating = statuses.floating(PUBLISH)
+                || statuses.privateStatuses().stream().anyMatch(statuses::floating);
+        return floating ? PostQueries.expression(OrderKey.DATE) : "p.publishedAt";
     }
 
     /**
