@@ -11,8 +11,10 @@ a real application takes the `quarkword-wp-core-assets` jar instead (see the cor
 ## Tests
 
 - `CoreBlocksAppDbTest` (JVM) and `CoreBlocksAppIT` (the packaged application; native in CI): the application starts
-  with the 115 core types registered and the icons present, a paragraph renders with its class and queues its style,
-  and a block that renders itself stops at the request's render depth, on a worker thread's stack.
+  with the 115 core types registered and the icons present, a paragraph, a heading, an icon and a static gallery render
+  as WordPress renders them, a post title, a literal post date and a time to read render for a draft post the test
+  resource creates (and reads, then deletes) as the system, and a block that renders itself stops at the request's
+  render depth, on a worker thread's stack.
 - `RenderParityDbTest` (`-Pwp-parity`): every case file under `src/test/resources/render-cases/` is rendered by
   WordPress 7.1.3 (php over its own MySQL container, `testing/wp-render-parity`) and by this application, each side
   building the same fixture site through its own APIs and answering one fresh front-end request per case. The

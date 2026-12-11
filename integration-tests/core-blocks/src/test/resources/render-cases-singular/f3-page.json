@@ -1,0 +1,19 @@
+{
+  "fixtures": "singular",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "singular-page-the-content",
+      "title": "a full post page through the_content: featured image, linked title, date, author with avatar, an avatar, two images and both navigation links share the page's count of loaded media",
+      "url": "/2026/03/hello-world-its-here/",
+      "mode": "the_content",
+      "markup": "<!-- wp:post-featured-image /--><!-- wp:post-title {\"isLink\":true} /--><!-- wp:post-date /--><!-- wp:post-author /--><!-- wp:avatar /--><!-- wp:image {\"id\":1023} --><figure class=\"wp-block-image\"><img src=\"http://example.org/wp-content/uploads/2026/03/photo.jpg\" alt=\"\" class=\"wp-image-1023\"/></figure><!-- /wp:image --><!-- wp:image {\"id\":1024} --><figure class=\"wp-block-image\"><img src=\"http://example.org/wp-content/uploads/2026/03/att.png\" alt=\"\" class=\"wp-image-1024\"/></figure><!-- /wp:image --><!-- wp:post-navigation-link {\"type\":\"previous\",\"showTitle\":true} /--><!-- wp:post-navigation-link {\"showTitle\":true} /-->"
+    },
+    {
+      "id": "singular-page-loop",
+      "title": "the same blocks in the main query's loop: the featured image, the avatars and the images count as the loop's media",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:post-featured-image /--><!-- wp:post-title {\"isLink\":true} /--><!-- wp:post-date /--><!-- wp:post-author /--><!-- wp:avatar /--><!-- wp:image {\"id\":1023} --><figure class=\"wp-block-image\"><img src=\"http://example.org/wp-content/uploads/2026/03/photo.jpg\" alt=\"\" class=\"wp-image-1023\"/></figure><!-- /wp:image --><!-- wp:image {\"id\":1024} --><figure class=\"wp-block-image\"><img src=\"http://example.org/wp-content/uploads/2026/03/att.png\" alt=\"\" class=\"wp-image-1024\"/></figure><!-- /wp:image --><!-- wp:post-navigation-link {\"type\":\"previous\",\"showTitle\":true} /--><!-- wp:post-navigation-link {\"showTitle\":true} /--><!-- /wp:qw-test/loop -->"
+    }
+  ]
+}

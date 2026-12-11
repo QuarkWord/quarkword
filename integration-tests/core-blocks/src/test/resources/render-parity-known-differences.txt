@@ -48,6 +48,7 @@ singular-featured-first-image-in-the-content styles D6 wp-img-auto-sizes-contain
 singular-terms-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 singular-navigation-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 singular-time-to-read-*-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+singular-page-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 # A featured image is read only for a post the viewer may read; every post of the run is one the visitor may read.
 none html D16 a post the viewer may not read has no featured image here, nor does a featured image block whose context postId is not an integer above 0 or a text of digits; WordPress reads any post's thumbnail id, " 6" and 6.7 as post 6, and no case renders such a post
 

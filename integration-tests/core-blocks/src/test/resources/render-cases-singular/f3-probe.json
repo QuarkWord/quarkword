@@ -32,8 +32,8 @@
     },
     {
       "id": "singular-probe-category",
-      "title": "a category archive under the dated permalinks: its newest post is the global post",
-      "url": "/category/other/",
+      "title": "a parent category's archive under the dated permalinks: it lists its child category's posts too, and its newest post is the global post",
+      "url": "/category/news/",
       "options": {"qw_render_probes": "1"},
       "markup": "<!-- wp:qw-test/probe /-->"
     }

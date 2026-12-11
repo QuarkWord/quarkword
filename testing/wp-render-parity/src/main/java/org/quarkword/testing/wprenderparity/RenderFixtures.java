@@ -239,6 +239,11 @@ public record RenderFixtures(
             tags = Collections.unmodifiableMap(new LinkedHashMap<>(tags));
         }
 
+        /**
+         * The MIME type of the fixture's kind, as QuarkWord's side declares it on upload: {@code image/jpeg}, {@code
+         * image/png}, {@code image/gif}, {@code audio/mpeg}, {@code audio/wav}, {@code video/mp4}, else {@code
+         * application/pdf}.
+         */
         public String mimeType() {
             return switch (kind()) {
                 case "jpeg" -> "image/jpeg";

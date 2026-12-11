@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Test;
  * request's render depth instead of overflowing the stack. The expected values are those of the core data (115 core
  * types in WordPress 7.1.3), of the render parity run (a paragraph renders with its class and queues its style handle,
  * as in WordPress), of the markup comparison (a heading, an icon and a static gallery render as WordPress 7.1.3
- * renders them on a classic theme: the html, the queued styles and the gallery's gap rule) and of the render depth rule
+ * renders them on a classic theme: the html, the queued styles and the gallery's gap rule), of the singular render
+ * parity run (a post title and a time to read) and of the render depth rule
  * (each re-entry costs 32 of the 512 levels, so the block renders 16 times).
  */
 @QuarkusTest
@@ -64,6 +65,23 @@ class CoreBlocksAppDbTest {
                 .isEqualTo(".wp-block-gallery.wp-block-gallery-1{--wp--style--unstable-gallery-gap:var("
                         + " --wp--style--gallery-gap-default, var( --gallery-block--gutter-size, var("
                         + " --wp--style--block-gap, 0.5em ) ) );}");
+    }
+
+    /**
+     * A post title, a literal post date and a time to read for a post with the singular render parity's main post's
+     * title and content: the title and the time to read as WordPress 7.1.3 renders them for that post, the date as it
+     * renders that literal on a site in UTC (the markup comparison's case of that literal).
+     */
+    @Test
+    void corePostBlocksRender() {
+        JsonPath post = ok("/it/core-blocks/render/post");
+        assertThat(post.getString("html"))
+                .isEqualTo(
+                        "<h2 class=\"wp-block-post-title\">Hello &#8220;World&#8221; &#8212; it&#8217;s <em>here</em>"
+                                + "</h2><div class=\"wp-block-post-date\"><time datetime=\"2020-05-06T07:08:09+02:00\">2020-05-06"
+                                + " 05:08</time></div><div class=\"wp-block-post-time-to-read\">1\u20132 minutes</div>");
+        assertThat(post.getList("styles", String.class))
+                .containsExactly("wp-block-post-title", "wp-block-post-date", "wp-block-post-time-to-read");
     }
 
     @Test
