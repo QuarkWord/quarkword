@@ -159,7 +159,9 @@ editor's lock dialogs and discussion settings) and the block renderers.
   site's `show_avatars` option is off.
 - `data(email, name, size, options)` is WordPress's `get_avatar_data`: the same URL, and whether an avatar was found,
   which is exactly whether the address was hashed. The `<img>` of an avatar not found carries WordPress's
-  `avatar-default` class. A size of 0 is 96 and a negative size its absolute value, in every form.
+  `avatar-default` class. A size of 0 is 96 and a negative size its absolute value, in every form. `data` takes the
+  size as a PHP integer (a `long`); the absolute value of the smallest one, which PHP holds as a float, is written as
+  PHP writes that float (`9.2233720368548E+18`, encoded).
 - The address is trimmed as PHP trims, its ASCII letters lower-cased, and hashed with SHA-256. An empty address, or
   `0`, gives the URL without a hash.
 - `avatar_default` (default `mystery`) is sent as `d`: `mystery` and `mysteryman` as `mm`, and nothing for

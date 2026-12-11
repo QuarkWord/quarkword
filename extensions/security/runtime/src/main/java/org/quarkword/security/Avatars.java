@@ -25,6 +25,9 @@ public final class Avatars {
 
     private static final String BASE = "https://secure.gravatar.com/avatar/";
 
+    /** PHP's {@code abs(PHP_INT_MIN)}, a float, as text with {@code precision} 14, URL-encoded. */
+    private static final String SMALLEST_ABSOLUTE = "9.2233720368548E%2B18";
+
     private Avatars() {}
 
     /** The name a user's initials come from: its display name, else its nicename. */
@@ -72,11 +75,13 @@ public final class Avatars {
 
     /**
      * The avatar of a user with {@code email} at {@code size} pixels, as WordPress's {@code get_avatar_data} gives it:
-     * the URL {@link #url} builds (the size's absolute value, 96 for 0; {@code name} gives the {@code initials}
-     * parameter with that default image), and whether an avatar was found, which is exactly whether the address was
-     * hashed (any address but an empty one and "0"). Empty when the site does not show avatars.
+     * the URL {@link #url} builds ({@code name} gives the {@code initials} parameter with that default image), and
+     * whether an avatar was found, which is exactly whether the address was hashed (any address but an empty one and
+     * "0"). The size is a PHP integer taken as {@code absint} takes it: its absolute value, 96 for 0, and for the
+     * smallest integer, whose absolute value PHP can only hold as a float, that float as PHP writes it
+     * ({@code 9.2233720368548E+18}, encoded in the URL). Empty when the site does not show avatars.
      */
-    public static Optional<AvatarData> data(Optional<String> email, String name, int size, SiteOptions options) {
+    public static Optional<AvatarData> data(Optional<String> email, String name, long size, SiteOptions options) {
         if (!options.flag("show_avatars", true)) {
             return Optional.empty();
         }
@@ -104,10 +109,16 @@ public final class Avatars {
         return BASE + "?s=" + size(size) + query("", options, true);
     }
 
-    /** The size as WordPress's {@code get_avatar_data} takes it: its absolute value, and 96 for 0. */
-    private static long size(int size) {
-        long absolute = Math.abs((long) size);
-        return absolute == 0 ? 96 : absolute;
+    /**
+     * The size parameter as WordPress's {@code get_avatar_data} writes it: the absolute value, 96 for 0, and PHP's
+     * float text for the absolute value of the smallest integer, which {@code rawurlencode} encodes.
+     */
+    private static String size(long size) {
+        if (size == Long.MIN_VALUE) {
+            return SMALLEST_ABSOLUTE;
+        }
+        long absolute = Math.abs(size);
+        return Long.toString(absolute == 0 ? 96 : absolute);
     }
 
     /** The hash of the address: none for an empty address or "0" (PHP's truth). */

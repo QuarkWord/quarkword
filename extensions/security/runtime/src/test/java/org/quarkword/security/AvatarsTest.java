@@ -181,6 +181,25 @@ class AvatarsTest {
     }
 
     @Test
+    void sizesAreReadAsPhpsAbsoluteValueOfAnInteger() {
+        // the sizes WordPress's get_avatar_data wrote for these integers
+        assertThat(sizeParameter(Long.MAX_VALUE)).isEqualTo("9223372036854775807");
+        assertThat(sizeParameter(-4611686018427387905L)).isEqualTo("4611686018427387905");
+        assertThat(sizeParameter(-5)).isEqualTo("5");
+        assertThat(sizeParameter(0)).isEqualTo("96");
+        // PHP holds the absolute value of the smallest integer as a float, written with 14 digits and encoded
+        assertThat(sizeParameter(Long.MIN_VALUE)).isEqualTo("9.2233720368548E%2B18");
+    }
+
+    /** The {@code s} parameter of the URL {@link Avatars#data} gives for {@code size}. */
+    private static String sizeParameter(long size) {
+        String url = Avatars.data(Optional.of("a@b.c"), "", size, options(Map.of()))
+                .orElseThrow()
+                .url();
+        return url.substring(url.indexOf("?s=") + 3, url.indexOf("&d="));
+    }
+
+    @Test
     void initialsOfAnEscapedDisplayName() {
         // the display name as WordPress stores it, escaped; the initials WordPress gave it
         assertThat(Avatars.data(
