@@ -186,17 +186,17 @@ Each is listed in `src/test/resources/wp-parity-skip.txt`.
 
 | Item | WordPress | QuarkWord | Why |
 |---|---|---|---|
-| D1 long `<li` paragraph | `wpautop` returns `""` from 1,000,000 characters after `<li>`, from 166,674 for repeated `<p><li` | formats it in linear time | PCRE backtrack limit |
-| D2 unclosed `<script>`, `<style>`, `<svg>` or `<math>` | `wpautop` returns `""` when 999,993 characters follow, or 333,336 of repeated `x` and a blank line | formats it | PCRE backtrack limit |
+| D1 long `<li` paragraph | `wpautop` returns `""` from 1,000,000 bytes of UTF-8 after `<li>` (PHP's default PCRE JIT), from 166,674 for repeated `<p><li` | formats it in linear time | PCRE backtrack limit |
+| D2 unclosed `<script>`, `<style>`, `<svg>` or `<math>` | `wpautop` returns `""` when 999,993 bytes of UTF-8 follow (PHP's default PCRE JIT), or 333,336 of repeated `x` and a blank line | formats it | PCRE backtrack limit |
 | D3 typed `<pre>` placeholders that chain | output grows with the square of the input until PHP's `memory_limit` kills the request | measures the output first and throws `FormattingLimitException` above `AutopOptions` `maxOutputLength` (default: the larger of 16 MiB and 64 × the input) | bounded memory |
 | D4 `run_wptexturize` | one `false` answer disables texturize for the rest of the process, even across resets | per instance, `Texturize.Builder.enabled` | no global state |
-| D5 comment holding 999,996 or more hyphens | the texturize split fails and PHP throws a `TypeError` | the comment stays as it is, the text around it is texturized | PCRE backtrack limit |
-| D6 product such as `1x1…` whose second number runs 999,999 or more digits into a letter or `_` | `wptexturize` returns `""` | the product is left unchanged | PCRE backtrack limit |
+| D5 comment holding 999,996 or more bytes of hyphens (one byte each; PHP's default PCRE JIT) | the texturize split fails and PHP throws a `TypeError` | the comment stays as it is, the text around it is texturized | PCRE backtrack limit |
+| D6 product such as `1x1…` whose second number runs 999,999 or more bytes of digits (one byte each; PHP's default PCRE JIT) into a letter or `_` | `wptexturize` returns `""` | the product is left unchanged | PCRE backtrack limit |
 | D7 `$1`, `${1}` or `\1` in the prime, double-prime, closing-quote and dash strings; an empty closing quote | read as regex backreferences; an empty closing quote fails | inserted literally; an empty closing quote is rejected | strings are text |
 | D8 `capital_P_dangit` mode and quote | mode from the running filter; the quote translated once per request, kept after a locale switch | `CapitalPMode` and `TexturizeStrings` arguments | no global state |
 | D9 smiley table and image URL | filterable, presettable `$wpsmiliestrans`; URL through `smilies_src` and `esc_url` | WordPress's 43 default codes; the caller's base URL, already escaped, used verbatim | no filters; the library cannot know the site URL |
 | D10 excerpt settings and steps | locale's word-count type, `blog_charset`, `get_the_content`, `the_content` and the `wp_trim_words`, `excerpt_length`, `excerpt_more` and `wp_trim_excerpt` filters | arguments and three caller hooks | no global state |
-| D11 custom-element-like name with 18 or more characters after its first hyphen that does not end a tag | `force_balance_tags` copies the rest of the text unbalanced and closes only the elements already open | balances the rest in linear time | PCRE backtrack limit |
+| D11 custom-element-like name with 18 or more of `a`–`z`, `0`–`9`, `.`, `_` and `-` after its first hyphen that does not end a tag (an upper-case or multibyte character ends the name) | `force_balance_tags` copies the rest of the text unbalanced and closes only the elements already open | balances the rest in linear time | PCRE backtrack limit |
 | D12 invalid UTF-8 and lone surrogates | works on UTF-8 bytes; invalid bytes reach the functions | text is UTF-16, so invalid UTF-8 cannot reach the library; a lone surrogate passes through as one code point, except in `trimWords`, `htmlExcerpt` and `trimExcerpt`, which strip tags with lib-wp-kses and turn it into U+FFFD | Java strings |
 | D13 time-to-read count of a text with an unclosed `<!--` followed by 999,999 or more bytes of UTF-8 (PHP's default PCRE JIT) | `block_core_post_time_to_read_word_count` counts 0: its comment pattern gives up and the text is emptied | `ReadingTime.count` counts the text in linear time | PCRE backtrack limit |
 
