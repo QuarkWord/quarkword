@@ -2,6 +2,11 @@ package org.quarkword.coreblocks.deployment;
 
 import io.quarkus.maven.dependency.ArtifactKey;
 import io.quarkus.test.QuarkusExtensionTest;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -12,7 +17,8 @@ import org.jboss.shrinkwrap.api.spec.JavaArchive;
  * persistence modules) on QuarkWord's datasource; Dev Services starts the database. No Keycloak: requests are
  * anonymous. The WordPress core data is on the test class path ({@code testing/wp-core-blocks}, in the data jar's
  * layout) for {@link #with} and left out by {@link #withoutCoreData}. The optional media module is on the test class
- * path (with the file-system storage and the ImageIO processor), so each application keeps its uploads apart.
+ * path (with the file-system storage and the ImageIO processor), so each application keeps its uploads apart, in a
+ * folder under {@code target/} that is deleted when the application stops.
  */
 public final class CoreBlocksApp {
 
@@ -42,7 +48,9 @@ public final class CoreBlocksApp {
 
     private static QuarkusExtensionTest app(
             Set<ArtifactKey> excluded, Consumer<JavaArchive> more, Class<?>... classes) {
+        Path uploads = Path.of("target", "media-" + UUID.randomUUID());
         return new QuarkusExtensionTest()
+                .setAfterUndeployListener(() -> deleteTree(uploads))
                 .setExcludedDependencies(excluded)
                 .withApplicationRoot(jar -> {
                     jar.addClasses(classes)
@@ -57,6 +65,20 @@ public final class CoreBlocksApp {
                 .overrideConfigKey("quarkus.oidc.tenant-enabled", "false")
                 .overrideConfigKey("quarkus.http.test-port", "0")
                 .overrideConfigKey("quarkus.http.test-ssl-port", "0")
-                .overrideConfigKey("quarkword.media.fs.directory", "target/media-" + UUID.randomUUID());
+                .overrideConfigKey("quarkword.media.fs.directory", uploads.toString());
+    }
+
+    /** Deletes {@code root} and everything under it; nothing when it does not exist. */
+    static void deleteTree(Path root) {
+        if (!Files.exists(root)) {
+            return;
+        }
+        try (var paths = Files.walk(root)) {
+            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
+                Files.deleteIfExists(path);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 }
