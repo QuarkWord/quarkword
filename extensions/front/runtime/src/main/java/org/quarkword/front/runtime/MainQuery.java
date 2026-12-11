@@ -5,7 +5,6 @@ import jakarta.inject.Inject;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -24,6 +23,7 @@ import org.quarkword.posts.DateColumn;
 import org.quarkword.posts.DateCondition;
 import org.quarkword.posts.OrderKey;
 import org.quarkword.posts.PostOrder;
+import org.quarkword.posts.PostOrders;
 import org.quarkword.posts.PostQuery;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.TaxClause;
@@ -349,7 +349,7 @@ public class MainQuery {
             Set<UserId> in = new LinkedHashSet<>();
             Set<UserId> notIn = new LinkedHashSet<>();
             boolean excludesNone = false;
-            for (String piece : split(author, true)) {
+            for (String piece : split(author)) {
                 long id = FlagParser.phpInt(piece);
                 if (id > 0) {
                     in.add(UserId.of(id));
@@ -418,61 +418,28 @@ public class MainQuery {
     }
 
     /**
-     * The order: {@code orderby}'s space-separated keys, each in {@code order}'s direction, unknown ones dropped,
-     * the date when none is left; a search ranked by relevance first when {@code ranked} and the request names no
-     * order (and is not a feed) or names {@code relevance}.
+     * The order: {@code orderby} and {@code order} as WordPress reads them ({@link PostOrders#parse(String, String)}),
+     * with a search ranked by relevance first when {@code ranked} and the request names no order (and is not a feed)
+     * or names {@code relevance}.
      */
     private static List<PostOrder> order(QueryVars vars, FlagParser.Parsed parsed, boolean ranked) {
-        boolean ascending =
-                vars.get("order").orElse("").toUpperCase(Locale.ROOT).equals("ASC");
+        String order = vars.get("order").orElse("");
         String orderby = vars.get("orderby").orElse("");
-        List<PostOrder> order = new ArrayList<>();
-        if (orderby.equals("post__in") || orderby.equals("post_name__in") || orderby.equals("post_parent__in")) {
-            // the list key without its list: WordPress orders by the date with no direction, which is ascending
-            order.add(new PostOrder(OrderKey.DATE, true));
-        } else {
-            for (String key : split(orderby, false)) {
-                OrderKey mapped = key(key);
-                if (mapped != null) {
-                    order.add(new PostOrder(mapped, ascending));
-                }
-            }
-            if (order.isEmpty()) {
-                order.add(new PostOrder(OrderKey.DATE, ascending));
-            }
-        }
+        List<PostOrder> orders = new ArrayList<>(PostOrders.parse(orderby, order));
         if (ranked && ((orderby.isEmpty() && !parsed.flags().feed()) || orderby.equals("relevance"))) {
-            order.add(0, new PostOrder(OrderKey.RELEVANCE, ascending));
+            // the direction as WordPress reads it: the date that an empty orderby gives carries it
+            boolean ascending = PostOrders.parse("", order).get(0).ascending();
+            orders.add(0, new PostOrder(OrderKey.RELEVANCE, ascending));
         }
-        return order;
+        return orders;
     }
 
-    /** WordPress's orderby key; null for a key QuarkWord drops (unknown ones, and those it cannot order by). */
-    private static OrderKey key(String key) {
-        return switch (key) {
-            case "ID" -> OrderKey.ID;
-            case "author", "post_author" -> OrderKey.AUTHOR;
-            case "title", "post_title" -> OrderKey.TITLE;
-            case "name", "post_name" -> OrderKey.NAME;
-            case "type", "post_type" -> OrderKey.TYPE;
-            case "date", "post_date" -> OrderKey.DATE;
-            case "modified", "post_modified" -> OrderKey.MODIFIED;
-            case "parent", "post_parent" -> OrderKey.PARENT;
-            case "menu_order" -> OrderKey.MENU_ORDER;
-            case "none" -> OrderKey.NONE;
-            default -> null;
-        };
-    }
-
-    /**
-     * The non-empty pieces of {@code text} between separators: commas and PHP's whitespace ({@code [,\\s]+}) when
-     * {@code commas}, else spaces.
-     */
-    private static List<String> split(String text, boolean commas) {
+    /** The non-empty pieces of {@code text} between commas and PHP's whitespace ({@code [,\\s]+}). */
+    private static List<String> split(String text) {
         List<String> pieces = new ArrayList<>();
         int start = 0;
         for (int i = 0; i <= text.length(); i++) {
-            boolean separator = i == text.length() || separator(text.charAt(i), commas);
+            boolean separator = i == text.length() || separator(text.charAt(i));
             if (separator) {
                 if (i > start) {
                     pieces.add(text.substring(start, i));
@@ -483,10 +450,7 @@ public class MainQuery {
         return pieces;
     }
 
-    private static boolean separator(char c, boolean commas) {
-        if (!commas) {
-            return c == ' ';
-        }
+    private static boolean separator(char c) {
         return c == ',' || c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\u000B' || c == '\f';
     }
 

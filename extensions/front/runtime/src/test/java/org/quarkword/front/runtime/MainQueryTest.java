@@ -164,12 +164,17 @@ class MainQueryTest {
         assertThat(build("orderby=parent").orderBy()).containsExactly(desc(OrderKey.PARENT));
         assertThat(build("orderby=type").orderBy()).containsExactly(desc(OrderKey.TYPE));
         assertThat(build("orderby=menu_order").orderBy()).containsExactly(desc(OrderKey.MENU_ORDER));
-        assertThat(build("orderby=none").orderBy()).containsExactly(desc(OrderKey.NONE));
+        assertThat(build("orderby=none").orderBy()).containsExactly(asc(OrderKey.NONE));
+        assertThat(build("orderby=title%20none").orderBy()).containsExactly(desc(OrderKey.TITLE));
+        assertThat(build("orderby=rand&order=desc").orderBy()).containsExactly(asc(OrderKey.RAND));
+        assertThat(build("orderby=comment_count&order=asc").orderBy()).containsExactly(asc(OrderKey.COMMENT_COUNT));
+        // decoded once by the request and once more by WordPress: title+date is two keys
+        assertThat(build("orderby=title%2Bdate").orderBy()).containsExactly(desc(OrderKey.TITLE), desc(OrderKey.DATE));
         // relevance without a search, and a meta key without meta_key, fall back to the date
         assertThat(build("orderby=relevance").orderBy()).containsExactly(desc(OrderKey.DATE));
         assertThat(build("orderby=meta_value").orderBy()).containsExactly(desc(OrderKey.DATE));
         // a list key without its list orders by the date with no direction: ascending (main-query.out)
-        assertThat(build("orderby=post__in").orderBy()).containsExactly(asc(OrderKey.DATE));
+        assertThat(build("orderby=post__in").orderBy()).containsExactly(asc(OrderKey.POST_IN), asc(OrderKey.DATE));
     }
 
     @Test

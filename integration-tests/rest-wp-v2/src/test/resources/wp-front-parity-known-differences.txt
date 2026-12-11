@@ -12,7 +12,7 @@ none * D2 is_ssl from the effective request scheme: the scenarios' requests are 
 none * D3 feeds, embeds, trackbacks, robots.txt, the favicon, sitemaps and comment pages answer 404; no scenario asks for them
 none * D4 the request bounds: no scenario sends a path or query outside them
 none * D5 date units compared on the local date: the scenarios' site zone is UTC, where both compare the same dates
-none * D6 orderby=rand, comment_count and the meta orders are not asked for by a scenario
+none * D6 the meta orders and a seeded RAND(n) are not asked for by a scenario
 none * D7 an author list holding 0 is not asked for by a scenario
 none * D8 the preview pair is QuarkWord's token: each side resolves {preview:...} to its own valid pair, and a bad pair answers 403 on both
 none * D9 alias domains and archived sites: the parity router presents every request on the network's own host
