@@ -1,8 +1,10 @@
 package org.quarkword.blocksrender.runtime;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockType;
@@ -24,8 +26,15 @@ final class BlockTypes {
         this.schemas = Objects.requireNonNull(schemas, "schemas");
     }
 
+    /**
+     * The registry's answers. A type's schema is copied from the registry once and that copy is handed out on every
+     * call: the pipeline only reads it ({@link org.quarkword.blocksrender.BlockAttributes#prepare}), and the registry
+     * computes its schemas once at start-up.
+     */
     static BlockTypes of(BlockTypeRegistry registry) {
-        return new BlockTypes(registry::find, registry::renderer, registry::attributes);
+        Map<BlockType, ObjectNode> schemas = new ConcurrentHashMap<>();
+        return new BlockTypes(
+                registry::find, registry::renderer, type -> schemas.computeIfAbsent(type, registry::attributes));
     }
 
     Optional<BlockType> find(String name) {
@@ -36,7 +45,7 @@ final class BlockTypes {
         return renderers.apply(name);
     }
 
-    /** The type's attribute schema, supports included; a new node. */
+    /** The type's attribute schema, supports included; read it, never change it. */
     ObjectNode attributes(BlockType type) {
         return schemas.apply(type);
     }
