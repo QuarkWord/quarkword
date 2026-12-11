@@ -198,6 +198,7 @@ Each is listed in `src/test/resources/wp-parity-skip.txt`.
 | D10 excerpt settings and steps | locale's word-count type, `blog_charset`, `get_the_content`, `the_content` and the `wp_trim_words`, `excerpt_length`, `excerpt_more` and `wp_trim_excerpt` filters | arguments and three caller hooks | no global state |
 | D11 custom-element-like name with 18 or more characters after its first hyphen that does not end a tag | `force_balance_tags` copies the rest of the text unbalanced and closes only the elements already open | balances the rest in linear time | PCRE backtrack limit |
 | D12 invalid UTF-8 and lone surrogates | works on UTF-8 bytes; invalid bytes reach the functions | text is UTF-16, so invalid UTF-8 cannot reach the library; a lone surrogate passes through as one code point, except in `trimWords`, `htmlExcerpt` and `trimExcerpt`, which strip tags with lib-wp-kses and turn it into U+FFFD | Java strings |
+| D13 time-to-read count of a text with an unclosed `<!--` followed by 999,999 or more bytes of UTF-8 (PHP's default PCRE JIT) | `block_core_post_time_to_read_word_count` counts 0: its comment pattern gives up and the text is emptied | `ReadingTime.count` counts the text in linear time | PCRE backtrack limit |
 
 For valid text the UTF-16 and UTF-8 results are the same. Counts in `trimWords` and `htmlExcerpt` are in code points,
 so a cut never splits a surrogate pair.

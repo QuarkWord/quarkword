@@ -290,7 +290,24 @@ class FormattingParityTest {
         // case file); with 18 WordPress's backtrack limit stops the scan there (D11)
         cases.add(forceBalance("t7-custom-tail-18", "<b>x<a-" + "b".repeat(18) + "=<i>y"));
         cases.add(forceBalance("t7-custom-tail-closer", "<b>x</a-" + "b".repeat(40) + "=<i>y<p>z"));
+        // the time-to-read counter on large inputs: an unclosed comment opener followed by 999,998 bytes of UTF-8
+        // still counts; with 999,999 (PHP's default PCRE JIT) WordPress's backtrack limit empties the text, so it
+        // counts 0 (D13), and 500,000 two-byte characters are already past it
+        cases.add(readingTime("rt-comment-999998", "a <!--" + "x".repeat(999_998), "words"));
+        cases.add(readingTime("rt-comment-999999", "a <!--" + "x".repeat(999_999), "words"));
+        cases.add(readingTime("rt-comment-multibyte-500k", "a <!--" + "\u00e9".repeat(500_000), "words"));
+        cases.add(readingTime("rt-comment-openers-500k", "<!--".repeat(500_000) + " x", "characters_excluding_spaces"));
+        cases.add(readingTime("rt-comment-closed-999999", "a <!--" + "x".repeat(999_999) + "--> b", "words"));
+        cases.add(readingTime("rt-words-1mb", "word ".repeat(200_000), "words"));
+        cases.add(readingTime("rt-tags-1mb", "<a".repeat(500_000) + "> x", "characters_including_spaces"));
+        cases.add(readingTime("rt-entities-1mb", "&a".repeat(500_000) + "; x", "characters_excluding_spaces"));
         return cases;
+    }
+
+    private static ParityCase readingTime(String id, String in, String type) {
+        ObjectNode args = NODES.objectNode();
+        args.put("type", type);
+        return new ParityCase(id, "reading_time", in, args, null);
     }
 
     private static ParityCase forceBalance(String id, String in) {
