@@ -16,7 +16,6 @@ import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
-import jakarta.persistence.Column;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -26,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
@@ -39,12 +39,15 @@ import org.quarkword.persistence.SiteScopedNativeSql;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
+import org.quarkword.security.ImportedUser;
+import org.quarkword.security.NewUser;
 import org.quarkword.security.ProfileClaims;
 import org.quarkword.security.SystemIdentity;
+import org.quarkword.security.UserImports;
 import org.quarkword.security.UserProfile;
 import org.quarkword.security.UserProfileProvisioner;
+import org.quarkword.security.UserProfiles;
 import org.quarkword.security.runtime.ProfileProvisioning;
-import org.quarkword.security.runtime.UserProfileEntity;
 import org.quarkword.taxonomy.TermRef;
 import org.quarkword.taxonomy.TermSnapshot;
 import org.quarkword.taxonomy.Terms;
@@ -53,9 +56,9 @@ import org.quarkword.taxonomy.Terms;
  * Every path that writes options, users, terms or posts stores what WordPress's save filters store, because the blocks
  * print those values raw. Each test writes the same hostile text through one path and compares the stored value with
  * the value WordPress 7.1.3 stores, recorded with PHP 8.4 on a full WordPress load: {@code sanitize_option} for
- * options, {@code wp_insert_user} for display names, {@code sanitize_term_field} for terms and the post save filters
- * with and without {@code unfiltered_html}. Runs on a network (multisite on), with real Keycloak tokens: alice is a
- * network administrator, so she may write unfiltered HTML; bob is an author of the test's site and may not.
+ * options, {@code wp_insert_user} for display names and biographies, {@code sanitize_term_field} for terms and the post
+ * save filters with and without {@code unfiltered_html}. Runs on a network (multisite on), with real Keycloak tokens:
+ * alice is a network administrator, so she may write unfiltered HTML; bob is an author of the test's site and may not.
  */
 @QuarkusTest
 @TestProfile(SaveFiltersDbTest.Network.class)
@@ -78,7 +81,7 @@ class SaveFiltersDbTest {
      */
     static final String NAME = "A &amp; \"B\"";
 
-    /** {@code sanitize_term_field('description', HOSTILE)}. */
+    /** {@code sanitize_term_field('description', HOSTILE)}, and the biography {@code pre_user_description} stores. */
     static final String DESCRIPTION = "xA &amp; \"B\"";
 
     /** {@code title_save_pre} of HOSTILE for a user without {@code unfiltered_html} (kses), and its excerpt. */
@@ -125,6 +128,12 @@ class SaveFiltersDbTest {
 
     @Inject
     ProfileProvisioning provisioning;
+
+    @Inject
+    UserImports imports;
+
+    @Inject
+    UserProfiles profiles;
 
     @Inject
     Terms terms;
@@ -305,14 +314,34 @@ class SaveFiltersDbTest {
     }
 
     @Test
-    void biographyHasNoWriter() throws Exception {
-        // the profile's only mapping of the biography is read-only, and no insert names it: nothing can store one
-        Column bio = UserProfileEntity.class.getDeclaredField("bio").getAnnotation(Column.class);
-        assertThat(bio.insertable()).isFalse();
-        assertThat(bio.updatable()).isFalse();
-        UserProfile profile = provisioner.provision(new ProfileClaims(
+    void importedBiography() throws Exception {
+        // an import that creates the profile stores the description through pre_user_description: kses with the
+        // basic tags, and rel and target on links
+        assertThat(importedBio(HOSTILE)).contains(DESCRIPTION);
+        assertThat(importedBio("Bio <em>line</em> <a href=\"x\" rel=\"me\" target=\"_blank\" onclick=\"y\">me</a>"))
+                .contains("Bio <em>line</em> <a href=\"x\" rel=\"me\" target=\"_blank\">me</a>");
+        // an empty description, or 0, stores none; a login writes none
+        assertThat(importedBio("0")).isEmpty();
+        UserProfile login = provisioner.provision(new ProfileClaims(
                 "sf-bio-" + Exports.token(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()));
-        assertThat(profile.bio()).isEmpty();
+        assertThat(login.bio()).isEmpty();
+    }
+
+    private Optional<String> importedBio(String description) throws Exception {
+        String login = "sf-bio-" + Exports.token();
+        NewUser user = new NewUser(
+                login,
+                Optional.of(login + "@example.test"),
+                "Bio",
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Set.of(),
+                description);
+        ImportedUser done = system.call(() -> imports.importUser(user));
+        assertThat(done.profileCreated()).isTrue();
+        // read back from the database, not from what the import returned
+        return profiles.findBySubject(done.profile().subject()).orElseThrow().bio();
     }
 
     @Test
