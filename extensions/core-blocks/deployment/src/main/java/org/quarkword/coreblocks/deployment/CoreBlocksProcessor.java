@@ -38,6 +38,10 @@ import org.quarkword.coreblocks.runtime.blocks.ImageRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.MediaTextRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PlaylistShortcode;
+import org.quarkword.coreblocks.runtime.blocks.PostAuthorBiographyRenderer;
+import org.quarkword.coreblocks.runtime.blocks.PostAuthorNameRenderer;
+import org.quarkword.coreblocks.runtime.blocks.PostAuthorRenderer;
+import org.quarkword.coreblocks.runtime.blocks.PostAuthors;
 import org.quarkword.coreblocks.runtime.blocks.PostContentRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostDataBinding;
 import org.quarkword.coreblocks.runtime.blocks.PostDateRenderer;
@@ -108,7 +112,11 @@ class CoreBlocksProcessor {
                 PostDateRenderer.class,
                 PostDataBinding.class,
                 AvatarRenderer.class,
-                AvatarMarkup.class);
+                AvatarMarkup.class,
+                PostAuthors.class,
+                PostAuthorRenderer.class,
+                PostAuthorNameRenderer.class,
+                PostAuthorBiographyRenderer.class);
     }
 
     /**

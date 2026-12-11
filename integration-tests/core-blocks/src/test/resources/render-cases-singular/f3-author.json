@@ -1,0 +1,121 @@
+{
+  "fixtures": "singular",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "singular-author-defaults",
+      "title": "the defaults on the post's page: the author's 48-pixel avatar without alternative text, lazy outside the loop, and the stored display name",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-author /-->"
+    },
+    {
+      "id": "singular-author-defaults-in-the-content",
+      "title": "the defaults through the_content: no loading attributes",
+      "url": "/2026/03/hello-world-its-here/",
+      "mode": "the_content",
+      "markup": "<!-- wp:post-author /-->"
+    },
+    {
+      "id": "singular-author-bio-byline-link",
+      "title": "the biography as stored, a byline through kses, a link in a new tab, an alignment and a justification",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-author {\"showBio\":true,\"byline\":\"By <em>x</em><script>y</script>\",\"isLink\":true,\"linkTarget\":\"_blank\",\"textAlign\":\"center\",\"itemsJustification\":\"right\"} /-->"
+    },
+    {
+      "id": "singular-author-link-needs-a-target",
+      "title": "a link asked for with a target PHP reads as empty is not written, while the author name block links with any target",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-author {\"isLink\":true,\"linkTarget\":\"\",\"showAvatar\":false} /--><!-- wp:post-author {\"isLink\":true,\"linkTarget\":\"0\",\"showAvatar\":false} /--><!-- wp:post-author {\"isLink\":true,\"showAvatar\":false} /--><!-- wp:post-author-name {\"isLink\":true,\"linkTarget\":\"\"} /--><!-- wp:post-author-name {\"isLink\":true,\"linkTarget\":\"0\"} /-->"
+    },
+    {
+      "id": "singular-author-avatar-sizes",
+      "title": "avatar sizes: 0 keeps an empty avatar div, \"0.0\" is not empty and casts to the default image size, fractions, negatives and exponents as PHP casts them, and a size the schema refuses",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-author {\"avatarSize\":0} /--><!-- wp:post-author {\"avatarSize\":\"0\"} /--><!-- wp:post-author {\"avatarSize\":\"0.0\"} /--><!-- wp:post-author {\"avatarSize\":1.7} /--><!-- wp:post-author {\"avatarSize\":-5} /--><!-- wp:post-author {\"avatarSize\":\"1e3\"} /--><!-- wp:post-author {\"avatarSize\":\"abc\"} /--><!-- wp:post-author {\"showAvatar\":false,\"avatarSize\":0} /--><!-- wp:post-author {\"showAvatar\":\"x\"} /-->"
+    },
+    {
+      "id": "singular-author-byline-kses",
+      "title": "bylines through kses: a script, an event attribute, a javascript address, an image, an ampersand; one PHP reads as empty, a space, and one the schema refuses",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-author {\"showAvatar\":false,\"byline\":\"a <a href=\\\"javascript:alert(1)\\\" onclick=\\\"x\\\">l</a> <img src=x onerror=y> & \\\"q\\\"\"} /--><!-- wp:post-author {\"showAvatar\":false,\"byline\":\"0\"} /--><!-- wp:post-author {\"showAvatar\":false,\"byline\":\" \"} /--><!-- wp:post-author {\"showAvatar\":false,\"byline\":5} /-->"
+    },
+    {
+      "id": "singular-author-wrapper-classes",
+      "title": "the wrapper's classes: empty and attribute-breaking alignment and justification, a number, and the link colour",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-author {\"showAvatar\":false,\"textAlign\":\"\",\"itemsJustification\":\"\"} /--><!-- wp:post-author {\"showAvatar\":false,\"textAlign\":\"a\\\" b\",\"itemsJustification\":\"x\\\"<y\"} /--><!-- wp:post-author {\"showAvatar\":false,\"itemsJustification\":5} /--><!-- wp:post-author {\"showAvatar\":false,\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"red\"}}}}} /-->"
+    },
+    {
+      "id": "singular-author-page",
+      "title": "a page's author: pages support authors",
+      "url": "/grand-co/1019-2/child-page/",
+      "markup": "<!-- wp:post-author {\"showAvatar\":false} /--><!-- wp:post-author-name /--><!-- wp:post-author-biography /-->"
+    },
+    {
+      "id": "singular-author-archive",
+      "title": "an author archive: the global post, the author's newest post, gives the author",
+      "url": "/author/bob/",
+      "markup": "<!-- wp:post-author {\"showAvatar\":false,\"showBio\":true} /--><!-- wp:post-author-name /--><!-- wp:post-author-biography /--><!-- wp:avatar /-->"
+    },
+    {
+      "id": "singular-author-archive-without-posts",
+      "title": "the archive of an author without posts or biography: the author query variable names the user; no biography is written",
+      "url": "/author/alice/",
+      "markup": "<!-- wp:post-author {\"showBio\":true} /--><!-- wp:post-author-name {\"isLink\":true} /--><!-- wp:post-author-biography /--><!-- wp:avatar /-->"
+    },
+    {
+      "id": "singular-author-empty-display-name",
+      "title": "an author saved without a display name: the login takes its place, and no e-mail address means the default avatar",
+      "url": "/author/noemail/",
+      "markup": "<!-- wp:post-author-name /--><!-- wp:post-author /--><!-- wp:avatar /-->"
+    },
+    {
+      "id": "singular-author-none",
+      "title": "a post without an author: the three blocks and the avatar write nothing",
+      "url": "/2026/02/orphan/",
+      "markup": "<!-- wp:post-author /--><!-- wp:post-author-name /--><!-- wp:post-author-biography /--><!-- wp:avatar /-->"
+    },
+    {
+      "id": "singular-author-deleted",
+      "title": "a post whose author was deleted: the three blocks and the avatar",
+      "url": "/2025/07/ghostly/",
+      "markup": "<!-- wp:post-author {\"showBio\":true} /--><!-- wp:post-author-name {\"isLink\":true} /--><!-- wp:post-author-biography /--><!-- wp:avatar {\"isLink\":true} /-->"
+    },
+    {
+      "id": "singular-author-name",
+      "title": "the author name block: plain, linked with a target breaking out of the attribute, a legacy alignment and the link colour",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-author-name /--><!-- wp:post-author-name {\"isLink\":true,\"linkTarget\":\"_top\\\"x\"} /--><!-- wp:post-author-name {\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"red\"}}}},\"textAlign\":\"left\"} /--><!-- wp:post-author-name {\"textAlign\":\"\"} /--><!-- wp:post-author-name {\"textAlign\":5} /--><!-- wp:post-author-name {\"style\":{\"typography\":{\"textAlign\":\"right\"}}} /-->"
+    },
+    {
+      "id": "singular-author-biography",
+      "title": "the biography as stored, with no paragraphs added, and legacy alignments: set, empty, \"0\" and breaking out of the attribute",
+      "url": "/2026/03/hello-world-its-here/",
+      "markup": "<!-- wp:post-author-biography /--><!-- wp:post-author-biography {\"textAlign\":\"right\"} /--><!-- wp:post-author-biography {\"textAlign\":\"\"} /--><!-- wp:post-author-biography {\"textAlign\":\"0\"} /--><!-- wp:post-author-biography {\"textAlign\":\"a\\\"<b\"} /--><!-- wp:post-author-biography {\"style\":{\"typography\":{\"textAlign\":\"right\"}}} /-->"
+    },
+    {
+      "id": "singular-author-protected",
+      "title": "a password-protected post without its password: its author all the same",
+      "url": "/2026/03/locked/",
+      "markup": "<!-- wp:post-author {\"showBio\":true} /--><!-- wp:post-author-name /--><!-- wp:post-author-biography /-->"
+    },
+    {
+      "id": "singular-author-loop",
+      "title": "the author blocks in each item of a loop over a category archive; hidden avatars count among the request's first three media",
+      "url": "/category/other/",
+      "options": {
+        "qw_render_probes": "1"
+      },
+      "markup": "<!-- wp:qw-test/loop --><!-- wp:post-author {\"showAvatar\":false} /--><!-- wp:post-author {\"avatarSize\":0} /--><!-- wp:post-author-name {\"isLink\":true} /--><!-- wp:post-author {\"avatarSize\":300} /--><!-- wp:avatar /--><!-- /wp:qw-test/loop -->"
+    },
+    {
+      "id": "singular-author-show-avatars-off",
+      "title": "the site does not show avatars: the avatar div stays, empty",
+      "url": "/2026/03/hello-world-its-here/",
+      "options": {
+        "show_avatars": "0"
+      },
+      "markup": "<!-- wp:post-author /--><!-- wp:post-author {\"avatarSize\":0} /-->"
+    }
+  ]
+}

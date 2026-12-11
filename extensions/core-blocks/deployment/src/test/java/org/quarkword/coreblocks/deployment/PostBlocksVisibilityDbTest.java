@@ -22,8 +22,9 @@ import org.quarkword.security.UserProfile;
 
 /**
  * A loop whose items name posts a visitor may not read (a draft, another author's private post, a post of another
- * site, an id no post has) beside one the visitor may read, on both databases: the post blocks (the avatar among them)
- * show nothing of the posts the visitor may not read, and what WordPress shows of the readable one.
+ * site, an id no post has) beside one the visitor may read, on both databases: the post blocks (the avatar and the
+ * author blocks among them) show nothing of the posts the visitor may not read, and what WordPress shows of the
+ * readable one.
  */
 class PostBlocksVisibilityDbTest {
 
@@ -52,16 +53,21 @@ class PostBlocksVisibilityDbTest {
     /** The readable item's date, on the site's default zone (UTC). */
     private static final String DATE = "<time datetime=\"2026-03-04T04:06:07+00:00\">March 4, 2026</time>";
 
+    /** The author blocks, each with what it can show of the author: avatar, link, biography. */
+    private static final String AUTHORS =
+            "<!-- wp:post-author {\"showBio\":true,\"isLink\":true} /-->|<!-- wp:post-author-name {\"isLink\":true} /-->|"
+                    + "<!-- wp:post-author-biography /-->";
+
     /** The post blocks rendered in each item, separated so that an empty one shows. */
     private static final String BLOCKS =
             "<!-- wp:qw-test/notes-loop --><!-- wp:post-title {\"isLink\":true} /-->|<!-- wp:read-more /-->|"
                     + "<!-- wp:post-excerpt /-->|<!-- wp:post-date {\"isLink\":true} /-->|"
-                    + "<!-- wp:avatar {\"isLink\":true} /--><!-- /wp:qw-test/notes-loop -->";
+                    + "<!-- wp:avatar {\"isLink\":true} /-->|" + AUTHORS + "<!-- /wp:qw-test/notes-loop -->";
 
     /** {@link #BLOCKS} with an unlinked title. */
     private static final String UNLINKED =
             "<!-- wp:qw-test/notes-loop --><!-- wp:post-title /-->|<!-- wp:read-more /-->|<!-- wp:post-excerpt /-->"
-                    + "|<!-- wp:post-date /-->|<!-- wp:avatar /--><!-- /wp:qw-test/notes-loop -->";
+                    + "|<!-- wp:post-date /-->|<!-- wp:avatar /-->|" + AUTHORS + "<!-- /wp:qw-test/notes-loop -->";
 
     @Inject
     PostFixtures fixtures;
@@ -86,9 +92,9 @@ class PostBlocksVisibilityDbTest {
 
     @Test
     void unreadableContextPostsShowNothing() throws Exception {
-        UserProfile other = fixtures.user("Otto Other", Optional.of("otto@example.test"));
+        UserProfile other = fixtures.user("Otto Other", Optional.of("otto@example.test"), "Otto's own words.");
         fixtures.member(PostFixtures.MAIN, other.id(), "author");
-        UserProfile writer = fixtures.user("Wanda Writer", Optional.of("wanda@example.test"));
+        UserProfile writer = fixtures.user("Wanda Writer", Optional.of("wanda@example.test"), "Wanda writes.");
         fixtures.member(PostFixtures.MAIN, writer.id(), "author");
         PostSnapshot shown = fixtures.create(PostFixtures.post("Shown", "<p>Shown body.</p>")
                 .author(writer.id())
@@ -116,23 +122,33 @@ class PostBlocksVisibilityDbTest {
         String avatar = "<img alt='Wanda Writer Avatar' src='" + AVATAR + "?s=96&#038;d=mm&#038;r=g' srcset='" + AVATAR
                 + "?s=192&#038;d=mm&#038;r=g 2x' class='avatar avatar-96 photo wp-block-avatar__image' height='96'"
                 + " width='96' decoding='async'/>";
+        // the readable item's author blocks; the post author block's avatar is the item's second medium, so eager too
+        String authors = "|<div class=\"wp-block-post-author\"><div class=\"wp-block-post-author__avatar\"><img alt=''"
+                + " src='" + AVATAR + "?s=48&#038;d=mm&#038;r=g' srcset='" + AVATAR + "?s=96&#038;d=mm&#038;r=g 2x'"
+                + " class='avatar avatar-48 photo' height='48' width='48' decoding='async'/></div><div"
+                + " class=\"wp-block-post-author__content\"><p class=\"wp-block-post-author__name\"><a href=\""
+                + authorLink + "\" target=\"_self\">Wanda Writer</a></p><p class=\"wp-block-post-author__bio\">Wanda"
+                + " writes.</p></div></div>|<div class=\"wp-block-post-author-name\"><a href=\"" + authorLink
+                + "\" target=\"_self\" class=\"wp-block-post-author-name__link\">Wanda Writer</a></div>|<div"
+                + " class=\"wp-block-post-author-biography\">Wanda writes.</div>";
 
         String readable = "<li><h2 class=\"wp-block-post-title\"><a href=\"" + link + "\" target=\"_self\" >Shown</a>"
                 + "</h2>|<a class=\"wp-block-read-more\" href=\"" + link + "\" target=\"_self\">Read more"
                 + "<span class=\"screen-reader-text\">: Shown</span></a>|" + EXCERPT
                 + "|<div class=\"wp-block-post-date\">"
                 + "<a href=\"" + link + "\">" + DATE + "</a></div>|<div class=\"wp-block-avatar\"><a href=\""
-                + authorLink + "\" target=\"_self\"  class=\"wp-block-avatar__link\">" + avatar + "</a></div></li>";
+                + authorLink + "\" target=\"_self\"  class=\"wp-block-avatar__link\">" + avatar + "</a></div>" + authors
+                + "</li>";
         String unlinked = "<li><h2 class=\"wp-block-post-title\">Shown</h2>|<a class=\"wp-block-read-more\" href=\""
                 + link + "\" target=\"_self\">Read more<span class=\"screen-reader-text\">: Shown</span></a>|" + EXCERPT
                 + "|<div class=\"wp-block-post-date\">" + DATE + "</div>|<div class=\"wp-block-avatar\">" + avatar
-                + "</div></li>";
+                + "</div>" + authors + "</li>";
         String linkedItems = onPage(page, BLOCKS);
         String unlinkedItems = onPage(page, UNLINKED);
-        assertThat(linkedItems).isEqualTo(readable + "<li>||||</li>".repeat(4));
-        assertThat(unlinkedItems).isEqualTo(unlinked + "<li>||||</li>".repeat(4));
+        assertThat(linkedItems).isEqualTo(readable + "<li>|||||||</li>".repeat(4));
+        assertThat(unlinkedItems).isEqualTo(unlinked + "<li>|||||||</li>".repeat(4));
         for (String items : List.of(linkedItems, unlinkedItems)) {
-            for (String name : List.of("Draft", "Hidden", "Elsewhere", "Host page", "Host body", "Otto")) {
+            for (String name : List.of("Draft", "Hidden", "Elsewhere", "Host page", "Host body", "Otto", "own words")) {
                 assertThat(items).doesNotContain(name);
             }
         }

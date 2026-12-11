@@ -156,7 +156,53 @@ class HostilePostAttributesTest {
                 new Case(
                         "avatar size of a megabyte",
                         "<!-- wp:avatar {\"size\":\"" + "9".repeat(MEGABYTE) + "\"} /-->",
-                        List.of("DIV class", AVATAR_IMG)));
+                        List.of("DIV class", AVATAR_IMG)),
+                new Case(
+                        "post-author byline, target, alignment and justification breaking out",
+                        "<!-- wp:post-author {\"showBio\":true,\"byline\":\"By <em>x</em><script>y</script><img src=x"
+                                + " onerror=y>\",\"isLink\":true,\"linkTarget\":\"_top\\\" onclick=\\\"x\","
+                                + "\"textAlign\":\"center\\\" x=\\\"y\",\"itemsJustification\":\"right\\\" onload=\\\"z\","
+                                + "\"className\":\"a\\\" b\"} /-->",
+                        List.of(
+                                "DIV class",
+                                "DIV class",
+                                AVATAR_IMG,
+                                "DIV class",
+                                "P class",
+                                "EM ",
+                                "IMG src",
+                                "P class",
+                                "A href,target",
+                                "P class",
+                                "EM ")),
+                new Case(
+                        "post-author byline of a megabyte",
+                        "<!-- wp:post-author {\"showAvatar\":false,\"byline\":\"<b>" + "a".repeat(MEGABYTE)
+                                + "</b>\"} /-->",
+                        List.of("DIV class", "DIV class", "P class", "B ", "P class")),
+                new Case(
+                        "post-author and author name link targets of a megabyte",
+                        "<!-- wp:post-author {\"showAvatar\":false,\"isLink\":true,\"linkTarget\":\""
+                                + "x\\\" ".repeat(MEGABYTE / 3) + "\"} /--><!-- wp:post-author-name {\"isLink\":true,"
+                                + "\"linkTarget\":\"" + "x\\\" ".repeat(MEGABYTE / 3) + "\"} /-->",
+                        List.of(
+                                "DIV class",
+                                "DIV class",
+                                "P class",
+                                "A href,target",
+                                "DIV class",
+                                "A class,href,target")),
+                new Case(
+                        "author name and biography target and alignment breaking out",
+                        "<!-- wp:post-author-name {\"isLink\":true,\"linkTarget\":\"_blank\\\"><script>\","
+                                + "\"textAlign\":\"left\\\" x=\\\"y\"} /--><!-- wp:post-author-biography {\"textAlign\":"
+                                + "\"left\\\" x=\\\"y\"} /-->",
+                        List.of("DIV class", "A class,href,target", "DIV class", "EM ")),
+                new Case(
+                        "post-author justification of a megabyte",
+                        "<!-- wp:post-author {\"showAvatar\":false,\"itemsJustification\":\""
+                                + "x\\\" ".repeat(MEGABYTE / 3) + "\"} /-->",
+                        List.of("DIV class", "DIV class", "P class")));
     }
 
     /** The avatar image's tag as {@link #tags} writes it. */
@@ -222,8 +268,9 @@ class HostilePostAttributesTest {
 
     @Test
     void savedAttributesNeverAddMarkupOrDeclarations() throws Exception {
-        // an author, so the avatar has a user to show
-        UserProfile author = fixtures.user("Bob <b>Writer</b> & \"Co\"", Optional.of(" Bob.Writer@Example.COM "));
+        // an author with a biography, so the avatar and the author blocks have a user to show
+        UserProfile author = fixtures.user(
+                "Bob <b>Writer</b> & \"Co\"", Optional.of(" Bob.Writer@Example.COM "), "Bio <em>line</em> one");
         fixtures.member(PostFixtures.MAIN, author.id(), "author");
         PostSnapshot post = fixtures.create(PostFixtures.post("Hello \"World\" -- it's <em>here</em>", "<p>Body.</p>")
                 .author(author.id()));
