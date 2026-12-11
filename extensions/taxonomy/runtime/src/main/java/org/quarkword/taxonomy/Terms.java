@@ -1,6 +1,8 @@
 package org.quarkword.taxonomy;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
 import org.quarkword.core.PostId;
@@ -71,6 +73,16 @@ public interface Terms {
      * queryable nor shown in REST, hold its {@code assign_terms}.
      */
     List<TermSnapshot> postTerms(PostId post, String taxonomy);
+
+    /**
+     * The terms of many posts at once (WordPress's {@code wp_get_object_terms} for each post, as its
+     * {@code update_object_term_cache} reads them together): each post of {@code posts} the caller may read, in the
+     * order first named, maps to its terms of the taxonomy, ordered as {@link #postTerms(PostId, String)} orders them; a
+     * post without such a term maps to an empty list. A post the caller may not read, a missing post and a post of
+     * another site are left out, without error. The taxonomy rules of {@link #postTerms(PostId, String)} apply. The posts
+     * are read 1,000 at a time, each thousand in one statement for the posts and one for their terms.
+     */
+    Map<PostId, List<TermSnapshot>> postTerms(Collection<PostId> posts, String taxonomy);
 
     /**
      * Deletes a term (WordPress's {@code wp_delete_term}). Empty, without any check, when the taxonomy is unknown or

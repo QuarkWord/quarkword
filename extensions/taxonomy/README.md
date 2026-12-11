@@ -27,8 +27,9 @@ terms.setPostTerms(post.id(), "post_tag", List.of(TermRef.name("launch"), TermRe
 List<TermSnapshot> popular = terms.query(TermQuery.builder().taxonomies("post_tag").orderBy(TermOrder.COUNT).order("DESC").number(10).build());
 ```
 
-- `Terms`: `create`, `update`, `delete`, `setPostTerms`, `removePostTerms`, `postTerms`, `find` (with or without a
-  taxonomy), `findBy` (`TermField.ID`, `SLUG`, `NAME`), `exists`, `ancestors`, `children`, `query` and `count`.
+- `Terms`: `create`, `update`, `delete`, `setPostTerms`, `removePostTerms`, `postTerms` (of one post, or of many at
+  once), `find` (with or without a taxonomy), `findBy` (`TermField.ID`, `SLUG`, `NAME`), `exists`, `ancestors`,
+  `children`, `query` and `count`.
 - `TermMeta`: `all`, `get`, `add` (with `unique`) and `delete`, WordPress's term meta functions (see
   [Term meta](#term-meta)).
 - `TermImports` and `TermCounting`: the writes an importer makes below the service (see
@@ -63,7 +64,7 @@ Checks follow WordPress's REST API:
 | `TermMeta.add`, `TermMeta.delete` | `edit_term` on the term; a protected key (see [Term meta](#term-meta)) only for the system identity |
 | `TermMeta.all`, `TermMeta.get` | as reads of the term's taxonomy (next row) |
 | `TermImports`, `TermCounting` | `import` on the site |
-| reads and queries | nothing for a taxonomy that is publicly queryable or shown in REST (WordPress's REST routes serve its terms to anyone, logged out included); otherwise the taxonomy's `assign_terms`; `postTerms`, and `query` and `count` with `posts`, also need each post to exist on the site (`invalid_post`) and be readable |
+| reads and queries | nothing for a taxonomy that is publicly queryable or shown in REST (WordPress's REST routes serve its terms to anyone, logged out included); otherwise the taxonomy's `assign_terms`; `postTerms` of one post, and `query` and `count` with `posts`, also need each post to exist on the site (`invalid_post`) and be readable; `postTerms` of many posts leaves out each post that is not |
 
 The meta capabilities `edit_term`, `delete_term` and `assign_term` map as WordPress maps them (security module); this
 module describes stored terms to it (`TermCapabilityFacts`).
@@ -169,6 +170,18 @@ query without taxonomies walks no hierarchy, as in WordPress: a positive `parent
 `childless` and `padCounts` change nothing. Padded counts are computed for every result term with each queried
 hierarchical taxonomy's post types in turn, as WordPress computes them.
 `count` is `wp_count_terms`: it hides empty terms only when `hideEmpty` is turned on.
+
+`postTerms` with a collection of posts reads their terms together, as WordPress fills its term cache for a whole query
+before a loop shows it: a thousand posts cost one statement for the posts and one for their terms. Each post the caller
+may read maps to its terms in `postTerms`' order (an empty list when it has none); a post it may not read, a missing
+post and another site's post are left out rather than refused, so one hidden post never fails a list.
+
+`ancestors` and `children` walk the stored parents without a depth limit, as WordPress does: neither function caps
+the walk there, and a cap would cut a deep but valid hierarchy short. Both are loops rather than recursion, so depth
+costs no thread stack, and both remember the terms already met in a set, so a chain costs time linear in its length.
+A loop in the stored parents ends `ancestors` as it ends WordPress's `get_ancestors`, and ends `children` too, where
+WordPress's `get_term_children` runs out of memory (D28). The posts module's ancestor walk for pages follows the same
+rules.
 
 ### Term meta
 
@@ -345,6 +358,7 @@ user's profile, a membership, the site's post lock, post rows, term rows, option
 | D25 | `TermMeta` checks capabilities as the REST layer would (`edit_term`; protected keys only for the system identity); WordPress's `add_term_meta` and `delete_term_meta` check nothing. |
 | D26 | `TermImports.setParent` refuses a parent that would make a loop (`term_parent_loop`); WordPress's API drops such a parent without error. WordPress's importer never sets a parent after the term is created. |
 | D27 | Deferred counting belongs to the calling thread, needs the `import` capability, and recounts nothing when it ends: the caller recounts the terms it touched with `TermCounting.recount`. WordPress's `wp_defer_term_counting` is global to the request and recounts the deferred terms when it is turned off. |
+| D28 | A loop in the stored parents ends the walk of `children` (each term listed once); WordPress's `get_term_children` never returns on such a loop and runs out of memory. |
 
 The parity tests (`-Pwp-parity`) compare taxonomy registration, the save filters of names, descriptions and slugs, ASCII
 lower-casing, PHP's integer cast of ids and order normalization with WordPress 7.1.3's functions (Tier A,

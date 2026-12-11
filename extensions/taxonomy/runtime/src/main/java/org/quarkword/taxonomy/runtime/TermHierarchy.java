@@ -1,7 +1,10 @@
 package org.quarkword.taxonomy.runtime;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -44,12 +47,15 @@ public final class TermHierarchy {
 
     /**
      * WordPress's {@code get_ancestors} for a term of a hierarchical taxonomy: the stored parents from the term's own
-     * up to the root, stopping at a missing term or at a parent already listed.
+     * up to the root, stopping at a missing term or at a parent already listed. The walk has no depth limit, as
+     * WordPress has none: it is a loop, each step a set lookup, so a chain of any depth costs time linear in its length
+     * and no stack, and a stored loop ends it.
      */
     public static List<TermId> ancestors(TermId term, Function<TermId, Optional<TermId>> storedParents) {
         List<TermId> ancestors = new ArrayList<>();
+        Set<TermId> listed = new HashSet<>();
         Optional<TermId> next = storedParents.apply(term);
-        while (next.isPresent() && !ancestors.contains(next.get())) {
+        while (next.isPresent() && listed.add(next.get())) {
             ancestors.add(next.get());
             next = storedParents.apply(next.get());
         }
@@ -60,19 +66,34 @@ public final class TermHierarchy {
      * WordPress's {@code get_term_children}: the term's direct children in the order of {@code childrenByParent}
      * (ascending id), then the descendants of each child in turn. A term that is its own child is listed
      * once and not descended into, as WordPress does; a term already listed is neither listed nor descended into
-     * again.
+     * again. The walk keeps its own stack of pending children, so a hierarchy of any depth needs no thread stack.
      */
     public static List<TermId> children(TermId term, Map<TermId, List<TermId>> childrenByParent) {
         Set<TermId> seen = new HashSet<>();
         seen.add(term);
-        return children(term, childrenByParent, seen);
+        List<TermId> result = new ArrayList<>();
+        Deque<Iterator<TermId>> pending = new ArrayDeque<>();
+        pending.push(listChildren(term, childrenByParent, seen, result));
+        while (!pending.isEmpty()) {
+            Iterator<TermId> next = pending.peek();
+            if (next.hasNext()) {
+                TermId child = next.next();
+                pending.push(listChildren(child, childrenByParent, seen, result));
+            } else {
+                pending.pop();
+            }
+        }
+        return result;
     }
 
-    private static List<TermId> children(TermId term, Map<TermId, List<TermId>> childrenByParent, Set<TermId> seen) {
-        List<TermId> result = new ArrayList<>();
-        List<TermId> direct = childrenByParent.getOrDefault(term, List.of());
+    /**
+     * Lists the direct children of {@code term} not seen yet (and the term itself when it is its own child), and
+     * returns those to descend into, in order.
+     */
+    private static Iterator<TermId> listChildren(
+            TermId term, Map<TermId, List<TermId>> childrenByParent, Set<TermId> seen, List<TermId> result) {
         List<TermId> descend = new ArrayList<>();
-        for (TermId child : direct) {
+        for (TermId child : childrenByParent.getOrDefault(term, List.of())) {
             if (child.equals(term)) {
                 result.add(child);
             } else if (seen.add(child)) {
@@ -80,10 +101,7 @@ public final class TermHierarchy {
                 descend.add(child);
             }
         }
-        for (TermId child : descend) {
-            result.addAll(children(child, childrenByParent, seen));
-        }
-        return result;
+        return descend.iterator();
     }
 
     private static PostId post(TermId id) {

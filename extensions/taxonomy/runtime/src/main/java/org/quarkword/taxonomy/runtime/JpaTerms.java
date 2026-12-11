@@ -7,7 +7,13 @@ import jakarta.inject.Inject;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.transaction.Transactional;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -25,6 +31,8 @@ import org.quarkword.posts.runtime.PostCapabilityFacts;
 import org.quarkword.posts.runtime.PostEntity;
 import org.quarkword.posts.runtime.PostLocks;
 import org.quarkword.posts.runtime.PostRepository;
+import org.quarkword.security.PostFacts;
+import org.quarkword.security.PostVisibility;
 import org.quarkword.taxonomy.Taxonomies;
 import org.quarkword.taxonomy.TermChanges;
 import org.quarkword.taxonomy.TermException;
@@ -41,6 +49,9 @@ import org.quarkword.taxonomy.Terms;
  */
 @ApplicationScoped
 public class JpaTerms implements Terms {
+
+    /** Posts whose terms one statement reads, a bound both databases take for the ids of an {@code in} list. */
+    private static final int BATCH = 1000;
 
     @Inject
     SiteContext site;
@@ -244,6 +255,65 @@ public class JpaTerms implements Terms {
                 .getResultStream()
                 .map(TermEntity::toSnapshot)
                 .toList();
+    }
+
+    @Override
+    @Transactional(
+            dontRollbackOn = {IllegalArgumentException.class, ForbiddenException.class, UnauthorizedException.class})
+    public Map<PostId, List<TermSnapshot>> postTerms(Collection<PostId> posts, String taxonomy) {
+        Objects.requireNonNull(posts, "posts");
+        Objects.requireNonNull(taxonomy, "taxonomy");
+        SiteId siteId = site.siteId();
+        TaxonomyDefinition definition = taxonomies.require(taxonomy);
+        requireReadable(siteId, definition);
+        List<Long> asked = new ArrayList<>(new LinkedHashSet<>(
+                posts.stream().filter(Objects::nonNull).map(PostId::value).toList()));
+        Map<PostId, List<TermSnapshot>> result = new LinkedHashMap<>();
+        for (int from = 0; from < asked.size(); from += BATCH) {
+            List<Long> chunk = asked.subList(from, Math.min(asked.size(), from + BATCH));
+            Map<Long, PostSnapshot> found = new HashMap<>();
+            this.posts
+                    .getEntityManager()
+                    .createQuery("select p from PostEntity p where p.siteId = :site and p.id in :ids", PostEntity.class)
+                    .setParameter("site", TenantIds.param(siteId))
+                    .setParameter("ids", chunk)
+                    .getResultStream()
+                    .forEach(row -> found.put(row.id, row.toSnapshot()));
+            List<Long> readable = new ArrayList<>();
+            for (Long id : chunk) {
+                PostSnapshot post = found.get(id);
+                if (post != null && readable(siteId, post)) {
+                    readable.add(id);
+                    result.put(post.id(), new ArrayList<>());
+                }
+            }
+            if (readable.isEmpty()) {
+                continue;
+            }
+            terms.getEntityManager()
+                    .createQuery(
+                            "select a.postId, t from TermEntity t, TermAssignmentEntity a where t.siteId = :site"
+                                    + " and a.siteId = :site and a.termId = t.id and a.postId in :posts"
+                                    + " and t.taxonomy = :taxonomy order by " + lookups.nameOrder("t") + ", t.id",
+                            Object[].class)
+                    .setParameter("site", TenantIds.param(siteId))
+                    .setParameter("posts", readable)
+                    .setParameter("taxonomy", definition.key())
+                    .getResultStream()
+                    .forEach(row -> result.get(PostId.of((Long) row[0])).add(((TermEntity) row[1]).toSnapshot()));
+        }
+        result.replaceAll((post, list) -> List.copyOf(list));
+        return Collections.unmodifiableMap(result);
+    }
+
+    /**
+     * Whether the caller may read {@code post}, as {@link Acting#requireReadable} decides, without refusing: a post
+     * whose effective status is public, or one the caller holds {@code read_post} on.
+     */
+    private boolean readable(SiteId siteId, PostSnapshot post) {
+        PostFacts facts = postFacts.of(post);
+        return facts.effectiveVisibility() == PostVisibility.PUBLIC
+                || acting.can(siteId, "read_post", Optional.of(facts));
     }
 
     @Override
