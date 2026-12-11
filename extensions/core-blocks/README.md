@@ -281,6 +281,10 @@ changes nothing.
 The post blocks read one of two posts, as WordPress's do: the global post (the main query's global post when it is
 the current post, with a preview's changes, else the current post as the viewer may read it), or the post the block
 context's `postId` names (an integer above 0 or a text of ASCII digits), read as the viewer may read it (D37).
+The post content, the post navigation link and the time to read show the global post, and the post title shows its
+title; every other post block, and the post title's link, shows the context post. Every post read, the adjacent
+posts, a post's author, terms and ancestors included, goes through the viewer's visibility; a link's path names its
+stored parents' slugs, as WordPress's does, whoever may read those parents.
 
 - `core/post-title` (`PostTitleRenderer`): the global post's title, with its `Protected: ` or `Private: ` prefix and
   the `the_title` filters, not escaped, in an `h2` (or `p` for the integer `level` 0, `h1` to `h6` for a `level` PHP
@@ -500,7 +504,8 @@ blocks module's, and the oEmbed limit blocks-render's:
   attachment; an id that is not a positive integer or a text of digits names nothing (D19). The overlay's colours come
   from the theme.json and are escaped as attribute values.
 - **Saved CSS stays one declaration.** A button width is written into the `style` attribute only when it stays one
-  declaration that safecss keeps whole (D7), so a saved value never adds a declaration, a rule or markup.
+  declaration that safecss keeps whole and holds no `;`, quoted or not (D7), so a saved value never adds a
+  declaration, a rule or markup.
 - **Icon styles are the style engine's.** An icon's colours, border, padding and width are written by the style engine
   and `safecss_filter_attr`, as WordPress writes them and as blocks-render's colour, border, spacing and dimensions
   supports write the same values on any block: a value that breaks out of its rule (`1px;}x{`) keeps only its first
@@ -559,6 +564,29 @@ blocks module's, and the oEmbed limit blocks-render's:
 - **Interactivity state holds saved text.** The `core/image` state holds each lightbox image's saved alternative text
   and classes, and the `core/tabs` state the tab ids, as saved (a `</script>` included). The state is collected per
   request and this module does not print it; whoever prints it must escape `<`, `>` and `&` in the JSON.
+- **Post blocks show only what the viewer may read.** Each post block reads its post through the viewer's
+  visibility, so a draft, another author's private post or a post of another site shows nothing, not even its title
+  or its author (D37). The post navigation link finds only published posts and the private ones the viewer may read,
+  and names no parent the viewer may not read. The featured image's `useFirstImageFromPost` reads a protected post's
+  content only when the request gave its password (D42), where WordPress copies the protected content's first image
+  to anyone. Breadcrumbs leave out an ancestor, the post an attachment belongs to and a posts page the viewer may not
+  read (D44), where WordPress lists a private ancestor with its title and address to anyone.
+- **Names, biographies and labels are written as stored.** The post author, author name and author biography blocks
+  write the display name and the biography raw, as WordPress does, and the post navigation link its saved `label`.
+  Every QuarkWord write path stores display names and biographies through WordPress's save filters (a biography
+  through `pre_user_description`'s kses), and saving a block runs its attributes through kses for an author without
+  `unfiltered_html`, so none of them adds a script or an event handler. A value written straight to the database
+  passes no filter. Titles pass the `the_title` filters, breadcrumb titles `wp_kses_post`, and every other label is
+  escaped.
+- **Saved CSS values add no declaration.** A featured image style value (aspect ratio, width, height, scale, overlay
+  colour, gradient) that safecss would drop or change, or that holds a `;` anywhere (in quotes too, as safecss ends a
+  declaration at every `;`), counts as not set (D41), and the button width follows the same rule (D7). A breadcrumbs
+  separator whose first part safecss refuses adds no style (D49), so `x";color:red;"` never writes `color:red`. The
+  avatar's border goes through the style engine, as the shared block supports write it.
+- **Avatars ask Gravatar.** The avatar block (and the author block's avatar) points the visitor's browser at
+  `gravatar.com` with the hash of the user's e-mail address, as WordPress does: Gravatar learns of the visit, and the
+  hash names the same person on every site that shows it. Switching the site's `show_avatars` option off writes no
+  avatar image. No post block writes an e-mail address.
 - **Hostile saved markup stays bounded.** Every renderer that reads saved markup or attributes is tested against
   megabyte content, 100,000 repeated elements, 500-deep nesting and hostile attribute values, within 10 seconds and a
   bounded allocation, and none recurses once per element.
@@ -590,9 +618,19 @@ blocks module's, and the oEmbed limit blocks-render's:
   7.1.3 on a real database (`RenderParityDbTest`, `-Pwp-parity`, PostgreSQL and MySQL), for the groundwork cases and
   each content block's family of cases (attachments, featured images, footnotes meta, playlists, posts in a loop);
   its `render-parity-known-differences.txt` lists its deliberate differences, and `KnownDifferenceLabelsTest` checks
-  that the two files together use every current row below and no other. Its native test starts with the data in the
-  image, renders a heading, an icon and a gallery as WordPress renders them, and stops a block that renders itself at
-  the request's render depth.
+  that the two files together use every current row below and no other. `SingularRenderParityDbTest` (`-Pwp-parity`,
+  PostgreSQL and MySQL) runs a second application on its own fixtures (`singular`: Europe/Paris, dated permalinks,
+  posts, pages, users with biographies, terms and attachments) for the post blocks' families of cases and the probes of
+  each request's main query, and a full post page (`f3-page.json`) with its featured image, title, date, author with
+  avatar, content and navigation, in `main` and in a loop. Its native test starts with the data in the image, renders
+  a heading, an icon, a gallery, a post title, a literal post date and a time to read as WordPress renders them, and
+  stops a block that renders itself at the request's render depth.
+- Each post block has hand tests (`<Block>DbTest`, on PostgreSQL and MySQL) with values taken from WordPress 7.1.3
+  runs. `PostBlocksVisibilityDbTest` checks what each post block shows of a post the viewer may not read,
+  `HostilePostAttributesTest` their hostile attributes, and `PostBlocksIsolationDbTest` that two requests' avatars and
+  featured images stay apart. `PostContentDepthTest` renders posts that reach themselves through `core/post-content` cold: with
+  `-Dcold.depth=true` it runs alone in a JVM that only interprets (`-Xint`), on a 512 KB thread; CI runs it on both
+  databases.
 
 ## Differences from WordPress
 
@@ -604,7 +642,7 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D4 | (no longer a difference: the core types register in WordPress's order, which the core data records) |
 | D5 | The style registry holds the core block handles, the shared block library handles and `wp-mediaelement`, not every default style WordPress registers (php: 305 after `init` on a classic theme), so another WordPress default handle that a third-party renderer enqueues is dropped. A site that forces separate core block asset loading on or off (`should_load_separate_core_block_assets`) is not modelled. |
 | D6 | A render's queued styles list `wp-img-auto-sizes-contain` when the content filters first run in the request (blocks-render's D21); WordPress enqueues it first in the page's head (`wp_head`, priority 0). A page prints it where WordPress does. |
-| D7 | A saved button width is written only when it is one CSS declaration that WordPress's `safecss_filter_attr` keeps as it is; otherwise the whole width is left out (no `has-custom-width`, no declaration). WordPress writes the value raw, attribute-escaped only, so `1px;color:red` gives `style="width: 1px;color:red;"`: an author without `unfiltered_html` adds a declaration of their choosing. Percentages (written as a number) and dimension presets (written as a CSS variable) are unaffected. |
+| D7 | A saved button width is written only when it is one CSS declaration that WordPress's `safecss_filter_attr` keeps as it is and that holds no `;`, even inside quotes (where safecss ends a declaration all the same); otherwise the whole width is left out (no `has-custom-width`, no declaration). WordPress writes the value raw, attribute-escaped only, so `1px;color:red` gives `style="width: 1px;color:red;"`: an author without `unfiltered_html` adds a declaration of their choosing. Percentages (written as a number) and dimension presets (written as a CSS variable) are unaffected. |
 | D8 | A button width saved as a list or an object, or a button dimension preset whose size is a list or an object, renders as if no width were saved. WordPress stops the page with a `TypeError`. |
 | D9 | An image's empty caption is cut on the real `figcaption` of the markup the earlier steps wrote. WordPress measures the `figcaption` before it writes the `data-id` or the rewritten class and cuts at those offsets afterwards, so a gallery image of id 7 with an empty caption renders `<img data-id="7" src="…" alt="" class="w/figcaption></figure>` and a saved data-id `123456789` renders `… alt="" ption"></figcaption></figure>`. |
 | D10 | The image lightbox puts its trigger button right after the figure's first `img` tag, once, and every `img` keeps its markup. WordPress writes it with a regular expression that replaces every `<img…>` text of the output by the first one's text followed by the trigger: an `alt` holding `>` ends the match early, `$1` and `\0` in the first `img` are expanded as back references, and an `<img` text in a comment, an `img` before the figure or a second `img` (in the caption) is replaced by the first `img` with the trigger. So `<img src="a$1\0.jpg" alt="a>b">` followed by a caption's `<img src="emoji.png">` renders, in WordPress, the first `img` cut at `a>`, the trigger inside its `alt`, and the caption's `img` replaced. When the output holds no lower-case `<img` text (an upper-case `IMG` tag alone), both write no trigger. |
