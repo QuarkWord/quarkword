@@ -1,0 +1,1319 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "post-template-custom-first-page",
+      "title": "a custom query of three posts a page, the sticky post added first on the home page",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-custom-second-page",
+      "title": "its second page through the query's page key: the sticky post again, the untitled post's empty item",
+      "url": "/?query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-custom-beyond-the-last-page",
+      "title": "a page beyond the last: only the sticky post",
+      "url": "/?query-1-page=99",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-custom-negative-page",
+      "title": "a negative page starts past the second page",
+      "url": "/?query-1-page=-2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-custom-page-key-list",
+      "title": "a page key given as a list reads as the first page",
+      "url": "/?query-1-page[]=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-sticky-only",
+      "title": "sticky only: the sticky post alone",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"only\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-sticky-only-second-page",
+      "title": "sticky only on a second page: nothing, so no list",
+      "url": "/?query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"only\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-sticky-exclude",
+      "title": "sticky exclude",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"exclude\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-sticky-ignore",
+      "title": "sticky ignore",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-offset-on-second-page",
+      "title": "an offset of 2 on the second page",
+      "url": "/?query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":2,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-negative-offset-and-size",
+      "title": "a negative offset and page size read as their absolute values",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":-2,\"pages\":0,\"offset\":-2,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-size-zero",
+      "title": "a page size of 0 takes the posts_per_page option",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":0,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-size-zero-second-page",
+      "title": "a page size of 0 on the second page shows the first page's posts again",
+      "url": "/?query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":0,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-size-text",
+      "title": "a page size that is no number never pages",
+      "url": "/?query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":\"abc\",\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-size-null",
+      "title": "the block's default page size null never pages",
+      "url": "/?query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":null,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-size-huge",
+      "title": "a huge page size lists every post of this site",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":100000000000,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-size-huge-past-the-cap",
+      "title": "a huge page size on a site of 101 published posts: WordPress lists them all",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "cap01",
+            "id": 1301,
+            "title": "Cap 01",
+            "content": "Cap 01.",
+            "dateLocal": "2024-01-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap02",
+            "id": 1302,
+            "title": "Cap 02",
+            "content": "Cap 02.",
+            "dateLocal": "2024-01-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap03",
+            "id": 1303,
+            "title": "Cap 03",
+            "content": "Cap 03.",
+            "dateLocal": "2024-01-03 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap04",
+            "id": 1304,
+            "title": "Cap 04",
+            "content": "Cap 04.",
+            "dateLocal": "2024-01-04 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap05",
+            "id": 1305,
+            "title": "Cap 05",
+            "content": "Cap 05.",
+            "dateLocal": "2024-01-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap06",
+            "id": 1306,
+            "title": "Cap 06",
+            "content": "Cap 06.",
+            "dateLocal": "2024-01-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap07",
+            "id": 1307,
+            "title": "Cap 07",
+            "content": "Cap 07.",
+            "dateLocal": "2024-01-07 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap08",
+            "id": 1308,
+            "title": "Cap 08",
+            "content": "Cap 08.",
+            "dateLocal": "2024-01-08 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap09",
+            "id": 1309,
+            "title": "Cap 09",
+            "content": "Cap 09.",
+            "dateLocal": "2024-01-09 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap10",
+            "id": 1310,
+            "title": "Cap 10",
+            "content": "Cap 10.",
+            "dateLocal": "2024-01-10 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap11",
+            "id": 1311,
+            "title": "Cap 11",
+            "content": "Cap 11.",
+            "dateLocal": "2024-01-11 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap12",
+            "id": 1312,
+            "title": "Cap 12",
+            "content": "Cap 12.",
+            "dateLocal": "2024-01-12 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap13",
+            "id": 1313,
+            "title": "Cap 13",
+            "content": "Cap 13.",
+            "dateLocal": "2024-01-13 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap14",
+            "id": 1314,
+            "title": "Cap 14",
+            "content": "Cap 14.",
+            "dateLocal": "2024-01-14 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap15",
+            "id": 1315,
+            "title": "Cap 15",
+            "content": "Cap 15.",
+            "dateLocal": "2024-01-15 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap16",
+            "id": 1316,
+            "title": "Cap 16",
+            "content": "Cap 16.",
+            "dateLocal": "2024-01-16 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap17",
+            "id": 1317,
+            "title": "Cap 17",
+            "content": "Cap 17.",
+            "dateLocal": "2024-01-17 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap18",
+            "id": 1318,
+            "title": "Cap 18",
+            "content": "Cap 18.",
+            "dateLocal": "2024-01-18 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap19",
+            "id": 1319,
+            "title": "Cap 19",
+            "content": "Cap 19.",
+            "dateLocal": "2024-01-19 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap20",
+            "id": 1320,
+            "title": "Cap 20",
+            "content": "Cap 20.",
+            "dateLocal": "2024-01-20 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap21",
+            "id": 1321,
+            "title": "Cap 21",
+            "content": "Cap 21.",
+            "dateLocal": "2024-01-21 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap22",
+            "id": 1322,
+            "title": "Cap 22",
+            "content": "Cap 22.",
+            "dateLocal": "2024-01-22 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap23",
+            "id": 1323,
+            "title": "Cap 23",
+            "content": "Cap 23.",
+            "dateLocal": "2024-01-23 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap24",
+            "id": 1324,
+            "title": "Cap 24",
+            "content": "Cap 24.",
+            "dateLocal": "2024-01-24 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap25",
+            "id": 1325,
+            "title": "Cap 25",
+            "content": "Cap 25.",
+            "dateLocal": "2024-01-25 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap26",
+            "id": 1326,
+            "title": "Cap 26",
+            "content": "Cap 26.",
+            "dateLocal": "2024-01-26 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap27",
+            "id": 1327,
+            "title": "Cap 27",
+            "content": "Cap 27.",
+            "dateLocal": "2024-01-27 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap28",
+            "id": 1328,
+            "title": "Cap 28",
+            "content": "Cap 28.",
+            "dateLocal": "2024-01-28 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap29",
+            "id": 1329,
+            "title": "Cap 29",
+            "content": "Cap 29.",
+            "dateLocal": "2024-02-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap30",
+            "id": 1330,
+            "title": "Cap 30",
+            "content": "Cap 30.",
+            "dateLocal": "2024-02-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap31",
+            "id": 1331,
+            "title": "Cap 31",
+            "content": "Cap 31.",
+            "dateLocal": "2024-02-03 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap32",
+            "id": 1332,
+            "title": "Cap 32",
+            "content": "Cap 32.",
+            "dateLocal": "2024-02-04 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap33",
+            "id": 1333,
+            "title": "Cap 33",
+            "content": "Cap 33.",
+            "dateLocal": "2024-02-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap34",
+            "id": 1334,
+            "title": "Cap 34",
+            "content": "Cap 34.",
+            "dateLocal": "2024-02-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap35",
+            "id": 1335,
+            "title": "Cap 35",
+            "content": "Cap 35.",
+            "dateLocal": "2024-02-07 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap36",
+            "id": 1336,
+            "title": "Cap 36",
+            "content": "Cap 36.",
+            "dateLocal": "2024-02-08 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap37",
+            "id": 1337,
+            "title": "Cap 37",
+            "content": "Cap 37.",
+            "dateLocal": "2024-02-09 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap38",
+            "id": 1338,
+            "title": "Cap 38",
+            "content": "Cap 38.",
+            "dateLocal": "2024-02-10 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap39",
+            "id": 1339,
+            "title": "Cap 39",
+            "content": "Cap 39.",
+            "dateLocal": "2024-02-11 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap40",
+            "id": 1340,
+            "title": "Cap 40",
+            "content": "Cap 40.",
+            "dateLocal": "2024-02-12 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap41",
+            "id": 1341,
+            "title": "Cap 41",
+            "content": "Cap 41.",
+            "dateLocal": "2024-02-13 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap42",
+            "id": 1342,
+            "title": "Cap 42",
+            "content": "Cap 42.",
+            "dateLocal": "2024-02-14 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap43",
+            "id": 1343,
+            "title": "Cap 43",
+            "content": "Cap 43.",
+            "dateLocal": "2024-02-15 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap44",
+            "id": 1344,
+            "title": "Cap 44",
+            "content": "Cap 44.",
+            "dateLocal": "2024-02-16 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap45",
+            "id": 1345,
+            "title": "Cap 45",
+            "content": "Cap 45.",
+            "dateLocal": "2024-02-17 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap46",
+            "id": 1346,
+            "title": "Cap 46",
+            "content": "Cap 46.",
+            "dateLocal": "2024-02-18 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap47",
+            "id": 1347,
+            "title": "Cap 47",
+            "content": "Cap 47.",
+            "dateLocal": "2024-02-19 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap48",
+            "id": 1348,
+            "title": "Cap 48",
+            "content": "Cap 48.",
+            "dateLocal": "2024-02-20 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap49",
+            "id": 1349,
+            "title": "Cap 49",
+            "content": "Cap 49.",
+            "dateLocal": "2024-02-21 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap50",
+            "id": 1350,
+            "title": "Cap 50",
+            "content": "Cap 50.",
+            "dateLocal": "2024-02-22 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap51",
+            "id": 1351,
+            "title": "Cap 51",
+            "content": "Cap 51.",
+            "dateLocal": "2024-02-23 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap52",
+            "id": 1352,
+            "title": "Cap 52",
+            "content": "Cap 52.",
+            "dateLocal": "2024-02-24 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap53",
+            "id": 1353,
+            "title": "Cap 53",
+            "content": "Cap 53.",
+            "dateLocal": "2024-02-25 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap54",
+            "id": 1354,
+            "title": "Cap 54",
+            "content": "Cap 54.",
+            "dateLocal": "2024-02-26 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap55",
+            "id": 1355,
+            "title": "Cap 55",
+            "content": "Cap 55.",
+            "dateLocal": "2024-02-27 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap56",
+            "id": 1356,
+            "title": "Cap 56",
+            "content": "Cap 56.",
+            "dateLocal": "2024-02-28 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap57",
+            "id": 1357,
+            "title": "Cap 57",
+            "content": "Cap 57.",
+            "dateLocal": "2024-03-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap58",
+            "id": 1358,
+            "title": "Cap 58",
+            "content": "Cap 58.",
+            "dateLocal": "2024-03-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap59",
+            "id": 1359,
+            "title": "Cap 59",
+            "content": "Cap 59.",
+            "dateLocal": "2024-03-03 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap60",
+            "id": 1360,
+            "title": "Cap 60",
+            "content": "Cap 60.",
+            "dateLocal": "2024-03-04 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap61",
+            "id": 1361,
+            "title": "Cap 61",
+            "content": "Cap 61.",
+            "dateLocal": "2024-03-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap62",
+            "id": 1362,
+            "title": "Cap 62",
+            "content": "Cap 62.",
+            "dateLocal": "2024-03-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap63",
+            "id": 1363,
+            "title": "Cap 63",
+            "content": "Cap 63.",
+            "dateLocal": "2024-03-07 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap64",
+            "id": 1364,
+            "title": "Cap 64",
+            "content": "Cap 64.",
+            "dateLocal": "2024-03-08 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap65",
+            "id": 1365,
+            "title": "Cap 65",
+            "content": "Cap 65.",
+            "dateLocal": "2024-03-09 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap66",
+            "id": 1366,
+            "title": "Cap 66",
+            "content": "Cap 66.",
+            "dateLocal": "2024-03-10 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap67",
+            "id": 1367,
+            "title": "Cap 67",
+            "content": "Cap 67.",
+            "dateLocal": "2024-03-11 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap68",
+            "id": 1368,
+            "title": "Cap 68",
+            "content": "Cap 68.",
+            "dateLocal": "2024-03-12 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap69",
+            "id": 1369,
+            "title": "Cap 69",
+            "content": "Cap 69.",
+            "dateLocal": "2024-03-13 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap70",
+            "id": 1370,
+            "title": "Cap 70",
+            "content": "Cap 70.",
+            "dateLocal": "2024-03-14 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap71",
+            "id": 1371,
+            "title": "Cap 71",
+            "content": "Cap 71.",
+            "dateLocal": "2024-03-15 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap72",
+            "id": 1372,
+            "title": "Cap 72",
+            "content": "Cap 72.",
+            "dateLocal": "2024-03-16 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap73",
+            "id": 1373,
+            "title": "Cap 73",
+            "content": "Cap 73.",
+            "dateLocal": "2024-03-17 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap74",
+            "id": 1374,
+            "title": "Cap 74",
+            "content": "Cap 74.",
+            "dateLocal": "2024-03-18 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap75",
+            "id": 1375,
+            "title": "Cap 75",
+            "content": "Cap 75.",
+            "dateLocal": "2024-03-19 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap76",
+            "id": 1376,
+            "title": "Cap 76",
+            "content": "Cap 76.",
+            "dateLocal": "2024-03-20 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap77",
+            "id": 1377,
+            "title": "Cap 77",
+            "content": "Cap 77.",
+            "dateLocal": "2024-03-21 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap78",
+            "id": 1378,
+            "title": "Cap 78",
+            "content": "Cap 78.",
+            "dateLocal": "2024-03-22 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap79",
+            "id": 1379,
+            "title": "Cap 79",
+            "content": "Cap 79.",
+            "dateLocal": "2024-03-23 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap80",
+            "id": 1380,
+            "title": "Cap 80",
+            "content": "Cap 80.",
+            "dateLocal": "2024-03-24 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap81",
+            "id": 1381,
+            "title": "Cap 81",
+            "content": "Cap 81.",
+            "dateLocal": "2024-03-25 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap82",
+            "id": 1382,
+            "title": "Cap 82",
+            "content": "Cap 82.",
+            "dateLocal": "2024-03-26 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap83",
+            "id": 1383,
+            "title": "Cap 83",
+            "content": "Cap 83.",
+            "dateLocal": "2024-03-27 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap84",
+            "id": 1384,
+            "title": "Cap 84",
+            "content": "Cap 84.",
+            "dateLocal": "2024-03-28 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap85",
+            "id": 1385,
+            "title": "Cap 85",
+            "content": "Cap 85.",
+            "dateLocal": "2024-04-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap86",
+            "id": 1386,
+            "title": "Cap 86",
+            "content": "Cap 86.",
+            "dateLocal": "2024-04-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap87",
+            "id": 1387,
+            "title": "Cap 87",
+            "content": "Cap 87.",
+            "dateLocal": "2024-04-03 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap88",
+            "id": 1388,
+            "title": "Cap 88",
+            "content": "Cap 88.",
+            "dateLocal": "2024-04-04 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap89",
+            "id": 1389,
+            "title": "Cap 89",
+            "content": "Cap 89.",
+            "dateLocal": "2024-04-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap90",
+            "id": 1390,
+            "title": "Cap 90",
+            "content": "Cap 90.",
+            "dateLocal": "2024-04-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":100000000000,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-size-and-offset-texts",
+      "title": "a page size and an offset given as numeric texts",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":\"3.7\",\"pages\":0,\"offset\":\"1e1\",\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-order-by-injection",
+      "title": "an orderBy holding SQL orders by title only",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"post_title DESC, (SELECT SLEEP(1))\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-order-by-title",
+      "title": "by title, ascending",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"asc\",\"orderBy\":\"title\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-order-by-two-keys",
+      "title": "two order keys and an unknown direction",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"bogus\",\"orderBy\":\"title date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-author-text",
+      "title": "an author list given as text with junk",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"{id:carol},x,0\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-author-number-and-list",
+      "title": "an author as a number and as a list",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"{id:bob}\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query --><!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":[\"{id:bob}\",\"{id:carol}\"],\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-author-negative",
+      "title": "a negative author",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":-1,\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-search",
+      "title": "a search, with the sticky rule",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"alpha\",\"exclude\":[],\"sticky\":\"\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-tax-query-old-form",
+      "title": "a category in the old taxQuery form, without its children",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false,\"taxQuery\":{\"category\":[\"{id:news}\"]}}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-tax-query-new-form",
+      "title": "include a tag and exclude a category in the new taxQuery form",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false,\"taxQuery\":{\"include\":{\"post_tag\":[\"{id:cars}\"]},\"exclude\":{\"category\":[\"{id:europe}\"]}}}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-tax-query-unknown-taxonomies",
+      "title": "a taxQuery naming a hidden and an unknown taxonomy, with categoryIds",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false,\"taxQuery\":{\"nav_menu\":[1],\"bogus\":[2]},\"categoryIds\":[\"{id:news}\"]}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-formats",
+      "title": "the aside format, the standard one and an unknown one",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":20,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false,\"format\":[\"aside\"]}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query --><!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":2,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false,\"format\":[\"standard\"]}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query --><!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":2,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false,\"format\":[\"bogus\"]}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-formats-with-tax-query",
+      "title": "formats with a taxQuery",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false,\"format\":[\"standard\",\"aside\"],\"taxQuery\":{\"category\":[\"{id:zeta}\"]}}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-format-standard-sticky",
+      "title": "the standard format alone: no sticky post",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":false,\"format\":[\"standard\"]}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-format-and-tag-sticky",
+      "title": "the aside format with a tag: the sticky post is added",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":false,\"format\":[\"aside\"],\"taxQuery\":{\"post_tag\":[\"{id:paint}\"]}}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-pages-with-parents",
+      "title": "pages under a parent listed twice and a junk parent, by menu order",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"page\",\"order\":\"asc\",\"orderBy\":\"menu_order\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":false,\"parents\":[\"{id:parent}\",\"{id:parent}\",\"x\"]}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-type-not-viewable",
+      "title": "a type that is not viewable and an unknown one fall back to posts",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"wp_block\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query --><!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"nope\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":false,\"parents\":[5]}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-exclude-junk",
+      "title": "exclude ids given as texts, junk and a negative",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[\"{id:kilo}\",\"x\",-3,\"{id:classic}abc\"],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-exclude-current",
+      "title": "excludeCurrent on a single post",
+      "url": "/?p={id:mike}",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false,\"excludeCurrent\":true}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-visibility-visitor",
+      "title": "every post a visitor may read",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":20,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-visibility-administrator",
+      "title": "every post an administrator may read: the private one too",
+      "url": "/",
+      "asUser": "alice",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":20,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-visibility-protected-unlocked",
+      "title": "the protected post with its password given",
+      "url": "/",
+      "postPassword": "pw",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":20,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-layouts",
+      "title": "the legacy flex columns, a grid's columns and its responsive class",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":2,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false,\"taxQuery\":{\"category\":[\"{id:zeta}\"]}},\"displayLayout\":{\"type\":\"flex\",\"columns\":2}} --><div class=\"wp-block-query\"><!-- wp:post-template {\"layout\":{\"type\":\"grid\",\"columnCount\":3,\"minimumColumnWidth\":\"12rem\"}} --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-columns-text",
+      "title": "legacy flex columns given as text",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false},\"displayLayout\":{\"type\":\"flex\",\"columns\":\"3.7\"}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-columns-true",
+      "title": "legacy flex columns given as true",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false},\"displayLayout\":{\"type\":\"flex\",\"columns\":true}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-columns-float",
+      "title": "legacy flex columns given as float",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false},\"displayLayout\":{\"type\":\"flex\",\"columns\":2.5}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-columns-quote",
+      "title": "legacy flex columns given as quote",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false},\"displayLayout\":{\"type\":\"flex\",\"columns\":\"x\\\" onclick=\\\"y\"}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-grid-count-text",
+      "title": "a grid's column count given as text",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template {\"layout\":{\"type\":\"grid\",\"columnCount\":\"3.7\",\"minimumColumnWidth\":\"12rem\"}} --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-grid-count-spaces",
+      "title": "a grid's column count given as spaces",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template {\"layout\":{\"type\":\"grid\",\"columnCount\":\"X Y\",\"minimumColumnWidth\":\"12rem\"}} --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-grid-count-negative",
+      "title": "a grid's column count given as negative",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template {\"layout\":{\"type\":\"grid\",\"columnCount\":-2,\"minimumColumnWidth\":\"12rem\"}} --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-grid-count-zero",
+      "title": "a grid's column count given as zero",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template {\"layout\":{\"type\":\"grid\",\"columnCount\":0,\"minimumColumnWidth\":\"12rem\"}} --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-grid-count-true",
+      "title": "a grid's column count given as true",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template {\"layout\":{\"type\":\"grid\",\"columnCount\":true,\"minimumColumnWidth\":\"12rem\"}} --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-grid-count-huge",
+      "title": "a grid's column count given as huge",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template {\"layout\":{\"type\":\"grid\",\"columnCount\":9223372036854775807,\"minimumColumnWidth\":\"12rem\"}} --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-link-colour",
+      "title": "a link colour on the template",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template {\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}}}} --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-outside-a-query",
+      "title": "a post-template outside any Query block lists the default query",
+      "url": "/",
+      "markup": "<!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template -->"
+    },
+    {
+      "id": "post-template-inherit-home",
+      "title": "inherit on the home page: the main query's posts, the sticky one first with its class",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-inherit-home-second-page",
+      "title": "inherit on the home page's second page: no sticky class",
+      "url": "/?paged=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-inherit-beyond-the-last-page",
+      "title": "inherit beyond the last page: no list",
+      "url": "/?paged=9",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-inherit-category",
+      "title": "inherit on a category archive with one post a page",
+      "url": "/?cat={id:news}&paged=2",
+      "options": {
+        "posts_per_page": "1"
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":2,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-inherit-single",
+      "title": "inherit on a single post",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-attachments",
+      "title": "a custom query of attachments finds none",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"attachment\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-classes-second-page",
+      "title": "every post's classes on the home page's second page: no sticky class",
+      "url": "/?paged=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":20,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-classes-category",
+      "title": "every post's classes on a category archive",
+      "url": "/?cat={id:news}",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":20,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-classes-single",
+      "title": "every post's classes on a single post",
+      "url": "/?p={id:mike}",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":20,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-classes-search",
+      "title": "every post's classes on a search",
+      "url": "/?s=alpha",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":20,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-classes-pages",
+      "title": "the pages' classes",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":20,\"pages\":0,\"offset\":0,\"postType\":\"page\",\"order\":\"asc\",\"orderBy\":\"title\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-title-and-time-per-item",
+      "title": "each item's own title and reading time",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":4,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- wp:post-time-to-read /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "post-template-query-reaching-itself",
+      "title": "a post holding a Query of itself with post-content, listed by the same Query: the guard stops the second content",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "selfie",
+            "id": 1400,
+            "title": "Self",
+            "content": "<!-- wp:paragraph -->\n<p>Self para</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false,\"taxQuery\":{\"category\":[\"{id:empty}\"]}}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- wp:post-content /--><!-- /wp:post-template --></div><!-- /wp:query -->",
+            "dateLocal": "2026-12-05 10:00:00",
+            "termRefs": [
+              "empty"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false,\"taxQuery\":{\"category\":[\"{id:empty}\"]}}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- wp:post-content /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    }
+  ]
+}

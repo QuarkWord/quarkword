@@ -21,6 +21,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRenderContext;
+import org.quarkword.blocksrender.MainQuery;
+import org.quarkword.blocksrender.runtime.Pipeline;
+import org.quarkword.core.RenderContext;
 import org.quarkword.coreblocks.runtime.blocks.BlockQueries;
 import org.quarkword.posts.PostPage;
 import org.quarkword.posts.PostSnapshot;
@@ -62,6 +65,12 @@ class HostileQueryContextDbTest {
 
     @Inject
     BlockQueries blockQueries;
+
+    @Inject
+    TestMainQueries queries;
+
+    @Inject
+    Pipeline pipeline;
 
     @Inject
     @PersistenceUnit("quarkword")
@@ -116,6 +125,112 @@ class HostileQueryContextDbTest {
                 assertListed(label, found);
             }
         }
+    }
+
+    @Test
+    void savedPostTemplateContextStaysWellFormed() throws Exception {
+        // the hostile saved query above, a NUL-laden taxonomy name of about 1 MB and about 1 MB of hostile layout
+        // values, rendered through the blocks on pages read from hostile requests
+        String nulName = "nav\\u0000menu".repeat(110_000);
+        String hurt = "\"perPage\":100000000000,\"offset\":-2,\"order\":[\"x\"],"
+                + "\"orderBy\":\"post_title DESC, (SELECT SLEEP(1))\",\"exclude\":[16,\"x\",-3,\"15abc\"],"
+                + "\"parents\":[\"x\"],\"author\":\"3,x,0\",\"postType\":\"wp_block\",\"sticky\":\"\","
+                + "\"taxQuery\":{\"nav_menu\":[1],\"" + nulName + "\":[2]}";
+        String columns = "x\\\"<\\u0000".repeat(150_000);
+        Map<String, String> markups = new LinkedHashMap<>();
+        markups.put(
+                "a hostile query, layout and key",
+                "<!-- wp:query {\"queryId\":\"1\\\"><x\",\"query\":{" + hurt + "},\"enhancedPagination\":\"1\\\"><x\","
+                        + "\"displayLayout\":{\"type\":\"flex\",\"columns\":\"" + columns + "\"}} -->"
+                        + "<div class=\"wp-block-query\"><!-- wp:post-template {\"layout\":{\"type\":\"grid\","
+                        + "\"columnCount\":\"" + columns + "\",\"minimumColumnWidth\":\"" + columns + "\"}} -->"
+                        + "<!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->");
+        markups.put(
+                "an inherit query on a hostile request",
+                "<!-- wp:query {\"queryId\":1,\"query\":{\"inherit\":true," + hurt + "},\"enhancedPagination\":true}"
+                        + " --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /-->"
+                        + "<!-- /wp:post-template --></div><!-- /wp:query -->");
+        markups.put(
+                "a template outside a query",
+                "<!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template -->");
+        List<Map<String, Object>> requests = List.of(
+                Map.of(),
+                Map.of("query-1\"><x-page", "99999999999999999999", "query-1-page", "-2"),
+                Map.of("query-1\"><x-page", Map.of("0", "2"), "query-1-page", Map.of("0", "2")),
+                Map.of("query-1\"><x-page", "2\u0000" + "9".repeat(1_000_000), "query-page", "1e400"));
+        for (Map.Entry<String, String> m : markups.entrySet()) {
+            for (Map<String, Object> get : requests) {
+                String label = m.getKey() + " on " + get.keySet();
+                String html = Bounded.bounded(
+                        label,
+                        m.getValue().length()
+                                + get.values().stream()
+                                        .mapToInt(v -> v.toString().length())
+                                        .sum(),
+                        () -> CoreRenders.inRequestOnThisThread(scope -> {
+                                    queries.set(home(get));
+                                    return pipeline.doBlocks(m.getValue(), visitor());
+                                })
+                                .html());
+                assertWellFormedList(label, html);
+            }
+        }
+    }
+
+    private void assertWellFormedList(String label, String html) {
+        int items = 0;
+        for (int at = html.indexOf("<li"); at >= 0; at = html.indexOf("<li", at + 3)) {
+            items++;
+            assertThat(html.startsWith("<li class=\"wp-block-post post-", at)
+                            || html.startsWith("<li data-wp-key=\"post-template-item-", at))
+                    .as(label)
+                    .isTrue();
+        }
+        assertThat(items).as(label).isLessThanOrEqualTo(CAP + 1);
+        assertThat(html).as(label).doesNotContain("<x", "Foxtrot", "Golf", "Lima");
+        assertThat(count(html, "<ul ")).as(label).isEqualTo(count(html, "</ul>"));
+        assertThat(count(html, "\"")).as(label).isEven();
+        // every tag is one the blocks write: a saved value never opens or breaks one
+        for (int at = html.indexOf('<'); at >= 0; at = html.indexOf('<', at + 1)) {
+            int from = at;
+            assertThat(TAGS.stream().anyMatch(tag -> html.startsWith(tag, from)))
+                    .as("%s at %d: %s", label, at, html.substring(at, Math.min(html.length(), at + 40)))
+                    .isTrue();
+        }
+        assertThat(html).as(label).doesNotContain("\u0000");
+    }
+
+    /** The tags a Query with post-template and post-title writes. */
+    private static final List<String> TAGS =
+            List.of("<div ", "</div>", "<ul ", "</ul>", "<li ", "</li>", "<h2 ", "</h2>");
+
+    private static int count(String text, String part) {
+        int n = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length())) {
+            n++;
+        }
+        return n;
+    }
+
+    /** The home page's main query, with {@code get} as its request's parameters; its global post the newest. */
+    private MainQuery home(Map<String, Object> get) {
+        PostSnapshot kilo = site.post("kilo");
+        return new MainQuery(
+                List.of(kilo),
+                11,
+                3,
+                0,
+                0,
+                Set.of("is_home", "is_front_page"),
+                Optional.empty(),
+                Map.of(),
+                Optional.of(kilo),
+                "/",
+                get);
+    }
+
+    private static RenderContext visitor() {
+        return () -> PostFixtures.MAIN;
     }
 
     @Test

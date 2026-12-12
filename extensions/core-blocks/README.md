@@ -502,6 +502,29 @@ no-results and total) each build the query from the block context's `query` and 
   dropped except as a parent (the top level, which `"x"` also gives); each id list keeps its first 10,000 distinct ids
   (D60), and a value of the wrong type counts as absent (D53).
 
+### The query block renderers
+
+- `core/post-template` (`PostTemplateRenderer`): `<ul wrapper>` and one `<li class="…">` per post: the main query's
+  posts when the context's `query.inherit` is truthy (none without a main query, as in a REST render), else the
+  Query block's own query at its page. No post writes nothing. Each item renders the template's inner blocks again
+  with the post as the global post and `postType` and `postId` in their context; the item is set up by the query that
+  lists it (the main query outside the main loop, its clone inside it, the block's own query otherwise), so a post
+  loop inside an item resets the post data as WordPress does, and the post data goes back to the main query's post
+  after the last item. The wrapper's classes are the legacy `is-flex-container columns-<columns>` (the context's
+  `displayLayout` of type `flex`, the value as PHP prints it), `has-link-color`, and for a grid layout with a column
+  count `columns-<count>` through `sanitize_title` and, with a minimum column width, `has-native-responsive-grid`.
+  The item's classes are WordPress's `get_post_class('wp-block-post')`: the post's id, type and status, its format
+  (types that support formats), `post-password-required` or `post-password-protected`, `has-post-thumbnail` (a theme
+  with `post-thumbnails`, a thumbnail id, no password required, and not `is_attachment(post)`: on an attachment's page
+  a post one of whose fields equals that attachment's id, title or slug has none, which for an untitled attachment is
+  every post), `sticky` (a sticky post on the home page's first page), `hentry`, and a class per term of each public
+  taxonomy (public is enough, as in WordPress: a taxonomy that is not publicly queryable or not in REST still writes its
+  classes, and one that is not public writes none), the term's slug or, when the slug is empty, numeric, or empty or
+  `0` once its dashes are trimmed after `sanitize_html_class`, its id; a term whose slug is empty or `0` writes none.
+  With a truthy `enhancedPagination` the item gets
+  `data-wp-key="post-template-item-<id>"` before its class. The posts are listed as the viewer may read them (D51 for
+  the page size).
+
 ## Configuration
 
 `quarkword.core-blocks.*` holds the core blocks' settings; there are none yet. The block queries' item limit is the
@@ -657,9 +680,14 @@ blocks module's, and the oEmbed limit blocks-render's:
 - Each post block has hand tests (`<Block>DbTest`, on PostgreSQL and MySQL) with values taken from WordPress 7.1.3
   runs. `PostBlocksVisibilityDbTest` checks what each post block shows of a post the viewer may not read,
   `HostilePostAttributesTest` their hostile attributes, and `PostBlocksIsolationDbTest` that two requests' avatars and
-  featured images stay apart. `PostContentDepthTest` renders posts that reach themselves through `core/post-content` cold: with
-  `-Dcold.depth=true` it runs alone in a JVM that only interprets (`-Xint`), on a 512 KB thread; CI runs it on both
-  databases.
+  featured images stay apart. `PostContentDepthTest` renders posts that reach themselves through `core/post-content`
+  cold: with `-Dcold.depth=true` it runs with `ListDepthTest`, and no other class, in a JVM that only interprets
+  (`-Xint`), on a 512 KB thread; CI runs it on both databases.
+- The query blocks have hand tests (`PostTemplateDbTest`, `BlockQueriesDbTest`, on PostgreSQL and MySQL) with values
+  taken from WordPress 7.1.3 runs. `ListVisibilityDbTest` checks what the lists show to a visitor, an author, an
+  editor and an administrator, and `HostileQueryContextDbTest` the saved query contexts and requests built to hurt a
+  site. `ListDepthTest` renders Query blocks that reach themselves through `core/post-content` cold, beside
+  `PostContentDepthTest` in the same run.
 
 ## Differences from WordPress
 

@@ -51,9 +51,12 @@ import org.quarkword.coreblocks.runtime.blocks.PostDateRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostExcerptRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostFeaturedImageRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostNavigationLinkRenderer;
+import org.quarkword.coreblocks.runtime.blocks.PostTemplateRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostTermsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostTimeToReadRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostTitleRenderer;
+import org.quarkword.coreblocks.runtime.blocks.QueryRenderer;
+import org.quarkword.coreblocks.runtime.blocks.QueryStyleFilter;
 import org.quarkword.coreblocks.runtime.blocks.ReadMoreRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ShortcodeBlockRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TabListRenderer;
@@ -130,7 +133,10 @@ class CoreBlocksProcessor {
                 PostNavigationLinkRenderer.class,
                 PostTimeToReadRenderer.class,
                 BreadcrumbsRenderer.class,
-                BreadcrumbItems.class);
+                BreadcrumbItems.class,
+                PostTemplateRenderer.class,
+                QueryRenderer.class,
+                QueryStyleFilter.class);
     }
 
     /**

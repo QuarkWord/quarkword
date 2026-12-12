@@ -176,8 +176,8 @@
   </build>
 
   <profiles>
-    <!-- The cold depth run: PostContentDepthTest alone, in a JVM that only interprets, where a render needs the most
-         stack. Active with -Dcold.depth=true; the default run skips the class. -->
+    <!-- The cold depth run: PostContentDepthTest and ListDepthTest, in a JVM that only interprets, where a render
+         needs the most stack. Active with -Dcold.depth=true; the default run skips the classes. -->
     <profile>
       <id>cold-depth</id>
       <activation>
@@ -198,7 +198,7 @@
                   <goal>test</goal>
                 </goals>
                 <configuration>
-                  <test>PostContentDepthTest</test>
+                  <test>PostContentDepthTest,ListDepthTest</test>
                   <argLine>-Xint ${surefire.argLine.additional}</argLine>
                   <systemPropertyVariables>
                     <cold.depth>true</cold.depth>

@@ -45,14 +45,16 @@ class RenderParityDbTest {
     static final List<String> ASPECTS = RenderParityRun.ASPECTS;
 
     /**
-     * The green count less 1. The full run was green with 1,154 comparisons: every aspect of every case, less the
-     * comparisons the known differences cover (they do not count), that is the 27 cases of {@code f1-groundwork.json},
-     * the 4 of {@code f2-text.json}, the 10 of {@code f2-media.json}, the 7 of {@code f2-image.json}, the 7 of
+     * The green count less 1. The full run was green with 1,154 comparisons before the query families: every aspect of
+     * every case, less the comparisons the known differences cover (they do not count), that is the 27 cases of
+     * {@code f1-groundwork.json}, the 4 of {@code f2-text.json}, the 10 of {@code f2-media.json}, the 7 of
+     * {@code f2-image.json}, the 7 of
      * {@code f2-gallery.json}, the 12 of {@code f2-cover.json}, the 13 of {@code f2-media-text.json}, the 11 of
      * {@code f2-footnotes.json}, the 11 of {@code f2-playlist.json} and the 19 of {@code f2-mixed.json} times the 10
-     * aspects, less 56 covered. Each family's file raises it by its own cases times the aspects.
+     * aspects, less 56 covered. Each family's file raises it by its own cases times the aspects, less those covered:
+     * the 65 cases of {@code f4-post-template.json} add 648 (2 covered).
      */
-    static final int MIN_COMPARISONS = 1153;
+    static final int MIN_COMPARISONS = 1801;
 
     static final Path CASES = RenderParityRun.CASE_FOLDERS.get(0);
 

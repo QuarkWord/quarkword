@@ -143,6 +143,32 @@ public final class PhpValues {
         return text.substring(start, end);
     }
 
+    /**
+     * WordPress's {@code sanitize_html_class} without a fallback: every percent-encoded octet ({@code %} and two hex
+     * digits) removed, then every character outside {@code A-Z a-z 0-9 _ -}.
+     */
+    public static String sanitizeHtmlClass(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        int n = text.length();
+        int i = 0;
+        while (i < n) {
+            char c = text.charAt(i);
+            if (c == '%' && i + 2 < n && isHex(text.charAt(i + 1)) && isHex(text.charAt(i + 2))) {
+                i += 3;
+                continue;
+            }
+            if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || isDigit(c) || c == '_' || c == '-') {
+                out.append(c);
+            }
+            i++;
+        }
+        return out.toString();
+    }
+
+    private static boolean isHex(char c) {
+        return isDigit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+    }
+
     private static boolean isTrimmed(char c) {
         return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\u0000' || c == '\u000B';
     }

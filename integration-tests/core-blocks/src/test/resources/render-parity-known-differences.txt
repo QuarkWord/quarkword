@@ -133,7 +133,9 @@ singular-breadcrumbs-private-ancestor-visitor html D44 the private parent page i
 singular-breadcrumbs-posts-page-private-single html D44 the private posts page is left out of the post's trail; WordPress lists Private: Blog, linked to its plain address
 # A breadcrumbs separator whose first part safecss refuses while it keeps a later one adds no style.
 singular-breadcrumbs-separators-hostile html D49 the separators x";color:red;", \0";color:red;" and a&b;color:red;x write style=""; WordPress writes the parts safecss keeps after refusing the first one, style="color:red" and style="color:red;x&quot;"
-# The Query block's query; the first query family replaces the none line of D51 with its cases.
-none html D51 a Query perPage above quarkword.blocks.max-query-items, or 0 with a posts_per_page option above it or of -1, lists that many posts a page; no case of the run renders a Query block yet
+# The Query block's page size is capped at quarkword.blocks.max-query-items (100).
+post-template-size-huge-past-the-cap html D51 a Query perPage of 100000000000 lists 100 of the 101 published posts; WordPress lists them all
+# The image sizes fix's inline style is queued by the first content filter here, first in the page's head in WordPress.
+post-template-query-reaching-itself styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 none html D53 a Query order that is a list or an object, or an exclude, parents, categoryIds, tagIds or taxQuery term list that is a text, a number or a boolean, counts as absent; WordPress fails with a TypeError, so no case can render one
 none html D60 a Query id list keeps its first 10,000 distinct ids, its term lists 10,000 between them; a case cannot hold a list of that size
