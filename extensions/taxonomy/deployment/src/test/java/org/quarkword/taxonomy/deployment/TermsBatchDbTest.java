@@ -137,6 +137,93 @@ class TermsBatchDbTest {
     }
 
     @Test
+    void trashedPostsAndInheritingAttachmentsAreCheckedAsOneAtATime() throws Exception {
+        // the batch read checks trashed posts by their status before trashing, and attachments by their parent's
+        TermId news = term("category", "News", "news");
+        UserId author = TestData.profile(dataSource, "author");
+        TestData.member(dataSource, site, author, "[\"author\"]");
+        PostId fromPublish = trashed("publish", "from-publish");
+        PostId fromPrivate = trashed("private", "from-private");
+        // a contributor's own posts trashed after they were published and while they were drafts
+        UserId contributor = TestData.profile(dataSource, "contributor");
+        TestData.member(dataSource, site, contributor, "[\"contributor\"]");
+        PostId contributed = trashed("publish", "contributed");
+        Jdbc.update(
+                dataSource, "update qw_post set author_id = ? where id = ?", contributor.value(), contributed.value());
+        TestData.assign(dataSource, site, contributed, news);
+        PostId contributedDraft = trashed("draft", "contributed-draft");
+        Jdbc.update(
+                dataSource,
+                "update qw_post set author_id = ? where id = ?",
+                contributor.value(),
+                contributedDraft.value());
+        TestData.assign(dataSource, site, contributedDraft, news);
+        PostId published = post("publish", "parent-published");
+        PostId hidden = post("private", "parent-private");
+        PostId binned = trashed("publish", "parent-trashed");
+        PostId underPublished = attachment(published, "under-published");
+        PostId underPrivate = attachment(hidden, "under-private");
+        PostId underTrashed = attachment(binned, "under-trashed");
+        List<PostId> asked = List.of(fromPublish, fromPrivate, underPublished, underPrivate, underTrashed);
+        for (PostId post : List.of(fromPublish, fromPrivate, published, hidden, binned)) {
+            Jdbc.update(dataSource, "update qw_post set author_id = ? where id = ?", author.value(), post.value());
+        }
+        for (PostId post : asked) {
+            Jdbc.update(dataSource, "update qw_post set author_id = ? where id = ?", author.value(), post.value());
+            TestData.assign(dataSource, site, post, news);
+        }
+        List<List<PostId>> readable = new ArrayList<>();
+        List<PostId> contributorAsked = new ArrayList<>(asked);
+        contributorAsked.add(contributed);
+        contributorAsked.add(contributedDraft);
+        for (var viewer : List.of(Identities.anonymous(), Identities.user(author), Identities.user(contributor))) {
+            List<PostId> each = viewer.isAnonymous() || readable.size() < 2 ? asked : contributorAsked;
+            List<PostId> read = new ArrayList<>();
+            readable.add(read);
+            Map<PostId, List<TermSnapshot>> batch =
+                    Identities.onSite(site, viewer, () -> terms.postTerms(each, "category"));
+            for (PostId post : each) {
+                List<TermSnapshot> one;
+                try {
+                    one = Identities.onSite(site, viewer, () -> terms.postTerms(post, "category"));
+                } catch (io.quarkus.security.UnauthorizedException | io.quarkus.security.ForbiddenException e) {
+                    one = null;
+                }
+                assertThat(batch.get(post))
+                        .as("%s for viewer %d", post, readable.size())
+                        .isEqualTo(one);
+                if (one != null) {
+                    read.add(post);
+                }
+            }
+        }
+        // the visitor reads the attachments whose parent is published, or was before it was trashed; the author
+        // reads every one of them
+        assertThat(readable.get(0)).containsExactly(underPublished, underTrashed);
+        assertThat(readable.get(1)).containsExactlyElementsOf(asked);
+        // the contributor reads the published attachments and its own trashed posts, whatever their status before
+        assertThat(readable.get(2)).containsExactly(underPublished, underTrashed, contributed, contributedDraft);
+    }
+
+    /** A post trashed from {@code before}, as WordPress records it. */
+    private PostId trashed(String before, String slug) {
+        PostId post = post("trash", slug);
+        Jdbc.update(
+                dataSource,
+                "update qw_post set meta = " + TestDb.json() + " where id = ?",
+                "{\"_wp_trash_meta_status\":[\"" + before + "\"]}",
+                post.value());
+        return post;
+    }
+
+    /** An attachment of {@code parent} that inherits its status. */
+    private PostId attachment(PostId parent, String slug) {
+        PostId post = TestData.post(dataSource, site, "attachment", "inherit", slug, slug);
+        Jdbc.update(dataSource, "update qw_post set parent_id = ? where id = ?", parent.value(), post.value());
+        return post;
+    }
+
+    @Test
     void unreadableAndForeignPostsAreAbsent() throws Exception {
         TermId news = term("category", "News", "news");
         UserId author = TestData.profile(dataSource, "author");

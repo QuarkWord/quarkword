@@ -6,6 +6,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.transaction.Transactional;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -23,6 +24,7 @@ import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.core.TermId;
+import org.quarkword.core.UserId;
 import org.quarkword.persistence.runtime.TenantIds;
 import org.quarkword.posts.PostException;
 import org.quarkword.posts.PostSnapshot;
@@ -291,14 +293,7 @@ public class JpaTerms implements Terms {
         Map<PostId, List<TermSnapshot>> result = new LinkedHashMap<>();
         for (int from = 0; from < asked.size(); from += BATCH) {
             List<Long> chunk = asked.subList(from, Math.min(asked.size(), from + BATCH));
-            Map<Long, PostSnapshot> found = new HashMap<>();
-            this.posts
-                    .getEntityManager()
-                    .createQuery("select p from PostEntity p where p.siteId = :site and p.id in :ids", PostEntity.class)
-                    .setParameter("site", TenantIds.param(siteId))
-                    .setParameter("ids", chunk)
-                    .getResultStream()
-                    .forEach(row -> found.put(row.id, row.toSnapshot()));
+            Map<Long, PostSnapshot> found = checkedFacts(siteId, chunk);
             List<Long> readable = new ArrayList<>();
             for (Long id : chunk) {
                 PostSnapshot post = found.get(id);
@@ -324,6 +319,61 @@ public class JpaTerms implements Terms {
         }
         result.replaceAll((post, list) -> List.copyOf(list));
         return Collections.unmodifiableMap(result);
+    }
+
+    /**
+     * The posts of the site among {@code ids}, read with only what the read check needs (id, type, status, author and
+     * parent; never the content or meta), so a long list stays light. A trashed post is read whole, since its status
+     * before trashing is in its meta. The other fields of the snapshots are blank: they serve the read check only.
+     */
+    private Map<Long, PostSnapshot> checkedFacts(SiteId siteId, List<Long> ids) {
+        Map<Long, PostSnapshot> found = new HashMap<>();
+        List<Long> trashed = new ArrayList<>();
+        this.posts
+                .getEntityManager()
+                .createQuery(
+                        "select p.id, p.type, p.status, p.authorId, p.parentId from PostEntity p"
+                                + " where p.siteId = :site and p.id in :ids",
+                        Object[].class)
+                .setParameter("site", TenantIds.param(siteId))
+                .setParameter("ids", ids)
+                .getResultStream()
+                .forEach(row -> {
+                    long id = (Long) row[0];
+                    String status = (String) row[2];
+                    if (status.equals("trash")) {
+                        trashed.add(id);
+                        return;
+                    }
+                    found.put(
+                            id,
+                            new PostSnapshot(
+                                    PostId.of(id),
+                                    siteId,
+                                    (String) row[1],
+                                    status,
+                                    "",
+                                    "",
+                                    "",
+                                    "",
+                                    Optional.ofNullable((Long) row[3]).map(UserId::of),
+                                    Optional.ofNullable((Long) row[4]).map(PostId::of),
+                                    0,
+                                    Optional.empty(),
+                                    Instant.EPOCH,
+                                    Instant.EPOCH,
+                                    "",
+                                    "",
+                                    "",
+                                    false,
+                                    "",
+                                    Map.of(),
+                                    0));
+                });
+        for (Long id : trashed) {
+            this.posts.findPost(siteId, PostId.of(id)).ifPresent(row -> found.put(id, row.toSnapshot()));
+        }
+        return found;
     }
 
     /**

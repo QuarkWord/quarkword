@@ -172,7 +172,8 @@ hierarchical taxonomy's post types in turn, as WordPress computes them.
 `count` is `wp_count_terms`: it hides empty terms only when `hideEmpty` is turned on.
 
 `postTerms` with a collection of posts reads their terms together, as WordPress fills its term cache for a whole query
-before a loop shows it: a thousand posts cost one statement for the posts and one for their terms. Each post the caller
+before a loop shows it: a thousand posts cost one statement for the posts (only what the read check needs: id, type,
+status, author and parent; a trashed post is read whole for its status before trashing) and one for their terms. Each post the caller
 may read maps to its terms in `postTerms`' order (an empty list when it has none); a post it may not read, a missing
 post and another site's post are left out rather than refused, so one hidden post never fails a list.
 
