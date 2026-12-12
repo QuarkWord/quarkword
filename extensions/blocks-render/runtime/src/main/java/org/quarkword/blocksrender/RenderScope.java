@@ -1,5 +1,6 @@
 package org.quarkword.blocksrender;
 
+import java.util.Collection;
 import java.util.Optional;
 import java.util.function.Supplier;
 import org.quarkword.core.PostId;
@@ -118,10 +119,18 @@ public interface RenderScope {
      * or the system identity, each kept apart), read once per request and shared by every block of the request
      * (WordPress's per-request object cache); empty when there is none or the viewer may not read it (the refusal
      * is not an error here). As WordPress's
-     * {@code clean_post_cache} does, a save, trash, restore or deletion of the post in this request, and a render's own
-     * write to its meta (the embed cache), forget the read, so the next call reads the database again.
+     * {@code clean_post_cache} does, a save, trash, restore, deletion or new parent of the post in this request, and a
+     * render's own write to its meta (the embed cache), forget the read, so the next call reads the database again.
      */
     Optional<PostSnapshot> post(PostId id);
+
+    /**
+     * WordPress's post cache priming for a list of posts ({@code _prime_post_caches}, as a query's posts are primed):
+     * the posts {@code ids} names that {@link #post} has not read yet for the current viewer are read together, each as
+     * {@link #post} would read it (the same read rule: a post the viewer may not read, or a missing one, is absent), so
+     * that later {@link #post} calls for them read nothing. Ids already read are not read again.
+     */
+    void primePosts(Collection<PostId> ids);
 
     /**
      * WordPress's global main query for this request, as the application's {@link MainQueryView} answers it: the front

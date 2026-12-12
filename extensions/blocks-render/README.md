@@ -274,8 +274,13 @@ never see each other's ids, guards, caches or interactivity state (`RenderScopeS
 - `post(id)` reads a post once per request and viewer (a visitor, a user, or the system identity, kept apart) as
   `Posts.find` gives it, shared by every block of the request, as WordPress's per-request object cache does. Rendering
   can write (the embed cache stores `_oembed_*` meta), and so can a request that renders after a save: as WordPress's
-  `clean_post_cache` does, a save, trash, restore or deletion of the post in the request and the embed cache's own
-  meta write forget the read, and the next call reads the database again.
+  `clean_post_cache` does, a save, trash, restore, deletion or new parent of the post in the request and the embed
+  cache's own meta write forget the read, and the next call reads the database again. `primePosts(ids)` is
+  `_prime_post_caches`: a loop reads its posts together (`Posts.find` of many ids, one statement per thousand, with the
+  same read rule), so the post blocks of its items read none of them again. A write that announces nothing is not
+  seen by a later render in the same request: a featured image set, or an attachment's alternative text or metadata
+  written as post meta, after the post or attachment was read keeps the earlier read until the request ends (WordPress
+  sees it at once). Front requests render once and REST writes finish before they render, so neither meets this.
 - `interactivity()` collects `wp_interactivity_state` and `wp_interactivity_config` per store namespace, merged as
   PHP's `array_replace_recursive` merges (`{"l":[1,2]}` then `{"l":[3]}` gives `{"l":[3,2]}`, as a php run shows).
   Nothing prints them until the interactivity module does.
@@ -879,7 +884,8 @@ loading attributes, only srcset, sizes and dimensions.
 Attachments come from `RenderMedia`: `attachment(id)` and `attachments(ids)` give the view the content tags read
 (sizes, srcset, dimensions from a file name, the edit marker); `attachments(ids)` reads the list together, as
 WordPress primes its post cache (one query for the posts and one for their media rows, in the order given, missing ids
-left out), `attachmentImage(id, size, attr, loading)` is
+left out); inside a render, each attachment read by id is read once per request and site, as WordPress's object cache
+keeps it, and a write to it in the request (an edit, a save) forgets the read; `attachmentImage(id, size, attr, loading)` is
 `wp_get_attachment_image` through the media module's `AttachmentImage`, with the loading attributes the caller computed
 (empty inside another content filter, as WordPress gives nothing there). The view also gives the attachment's file URL
 (`wp_get_attachment_url`), its stored alternative text, its type, and the width and height its metadata stores when
@@ -1213,7 +1219,8 @@ building the same site and rendering the same front-end requests (see `testing/w
 - **Request state stays in its request.** Ids, recursion guards, the post cache and the interactivity state live in
   the request's `RenderScope`, never in a static field or an application-scoped bean, so two visitors rendering at the
   same moment, on one site or two, never see each other's state (`RenderScopeStateDbTest`). The post cache is kept per
-  viewer, so a post one viewer may read never reaches another through it.
+  viewer, so a post one viewer may read never reaches another through it; posts primed for a loop are primed into it
+  with the same read rule, and the request's attachment reads are kept per site.
 - **Protected posts are decided per post.** `RenderChains.passwordRequired` asks the request's own cookie (or a REST
   request's `password` parameter) for every post of a loop, so a list shows the content of the posts whose password the
   visitor gave and the form for the others, and a REST render without either shows every protected post's form.

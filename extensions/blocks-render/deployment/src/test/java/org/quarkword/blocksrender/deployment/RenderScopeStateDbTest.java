@@ -31,13 +31,15 @@ import org.quarkword.core.RenderContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.persistence.SiteScope;
 import org.quarkword.posts.PostChanges;
+import org.quarkword.posts.PostImports;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
 import org.quarkword.security.SystemIdentity;
 
 /**
  * Two visitors on two sites render at the same moment: each request's ids, guards, interactivity state, outer render
- * context and post cache start fresh and never mix, on both databases. Each visit runs in the site scope of its own
+ * context and post cache start fresh and never mix, on both databases. A request's primed posts follow the read rule of
+ * its post cache, and a post re-parented in the request is read again. Each visit runs in the site scope of its own
  * site (its own request context on its own thread), and the two meet at a barrier between every step, so each step of
  * one request runs while the other request holds its state.
  */
@@ -60,6 +62,9 @@ class RenderScopeStateDbTest {
 
     @Inject
     Pipeline pipeline;
+
+    @Inject
+    PostImports imports;
 
     @Inject
     @DataSource("quarkword")
@@ -142,6 +147,54 @@ class RenderScopeStateDbTest {
         } finally {
             visitors.shutdownNow();
         }
+    }
+
+    @Test
+    void primedPostsFollowTheReadRuleAndWritesAreReadAgain() throws Exception {
+        SiteId first = SiteId.of(1);
+        PostSnapshot parent = system.call(() -> posts.create(PostChanges.builder()
+                .type("page")
+                .status("publish")
+                .title("Parent")
+                .content("x")
+                .build()));
+        PostSnapshot child = system.call(() -> posts.create(PostChanges.builder()
+                .type("page")
+                .status("publish")
+                .title("Child")
+                .content("x")
+                .build()));
+        PostSnapshot draft = system.call(() -> posts.create(PostChanges.builder()
+                .type("post")
+                .status("draft")
+                .title("Draft")
+                .content("x")
+                .build()));
+        List<Object> seen = sites.call(first, () -> {
+            List<Object> out = new ArrayList<>();
+            // a visitor's request primes three posts: the published one, a draft and a missing id
+            scope.primePosts(List.of(child.id(), draft.id(), PostId.of(999_999_999L)));
+            Optional<PostSnapshot> primed = scope.post(child.id());
+            out.add(primed.map(PostSnapshot::title).orElse(""));
+            out.add(scope.post(draft.id()).isPresent());
+            out.add(scope.post(PostId.of(999_999_999L)).isPresent());
+            // primed once: the same read again
+            scope.primePosts(List.of(child.id()));
+            out.add(scope.post(child.id()).orElseThrow() == primed.orElseThrow());
+            out.add(primed.orElseThrow().parent().isPresent());
+            // a new parent in the request is read again
+            system.call(() -> {
+                imports.setParent(child.id(), parent.id());
+                return null;
+            });
+            out.add(scope.post(child.id())
+                    .flatMap(PostSnapshot::parent)
+                    .map(PostId::value)
+                    .orElse(0L));
+            return out;
+        });
+        assertThat(seen)
+                .containsExactly("Child", false, false, true, false, parent.id().value());
     }
 
     /** One request's steps, each followed by a meeting with the other request. */

@@ -40,7 +40,8 @@ import org.quarkword.posts.Posts;
 
 /**
  * The renderer's media access with the media module: the current site's attachments as stored (no capability is
- * checked, as WordPress's own lookups check none), their markup from the media module's markup API. A gallery's
+ * checked, as WordPress's own lookups check none), their markup from the media module's markup API. Inside a render,
+ * an attachment read by id is read once per request ({@link AttachmentMemo}), as WordPress's object cache keeps it. A gallery's
  * parent, when it must be visible, is read with the posts module's read rules for the current viewer. A site whose
  * media feature is off has no attachment here. Left out of an application without the media module.
  */
@@ -94,8 +95,27 @@ public class MediaRenderMedia implements RenderMedia {
         if (wanted.isEmpty()) {
             return out;
         }
-        for (MediaSnapshot snapshot : media.read(wanted)) {
-            out.put(snapshot.post().id().value(), view(snapshot));
+        AttachmentMemo memo = memo();
+        if (memo == null) {
+            for (MediaSnapshot snapshot : media.read(wanted)) {
+                out.put(snapshot.post().id().value(), view(snapshot));
+            }
+            return out;
+        }
+        long siteId = site.siteId().value();
+        List<PostId> unread =
+                wanted.stream().filter(id -> !memo.holds(siteId, id.value())).toList();
+        if (!unread.isEmpty()) {
+            Map<Long, MediaSnapshot> read = new HashMap<>();
+            for (MediaSnapshot snapshot : media.read(unread)) {
+                read.put(snapshot.post().id().value(), snapshot);
+            }
+            for (PostId id : unread) {
+                memo.put(siteId, id.value(), Optional.ofNullable(read.get(id.value())));
+            }
+        }
+        for (PostId id : wanted) {
+            memo.get(siteId, id.value(), Optional::empty).ifPresent(snapshot -> out.put(id.value(), view(snapshot)));
         }
         return out;
     }
@@ -251,10 +271,7 @@ public class MediaRenderMedia implements RenderMedia {
 
     @Override
     public Optional<String> attachmentPageLink(long id) {
-        if (id <= 0 || !present()) {
-            return Optional.empty();
-        }
-        return media.read(PostId.of(id)).map(snapshot -> pageLink(links.post(snapshot.post())));
+        return snapshot(id).map(snapshot -> pageLink(links.post(snapshot.post())));
     }
 
     /**
@@ -446,7 +463,17 @@ public class MediaRenderMedia implements RenderMedia {
         if (id <= 0 || !present()) {
             return Optional.empty();
         }
-        return media.read(PostId.of(id));
+        AttachmentMemo memo = memo();
+        if (memo == null) {
+            return media.read(PostId.of(id));
+        }
+        return memo.get(site.siteId().value(), id, () -> media.read(PostId.of(id)));
+    }
+
+    /** The request's attachment reads: a slot of the running render's scope; none outside a render. */
+    private static AttachmentMemo memo() {
+        RequestRenderScope scope = ScopeAccess.currentImplOrNull();
+        return scope == null ? null : scope.slot(AttachmentMemo.class, AttachmentMemo::new);
     }
 
     private Optional<AttachmentData> data(long id) {

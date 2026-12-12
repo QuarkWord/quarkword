@@ -15,10 +15,12 @@ import jakarta.inject.Inject;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -47,6 +49,7 @@ import org.quarkword.lib.wpstyleengine.StyleStores;
 import org.quarkword.posts.AttachmentAdded;
 import org.quarkword.posts.AttachmentEdited;
 import org.quarkword.posts.PostDeleted;
+import org.quarkword.posts.PostParentChanged;
 import org.quarkword.posts.PostRestored;
 import org.quarkword.posts.PostSaved;
 import org.quarkword.posts.PostSnapshot;
@@ -84,6 +87,7 @@ public class RequestRenderScope implements RenderScope {
     private final Supplier<String> viewer;
     private final Supplier<Instant> clock;
     private final Function<PostId, Optional<PostSnapshot>> postReader;
+    private final Function<Collection<PostId>, List<PostSnapshot>> postsReader;
     private final Supplier<Optional<MainQuery>> mainQueryReader;
     private Optional<MainQuery> mainQuery = Optional.empty();
     private final RenderContext siteOnly;
@@ -126,6 +130,7 @@ public class RequestRenderScope implements RenderScope {
                 () -> viewerOf(identities.getIdentity()),
                 clock::now,
                 posts::find,
+                posts::find,
                 mainQueryView::mainQuery);
     }
 
@@ -151,6 +156,7 @@ public class RequestRenderScope implements RenderScope {
                 RequestRenderScope::containerViewer,
                 Instant::now,
                 RequestRenderScope::containerPost,
+                RequestRenderScope::containerPosts,
                 RequestRenderScope::containerMainQuery);
     }
 
@@ -162,11 +168,13 @@ public class RequestRenderScope implements RenderScope {
             Supplier<String> viewer,
             Supplier<Instant> clock,
             Function<PostId, Optional<PostSnapshot>> postReader,
+            Function<Collection<PostId>, List<PostSnapshot>> postsReader,
             Supplier<Optional<MainQuery>> mainQueryReader) {
         this.site = site;
         this.viewer = viewer;
         this.clock = clock;
         this.postReader = postReader;
+        this.postsReader = postsReader;
         this.mainQueryReader = mainQueryReader;
         this.siteOnly = new SiteOnly(site);
         this.scriptDebug = scriptDebug;
@@ -508,9 +516,41 @@ public class RequestRenderScope implements RenderScope {
         return held;
     }
 
-    /** Forgets every cached read of the post {@code id}, for every viewer: the next read goes to the database. */
+    @Override
+    public void primePosts(Collection<PostId> ids) {
+        Objects.requireNonNull(ids, "ids");
+        long siteId = site.get().value();
+        String who = viewer.get();
+        Set<PostId> missing = new LinkedHashSet<>();
+        for (PostId id : ids) {
+            if (!postCache.containsKey(
+                    new PostKey(siteId, who, Objects.requireNonNull(id, "id").value()))) {
+                missing.add(id);
+            }
+        }
+        if (missing.isEmpty()) {
+            return;
+        }
+        Map<Long, PostSnapshot> found = new HashMap<>();
+        for (PostSnapshot post : Objects.requireNonNull(postsReader.apply(List.copyOf(missing)), "posts")) {
+            found.put(post.id().value(), post);
+        }
+        for (PostId id : missing) {
+            // what post(id) would hold: the post, or absent when it is missing or the viewer may not read it
+            postCache.put(new PostKey(siteId, who, id.value()), Optional.ofNullable(found.get(id.value())));
+        }
+    }
+
+    /**
+     * Forgets every cached read of the post {@code id}, for every viewer, and the request's read of it as an
+     * attachment: the next read goes to the database.
+     */
     void forgetPost(long id) {
         postCache.keySet().removeIf(key -> key.id() == id);
+        Object attachments = slots.get(AttachmentMemo.class);
+        if (attachments != null) {
+            ((AttachmentMemo) attachments).forget(id);
+        }
     }
 
     void postSaved(@Observes(notifyObserver = Reception.IF_EXISTS) PostSaved event) {
@@ -527,6 +567,10 @@ public class RequestRenderScope implements RenderScope {
 
     void postRestored(@Observes(notifyObserver = Reception.IF_EXISTS) PostRestored event) {
         forgetPost(event.post().id().value());
+    }
+
+    void parentChanged(@Observes(notifyObserver = Reception.IF_EXISTS) PostParentChanged event) {
+        forgetPost(event.id().value());
     }
 
     void attachmentAdded(@Observes(notifyObserver = Reception.IF_EXISTS) AttachmentAdded event) {
@@ -602,6 +646,16 @@ public class RequestRenderScope implements RenderScope {
         }
         InstanceHandle<Posts> handle = container.instance(Posts.class);
         return handle.isAvailable() ? handle.get().find(id) : Optional.empty();
+    }
+
+    /** The posts as the container's posts module gives them; none outside the container. */
+    private static List<PostSnapshot> containerPosts(Collection<PostId> ids) {
+        ArcContainer container = Arc.container();
+        if (container == null) {
+            return List.of();
+        }
+        InstanceHandle<Posts> handle = container.instance(Posts.class);
+        return handle.isAvailable() ? handle.get().find(ids) : List.of();
     }
 
     /**
