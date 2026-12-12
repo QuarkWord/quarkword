@@ -1,5 +1,6 @@
 package org.quarkword.posts;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.quarkword.core.PostId;
@@ -113,6 +114,14 @@ public interface Posts {
 
     /** The post with this id on the current site; a non-public post needs {@code read_post}. */
     Optional<PostSnapshot> find(PostId post);
+
+    /**
+     * The posts among {@code posts} that {@link #find(PostId)} would give the caller, read together as WordPress primes
+     * its post cache for a list of ids: each once, in the order first named; a missing post, one of another site,
+     * one the caller may not read and a null element are left out, without error. Read 1,000 at a time, one statement for each thousand
+     * (a non-public post's check may read more, as {@link #find(PostId)}'s does).
+     */
+    List<PostSnapshot> find(Collection<PostId> posts);
 
     /**
      * The slug a post of {@code type} with {@code status} under {@code parent} would get for the sanitized

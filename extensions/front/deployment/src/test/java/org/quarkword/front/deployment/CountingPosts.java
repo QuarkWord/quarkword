@@ -4,6 +4,7 @@ import jakarta.annotation.Priority;
 import jakarta.decorator.Decorator;
 import jakarta.decorator.Delegate;
 import jakarta.inject.Inject;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -70,6 +71,11 @@ public class CountingPosts implements Posts {
     @Override
     public Optional<PostSnapshot> find(PostId post) {
         return delegate.find(post);
+    }
+
+    @Override
+    public List<PostSnapshot> find(Collection<PostId> posts) {
+        return delegate.find(posts);
     }
 
     @Override

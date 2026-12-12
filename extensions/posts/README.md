@@ -30,8 +30,9 @@ PostPage page = posts.query(PostQuery.builder().search("hello").perPage(5).build
 postMeta.add(post.id(), "rating", IntNode.valueOf(5), true);
 ```
 
-- `Posts`: `create`, `update`, `publish`, `trash`, `untrash`, `delete`, `stick`, `unstick`, `stickyPosts`, `find`,
-  `ancestors`, `uri`, `query` and `uniqueSlug` (the slug a post would get, as a save would make it unique and filter
+- `Posts`: `create`, `update`, `publish`, `trash`, `untrash`, `delete`, `stick`, `unstick`, `stickyPosts`, `find`
+  (one post, or many at once as WordPress primes its post cache for a list: one statement per thousand ids, the posts
+  the caller may not read left out), `ancestors`, `uri`, `query` and `uniqueSlug` (the slug a post would get, as a save would make it unique and filter
   it, read without locks and without writing; it tells whether any post of the site holds a slug, drafts, private
   and trashed ones included, and checks no capability, so it is for callers who may already edit the post, as
   WordPress's sample permalink is). `PostMeta`: `get`, `all`, `add`, `update` and `delete` (a key, or the values of a

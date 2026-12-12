@@ -18,6 +18,11 @@ public class PostRepository implements PanacheRepositoryBase<PostEntity, Long> {
                 .firstResultOptional();
     }
 
+    /** The posts of the site among {@code ids}, in no particular order. */
+    public List<PostEntity> findPosts(SiteId site, List<Long> ids) {
+        return find("siteId = ?1 and id in ?2", TenantIds.param(site), ids).list();
+    }
+
     /**
      * The post, locked for update until the transaction ends and read again under the lock, so its state is the
      * latest committed one (on MySQL a plain read would see the transaction's older snapshot). Pending changes of

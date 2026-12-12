@@ -6,7 +6,12 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.transaction.Transactional;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -25,7 +30,9 @@ import org.quarkword.posts.PostQuery;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PostTypes;
 import org.quarkword.posts.Posts;
+import org.quarkword.security.PostFacts;
 import org.quarkword.security.PostTypeCapabilities;
+import org.quarkword.security.PostVisibility;
 
 /**
  * The posts service: capability checks first (WordPress's REST rules), then a share lock on the author's profile, then
@@ -38,6 +45,9 @@ import org.quarkword.security.PostTypeCapabilities;
  */
 @ApplicationScoped
 public class JpaPosts implements Posts {
+
+    /** How many ids one statement of {@link #find(Collection)} reads: far below every database's bind limit. */
+    static final int BATCH = 1000;
 
     /** Statuses a caller may set only with the type's publish capability. */
     static final Set<String> PUBLISHING = Set.of("publish", "future", "private");
@@ -309,6 +319,37 @@ public class JpaPosts implements Posts {
         Optional<PostSnapshot> found = posts.findPost(siteId, post).map(PostEntity::toSnapshot);
         found.ifPresent(snapshot -> acting.requireReadable(siteId, facts.of(snapshot)));
         return found;
+    }
+
+    @Override
+    @Transactional(dontRollbackOn = {ForbiddenException.class, UnauthorizedException.class})
+    public List<PostSnapshot> find(Collection<PostId> wanted) {
+        Objects.requireNonNull(wanted, "wanted");
+        SiteId siteId = site.siteId();
+        List<Long> asked = new ArrayList<>(new LinkedHashSet<>(
+                wanted.stream().filter(Objects::nonNull).map(PostId::value).toList()));
+        List<PostSnapshot> found = new ArrayList<>();
+        for (int from = 0; from < asked.size(); from += BATCH) {
+            List<Long> chunk = asked.subList(from, Math.min(asked.size(), from + BATCH));
+            Map<Long, PostSnapshot> rows = new HashMap<>();
+            posts.findPosts(siteId, chunk).stream()
+                    .map(PostEntity::toSnapshot)
+                    .forEach(row -> rows.put(row.id().value(), row));
+            for (Long id : chunk) {
+                PostSnapshot row = rows.get(id);
+                if (row != null && readable(siteId, row)) {
+                    found.add(row);
+                }
+            }
+        }
+        return found;
+    }
+
+    /** Whether {@link #find(PostId)} gives the caller {@code post}: its effective status is public, or it may read it. */
+    private boolean readable(SiteId siteId, PostSnapshot post) {
+        PostFacts postFacts = facts.of(post);
+        return postFacts.effectiveVisibility() == PostVisibility.PUBLIC
+                || acting.can(siteId, "read_post", Optional.of(postFacts));
     }
 
     @Override
