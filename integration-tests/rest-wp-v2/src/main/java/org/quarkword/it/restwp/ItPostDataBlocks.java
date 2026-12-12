@@ -3,6 +3,7 @@ package org.quarkword.it.restwp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.quarkus.arc.properties.IfBuildProperty;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.List;
@@ -23,8 +24,14 @@ import org.quarkword.core.PostId;
  *       as a secondary query's item, followed by {@code wp_reset_postdata()}, as a custom Query block's post-template
  *       runs it; it writes nothing.
  * </ul>
+ *
+ * They exist only in an application built with {@code qw-it.post-data-blocks=true} ({@link #PROFILE}), so the REST
+ * parity comparison's block-type listings stay WordPress's.
  */
 public final class ItPostDataBlocks {
+
+    /** The build property that turns the blocks on. */
+    public static final String PROFILE = "qw-it.post-data-blocks";
 
     static final String POST_DATA = "qw-it/post-data";
 
@@ -34,6 +41,7 @@ public final class ItPostDataBlocks {
 
     /** The two block types. */
     @ApplicationScoped
+    @IfBuildProperty(name = PROFILE, stringValue = "true")
     public static class Types implements BlockTypeProvider {
         @Override
         public List<BlockType> blockTypes() {
@@ -47,6 +55,7 @@ public final class ItPostDataBlocks {
 
     /** {@code qw-it/post-data}. */
     @ApplicationScoped
+    @IfBuildProperty(name = PROFILE, stringValue = "true")
     public static class PostData implements BlockRenderer {
 
         @Inject
@@ -65,6 +74,7 @@ public final class ItPostDataBlocks {
 
     /** {@code qw-it/loop}. */
     @ApplicationScoped
+    @IfBuildProperty(name = PROFILE, stringValue = "true")
     public static class Loop implements BlockRenderer {
 
         @Inject

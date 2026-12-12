@@ -4,6 +4,8 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.QuarkusTestProfile;
+import io.quarkus.test.junit.TestProfile;
 import io.quarkus.test.keycloak.client.KeycloakTestClient;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
@@ -23,7 +25,16 @@ import org.junit.jupiter.api.Test;
  * application's addresses put in.
  */
 @QuarkusTest
+@TestProfile(PostDataCollectionDbTest.PostDataBlocks.class)
 class PostDataCollectionDbTest {
+
+    /** An application with the {@link ItPostDataBlocks} blocks, kept apart from the parity comparison's. */
+    public static class PostDataBlocks implements QuarkusTestProfile {
+        @Override
+        public Map<String, String> getConfigOverrides() {
+            return Map.of(ItPostDataBlocks.PROFILE, "true");
+        }
+    }
 
     KeycloakTestClient keycloak = new KeycloakTestClient();
 

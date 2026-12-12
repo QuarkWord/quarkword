@@ -77,7 +77,10 @@ class PostContentDepthTest {
                 && ManagementFactory.getRuntimeMXBean().getInputArguments().contains("-Xint");
     }
 
-    /** A block that renders its inner blocks once, as the loop item of the post its {@code id} attribute names. */
+    /**
+     * A block that renders its inner blocks once, as the loop item of the post its {@code id} attribute names, then
+     * resets the post data as a post loop does when it ends.
+     */
     @ApplicationScoped
     public static class OnePostType implements BlockTypeProvider {
         @Override
@@ -116,7 +119,10 @@ class PostContentDepthTest {
                 return "";
             }
             ObjectNode item = JSON.objectNode().put("postId", id.longValue()).put("postType", "post");
-            return renders.withLoopPost(post.get().renderPost(), () -> renders.renderInner(block, item));
+            String html = renders.withLoopPost(post.get().renderPost(), () -> renders.renderInner(block, item));
+            // a post loop ends with wp_reset_postdata(), which gives the post data back to the main query's post
+            renders.resetPostData();
+            return html;
         }
     }
 
