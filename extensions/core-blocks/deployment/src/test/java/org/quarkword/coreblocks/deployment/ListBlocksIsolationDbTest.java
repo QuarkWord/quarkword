@@ -1,0 +1,250 @@
+package org.quarkword.coreblocks.deployment;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.quarkus.arc.Arc;
+import io.quarkus.test.QuarkusExtensionTest;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.blocks.BlockRenderContext;
+import org.quarkword.blocks.BlockRenderer;
+import org.quarkword.blocks.BlockType;
+import org.quarkword.blocks.BlockTypeProvider;
+import org.quarkword.blocksrender.runtime.Pipeline;
+import org.quarkword.blocksrender.runtime.ScopeAccess;
+import org.quarkword.core.RenderContext;
+import org.quarkword.core.RenderPost;
+import org.quarkword.core.SiteId;
+import org.quarkword.media.Media;
+import org.quarkword.media.MediaChanges;
+import org.quarkword.media.MediaSnapshot;
+import org.quarkword.persistence.SiteScope;
+import org.quarkword.posts.PostSnapshot;
+import org.quarkword.security.SystemIdentity;
+import org.quarkword.security.UserProfile;
+import org.quarkword.taxonomy.TermChanges;
+import org.quarkword.taxonomy.TermSnapshot;
+import org.quarkword.taxonomy.Terms;
+
+/**
+ * Two visitors on two sites at the same moment, each on a page of its own site holding an enhanced-pagination Query
+ * whose post-template shows each post's title, author, category and featured image. The two requests meet inside
+ * their loops, so each primes and reads its loop while the other holds its own. Each shows its own site's post, author,
+ * category and image only, and its own enhanced-pagination region; and what a request primed is its own: a later
+ * request, after the post's category and the image's alternative text changed, shows the new ones.
+ */
+class ListBlocksIsolationDbTest {
+
+    @RegisterExtension
+    static final QuarkusExtensionTest app = CoreBlocksApp.with(
+            ListBlocksIsolationDbTest.class,
+            ListBlocksIsolationDbTest.Types.class,
+            ListBlocksIsolationDbTest.Steps.class,
+            ListBlocksIsolationDbTest.StepRenderer.class,
+            TestMainQueries.class,
+            PostFixtures.class,
+            PostFixtures.Provisioner.class,
+            Jdbc.class);
+
+    /** How long a request waits for the other at the step before the test fails. */
+    private static final long STEP_SECONDS = 60;
+
+    /** The test block: a step both requests meet at. */
+    @ApplicationScoped
+    public static class Types implements BlockTypeProvider {
+        @Override
+        public List<BlockType> blockTypes() {
+            return List.of(BlockType.builder("qw-test/loop-step").build());
+        }
+    }
+
+    /** The barrier both requests meet at. */
+    @ApplicationScoped
+    public static class Steps {
+        volatile CyclicBarrier barrier;
+    }
+
+    /** Waits for the other request (when a barrier is set), then writes nothing. */
+    @ApplicationScoped
+    public static class StepRenderer implements BlockRenderer {
+
+        @Inject
+        Steps steps;
+
+        @Override
+        public String blockName() {
+            return "qw-test/loop-step";
+        }
+
+        @Override
+        public String render(BlockRenderContext context) {
+            CyclicBarrier barrier = steps.barrier;
+            if (barrier != null) {
+                try {
+                    barrier.await(STEP_SECONDS, TimeUnit.SECONDS);
+                } catch (Exception e) {
+                    throw new IllegalStateException("the other request did not reach the step", e);
+                }
+            }
+            return "";
+        }
+    }
+
+    /** The page: an enhanced-pagination Query of the site's posts, each item stepping once. */
+    static final String PAGE = "<!-- wp:query {\"queryId\":1,\"enhancedPagination\":true,\"query\":{\"perPage\":5,"
+            + "\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\","
+            + "\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\">"
+            + "<!-- wp:post-template --><!-- wp:post-title /--><!-- wp:post-author-name /-->"
+            + "<!-- wp:post-terms {\"term\":\"category\"} /--><!-- wp:post-featured-image /-->"
+            + "<!-- wp:qw-test/loop-step /--><!-- /wp:post-template --></div><!-- /wp:query -->";
+
+    /** One site's post, its author, its category and its featured image. */
+    record Site(SiteId id, PostSnapshot post, UserProfile author, TermSnapshot category, MediaSnapshot image) {}
+
+    @Inject
+    PostFixtures fixtures;
+
+    @Inject
+    Steps steps;
+
+    @Inject
+    SiteScope sites;
+
+    @Inject
+    SystemIdentity system;
+
+    @Inject
+    Media media;
+
+    @Inject
+    Pipeline pipeline;
+
+    @Inject
+    Terms terms;
+
+    @AfterEach
+    void cleanUp() throws Exception {
+        steps.barrier = null;
+        fixtures.cleanUp();
+    }
+
+    @Test
+    void twoRequestsShareNoCounterGuardOrCache() throws Exception {
+        Site main = site(PostFixtures.MAIN, "Alpha");
+        Site other = site(fixtures.site("beta"), "Beta");
+        steps.barrier = new CyclicBarrier(2);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService workers = Executors.newFixedThreadPool(2);
+        String first;
+        String second;
+        try {
+            Future<String> one = workers.submit(() -> {
+                start.await();
+                return render(main);
+            });
+            Future<String> two = workers.submit(() -> {
+                start.await();
+                return render(other);
+            });
+            start.countDown();
+            first = one.get(5, TimeUnit.MINUTES);
+            second = two.get(5, TimeUnit.MINUTES);
+        } finally {
+            workers.shutdownNow();
+        }
+        steps.barrier = null;
+        assertOwn(first, main, other);
+        assertOwn(second, other, main);
+
+        // a later request reads again what changed since: a new category and a new alternative text
+        TermSnapshot renamed = fixtures.category("Alpha Moved", 0);
+        fixtures.terms(main.post(), "category", renamed.id());
+        sites.call(
+                PostFixtures.MAIN,
+                () -> system.call(() -> {
+                    return media.update(
+                            main.image().post().id(),
+                            MediaChanges.builder().altText("Alpha new pic").build());
+                }));
+        String later = render(main);
+        assertThat(later)
+                .contains(">Alpha Moved</a>", "alt=\"Alpha new pic\"")
+                .doesNotContain(">Alpha Cat</a>", "alt=\"Alpha Post pic\"");
+    }
+
+    /** {@code html} shows {@code own}'s post, author, category and image, and nothing of {@code other}'s. */
+    private static void assertOwn(String html, Site own, Site other) {
+        assertThat(html)
+                .contains(
+                        own.post().title(),
+                        own.author().displayName(),
+                        ">" + own.category().name() + "</a>")
+                .contains("alt=\"" + own.post().title() + " pic\"")
+                .contains("data-wp-key=\"post-template-item-" + own.post().id().value() + "\"")
+                .doesNotContain(
+                        other.post().title(),
+                        other.author().displayName(),
+                        other.category().name());
+        assertThat(count(html, "data-wp-router-region=\"query-1\"")).isEqualTo(1);
+    }
+
+    private static int count(String text, String part) {
+        int n = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length())) {
+            n++;
+        }
+        return n;
+    }
+
+    /** A post on {@code site} named {@code name} by an author of its own, with a category and a featured image. */
+    private Site site(SiteId site, String name) throws Exception {
+        UserProfile author = fixtures.user(name + " Writer", Optional.empty());
+        fixtures.member(site, author.id(), "author");
+        PostSnapshot post = fixtures.create(
+                site, PostFixtures.post(name + " Post", "<p>" + name + ".</p>").author(author.id()));
+        TermSnapshot category = site.equals(PostFixtures.MAIN)
+                ? fixtures.category(name + " Cat", 0)
+                : sites.call(site, () -> system.call(() -> termOn(name + " Cat")));
+        fixtures.terms(post, "category", category.id());
+        MediaSnapshot image = fixtures.image(site, name.toLowerCase() + ".jpg", 4, 3, name + " Post pic");
+        fixtures.thumbnail(post, image.post().id().value());
+        return new Site(site, post, author, category, image);
+    }
+
+    /** A category of the bound site named {@code name}. */
+    private TermSnapshot termOn(String name) {
+        return terms.create("category", TermChanges.builder().name(name).build());
+    }
+
+    /** The page on {@code site}'s front, for a visitor, in a request of that site. */
+    private String render(Site site) throws Exception {
+        return sites.call(
+                site.id(),
+                () -> ScopeAccess.run(() -> {
+                    Arc.container().instance(TestMainQueries.class).get().set(TestMainQueries.singular(site.post()));
+                    RenderPost global = site.post().renderPost();
+                    return pipeline.doBlocks(PAGE, new RenderContext() {
+                        @Override
+                        public SiteId site() {
+                            return site.id();
+                        }
+
+                        @Override
+                        public Optional<RenderPost> post() {
+                            return Optional.of(global);
+                        }
+                    });
+                }));
+    }
+}

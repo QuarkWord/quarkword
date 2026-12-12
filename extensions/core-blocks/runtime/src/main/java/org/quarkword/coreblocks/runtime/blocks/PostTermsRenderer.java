@@ -13,6 +13,7 @@ import java.util.Optional;
 import org.quarkword.blocks.BlockRenderContext;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocksrender.BlockRenders;
+import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.supports.BlockWrapper;
 import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.lib.wpkses.Kses;
@@ -85,13 +86,19 @@ public class PostTermsRenderer implements BlockRenderer {
         if (definition.isEmpty() || !definition.get().publiclyQueryable()) {
             return "";
         }
-        Optional<PostSnapshot> post = PostReads.contextPost(context, renders.scope());
+        RenderScope scope = renders.scope();
+        Optional<PostSnapshot> post = PostReads.contextPost(context, scope);
         if (post.isEmpty()) {
             return "";
         }
         List<TermSnapshot> found;
         try {
-            found = terms.postTerms(post.get().id(), taxonomy);
+            // as its loop primed them, else read
+            Optional<List<TermSnapshot>> primed =
+                    LoopCaches.of(scope).postTerms(scope, post.get().id(), taxonomy);
+            found = primed.isPresent()
+                    ? primed.get()
+                    : terms.postTerms(post.get().id(), taxonomy);
         } catch (UnauthorizedException | ForbiddenException | PostException | TermException refused) {
             // the viewer may not read the post, or it is gone since this request read it: nothing of it is shown
             return "";

@@ -3,11 +3,14 @@ package org.quarkword.coreblocks.runtime.blocks;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.quarkus.arc.Arc;
 import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.time.ZoneId;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,12 +34,14 @@ import org.quarkword.core.PostId;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.coreblocks.PostThumbnails;
+import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpkses.Kses;
 import org.quarkword.posts.PostException;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PostTypes;
 import org.quarkword.posts.Posts;
 import org.quarkword.posts.SanitizeTitle;
+import org.quarkword.security.UserProfiles;
 import org.quarkword.taxonomy.Taxonomies;
 import org.quarkword.taxonomy.TermException;
 import org.quarkword.taxonomy.TermSnapshot;
@@ -61,6 +66,9 @@ import org.quarkword.taxonomy.Terms;
  *       context of every block inside ({@link BlockRenders#renderInner}): an item of the main query outside the main
  *       loop, of its clone inside it, or of the block's own secondary query. After the last item the post data goes
  *       back to the main query's post ({@link BlockRenders#resetPostData()}), as {@code wp_reset_postdata()} does.
+ *   <li>Before the first item, what the items' blocks read is read once for the list ({@link LoopCaches}): the posts,
+ *       their authors and their terms, and their featured images when the template holds a featured image block or a
+ *       cover using the featured image, as WordPress primes its caches for a query's posts.
  *   <li>The item's classes are {@link PostClasses} with {@code wp-block-post} first, attribute-escaped; with a truthy
  *       context {@code enhancedPagination} the {@code <li>} gets {@code data-wp-key="post-template-item-<id>"} before
  *       {@code class}. An item whose blocks render nothing is still an empty {@code <li>}.
@@ -84,6 +92,8 @@ public class PostTemplateRenderer implements BlockRenderer {
     private final Terms terms;
     private final Posts posts;
     private final SiteContext site;
+    private final UserProfiles users;
+    private final LoopCacheWrites writes;
 
     @Inject
     public PostTemplateRenderer(
@@ -97,7 +107,9 @@ public class PostTemplateRenderer implements BlockRenderer {
             Taxonomies taxonomies,
             Terms terms,
             Posts posts,
-            SiteContext site) {
+            SiteContext site,
+            UserProfiles users,
+            LoopCacheWrites writes) {
         this.renders = Objects.requireNonNull(renders, "renders");
         this.queries = Objects.requireNonNull(queries, "queries");
         this.wrapper = Objects.requireNonNull(wrapper, "wrapper");
@@ -109,6 +121,8 @@ public class PostTemplateRenderer implements BlockRenderer {
         this.terms = Objects.requireNonNull(terms, "terms");
         this.posts = Objects.requireNonNull(posts, "posts");
         this.site = Objects.requireNonNull(site, "site");
+        this.users = Objects.requireNonNull(users, "users");
+        this.writes = Objects.requireNonNull(writes, "writes");
     }
 
     @Override
@@ -145,6 +159,7 @@ public class PostTemplateRenderer implements BlockRenderer {
         LoopItem item = inherit
                 ? (mainLoopRunning ? LoopItem.mainQueryClone() : LoopItem.mainLoop())
                 : LoopItem.secondary(mainLoopRunning);
+        prime(scope, block.get(), items);
         PostClasses.Facts facts = facts(scope);
         StringBuilder html = new StringBuilder();
         html.append("<ul ").append(wrapperAttributes).append('>');
@@ -154,7 +169,7 @@ public class PostTemplateRenderer implements BlockRenderer {
             overrides.put("postId", post.id().value());
             String inner =
                     renders.withLoopPost(post.renderPost(), item, () -> renders.renderInner(block.get(), overrides));
-            String classes = String.join(" ", PostClasses.classes(post, EXTRA, termsOf(post), facts));
+            String classes = String.join(" ", PostClasses.classes(post, EXTRA, termsOf(scope, post), facts));
             html.append("<li");
             if (keyed) {
                 html.append(" data-wp-key=\"post-template-item-")
@@ -198,13 +213,48 @@ public class PostTemplateRenderer implements BlockRenderer {
     }
 
     /**
-     * The post's terms of a taxonomy for its classes, as {@code get_the_terms} reads them: any public taxonomy's; none
-     * when the post is gone since the query read it.
+     * Reads once for the list what its items' blocks read, as WordPress primes its caches for a query's posts: the
+     * posts, their authors and their terms ({@link LoopCaches}), and their featured images when an inner block, at any
+     * depth, is a post featured image or a cover using the featured image ({@code update_post_thumbnail_cache}).
      */
-    private Function<String, List<TermSnapshot>> termsOf(PostSnapshot post) {
+    private void prime(RenderScope scope, BlockInstance block, List<PostSnapshot> items) {
+        if (Arc.container().requestContext().isActive()) {
+            // the request's term writes from now on forget what is primed
+            writes.watch();
+        }
+        LoopCaches.of(scope).prime(scope, items, users, terms, taxonomies);
+        if (usesFeaturedImage(block.parsedBlock())) {
+            thumbnails.prime(items);
+        }
+    }
+
+    /**
+     * Whether a block inside {@code template}, at any depth, is {@code core/post-featured-image} or a {@code core/cover}
+     * whose saved {@code useFeaturedImage} PHP reads as true.
+     */
+    static boolean usesFeaturedImage(Block template) {
+        Deque<Block> pending = new ArrayDeque<>(template.innerBlocks());
+        while (!pending.isEmpty()) {
+            Block inner = pending.pop();
+            String name = inner.name();
+            if ("core/post-featured-image".equals(name)
+                    || ("core/cover".equals(name) && PhpValues.truthy(inner.attribute("useFeaturedImage")))) {
+                return true;
+            }
+            pending.addAll(inner.innerBlocks());
+        }
+        return false;
+    }
+
+    /**
+     * The post's terms of a taxonomy for its classes, as {@code get_the_terms} reads them: any public taxonomy's (as the
+     * list primed them, else read); none when the post is gone since the query read it.
+     */
+    private Function<String, List<TermSnapshot>> termsOf(RenderScope scope, PostSnapshot post) {
         return taxonomy -> {
             try {
-                return terms.publicPostTerms(post.id(), taxonomy);
+                Optional<List<TermSnapshot>> primed = LoopCaches.of(scope).postTerms(scope, post.id(), taxonomy);
+                return primed.isPresent() ? primed.get() : terms.publicPostTerms(post.id(), taxonomy);
             } catch (UnauthorizedException | ForbiddenException | PostException | TermException refused) {
                 return List.of();
             }

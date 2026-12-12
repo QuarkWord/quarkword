@@ -535,7 +535,15 @@ no-results and total) each build the query from the block context's `query` and 
   `0` once its dashes are trimmed after `sanitize_html_class`, its id; a term whose slug is empty or `0` writes none.
   With a truthy `enhancedPagination` the item gets
   `data-wp-key="post-template-item-<id>"` before its class. The posts are listed as the viewer may read them (D51 for
-  the page size).
+  the page size). As WordPress primes its caches for a query's posts, the list reads once, before its first item,
+  what the post blocks of its items read: the posts, their authors' profiles and their terms of each public or publicly
+  queryable taxonomy, and their featured images when the template holds a post featured image or a cover using the
+  featured image, at any depth. The post author, author name, author biography, avatar and post terms blocks and the
+  item classes read these first. So a loop's statements grow with its queries, never with its items: a 10-post loop
+  of title, author with avatar and biography, author name, avatar, two term lists, featured image and date runs 32
+  statements, and so does a 50-post one (WordPress runs 13). What is primed for a post serves only the viewer it was
+  read for, while the request's post cache still holds that read; a new parent or new terms of the post, or a
+  renamed or deleted term, in the request forget it.
 
 ## Configuration
 
@@ -698,7 +706,8 @@ blocks module's, and the oEmbed limit blocks-render's:
 - The query blocks have hand tests (`QueryDbTest`, `PostTemplateDbTest`, `BlockQueriesDbTest`, on PostgreSQL and MySQL) with values
   taken from WordPress 7.1.3 runs. `ListVisibilityDbTest` checks what the lists show to a visitor, an author, an
   editor and an administrator, and `HostileQueryContextDbTest` the saved query contexts and requests built to hurt a
-  site. `ListDepthTest` renders Query blocks that reach themselves through `core/post-content` cold, beside
+  site. `LoopPrimingDbTest` counts a loop's statements for 10 and 50 posts and checks that what is primed shows what
+  the blocks show without it, and `ListBlocksIsolationDbTest` that two requests on two sites keep their loops apart. `ListDepthTest` renders Query blocks that reach themselves through `core/post-content` cold, beside
   `PostContentDepthTest` in the same run.
 
 ## Differences from WordPress

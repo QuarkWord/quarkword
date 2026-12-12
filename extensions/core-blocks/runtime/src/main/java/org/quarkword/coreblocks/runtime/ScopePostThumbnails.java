@@ -3,7 +3,10 @@ package org.quarkword.coreblocks.runtime;
 import com.fasterxml.jackson.databind.node.TextNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -17,11 +20,12 @@ import org.quarkword.core.PostId;
 import org.quarkword.core.runtime.PhpValues;
 import org.quarkword.coreblocks.PostThumbnails;
 import org.quarkword.posts.FeaturedImages;
+import org.quarkword.posts.PostSnapshot;
 
 /**
  * The post thumbnails of the request's render scope: the post as the scope reads it for the viewer, the thumbnail
- * through the renderer's media access, the {@code <img>} tag through {@code RenderMedia.attachmentImage} with the
- * loading attributes of the {@code the_post_thumbnail} context.
+ * through the renderer's media access (which reads an attachment once per request), the {@code <img>} tag through
+ * {@code RenderMedia.attachmentImage} with the loading attributes of the {@code the_post_thumbnail} context.
  */
 @ApplicationScoped
 public class ScopePostThumbnails implements PostThumbnails {
@@ -89,6 +93,22 @@ public class ScopePostThumbnails implements PostThumbnails {
         return id <= 0
                 ? Optional.empty()
                 : media.imageSrc(id, new RenderMedia.Named(size)).map(ImageSource::url);
+    }
+
+    @Override
+    public void prime(Collection<PostSnapshot> posts) {
+        Objects.requireNonNull(posts, "posts");
+        List<Long> ids = new ArrayList<>();
+        for (PostSnapshot post : posts) {
+            long id = thumbnailId(post.id());
+            if (id > 0) {
+                ids.add(id);
+            }
+        }
+        if (!ids.isEmpty()) {
+            // the request's media access keeps what it reads, so each later read of these finds them
+            media.attachments(ids);
+        }
     }
 
     @Override

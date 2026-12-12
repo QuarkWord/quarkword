@@ -88,7 +88,9 @@ public class AvatarRenderer implements BlockRenderer {
             return "";
         }
         UserId user = UserId.of(id.getAsLong());
-        Optional<UserProfile> profile = profiles.find(user);
+        // as its loop primed it, else read
+        Optional<UserProfile> profile =
+                LoopCaches.of(renders.scope()).author(user).orElseGet(() -> profiles.find(user));
         String name = profile.map(UserProfile::displayName).orElse("");
 
         ObjectNode attributes = context.attributes();

@@ -24,6 +24,7 @@ import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.UserId;
+import org.quarkword.media.MediaSnapshot;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.security.QuarkWordPrincipal;
 
@@ -37,6 +38,8 @@ class ListVisibilityDbTest {
     @RegisterExtension
     static final QuarkusExtensionTest app = CoreBlocksApp.with(
             ListVisibilityDbTest.class,
+            LoopPrimingDbTest.Types.class,
+            LoopPrimingDbTest.EachRenderer.class,
             CoreRenders.class,
             TestMainQueries.class,
             PostFixtures.class,
@@ -119,6 +122,38 @@ class ListVisibilityDbTest {
                         + "<p class=\"wp-block-post-excerpt__excerpt\">Content of Echo. </p></div></li>");
     }
 
+    @Test
+    void whatALoopPrimesForOneViewerServesNoOther() throws Exception {
+        // featured images, authors and terms of a private post and a public one, read in one request by an
+        // administrator first, then by a visitor: the visitor's list shows nothing of the private post
+        MediaSnapshot hidden = fixtures.image(PostFixtures.MAIN, "foxtrot-pic.jpg", 4, 3, "Foxtrot pic");
+        MediaSnapshot shown = fixtures.image(PostFixtures.MAIN, "hotel-pic.jpg", 4, 3, "Hotel pic");
+        fixtures.thumbnail(site.post("foxtrot"), hidden.post().id().value());
+        fixtures.thumbnail(site.post("hotel"), shown.post().id().value());
+        fixtures.terms(
+                site.post("foxtrot"), "post_tag", site.terms().get("food").id());
+        String blocks = "<!-- wp:post-author-name /--><!-- wp:post-terms {\"term\":\"post_tag\"} /-->"
+                + "<!-- wp:post-featured-image /-->";
+        // the list, then the private post's blocks by its id, outside the list
+        String loop = LIST.replace("<!-- wp:post-excerpt /-->", blocks)
+                + "<!-- wp:qw-test/each {\"ids\":[" + site.post("foxtrot").id().value() + "]} -->" + blocks
+                + "<!-- /wp:qw-test/each -->";
+        List<String> seen =
+                renderInOneRequest(loop, List.of(Optional.of(site.alice().id()), Optional.empty()));
+        assertThat(titles(seen.get(0))).isEqualTo(READER_TITLES);
+        assertThat(seen.get(0)).contains("foxtrot-pic.jpg", "hotel-pic.jpg").doesNotContain("<li></li>");
+        assertThat(titles(seen.get(1))).isEqualTo(PUBLIC_TITLES);
+        assertThat(seen.get(1))
+                .contains("hotel-pic.jpg", ">Food</a>")
+                .endsWith("</ul></div><li></li>")
+                .doesNotContain(
+                        "Foxtrot",
+                        "foxtrot-pic.jpg",
+                        "post-" + site.post("foxtrot").id().value() + " ");
+        // Food is Alpha's tag too: the visitor sees it once, on Alpha
+        assertThat(seen.get(1).indexOf(">Food</a>")).isEqualTo(seen.get(1).lastIndexOf(">Food</a>"));
+    }
+
     /** The identity a logged-in user's request has. */
     private static QuarkusSecurityIdentity identity(UserId user) {
         String subject = "user-" + user.value();
@@ -140,6 +175,63 @@ class ListVisibilityDbTest {
             found.add(at < 0 ? "" : item.substring(at + open.length(), item.indexOf("</h2>", at)));
         }
         return String.join("|", found);
+    }
+
+    /** {@code markup} on the home page, rendered once for each of {@code viewers} in turn, all in one request. */
+    private List<String> renderInOneRequest(String markup, List<Optional<UserId>> viewers) {
+        List<String> out = new ArrayList<>();
+        CoreRenders.inRequest(scope -> {
+            queries.set(homeMain());
+            CurrentIdentityAssociation identities =
+                    Arc.container().instance(CurrentIdentityAssociation.class).get();
+            for (Optional<UserId> viewer : viewers) {
+                identities.setIdentity(viewer.map(ListVisibilityDbTest::identity)
+                        .orElseGet(() -> QuarkusSecurityIdentity.builder()
+                                .setAnonymous(true)
+                                .build()));
+                out.add(pipeline.doBlocks(markup, context(0)));
+            }
+            return "";
+        });
+        return out;
+    }
+
+    /** The home page's main query. */
+    private MainQuery homeMain() {
+        List<PostSnapshot> home = List.of(site.post("charlie"), site.post("kilo"));
+        return new MainQuery(
+                home,
+                11,
+                2,
+                0,
+                0,
+                Set.of("is_home", "is_front_page"),
+                Optional.empty(),
+                Map.of(),
+                Optional.of(home.get(0)),
+                "/",
+                Map.of());
+    }
+
+    /** The home page's render context, whose cookie gives the password of {@code given}. */
+    private RenderContext context(long given) {
+        Optional<RenderPost> global = Optional.of(site.post("charlie").renderPost());
+        return new RenderContext() {
+            @Override
+            public SiteId site() {
+                return PostFixtures.MAIN;
+            }
+
+            @Override
+            public Optional<RenderPost> post() {
+                return global;
+            }
+
+            @Override
+            public boolean passwordGiven(PostId post) {
+                return post.value() == given;
+            }
+        };
     }
 
     /** {@link #LIST} on the home page for {@code viewer}, whose cookie gives the password of {@code given}. */

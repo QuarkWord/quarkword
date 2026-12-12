@@ -82,7 +82,12 @@ public class PostAuthors {
                     scope.mainQuery().flatMap(query -> query.queryVar("author")).orElse("")));
             id = given > 0 ? Optional.of(UserId.of(given)) : Optional.empty();
         }
-        return id.map(user -> new Author(user, profiles.find(user)));
+        return id.map(user -> new Author(user, profile(scope, user)));
+    }
+
+    /** The profile of {@code user}: as its loop primed it, else read. */
+    private Optional<UserProfile> profile(RenderScope scope, UserId user) {
+        return LoopCaches.of(scope).author(user).orElseGet(() -> profiles.find(user));
     }
 
     /** Whether a context {@code postType} lets the block show an author: unset, or a type supporting authors. */

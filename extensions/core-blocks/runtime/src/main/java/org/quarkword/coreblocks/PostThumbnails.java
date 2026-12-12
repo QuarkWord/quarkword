@@ -1,8 +1,10 @@
 package org.quarkword.coreblocks;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 import org.quarkword.core.PostId;
+import org.quarkword.posts.PostSnapshot;
 
 /**
  * WordPress's post thumbnail template functions as the core renderers call them. The post is read as the request's
@@ -39,4 +41,11 @@ public interface PostThumbnails {
 
     /** The thumbnail attachment's raw alternative text ({@code _wp_attachment_image_alt}); {@code ""} without one. */
     String alt(PostId post);
+
+    /**
+     * {@code update_post_thumbnail_cache}: reads the featured-image attachments of {@code posts} (their thumbnail ids
+     * as {@link #thumbnailId} reads them) in one batch for this request, so the later calls for them read no
+     * attachment again.
+     */
+    void prime(Collection<PostSnapshot> posts);
 }
