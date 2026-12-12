@@ -28,8 +28,8 @@ List<TermSnapshot> popular = terms.query(TermQuery.builder().taxonomies("post_ta
 ```
 
 - `Terms`: `create`, `update`, `delete`, `setPostTerms`, `removePostTerms`, `postTerms` (of one post, or of many at
-  once), `find` (with or without a taxonomy), `findBy` (`TermField.ID`, `SLUG`, `NAME`), `exists`, `ancestors`,
-  `children`, `query` and `count`.
+  once), `publicPostTerms`, `find` (with or without a taxonomy), `findBy` (`TermField.ID`, `SLUG`, `NAME`), `exists`,
+  `ancestors`, `children`, `query` and `count`.
 - `TermMeta`: `all`, `get`, `add` (with `unique`) and `delete`, WordPress's term meta functions (see
   [Term meta](#term-meta)).
 - `TermImports` and `TermCounting`: the writes an importer makes below the service (see
@@ -175,6 +175,10 @@ hierarchical taxonomy's post types in turn, as WordPress computes them.
 before a loop shows it: a thousand posts cost one statement for the posts and one for their terms. Each post the caller
 may read maps to its terms in `postTerms`' order (an empty list when it has none); a post it may not read, a missing
 post and another site's post are left out rather than refused, so one hidden post never fails a list.
+
+`publicPostTerms` reads a post's terms as WordPress's `get_post_class` reads them for the post classes of a list: the
+post must be readable, and any public taxonomy is read, whether or not it is publicly queryable or shown in REST (a
+public taxonomy's term slugs are printed in every list WordPress shows); a taxonomy that is not public gives none.
 
 `ancestors` and `children` walk the stored parents without a depth limit, as WordPress does: neither function caps
 the walk there, and a cap would cut a deep but valid hierarchy short. Both are loops rather than recursion, so depth

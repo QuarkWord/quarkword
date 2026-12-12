@@ -75,6 +75,14 @@ public interface Terms {
     List<TermSnapshot> postTerms(PostId post, String taxonomy);
 
     /**
+     * A post's terms of a public taxonomy as WordPress's {@code get_post_class} reads them ({@code get_the_terms}),
+     * ordered as {@link #postTerms(PostId, String)} orders them: the caller must be able to read the post, and the
+     * taxonomy must be public ({@link org.quarkword.core.TaxonomyDefinition#publicly()}), whether or not it is publicly
+     * queryable or shown in REST; a taxonomy that is not public gives no terms.
+     */
+    List<TermSnapshot> publicPostTerms(PostId post, String taxonomy);
+
+    /**
      * The terms of many posts at once (WordPress's {@code wp_get_object_terms} for each post, as its
      * {@code update_object_term_cache} reads them together): each post of {@code posts} the caller may read, in the
      * order first named, maps to its terms of the taxonomy, ordered as {@link #postTerms(PostId, String)} orders them; a

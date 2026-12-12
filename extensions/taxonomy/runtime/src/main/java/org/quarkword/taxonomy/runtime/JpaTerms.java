@@ -243,6 +243,26 @@ public class JpaTerms implements Terms {
         TaxonomyDefinition definition = taxonomies.require(taxonomy);
         acting.requireReadable(siteId, postFacts.of(storedPost(siteId, post)));
         requireReadable(siteId, definition);
+        return assigned(siteId, post, definition);
+    }
+
+    @Override
+    @Transactional(
+            dontRollbackOn = {IllegalArgumentException.class, ForbiddenException.class, UnauthorizedException.class})
+    public List<TermSnapshot> publicPostTerms(PostId post, String taxonomy) {
+        Objects.requireNonNull(post, "post");
+        Objects.requireNonNull(taxonomy, "taxonomy");
+        SiteId siteId = site.siteId();
+        TaxonomyDefinition definition = taxonomies.require(taxonomy);
+        acting.requireReadable(siteId, postFacts.of(storedPost(siteId, post)));
+        if (!definition.publicly()) {
+            return List.of();
+        }
+        return assigned(siteId, post, definition);
+    }
+
+    /** The post's terms of the taxonomy, by name ({@link TermLookups#nameOrder}), then id; no check. */
+    private List<TermSnapshot> assigned(SiteId siteId, PostId post, TaxonomyDefinition definition) {
         return terms.getEntityManager()
                 .createQuery(
                         "select t from TermEntity t, TermAssignmentEntity a where t.siteId = :site"
