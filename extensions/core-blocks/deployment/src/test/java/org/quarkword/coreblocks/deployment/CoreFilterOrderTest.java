@@ -33,6 +33,8 @@ import org.quarkword.core.WordPressPriority;
  *                          block_core_query_disable_enhanced_pagination, wp_render_elements_support_styles,
  *                          wp_add_parent_layout_to_parsed_block, wp_render_block_style_variation_support_styles,
  *                          wp_render_custom_css_support_styles
+ * render_block_core/query: block_core_query_disable_enhanced_pagination's callback (added while an enhanced Query
+ *                          renders)
  * render_block_context:    _block_template_render_without_post_block_context, block_core_gallery_render_context,
  *                          block_core_tabs_provide_context
  * render_block_core/image: wp_restore_image_outer_container, WP_Duotone::restore_image_outer_container; while a
@@ -76,9 +78,11 @@ class CoreFilterOrderTest {
     void coreHooksTakeWordPressSubOrders() {
         Map<String, Integer> data = beans(BlockDataFilter.class, null);
         assertThat(data.get("GalleryDataFilter")).isEqualTo(WordPressPriority.of(10, 0));
+        assertThat(data.get("QueryEnhancedPagination")).isEqualTo(WordPressPriority.of(10, 3));
         assertThat(data.keySet())
                 .containsExactly(
                         "GalleryDataFilter",
+                        "QueryEnhancedPagination",
                         "ElementsDataFilter",
                         "ParentLayoutDataFilter",
                         "VariationDataFilter",
@@ -95,6 +99,13 @@ class CoreFilterOrderTest {
                         Map.entry("ImageOuterContainerFilter", WordPressPriority.of(10, 0)),
                         Map.entry("DuotoneImageFilter", WordPressPriority.of(10, 1)),
                         Map.entry("ImageLightboxFilter", WordPressPriority.of(15, 0)));
+
+        // the enhanced pagination's callback at 10; the style handle's removal after every other callback
+        Map<String, Integer> query = beans(BlockOutputFilter.class, "core/query");
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("Closing", WordPressPriority.of(10, 0)),
+                        Map.entry("QueryStyleFilter", WordPressPriority.of(WordPressPriority.MAX_PRIORITY, 0)));
     }
 
     @Test

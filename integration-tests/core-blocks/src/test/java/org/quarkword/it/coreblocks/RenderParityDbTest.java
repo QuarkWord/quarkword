@@ -52,9 +52,10 @@ class RenderParityDbTest {
      * {@code f2-gallery.json}, the 12 of {@code f2-cover.json}, the 13 of {@code f2-media-text.json}, the 11 of
      * {@code f2-footnotes.json}, the 11 of {@code f2-playlist.json} and the 19 of {@code f2-mixed.json} times the 10
      * aspects, less 56 covered. Each family's file raises it by its own cases times the aspects, less those covered:
-     * the 65 cases of {@code f4-post-template.json} add 648 (2 covered).
+     * the 65 cases of {@code f4-post-template.json} add 648 (2 covered), the 45 of
+     * {@code f4-query.json} 450.
      */
-    static final int MIN_COMPARISONS = 1801;
+    static final int MIN_COMPARISONS = 2251;
 
     static final Path CASES = RenderParityRun.CASE_FOLDERS.get(0);
 

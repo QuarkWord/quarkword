@@ -55,6 +55,7 @@ import org.quarkword.coreblocks.runtime.blocks.PostTemplateRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostTermsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostTimeToReadRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostTitleRenderer;
+import org.quarkword.coreblocks.runtime.blocks.QueryEnhancedPagination;
 import org.quarkword.coreblocks.runtime.blocks.QueryRenderer;
 import org.quarkword.coreblocks.runtime.blocks.QueryStyleFilter;
 import org.quarkword.coreblocks.runtime.blocks.ReadMoreRenderer;
@@ -136,7 +137,9 @@ class CoreBlocksProcessor {
                 BreadcrumbItems.class,
                 PostTemplateRenderer.class,
                 QueryRenderer.class,
-                QueryStyleFilter.class);
+                QueryStyleFilter.class,
+                QueryEnhancedPagination.class,
+                QueryEnhancedPagination.Closing.class);
     }
 
     /**
