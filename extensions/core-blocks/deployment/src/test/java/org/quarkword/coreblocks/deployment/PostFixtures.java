@@ -11,10 +11,13 @@ import jakarta.inject.Inject;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -203,6 +206,123 @@ public class PostFixtures {
             formats.set(post.id(), slug);
             return null;
         });
+    }
+
+    /** Makes {@code post} sticky (a post of type {@code post} without a password); deleting it unsticks it. */
+    public void sticky(PostSnapshot post) throws Exception {
+        on(post.site(), () -> posts.stick(post.id()));
+    }
+
+    /**
+     * The list blocks' site, made on the main site: users alice (administrator), bob and carol; categories News,
+     * Europe (under News), Empty Cat and Zeta; tags Cars, Paint and Food; eleven published posts, newest first Kilo
+     * (2026-12-03), Classic, Mike, an untitled one (key {@code juliet}), India, Hotel, Echo (password {@code pw}),
+     * Delta (Zeta, format aside), Charlie (carol, sticky, Cars), Bravo (bob, Europe, Cars and Paint) and Alpha (News,
+     * all three tags), all others by alice; Foxtrot private, Golf a draft and Lima scheduled for 2027; and the pages
+     * Parent Page with Child A (menu order 2) and Child B (menu order 1) under it, and Other Page. Keys are the names
+     * in lower case ({@code parent}, {@code childa}, {@code childb} and {@code other} for the pages).
+     */
+    public ListSite listSite() throws Exception {
+        UserProfile alice = user("alice", Optional.empty());
+        member(MAIN, alice.id(), "administrator");
+        UserProfile bob = user("Bob Editor", Optional.empty());
+        member(MAIN, bob.id(), "editor");
+        UserProfile carol = user("Carol Author", Optional.empty());
+        member(MAIN, carol.id(), "author");
+        Map<String, TermSnapshot> terms = new LinkedHashMap<>();
+        terms.put("news", category("News", 0));
+        terms.put("europe", category("Europe", terms.get("news").id().value()));
+        terms.put("empty", category("Empty Cat", 0));
+        terms.put("zeta", category("Zeta", 0));
+        terms.put("cars", term("post_tag", "Cars", 0));
+        terms.put("paint", term("post_tag", "Paint", 0));
+        terms.put("food", term("post_tag", "Food", 0));
+        Map<String, PostSnapshot> made = new LinkedHashMap<>();
+        made.put("alpha", listPost("Alpha", "2025-01-05", alice.id()));
+        made.put("bravo", listPost("Bravo", "2025-01-20", bob.id()));
+        made.put("charlie", listPost("Charlie", "2025-02-10", carol.id()));
+        made.put("delta", listPost("Delta", "2025-03-03", alice.id()));
+        made.put("echo", create(listChanges("Echo", "2025-03-15", alice.id()).password("pw")));
+        made.put(
+                "foxtrot",
+                create(listChanges("Foxtrot", "2025-04-01", alice.id()).status("private")));
+        made.put("golf", create(listChanges("Golf", "2025-04-02", alice.id()).status("draft")));
+        made.put("hotel", listPost("Hotel", "2025-05-05", alice.id()));
+        made.put("india", listPost("India", "2025-05-20", alice.id()));
+        made.put("juliet", listPost("", "2025-06-06", alice.id()));
+        made.put("mike", listPost("Mike", "2025-07-07", alice.id()));
+        made.put("classic", listPost("Classic", "2025-07-08", alice.id()));
+        made.put("kilo", listPost("Kilo", "2026-12-03", alice.id()));
+        made.put("lima", create(listChanges("Lima", "2027-01-01", alice.id()).status("future")));
+        terms(made.get("alpha"), "category", terms.get("news").id());
+        terms(
+                made.get("alpha"),
+                "post_tag",
+                terms.get("cars").id(),
+                terms.get("paint").id(),
+                terms.get("food").id());
+        terms(made.get("bravo"), "category", terms.get("europe").id());
+        terms(
+                made.get("bravo"),
+                "post_tag",
+                terms.get("cars").id(),
+                terms.get("paint").id());
+        terms(made.get("charlie"), "post_tag", terms.get("cars").id());
+        terms(made.get("delta"), "category", terms.get("zeta").id());
+        format(made.get("delta"), "aside");
+        sticky(made.get("charlie"));
+        PostSnapshot parent = create(listPage("Parent Page", "2025-01-01", 0, 0, alice.id()));
+        made.put("parent", parent);
+        made.put("childa", create(listPage("Child A", "2025-01-02", parent.id().value(), 2, alice.id())));
+        made.put("childb", create(listPage("Child B", "2025-01-03", parent.id().value(), 1, alice.id())));
+        made.put("other", create(listPage("Other Page", "2025-01-04", 0, 0, alice.id())));
+        return new ListSite(made, terms, alice, bob, carol);
+    }
+
+    /** What {@link #listSite} made: posts and pages, terms by key, and the three users. */
+    public record ListSite(
+            Map<String, PostSnapshot> posts,
+            Map<String, TermSnapshot> terms,
+            UserProfile alice,
+            UserProfile bob,
+            UserProfile carol) {
+
+        /** The post or page of {@code key}. */
+        public PostSnapshot post(String key) {
+            PostSnapshot post = posts.get(key);
+            if (post == null) {
+                throw new IllegalArgumentException("no post " + key);
+            }
+            return post;
+        }
+
+        /** The key of the post with {@code id}, or its id in digits when it is not one of the site's. */
+        public String key(PostId id) {
+            for (Map.Entry<String, PostSnapshot> entry : posts.entrySet()) {
+                if (entry.getValue().id().equals(id)) {
+                    return entry.getKey();
+                }
+            }
+            return Long.toString(id.value());
+        }
+    }
+
+    private PostSnapshot listPost(String title, String day, UserId author) throws Exception {
+        return create(listChanges(title, day, author));
+    }
+
+    private static PostChanges.Builder listChanges(String title, String day, UserId author) {
+        return post(title, "<p>Content of " + title + ".</p>")
+                .author(author)
+                .dateGmt(Instant.parse(day + "T10:00:00Z"));
+    }
+
+    private static PostChanges.Builder listPage(String title, String day, long parent, int menuOrder, UserId author) {
+        return page(title, "<p>Content of " + title + ".</p>")
+                .author(author)
+                .parent(parent)
+                .menuOrder(menuOrder)
+                .dateGmt(Instant.parse(day + "T09:00:00Z"));
     }
 
     /** Sets {@code post}'s featured image ({@code _thumbnail_id}, stored as text as WordPress stores it). */
