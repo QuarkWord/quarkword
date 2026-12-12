@@ -6,3 +6,4 @@ none - D1 no filters run: paginate_links, paginate_links_output, get_pagenum_lin
 none - D2 page numbers are grouped as en_US writes them; WordPress uses the site locale's separator
 none - D3 PHP's ini settings are their defaults: max_input_vars 1000, max_input_nesting_level 64, arg_separator.input &
 none - D4 get_pagenum_link is the front-end form; WordPress uses the plain form in the admin
+none - D5 get_pagenum_link splits a query string of about 1 MB or more off the path; WordPress gives up on it (PCRE backtrack limit) and writes a trailing slash after it

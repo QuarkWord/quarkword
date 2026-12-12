@@ -122,6 +122,7 @@ same rows. No oracle case can show these rows, so each is a `none` line.
 | D2 | page numbers are grouped as en_US writes them (`1,000`) | uses the site locale's thousands separator | 1.0 ships en_US |
 | D3 | PHP's ini settings are their defaults: `max_input_vars` 1000, `max_input_nesting_level` 64, `arg_separator.input` `&` | a site may change them in `php.ini` | there is no `php.ini` |
 | D4 | `get_pagenum_link` builds the front-end form | uses the plain form (`?paged=N`) on admin requests | the library serves the front end and REST renders |
+| D5 | `get_pagenum_link` splits a request's query string of any length off its path, in linear time | under a permalink structure, a query string of about 1,000,000 bytes or more makes its match give up (PCRE's backtrack limit): the query stays in the path and a trailing slash is written after it (`/?x=…b/`) | linear time on any input; the front end refuses request lines that long before any block renders |
 
 ## Parity testing
 
