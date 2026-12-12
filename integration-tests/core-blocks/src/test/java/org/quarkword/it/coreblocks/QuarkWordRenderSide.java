@@ -81,8 +81,9 @@ import org.quarkword.testing.wprenderparity.WordPressRenderSite;
  * <p>{@link #render} renders one case as one front-end request through the front end's own route: the case's writes
  * are made first and undone afterwards, the request carries the case's cookies, the visitor's post-password cookie
  * and, for a logged-in case, the user's preview session cookie, the clock is pinned to the second WordPress's render
- * started, the case's option values are read in place of the stored ones, and {@link ParityFrontRenderer} renders
- * the markup once the front end resolved the request.
+ * started, the case's option values are read in place of the stored ones (its own permalink structure among them,
+ * so the front end's rewrite rules and links follow it for the request), and {@link ParityFrontRenderer} renders the
+ * markup once the front end resolved the request.
  *
  * <p>Not supported yet, and refused when a fixture asks for them: classic menus, template and template part themes
  * and areas, and a case whose {@code $_GET} differs from its URL's query. A user's description is imported with the
@@ -570,10 +571,7 @@ public class QuarkWordRenderSide {
             throw new UnsupportedOperationException(
                     "case " + c.id() + ": the QuarkWord side reads $_GET from the request's own query");
         }
-        if (resolved.permalinkStructure().isPresent()) {
-            throw new UnsupportedOperationException(
-                    "case " + c.id() + ": a case's own permalink structure is not supported on the QuarkWord side yet");
-        }
+        refuseWritesWithStructure(resolved);
         Map<String, JsonNode> before = new LinkedHashMap<>();
         Set<String> added = new HashSet<>();
         Map<String, Long> saved = new LinkedHashMap<>(ids);
@@ -588,7 +586,7 @@ public class QuarkWordRenderSide {
             if (resolved.asUser().isPresent()) {
                 cookies.add(previewCookie(UserId.of(ids.get(resolved.asUser().get()))));
             }
-            state.begin(new RenderCaseState.Active(resolved.markup(), resolved.mode(), resolved.options()));
+            state.begin(new RenderCaseState.Active(resolved.markup(), resolved.mode(), caseOptions(resolved)));
             clock.pin(Instant.ofEpochSecond(renderedAt));
             Response answer;
             try {
@@ -628,6 +626,32 @@ public class QuarkWordRenderSide {
             ids.clear();
             ids.putAll(saved);
         }
+    }
+
+    /**
+     * Refuses a case that writes posts or options and sets its own permalink structure: this side reads the structure
+     * only once the writes are made, while WordPress's side reads it before, so a written post's slug could differ.
+     */
+    static void refuseWritesWithStructure(RenderCase c) {
+        boolean writes = !c.writes().posts().isEmpty() || !c.writes().options().isEmpty();
+        if (writes && c.permalinkStructure().isPresent()) {
+            throw new UnsupportedOperationException("case " + c.id()
+                    + ": a case that writes and sets its own permalink structure is not supported on the QuarkWord"
+                    + " side yet");
+        }
+    }
+
+    /**
+     * The option values {@code c} reads in place of the stored ones: its own, then its permalink structure, when it has
+     * one, as {@code permalink_structure} (read after the case's options, as the WordPress side's filter is added).
+     */
+    static Map<String, JsonNode> caseOptions(RenderCase c) {
+        Map<String, JsonNode> options = new LinkedHashMap<>(c.options());
+        c.permalinkStructure().ifPresent(structure -> {
+            options.remove("permalink_structure");
+            options.put("permalink_structure", TextNode.valueOf(structure));
+        });
+        return options;
     }
 
     private void write(RenderCase c, Map<String, JsonNode> before, Set<String> added) throws Exception {
