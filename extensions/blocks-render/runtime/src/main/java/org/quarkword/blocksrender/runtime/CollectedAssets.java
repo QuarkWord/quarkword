@@ -74,6 +74,13 @@ final class CollectedAssets implements AssetCollector {
     }
 
     @Override
+    public void dequeueStyle(String handle) {
+        String name = withoutArgs(handle);
+        styles.remove(name);
+        pending.remove(name);
+    }
+
+    @Override
     public void enqueueScript(String handle) {
         scripts.add(withoutArgs(handle));
     }

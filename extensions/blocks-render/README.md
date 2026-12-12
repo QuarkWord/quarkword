@@ -116,9 +116,11 @@ ThemeSupports theme;       // current_theme_supports: theme.has("html5", "captio
   default bean (`AllHandlesStyleRegistry`) knows every handle; the core blocks module replaces it with the handles
   WordPress registers for its core blocks. A handle registered without a stylesheet (`wp-block-query`,
   `wp-block-shortcode`) is queued and prints nothing, as in WordPress; a handle enqueued before an `addInlineStyle`
-  registers it joins the queue then, at its end, as WordPress queues it at registration. A render outside a request
-  (`ScopeAccess.run`) queues against the application's `StyleRegistry` too, as every WordPress process registers the
-  same handles at `init`. Nothing prints `<link>` or `<script>` tags yet (D6).
+  registers it joins the queue then, at its end, as WordPress queues it at registration. `dequeueStyle` takes a handle
+  out of the queue (`wp_dequeue_style`): a block that keeps its own type's handle out, as the Query block does when
+  it is not interactive, calls it from an output filter of its block, after the pipeline queued the type's handles. A
+  render outside a request (`ScopeAccess.run`) queues against the application's `StyleRegistry` too, as every
+  WordPress process registers the same handles at `init`. Nothing prints `<link>` or `<script>` tags yet (D6).
 - The configuration is described under "Configuration".
 
 A renderer renders blocks of its own through `BlockRenders` (`@ApplicationScoped`), as WordPress's core renderers do,

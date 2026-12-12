@@ -42,6 +42,21 @@ class CollectedAssetsTest {
     }
 
     @Test
+    void dequeueTakesTheHandleOutOfTheQueue() {
+        // php: wp_dequeue_style of a queued handle (with "?ver=1") and of one never queued, then wp_enqueue_style again
+        CollectedAssets assets = collector(FixtureStyleRegistry.of(false));
+        assets.enqueueStyle("wp-block-paragraph");
+        assets.enqueueStyle("wp-block-query");
+        assets.enqueueStyle("wp-block-shortcode");
+        assets.dequeueStyle("wp-block-query?ver=1");
+        assets.dequeueStyle("qw-nobody");
+        assertThat(assets.styles()).containsExactly("wp-block-paragraph", "wp-block-shortcode");
+        // queued again, it joins the end of the queue
+        assets.enqueueStyle("wp-block-query");
+        assertThat(assets.styles()).containsExactly("wp-block-paragraph", "wp-block-shortcode", "wp-block-query");
+    }
+
+    @Test
     void inlineStyleOnUnknownHandleRegistersIt() {
         // php: wp_register_style('qw-inline', false), wp_add_inline_style('qw-inline', 'b{color:blue}') and
         // wp_enqueue_style('qw-inline') queue the handle and print this tag; WordPress's own callers register the

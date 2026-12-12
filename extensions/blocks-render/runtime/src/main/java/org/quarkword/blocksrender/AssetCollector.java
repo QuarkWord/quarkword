@@ -22,6 +22,13 @@ public interface AssetCollector {
      */
     void enqueueStyle(String handle);
 
+    /**
+     * Takes a style handle out of the queue ({@code wp_dequeue_style}); nothing for a handle that is not queued. A
+     * renderer that keeps its own block type's handle out of the queue, as WordPress's Query block does when it is
+     * not interactive, calls it from a {@link BlockOutputFilter} of its block, after the type's handles were queued.
+     */
+    void dequeueStyle(String handle);
+
     /** Queues a script handle ({@code wp_enqueue_script}). */
     void enqueueScript(String handle);
 
