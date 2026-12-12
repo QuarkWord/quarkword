@@ -177,6 +177,86 @@ class HostileQueryContextDbTest {
         }
     }
 
+    @Test
+    void savedPaginationContextStaysWellFormed() throws Exception {
+        // the hostile saved query, hostile caps, about 1 MB of hostile label and arrow, a hostile key, on pages read
+        // from hostile requests: the next and previous links stay well-formed and bounded
+        String nulName = "nav\\u0000menu".repeat(110_000);
+        String hurt = "\"perPage\":100000000000,\"offset\":-2,\"order\":[\"x\"],"
+                + "\"orderBy\":\"post_title DESC, (SELECT SLEEP(1))\",\"exclude\":[16,\"x\",-3,\"15abc\"],"
+                + "\"parents\":[\"x\"],\"author\":\"3,x,0\",\"postType\":\"wp_block\",\"sticky\":\"\","
+                + "\"taxQuery\":{\"nav_menu\":[1],\"" + nulName + "\":[2]}";
+        String label = "x\\\"<\\u0000&amp;".repeat(30_000);
+        String links = "<!-- wp:query-pagination {\"paginationArrow\":\"" + label + "\",\"showLabel\":\"" + label
+                + "\"} --><!-- wp:query-pagination-previous {\"label\":\"" + label + "\"} /-->"
+                + "<!-- wp:query-pagination-next {\"label\":\"" + label + "\"} /--><!-- /wp:query-pagination -->"
+                + "<!-- wp:query-pagination {\"showLabel\":false,\"paginationArrow\":\"chevron\"} -->"
+                + "<!-- wp:query-pagination-previous {\"label\":\"" + label + "\"} /-->"
+                + "<!-- wp:query-pagination-next {\"label\":\"" + label + "\"} /--><!-- /wp:query-pagination -->";
+        Map<String, String> markups = new LinkedHashMap<>();
+        for (String pages : List.of(
+                "0",
+                "\"1e400\"",
+                "1e400",
+                "9223372036854775808",
+                "-9223372036854775809",
+                "[\"x\"]",
+                "\"" + "9".repeat(1_000_000) + "\"")) {
+            markups.put(
+                    "custom, pages " + pages.substring(0, Math.min(pages.length(), 24)),
+                    "<!-- wp:query {\"queryId\":\"1\\\"><x\",\"query\":{\"pages\":" + pages + "," + hurt + "},"
+                            + "\"enhancedPagination\":\"1\\\"><x\"} --><div class=\"wp-block-query\">" + links
+                            + "</div><!-- /wp:query -->");
+        }
+        markups.put(
+                "inherit",
+                "<!-- wp:query {\"queryId\":1,\"query\":{\"inherit\":true,\"pages\":-1," + hurt + "},"
+                        + "\"enhancedPagination\":true} --><div class=\"wp-block-query\">" + links
+                        + "</div><!-- /wp:query -->");
+        markups.put("outside a query", links);
+        List<Map<String, Object>> requests = List.of(
+                Map.of(),
+                Map.of("query-1\"><x-page", "99999999999999999999", "query-page", "-2"),
+                Map.of("query-1\"><x-page", Map.of("0", "2"), "query-page", Map.of("0", "2")),
+                Map.of("query-1\"><x-page", "2\u0000" + "9".repeat(1_000_000), "query-page", "1e400"));
+        for (Map.Entry<String, String> m : markups.entrySet()) {
+            for (Map<String, Object> get : requests) {
+                String what = m.getKey() + " on " + get.keySet();
+                String html = Bounded.bounded(
+                        what,
+                        m.getValue().length()
+                                + get.values().stream()
+                                        .mapToInt(v -> v.toString().length())
+                                        .sum(),
+                        () -> CoreRenders.inRequestOnThisThread(scope -> {
+                                    queries.set(home(get));
+                                    return pipeline.doBlocks(m.getValue(), visitor());
+                                })
+                                .html());
+                // a NUL in a label is written as it is, as WordPress's esc_html leaves it
+                assertThat(html).as(what).doesNotContain("<x");
+                assertThat(count(html, "\"")).as(what).isEven();
+                assertThat(count(html, "<nav ")).as(what).isEqualTo(count(html, "</nav>"));
+                assertThat(count(html, "<a ")).as(what).isEqualTo(count(html, "</a>"));
+                for (int at = html.indexOf('<'); at >= 0; at = html.indexOf('<', at + 1)) {
+                    int from = at;
+                    assertThat(PAGINATION_TAGS.stream().anyMatch(tag -> html.startsWith(tag, from)))
+                            .as("%s at %d: %s", what, at, html.substring(at, Math.min(html.length(), at + 40)))
+                            .isTrue();
+                }
+                for (int at = html.indexOf(" href=\""); at >= 0; at = html.indexOf(" href=\"", at + 1)) {
+                    assertThat(html.startsWith(" href=\"/?", at) || html.startsWith(" href=\"http", at))
+                            .as("%s: %s", what, html.substring(at, Math.min(html.length(), at + 40)))
+                            .isTrue();
+                }
+            }
+        }
+    }
+
+    /** The tags a Query with the pagination links writes. */
+    private static final List<String> PAGINATION_TAGS =
+            List.of("<div ", "</div>", "<nav ", "</nav>", "<a ", "</a>", "<span ", "</span>");
+
     private void assertWellFormedList(String label, String html) {
         int items = 0;
         for (int at = html.indexOf("<li"); at >= 0; at = html.indexOf("<li", at + 3)) {

@@ -544,6 +544,25 @@ no-results and total) each build the query from the block context's `query` and 
   statements, and so does a 50-post one (WordPress runs 13). What is primed for a post serves only the viewer it was
   read for, while the request's post cache still holds that read; a new parent or new terms of the post, or a
   renamed or deleted term, in the request forget it.
+- `core/query-pagination` (`QueryPaginationRenderer`): `<nav wrapper>` around its rendered inner blocks, with
+  `aria-label="Pagination"` and `has-link-color` when it has a link text colour; nothing when the inner blocks render
+  only white space, or white space around a single `0`. Its `paginationArrow` and `showLabel` reach the links through the block context.
+- `core/query-pagination-next` and `core/query-pagination-previous` (`QueryPaginationNextRenderer`,
+  `QueryPaginationPreviousRenderer`, `PaginationArrows`): `<a href="…" wrapper>label</a>` or nothing. The label is the
+  saved `label`, escaped once (`""` and `"0"` count as none), else `Next Page` or `Previous Page`; with a context
+  `showLabel` PHP reads as false the link's text is empty and the label goes into `aria-label`. An arrow (`→`/`←` or
+  `»`/`«`) goes after the next label and before the previous one. With a truthy `query.inherit` the links follow the
+  main query (none on a single post or without a main query): `get_pagenum_link` of `paged` plus or minus 1, the next
+  one within the main query's page count or the context's `query.pages` when that is smaller and not 0, the previous
+  one from `paged` 2 on with no upper check; their labels are written as `get_next_posts_link` writes them (an `&` that
+  starts no short named reference becomes `&#038;`). Otherwise the page is read from the Query's page key, the
+  block's own query runs (the next link only while `pages` is 0 or above the page), and the link goes to the page plus
+  or minus 1 (past the largest integer the next page is a float, as PHP prints it) on the request's own address as it
+  was received, slashed as WordPress's magic quotes leave it (`%5C%22` for a raw `"`), through `esc_url`: the next
+  link when the query has pages and the page is not its last, the previous one from page 2 up to the last page or
+  `pages`. With a truthy context `enhancedPagination` the link gets `data-wp-key="query-pagination-<next|previous>"`
+  and the navigate, prefetch and watch directives (not processed, D33). A link inside a post-template item sees only
+  `postId` and `postType`, as in WordPress: it pages the default query under the key `query-page`.
 
 ## Configuration
 
@@ -703,10 +722,11 @@ blocks module's, and the oEmbed limit blocks-render's:
   featured images stay apart. `PostContentDepthTest` renders posts that reach themselves through `core/post-content`
   cold: with `-Dcold.depth=true` it runs with `ListDepthTest`, and no other class, in a JVM that only interprets
   (`-Xint`), on a 512 KB thread; CI runs it on both databases.
-- The query blocks have hand tests (`QueryDbTest`, `PostTemplateDbTest`, `BlockQueriesDbTest`, on PostgreSQL and MySQL) with values
+- The query blocks have hand tests (`QueryDbTest`, `PostTemplateDbTest`, `BlockQueriesDbTest`, `QueryPaginationDbTest`, on PostgreSQL and MySQL) with values
   taken from WordPress 7.1.3 runs. `ListVisibilityDbTest` checks what the lists show to a visitor, an author, an
   editor and an administrator, and `HostileQueryContextDbTest` the saved query contexts and requests built to hurt a
-  site. `LoopPrimingDbTest` counts a loop's statements for 10 and 50 posts and checks that what is primed shows what
+  site; `HostilePaginationUrlsDbTest` checks that hostile request addresses reflected into the pagination links
+  parse into exactly WordPress's tags and attributes. `LoopPrimingDbTest` counts a loop's statements for 10 and 50 posts and checks that what is primed shows what
   the blocks show without it, and `ListBlocksIsolationDbTest` that two requests on two sites keep their loops apart. `ListDepthTest` renders Query blocks that reach themselves through `core/post-content` cold, beside
   `PostContentDepthTest` in the same run.
 
