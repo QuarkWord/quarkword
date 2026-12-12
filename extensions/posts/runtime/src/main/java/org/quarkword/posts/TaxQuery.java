@@ -30,4 +30,21 @@ public record TaxQuery(TaxClause.Relation relation, List<TaxClause> clauses) {
     public boolean positive() {
         return clauses.stream().anyMatch(TaxClause::positive);
     }
+
+    /**
+     * Whether WordPress's query parser makes the query an archive of terms: a clause at the top level whose operator is
+     * not {@code NOT IN}. A terms clause counts unless it excludes, a slugs clause naming a slug counts (one naming
+     * none adds no clause), and so does a not-exists clause (its operator is {@code NOT EXISTS}); a {@link
+     * TaxClause.Group} never does, since it has no operator of its own. An archive puts no sticky posts first. This is
+     * the rule WordPress applies to a query built from a Query block's settings; {@link #positive()} is the one the
+     * main query's conditionals use.
+     */
+    public boolean archive() {
+        return clauses.stream().anyMatch(clause -> switch (clause) {
+            case TaxClause.Terms terms -> terms.operator() != TaxClause.Operator.NOT_IN;
+            case TaxClause.Slugs slugs -> !slugs.slugs().isEmpty();
+            case TaxClause.NotExists notExists -> true;
+            case TaxClause.Group group -> false;
+        });
+    }
 }

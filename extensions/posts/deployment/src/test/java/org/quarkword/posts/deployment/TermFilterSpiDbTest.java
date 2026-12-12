@@ -279,6 +279,77 @@ class TermFilterSpiDbTest {
     }
 
     @Test
+    void theTopLevelRuleCountsANotExistsClauseAndNeverAGroup() throws Exception {
+        PostId oldest = post("oldest");
+        PostId p2 = post("p2");
+        PostId p3 = post("p3");
+        PostId p4 = post("p4");
+        Identities.onSite(site, Identities.system(), () -> posts.stick(oldest));
+        term(1, oldest, p2, p3, p4);
+        // a not-exists clause at the top level makes an archive: no sticky post first
+        PostQuery.Builder notExists = PostQuery.builder()
+                .perPage(2)
+                .stickyFirst(true)
+                .topLevelTermArchive(true)
+                .taxQuery(new TaxQuery(TaxClause.Relation.OR, List.of(none())));
+        assertThat(ids(page(notExists))).containsExactly(p4, p3);
+        // without the flag the same query keeps the sticky post first, as the main query's rule does
+        assertThat(ids(page(notExists.topLevelTermArchive(false)))).containsExactly(oldest, p4, p3);
+        // a group never makes an archive, even one asking for terms
+        PostQuery.Builder group = PostQuery.builder()
+                .perPage(2)
+                .stickyFirst(true)
+                .topLevelTermArchive(true)
+                .taxQuery(new TaxQuery(
+                        TaxClause.Relation.AND,
+                        List.of(new TaxClause.Group(TaxClause.Relation.OR, List.of(none(), in(1))))));
+        assertThat(ids(page(group))).containsExactly(oldest, p4, p3);
+        assertThat(ids(page(group.topLevelTermArchive(false)))).containsExactly(p4, p3);
+        // a top-level clause asking for terms still does, and one that excludes does not
+        PostQuery.Builder positive = PostQuery.builder()
+                .perPage(2)
+                .stickyFirst(true)
+                .topLevelTermArchive(true)
+                .taxQuery(new TaxQuery(TaxClause.Relation.AND, List.of(in(1))));
+        assertThat(ids(page(positive))).containsExactly(p4, p3);
+        PostQuery.Builder excludeOnly = PostQuery.builder()
+                .perPage(2)
+                .stickyFirst(true)
+                .topLevelTermArchive(true)
+                .taxQuery(new TaxQuery(TaxClause.Relation.AND, List.of(notIn(2))));
+        assertThat(ids(page(excludeOnly))).containsExactly(oldest, p4, p3);
+    }
+
+    @Test
+    void archiveClausesAreTopLevelClausesThatDoNotExclude() {
+        TaxClause slugs = new TaxClause.Slugs("post_format", List.of("post-format-aside"));
+        TaxClause andTerms = new TaxClause.Terms("category", List.of(1L), true, TaxClause.Operator.AND);
+        assertThat(new TaxQuery(TaxClause.Relation.AND, List.of()).archive()).isFalse();
+        assertThat(new TaxQuery(TaxClause.Relation.AND, List.of(notIn(1))).archive())
+                .isFalse();
+        assertThat(new TaxQuery(TaxClause.Relation.OR, List.of(none())).archive())
+                .isTrue();
+        assertThat(new TaxQuery(TaxClause.Relation.OR, List.of(notIn(1), none())).archive())
+                .isTrue();
+        assertThat(new TaxQuery(TaxClause.Relation.OR, List.of(in(1))).archive())
+                .isTrue();
+        assertThat(new TaxQuery(TaxClause.Relation.OR, List.of(andTerms)).archive())
+                .isTrue();
+        assertThat(new TaxQuery(TaxClause.Relation.OR, List.of(slugs)).archive())
+                .isTrue();
+        assertThat(new TaxQuery(TaxClause.Relation.OR, List.of(new TaxClause.Slugs("post_format", List.of())))
+                        .archive())
+                .isFalse();
+        assertThat(new TaxQuery(
+                                TaxClause.Relation.AND,
+                                List.of(
+                                        new TaxClause.Group(TaxClause.Relation.AND, List.of(in(1))),
+                                        new TaxClause.Group(TaxClause.Relation.OR, List.of(none(), slugs))))
+                        .archive())
+                .isFalse();
+    }
+
+    @Test
     void anEmptySlugListIsNotPositiveAndAddsNoClause() throws Exception {
         PostId a = post("a");
         PostId b = post("b");

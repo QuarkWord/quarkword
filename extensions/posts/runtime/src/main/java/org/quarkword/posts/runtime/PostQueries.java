@@ -257,6 +257,13 @@ public class PostQueries {
         Optional<SearchTerms.Parsed> parsed = query.searching()
                 ? Optional.of(SearchTerms.parse(query.search().get(), query.sentence()))
                 : Optional.empty();
+        if (parsed.isPresent()
+                && nulNeverStored()
+                && parsed.get().positive().stream().anyMatch(PostQueries::holdsNul)) {
+            // PostgreSQL's text never holds a NUL, so a term holding one matches no post, as it would not there; it
+            // cannot be bound either
+            return new PostPage(stickyFirst(siteId, requested, query, queriedTypes, perPage(query), List.of()), 0, 0);
+        }
         parsed.ifPresent(terms -> searchCondition(siteId, terms, query, searchedAlso, where));
         for (DateCondition condition : query.dates()) {
             dateCondition(condition, where);
@@ -637,6 +644,10 @@ public class PostQueries {
             where.and(String.join(" or ", parts));
         }
         for (String term : parsed.excluded()) {
+            if (nulNeverStored() && holdsNul(term)) {
+                // no post holds it, so it excludes none (and a hyphen before it has turned the whole-string ranks off)
+                continue;
+            }
             String like = where.param(SearchRank.pattern(term, query.exactSearch()));
             List<String> parts = new ArrayList<>();
             for (String column : columns) {
@@ -1165,7 +1176,9 @@ public class PostQueries {
                 || requested.search().isPresent()
                 || requested.author().isPresent()
                 || typeArchive(requested)
-                || requested.taxQuery().positive()
+                || (requested.topLevelTermArchive()
+                        ? requested.taxQuery().archive()
+                        : requested.taxQuery().positive())
                 || (perPage != -1 && page(query) > 1)) {
             return rows;
         }
@@ -1268,6 +1281,15 @@ public class PostQueries {
             parts.add(expression(OrderKey.ID) + direction(first.ascending()));
         }
         return " order by " + String.join(", ", parts);
+    }
+
+    /** Whether the database's text never holds a NUL character (PostgreSQL's), so no column can match one. */
+    private boolean nulNeverStored() {
+        return Dialects.postgresql(posts.getSession());
+    }
+
+    private static boolean holdsNul(String text) {
+        return text.indexOf('\u0000') >= 0;
     }
 
     /** WordPress's search rank over the post columns ({@link SearchRank#expression}), bound for the ordering. */

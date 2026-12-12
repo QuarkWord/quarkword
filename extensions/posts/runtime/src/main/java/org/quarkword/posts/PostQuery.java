@@ -57,12 +57,13 @@ import org.quarkword.core.UserId;
  * appear in the title, the excerpt or the content (or in the {@code searchColumns} given, when any), and a term
  * starting with a hyphen in none of them. Matching ignores case but not accents, and {@code %} and {@code _} match
  * themselves; with {@code exactSearch} (WordPress's {@code exact}) a term must be the whole column, not part of it,
- * both when matching and when ranking. A caller that is not logged in (the system
- * included) finds no password-protected post. Without types, a query given a search (even an empty or over-long one)
- * that does not look for one post by id or slug covers every searchable type; both are judged before the query filters
- * run, which can still give types. With no order, or
- * {@code RELEVANCE} first, results are ranked as WordPress ranks them, then ordered by date (newest first unless the
- * relevance key is ascending) and id; see {@link OrderKey}.
+ * both when matching and when ranking. On PostgreSQL, whose text never holds a NUL character, a term holding one
+ * matches no post and excludes none, as the comparison would decide on a database that could bind it. A caller that
+ * is not logged in (the system included) finds no password-protected post. Without types, a query given a search
+ * (even an empty or over-long one) that does not look for one post by id or slug covers every searchable type; both
+ * are judged before the query filters run, which can still give types. With no order, or {@code RELEVANCE} first,
+ * results are ranked as WordPress ranks them, then ordered by date (newest first unless the relevance key is
+ * ascending) and id; see {@link OrderKey}.
  *
  * <p>{@code dates} are WordPress's date conditions, all of which must hold; see {@link DateCondition}. {@code week} is
  * WordPress's {@code w}: the local post date's week number must be the one given, counted as the site's {@code
@@ -94,7 +95,9 @@ import org.quarkword.core.UserId;
  * {@code offset} does not move it off), and not for a query for one post, a query given a search (even an empty or
  * over-long one), one given {@code author}, one given exactly one type whose registration has an archive, or one whose
  * term filters ask for posts that have terms ({@link TaxQuery#positive()}; filters that only exclude terms keep the
- * sticky posts first, even one the exclusion would drop). Sticky
+ * sticky posts first, even one the exclusion would drop). With {@code topLevelTermArchive} the term filters decide by
+ * {@link TaxQuery#archive()} instead, as WordPress decides for a query built from a Query block's settings: a
+ * not-exists clause at the top level makes an archive, and a group never does. Sticky
  * posts the page holds move to its front in the page's order; then the published sticky posts of the queried types
  * that the page lacks and {@code postNotIn} does not name are inserted after them, newest first, whatever the query's
  * other conditions, so the page can hold more posts than its size. The count of matching posts is unchanged.
@@ -134,7 +137,8 @@ public record PostQuery(
         List<String> searchAlso,
         boolean parentInTopLevel,
         boolean parentNotInTopLevel,
-        List<Long> parentInOrder) {
+        List<Long> parentInOrder,
+        boolean topLevelTermArchive) {
 
     /**
      * The longest search string, in bytes of UTF-8, that is searched for; a longer one is ignored, as WordPress empties
@@ -298,6 +302,7 @@ public record PostQuery(
         builder.parentInTopLevel = parentInTopLevel;
         builder.parentNotInTopLevel = parentNotInTopLevel;
         builder.parentInOrder.addAll(parentInOrder);
+        builder.topLevelTermArchive = topLevelTermArchive;
         return builder;
     }
 
@@ -335,6 +340,7 @@ public record PostQuery(
         private boolean parentInTopLevel;
         private boolean parentNotInTopLevel;
         private final Set<Long> parentInOrder = new LinkedHashSet<>();
+        private boolean topLevelTermArchive;
 
         private Builder() {}
 
@@ -510,6 +516,16 @@ public record PostQuery(
             return this;
         }
 
+        /**
+         * Decides whether the term filters make the query an archive (which puts no sticky posts first) by {@link
+         * TaxQuery#archive()} instead of {@link TaxQuery#positive()}, as WordPress decides for a query built from a
+         * Query block's settings (off by default).
+         */
+        public Builder topLevelTermArchive(boolean value) {
+            this.topLevelTermArchive = value;
+            return this;
+        }
+
         /** Appends an ordering key. */
         public Builder orderBy(OrderKey key, boolean ascending) {
             orderBy.add(new PostOrder(key, ascending));
@@ -584,7 +600,8 @@ public record PostQuery(
                     List.copyOf(searchAlso),
                     parentInTopLevel,
                     parentNotInTopLevel,
-                    List.copyOf(parentInOrder));
+                    List.copyOf(parentInOrder),
+                    topLevelTermArchive);
         }
     }
 }

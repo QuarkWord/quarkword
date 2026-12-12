@@ -244,6 +244,18 @@ class SearchDbTest {
     }
 
     @Test
+    void aTermHoldingANulMatchesNothingAndExcludesNothing() throws Exception {
+        PostSnapshot alpha = post("Alpha", "", "");
+        PostSnapshot beta = post("Beta alpha", "", "");
+        // no stored text holds a NUL, on either database
+        assertThat(search("al\u0000pha")).isEmpty();
+        assertThat(search("alpha b\u0000")).isEmpty();
+        assertThat(search("\"alpha \u0000\"")).isEmpty();
+        assertThat(search("alpha -b\u0000")).containsExactly(beta.id(), alpha.id());
+        assertThat(search("-\u0000")).containsExactly(beta.id(), alpha.id());
+    }
+
+    @Test
     void anOverlongSearchIsIgnored() throws Exception {
         PostSnapshot post = post("Anything", "", "");
         assertThat(search("x".repeat(1601))).containsExactly(post.id());
