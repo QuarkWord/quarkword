@@ -22,6 +22,7 @@ import org.quarkword.coreblocks.runtime.blocks.AccordionItemRenderer;
 import org.quarkword.coreblocks.runtime.blocks.AccordionRenderer;
 import org.quarkword.coreblocks.runtime.blocks.AvatarMarkup;
 import org.quarkword.coreblocks.runtime.blocks.AvatarRenderer;
+import org.quarkword.coreblocks.runtime.blocks.BlockQueries;
 import org.quarkword.coreblocks.runtime.blocks.BreadcrumbItems;
 import org.quarkword.coreblocks.runtime.blocks.BreadcrumbsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ButtonRenderer;
@@ -87,6 +88,7 @@ class CoreBlocksProcessor {
                 PlaylistTemplates.class,
                 PostThumbnails.class,
                 ScopePostThumbnails.class,
+                BlockQueries.class,
                 HeadingRenderer.class,
                 ListRenderer.class,
                 DetailsFilter.class,

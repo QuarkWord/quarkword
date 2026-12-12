@@ -477,6 +477,31 @@ stored parents' slugs, as WordPress's does, whoever may read those parents.
   post an attachment belongs to and a posts page the viewer may not read are left out (D44). Ancestors are read once
   each and a loop in stored parents ends where it comes back.
 
+### The Query block's query
+
+The blocks inside a Query block that does not inherit the main query (post-template, the pagination links,
+no-results and total) each build the query from the block context's `query` and the page, as WordPress's
+`build_query_vars_from_query_block` builds it, and run it again for the viewer (`BlockQueries`):
+
+- the page is the request's `query-<queryId>-page` parameter (`query-page` without a `queryId`) read as PHP's
+  `(int)`, 1 when it is empty; the query pages with an offset, `perPage × (page − 1) + offset`, so it never leaves the
+  first page and the sticky posts are added on every page, even beyond the last, where nothing else is found; a page
+  whose offset leaves PHP's integer range (or Java's) is beyond the last;
+- a `perPage` that is not numeric (the block's default `null`) never pages: the `posts_per_page` option's size, on
+  every page; 0 takes the option as the size and keeps 0 for the offset; the size is capped (D51);
+- `postType` is used when it names a viewable type; `sticky` `only`, `exclude` and `ignore` as WordPress reads them;
+  `exclude`, `excludeCurrent` (the global post), `author` (one id is an author's archive, a list or a comma-separated
+  text is not), `parents` (hierarchical types), `search`, `categoryIds`, `tagIds`, `taxQuery` (taxonomy to ids, or
+  `include` and `exclude` of those, viewable taxonomies only, the terms themselves without children) and `format`;
+- `order` is `ASC` or `DESC` in any ASCII case, else `DESC`; `orderBy` is read as `WP_Query` reads it (a search
+  ordered by `relevance` or by nothing is ranked); a post list key among others takes the order's direction;
+- whether the sticky posts come first follows WordPress's rule for such a query: an author's archive, a search, a
+  type's archive, or a term clause at the top level that does not exclude (a posts-without-format clause counts, a
+  group of clauses never does) puts none first;
+- each id is read as WordPress reads it, PHP's `(int)` and then its absolute value (`"15abc"` is 15, `-3` is 3), 0
+  dropped except as a parent (the top level, which `"x"` also gives); each id list keeps its first 10,000 distinct ids
+  (D60), and a value of the wrong type counts as absent (D53).
+
 ## Configuration
 
 `quarkword.core-blocks.*` holds the core blocks' settings; there are none yet. The block queries' item limit is the
@@ -515,7 +540,11 @@ blocks module's, and the oEmbed limit blocks-render's:
 - **Block queries will be capped.** `quarkword.blocks.max-query-items` is the bound the core renderers that query
   apply to what a block's saved attributes ask for (a `perPage` of a million, or `-1` for all). The gallery's attached
   media shows at most 100 images, WordPress's own number, whatever the block saves, and fewer when the key is set
-  below 100 (D21).
+  below 100 (D21). A Query block lists at most that many posts a page, plus the sticky posts WordPress adds (D51).
+- **A saved Query cannot overload the database.** Ids are read as WordPress reads them; id lists keep their first
+  10,000 distinct ids, so a list of a megabyte binds no more than the databases take (D60); a value of the wrong type
+  counts as absent (D53); `orderBy` keeps only the keys WordPress allows, so SQL text in it is never run; and every
+  post listed is one the viewer may read.
 - **Galleries read this site's attachments only.** A gallery of attached media reads the children of its post on the
   current site, so a post id of another site shows nothing, and a lightbox image naming another site's attachment shows
   the missing-attachment state. Captions pass `wp_kses_post` and the aspect ratio `safecss_filter_attr`, so a saved
@@ -685,3 +714,7 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D47 | A post excerpt `excerptLength` that PHP's `(int)` casts to the largest integer (`9223372036854775807`, a larger integer text such as `"9223372036854775808"`, or `"1e300"`) counts as absent, so the default 55 words apply; WordPress stops the page, since one more than that integer is a float, which its word split refuses with a type error. Floats beyond the range (`1e300`, `1e400`) wrap or become 0 in both. |
 | D48 | A post navigation link whose placeholders would grow it past 16 times the length of what it is made of (its label, the adjacent post's title, date and permalink) plus 65,536 characters is left out, so the block writes its wrapper `<div>` without a link. A label holding `%title` many times repeats the title, and one written beside the title holding `%link` repeats the whole link: a label of a megabyte and a long title make a page of gigabytes. WordPress writes such a link whatever its size and fails only when it reaches its memory limit, so a link between the bound and that limit (from about 160 KB up to a few megabytes) is written by WordPress and left out here. Links within the bound are written as WordPress writes them. |
 | D49 | A breadcrumbs `separator` whose part before its first `;` `safecss_filter_attr` refuses (one holding an escaped quote or backslash, `&`, `=`, `}`, `/*`, or `(` outside a function it allows such as `var()` or `calc()`) while it keeps a later part adds no separator style, as a separator the filter drops whole adds none. WordPress writes the parts the filter keeps, outside the separator's string, so a saved separator adds a declaration of the author's choosing to the block's `style`: `x";color:red;"` gives `color:red`, `a&b;color:red;x` and `a}b;color:red;x` give `color:red;x"`, and `@(;` gives `"`. A separator whose kept text stays inside its string, cut short at a `;` included (`a;}x{color:red` gives `--separator: "a`), is written as WordPress writes it. |
+| D51 | A Query block's `perPage` is capped at `quarkword.blocks.max-query-items` (100 by default), and so are a `perPage` of 0, which takes the site's `posts_per_page` option, and the option itself, whose `-1` lists every post; the query pages with the capped size, so page 2 starts after the first 100. WordPress has no cap: a `perPage` of `100000000000` lists every post. The sticky posts WordPress adds to every page still come on top. |
+| D53 | A Query context value of the wrong type counts as absent: an `order` that is a list or an object (posts come newest first), and an `exclude`, `parents`, `categoryIds`, `tagIds` or `taxQuery` term list that is neither a list nor an object (a text, a number or a boolean). WordPress stops the page with a `TypeError` for each. An `order` that is a number or `true` is not one: it is read as WordPress reads it (newest first). |
+| D55 | (no longer a difference: reserved for Query ids WordPress reads differently and never used; ids are read as WordPress reads them) |
+| D60 | Each id list of a Query context (`exclude`, `parents`, `author`) keeps its first 10,000 distinct ids, and its term lists (`categoryIds`, `tagIds`, `taxQuery`) keep their first 10,000 distinct ids between them, so that a saved list of a megabyte never asks the database for more parameters than one statement takes (about 65,000 on both databases; the taxonomy module also refuses more than 30,000 term ids in one query's clauses, which five full term lists would pass, hence one budget for all of them); an included term list the limit leaves with no id matches nothing, and an excluded one excludes nothing. WordPress writes every id into its SQL. |
