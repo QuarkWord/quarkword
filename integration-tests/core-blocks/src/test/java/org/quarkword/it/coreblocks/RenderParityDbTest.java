@@ -56,9 +56,10 @@ class RenderParityDbTest {
      * {@code f4-query.json} 450, the 83 of {@code f4-pagination.json} 830, the 85 of {@code f4-numbers.json} 848
      * (2 covered), the 106 of {@code f4-no-results-total.json} 1,057 (3 covered), the 148 of
      * {@code f4-query-title.json} 1,469 (11 covered), the 57 of {@code f4-terms.json} 567 (3 covered), the 38 of
-     * {@code f4-latest-posts.json} 368 (12 covered), the 77 of {@code f4-archives.json} 769 (1 covered).
+     * {@code f4-latest-posts.json} 368 (12 covered), the 77 of {@code f4-archives.json} 769 (1 covered), the 38 of
+     * {@code f4-categories.json} 378 (2 covered).
      */
-    static final int MIN_COMPARISONS = 8159;
+    static final int MIN_COMPARISONS = 8537;
 
     static final Path CASES = RenderParityRun.CASE_FOLDERS.get(0);
 

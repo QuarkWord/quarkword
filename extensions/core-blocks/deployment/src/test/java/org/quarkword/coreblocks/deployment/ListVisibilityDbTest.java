@@ -193,6 +193,40 @@ class ListVisibilityDbTest {
     }
 
     @Test
+    void categoriesCountPublishedPostsOnly() throws Exception {
+        SiteId other = fixtures.site("Other site");
+        PostSnapshot elsewhere = fixtures.create(other, PostFixtures.post("Elsewhere", "<p>Content of Elsewhere.</p>"));
+        // a private post, a draft and a scheduled post in Europe, Zeta and Empty Cat; Foxtrot, Golf and Lima are
+        // uncategorized: php gives the same lists and counts whoever views, published posts only, protected Echo
+        // counted, padded counts too
+        fixtures.terms(
+                site.post("foxtrot"), "category", site.terms().get("europe").id());
+        fixtures.terms(site.post("golf"), "category", site.terms().get("zeta").id());
+        fixtures.terms(site.post("lima"), "category", site.terms().get("empty").id());
+        String markup = "<!-- wp:categories {\"showPostCounts\":true} /-->"
+                + "<!-- wp:categories {\"showPostCounts\":true,\"showHierarchy\":true} /-->"
+                + "<!-- wp:categories {\"showPostCounts\":true,\"displayAsDropdown\":true,\"showHierarchy\":true} /-->";
+        List<String> html = renderInOneRequest(
+                markup,
+                List.of(
+                        Optional.empty(),
+                        Optional.of(site.carol().id()),
+                        Optional.of(site.bob().id()),
+                        Optional.of(site.alice().id())));
+        for (int i = 0; i < html.size(); i++) {
+            // each request numbers its own dropdown
+            String page = html.get(i).replace("wp-block-categories-" + (3 * i + 3), "wp-block-categories-3");
+            assertThat(page).isEqualTo(html.get(0));
+            assertThat(page)
+                    .contains(">Europe</a> (1)\n", ">News</a> (1)\n", ">News</a> (2)\n", ">Zeta</a> (1)\n")
+                    .contains(">Uncategorized</a> (8)\n", ">Uncategorized&nbsp;&nbsp;(8)</option>")
+                    .contains(">News&nbsp;&nbsp;(2)</option>", ">&nbsp;&nbsp;&nbsp;Europe&nbsp;&nbsp;(1)</option>")
+                    .doesNotContain("Empty Cat", "Elsewhere");
+        }
+        assertThat(elsewhere.id()).isNotNull();
+    }
+
+    @Test
     void whatALoopPrimesForOneViewerServesNoOther() throws Exception {
         // featured images, authors and terms of a private post and a public one, read in one request by an
         // administrator first, then by a visitor: the visitor's list shows nothing of the private post

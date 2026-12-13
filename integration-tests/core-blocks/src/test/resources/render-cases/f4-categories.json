@@ -1,0 +1,538 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "categories-defaults",
+      "title": "defaults; counts with the tree; the top level with empties",
+      "url": "/",
+      "markup": "<!-- wp:categories {} /--><!-- wp:categories {\"showPostCounts\":true,\"showHierarchy\":true} /--><!-- wp:categories {\"showEmpty\":true,\"showOnlyTopLevel\":true} /-->"
+    },
+    {
+      "id": "categories-on-a-category",
+      "title": "on News's archive: the current category; a dropdown with a hostile label and the slug selected",
+      "url": "/?cat={id:news}",
+      "markup": "<!-- wp:categories {\"showHierarchy\":true} /--><!-- wp:categories {\"displayAsDropdown\":true,\"showPostCounts\":true,\"showHierarchy\":true,\"label\":\"<b>Pick</b><script>x</script>\"} /--><!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":false} /-->"
+    },
+    {
+      "id": "categories-tags-dropdown",
+      "title": "tags as a dropdown on a tag archive",
+      "url": "/?tag=cars",
+      "markup": "<!-- wp:categories {\"taxonomy\":\"post_tag\",\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "categories-nav-menu",
+      "title": "navigation menus: QuarkWord does not register them",
+      "url": "/",
+      "markup": "<!-- wp:categories {\"taxonomy\":\"nav_menu\"} /--><!-- wp:categories {\"taxonomy\":\"nav_menu\",\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "categories-in-an-enhanced-query",
+      "title": "inside a Query with enhanced pagination",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":3,\"enhancedPagination\":true,\"query\":{\"perPage\":1,\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:categories {} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "categories-every-combination",
+      "title": "every combination of the flags, as lists",
+      "url": "/",
+      "markup": "[0]<!-- wp:categories {} /-->[1]<!-- wp:categories {\"showPostCounts\":true} /-->[2]<!-- wp:categories {\"showHierarchy\":true} /-->[3]<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true} /-->[4]<!-- wp:categories {\"showEmpty\":true} /-->[5]<!-- wp:categories {\"showEmpty\":true,\"showHierarchy\":true,\"showPostCounts\":true} /-->[6]<!-- wp:categories {\"showOnlyTopLevel\":true} /-->[7]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showHierarchy\":true,\"showPostCounts\":true} /-->[8]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showPostCounts\":true,\"showEmpty\":true} /-->"
+    },
+    {
+      "id": "categories-every-combination-dropdown",
+      "title": "every combination of the flags, as dropdowns",
+      "url": "/",
+      "markup": "[0]<!-- wp:categories {\"displayAsDropdown\":true} /-->[1]<!-- wp:categories {\"showPostCounts\":true,\"displayAsDropdown\":true} /-->[2]<!-- wp:categories {\"showHierarchy\":true,\"displayAsDropdown\":true} /-->[3]<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true,\"displayAsDropdown\":true} /-->[4]<!-- wp:categories {\"showEmpty\":true,\"displayAsDropdown\":true} /-->[5]<!-- wp:categories {\"showEmpty\":true,\"showHierarchy\":true,\"showPostCounts\":true,\"displayAsDropdown\":true} /-->[6]<!-- wp:categories {\"showOnlyTopLevel\":true,\"displayAsDropdown\":true} /-->[7]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showHierarchy\":true,\"showPostCounts\":true,\"displayAsDropdown\":true} /-->[8]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showPostCounts\":true,\"showEmpty\":true,\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "categories-every-combination-tags",
+      "title": "every combination over tags",
+      "url": "/",
+      "markup": "[0]<!-- wp:categories {\"taxonomy\":\"post_tag\"} /-->[1]<!-- wp:categories {\"showPostCounts\":true,\"taxonomy\":\"post_tag\"} /-->[2]<!-- wp:categories {\"showHierarchy\":true,\"taxonomy\":\"post_tag\"} /-->[3]<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true,\"taxonomy\":\"post_tag\"} /-->[4]<!-- wp:categories {\"showEmpty\":true,\"taxonomy\":\"post_tag\"} /-->[5]<!-- wp:categories {\"showEmpty\":true,\"showHierarchy\":true,\"showPostCounts\":true,\"taxonomy\":\"post_tag\"} /-->[6]<!-- wp:categories {\"showOnlyTopLevel\":true,\"taxonomy\":\"post_tag\"} /-->[7]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showHierarchy\":true,\"showPostCounts\":true,\"taxonomy\":\"post_tag\"} /-->[8]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showPostCounts\":true,\"showEmpty\":true,\"taxonomy\":\"post_tag\"} /-->[0]<!-- wp:categories {\"taxonomy\":\"post_tag\",\"displayAsDropdown\":true} /-->[1]<!-- wp:categories {\"showPostCounts\":true,\"taxonomy\":\"post_tag\",\"displayAsDropdown\":true} /-->[2]<!-- wp:categories {\"showHierarchy\":true,\"taxonomy\":\"post_tag\",\"displayAsDropdown\":true} /-->[3]<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true,\"taxonomy\":\"post_tag\",\"displayAsDropdown\":true} /-->[4]<!-- wp:categories {\"showEmpty\":true,\"taxonomy\":\"post_tag\",\"displayAsDropdown\":true} /-->[5]<!-- wp:categories {\"showEmpty\":true,\"showHierarchy\":true,\"showPostCounts\":true,\"taxonomy\":\"post_tag\",\"displayAsDropdown\":true} /-->[6]<!-- wp:categories {\"showOnlyTopLevel\":true,\"taxonomy\":\"post_tag\",\"displayAsDropdown\":true} /-->[7]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showHierarchy\":true,\"showPostCounts\":true,\"taxonomy\":\"post_tag\",\"displayAsDropdown\":true} /-->[8]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showPostCounts\":true,\"showEmpty\":true,\"taxonomy\":\"post_tag\",\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "categories-every-combination-formats",
+      "title": "every combination over formats",
+      "url": "/",
+      "markup": "[0]<!-- wp:categories {\"taxonomy\":\"post_format\"} /-->[1]<!-- wp:categories {\"showPostCounts\":true,\"taxonomy\":\"post_format\"} /-->[2]<!-- wp:categories {\"showHierarchy\":true,\"taxonomy\":\"post_format\"} /-->[3]<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true,\"taxonomy\":\"post_format\"} /-->[4]<!-- wp:categories {\"showEmpty\":true,\"taxonomy\":\"post_format\"} /-->[5]<!-- wp:categories {\"showEmpty\":true,\"showHierarchy\":true,\"showPostCounts\":true,\"taxonomy\":\"post_format\"} /-->[6]<!-- wp:categories {\"showOnlyTopLevel\":true,\"taxonomy\":\"post_format\"} /-->[7]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showHierarchy\":true,\"showPostCounts\":true,\"taxonomy\":\"post_format\"} /-->[8]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showPostCounts\":true,\"showEmpty\":true,\"taxonomy\":\"post_format\"} /-->[0]<!-- wp:categories {\"taxonomy\":\"post_format\",\"displayAsDropdown\":true} /-->[1]<!-- wp:categories {\"showPostCounts\":true,\"taxonomy\":\"post_format\",\"displayAsDropdown\":true} /-->[2]<!-- wp:categories {\"showHierarchy\":true,\"taxonomy\":\"post_format\",\"displayAsDropdown\":true} /-->[3]<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true,\"taxonomy\":\"post_format\",\"displayAsDropdown\":true} /-->[4]<!-- wp:categories {\"showEmpty\":true,\"taxonomy\":\"post_format\",\"displayAsDropdown\":true} /-->[5]<!-- wp:categories {\"showEmpty\":true,\"showHierarchy\":true,\"showPostCounts\":true,\"taxonomy\":\"post_format\",\"displayAsDropdown\":true} /-->[6]<!-- wp:categories {\"showOnlyTopLevel\":true,\"taxonomy\":\"post_format\",\"displayAsDropdown\":true} /-->[7]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showHierarchy\":true,\"showPostCounts\":true,\"taxonomy\":\"post_format\",\"displayAsDropdown\":true} /-->[8]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showPostCounts\":true,\"showEmpty\":true,\"taxonomy\":\"post_format\",\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "categories-counts-statuses",
+      "title": "private, draft, scheduled and pending posts count nowhere; a protected post counts; a post in a parent and its child counts once",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "priv",
+            "id": 1501,
+            "title": "Priv",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "europe"
+            ],
+            "status": "private"
+          },
+          {
+            "ref": "dr",
+            "id": 1502,
+            "title": "Dr",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "zeta"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "fu",
+            "id": 1503,
+            "title": "Fu",
+            "content": "x",
+            "dateLocal": "2030-01-01 00:00:00",
+            "termRefs": [
+              "empty"
+            ],
+            "status": "future"
+          },
+          {
+            "ref": "pe",
+            "id": 1504,
+            "title": "Pe",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "empty"
+            ],
+            "status": "pending"
+          },
+          {
+            "ref": "both",
+            "id": 1505,
+            "title": "Both",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "news",
+              "europe"
+            ]
+          },
+          {
+            "ref": "pw",
+            "id": 1506,
+            "title": "Pw",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "europe"
+            ],
+            "password": "x"
+          }
+        ]
+      },
+      "markup": "[0]<!-- wp:categories {} /-->[1]<!-- wp:categories {\"showPostCounts\":true} /-->[2]<!-- wp:categories {\"showHierarchy\":true} /-->[3]<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true} /-->[4]<!-- wp:categories {\"showEmpty\":true} /-->[5]<!-- wp:categories {\"showEmpty\":true,\"showHierarchy\":true,\"showPostCounts\":true} /-->[6]<!-- wp:categories {\"showOnlyTopLevel\":true} /-->[7]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showHierarchy\":true,\"showPostCounts\":true} /-->[8]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showPostCounts\":true,\"showEmpty\":true} /--><!-- wp:categories {\"displayAsDropdown\":true,\"showHierarchy\":true,\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "categories-counts-as-admin",
+      "title": "an administrator sees the same counts",
+      "url": "/",
+      "asUser": "alice",
+      "writes": {
+        "posts": [
+          {
+            "ref": "priv",
+            "id": 1501,
+            "title": "Priv",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "europe"
+            ],
+            "status": "private"
+          },
+          {
+            "ref": "dr",
+            "id": 1502,
+            "title": "Dr",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "empty"
+            ],
+            "status": "draft"
+          }
+        ]
+      },
+      "markup": "[0]<!-- wp:categories {} /-->[1]<!-- wp:categories {\"showPostCounts\":true} /-->[2]<!-- wp:categories {\"showHierarchy\":true} /-->[3]<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true} /-->[4]<!-- wp:categories {\"showEmpty\":true} /-->[5]<!-- wp:categories {\"showEmpty\":true,\"showHierarchy\":true,\"showPostCounts\":true} /-->[6]<!-- wp:categories {\"showOnlyTopLevel\":true} /-->[7]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showHierarchy\":true,\"showPostCounts\":true} /-->[8]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showPostCounts\":true,\"showEmpty\":true} /-->"
+    },
+    {
+      "id": "categories-counts-as-author",
+      "title": "an author sees the same counts",
+      "url": "/",
+      "asUser": "carol",
+      "writes": {
+        "posts": [
+          {
+            "ref": "priv",
+            "id": 1501,
+            "title": "Priv",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "europe"
+            ],
+            "status": "private",
+            "authorRef": "carol"
+          }
+        ]
+      },
+      "markup": "[0]<!-- wp:categories {} /-->[1]<!-- wp:categories {\"showPostCounts\":true} /-->[2]<!-- wp:categories {\"showHierarchy\":true} /-->[3]<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true} /-->[4]<!-- wp:categories {\"showEmpty\":true} /-->[5]<!-- wp:categories {\"showEmpty\":true,\"showHierarchy\":true,\"showPostCounts\":true} /-->[6]<!-- wp:categories {\"showOnlyTopLevel\":true} /-->[7]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showHierarchy\":true,\"showPostCounts\":true} /-->[8]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showPostCounts\":true,\"showEmpty\":true} /-->"
+    },
+    {
+      "id": "categories-empty-category-filled",
+      "title": "a post in Empty Cat",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "ec",
+            "id": 1501,
+            "title": "Ec",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "empty"
+            ]
+          }
+        ]
+      },
+      "markup": "[0]<!-- wp:categories {} /-->[1]<!-- wp:categories {\"showPostCounts\":true} /-->[2]<!-- wp:categories {\"showHierarchy\":true} /-->[3]<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true} /-->[4]<!-- wp:categories {\"showEmpty\":true} /-->[5]<!-- wp:categories {\"showEmpty\":true,\"showHierarchy\":true,\"showPostCounts\":true} /-->[6]<!-- wp:categories {\"showOnlyTopLevel\":true} /-->[7]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showHierarchy\":true,\"showPostCounts\":true} /-->[8]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showPostCounts\":true,\"showEmpty\":true} /-->"
+    },
+    {
+      "id": "categories-nothing-to-list",
+      "title": "no published post: no categories, no tags, an empty dropdown",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "alpha",
+            "id": 1001,
+            "title": "Alpha",
+            "content": "Content of Alpha.",
+            "dateLocal": "2025-01-05 10:00:00",
+            "termRefs": [
+              "news",
+              "cars",
+              "paint",
+              "food"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "bravo",
+            "id": 1002,
+            "title": "Bravo",
+            "content": "Content of Bravo.",
+            "authorRef": "bob",
+            "dateLocal": "2025-01-20 10:00:00",
+            "termRefs": [
+              "europe",
+              "cars",
+              "paint"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "charlie",
+            "id": 1003,
+            "title": "Charlie",
+            "content": "Content of Charlie.",
+            "authorRef": "carol",
+            "dateLocal": "2025-02-10 10:00:00",
+            "termRefs": [
+              "uncategorized",
+              "cars"
+            ],
+            "sticky": true,
+            "status": "draft"
+          },
+          {
+            "ref": "delta",
+            "id": 1004,
+            "title": "Delta",
+            "content": "Content of Delta.",
+            "dateLocal": "2025-03-03 10:00:00",
+            "termRefs": [
+              "zeta"
+            ],
+            "format": "aside",
+            "status": "draft"
+          },
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "hotel",
+            "id": 1008,
+            "title": "Hotel",
+            "content": "<p>word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80</p>",
+            "dateLocal": "2025-05-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "india",
+            "id": 1009,
+            "title": "India",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+            "excerpt": "Hand <em>made</em> excerpt & more",
+            "dateLocal": "2025-05-20 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "juliet",
+            "id": 1010,
+            "title": "",
+            "content": "Untitled body.",
+            "dateLocal": "2025-06-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "mike",
+            "id": 1011,
+            "title": "Mike",
+            "content": "<!-- wp:paragraph -->\n<p>Block para one word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Second</p>\n<!-- /wp:paragraph -->",
+            "dateLocal": "2025-07-07 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "classic",
+            "id": 1012,
+            "title": "Classic",
+            "content": "First classic line\nsecond line\n\nNew para [gallery] tail",
+            "dateLocal": "2025-07-08 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "kilo",
+            "id": 1013,
+            "title": "Kilo",
+            "content": "Content of Kilo.",
+            "dateLocal": "2026-12-03 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          }
+        ]
+      },
+      "markup": "<!-- wp:categories {} /--><!-- wp:categories {\"displayAsDropdown\":true} /--><!-- wp:categories {\"taxonomy\":\"post_tag\"} /--><!-- wp:categories {\"taxonomy\":\"post_tag\",\"displayAsDropdown\":true} /--><!-- wp:categories {\"taxonomy\":\"post_format\"} /--><!-- wp:categories {\"taxonomy\":\"post_format\",\"displayAsDropdown\":true} /--><!-- wp:categories {\"showEmpty\":true} /--><!-- wp:categories {\"showEmpty\":true,\"displayAsDropdown\":true} /--><!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true} /--><!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true,\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "categories-current-europe",
+      "title": "on Europe's archive: Europe current, News its parent",
+      "url": "/?cat={id:europe}",
+      "markup": "[0]<!-- wp:categories {} /-->[1]<!-- wp:categories {\"showPostCounts\":true} /-->[2]<!-- wp:categories {\"showHierarchy\":true} /-->[3]<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true} /-->[4]<!-- wp:categories {\"showEmpty\":true} /-->[5]<!-- wp:categories {\"showEmpty\":true,\"showHierarchy\":true,\"showPostCounts\":true} /-->[6]<!-- wp:categories {\"showOnlyTopLevel\":true} /-->[7]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showHierarchy\":true,\"showPostCounts\":true} /-->[8]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showPostCounts\":true,\"showEmpty\":true} /-->[0]<!-- wp:categories {\"displayAsDropdown\":true} /-->[1]<!-- wp:categories {\"showPostCounts\":true,\"displayAsDropdown\":true} /-->[2]<!-- wp:categories {\"showHierarchy\":true,\"displayAsDropdown\":true} /-->[3]<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true,\"displayAsDropdown\":true} /-->[4]<!-- wp:categories {\"showEmpty\":true,\"displayAsDropdown\":true} /-->[5]<!-- wp:categories {\"showEmpty\":true,\"showHierarchy\":true,\"showPostCounts\":true,\"displayAsDropdown\":true} /-->[6]<!-- wp:categories {\"showOnlyTopLevel\":true,\"displayAsDropdown\":true} /-->[7]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showHierarchy\":true,\"showPostCounts\":true,\"displayAsDropdown\":true} /-->[8]<!-- wp:categories {\"showOnlyTopLevel\":true,\"showPostCounts\":true,\"showEmpty\":true,\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "categories-current-category-name",
+      "title": "on ?category_name=europe",
+      "url": "/?category_name=europe",
+      "markup": "<!-- wp:categories {\"showHierarchy\":true} /--><!-- wp:categories {\"showHierarchy\":true,\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "categories-current-pretty",
+      "title": "on /category/news/europe/, pretty links",
+      "url": "/category/news/europe/",
+      "permalinkStructure": "/%postname%/",
+      "markup": "<!-- wp:categories {\"showHierarchy\":true} /--><!-- wp:categories {\"showHierarchy\":true,\"displayAsDropdown\":true} /--><!-- wp:categories {\"taxonomy\":\"post_tag\"} /--><!-- wp:categories {\"taxonomy\":\"post_format\"} /-->"
+    },
+    {
+      "id": "categories-current-pretty-home",
+      "title": "pretty links on the home page",
+      "url": "/",
+      "permalinkStructure": "/%year%/%postname%/",
+      "markup": "<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true} /--><!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true,\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "categories-current-tag",
+      "title": "on a tag archive: categories unmarked, the tag current and selected",
+      "url": "/?tag=cars",
+      "markup": "<!-- wp:categories {\"showHierarchy\":true} /--><!-- wp:categories {\"showHierarchy\":true,\"displayAsDropdown\":true} /--><!-- wp:categories {\"taxonomy\":\"post_tag\"} /--><!-- wp:categories {\"taxonomy\":\"post_tag\",\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "categories-current-format",
+      "title": "on a format archive",
+      "url": "/?post_format=post-format-aside",
+      "markup": "<!-- wp:categories {\"taxonomy\":\"post_format\"} /--><!-- wp:categories {\"taxonomy\":\"post_format\",\"displayAsDropdown\":true} /--><!-- wp:categories {} /-->"
+    },
+    {
+      "id": "categories-current-single",
+      "title": "on a single post nothing is current",
+      "url": "/?p={id:bravo}",
+      "markup": "<!-- wp:categories {\"showHierarchy\":true} /--><!-- wp:categories {\"showHierarchy\":true,\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "categories-current-empty",
+      "title": "on Empty Cat's archive: current only where it is listed",
+      "url": "/?cat={id:empty}",
+      "markup": "<!-- wp:categories {} /--><!-- wp:categories {\"showEmpty\":true} /--><!-- wp:categories {\"showEmpty\":true,\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "categories-current-none-option",
+      "title": "a query variable of -1 selects the first option",
+      "url": "/?category_name=-1",
+      "markup": "<!-- wp:categories {} /--><!-- wp:categories {\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "categories-current-search",
+      "title": "on a search nothing is current",
+      "url": "/?s=alpha",
+      "markup": "<!-- wp:categories {\"showHierarchy\":true} /--><!-- wp:categories {\"showHierarchy\":true,\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "categories-labels",
+      "title": "labels: empty, 0, kses, hidden, blank",
+      "url": "/",
+      "markup": "[empty]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":\"\"} /-->[zero]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":\"0\"} /-->[js]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":\"<a href=\\\"javascript:alert(1)\\\" onclick=\\\"x\\\">L</a> & <i>i</i> \\\"q\\\"\"} /-->[hidden]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":false,\"label\":\"Mine\"} /-->[space]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":\" \"} /-->[para]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":\"<p>para</p><img src=x onerror=y>\"} /-->"
+    },
+    {
+      "id": "categories-numbers",
+      "title": "every block takes the next number, list or dropdown",
+      "url": "/",
+      "markup": "<!-- wp:categories {} /--><!-- wp:categories {\"displayAsDropdown\":true} /--><!-- wp:categories {} /--><!-- wp:categories {\"displayAsDropdown\":true} /--><!-- wp:categories {\"displayAsDropdown\":true,\"taxonomy\":\"post_tag\"} /-->"
+    },
+    {
+      "id": "categories-flag-types",
+      "title": "flags as the block type's schema keeps them",
+      "url": "/",
+      "markup": "[s1]<!-- wp:categories {\"showPostCounts\":\"1\"} /-->[i1]<!-- wp:categories {\"showPostCounts\":1} /-->[strue]<!-- wp:categories {\"showHierarchy\":\"true\",\"showPostCounts\":true} /-->[null]<!-- wp:categories {\"showPostCounts\":null} /-->[dd1]<!-- wp:categories {\"displayAsDropdown\":1} /-->[ddtrue]<!-- wp:categories {\"displayAsDropdown\":\"true\"} /-->[sl0]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":0} /-->[slnull]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":null} /-->[slfalse]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":\"false\"} /-->[se1]<!-- wp:categories {\"showEmpty\":1} /-->[top1]<!-- wp:categories {\"showOnlyTopLevel\":\"1\",\"showHierarchy\":true} /-->[label5]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":5} /-->[labelarr]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":[\"x\"]} /-->"
+    },
+    {
+      "id": "categories-casts-counts",
+      "title": "PHP's casts as showPostCounts",
+      "url": "/",
+      "markup": "[\"3.7\"]<!-- wp:categories {\"showPostCounts\":\"3.7\",\"showOnlyTopLevel\":true} /-->[\"1e1\"]<!-- wp:categories {\"showPostCounts\":\"1e1\",\"showOnlyTopLevel\":true} /-->[\" 7\"]<!-- wp:categories {\"showPostCounts\":\" 7\",\"showOnlyTopLevel\":true} /-->[\"7abc\"]<!-- wp:categories {\"showPostCounts\":\"7abc\",\"showOnlyTopLevel\":true} /-->[-0]<!-- wp:categories {\"showPostCounts\":-0,\"showOnlyTopLevel\":true} /-->[9223372036854775807]<!-- wp:categories {\"showPostCounts\":9223372036854775807,\"showOnlyTopLevel\":true} /-->[9223372036854775808]<!-- wp:categories {\"showPostCounts\":9223372036854775808,\"showOnlyTopLevel\":true} /-->[1e400]<!-- wp:categories {\"showPostCounts\":1e400,\"showOnlyTopLevel\":true} /-->[true]<!-- wp:categories {\"showPostCounts\":true,\"showOnlyTopLevel\":true} /-->[false]<!-- wp:categories {\"showPostCounts\":false,\"showOnlyTopLevel\":true} /-->[\"true\"]<!-- wp:categories {\"showPostCounts\":\"true\",\"showOnlyTopLevel\":true} /-->[\"false\"]<!-- wp:categories {\"showPostCounts\":\"false\",\"showOnlyTopLevel\":true} /-->[\"1\"]<!-- wp:categories {\"showPostCounts\":\"1\",\"showOnlyTopLevel\":true} /-->[\"0\"]<!-- wp:categories {\"showPostCounts\":\"0\",\"showOnlyTopLevel\":true} /-->[\"\"]<!-- wp:categories {\"showPostCounts\":\"\",\"showOnlyTopLevel\":true} /-->[1]<!-- wp:categories {\"showPostCounts\":1,\"showOnlyTopLevel\":true} /-->[0]<!-- wp:categories {\"showPostCounts\":0,\"showOnlyTopLevel\":true} /-->[2]<!-- wp:categories {\"showPostCounts\":2,\"showOnlyTopLevel\":true} /-->[0.0]<!-- wp:categories {\"showPostCounts\":0.0,\"showOnlyTopLevel\":true} /-->[1.0]<!-- wp:categories {\"showPostCounts\":1.0,\"showOnlyTopLevel\":true} /-->[[]]<!-- wp:categories {\"showPostCounts\":[],\"showOnlyTopLevel\":true} /-->[[1]]<!-- wp:categories {\"showPostCounts\":[1],\"showOnlyTopLevel\":true} /-->[{}]<!-- wp:categories {\"showPostCounts\":{},\"showOnlyTopLevel\":true} /-->[{\"a\":1}]<!-- wp:categories {\"showPostCounts\":{\"a\":1},\"showOnlyTopLevel\":true} /-->[null]<!-- wp:categories {\"showPostCounts\":null,\"showOnlyTopLevel\":true} /-->"
+    },
+    {
+      "id": "categories-casts-label-flag",
+      "title": "PHP's casts as showLabel",
+      "url": "/",
+      "markup": "[\"3.7\"]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":\"3.7\",\"taxonomy\":\"post_format\"} /-->[\"1e1\"]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":\"1e1\",\"taxonomy\":\"post_format\"} /-->[\" 7\"]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":\" 7\",\"taxonomy\":\"post_format\"} /-->[\"7abc\"]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":\"7abc\",\"taxonomy\":\"post_format\"} /-->[-0]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":-0,\"taxonomy\":\"post_format\"} /-->[9223372036854775807]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":9223372036854775807,\"taxonomy\":\"post_format\"} /-->[9223372036854775808]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":9223372036854775808,\"taxonomy\":\"post_format\"} /-->[1e400]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":1e400,\"taxonomy\":\"post_format\"} /-->[true]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":true,\"taxonomy\":\"post_format\"} /-->[false]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":false,\"taxonomy\":\"post_format\"} /-->[\"true\"]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":\"true\",\"taxonomy\":\"post_format\"} /-->[\"false\"]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":\"false\",\"taxonomy\":\"post_format\"} /-->[\"1\"]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":\"1\",\"taxonomy\":\"post_format\"} /-->[\"0\"]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":\"0\",\"taxonomy\":\"post_format\"} /-->[\"\"]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":\"\",\"taxonomy\":\"post_format\"} /-->[1]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":1,\"taxonomy\":\"post_format\"} /-->[0]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":0,\"taxonomy\":\"post_format\"} /-->[2]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":2,\"taxonomy\":\"post_format\"} /-->[0.0]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":0.0,\"taxonomy\":\"post_format\"} /-->[1.0]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":1.0,\"taxonomy\":\"post_format\"} /-->[[]]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":[],\"taxonomy\":\"post_format\"} /-->[[1]]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":[1],\"taxonomy\":\"post_format\"} /-->[{}]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":{},\"taxonomy\":\"post_format\"} /-->[{\"a\":1}]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":{\"a\":1},\"taxonomy\":\"post_format\"} /-->[null]<!-- wp:categories {\"displayAsDropdown\":true,\"showLabel\":null,\"taxonomy\":\"post_format\"} /-->"
+    },
+    {
+      "id": "categories-casts-dropdown",
+      "title": "PHP's casts as displayAsDropdown",
+      "url": "/",
+      "markup": "[\"3.7\"]<!-- wp:categories {\"displayAsDropdown\":\"3.7\",\"taxonomy\":\"post_format\"} /-->[\"1e1\"]<!-- wp:categories {\"displayAsDropdown\":\"1e1\",\"taxonomy\":\"post_format\"} /-->[\" 7\"]<!-- wp:categories {\"displayAsDropdown\":\" 7\",\"taxonomy\":\"post_format\"} /-->[\"7abc\"]<!-- wp:categories {\"displayAsDropdown\":\"7abc\",\"taxonomy\":\"post_format\"} /-->[-0]<!-- wp:categories {\"displayAsDropdown\":-0,\"taxonomy\":\"post_format\"} /-->[9223372036854775807]<!-- wp:categories {\"displayAsDropdown\":9223372036854775807,\"taxonomy\":\"post_format\"} /-->[9223372036854775808]<!-- wp:categories {\"displayAsDropdown\":9223372036854775808,\"taxonomy\":\"post_format\"} /-->[1e400]<!-- wp:categories {\"displayAsDropdown\":1e400,\"taxonomy\":\"post_format\"} /-->[true]<!-- wp:categories {\"displayAsDropdown\":true,\"taxonomy\":\"post_format\"} /-->[false]<!-- wp:categories {\"displayAsDropdown\":false,\"taxonomy\":\"post_format\"} /-->[\"true\"]<!-- wp:categories {\"displayAsDropdown\":\"true\",\"taxonomy\":\"post_format\"} /-->[\"false\"]<!-- wp:categories {\"displayAsDropdown\":\"false\",\"taxonomy\":\"post_format\"} /-->[\"1\"]<!-- wp:categories {\"displayAsDropdown\":\"1\",\"taxonomy\":\"post_format\"} /-->[\"0\"]<!-- wp:categories {\"displayAsDropdown\":\"0\",\"taxonomy\":\"post_format\"} /-->[\"\"]<!-- wp:categories {\"displayAsDropdown\":\"\",\"taxonomy\":\"post_format\"} /-->[1]<!-- wp:categories {\"displayAsDropdown\":1,\"taxonomy\":\"post_format\"} /-->[0]<!-- wp:categories {\"displayAsDropdown\":0,\"taxonomy\":\"post_format\"} /-->[2]<!-- wp:categories {\"displayAsDropdown\":2,\"taxonomy\":\"post_format\"} /-->[0.0]<!-- wp:categories {\"displayAsDropdown\":0.0,\"taxonomy\":\"post_format\"} /-->[1.0]<!-- wp:categories {\"displayAsDropdown\":1.0,\"taxonomy\":\"post_format\"} /-->[[]]<!-- wp:categories {\"displayAsDropdown\":[],\"taxonomy\":\"post_format\"} /-->[[1]]<!-- wp:categories {\"displayAsDropdown\":[1],\"taxonomy\":\"post_format\"} /-->[{}]<!-- wp:categories {\"displayAsDropdown\":{},\"taxonomy\":\"post_format\"} /-->[{\"a\":1}]<!-- wp:categories {\"displayAsDropdown\":{\"a\":1},\"taxonomy\":\"post_format\"} /-->[null]<!-- wp:categories {\"displayAsDropdown\":null,\"taxonomy\":\"post_format\"} /-->"
+    },
+    {
+      "id": "categories-casts-label",
+      "title": "PHP's casts and markup as the label",
+      "url": "/",
+      "markup": "[\"3.7\"]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":\"3.7\",\"taxonomy\":\"post_format\"} /-->[\"1e1\"]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":\"1e1\",\"taxonomy\":\"post_format\"} /-->[\" 7\"]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":\" 7\",\"taxonomy\":\"post_format\"} /-->[\"7abc\"]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":\"7abc\",\"taxonomy\":\"post_format\"} /-->[-0]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":-0,\"taxonomy\":\"post_format\"} /-->[9223372036854775807]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":9223372036854775807,\"taxonomy\":\"post_format\"} /-->[9223372036854775808]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":9223372036854775808,\"taxonomy\":\"post_format\"} /-->[1e400]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":1e400,\"taxonomy\":\"post_format\"} /-->[true]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":true,\"taxonomy\":\"post_format\"} /-->[false]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":false,\"taxonomy\":\"post_format\"} /-->[\"true\"]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":\"true\",\"taxonomy\":\"post_format\"} /-->[\"false\"]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":\"false\",\"taxonomy\":\"post_format\"} /-->[\"1\"]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":\"1\",\"taxonomy\":\"post_format\"} /-->[\"0\"]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":\"0\",\"taxonomy\":\"post_format\"} /-->[\"\"]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":\"\",\"taxonomy\":\"post_format\"} /-->[1]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":1,\"taxonomy\":\"post_format\"} /-->[0]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":0,\"taxonomy\":\"post_format\"} /-->[2]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":2,\"taxonomy\":\"post_format\"} /-->[0.0]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":0.0,\"taxonomy\":\"post_format\"} /-->[1.0]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":1.0,\"taxonomy\":\"post_format\"} /-->[[]]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":[],\"taxonomy\":\"post_format\"} /-->[[1]]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":[1],\"taxonomy\":\"post_format\"} /-->[{}]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":{},\"taxonomy\":\"post_format\"} /-->[{\"a\":1}]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":{\"a\":1},\"taxonomy\":\"post_format\"} /-->[null]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":null,\"taxonomy\":\"post_format\"} /-->[\"a\\u0000b\"]<!-- wp:categories {\"displayAsDropdown\":true,\"label\":\"a\\u0000b\",\"taxonomy\":\"post_format\"} /-->"
+    },
+    {
+      "id": "categories-taxonomy-types",
+      "title": "taxonomy values of other types are the default; names match only as registered",
+      "url": "/",
+      "markup": "[-0]<!-- wp:categories {\"taxonomy\":-0,\"showOnlyTopLevel\":true} /-->[9223372036854775807]<!-- wp:categories {\"taxonomy\":9223372036854775807,\"showOnlyTopLevel\":true} /-->[1e400]<!-- wp:categories {\"taxonomy\":1e400,\"showOnlyTopLevel\":true} /-->[true]<!-- wp:categories {\"taxonomy\":true,\"showOnlyTopLevel\":true} /-->[false]<!-- wp:categories {\"taxonomy\":false,\"showOnlyTopLevel\":true} /-->[1]<!-- wp:categories {\"taxonomy\":1,\"showOnlyTopLevel\":true} /-->[0]<!-- wp:categories {\"taxonomy\":0,\"showOnlyTopLevel\":true} /-->[0.0]<!-- wp:categories {\"taxonomy\":0.0,\"showOnlyTopLevel\":true} /-->[{}]<!-- wp:categories {\"taxonomy\":{},\"showOnlyTopLevel\":true} /-->[{\"a\":1}]<!-- wp:categories {\"taxonomy\":{\"a\":1},\"showOnlyTopLevel\":true} /-->[null]<!-- wp:categories {\"taxonomy\":null,\"showOnlyTopLevel\":true} /-->[[]]<!-- wp:categories {\"taxonomy\":[],\"showOnlyTopLevel\":true} /-->[[\"post_tag\"]]<!-- wp:categories {\"taxonomy\":[\"post_tag\"],\"showOnlyTopLevel\":true} /-->"
+    },
+    {
+      "id": "categories-supports",
+      "title": "the wrapper's supports on a list and a dropdown",
+      "url": "/",
+      "markup": "<!-- wp:categories {\"className\":\"my \\\"x\",\"anchor\":\"an\",\"align\":\"wide\",\"style\":{\"color\":{\"text\":\"#f00\",\"link\":\"#0f0\"},\"spacing\":{\"padding\":\"3px\"},\"typography\":{\"fontSize\":\"20px\"}},\"fontSize\":\"large\",\"backgroundColor\":\"red\"} /--><!-- wp:categories {\"displayAsDropdown\":true,\"className\":\"dd\",\"anchor\":\"an2\",\"backgroundColor\":\"red\",\"style\":{\"color\":{\"text\":\"#00f\"}}} /-->"
+    },
+    {
+      "id": "categories-enhanced-nested",
+      "title": "an enhanced Query: nested links with counts navigate; a dropdown does not; outside nothing",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":3,\"enhancedPagination\":true,\"query\":{\"perPage\":1,\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true} /--><!-- wp:categories {\"displayAsDropdown\":true,\"label\":\"<a href=\\\"x\\\">L</a>\"} /--></div><!-- /wp:query --><!-- wp:categories {} /-->"
+    },
+    {
+      "id": "categories-enhanced-current",
+      "title": "an enhanced Query on Europe's archive",
+      "url": "/?cat={id:europe}",
+      "markup": "<!-- wp:query {\"queryId\":3,\"enhancedPagination\":true,\"query\":{\"perPage\":1,\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:categories {\"showHierarchy\":true} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "categories-enhanced-off",
+      "title": "a Query without enhanced pagination, and one whose flag is a text",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":3,\"enhancedPagination\":false,\"query\":{\"perPage\":1,\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:categories {\"showOnlyTopLevel\":true} /--></div><!-- /wp:query --><!-- wp:query {\"queryId\":4,\"enhancedPagination\":\"1\",\"query\":{\"perPage\":1,\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:categories {\"showOnlyTopLevel\":true} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "categories-in-the-content",
+      "title": "through the_content of a post",
+      "url": "/?p={id:alpha}",
+      "mode": "the_content",
+      "markup": "<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true} /--><!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true,\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "categories-deep-padding",
+      "title": "posts in Europe and News: News counts each once",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "n1",
+            "id": 1501,
+            "title": "N1",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "news",
+              "europe"
+            ]
+          },
+          {
+            "ref": "n2",
+            "id": 1502,
+            "title": "N2",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "europe"
+            ]
+          },
+          {
+            "ref": "n3",
+            "id": 1503,
+            "title": "N3",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "europe",
+              "zeta"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true} /--><!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true,\"displayAsDropdown\":true} /--><!-- wp:categories {\"showPostCounts\":true} /-->"
+    }
+  ]
+}

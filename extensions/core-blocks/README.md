@@ -672,6 +672,30 @@ no-results and total) each build the query from the block context's `query` and 
   `JSON_HEX_TAG | JSON_UNESCAPED_SLASHES` encodes them; its id is the request's next `wp-block-archives-<n>`.
   Archives are not capped: each type reads its groups or its posts in one go, whatever the site holds, the posts
   without their bodies (`Posts.listed`), so a list's memory grows with what it prints.
+- `core/categories` (`CategoriesRenderer`, `CategoryLists`): WordPress's `wp_list_categories` and
+  `wp_dropdown_categories` over the terms of the `taxonomy` attribute (`category` by default), by name: empty terms
+  hidden unless `showEmpty` (an empty term stays in a nested list while a term below it has posts), the top level only
+  with `showOnlyTopLevel`, nested with `showHierarchy`. Counts (`showPostCounts`) are the stored counts of published
+  posts, or, nested, each term's published posts and those of the listed terms below it, each post once; a private,
+  draft or scheduled post counts for nobody, a password-protected one for everybody. A format's name is its label.
+  A list is `<ul wrapper>` (classes `wp-block-categories-list wp-block-categories-taxonomy-<taxonomy>`) holding
+  `\t<li class="cat-item cat-item-<id>">` lines with the name escaped for an attribute then texturized (a name left
+  empty writes no opening line, as WordPress writes it), ` (<count>)` with a thousands separator, nested lists in
+  `<ul class='children'>`, and on a category, tag or taxonomy archive of the same taxonomy `current-cat` (with
+  `aria-current="page"` on its link), `current-cat-parent` and `current-cat-ancestor`; with no term,
+  `<li class="cat-item-none">` and the taxonomy's `no_terms` label. Terms whose stored parents are missing from the
+  list or form a loop come last, each once, without children, as WordPress's walker leaves them. `displayAsDropdown`
+  writes the `label` attribute through `wp_kses_post` (the taxonomy's name label when it is empty or `0`;
+  screen-reader text without `showLabel`), a select named by the taxonomy's query variable whose first option is
+  `Select <singular name>` (texturized as the names are; selected when nothing else is listed, or when the query variable is `-1`), the terms by slug
+  with the texturized stored name, `&nbsp;` indentation and `&nbsp;&nbsp;(<count>)`, the query variable's slug
+  selected, then WordPress's script, its arguments encoded as for archives. Each categories block takes the request's
+  next number (`wp-block-categories-<n>`), list or dropdown alike. Inside a Query whose context has
+  `enhancedPagination`, every link of a list gets `data-wp-on--click="core/query::actions.navigate"`. A taxonomy that
+  is not registered writes what WordPress writes through its warnings: an empty list, or a dropdown without label or
+  name whose one option is empty and selected. Terms are read as the viewer may read them (D61). Categories are not
+  capped; the walks keep their own stacks, and indentation stops growing after 100 levels (D64), so a list's time,
+  memory and output grow with its terms, whatever their depth.
 
 ## Configuration
 
@@ -718,9 +742,10 @@ blocks module's, and the oEmbed limit blocks-render's:
   counts as absent (D53); `orderBy` keeps only the keys WordPress allows, so SQL text in it is never run; and every
   post listed is one the viewer may read.
 - **Term blocks show only what the viewer may read.** A term template lists at most `max-query-items` terms (D51),
-  binds at most 10,000 ids (D60), and lists no term of a taxonomy the viewer may not read nor menu names (D61). Term
-  names and descriptions are printed as stored, as WordPress prints them: every write path applies WordPress's save
-  filters (kses on descriptions for users without `unfiltered_html`).
+  binds at most 10,000 ids (D60), and the term blocks and the categories block list no term of a taxonomy the viewer
+  may not read nor menu names (D61). Term names and descriptions are printed as stored, as WordPress prints them: every
+  write path applies WordPress's save filters (kses on descriptions for users without `unfiltered_html`); a categories
+  list escapes the name, and a dropdown prints it as stored, as WordPress does.
 - **Galleries read this site's attachments only.** A gallery of attached media reads the children of its post on the
   current site, so a post id of another site shows nothing, and a lightbox image naming another site's attachment shows
   the missing-attachment state. Captions pass `wp_kses_post` and the aspect ratio `safecss_filter_attr`, so a saved
@@ -836,11 +861,11 @@ blocks module's, and the oEmbed limit blocks-render's:
   featured images stay apart. `PostContentDepthTest` renders posts that reach themselves through `core/post-content`
   cold: with `-Dcold.depth=true` it runs with `ListDepthTest`, and no other class, in a JVM that only interprets
   (`-Xint`), on a 512 KB thread; CI runs it on both databases.
-- The query blocks have hand tests (`QueryDbTest`, `PostTemplateDbTest`, `BlockQueriesDbTest`, `QueryPaginationDbTest`, `QueryPaginationNumbersDbTest`, `QueryNoResultsTotalDbTest`, `QueryTitleDbTest`, `TermBlocksDbTest`, `LatestPostsDbTest`, `ArchivesDbTest`, on PostgreSQL and MySQL) with values
+- The query blocks have hand tests (`QueryDbTest`, `PostTemplateDbTest`, `BlockQueriesDbTest`, `QueryPaginationDbTest`, `QueryPaginationNumbersDbTest`, `QueryNoResultsTotalDbTest`, `QueryTitleDbTest`, `TermBlocksDbTest`, `LatestPostsDbTest`, `ArchivesDbTest`, `CategoriesDbTest`, on PostgreSQL and MySQL) with values
   taken from WordPress 7.1.3 runs. `ListVisibilityDbTest` checks what the lists show to a visitor, an author, an
   editor and an administrator, and `HostileQueryContextDbTest` the saved query contexts and requests built to hurt a
   site; `HostilePaginationUrlsDbTest` checks that hostile request addresses reflected into the pagination links
-  parse into exactly WordPress's tags and attributes. `HostileListBlocksTest` renders term templates over 10,000 tags and archives over thirty years of daily posts. `LoopPrimingDbTest` counts a loop's statements for 10 and 50 posts and checks that what is primed shows what
+  parse into exactly WordPress's tags and attributes. `HostileListBlocksTest` renders term templates over 10,000 tags, archives over thirty years of daily posts, and categories lists and dropdowns over a chain of 20,000 categories on a 256 KB thread. `LoopPrimingDbTest` counts a loop's statements for 10 and 50 posts and checks that what is primed shows what
   the blocks show without it, and `ListBlocksIsolationDbTest` that two requests on two sites keep their loops apart. `ListDepthTest` renders Query blocks that reach themselves through `core/post-content` cold, beside
   `PostContentDepthTest` in the same run, and latest posts lists that show their own posts in full.
 
@@ -903,6 +928,7 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D55 | (no longer a difference: reserved for Query ids WordPress reads differently and never used; ids are read as WordPress reads them) |
 | D59 | A query title `level` that PHP does not read as an integer from 0 to 6 renders the default `h1`, as post titles do (D36); WordPress writes the tag name it gets (`<h7>`, `<h-1>`, `<h10>` for `"1e1"`, `<h9223372036854775807>` for `"1e19"`). A term name `level` other than the integer 0 that PHP does not read as an integer from 1 to 6 renders the default `p` likewise, where WordPress writes `<h0>` for `"0"`, `"-0"` and `1e400`, and `<h7>`, `<h-1>`, `<h9>`, `<h100>`, `<h10>` for `"1e1"`. |
 | D60 | Each id list of a Query context (`exclude`, `parents`, `author`) keeps its first 10,000 distinct ids, and its term lists (`categoryIds`, `tagIds`, `taxQuery`) keep their first 10,000 distinct ids between them, so that a saved list of a megabyte never asks the database for more parameters than one statement takes (about 65,000 on both databases; the taxonomy module also refuses more than 30,000 term ids in one query's clauses, which five full term lists would pass, hence one budget for all of them); an included term list the limit leaves with no id matches nothing, and an excluded one excludes nothing. A terms query's `include` and a latest posts list's `categories` keep their first 10,000 distinct ids too. WordPress writes every id into its SQL. |
-| D61 | The term blocks show no term of a taxonomy the viewer may not read (a template part area, a theme, for a visitor), nor of `nav_menu`, which QuarkWord does not register: a term template listing one, or naming it among others, lists nothing, and a term name, count or description of such a term writes nothing; an administrator sees template part areas. WordPress lists them to anyone, menu names included. |
+| D61 | The term blocks and the categories block show no term of a taxonomy the viewer may not read (a template part area, a theme, or a taxonomy that is neither publicly queryable nor shown in REST, for a visitor), nor of `nav_menu`, which QuarkWord does not register: a term template listing one, or naming it among others, lists nothing; a term name, count or description of such a term writes nothing; a categories block lists it as a taxonomy without terms (its `no_terms` label, or a dropdown with its first option selected), and `nav_menu` as a taxonomy that is not registered (an empty list, or a dropdown without label or name); an administrator sees template part areas. WordPress lists them to anyone, menu names included, and lists `nav_menu` as a flat taxonomy (`No tags`, `Navigation Menus`, `Select Navigation Menu`). |
 | D62 | A terms query's `taxonomy` names a taxonomy only as registered: `CATEGORY`, `Category`, `category ` or `category` followed by a NUL lists nothing. WordPress's MySQL comparison ignores letter case, trailing blanks and NULs, so it lists that taxonomy's terms, flat, since it does not see the name as hierarchical. |
 | D63 | An archives week whose first or last second does not fit in PHP's integer under the site's `start_of_week` (a value of `9223372036854775807`, which the option's save filter keeps, or a text such as `1e400` written straight into the database), or whose dates PHP cannot read back (a year of hundreds of billions, as `99999999999999` gives), starts on Sunday, as it does without the option. WordPress stops the page with a `TypeError` or a fatal error when it formats that week's dates. |
+| D64 | A categories list or dropdown indents at most 100 levels: a term deeper than 100 levels is indented as one 100 deep (the tabs before a nested `<ul class='children'>` and its `</ul>`, the `&nbsp;` before an option's name), while its option keeps its `level-<depth>` class, so what a list writes grows with its terms. WordPress indents every level, so what it writes grows with the square of the depth: with 256 MB of memory a nested list showing empty categories runs out of memory between 7,000 and 10,000 levels and a dropdown between 2,500 and 3,000 (5,000 to 7,000 and 1,500 to 2,000 with 128 MB), and the block's default nested list, which hides empty categories, between 600 and 1,000 levels (taking about 8 s at 600). QuarkWord lists all of them. |

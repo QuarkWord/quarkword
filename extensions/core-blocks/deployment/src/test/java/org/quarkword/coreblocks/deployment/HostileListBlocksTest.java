@@ -363,6 +363,121 @@ class HostileListBlocksTest {
         }
     }
 
+    @Test
+    void categoriesTwentyThousandDeep() throws Exception {
+        // a chain of 20,000 categories, each the parent of the next, with a published post in every fourth one (5,000
+        // posts): nested lists and dropdowns hiding empties (each kept for the posts below it) and padding counts (the
+        // top one counts all 5,000), a flat list, and a nested list without counts, where the 15,000 empty ones are
+        // kept by the stored counts below them. On a 256 KB thread a walk that recursed once per level would
+        // overflow; what the blocks run is the same for a chain of 100; what they write grows with the chain, the
+        // indentation stopping at 100 levels (D64), and what they allocate with what they write
+        List<String> markups = List.of(
+                "<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true} /-->",
+                "<!-- wp:categories {\"showHierarchy\":true,\"showPostCounts\":true,\"displayAsDropdown\":true}"
+                        + " /-->",
+                "<!-- wp:categories {\"showPostCounts\":true,\"showEmpty\":true} /-->",
+                "<!-- wp:categories {\"showHierarchy\":true} /-->");
+        Statistics statistics = sessions.getStatistics();
+        statistics.setStatisticsEnabled(true);
+        try {
+            insertChain(0, 100);
+            long[] statements = new long[markups.size()];
+            for (int i = 0; i < markups.size(); i++) {
+                String markup = markups.get(i);
+                categories(markup);
+                long start = statistics.getPrepareStatementCount();
+                assertThat(count(categories(markup), "Deep cat 00099")).isEqualTo(1);
+                statements[i] = statistics.getPrepareStatementCount() - start;
+            }
+            insertChain(100, 20_000);
+            for (int i = 0; i < markups.size(); i++) {
+                String markup = markups.get(i);
+                String warm = categories(markup);
+                long start = statistics.getPrepareStatementCount();
+                String html = Bounded.boundedOnStack(
+                        "categories " + i + " 20,000 deep", warm.length(), 256 * 1024, () -> categories(markup));
+                long run = statistics.getPrepareStatementCount() - start;
+                assertThat(html).isEqualTo(warm);
+                assertThat(run).as(markup).isEqualTo(statements[i]).isBetween(1L, 8L);
+                assertThat(count(html, "Deep cat ")).isEqualTo(20_000);
+                // each line holds at most 100 levels of indentation
+                assertThat((long) html.length()).isLessThan(20_000L * 2_000L);
+                if (i == 0) {
+                    assertThat(html)
+                            .contains(">Deep cat 00000</a> (5,000)\n<ul class='children'>\n")
+                            .contains(">Deep cat 19996</a> (1)\n")
+                            .contains(">Deep cat 19999</a> (1)\n</li>\n" + "\t".repeat(100) + "</ul>\n</li>\n");
+                } else if (i == 1) {
+                    assertThat(html)
+                            .contains("<option class=\"level-19999\" value=\"deep-cat-19999\">" + "&nbsp;".repeat(300)
+                                    + "Deep cat 19999&nbsp;&nbsp;(1)</option>");
+                } else if (i == 2) {
+                    // flat: the stored counts
+                    assertThat(html).contains(">Deep cat 19998</a> (0)\n", ">Deep cat 19999</a> (1)\n");
+                } else {
+                    // nested without counts: the stored counts decide what is hidden, and nothing is
+                    assertThat(html)
+                            .contains(">Deep cat 00000</a>\n<ul class='children'>\n")
+                            .contains(">Deep cat 19999</a>\n</li>\n" + "\t".repeat(100) + "</ul>\n</li>\n");
+                }
+            }
+        } finally {
+            statistics.setStatisticsEnabled(false);
+            Jdbc.update(dataSource, "delete from qw_post where site_id = 1 and slug like 'deep-post-%'");
+            Jdbc.update(dataSource, "update qw_term set parent_id = null where site_id = 1 and slug like 'deep-cat-%'");
+            Jdbc.update(dataSource, "delete from qw_term where site_id = 1 and slug like 'deep-cat-%'");
+        }
+    }
+
+    /** {@code markup} for a visitor on the home page, on this thread. */
+    private String categories(String markup) {
+        return terms(markup);
+    }
+
+    /**
+     * The main site's categories {@code Deep cat <from>} to {@code Deep cat <to - 1>} (five digits, slug
+     * {@code deep-cat-<n>}), each under the one before, and a published post (slug {@code deep-post-<n>}) in every
+     * fourth, {@code n % 4 == 3}, which counts it; written in four statements.
+     */
+    private void insertChain(int from, int to) {
+        boolean postgresql = TestDb.kind().equals("postgresql");
+        String digit = "(select 0 as i union all select 1 union all select 2 union all select 3 union all select 4"
+                + " union all select 5 union all select 6 union all select 7 union all select 8 union all select 9)";
+        String numbers = "(select a.i + 10 * b.i + 100 * c.i + 1000 * d.i + 10000 * e.i as n from " + digit
+                + " a cross join " + digit + " b cross join " + digit + " c cross join " + digit + " d cross join "
+                + digit + " e) numbers where n >= " + from + " and n < " + to;
+        String padded = postgresql ? "lpad(cast(n as varchar), 5, '0')" : "lpad(n, 5, '0')";
+        Jdbc.update(
+                dataSource,
+                "insert into qw_term (site_id, taxonomy, name, slug, description, count) select 1, 'category',"
+                        + " concat('Deep cat ', " + padded + "), concat('deep-cat-', n), '',"
+                        + " case when mod(n, 4) = 3 then 1 else 0 end from " + numbers);
+        String number = postgresql ? "cast(substring(c.slug from 10) as int)" : "cast(substring(c.slug, 10) as signed)";
+        Jdbc.update(
+                dataSource,
+                postgresql
+                        ? "update qw_term c set parent_id = p.id from qw_term p where c.site_id = 1 and p.site_id = 1"
+                                + " and c.slug like 'deep-cat-%' and c.parent_id is null and " + number + " > 0"
+                                + " and p.slug = concat('deep-cat-', " + number + " - 1)"
+                        : "update qw_term c join qw_term p on p.site_id = c.site_id"
+                                + " and p.slug = concat('deep-cat-', " + number + " - 1)"
+                                + " set c.parent_id = p.id where c.site_id = 1 and c.slug like 'deep-cat-%'"
+                                + " and c.parent_id is null and " + number + " > 0");
+        Jdbc.update(
+                dataSource,
+                "insert into qw_post (site_id, type, status, slug, title, content, excerpt, created_at, modified_at,"
+                        + " published_at, comment_status, ping_status, guid) select 1, 'post', 'publish',"
+                        + " concat('deep-post-', n), concat('Deep post ', n), '', '', " + now() + ", " + now() + ", "
+                        + now() + ", 'closed', 'closed', concat('deep-post-guid-', n) from " + numbers
+                        + " and mod(n, 4) = 3");
+        Jdbc.update(
+                dataSource,
+                "insert into qw_term_assignment (site_id, post_id, term_id) select 1, p.id, t.id from qw_post p,"
+                        + " qw_term t where p.site_id = 1 and t.site_id = 1 and p.slug like 'deep-post-%'"
+                        + " and t.slug = concat('deep-cat-', substring(p.slug, 11)) and not exists (select 1 from"
+                        + " qw_term_assignment a where a.post_id = p.id)");
+    }
+
     /** A terms query of the categories, by name, with {@code values} (JSON members) as given. */
     private static String categoriesQuery(String values, String inner) {
         return "<!-- wp:terms-query {\"termQuery\":{" + values + ",\"taxonomy\":\"category\",\"order\":\"asc\","
