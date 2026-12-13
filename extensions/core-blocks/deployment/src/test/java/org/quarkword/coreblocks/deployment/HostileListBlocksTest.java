@@ -179,6 +179,50 @@ class HostileListBlocksTest {
     }
 
     @Test
+    void tenThousandTags() throws Exception {
+        // a tag cloud shows at most 100 tags (the block type's most), the most used read in one statement sorted
+        // by the database: what it reads, runs and allocates is the same over 100 tags and 10,000
+        List<String> markups = List.of(
+                "<!-- wp:tag-cloud /-->", "<!-- wp:tag-cloud {\"numberOfTags\":100,\"showTagCounts\":true} /-->");
+        int[] shown = {45, 100};
+        Statistics statistics = sessions.getStatistics();
+        statistics.setStatisticsEnabled(true);
+        try {
+            insertCountedTags(0, 100);
+            long[] statements = new long[markups.size()];
+            long[] allocated = new long[markups.size()];
+            for (int i = 0; i < markups.size(); i++) {
+                String markup = markups.get(i);
+                terms(markup);
+                long start = statistics.getPrepareStatementCount();
+                long bytes = allocatedBytes();
+                assertThat(count(terms(markup), "class=\"tag-cloud-link ")).isEqualTo(shown[i]);
+                allocated[i] = allocatedBytes() - bytes;
+                statements[i] = statistics.getPrepareStatementCount() - start;
+            }
+            insertCountedTags(100, POSTS);
+            for (int i = 0; i < markups.size(); i++) {
+                String markup = markups.get(i);
+                terms(markup);
+                long start = statistics.getPrepareStatementCount();
+                long bytes = allocatedBytes();
+                // at most 100 links of about 250 bytes each
+                String html = Bounded.bounded("tag cloud " + i + " over 10,000 tags", 100 * 250, () -> terms(markup));
+                long grown = allocatedBytes() - bytes - allocated[i];
+                long run = statistics.getPrepareStatementCount() - start;
+                assertThat(count(html, "class=\"tag-cloud-link ")).as(markup).isEqualTo(shown[i]);
+                // the most used: 9,999 has the highest count
+                assertThat(html).contains(">Cloud tag 09999<");
+                assertThat(run).as(markup).isEqualTo(statements[i]).isBetween(1L, 3L);
+                assertThat(grown).as(markup).isLessThan(2_000_000L);
+            }
+        } finally {
+            statistics.setStatisticsEnabled(false);
+            Jdbc.update(dataSource, "delete from qw_term where site_id = 1 and slug like 'cloud-tag-%'");
+        }
+    }
+
+    @Test
     void dailyArchivesOverThirtyYears() throws Exception {
         // a published post a day from 1996 to 2025: a line a day, newest first, read in one go; what the lists read
         // and run is the same for ten days and for thirty years, and what they allocate grows with what they print
@@ -532,6 +576,23 @@ class HostileListBlocksTest {
                 dataSource,
                 "insert into qw_term (site_id, taxonomy, name, slug, description) select 1, 'post_tag',"
                         + " concat('Bulk tag ', " + padded + "), concat('bulk-tag-', n), concat('Tag ', n)"
+                        + " from (select a.i + 10 * b.i + 100 * c.i + 1000 * d.i as n from " + digit + " a cross join "
+                        + digit + " b cross join " + digit + " c cross join " + digit + " d) numbers where n >= "
+                        + from + " and n < " + to);
+    }
+
+    /**
+     * The main site's tags {@code Cloud tag <from>} to {@code Cloud tag <to - 1>} (five digits), each with the stored
+     * count {@code 1 + n}, in one statement.
+     */
+    private void insertCountedTags(int from, int to) {
+        String digit = "(select 0 as i union all select 1 union all select 2 union all select 3 union all select 4"
+                + " union all select 5 union all select 6 union all select 7 union all select 8 union all select 9)";
+        String padded = TestDb.kind().equals("postgresql") ? "lpad(cast(n as varchar), 5, '0')" : "lpad(n, 5, '0')";
+        Jdbc.update(
+                dataSource,
+                "insert into qw_term (site_id, taxonomy, name, slug, description, count) select 1, 'post_tag',"
+                        + " concat('Cloud tag ', " + padded + "), concat('cloud-tag-', n), '', n + 1"
                         + " from (select a.i + 10 * b.i + 100 * c.i + 1000 * d.i as n from " + digit + " a cross join "
                         + digit + " b cross join " + digit + " c cross join " + digit + " d) numbers where n >= "
                         + from + " and n < " + to);

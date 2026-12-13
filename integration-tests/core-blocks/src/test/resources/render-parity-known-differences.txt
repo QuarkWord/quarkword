@@ -174,3 +174,5 @@ categories-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the
 none html D63 a start_of_week whose week start leaves PHP's integers (9223372036854775807, 1e400), or whose dates PHP cannot read back (99999999999999), makes WordPress stop the page, so no case can render one
 # Categories indent at most 100 levels.
 none html D64 categories more than 100 levels deep need terms written by the case, which render cases cannot write
+# A tag cloud's smallestFontSize whose unit is longer than 100 letters counts as absent.
+tag-cloud-long-unit html D65 a unit of 101 letters counts as no smallestFontSize, so the sizes go from 8pt to 22pt; WordPress writes the unit into every link

@@ -1,0 +1,257 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "tag-cloud-defaults",
+      "title": "defaults; counts and em units",
+      "url": "/",
+      "markup": "<!-- wp:tag-cloud {} /--><!-- wp:tag-cloud {\"showTagCounts\":true,\"smallestFontSize\":\"1em\",\"largestFontSize\":\"2.5em\"} /-->"
+    },
+    {
+      "id": "tag-cloud-number-of-tags",
+      "title": "numberOfTags as the block type and PHP read it",
+      "url": "/",
+      "markup": "[\"1e1\"]<!-- wp:tag-cloud {\"numberOfTags\":\"1e1\"} /-->[\" 2\"]<!-- wp:tag-cloud {\"numberOfTags\":\" 2\"} /-->[\"2 \"]<!-- wp:tag-cloud {\"numberOfTags\":\"2 \"} /-->[\"02\"]<!-- wp:tag-cloud {\"numberOfTags\":\"02\"} /-->[\"7abc\"]<!-- wp:tag-cloud {\"numberOfTags\":\"7abc\"} /-->[\"0x1A\"]<!-- wp:tag-cloud {\"numberOfTags\":\"0x1A\"} /-->[-0]<!-- wp:tag-cloud {\"numberOfTags\":-0} /-->[0]<!-- wp:tag-cloud {\"numberOfTags\":0} /-->[1]<!-- wp:tag-cloud {\"numberOfTags\":1} /-->[2]<!-- wp:tag-cloud {\"numberOfTags\":2} /-->[3]<!-- wp:tag-cloud {\"numberOfTags\":3} /-->[1.0]<!-- wp:tag-cloud {\"numberOfTags\":1.0} /-->[100]<!-- wp:tag-cloud {\"numberOfTags\":100} /-->[101]<!-- wp:tag-cloud {\"numberOfTags\":101} /-->[-1]<!-- wp:tag-cloud {\"numberOfTags\":-1} /-->[\"2\"]<!-- wp:tag-cloud {\"numberOfTags\":\"2\"} /-->[\"0\"]<!-- wp:tag-cloud {\"numberOfTags\":\"0\"} /-->[\"\"]<!-- wp:tag-cloud {\"numberOfTags\":\"\"} /-->[true]<!-- wp:tag-cloud {\"numberOfTags\":true} /-->[false]<!-- wp:tag-cloud {\"numberOfTags\":false} /-->[\"true\"]<!-- wp:tag-cloud {\"numberOfTags\":\"true\"} /-->[\"false\"]<!-- wp:tag-cloud {\"numberOfTags\":\"false\"} /-->[\"1\"]<!-- wp:tag-cloud {\"numberOfTags\":\"1\"} /-->[9223372036854775807]<!-- wp:tag-cloud {\"numberOfTags\":9223372036854775807} /-->[1e400]<!-- wp:tag-cloud {\"numberOfTags\":1e400} /-->[[]]<!-- wp:tag-cloud {\"numberOfTags\":[]} /-->[[1]]<!-- wp:tag-cloud {\"numberOfTags\":[1]} /-->[{}]<!-- wp:tag-cloud {\"numberOfTags\":{}} /-->[{\"a\":1}]<!-- wp:tag-cloud {\"numberOfTags\":{\"a\":1}} /-->[null]<!-- wp:tag-cloud {\"numberOfTags\":null} /-->"
+    },
+    {
+      "id": "tag-cloud-show-counts",
+      "title": "showTagCounts as the block type and PHP read it",
+      "url": "/",
+      "markup": "[\"1e1\"]<!-- wp:tag-cloud {\"showTagCounts\":\"1e1\",\"numberOfTags\":2} /-->[\" 2\"]<!-- wp:tag-cloud {\"showTagCounts\":\" 2\",\"numberOfTags\":2} /-->[\"2 \"]<!-- wp:tag-cloud {\"showTagCounts\":\"2 \",\"numberOfTags\":2} /-->[\"02\"]<!-- wp:tag-cloud {\"showTagCounts\":\"02\",\"numberOfTags\":2} /-->[\"7abc\"]<!-- wp:tag-cloud {\"showTagCounts\":\"7abc\",\"numberOfTags\":2} /-->[\"0x1A\"]<!-- wp:tag-cloud {\"showTagCounts\":\"0x1A\",\"numberOfTags\":2} /-->[-0]<!-- wp:tag-cloud {\"showTagCounts\":-0,\"numberOfTags\":2} /-->[0]<!-- wp:tag-cloud {\"showTagCounts\":0,\"numberOfTags\":2} /-->[1]<!-- wp:tag-cloud {\"showTagCounts\":1,\"numberOfTags\":2} /-->[2]<!-- wp:tag-cloud {\"showTagCounts\":2,\"numberOfTags\":2} /-->[3]<!-- wp:tag-cloud {\"showTagCounts\":3,\"numberOfTags\":2} /-->[1.0]<!-- wp:tag-cloud {\"showTagCounts\":1.0,\"numberOfTags\":2} /-->[100]<!-- wp:tag-cloud {\"showTagCounts\":100,\"numberOfTags\":2} /-->[101]<!-- wp:tag-cloud {\"showTagCounts\":101,\"numberOfTags\":2} /-->[-1]<!-- wp:tag-cloud {\"showTagCounts\":-1,\"numberOfTags\":2} /-->[\"2\"]<!-- wp:tag-cloud {\"showTagCounts\":\"2\",\"numberOfTags\":2} /-->[\"0\"]<!-- wp:tag-cloud {\"showTagCounts\":\"0\",\"numberOfTags\":2} /-->[\"\"]<!-- wp:tag-cloud {\"showTagCounts\":\"\",\"numberOfTags\":2} /-->[true]<!-- wp:tag-cloud {\"showTagCounts\":true,\"numberOfTags\":2} /-->[false]<!-- wp:tag-cloud {\"showTagCounts\":false,\"numberOfTags\":2} /-->[\"true\"]<!-- wp:tag-cloud {\"showTagCounts\":\"true\",\"numberOfTags\":2} /-->[\"false\"]<!-- wp:tag-cloud {\"showTagCounts\":\"false\",\"numberOfTags\":2} /-->[\"1\"]<!-- wp:tag-cloud {\"showTagCounts\":\"1\",\"numberOfTags\":2} /-->[9223372036854775807]<!-- wp:tag-cloud {\"showTagCounts\":9223372036854775807,\"numberOfTags\":2} /-->[1e400]<!-- wp:tag-cloud {\"showTagCounts\":1e400,\"numberOfTags\":2} /-->[[]]<!-- wp:tag-cloud {\"showTagCounts\":[],\"numberOfTags\":2} /-->[[1]]<!-- wp:tag-cloud {\"showTagCounts\":[1],\"numberOfTags\":2} /-->[{}]<!-- wp:tag-cloud {\"showTagCounts\":{},\"numberOfTags\":2} /-->[{\"a\":1}]<!-- wp:tag-cloud {\"showTagCounts\":{\"a\":1},\"numberOfTags\":2} /-->[null]<!-- wp:tag-cloud {\"showTagCounts\":null,\"numberOfTags\":2} /-->"
+    },
+    {
+      "id": "tag-cloud-smallest",
+      "title": "smallestFontSize as the block type and PHP read it",
+      "url": "/",
+      "markup": "[\"1e1\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"1e1\"} /-->[\" 2\"]<!-- wp:tag-cloud {\"smallestFontSize\":\" 2\"} /-->[\"2 \"]<!-- wp:tag-cloud {\"smallestFontSize\":\"2 \"} /-->[\"02\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"02\"} /-->[\"7abc\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"7abc\"} /-->[\"0x1A\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"0x1A\"} /-->[-0]<!-- wp:tag-cloud {\"smallestFontSize\":-0} /-->[0]<!-- wp:tag-cloud {\"smallestFontSize\":0} /-->[1]<!-- wp:tag-cloud {\"smallestFontSize\":1} /-->[2]<!-- wp:tag-cloud {\"smallestFontSize\":2} /-->[3]<!-- wp:tag-cloud {\"smallestFontSize\":3} /-->[1.0]<!-- wp:tag-cloud {\"smallestFontSize\":1.0} /-->[100]<!-- wp:tag-cloud {\"smallestFontSize\":100} /-->[101]<!-- wp:tag-cloud {\"smallestFontSize\":101} /-->[-1]<!-- wp:tag-cloud {\"smallestFontSize\":-1} /-->[\"2\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"2\"} /-->[\"0\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"0\"} /-->[\"\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"\"} /-->[true]<!-- wp:tag-cloud {\"smallestFontSize\":true} /-->[false]<!-- wp:tag-cloud {\"smallestFontSize\":false} /-->[\"true\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"true\"} /-->[\"false\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"false\"} /-->[\"1\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"1\"} /-->[9223372036854775807]<!-- wp:tag-cloud {\"smallestFontSize\":9223372036854775807} /-->[1e400]<!-- wp:tag-cloud {\"smallestFontSize\":1e400} /-->[[]]<!-- wp:tag-cloud {\"smallestFontSize\":[]} /-->[[1]]<!-- wp:tag-cloud {\"smallestFontSize\":[1]} /-->[{}]<!-- wp:tag-cloud {\"smallestFontSize\":{}} /-->[{\"a\":1}]<!-- wp:tag-cloud {\"smallestFontSize\":{\"a\":1}} /-->[null]<!-- wp:tag-cloud {\"smallestFontSize\":null} /-->"
+    },
+    {
+      "id": "tag-cloud-largest",
+      "title": "largestFontSize as the block type and PHP read it",
+      "url": "/",
+      "markup": "[\"1e1\"]<!-- wp:tag-cloud {\"largestFontSize\":\"1e1\"} /-->[\" 2\"]<!-- wp:tag-cloud {\"largestFontSize\":\" 2\"} /-->[\"2 \"]<!-- wp:tag-cloud {\"largestFontSize\":\"2 \"} /-->[\"02\"]<!-- wp:tag-cloud {\"largestFontSize\":\"02\"} /-->[\"7abc\"]<!-- wp:tag-cloud {\"largestFontSize\":\"7abc\"} /-->[\"0x1A\"]<!-- wp:tag-cloud {\"largestFontSize\":\"0x1A\"} /-->[-0]<!-- wp:tag-cloud {\"largestFontSize\":-0} /-->[0]<!-- wp:tag-cloud {\"largestFontSize\":0} /-->[1]<!-- wp:tag-cloud {\"largestFontSize\":1} /-->[2]<!-- wp:tag-cloud {\"largestFontSize\":2} /-->[3]<!-- wp:tag-cloud {\"largestFontSize\":3} /-->[1.0]<!-- wp:tag-cloud {\"largestFontSize\":1.0} /-->[100]<!-- wp:tag-cloud {\"largestFontSize\":100} /-->[101]<!-- wp:tag-cloud {\"largestFontSize\":101} /-->[-1]<!-- wp:tag-cloud {\"largestFontSize\":-1} /-->[\"2\"]<!-- wp:tag-cloud {\"largestFontSize\":\"2\"} /-->[\"0\"]<!-- wp:tag-cloud {\"largestFontSize\":\"0\"} /-->[\"\"]<!-- wp:tag-cloud {\"largestFontSize\":\"\"} /-->[true]<!-- wp:tag-cloud {\"largestFontSize\":true} /-->[false]<!-- wp:tag-cloud {\"largestFontSize\":false} /-->[\"true\"]<!-- wp:tag-cloud {\"largestFontSize\":\"true\"} /-->[\"false\"]<!-- wp:tag-cloud {\"largestFontSize\":\"false\"} /-->[\"1\"]<!-- wp:tag-cloud {\"largestFontSize\":\"1\"} /-->[9223372036854775807]<!-- wp:tag-cloud {\"largestFontSize\":9223372036854775807} /-->[1e400]<!-- wp:tag-cloud {\"largestFontSize\":1e400} /-->[[]]<!-- wp:tag-cloud {\"largestFontSize\":[]} /-->[[1]]<!-- wp:tag-cloud {\"largestFontSize\":[1]} /-->[{}]<!-- wp:tag-cloud {\"largestFontSize\":{}} /-->[{\"a\":1}]<!-- wp:tag-cloud {\"largestFontSize\":{\"a\":1}} /-->[null]<!-- wp:tag-cloud {\"largestFontSize\":null} /-->"
+    },
+    {
+      "id": "tag-cloud-units",
+      "title": "the unit from smallestFontSize",
+      "url": "/",
+      "markup": "[\"10px\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"10px\"} /-->[\"1EM\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"1EM\"} /-->[\"1.5rem\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"1.5rem\"} /-->[\"50%\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"50%\"} /-->[\"12pt\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"12pt\"} /-->[\"1.5.2em\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"1.5.2em\"} /-->[\".5em\"]<!-- wp:tag-cloud {\"smallestFontSize\":\".5em\"} /-->[\"5.em\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"5.em\"} /-->[\"-1em\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"-1em\"} /-->[\"+1em\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"+1em\"} /-->[\"1e1em\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"1e1em\"} /-->[\"10 px\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"10 px\"} /-->[\" 10px\"]<!-- wp:tag-cloud {\"smallestFontSize\":\" 10px\"} /-->[\"10px \"]<!-- wp:tag-cloud {\"smallestFontSize\":\"10px \"} /-->[\"10px\\n\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"10px\\n\"} /-->[\"10px\\n\\n\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"10px\\n\\n\"} /-->[\"10px;color:red\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"10px;color:red\"} /-->[\"10\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"10\"} /-->[\"\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"\"} /-->[\"px\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"px\"} /-->[\"10p-x\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"10p-x\"} /-->[\"10vw\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"10vw\"} /-->[\"10ä\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"10ä\"} /-->[\"１０px\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"１０px\"} /-->[\"10Px\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"10Px\"} /-->[\"10_px\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"10_px\"} /-->[\"0px\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"0px\"} /-->[\"0\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"0\"} /-->[\"1e400px\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"1e400px\"} /-->[\"-1e400\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"-1e400\"} /-->[\"9.99999999999999999px\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"9.99999999999999999px\"} /-->[\"10\\u0000px\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"10\\u0000px\"} /-->[\"\\u000010px\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"\\u000010px\"} /-->[\"1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"]<!-- wp:tag-cloud {\"smallestFontSize\":\"1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"} /-->"
+    },
+    {
+      "id": "tag-cloud-size-pairs",
+      "title": "equal sizes, a largest below the smallest, decimals, infinities, exponents",
+      "url": "/",
+      "markup": "[10pt|10pt]<!-- wp:tag-cloud {\"smallestFontSize\":\"10pt\",\"largestFontSize\":\"10pt\",\"showTagCounts\":true} /-->[22pt|8pt]<!-- wp:tag-cloud {\"smallestFontSize\":\"22pt\",\"largestFontSize\":\"8pt\",\"showTagCounts\":true} /-->[8.5pt|22.25pt]<!-- wp:tag-cloud {\"smallestFontSize\":\"8.5pt\",\"largestFontSize\":\"22.25pt\",\"showTagCounts\":true} /-->[1px|2px]<!-- wp:tag-cloud {\"smallestFontSize\":\"1px\",\"largestFontSize\":\"2px\",\"showTagCounts\":true} /-->[0.1em|0.3em]<!-- wp:tag-cloud {\"smallestFontSize\":\"0.1em\",\"largestFontSize\":\"0.3em\",\"showTagCounts\":true} /-->[1em|1e400]<!-- wp:tag-cloud {\"smallestFontSize\":\"1em\",\"largestFontSize\":\"1e400\",\"showTagCounts\":true} /-->[1e400em|1e400]<!-- wp:tag-cloud {\"smallestFontSize\":\"1e400em\",\"largestFontSize\":\"1e400\",\"showTagCounts\":true} /-->[-1e400em|1e400]<!-- wp:tag-cloud {\"smallestFontSize\":\"-1e400em\",\"largestFontSize\":\"1e400\",\"showTagCounts\":true} /-->[1e400em|1]<!-- wp:tag-cloud {\"smallestFontSize\":\"1e400em\",\"largestFontSize\":\"1\",\"showTagCounts\":true} /-->[3pt|1e20]<!-- wp:tag-cloud {\"smallestFontSize\":\"3pt\",\"largestFontSize\":\"1e20\",\"showTagCounts\":true} /-->[1e-7pt|2e-7]<!-- wp:tag-cloud {\"smallestFontSize\":\"1e-7pt\",\"largestFontSize\":\"2e-7\",\"showTagCounts\":true} /-->[100%|200%]<!-- wp:tag-cloud {\"smallestFontSize\":\"100%\",\"largestFontSize\":\"200%\",\"showTagCounts\":true} /-->[0|0]<!-- wp:tag-cloud {\"smallestFontSize\":\"0\",\"largestFontSize\":\"0\",\"showTagCounts\":true} /-->[abc|abc]<!-- wp:tag-cloud {\"smallestFontSize\":\"abc\",\"largestFontSize\":\"abc\",\"showTagCounts\":true} /-->[1,5em|2,5]<!-- wp:tag-cloud {\"smallestFontSize\":\"1,5em\",\"largestFontSize\":\"2,5\",\"showTagCounts\":true} /-->[0.1pt|0.3pt]<!-- wp:tag-cloud {\"smallestFontSize\":\"0.1pt\",\"largestFontSize\":\"0.3pt\",\"showTagCounts\":true} /-->[1.333rem|7.777]<!-- wp:tag-cloud {\"smallestFontSize\":\"1.333rem\",\"largestFontSize\":\"7.777\",\"showTagCounts\":true} /-->[100%|133.3333333333333333%]<!-- wp:tag-cloud {\"smallestFontSize\":\"100%\",\"largestFontSize\":\"133.3333333333333333%\",\"showTagCounts\":true} /-->"
+    },
+    {
+      "id": "tag-cloud-taxonomies",
+      "title": "taxonomies as the block type and PHP read them",
+      "url": "/",
+      "markup": "[\"1e1\"]<!-- wp:tag-cloud {\"taxonomy\":\"1e1\"} /-->[\" 2\"]<!-- wp:tag-cloud {\"taxonomy\":\" 2\"} /-->[\"2 \"]<!-- wp:tag-cloud {\"taxonomy\":\"2 \"} /-->[\"02\"]<!-- wp:tag-cloud {\"taxonomy\":\"02\"} /-->[\"7abc\"]<!-- wp:tag-cloud {\"taxonomy\":\"7abc\"} /-->[\"0x1A\"]<!-- wp:tag-cloud {\"taxonomy\":\"0x1A\"} /-->[-0]<!-- wp:tag-cloud {\"taxonomy\":-0} /-->[0]<!-- wp:tag-cloud {\"taxonomy\":0} /-->[1]<!-- wp:tag-cloud {\"taxonomy\":1} /-->[2]<!-- wp:tag-cloud {\"taxonomy\":2} /-->[3]<!-- wp:tag-cloud {\"taxonomy\":3} /-->[1.0]<!-- wp:tag-cloud {\"taxonomy\":1.0} /-->[100]<!-- wp:tag-cloud {\"taxonomy\":100} /-->[101]<!-- wp:tag-cloud {\"taxonomy\":101} /-->[-1]<!-- wp:tag-cloud {\"taxonomy\":-1} /-->[\"2\"]<!-- wp:tag-cloud {\"taxonomy\":\"2\"} /-->[\"0\"]<!-- wp:tag-cloud {\"taxonomy\":\"0\"} /-->[\"\"]<!-- wp:tag-cloud {\"taxonomy\":\"\"} /-->[true]<!-- wp:tag-cloud {\"taxonomy\":true} /-->[false]<!-- wp:tag-cloud {\"taxonomy\":false} /-->[\"true\"]<!-- wp:tag-cloud {\"taxonomy\":\"true\"} /-->[\"false\"]<!-- wp:tag-cloud {\"taxonomy\":\"false\"} /-->[\"1\"]<!-- wp:tag-cloud {\"taxonomy\":\"1\"} /-->[9223372036854775807]<!-- wp:tag-cloud {\"taxonomy\":9223372036854775807} /-->[1e400]<!-- wp:tag-cloud {\"taxonomy\":1e400} /-->[[]]<!-- wp:tag-cloud {\"taxonomy\":[]} /-->[[1]]<!-- wp:tag-cloud {\"taxonomy\":[1]} /-->[{}]<!-- wp:tag-cloud {\"taxonomy\":{}} /-->[{\"a\":1}]<!-- wp:tag-cloud {\"taxonomy\":{\"a\":1}} /-->[null]<!-- wp:tag-cloud {\"taxonomy\":null} /-->[\"post_tag\\u0000\"]<!-- wp:tag-cloud {\"taxonomy\":\"post_tag\\u0000\"} /-->[\"POST_TAG\"]<!-- wp:tag-cloud {\"taxonomy\":\"POST_TAG\"} /-->[\" post_tag\"]<!-- wp:tag-cloud {\"taxonomy\":\" post_tag\"} /-->[\"post_format\"]<!-- wp:tag-cloud {\"taxonomy\":\"post_format\"} /-->[\"category\"]<!-- wp:tag-cloud {\"taxonomy\":\"category\"} /-->[\"nav_menu\"]<!-- wp:tag-cloud {\"taxonomy\":\"nav_menu\"} /-->[\"wp_theme\"]<!-- wp:tag-cloud {\"taxonomy\":\"wp_theme\"} /-->[\"wp_template_part_area\"]<!-- wp:tag-cloud {\"taxonomy\":\"wp_template_part_area\"} /-->[\"wp_pattern_category\"]<!-- wp:tag-cloud {\"taxonomy\":\"wp_pattern_category\"} /-->[\"link_category\"]<!-- wp:tag-cloud {\"taxonomy\":\"link_category\"} /-->[\"post_tag,category\"]<!-- wp:tag-cloud {\"taxonomy\":\"post_tag,category\"} /-->[\"nope\"]<!-- wp:tag-cloud {\"taxonomy\":\"nope\"} /-->"
+    },
+    {
+      "id": "tag-cloud-categories",
+      "title": "categories by count, the most used one alone",
+      "url": "/",
+      "markup": "<!-- wp:tag-cloud {\"taxonomy\":\"category\",\"showTagCounts\":true} /--><!-- wp:tag-cloud {\"taxonomy\":\"category\",\"numberOfTags\":1} /-->"
+    },
+    {
+      "id": "tag-cloud-empty-parent",
+      "title": "an empty category stays while the category below it has posts; its count is 0",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "alpha",
+            "id": 1001,
+            "title": "Alpha",
+            "content": "Content of Alpha.",
+            "dateLocal": "2025-01-05 10:00:00",
+            "termRefs": [
+              "europe",
+              "cars",
+              "paint",
+              "food"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:tag-cloud {\"taxonomy\":\"category\",\"showTagCounts\":true} /--><!-- wp:tag-cloud {\"taxonomy\":\"category\",\"smallestFontSize\":\"10px\",\"largestFontSize\":\"5px\"} /-->"
+    },
+    {
+      "id": "tag-cloud-formats",
+      "title": "post formats by their labels",
+      "url": "/",
+      "markup": "<!-- wp:tag-cloud {\"taxonomy\":\"post_format\",\"showTagCounts\":true} /-->"
+    },
+    {
+      "id": "tag-cloud-counts-statuses",
+      "title": "private, draft, scheduled and pending posts count nowhere; a protected post counts",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "priv",
+            "id": 1501,
+            "title": "Priv",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "food"
+            ],
+            "status": "private"
+          },
+          {
+            "ref": "dr",
+            "id": 1502,
+            "title": "Dr",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "food"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "fu",
+            "id": 1503,
+            "title": "Fu",
+            "content": "x",
+            "dateLocal": "2030-01-01 00:00:00",
+            "termRefs": [
+              "food"
+            ],
+            "status": "future"
+          },
+          {
+            "ref": "pe",
+            "id": 1504,
+            "title": "Pe",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "food"
+            ],
+            "status": "pending"
+          },
+          {
+            "ref": "pw",
+            "id": 1505,
+            "title": "Pw",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "food",
+              "paint"
+            ],
+            "password": "x"
+          }
+        ]
+      },
+      "markup": "<!-- wp:tag-cloud {\"showTagCounts\":true} /--><!-- wp:tag-cloud {\"numberOfTags\":2} /-->"
+    },
+    {
+      "id": "tag-cloud-counts-as-admin",
+      "title": "an administrator sees the same counts",
+      "url": "/",
+      "asUser": "alice",
+      "writes": {
+        "posts": [
+          {
+            "ref": "priv",
+            "id": 1501,
+            "title": "Priv",
+            "content": "x",
+            "dateLocal": "2026-01-01 10:00:00",
+            "termRefs": [
+              "food"
+            ],
+            "status": "private"
+          }
+        ]
+      },
+      "markup": "<!-- wp:tag-cloud {\"showTagCounts\":true} /-->"
+    },
+    {
+      "id": "tag-cloud-no-tags",
+      "title": "no tag with posts, an unknown taxonomy, nav_menu: nothing",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "alpha",
+            "id": 1001,
+            "title": "Alpha",
+            "content": "Content of Alpha.",
+            "dateLocal": "2025-01-05 10:00:00",
+            "termRefs": [
+              "news"
+            ]
+          },
+          {
+            "ref": "bravo",
+            "id": 1002,
+            "title": "Bravo",
+            "content": "Content of Bravo.",
+            "authorRef": "bob",
+            "dateLocal": "2025-01-20 10:00:00",
+            "termRefs": [
+              "europe"
+            ]
+          },
+          {
+            "ref": "charlie",
+            "id": 1003,
+            "title": "Charlie",
+            "content": "Content of Charlie.",
+            "authorRef": "carol",
+            "dateLocal": "2025-02-10 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "sticky": true
+          }
+        ]
+      },
+      "markup": "<!-- wp:tag-cloud {} /-->|<!-- wp:tag-cloud {\"className\":\"x\"} /-->|<!-- wp:tag-cloud {\"taxonomy\":\"nope\"} /-->|<!-- wp:tag-cloud {\"taxonomy\":\"nav_menu\"} /-->"
+    },
+    {
+      "id": "tag-cloud-pretty-links",
+      "title": "pretty permalinks",
+      "url": "/",
+      "permalinkStructure": "/%year%/%postname%/",
+      "markup": "<!-- wp:tag-cloud {} /--><!-- wp:tag-cloud {\"taxonomy\":\"category\"} /--><!-- wp:tag-cloud {\"taxonomy\":\"post_format\"} /-->"
+    },
+    {
+      "id": "tag-cloud-on-a-tag-archive",
+      "title": "on a tag archive: no current tag",
+      "url": "/?tag=cars",
+      "markup": "<!-- wp:tag-cloud {\"showTagCounts\":true} /-->"
+    },
+    {
+      "id": "tag-cloud-on-a-single-post",
+      "title": "on a single post, twice",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:tag-cloud {\"numberOfTags\":1} /--><!-- wp:tag-cloud {\"numberOfTags\":2} /-->"
+    },
+    {
+      "id": "tag-cloud-wrapper",
+      "title": "wrapper supports",
+      "url": "/",
+      "markup": "<!-- wp:tag-cloud {\"numberOfTags\":1,\"className\":\"is-style-outline my\\\"x\",\"align\":\"center\",\"style\":{\"spacing\":{\"margin\":{\"top\":\"10px\"},\"padding\":{\"left\":\"3px\"}},\"typography\":{\"lineHeight\":\"2\",\"letterSpacing\":\"1px\",\"textTransform\":\"uppercase\"}},\"anchor\":\"a\\\"b\"} /--><!-- wp:tag-cloud {\"numberOfTags\":1,\"fontSize\":\"large\",\"fontFamily\":\"x\",\"backgroundColor\":\"red\",\"style\":{\"color\":{\"text\":\"#f00\"}}} /-->"
+    },
+    {
+      "id": "tag-cloud-nul-values",
+      "title": "NULs inside values",
+      "url": "/",
+      "markup": "[0]<!-- wp:tag-cloud {\"taxonomy\":\"post_tag\\u0000x\"} /-->[1]<!-- wp:tag-cloud {\"taxonomy\":\"\\u0000\"} /-->[2]<!-- wp:tag-cloud {\"smallestFontSize\":\"10\\u0000px\"} /-->[3]<!-- wp:tag-cloud {\"smallestFontSize\":\"10px\\u0000\"} /-->[4]<!-- wp:tag-cloud {\"smallestFontSize\":\"\\u000010px\"} /-->[5]<!-- wp:tag-cloud {\"largestFontSize\":\"30\\u0000px\"} /-->[6]<!-- wp:tag-cloud {\"showTagCounts\":\"\\u0000\"} /-->[7]<!-- wp:tag-cloud {\"numberOfTags\":\"1\\u0000\"} /-->"
+    },
+    {
+      "id": "tag-cloud-long-unit",
+      "title": "a smallestFontSize unit of 101 letters",
+      "url": "/",
+      "markup": "<!-- wp:tag-cloud {\"smallestFontSize\":\"1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"} /-->"
+    }
+  ]
+}
