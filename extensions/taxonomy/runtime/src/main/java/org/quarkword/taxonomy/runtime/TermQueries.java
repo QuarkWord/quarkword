@@ -3,14 +3,17 @@ package org.quarkword.taxonomy.runtime;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.TypedQuery;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteId;
@@ -340,43 +343,52 @@ public class TermQueries {
 
     /**
      * WordPress's childOf step: the descendants of {@code parent} among the results, depth first, siblings in result
-     * order.
+     * order; a term already listed as a parent on the way is neither listed nor descended into again, so a stored loop
+     * ends the walk. The walk keeps its own stack of pending siblings, so a hierarchy of any depth needs no thread stack,
+     * and each result is looked at once under its parent, so the time is linear in the results.
      */
-    private static List<TermSnapshot> descendants(
+    static List<TermSnapshot> descendants(
             TermId parent, List<TermSnapshot> results, Map<TermId, List<TermId>> children) {
         if (!children.containsKey(parent)) {
             // the taxonomy has a hierarchy, but the term is nobody's parent in it: nothing is below it
             return List.of();
         }
+        Map<TermId, List<TermSnapshot>> byParent = new HashMap<>();
+        for (TermSnapshot term : results) {
+            term.parent()
+                    .ifPresent(of -> byParent.computeIfAbsent(of, id -> new ArrayList<>())
+                            .add(term));
+        }
         List<TermSnapshot> out = new ArrayList<>();
         Set<TermId> ancestors = new HashSet<>();
         ancestors.add(parent);
-        collect(parent, results, children, ancestors, out);
-        return out;
-    }
-
-    private static void collect(
-            TermId parent,
-            List<TermSnapshot> results,
-            Map<TermId, List<TermId>> children,
-            Set<TermId> ancestors,
-            List<TermSnapshot> out) {
-        for (TermSnapshot term : results) {
-            if (ancestors.contains(term.id()) || !term.parent().equals(Optional.of(parent))) {
+        Deque<Iterator<TermSnapshot>> pending = new ArrayDeque<>();
+        pending.push(byParent.getOrDefault(parent, List.of()).iterator());
+        while (!pending.isEmpty()) {
+            Iterator<TermSnapshot> siblings = pending.peek();
+            if (!siblings.hasNext()) {
+                pending.pop();
+                continue;
+            }
+            TermSnapshot term = siblings.next();
+            if (ancestors.contains(term.id())) {
                 continue;
             }
             out.add(term);
             if (children.containsKey(term.id())) {
                 ancestors.add(term.id());
-                collect(term.id(), results, children, ancestors, out);
+                pending.push(byParent.getOrDefault(term.id(), List.of()).iterator());
             }
         }
+        return out;
     }
 
     /**
      * WordPress's padded counts: for each hierarchical taxonomy with a hierarchy in turn, every result term's count
      * becomes the number of distinct published posts of that taxonomy's types in it or in a result term below it. A term
-     * no such post touches keeps the count it had, so a later taxonomy's pass overrides an earlier one's.
+     * no such post touches keeps the count it had, so a later taxonomy's pass overrides an earlier one's. Each post walks
+     * up from each of its terms through the result terms and stops at a term it has already counted, so a stored loop
+     * ends the walk and a post costs the terms it reaches, never a copy of a set per term.
      */
     private List<TermSnapshot> padded(
             SiteId site,
@@ -384,8 +396,6 @@ public class TermQueries {
             List<TermSnapshot> results,
             Map<String, Map<TermId, List<TermId>>> hierarchy) {
         Map<TermId, Integer> counts = new HashMap<>();
-        Map<TermId, TermSnapshot> byId = new HashMap<>();
-        results.forEach(term -> byId.put(term.id(), term));
         List<Long> ids = results.stream().map(term -> term.id().value()).toList();
         for (TaxonomyDefinition taxonomy : taxonomies) {
             if (!taxonomy.hierarchical()
@@ -394,35 +404,44 @@ public class TermQueries {
                     || taxonomy.objectTypes().isEmpty()) {
                 continue;
             }
-            Map<TermId, Set<Long>> items = new HashMap<>();
+            // each result term's place, and its parent's place among the results (-1 outside them)
+            Map<TermId, Integer> place = new HashMap<>();
+            for (int i = 0; i < results.size(); i++) {
+                place.put(results.get(i).id(), i);
+            }
+            int[] parentPlace = new int[results.size()];
+            for (int i = 0; i < results.size(); i++) {
+                parentPlace[i] = results.get(i).parent().map(place::get).orElse(-1);
+            }
+            int[] touched = new int[results.size()];
+            long[] countedFor = new long[results.size()];
+            Arrays.fill(countedFor, -1);
+            // the rows come by post: a post walks up from each of its terms and stops at a term it already counted
             terms.getEntityManager()
                     .createQuery(
                             "select a.termId, a.postId from TermAssignmentEntity a, PostEntity p where a.siteId = :site"
                                     + " and p.siteId = :site and p.id = a.postId and a.termId in :ids"
-                                    + " and p.type in :types and p.status = 'publish'",
+                                    + " and p.type in :types and p.status = 'publish' order by a.postId",
                             Object[].class)
                     .setParameter("site", TenantIds.param(site))
                     .setParameter("ids", ids)
                     .setParameter("types", taxonomy.objectTypes())
                     .getResultStream()
-                    .forEach(row -> items.computeIfAbsent(TermId.of((Long) row[0]), id -> new HashSet<>())
-                            .add((Long) row[1]));
-            Map<TermId, Set<Long>> touched = new HashMap<>();
-            for (Map.Entry<TermId, Set<Long>> entry : items.entrySet()) {
-                touched.computeIfAbsent(entry.getKey(), id -> new HashSet<>()).addAll(entry.getValue());
-                Set<TermId> walked = new HashSet<>();
-                TermSnapshot current = byId.get(entry.getKey());
-                while (current != null && current.parent().isPresent() && walked.add(current.id())) {
-                    TermId parent = current.parent().get();
-                    touched.computeIfAbsent(parent, id -> new HashSet<>()).addAll(entry.getValue());
-                    current = byId.get(parent);
+                    .forEach(row -> {
+                        long post = (Long) row[1];
+                        Integer at = place.get(TermId.of((Long) row[0]));
+                        int i = at == null ? -1 : at;
+                        while (i >= 0 && countedFor[i] != post) {
+                            countedFor[i] = post;
+                            touched[i]++;
+                            i = parentPlace[i];
+                        }
+                    });
+            for (int i = 0; i < results.size(); i++) {
+                if (touched[i] > 0) {
+                    counts.put(results.get(i).id(), touched[i]);
                 }
             }
-            touched.forEach((id, posts) -> {
-                if (byId.containsKey(id)) {
-                    counts.put(id, posts.size());
-                }
-            });
         }
         if (counts.isEmpty()) {
             return results;
@@ -443,36 +462,56 @@ public class TermQueries {
                 .toList();
     }
 
-    /** WordPress's hiding in a hierarchical query: a term without count stays only when a descendant has one. */
+    /**
+     * WordPress's hiding in a hierarchical query: a term without count stays only when a descendant has one. The counted
+     * terms of the taxonomies concerned are read once, and each marks the terms above it, stopping at a term already
+     * marked (so a stored loop ends the walk): the time is linear in the taxonomy's terms, whatever its depth.
+     */
     private List<TermSnapshot> keepCounted(
             SiteId site, List<TermSnapshot> results, Map<String, Map<TermId, List<TermId>>> hierarchy) {
-        Map<TermId, List<TermId>> descendantsOfEmpty = new HashMap<>();
-        Set<Long> wanted = new HashSet<>();
+        Set<String> concerned = new LinkedHashSet<>();
         for (TermSnapshot term : results) {
-            if (term.count() == 0) {
-                List<TermId> descendants =
-                        TermHierarchy.children(term.id(), hierarchy.getOrDefault(term.taxonomy(), Map.of()));
-                descendantsOfEmpty.put(term.id(), descendants);
-                descendants.forEach(id -> wanted.add(id.value()));
+            if (term.count() == 0
+                    && !hierarchy
+                            .getOrDefault(term.taxonomy(), Map.of())
+                            .getOrDefault(term.id(), List.of())
+                            .isEmpty()) {
+                concerned.add(term.taxonomy());
             }
         }
-        Set<TermId> counted = new HashSet<>();
-        if (!wanted.isEmpty()) {
+        Set<TermId> marked = new HashSet<>();
+        if (!concerned.isEmpty()) {
+            Map<String, Map<TermId, TermId>> parents = new HashMap<>();
+            for (String taxonomy : concerned) {
+                Map<TermId, TermId> up = new HashMap<>();
+                hierarchy
+                        .getOrDefault(taxonomy, Map.of())
+                        .forEach((parent, children) -> children.forEach(child -> {
+                            if (!child.equals(parent)) {
+                                up.put(child, parent);
+                            }
+                        }));
+                parents.put(taxonomy, up);
+            }
             terms.getEntityManager()
                     .createQuery(
-                            "select t.id from TermEntity t where t.siteId = :site and t.id in :ids"
-                                    + " and t.termCount > 0",
-                            Long.class)
+                            "select t.id, t.taxonomy from TermEntity t where t.siteId = :site"
+                                    + " and t.taxonomy in :taxonomies and t.termCount > 0",
+                            Object[].class)
                     .setParameter("site", TenantIds.param(site))
-                    .setParameter("ids", List.copyOf(wanted))
+                    .setParameter("taxonomies", List.copyOf(concerned))
                     .getResultStream()
-                    .forEach(id -> counted.add(TermId.of(id)));
+                    .forEach(row -> {
+                        Map<TermId, TermId> up = parents.get((String) row[1]);
+                        TermId above = up.get(TermId.of((Long) row[0]));
+                        while (above != null && marked.add(above)) {
+                            above = up.get(above);
+                        }
+                    });
         }
         List<TermSnapshot> kept = new ArrayList<>();
         for (TermSnapshot term : results) {
-            if (term.count() > 0
-                    || descendantsOfEmpty.getOrDefault(term.id(), List.of()).stream()
-                            .anyMatch(counted::contains)) {
+            if (term.count() > 0 || marked.contains(term.id())) {
                 kept.add(term);
             }
         }

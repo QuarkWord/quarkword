@@ -168,7 +168,11 @@ and parents) and the orders of `TermOrder`; the Javadoc of `TermQuery`, `TermOrd
 Only "ASC" in any case is ascending; ties are broken by id. Names compare ignoring case and order by code point. A
 query without taxonomies walks no hierarchy, as in WordPress: a positive `parent` or `childOf` finds nothing, and
 `childless` and `padCounts` change nothing. Padded counts are computed for every result term with each queried
-hierarchical taxonomy's post types in turn, as WordPress computes them.
+hierarchical taxonomy's post types in turn, as WordPress computes them. The hierarchy steps (`childOf`'s descendants,
+hiding empty terms in a hierarchical query, padded counts) are loops with their own stacks and visit marks, not
+recursion: a hierarchy of any depth needs no thread stack, a stored loop ends them, and their memory grows with the
+terms and posts they meet. Hiding and `childOf` take time linear in the terms; a padded count walks each post up from
+its terms to the first term it has already counted, so its time grows with the posts times the depth, as WordPress's.
 `count` is `wp_count_terms`: it hides empty terms only when `hideEmpty` is turned on.
 
 `postTerms` with a collection of posts reads their terms together, as WordPress fills its term cache for a whole query
