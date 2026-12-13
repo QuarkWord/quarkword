@@ -93,6 +93,15 @@ public interface RenderScope {
     Optional<LoopItem> loopItem();
 
     /**
+     * The post WordPress's post data globals hold, the one {@code setup_postdata} last set up (and with it
+     * {@code $authordata}): the post of the last loop item ({@code BlockRenders.withLoopPost}), which stays set up when
+     * the item ends, or the post {@code BlockRenders.resetPostData} or {@code BlockRenders.setupPostData} set up; empty
+     * until one of them runs in the request. Unlike {@link #currentPost()} it is not restored when a block or an item
+     * ends. Read-only.
+     */
+    Optional<RenderPost> postDataPost();
+
+    /**
      * PHP's {@code uniqid(prefix)} in shape: {@code prefix} followed by 13 lower-case hexadecimal digits, eight of the
      * seconds and five of the microseconds of a time. The first call reads the clock; each later call of the request
      * takes the next microsecond, so the ids of a request never repeat and rise in order. A value another request has

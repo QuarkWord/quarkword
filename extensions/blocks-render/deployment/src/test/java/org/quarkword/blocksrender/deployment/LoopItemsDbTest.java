@@ -547,6 +547,58 @@ class LoopItemsDbTest {
         });
     }
 
+    /**
+     * The post data's post ({@code setup_postdata}'s, which WordPress's {@code $authordata} follows): none before any
+     * loop; each item's post, kept when the item and its block end; a reset gives the main query's first post, or
+     * leaves the last item's when the main query found nothing; latest-posts' setup gives the post it restores. The
+     * current post is restored meanwhile. php: an author title after these steps names the matching author.
+     */
+    @Test
+    void postDataPostFollowsTheLastSetUp() throws Exception {
+        PostSnapshot charlie = create("Charlie", "Content of Charlie.");
+        PostSnapshot kilo = create("Kilo", "Content of Kilo.");
+        PostSnapshot india = create("India", "Content of India.");
+        List<Object> home = inRequest(() -> {
+            queries.set(home(charlie, List.of(charlie, kilo)));
+            List<Object> seen = new ArrayList<>();
+            seen.add(postDataId());
+            renders.withLoopPost(kilo.renderPost(), LoopItem.secondary(scope.inTheLoop()), () -> {
+                seen.add(postDataId());
+                return null;
+            });
+            renders.withLoopPost(india.renderPost(), LoopItem.secondary(scope.inTheLoop()), () -> null);
+            seen.add(postDataId());
+            seen.add(currentId());
+            renders.resetPostData();
+            seen.add(postDataId());
+            renders.setupPostData(kilo.renderPost());
+            seen.add(postDataId());
+            return seen;
+        });
+        assertThat(home)
+                .containsExactly(
+                        0L,
+                        kilo.id().value(),
+                        india.id().value(),
+                        charlie.id().value(),
+                        charlie.id().value(),
+                        kilo.id().value());
+        List<Object> empty = inRequest(() -> {
+            queries.set(nothingFound());
+            List<Object> seen = new ArrayList<>();
+            renders.withLoopPost(india.renderPost(), LoopItem.secondary(scope.inTheLoop()), () -> null);
+            renders.resetPostData();
+            seen.add(postDataId());
+            seen.add(currentId());
+            return seen;
+        });
+        assertThat(empty).containsExactly(india.id().value(), 0L);
+    }
+
+    private long postDataId() {
+        return scope.postDataPost().map(post -> post.id().value()).orElse(0L);
+    }
+
     private long currentId() {
         return scope.currentPost().map(post -> post.id().value()).orElse(0L);
     }

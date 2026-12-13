@@ -382,6 +382,11 @@ public class RequestRenderScope implements RenderScope {
         return postData;
     }
 
+    @Override
+    public Optional<RenderPost> postDataPost() {
+        return postData.map(PostData::post);
+    }
+
     /** One entry of the current-post stack: the post, and the loop item that pushed it (none for a plain post). */
     private record Frame(Optional<RenderPost> post, Optional<LoopItem> item) {}
 

@@ -264,6 +264,10 @@ never see each other's ids, guards, caches or interactivity state (`RenderScopeS
 - `inTheLoop()` is `in_the_loop()`: the `inTheLoop` of the innermost running loop item (`loopItem()`), false outside
   any. It answers for the main query: true in its items and in an inherit loop's items, and in a secondary query's
   item what it was around the item.
+- `postDataPost()` is the post WordPress's post data globals hold (`setup_postdata`'s post, which also sets
+  `$authordata`): the last loop item's post, which stays set up after the item ends, or the post `resetPostData()` or
+  `setupPostData(previous)` set up; empty until one of them runs in the request. It is read-only and, unlike
+  `currentPost()`, not restored when a block ends.
 - `uniqid(prefix)` is PHP's `uniqid` in shape: the prefix and 13 lower-case hex digits (eight of seconds, five of
   microseconds). The first call reads the clock and each later call takes the next microsecond, so a request's ids
   never repeat and rise in order. The value depends on the clock in both, so parity compares the shape.
