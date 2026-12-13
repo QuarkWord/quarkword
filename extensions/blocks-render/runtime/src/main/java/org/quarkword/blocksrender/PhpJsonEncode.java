@@ -22,6 +22,10 @@ import java.util.Optional;
  * map whose keys are {@code "0"}, {@code "1"}, … in order is written as a list and an empty map as {@code []}; the key
  * order is kept; an integer beyond 64 bits is a float. A container nested 512 levels deep, a NaN or an infinity cannot
  * be encoded by PHP, and {@link #tryEncode} is then empty where WordPress gets {@code false}.
+ *
+ * <p>{@link #tryEncode(JsonNode, boolean, boolean)} adds two of PHP's flags: {@code JSON_HEX_TAG} writes {@code <} as
+ * {@code \u003C} and {@code >} as {@code \u003E} (upper-case digits, as PHP writes them), and
+ * {@code JSON_UNESCAPED_SLASHES} writes {@code /} as it is.
  */
 public final class PhpJsonEncode {
 
@@ -46,19 +50,31 @@ public final class PhpJsonEncode {
 
     /** The encoded text, or empty where PHP's {@code json_encode} returns {@code false}: too deep, NaN or infinite. */
     public static Optional<String> tryEncode(JsonNode node) {
-        Objects.requireNonNull(node, "node");
-        StringBuilder out = new StringBuilder();
-        return append(out, node, 0) ? Optional.of(out.toString()) : Optional.empty();
+        return tryEncode(node, false, false);
     }
 
-    private static boolean append(StringBuilder out, JsonNode node, int depth) {
+    /**
+     * The encoded text with PHP's {@code JSON_HEX_TAG} when {@code hexTag} and {@code JSON_UNESCAPED_SLASHES} when
+     * {@code unescapedSlashes}, or empty where PHP's {@code json_encode} returns {@code false}.
+     */
+    public static Optional<String> tryEncode(JsonNode node, boolean hexTag, boolean unescapedSlashes) {
+        Objects.requireNonNull(node, "node");
+        StringBuilder out = new StringBuilder();
+        Flags flags = new Flags(hexTag, unescapedSlashes);
+        return append(out, node, 0, flags) ? Optional.of(out.toString()) : Optional.empty();
+    }
+
+    /** The flags beyond the default ones. */
+    private record Flags(boolean hexTag, boolean unescapedSlashes) {}
+
+    private static boolean append(StringBuilder out, JsonNode node, int depth, Flags flags) {
         if (depth >= MAX_DEPTH && node.isContainerNode()) {
             return false;
         }
         switch (node.getNodeType()) {
             case NULL, MISSING -> out.append("null");
             case BOOLEAN -> out.append(node.booleanValue());
-            case STRING -> appendString(out, node.textValue());
+            case STRING -> appendString(out, node.textValue(), flags);
             case NUMBER -> {
                 return appendNumber(out, node);
             }
@@ -68,21 +84,21 @@ public final class PhpJsonEncode {
                     if (i > 0) {
                         out.append(',');
                     }
-                    if (!append(out, node.get(i), depth + 1)) {
+                    if (!append(out, node.get(i), depth + 1, flags)) {
                         return false;
                     }
                 }
                 out.append(']');
             }
             case OBJECT -> {
-                return appendObject(out, node, depth);
+                return appendObject(out, node, depth, flags);
             }
             default -> throw new IllegalArgumentException("not a JSON value: " + node.getNodeType());
         }
         return true;
     }
 
-    private static boolean appendObject(StringBuilder out, JsonNode node, int depth) {
+    private static boolean appendObject(StringBuilder out, JsonNode node, int depth, Flags flags) {
         boolean list = isList(node);
         out.append(list ? '[' : '{');
         boolean first = true;
@@ -92,10 +108,10 @@ public final class PhpJsonEncode {
             }
             first = false;
             if (!list) {
-                appendString(out, e.getKey());
+                appendString(out, e.getKey(), flags);
                 out.append(':');
             }
-            if (!append(out, e.getValue(), depth + 1)) {
+            if (!append(out, e.getValue(), depth + 1, flags)) {
                 return false;
             }
         }
@@ -175,14 +191,16 @@ public final class PhpJsonEncode {
         return printed;
     }
 
-    private static void appendString(StringBuilder out, String s) {
+    private static void appendString(StringBuilder out, String s, Flags flags) {
         out.append('"');
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
             switch (c) {
                 case '"' -> out.append("\\\"");
                 case '\\' -> out.append("\\\\");
-                case '/' -> out.append("\\/");
+                case '/' -> out.append(flags.unescapedSlashes() ? "/" : "\\/");
+                case '<' -> out.append(flags.hexTag() ? "\\u003C" : "<");
+                case '>' -> out.append(flags.hexTag() ? "\\u003E" : ">");
                 case '\b' -> out.append("\\b");
                 case '\f' -> out.append("\\f");
                 case '\n' -> out.append("\\n");

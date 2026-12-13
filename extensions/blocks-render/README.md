@@ -939,6 +939,8 @@ shortest digits that read back the same and no fraction on an integral value (`2
 `1e17` is `1.0e+17`), an integer beyond 64 bits as a float, a map keyed `"0"`, `"1"`, … in order as a list and `{}` as
 `[]`, keys in their order. `tryEncode` is empty where PHP's `json_encode` gives `false`: a value 512 containers deep,
 NaN or an infinity; `fromValues` then hashes the empty string, as WordPress hashes `false`.
+`tryEncode(node, hexTag, unescapedSlashes)` adds PHP's `JSON_HEX_TAG` (`<` and `>` as `\u003C` and `\u003E`) and
+`JSON_UNESCAPED_SLASHES` (`/` as it is), the flags of the core archives block's dropdown script.
 
 `RenderScope.assets()` collects, besides the style, script and module handles blocks enqueue (a style handle only when
 the `StyleRegistry` knows it or an `addInlineStyle` of the request registered it), the inline CSS of style
