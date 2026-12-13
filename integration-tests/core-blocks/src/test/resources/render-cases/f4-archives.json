@@ -1,0 +1,2458 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "archives-defaults-and-counts",
+      "title": "monthly, without and with counts",
+      "url": "/",
+      "markup": "<!-- wp:archives {} /--><!-- wp:archives {\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-month-plain-m",
+      "title": "on ?m=202501 no month is current",
+      "url": "/?m=202501",
+      "markup": "<!-- wp:archives {} /-->"
+    },
+    {
+      "id": "archives-month-pretty",
+      "title": "on /2025/01/ January is current, links pretty",
+      "url": "/2025/01/",
+      "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[monthly]<!-- wp:archives {\"type\":\"monthly\",\"displayAsDropdown\":true} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\",\"displayAsDropdown\":true} /-->[daily]<!-- wp:archives {\"type\":\"daily\",\"displayAsDropdown\":true} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\",\"displayAsDropdown\":true} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\",\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "archives-year-monthnum",
+      "title": "on ?year=2025&monthnum=1 January is current",
+      "url": "/?year=2025&monthnum=1",
+      "markup": "<!-- wp:archives {} /-->"
+    },
+    {
+      "id": "archives-every-type-single",
+      "title": "every type and an unknown one on a single post: the post is current",
+      "url": "/?p=1001",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\",\"showPostCounts\":true} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->[daily]<!-- wp:archives {\"type\":\"daily\",\"showPostCounts\":true} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\",\"showPostCounts\":true} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\",\"showPostCounts\":true} /-->[bogus]<!-- wp:archives {\"type\":\"bogus\"} /-->"
+    },
+    {
+      "id": "archives-dropdowns",
+      "title": "three dropdowns: ids 1 to 3, the hidden label, counts, an unknown type",
+      "url": "/",
+      "markup": "<!-- wp:archives {\"displayAsDropdown\":true} /--><!-- wp:archives {\"displayAsDropdown\":true,\"showLabel\":false,\"type\":\"yearly\",\"showPostCounts\":true} /--><!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"bogus\"} /-->"
+    },
+    {
+      "id": "archives-no-posts",
+      "title": "no published post: nothing to show, empty dropdowns",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "alpha",
+            "id": 1001,
+            "title": "Alpha",
+            "content": "Content of Alpha.",
+            "dateLocal": "2025-01-05 10:00:00",
+            "termRefs": [
+              "news",
+              "cars",
+              "paint",
+              "food"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "bravo",
+            "id": 1002,
+            "title": "Bravo",
+            "content": "Content of Bravo.",
+            "authorRef": "bob",
+            "dateLocal": "2025-01-20 10:00:00",
+            "termRefs": [
+              "europe",
+              "cars",
+              "paint"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "charlie",
+            "id": 1003,
+            "title": "Charlie",
+            "content": "Content of Charlie.",
+            "authorRef": "carol",
+            "dateLocal": "2025-02-10 10:00:00",
+            "termRefs": [
+              "uncategorized",
+              "cars"
+            ],
+            "sticky": true,
+            "status": "draft"
+          },
+          {
+            "ref": "delta",
+            "id": 1004,
+            "title": "Delta",
+            "content": "Content of Delta.",
+            "dateLocal": "2025-03-03 10:00:00",
+            "termRefs": [
+              "zeta"
+            ],
+            "format": "aside",
+            "status": "draft"
+          },
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "hotel",
+            "id": 1008,
+            "title": "Hotel",
+            "content": "<p>word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80</p>",
+            "dateLocal": "2025-05-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "india",
+            "id": 1009,
+            "title": "India",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+            "excerpt": "Hand <em>made</em> excerpt & more",
+            "dateLocal": "2025-05-20 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "juliet",
+            "id": 1010,
+            "title": "",
+            "content": "Untitled body.",
+            "dateLocal": "2025-06-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "mike",
+            "id": 1011,
+            "title": "Mike",
+            "content": "<!-- wp:paragraph -->\n<p>Block para one word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Second</p>\n<!-- /wp:paragraph -->",
+            "dateLocal": "2025-07-07 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "classic",
+            "id": 1012,
+            "title": "Classic",
+            "content": "First classic line\nsecond line\n\nNew para [gallery] tail",
+            "dateLocal": "2025-07-08 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "kilo",
+            "id": 1013,
+            "title": "Kilo",
+            "content": "Content of Kilo.",
+            "dateLocal": "2026-12-03 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          }
+        ]
+      },
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[monthly]<!-- wp:archives {\"type\":\"monthly\",\"displayAsDropdown\":true,\"showLabel\":false} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\",\"displayAsDropdown\":true,\"showLabel\":false} /-->[daily]<!-- wp:archives {\"type\":\"daily\",\"displayAsDropdown\":true,\"showLabel\":false} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true,\"showLabel\":false} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\",\"displayAsDropdown\":true,\"showLabel\":false} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\",\"displayAsDropdown\":true,\"showLabel\":false} /-->"
+    },
+    {
+      "id": "archives-every-type-home",
+      "title": "every type with counts on the home page",
+      "url": "/",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\",\"showPostCounts\":true} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->[daily]<!-- wp:archives {\"type\":\"daily\",\"showPostCounts\":true} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\",\"showPostCounts\":true} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-every-type-home-dropdown",
+      "title": "every type as a dropdown with counts",
+      "url": "/",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\",\"showPostCounts\":true,\"displayAsDropdown\":true} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true,\"displayAsDropdown\":true} /-->[daily]<!-- wp:archives {\"type\":\"daily\",\"showPostCounts\":true,\"displayAsDropdown\":true} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true,\"displayAsDropdown\":true} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\",\"showPostCounts\":true,\"displayAsDropdown\":true} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\",\"showPostCounts\":true,\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "archives-every-type-pretty-day",
+      "title": "every type under a day structure on the home page",
+      "url": "/",
+      "permalinkStructure": "/%year%/%monthnum%/%day%/%postname%/",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[monthly]<!-- wp:archives {\"type\":\"monthly\",\"displayAsDropdown\":true} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\",\"displayAsDropdown\":true} /-->[daily]<!-- wp:archives {\"type\":\"daily\",\"displayAsDropdown\":true} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\",\"displayAsDropdown\":true} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\",\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "archives-current-year",
+      "title": "the current lines at /?year=2025",
+      "url": "/?year=2025",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-year-m",
+      "title": "the current lines at /?m=2025",
+      "url": "/?m=2025",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-day",
+      "title": "the current lines at /?year=2025&monthnum=1&day=5",
+      "url": "/?year=2025&monthnum=1&day=5",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-day-m",
+      "title": "the current lines at /?m=20250105",
+      "url": "/?m=20250105",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-week",
+      "title": "the current lines at /?year=2025&w=1",
+      "url": "/?year=2025&w=1",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-week-m",
+      "title": "the current lines at /?m=2025&w=1",
+      "url": "/?m=2025&w=1",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-monthnum-zero",
+      "title": "the current lines at /?year=2025&monthnum=01",
+      "url": "/?year=2025&monthnum=01",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-category",
+      "title": "the current lines at /?category_name=news",
+      "url": "/?category_name=news",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-search-dated",
+      "title": "the current lines at /?s=a&year=2025&monthnum=1",
+      "url": "/?s=a&year=2025&monthnum=1",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-monthnum-only",
+      "title": "the current lines at /?monthnum=1",
+      "url": "/?monthnum=1",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-year-trailing",
+      "title": "the current lines at /?year=2025abc&monthnum=1",
+      "url": "/?year=2025abc&monthnum=1",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-year-zero-padded",
+      "title": "the current lines at /?year=02025&monthnum=01",
+      "url": "/?year=02025&monthnum=01",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-monthnum-fraction",
+      "title": "the current lines at /?year=2025&monthnum=1.5",
+      "url": "/?year=2025&monthnum=1.5",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-year-negative",
+      "title": "the current lines at /?year=-2025&monthnum=1",
+      "url": "/?year=-2025&monthnum=1",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-year-list",
+      "title": "the current lines at /?year[]=2025&monthnum=1",
+      "url": "/?year[]=2025&monthnum=1",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-m-and-vars",
+      "title": "the current lines at /?m=202501&year=2025&monthnum=1",
+      "url": "/?m=202501&year=2025&monthnum=1",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-day-and-week",
+      "title": "the current lines at /?year=2025&monthnum=1&day=5&w=1",
+      "url": "/?year=2025&monthnum=1&day=5&w=1",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-week-zero-padded",
+      "title": "the current lines at /?year=2025&w=01",
+      "url": "/?year=2025&w=01",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-m-and-year",
+      "title": "the current lines at /?m=2025&year=2025",
+      "url": "/?m=2025&year=2025",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-month-beyond-last-page",
+      "title": "the current lines at /?year=2025&monthnum=1&paged=2",
+      "url": "/?year=2025&monthnum=1&paged=2",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-page",
+      "title": "the current lines at /?page_id=1015",
+      "url": "/?page_id=1015",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-search",
+      "title": "the current lines at /?s=Delta",
+      "url": "/?s=Delta",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-not-found",
+      "title": "the current lines at /?p=99999",
+      "url": "/?p=99999",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[dd]<!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-current-pretty-year",
+      "title": "the current lines at /2025/, pretty",
+      "url": "/2025/",
+      "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->[monthly]<!-- wp:archives {\"type\":\"monthly\",\"displayAsDropdown\":true} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\",\"displayAsDropdown\":true} /-->[daily]<!-- wp:archives {\"type\":\"daily\",\"displayAsDropdown\":true} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\",\"displayAsDropdown\":true} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\",\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "archives-current-pretty-day",
+      "title": "the current lines at /2025/01/05/, pretty",
+      "url": "/2025/01/05/",
+      "permalinkStructure": "/%year%/%monthnum%/%day%/%postname%/",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->"
+    },
+    {
+      "id": "archives-current-private-as-admin",
+      "title": "an administrator on the private post: it is listed nowhere",
+      "url": "/?p=1006",
+      "asUser": "alice",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\",\"showPostCounts\":true} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->[daily]<!-- wp:archives {\"type\":\"daily\",\"showPostCounts\":true} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\",\"showPostCounts\":true} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-as-each-user",
+      "title": "the lists are the same for an author and an editor",
+      "url": "/",
+      "asUser": "carol",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\",\"showPostCounts\":true} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->[daily]<!-- wp:archives {\"type\":\"daily\",\"showPostCounts\":true} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\",\"showPostCounts\":true} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-as-editor",
+      "title": "the lists are the same for an editor",
+      "url": "/",
+      "asUser": "bob",
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\",\"showPostCounts\":true} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->[daily]<!-- wp:archives {\"type\":\"daily\",\"showPostCounts\":true} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\",\"showPostCounts\":true} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-attribute-types",
+      "title": "types and flags of other JSON types",
+      "url": "/",
+      "markup": "[t5]<!-- wp:archives {\"type\":5} /-->[tarr]<!-- wp:archives {\"type\":[\"yearly\"]} /-->[tempty]<!-- wp:archives {\"type\":\"\"} /-->[tY]<!-- wp:archives {\"type\":\"Yearly\"} /-->[tsp]<!-- wp:archives {\"type\":\" yearly\"} /-->[tnul]<!-- wp:archives {\"type\":\"yearly\\u0000x\"} /-->[cs1]<!-- wp:archives {\"showPostCounts\":\"1\",\"type\":\"yearly\"} /-->[ci1]<!-- wp:archives {\"showPostCounts\":1,\"type\":\"yearly\"} /-->[dd1]<!-- wp:archives {\"displayAsDropdown\":\"true\",\"type\":\"yearly\"} /-->[ddnull]<!-- wp:archives {\"displayAsDropdown\":null,\"type\":\"yearly\"} /-->[sl0]<!-- wp:archives {\"displayAsDropdown\":true,\"showLabel\":0,\"type\":\"yearly\"} /-->[slnull]<!-- wp:archives {\"displayAsDropdown\":true,\"showLabel\":null,\"type\":\"yearly\"} /-->"
+    },
+    {
+      "id": "archives-attribute-strings",
+      "title": "flags given as texts",
+      "url": "/",
+      "markup": "[cfalse]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":\"false\"} /-->[c0]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":\"0\"} /-->[cempty]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":\"\"} /-->[cint0]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":0} /-->[ctrue]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":\"true\"} /-->[cyes]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":\"yes\"} /-->[c2]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":2} /-->[cf]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":1.0} /-->[d0]<!-- wp:archives {\"type\":\"yearly\",\"displayAsDropdown\":\"0\"} /-->[dfalse]<!-- wp:archives {\"type\":\"yearly\",\"displayAsDropdown\":\"false\"} /-->[lfalse]<!-- wp:archives {\"type\":\"yearly\",\"displayAsDropdown\":true,\"showLabel\":\"false\"} /-->[l0]<!-- wp:archives {\"type\":\"yearly\",\"displayAsDropdown\":true,\"showLabel\":\"0\"} /-->[lempty]<!-- wp:archives {\"type\":\"yearly\",\"displayAsDropdown\":true,\"showLabel\":\"\"} /-->"
+    },
+    {
+      "id": "archives-attribute-casts",
+      "title": "PHP's casts of saved values",
+      "url": "/",
+      "markup": "[0]<!-- wp:archives {\"type\":\"3.7\"} /-->[1]<!-- wp:archives {\"type\":\"1e1\"} /-->[2]<!-- wp:archives {\"type\":\" 7\"} /-->[3]<!-- wp:archives {\"type\":\"7abc\"} /-->[4]<!-- wp:archives {\"type\":-0} /-->[5]<!-- wp:archives {\"type\":9223372036854775807} /-->[6]<!-- wp:archives {\"type\":9223372036854775808} /-->[7]<!-- wp:archives {\"type\":1e400} /-->[8]<!-- wp:archives {\"type\":true} /-->[9]<!-- wp:archives {\"type\":[\"monthly\"]} /-->[10]<!-- wp:archives {\"type\":{\"a\":\"monthly\"}} /-->[11]<!-- wp:archives {\"type\":\"monthly\\u0000\"} /-->[12]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":\"3.7\"} /-->[13]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":\"1e1\"} /-->[14]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":\" 7\"} /-->[15]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":-0} /-->[16]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":9223372036854775808} /-->[17]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":1e400} /-->[18]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":[1]} /-->[19]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":{\"a\":1}} /-->[20]<!-- wp:archives {\"type\":\"yearly\",\"displayAsDropdown\":1e400} /-->[21]<!-- wp:archives {\"type\":\"yearly\",\"displayAsDropdown\":[true]} /-->[22]<!-- wp:archives {\"type\":\"yearly\",\"displayAsDropdown\":true,\"showLabel\":\"7abc\"} /-->[23]<!-- wp:archives {\"type\":\"yearly\",\"displayAsDropdown\":true,\"showLabel\":{\"a\":0}} /-->"
+    },
+    {
+      "id": "archives-empty-type-dropdown",
+      "title": "an empty type lists months under Select Post; a type with a trailing blank lists nothing",
+      "url": "/",
+      "markup": "<!-- wp:archives {\"type\":\"\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"weekly \",\"displayAsDropdown\":true,\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-supports",
+      "title": "the wrapper's supports on a list and a dropdown",
+      "url": "/",
+      "markup": "<!-- wp:archives {\"type\":\"yearly\",\"className\":\"my \\\"x\",\"anchor\":\"an\",\"align\":\"wide\",\"style\":{\"color\":{\"text\":\"#f00\"},\"spacing\":{\"padding\":\"3px\"}},\"fontSize\":\"large\"} /--><!-- wp:archives {\"type\":\"yearly\",\"displayAsDropdown\":true,\"className\":\"dd\",\"anchor\":\"an2\",\"backgroundColor\":\"red\"} /-->"
+    },
+    {
+      "id": "archives-nothing-with-supports",
+      "title": "nothing to show, with the wrapper's supports",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "alpha",
+            "id": 1001,
+            "title": "Alpha",
+            "content": "Content of Alpha.",
+            "dateLocal": "2025-01-05 10:00:00",
+            "termRefs": [
+              "news",
+              "cars",
+              "paint",
+              "food"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "bravo",
+            "id": 1002,
+            "title": "Bravo",
+            "content": "Content of Bravo.",
+            "authorRef": "bob",
+            "dateLocal": "2025-01-20 10:00:00",
+            "termRefs": [
+              "europe",
+              "cars",
+              "paint"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "charlie",
+            "id": 1003,
+            "title": "Charlie",
+            "content": "Content of Charlie.",
+            "authorRef": "carol",
+            "dateLocal": "2025-02-10 10:00:00",
+            "termRefs": [
+              "uncategorized",
+              "cars"
+            ],
+            "sticky": true,
+            "status": "draft"
+          },
+          {
+            "ref": "delta",
+            "id": 1004,
+            "title": "Delta",
+            "content": "Content of Delta.",
+            "dateLocal": "2025-03-03 10:00:00",
+            "termRefs": [
+              "zeta"
+            ],
+            "format": "aside",
+            "status": "draft"
+          },
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "hotel",
+            "id": 1008,
+            "title": "Hotel",
+            "content": "<p>word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80</p>",
+            "dateLocal": "2025-05-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "india",
+            "id": 1009,
+            "title": "India",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+            "excerpt": "Hand <em>made</em> excerpt & more",
+            "dateLocal": "2025-05-20 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "juliet",
+            "id": 1010,
+            "title": "",
+            "content": "Untitled body.",
+            "dateLocal": "2025-06-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "mike",
+            "id": 1011,
+            "title": "Mike",
+            "content": "<!-- wp:paragraph -->\n<p>Block para one word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Second</p>\n<!-- /wp:paragraph -->",
+            "dateLocal": "2025-07-07 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "classic",
+            "id": 1012,
+            "title": "Classic",
+            "content": "First classic line\nsecond line\n\nNew para [gallery] tail",
+            "dateLocal": "2025-07-08 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          },
+          {
+            "ref": "kilo",
+            "id": 1013,
+            "title": "Kilo",
+            "content": "Content of Kilo.",
+            "dateLocal": "2026-12-03 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "draft"
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"className\":\"c1\",\"anchor\":\"a1\",\"style\":{\"color\":{\"text\":\"#0f0\"}}} /--><!-- wp:archives {\"displayAsDropdown\":true,\"showLabel\":false,\"className\":\"c2\",\"anchor\":\"a2\"} /--><!-- wp:archives {\"type\":\"bogus\",\"className\":\"c3\"} /-->"
+    },
+    {
+      "id": "archives-titles",
+      "title": "titles: markup, quotes, 0, empty after stripping, entities, a script",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "t1",
+            "id": 1501,
+            "title": "Tom's \"big\" <b>day</b> & more -- yes...",
+            "content": "x",
+            "dateLocal": "2026-12-10 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "t2",
+            "id": 1502,
+            "title": "0",
+            "content": "x",
+            "dateLocal": "2026-12-09 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "t3",
+            "id": 1503,
+            "title": "<b></b>",
+            "content": "x",
+            "dateLocal": "2026-12-08 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "t4",
+            "id": 1504,
+            "title": "&amp; &lt;x&gt; &#8220;",
+            "content": "x",
+            "dateLocal": "2026-12-07 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "t5",
+            "id": 1505,
+            "title": "K<script>alert(1)</script>'q\"",
+            "content": "x",
+            "dateLocal": "2026-12-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "t6",
+            "id": 1506,
+            "title": "0.0",
+            "content": "x",
+            "dateLocal": "2026-12-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "t7",
+            "id": 1507,
+            "title": "a  b\ttab",
+            "content": "x",
+            "dateLocal": "2026-12-04 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"postbypost\"} /--><!-- wp:archives {\"type\":\"postbypost\",\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "archives-ties",
+      "title": "posts of one date: the highest id first; titles of one letter case apart",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "tie-a",
+            "id": 1501,
+            "title": "Tie A",
+            "content": "x",
+            "dateLocal": "2025-08-20 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "tie-b",
+            "id": 1502,
+            "title": "Tie B",
+            "content": "x",
+            "dateLocal": "2025-08-20 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "apple",
+            "id": 1503,
+            "title": "apple",
+            "content": "x",
+            "dateLocal": "2025-08-21 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "banana",
+            "id": 1504,
+            "title": "Banana",
+            "content": "x",
+            "dateLocal": "2025-08-22 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cherry",
+            "id": 1505,
+            "title": "cherry",
+            "content": "x",
+            "dateLocal": "2025-08-23 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"postbypost\"} /--><!-- wp:archives {\"type\":\"alpha\"} /-->"
+    },
+    {
+      "id": "archives-year-end",
+      "title": "posts at the last second of a year and the first of the next",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "e1",
+            "id": 1501,
+            "title": "E1",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "e2",
+            "id": 1502,
+            "title": "E2",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\",\"showPostCounts\":true} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->[daily]<!-- wp:archives {\"type\":\"daily\",\"showPostCounts\":true} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\",\"showPostCounts\":true} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-old-years",
+      "title": "posts in 1000 and 1969",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "old",
+            "id": 1501,
+            "title": "Old",
+            "content": "x",
+            "dateLocal": "1000-01-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "epoch",
+            "id": 1502,
+            "title": "Epoch",
+            "content": "x",
+            "dateLocal": "1969-12-31 23:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\"} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\"} /-->[daily]<!-- wp:archives {\"type\":\"daily\"} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\"} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\"} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\"} /-->"
+    },
+    {
+      "id": "archives-pages-and-statuses",
+      "title": "pages, pending and private posts are never counted",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "pg",
+            "id": 1501,
+            "title": "Pg",
+            "content": "x",
+            "dateLocal": "2019-05-05 10:00:00",
+            "termRefs": [],
+            "type": "page"
+          },
+          {
+            "ref": "pend",
+            "id": 1502,
+            "title": "Pend",
+            "content": "x",
+            "dateLocal": "2017-05-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "pending"
+          },
+          {
+            "ref": "priv",
+            "id": 1503,
+            "title": "Priv",
+            "content": "x",
+            "dateLocal": "2018-05-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "status": "private"
+          },
+          {
+            "ref": "prot",
+            "id": 1504,
+            "title": "Prot",
+            "content": "x",
+            "dateLocal": "2016-05-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "password": "pw"
+          }
+        ]
+      },
+      "markup": "[monthly]<!-- wp:archives {\"type\":\"monthly\",\"showPostCounts\":true} /-->[yearly]<!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->[daily]<!-- wp:archives {\"type\":\"daily\",\"showPostCounts\":true} /-->[weekly]<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /-->[postbypost]<!-- wp:archives {\"type\":\"postbypost\",\"showPostCounts\":true} /-->[alpha]<!-- wp:archives {\"type\":\"alpha\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-date-format-markup",
+      "title": "a date format with markup and quotes",
+      "url": "/",
+      "options": {
+        "date_format": "j \\<\\b\\>F\\<\\/\\b\\> 'y \"Y\" l"
+      },
+      "markup": "<!-- wp:archives {\"type\":\"daily\"} /--><!-- wp:archives {\"type\":\"weekly\"} /--><!-- wp:archives {\"type\":\"daily\",\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "archives-date-format-empty",
+      "title": "an empty date format",
+      "url": "/",
+      "options": {
+        "date_format": ""
+      },
+      "markup": "<!-- wp:archives {\"type\":\"daily\"} /--><!-- wp:archives {\"type\":\"weekly\"} /-->"
+    },
+    {
+      "id": "archives-date-format-entities",
+      "title": "a date format with an ampersand and an entity's letters",
+      "url": "/",
+      "options": {
+        "date_format": "F j & Y &amp; --"
+      },
+      "markup": "<!-- wp:archives {\"type\":\"daily\"} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /-->"
+    },
+    {
+      "id": "archives-locale-option",
+      "title": "a site language without its translations",
+      "url": "/",
+      "options": {
+        "WPLANG": "fr_FR"
+      },
+      "markup": "<!-- wp:archives {} /--><!-- wp:archives {\"displayAsDropdown\":true,\"type\":\"daily\"} /-->"
+    },
+    {
+      "id": "archives-weeks-start-0",
+      "title": "weeks under start_of_week '0', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "0"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-1",
+      "title": "weeks under start_of_week '1', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "1"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-2",
+      "title": "weeks under start_of_week '2', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "2"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-3",
+      "title": "weeks under start_of_week '3', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "3"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-4",
+      "title": "weeks under start_of_week '4', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "4"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-5",
+      "title": "weeks under start_of_week '5', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "5"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-6",
+      "title": "weeks under start_of_week '6', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "6"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-7",
+      "title": "weeks under start_of_week '7', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "7"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-8",
+      "title": "weeks under start_of_week '8', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "8"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-9",
+      "title": "weeks under start_of_week '13', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "13"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-10",
+      "title": "weeks under start_of_week '-1', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "-1"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-11",
+      "title": "weeks under start_of_week '-6', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "-6"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-12",
+      "title": "weeks under start_of_week '-8', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "-8"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-13",
+      "title": "weeks under start_of_week 'x', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "x"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-14",
+      "title": "weeks under start_of_week '', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": ""
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-15",
+      "title": "weeks under start_of_week '1.5', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "1.5"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-16",
+      "title": "weeks under start_of_week ' 2', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": " 2"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-17",
+      "title": "weeks under start_of_week '2abc', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "2abc"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-18",
+      "title": "weeks under start_of_week '2.5', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "2.5"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-19",
+      "title": "weeks under start_of_week '-1.5', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "-1.5"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-20",
+      "title": "weeks under start_of_week '1e1', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "1e1"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-weeks-start-21",
+      "title": "weeks under start_of_week '0x1A', over two year ends",
+      "url": "/",
+      "options": {
+        "start_of_week": "0x1A"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "y1",
+            "id": 1501,
+            "title": "Y1",
+            "content": "x",
+            "dateLocal": "2024-12-29 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y2",
+            "id": 1502,
+            "title": "Y2",
+            "content": "x",
+            "dateLocal": "2024-12-31 23:59:59",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y3",
+            "id": 1503,
+            "title": "Y3",
+            "content": "x",
+            "dateLocal": "2025-01-01 00:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y4",
+            "id": 1504,
+            "title": "Y4",
+            "content": "x",
+            "dateLocal": "2025-01-04 12:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y5",
+            "id": 1505,
+            "title": "Y5",
+            "content": "x",
+            "dateLocal": "2020-12-31 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "y6",
+            "id": 1506,
+            "title": "Y6",
+            "content": "x",
+            "dateLocal": "2021-01-03 08:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:archives {\"type\":\"weekly\",\"showPostCounts\":true} /--><!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"yearly\",\"showPostCounts\":true} /-->"
+    },
+    {
+      "id": "archives-in-a-loop",
+      "title": "in a post template, each item's post is current; after the loop the global post again",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":2,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- wp:archives {\"type\":\"postbypost\",\"displayAsDropdown\":true} /--><!-- wp:archives {\"type\":\"alpha\"} /--><!-- /wp:post-template --></div><!-- /wp:query --><!-- wp:archives {\"type\":\"postbypost\"} /-->"
+    },
+    {
+      "id": "archives-in-the-content",
+      "title": "through the_content on a single post: that post is current",
+      "url": "/?p=1004",
+      "mode": "the_content",
+      "markup": "<!-- wp:archives {\"type\":\"postbypost\"} /--><!-- wp:archives {\"displayAsDropdown\":true} /-->"
+    }
+  ]
+}

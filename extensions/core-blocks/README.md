@@ -651,6 +651,27 @@ no-results and total) each build the query from the block context's `query` and 
   the visitor has not given shows `This content is password protected.` After the list the post data is the global
   post the block found, as WordPress's `setup_postdata` leaves it. Authors, terms and shown featured images are read
   once per list.
+- `core/archives` (`ArchivesRenderer`, `ArchiveLinks`): WordPress's `wp_get_archives` over the site's published posts
+  of type `post` (never a private, draft or scheduled post, whoever views; password-protected posts count, listed
+  without a prefix). `type` `monthly` (also when empty), `yearly`, `daily` and `weekly` list one line per group of the
+  local post date, newest first, from `PostArchives`, with `&nbsp;(<posts>)` after the link for `showPostCounts`;
+  `postbypost` (newest first) and `alpha` (by title, as the posts module orders titles) list every post, its title
+  through the `the_title` filters with its tags stripped, or its id when the stored title is empty or `0`; another
+  type lists nothing. A month's text is its English name and year, a day's the `date_format` date, a week's its first
+  and last days in that format joined by `&#8211;`, the week starting on the `start_of_week` day on or before its
+  oldest post's date (the option read as PHP reads it, fractions and values above 6 included; D63), linked to
+  `<home>/?m=<year>&w=<week>`, and a week whose number is that of the line just written (the same number in the year
+  before, as a shifted week start can give) is left out, as WordPress leaves it out; month, year and day links follow the permalink structure. Each line's text is
+  texturized, not escaped (titles and the date format are stored through the save filters), and its address escaped:
+  `\t<li><a href='…'>…</a>…</li>\n`, or for a dropdown `\t<option value='…'> … </option>\n`. A group is current
+  (`aria-current="page"`, or `selected='selected'`) on an archive request whose `year`, `monthnum`, `day` or `w`
+  query variables name it; a post when it is the global post (the loop item's inside a loop). A list with no line is
+  `<div wrapper>No archives to show.</div>`. `displayAsDropdown` writes the `Archives` label (screen-reader text
+  without `showLabel`), a select whose first option names the saved type (`Select Month`, `Year`, `Day`, `Week`,
+  else `Select Post`), the lines, and WordPress's inline script with its arguments encoded as `wp_json_encode` with
+  `JSON_HEX_TAG | JSON_UNESCAPED_SLASHES` encodes them; its id is the request's next `wp-block-archives-<n>`.
+  Archives are not capped: each type reads its groups or its posts in one go, whatever the site holds, the posts
+  without their bodies (`Posts.listed`), so a list's memory grows with what it prints.
 
 ## Configuration
 
@@ -815,11 +836,11 @@ blocks module's, and the oEmbed limit blocks-render's:
   featured images stay apart. `PostContentDepthTest` renders posts that reach themselves through `core/post-content`
   cold: with `-Dcold.depth=true` it runs with `ListDepthTest`, and no other class, in a JVM that only interprets
   (`-Xint`), on a 512 KB thread; CI runs it on both databases.
-- The query blocks have hand tests (`QueryDbTest`, `PostTemplateDbTest`, `BlockQueriesDbTest`, `QueryPaginationDbTest`, `QueryPaginationNumbersDbTest`, `QueryNoResultsTotalDbTest`, `QueryTitleDbTest`, `TermBlocksDbTest`, `LatestPostsDbTest`, on PostgreSQL and MySQL) with values
+- The query blocks have hand tests (`QueryDbTest`, `PostTemplateDbTest`, `BlockQueriesDbTest`, `QueryPaginationDbTest`, `QueryPaginationNumbersDbTest`, `QueryNoResultsTotalDbTest`, `QueryTitleDbTest`, `TermBlocksDbTest`, `LatestPostsDbTest`, `ArchivesDbTest`, on PostgreSQL and MySQL) with values
   taken from WordPress 7.1.3 runs. `ListVisibilityDbTest` checks what the lists show to a visitor, an author, an
   editor and an administrator, and `HostileQueryContextDbTest` the saved query contexts and requests built to hurt a
   site; `HostilePaginationUrlsDbTest` checks that hostile request addresses reflected into the pagination links
-  parse into exactly WordPress's tags and attributes. `HostileListBlocksTest` renders term templates over 10,000 tags. `LoopPrimingDbTest` counts a loop's statements for 10 and 50 posts and checks that what is primed shows what
+  parse into exactly WordPress's tags and attributes. `HostileListBlocksTest` renders term templates over 10,000 tags and archives over thirty years of daily posts. `LoopPrimingDbTest` counts a loop's statements for 10 and 50 posts and checks that what is primed shows what
   the blocks show without it, and `ListBlocksIsolationDbTest` that two requests on two sites keep their loops apart. `ListDepthTest` renders Query blocks that reach themselves through `core/post-content` cold, beside
   `PostContentDepthTest` in the same run, and latest posts lists that show their own posts in full.
 
@@ -884,3 +905,4 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D60 | Each id list of a Query context (`exclude`, `parents`, `author`) keeps its first 10,000 distinct ids, and its term lists (`categoryIds`, `tagIds`, `taxQuery`) keep their first 10,000 distinct ids between them, so that a saved list of a megabyte never asks the database for more parameters than one statement takes (about 65,000 on both databases; the taxonomy module also refuses more than 30,000 term ids in one query's clauses, which five full term lists would pass, hence one budget for all of them); an included term list the limit leaves with no id matches nothing, and an excluded one excludes nothing. A terms query's `include` and a latest posts list's `categories` keep their first 10,000 distinct ids too. WordPress writes every id into its SQL. |
 | D61 | The term blocks show no term of a taxonomy the viewer may not read (a template part area, a theme, for a visitor), nor of `nav_menu`, which QuarkWord does not register: a term template listing one, or naming it among others, lists nothing, and a term name, count or description of such a term writes nothing; an administrator sees template part areas. WordPress lists them to anyone, menu names included. |
 | D62 | A terms query's `taxonomy` names a taxonomy only as registered: `CATEGORY`, `Category`, `category ` or `category` followed by a NUL lists nothing. WordPress's MySQL comparison ignores letter case, trailing blanks and NULs, so it lists that taxonomy's terms, flat, since it does not see the name as hierarchical. |
+| D63 | An archives week whose first or last second does not fit in PHP's integer under the site's `start_of_week` (a value of `9223372036854775807`, which the option's save filter keeps, or a text such as `1e400` written straight into the database), or whose dates PHP cannot read back (a year of hundreds of billions, as `99999999999999` gives), starts on Sunday, as it does without the option. WordPress stops the page with a `TypeError` or a fatal error when it formats that week's dates. |

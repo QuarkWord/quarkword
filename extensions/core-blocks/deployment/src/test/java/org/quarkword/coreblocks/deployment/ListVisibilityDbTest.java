@@ -166,6 +166,33 @@ class ListVisibilityDbTest {
     }
 
     @Test
+    void archivesCountPublishedPostsOnly() throws Exception {
+        SiteId other = fixtures.site("Other site");
+        fixtures.create(other, PostFixtures.post("Elsewhere", "<p>Content of Elsewhere.</p>"));
+        // php: the same months, counts and posts whoever views: no private post even for an administrator, no draft,
+        // no scheduled post, nothing of another site; the protected post counted and listed without its prefix
+        String types = "";
+        for (String type : new String[] {"monthly", "yearly", "daily", "weekly", "postbypost", "alpha"}) {
+            types += "<!-- wp:archives {\"type\":\"" + type + "\",\"showPostCounts\":true} /-->";
+        }
+        List<String> html = renderInOneRequest(
+                types,
+                List.of(
+                        Optional.empty(),
+                        Optional.of(site.carol().id()),
+                        Optional.of(site.bob().id()),
+                        Optional.of(site.alice().id())));
+        for (String page : html) {
+            assertThat(page).isEqualTo(html.get(0));
+            assertThat(page)
+                    .contains(">May 2025</a>&nbsp;(2)</li>")
+                    .contains(">2025</a>&nbsp;(10)</li>", ">2026</a>&nbsp;(1)</li>")
+                    .contains(">Echo</a></li>")
+                    .doesNotContain("April 2025", "January 2027", "Foxtrot", "Golf", "Lima", "Elsewhere", "Protected");
+        }
+    }
+
+    @Test
     void whatALoopPrimesForOneViewerServesNoOther() throws Exception {
         // featured images, authors and terms of a private post and a public one, read in one request by an
         // administrator first, then by a visitor: the visitor's list shows nothing of the private post

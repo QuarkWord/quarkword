@@ -228,6 +228,47 @@ class ListBlocksIsolationDbTest {
         }
     }
 
+    @Test
+    void archivesIdsAndPostsArePerRequest() throws Exception {
+        // two requests on two sites, each with two archives dropdowns of its posts around a step both meet at: each
+        // numbers its dropdowns 1 and 2 and lists its own site's post only
+        Site main = site(PostFixtures.MAIN, "Alpha");
+        Site other = site(fixtures.site("beta"), "Beta");
+        String markup = "<!-- wp:archives {\"type\":\"postbypost\",\"displayAsDropdown\":true} /-->"
+                + "<!-- wp:qw-test/loop-step /-->"
+                + "<!-- wp:archives {\"type\":\"alpha\",\"displayAsDropdown\":true} /-->";
+        steps.barrier = new CyclicBarrier(2);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService workers = Executors.newFixedThreadPool(2);
+        List<String> pages = new ArrayList<>();
+        try {
+            List<Future<String>> renders = new ArrayList<>();
+            for (Site each : List.of(main, other)) {
+                renders.add(workers.submit(() -> {
+                    start.await();
+                    return render(each.id(), each.post(), markup);
+                }));
+            }
+            start.countDown();
+            for (Future<String> render : renders) {
+                pages.add(render.get(5, TimeUnit.MINUTES));
+            }
+        } finally {
+            workers.shutdownNow();
+            steps.barrier = null;
+        }
+        for (int i = 0; i < 2; i++) {
+            Site own = i == 0 ? main : other;
+            Site notOwn = i == 0 ? other : main;
+            String page = pages.get(i);
+            assertThat(count(page, "<select id=\"wp-block-archives-1\"")).isEqualTo(1);
+            assertThat(count(page, "<select id=\"wp-block-archives-2\"")).isEqualTo(1);
+            assertThat(page).doesNotContain("wp-block-archives-3");
+            assertThat(count(page, "> " + own.post().title() + " </option>")).isEqualTo(2);
+            assertThat(page).doesNotContain(notOwn.post().title());
+        }
+    }
+
     /** {@code html} shows {@code own}'s post, author, category and image, and nothing of {@code other}'s. */
     private static void assertOwn(String html, Site own, Site other) {
         assertThat(html)

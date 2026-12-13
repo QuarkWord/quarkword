@@ -178,6 +178,138 @@ class HostileListBlocksTest {
         }
     }
 
+    @Test
+    void dailyArchivesOverThirtyYears() throws Exception {
+        // a published post a day from 1996 to 2025: a line a day, newest first, read in one go; what the lists read
+        // and run is the same for ten days and for thirty years, and what they allocate grows with what they print
+        List<String> markups = List.of(
+                "<!-- wp:archives {\"type\":\"daily\",\"showPostCounts\":true} /-->",
+                "<!-- wp:archives {\"type\":\"weekly\",\"displayAsDropdown\":true} /-->",
+                "<!-- wp:archives {\"type\":\"monthly\",\"showPostCounts\":true} /-->");
+        Statistics statistics = sessions.getStatistics();
+        statistics.setStatisticsEnabled(true);
+        try {
+            insertDays(0, 10);
+            long[] statements = new long[markups.size()];
+            for (int i = 0; i < markups.size(); i++) {
+                String markup = markups.get(i);
+                terms(markup);
+                long start = statistics.getPrepareStatementCount();
+                terms(markup);
+                statements[i] = statistics.getPrepareStatementCount() - start;
+            }
+            insertDays(10, DAYS);
+            String[] html = new String[markups.size()];
+            for (int i = 0; i < markups.size(); i++) {
+                String markup = markups.get(i);
+                terms(markup);
+                long start = statistics.getPrepareStatementCount();
+                html[i] = Bounded.bounded("archives " + i + " over thirty years", DAYS * 100L, () -> terms(markup));
+                assertThat(statistics.getPrepareStatementCount() - start)
+                        .as(markup)
+                        .isEqualTo(statements[i])
+                        .isBetween(1L, 6L);
+            }
+            assertThat(count(html[0], "<li>")).isEqualTo(DAYS);
+            assertThat(html[0])
+                    .contains("/?m=20251231'>December 31, 2025</a>&nbsp;(1)</li>")
+                    .endsWith("/?m=19960101'>January 1, 1996</a>&nbsp;(1)</li>\n</ul>");
+            // the weeks of thirty years, each year's first and last split from the year around it
+            assertThat(count(html[1], "<option value='")).isBetween(30 * 52, 30 * 54);
+            assertThat(count(html[2], "<li>")).isEqualTo(360);
+            assertThat(html[2]).contains(">February 2024</a>&nbsp;(29)</li>");
+        } finally {
+            statistics.setStatisticsEnabled(false);
+            Jdbc.update(dataSource, "delete from qw_post where site_id = 1 and slug like 'bulk-day-%'");
+        }
+    }
+
+    @Test
+    void postByPostOverTenThousandPosts() throws Exception {
+        // archives of posts list every published post (WordPress has no limit either), read in one statement: the
+        // statements are the same for ten posts and for thirty years of them, and memory grows with the list
+        List<String> markups = List.of(
+                "<!-- wp:archives {\"type\":\"postbypost\"} /-->",
+                "<!-- wp:archives {\"type\":\"alpha\",\"displayAsDropdown\":true} /-->");
+        Statistics statistics = sessions.getStatistics();
+        statistics.setStatisticsEnabled(true);
+        try {
+            insertDays(0, 10);
+            long[] statements = new long[markups.size()];
+            for (int i = 0; i < markups.size(); i++) {
+                String markup = markups.get(i);
+                terms(markup);
+                long start = statistics.getPrepareStatementCount();
+                terms(markup);
+                statements[i] = statistics.getPrepareStatementCount() - start;
+            }
+            insertDays(10, DAYS);
+            for (int i = 0; i < markups.size(); i++) {
+                String markup = markups.get(i);
+                terms(markup);
+                long start = statistics.getPrepareStatementCount();
+                String html = Bounded.bounded("archives of posts " + i, DAYS * 200L, () -> terms(markup));
+                assertThat(statistics.getPrepareStatementCount() - start)
+                        .as(markup)
+                        .isEqualTo(statements[i])
+                        .isBetween(1L, 6L);
+                assertThat(count(html, i == 0 ? "<li>" : "<option value='")).isGreaterThanOrEqualTo(DAYS);
+            }
+        } finally {
+            statistics.setStatisticsEnabled(false);
+            Jdbc.update(dataSource, "delete from qw_post where site_id = 1 and slug like 'bulk-day-%'");
+        }
+    }
+
+    @Test
+    void postByPostOfLargePosts() throws Exception {
+        // 2,000 posts of 50 KB each: the lists read their titles and links, never the bodies, so what a render
+        // allocates grows with the list it prints, not with the 100 MB the posts hold
+        List<String> markups = List.of(
+                "<!-- wp:archives {\"type\":\"postbypost\"} /-->",
+                "<!-- wp:archives {\"type\":\"alpha\",\"displayAsDropdown\":true} /-->");
+        try {
+            insertDays(0, 2_000, 50_000);
+            for (String markup : markups) {
+                String html = terms(markup);
+                assertThat(count(html, "Bulk day ")).as(markup).isGreaterThanOrEqualTo(2_000);
+                Bounded.bounded("archives of 2,000 large posts", html.length(), () -> terms(markup));
+            }
+        } finally {
+            Jdbc.update(dataSource, "delete from qw_post where site_id = 1 and slug like 'bulk-day-%'");
+        }
+    }
+
+    /** The days from 1996-01-01 to 2025-12-31. */
+    private static final int DAYS = 10_958;
+
+    /**
+     * The main site's published posts {@code Bulk day <n>} for the days {@code from} to {@code to - 1} after
+     * 1996-01-01, one a day at 10:00 UTC, in one statement.
+     */
+    private void insertDays(int from, int to) {
+        insertDays(from, to, 0);
+    }
+
+    /** {@link #insertDays(int, int)} with a content of {@code length} letters each. */
+    private void insertDays(int from, int to, int length) {
+        String digit = "(select 0 as i union all select 1 union all select 2 union all select 3 union all select 4"
+                + " union all select 5 union all select 6 union all select 7 union all select 8 union all select 9)";
+        String date = TestDb.kind().equals("postgresql")
+                ? "timestamptz '1996-01-01 10:00:00+00' + n * interval '1 day'"
+                : "date_add('1996-01-01 10:00:00', interval n day)";
+        Jdbc.update(
+                dataSource,
+                "insert into qw_post (site_id, type, status, slug, title, content, excerpt, created_at, modified_at,"
+                        + " published_at, comment_status, ping_status, guid) select 1, 'post', 'publish',"
+                        + " concat('bulk-day-', n), concat('Bulk day ', n), repeat('x', " + length + "), '', " + date
+                        + ", " + date + ", "
+                        + date + ", 'closed', 'closed', concat('bulk-day-guid-', n) from (select a.i + 10 * b.i"
+                        + " + 100 * c.i + 1000 * d.i + 10000 * e.i as n from " + digit + " a cross join " + digit
+                        + " b cross join " + digit + " c cross join " + digit + " d cross join " + digit
+                        + " e) numbers where n >= " + from + " and n < " + to);
+    }
+
     /** The bytes the calling thread allocated so far. */
     private static long allocatedBytes() {
         return ((com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean())

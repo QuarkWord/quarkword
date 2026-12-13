@@ -20,6 +20,7 @@ import org.quarkword.coreblocks.runtime.CoreStyleRegistry;
 import org.quarkword.coreblocks.runtime.ScopePostThumbnails;
 import org.quarkword.coreblocks.runtime.blocks.AccordionItemRenderer;
 import org.quarkword.coreblocks.runtime.blocks.AccordionRenderer;
+import org.quarkword.coreblocks.runtime.blocks.ArchivesRenderer;
 import org.quarkword.coreblocks.runtime.blocks.AvatarMarkup;
 import org.quarkword.coreblocks.runtime.blocks.AvatarRenderer;
 import org.quarkword.coreblocks.runtime.blocks.BlockQueries;
@@ -165,7 +166,8 @@ class CoreBlocksProcessor {
                 TermCountRenderer.class,
                 TermDescriptionRenderer.class,
                 LatestPostsRenderer.class,
-                LatestPostsCategoriesFilter.class);
+                LatestPostsCategoriesFilter.class,
+                ArchivesRenderer.class);
     }
 
     /**
