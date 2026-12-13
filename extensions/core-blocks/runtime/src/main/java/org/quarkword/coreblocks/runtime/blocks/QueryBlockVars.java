@@ -490,7 +490,7 @@ final class QueryBlockVars {
      * {@code (int)} (the integer range's top for its bottom); 0 is dropped, or kept with {@code zero} (a parent of 0
      * is the top level). Distinct, in order, the first ones {@code budget} still allows.
      */
-    private static List<Long> absints(Iterable<JsonNode> values, boolean zero, int[] budget) {
+    static List<Long> absints(Iterable<JsonNode> values, boolean zero, int[] budget) {
         Set<Long> kept = new LinkedHashSet<>();
         for (JsonNode value : values) {
             if (budget[0] == 0) {

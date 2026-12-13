@@ -71,6 +71,10 @@ import org.quarkword.coreblocks.runtime.blocks.TabListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TabPanelRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TabsContextFilter;
 import org.quarkword.coreblocks.runtime.blocks.TabsRenderer;
+import org.quarkword.coreblocks.runtime.blocks.TermCountRenderer;
+import org.quarkword.coreblocks.runtime.blocks.TermDescriptionRenderer;
+import org.quarkword.coreblocks.runtime.blocks.TermNameRenderer;
+import org.quarkword.coreblocks.runtime.blocks.TermTemplateRenderer;
 import org.quarkword.coreblocks.runtime.blocks.VideoRenderer;
 
 class CoreBlocksProcessor {
@@ -153,7 +157,11 @@ class CoreBlocksProcessor {
                 QueryPaginationNumbersRenderer.class,
                 QueryNoResultsRenderer.class,
                 QueryTotalRenderer.class,
-                QueryTitleRenderer.class);
+                QueryTitleRenderer.class,
+                TermTemplateRenderer.class,
+                TermNameRenderer.class,
+                TermCountRenderer.class,
+                TermDescriptionRenderer.class);
     }
 
     /**
