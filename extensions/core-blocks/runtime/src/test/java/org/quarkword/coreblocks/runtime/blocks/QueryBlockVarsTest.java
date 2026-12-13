@@ -202,6 +202,50 @@ class QueryBlockVarsTest {
     }
 
     @Test
+    void theTotalCountsWithWordPressesPageSize() throws Exception {
+        // query-total divides by the size the query runs with, except that an option of -1 stays -1 whenever the
+        // query takes the option (perPage absent, null, not numeric or 0), as posts_per_page keeps it
+        String[] takesOption = {
+            "{}", "{\"perPage\":null}", "{\"perPage\":\"abc\"}", "{\"perPage\":0}", "{\"perPage\":\"0\"}"
+        };
+        for (String context : takesOption) {
+            QueryBlockVars.BlockQuery all = QueryBlockVars.build(JSON.readTree(context), 2, site(List.of(), 0, -1));
+            assertThat(all.totalPerPage()).as(context).isEqualTo(-1);
+            assertThat(all.perPage()).as(context).isEqualTo(100);
+            assertThat(QueryBlockVars.build(JSON.readTree(context), 2, site(List.of(), 0, -5))
+                            .totalPerPage())
+                    .as(context)
+                    .isEqualTo(5);
+            assertThat(QueryBlockVars.build(JSON.readTree(context), 2, site(List.of(), 0, 0))
+                            .totalPerPage())
+                    .as(context)
+                    .isEqualTo(1);
+        }
+        // a saved size of its own is kept, the option's -1 aside; above the cap it is the cap
+        assertThat(QueryBlockVars.build(JSON.readTree("{\"perPage\":3}"), 2, site(List.of(), 0, -1))
+                        .totalPerPage())
+                .isEqualTo(3);
+        assertThat(QueryBlockVars.build(JSON.readTree("{\"perPage\":-2}"), 2, site(List.of(), 0, -1))
+                        .totalPerPage())
+                .isEqualTo(2);
+        assertThat(build("{\"perPage\":500}", 1).totalPerPage()).isEqualTo(100);
+        // a perPage of 0 taking the option's -1 pages nothing: no start, the offset and the page ignored
+        for (String context : List.of("{\"perPage\":0,\"offset\":20}", "{\"perPage\":\"0\",\"offset\":2}")) {
+            PostQuery all = QueryBlockVars.build(JSON.readTree(context), 2, site(List.of(), 0, -1))
+                    .query();
+            assertThat(all.offset()).as(context).isEmpty();
+            assertThat(all.perPage()).as(context).isEqualTo(OptionalInt.of(100));
+        }
+        // the option as WP_Query normalises it, uncapped
+        assertThat(QueryBlockVars.optionPerPage(-1)).isEqualTo(-1);
+        assertThat(QueryBlockVars.optionPerPage(0)).isEqualTo(1);
+        assertThat(QueryBlockVars.optionPerPage(-3)).isEqualTo(3);
+        assertThat(QueryBlockVars.optionPerPage(4)).isEqualTo(4);
+        assertThat(QueryBlockVars.optionPerPage(250)).isEqualTo(250);
+        assertThat(QueryBlockVars.optionPerPage(Long.MIN_VALUE)).isEqualTo(Long.MAX_VALUE);
+    }
+
+    @Test
     void categoryIdsAndTheTwoTaxQueryForms() throws Exception {
         // old form: the terms themselves; non-viewable and unknown taxonomies skipped, categoryIds still used
         assertThat(query("{\"taxQuery\":{\"nav_menu\":[1],\"bogus\":[2]},\"categoryIds\":[2]}")

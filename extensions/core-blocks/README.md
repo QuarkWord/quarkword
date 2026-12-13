@@ -488,7 +488,8 @@ no-results and total) each build the query from the block context's `query` and 
   first page and the sticky posts are added on every page, even beyond the last, where nothing else is found; a page
   whose offset leaves PHP's integer range (or Java's) is beyond the last;
 - a `perPage` that is not numeric (the block's default `null`) never pages: the `posts_per_page` option's size, on
-  every page; 0 takes the option as the size and keeps 0 for the offset; the size is capped (D51);
+  every page; 0 takes the option as the size and keeps 0 for the offset, except that with the option at -1 (every
+  post) WordPress pages nothing, so the offset and the page are not used; the size is capped (D51);
 - `postType` is used when it names a viewable type; `sticky` `only`, `exclude` and `ignore` as WordPress reads them;
   `exclude`, `excludeCurrent` (the global post), `author` (one id is an author's archive, a list or a comma-separated
   text is not), `parents` (hierarchical types), `search`, `categoryIds`, `tagIds`, `taxQuery` (taxonomy to ids, or
@@ -575,6 +576,24 @@ no-results and total) each build the query from the block context's `query` and 
   WordPress, the post data then becomes the block query's first post (a post content block after the numbers in the
   same template item shows that post's content). With a truthy context `enhancedPagination` every item gets
   `data-wp-key="index-<n>"` and each link the navigate directive (not processed, D33).
+- `core/query-no-results` (`QueryNoResultsRenderer`): its inner blocks, as rendered, in `<div wrapper>` (with
+  `has-link-color` when it has a link text colour) when the Query lists no post; nothing when they render only white
+  space, or white space around a single `0`. With a truthy `query.inherit` the posts are the main query's (none without
+  a main query, as in a REST render, so the content shows); otherwise the block's own query runs at the page read from
+  the page key, and a page beyond the last that still gets the sticky posts WordPress adds there lists those, so the
+  content stays hidden. The post data is left as it was.
+- `core/query-total` (`QueryTotalRenderer`): `<div wrapper>` around `<n> result found` or `<n> results found`, or, for
+  a `displayType` of exactly `range-display`, `Displaying <first> of <n>` or `Displaying <first> – <last> of <n>`
+  (U+2013), with no thousands separator. With a truthy `query.inherit` the count is the main query's, the page `paged`
+  (at least 1) and the size the `posts_per_page` option as `WP_Query` reads it (-1 for every post); without a main
+  query nothing is found and the size is 0, as WordPress's query that never ran reads (`Displaying 0 – -1 of 0`).
+  Otherwise the page is read as query-total reads it (`(int) ($_GET[key] ?? 1)`: `abc` and an empty value are 0), the
+  block's own query runs at that page, and the count is its `found_posts` (0 beyond the last page, the sticky posts
+  added there not counted); the size is the one the query runs with (capped, D51), or -1 for the option's -1. The
+  first post shown is 0 when nothing is found, else `(page − 1) × size + 1`, the last the smaller of `first + size − 1`
+  and the count, both worked out with PHP's integer arithmetic, which turns into floats printed as PHP prints them
+  (`9.2233720368548E+19`) once a step leaves the integer range; the query's offset is not counted. The post data is
+  left as it was.
 
 ## Configuration
 
@@ -735,7 +754,7 @@ blocks module's, and the oEmbed limit blocks-render's:
   featured images stay apart. `PostContentDepthTest` renders posts that reach themselves through `core/post-content`
   cold: with `-Dcold.depth=true` it runs with `ListDepthTest`, and no other class, in a JVM that only interprets
   (`-Xint`), on a 512 KB thread; CI runs it on both databases.
-- The query blocks have hand tests (`QueryDbTest`, `PostTemplateDbTest`, `BlockQueriesDbTest`, `QueryPaginationDbTest`, `QueryPaginationNumbersDbTest`, on PostgreSQL and MySQL) with values
+- The query blocks have hand tests (`QueryDbTest`, `PostTemplateDbTest`, `BlockQueriesDbTest`, `QueryPaginationDbTest`, `QueryPaginationNumbersDbTest`, `QueryNoResultsTotalDbTest`, on PostgreSQL and MySQL) with values
   taken from WordPress 7.1.3 runs. `ListVisibilityDbTest` checks what the lists show to a visitor, an author, an
   editor and an administrator, and `HostileQueryContextDbTest` the saved query contexts and requests built to hurt a
   site; `HostilePaginationUrlsDbTest` checks that hostile request addresses reflected into the pagination links
@@ -796,7 +815,7 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D47 | A post excerpt `excerptLength` that PHP's `(int)` casts to the largest integer (`9223372036854775807`, a larger integer text such as `"9223372036854775808"`, or `"1e300"`) counts as absent, so the default 55 words apply; WordPress stops the page, since one more than that integer is a float, which its word split refuses with a type error. Floats beyond the range (`1e300`, `1e400`) wrap or become 0 in both. |
 | D48 | A post navigation link whose placeholders would grow it past 16 times the length of what it is made of (its label, the adjacent post's title, date and permalink) plus 65,536 characters is left out, so the block writes its wrapper `<div>` without a link. A label holding `%title` many times repeats the title, and one written beside the title holding `%link` repeats the whole link: a label of a megabyte and a long title make a page of gigabytes. WordPress writes such a link whatever its size and fails only when it reaches its memory limit, so a link between the bound and that limit (from about 160 KB up to a few megabytes) is written by WordPress and left out here. Links within the bound are written as WordPress writes them. |
 | D49 | A breadcrumbs `separator` whose part before its first `;` `safecss_filter_attr` refuses (one holding an escaped quote or backslash, `&`, `=`, `}`, `/*`, or `(` outside a function it allows such as `var()` or `calc()`) while it keeps a later part adds no separator style, as a separator the filter drops whole adds none. WordPress writes the parts the filter keeps, outside the separator's string, so a saved separator adds a declaration of the author's choosing to the block's `style`: `x";color:red;"` gives `color:red`, `a&b;color:red;x` and `a}b;color:red;x` give `color:red;x"`, and `@(;` gives `"`. A separator whose kept text stays inside its string, cut short at a `;` included (`a;}x{color:red` gives `--separator: "a`), is written as WordPress writes it. |
-| D51 | A Query block's `perPage` is capped at `quarkword.blocks.max-query-items` (100 by default), and so are a `perPage` of 0, which takes the site's `posts_per_page` option, and the option itself, whose `-1` lists every post; the query pages with the capped size, so page 2 starts after the first 100. WordPress has no cap: a `perPage` of `100000000000` lists every post. The sticky posts WordPress adds to every page still come on top. |
+| D51 | A Query block's `perPage` is capped at `quarkword.blocks.max-query-items` (100 by default), and so are a `perPage` of 0, which takes the site's `posts_per_page` option, and the option itself, whose `-1` lists every post; the query pages with the capped size, so page 2 starts after the first 100, and query-total counts its range by it (`Displaying 1 – 100 of 101`, then `Displaying 101 of 101` on page 2, for a `perPage` of 500). WordPress has no cap: a `perPage` of `100000000000` lists every post. The sticky posts WordPress adds to every page still come on top. |
 | D52 | A Query pagination numbers block whose window (`midSize` pages on each side of the current page, as WordPress reads it) would hold more than `2 × quarkword.blocks.max-query-items + 1` of the pages (201 by default) links only `max-query-items` pages on each side of the current page; WordPress links every page of its window, so a saved `midSize` of `1e9` over 5,000 pages writes 5,000 links. A window holding fewer pages, however large its `midSize` (a `pages` cap of 5 far below the current page, or 150 pages in all), prints what WordPress prints. |
 | D53 | A Query context value of the wrong type counts as absent: an `order` that is a list or an object (posts come newest first), and an `exclude`, `parents`, `categoryIds`, `tagIds` or `taxQuery` term list that is neither a list nor an object (a text, a number or a boolean); and a Query's saved `queryId` that is a list or an object while its saved `enhancedPagination` is `true` (the Query then has no enhanced pagination: no directives, and no block inside turns its client navigation off). WordPress stops the page with a `TypeError` for each. An `order` that is a number or `true` is not one: it is read as WordPress reads it (newest first). |
 | D55 | (no longer a difference: reserved for Query ids WordPress reads differently and never used; ids are read as WordPress reads them) |

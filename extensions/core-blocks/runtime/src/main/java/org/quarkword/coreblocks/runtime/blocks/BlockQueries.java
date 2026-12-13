@@ -67,9 +67,23 @@ public class BlockQueries {
         return posts.query(query.query());
     }
 
-    /** The page size of {@code context}'s query: query-total's divisor. */
-    public int perPage(BlockRenderContext context) {
-        return build(context, 1).perPage();
+    /**
+     * The posts of {@code context}'s query at {@code page}, as {@link #custom} lists them, with the page size query-total
+     * counts them by, from one build of the query: the size the query runs with, or -1 when it takes a
+     * {@code posts_per_page} option of -1 (every post), as WordPress's {@code posts_per_page} keeps it.
+     */
+    public Counted counted(BlockRenderContext context, long page) {
+        QueryBlockVars.BlockQuery query = build(context, page);
+        PostPage found = query.matchesNothing() ? new PostPage(List.of(), 0, 0) : posts.query(query.query());
+        return new Counted(found, query.totalPerPage());
+    }
+
+    /** A page of a block query and the page size query-total counts it by. */
+    public record Counted(PostPage page, int perPage) {}
+
+    /** The site's {@code posts_per_page} option as {@code WP_Query} normalises it, uncapped (-1 is every post). */
+    public long optionPerPage() {
+        return QueryBlockVars.optionPerPage(site.options().number("posts_per_page", DEFAULT_PER_PAGE));
     }
 
     private QueryBlockVars.BlockQuery build(BlockRenderContext context, long page) {

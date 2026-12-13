@@ -39,6 +39,7 @@ import org.quarkword.posts.TaxQuery;
  *       {@code maxItems}; 0 takes the site's {@code posts_per_page} option, capped too. The start is {@code perPage ×
  *       (page − 1) + absint(offset)} with the capped {@code perPage} (0 stays 0), taken as its absolute value; a start
  *       beyond PHP's or Java's integer range is beyond the last page, where only the sticky posts can still show. A
+ *       {@code perPage} of 0 with an option of -1 (every post) has no start: WordPress then pages nothing. A
  *       {@code perPage} that is absent or not numeric never pages: the option's size, page 1, whatever the page.
  *   <li>{@code categoryIds}, {@code tagIds} and {@code taxQuery} (the old form, taxonomy to ids, or the new one,
  *       {@code include} and {@code exclude} of those): one clause per viewable taxonomy with a non-empty list, the
@@ -110,8 +111,10 @@ final class QueryBlockVars {
      *     (WordPress's {@code post__in} of 0)
      * @param perPage the page size the query runs with (the option when absent or 0, capped): the divisor of its
      *     number of pages
+     * @param totalPerPage the page size query-total counts with: {@code perPage}, or -1 when the query takes the
+     *     option and the option is -1 (every post), as WordPress's {@code posts_per_page} keeps it
      */
-    record BlockQuery(PostQuery query, boolean matchesNothing, int perPage) {
+    record BlockQuery(PostQuery query, boolean matchesNothing, int perPage, int totalPerPage) {
         BlockQuery {
             Objects.requireNonNull(query, "query");
         }
@@ -172,6 +175,7 @@ final class QueryBlockVars {
         builder.postNotIn(notIn.toArray(PostId[]::new));
 
         int perPage = paging(q, page, environment, builder);
+        int totalPerPage = takesOption(q) && optionPerPage(environment.postsPerPageOption()) == -1 ? -1 : perPage;
 
         List<TaxClause> clauses = new ArrayList<>();
         int[] termBudget = {MAX_IDS};
@@ -229,7 +233,7 @@ final class QueryBlockVars {
         for (PostOrder entry : orders) {
             builder.orderBy(entry.key(), entry.ascending());
         }
-        return new BlockQuery(builder.build(), nothing, perPage);
+        return new BlockQuery(builder.build(), nothing, perPage, totalPerPage);
     }
 
     /**
@@ -248,6 +252,10 @@ final class QueryBlockVars {
         long offset = offsetNode != null && !offsetNode.isNull() && numeric(offsetNode) ? absint(offsetNode) : 0;
         int size = saved == 0 ? optionSize(environment) : (int) saved;
         builder.perPage(size);
+        if (saved == 0 && optionPerPage(environment.postsPerPageOption()) == -1) {
+            // the option's -1 pages nothing: WordPress uses neither a limit nor the offset
+            return size;
+        }
         builder.offset(start(saved, page, offset));
         return size;
     }
@@ -267,21 +275,27 @@ final class QueryBlockVars {
         }
     }
 
-    /**
-     * The option's page size as {@code WP_Query} normalises it ({@code -1} pages nothing, below that its absolute
-     * value, 0 means 1), capped at {@code maxItems}.
-     */
+    /** Whether the query's page size is the option's: {@code perPage} absent, not numeric, or 0 as PHP reads it. */
+    private static boolean takesOption(JsonNode q) {
+        JsonNode perPageNode = field(q, "perPage");
+        return perPageNode == null || perPageNode.isNull() || !numeric(perPageNode) || absint(perPageNode) == 0;
+    }
+
+    /** The option's page size, capped at {@code maxItems}; -1 (every post) is {@code maxItems} too. */
     private static int optionSize(QueryEnvironment environment) {
-        long option = environment.postsPerPageOption();
-        long size;
-        if (option == -1) {
-            size = environment.maxItems();
-        } else if (option < -1) {
-            size = option == Long.MIN_VALUE ? Long.MAX_VALUE : -option;
-        } else {
-            size = option == 0 ? 1 : option;
+        long size = optionPerPage(environment.postsPerPageOption());
+        return (int) (size == -1 ? environment.maxItems() : Math.min(size, environment.maxItems()));
+    }
+
+    /**
+     * The {@code posts_per_page} option as {@code WP_Query} normalises it, uncapped: -1 (every post) stays, a value
+     * below it becomes its absolute value (the smallest {@code long} the largest), and 0 becomes 1.
+     */
+    static long optionPerPage(long option) {
+        if (option < -1) {
+            return option == Long.MIN_VALUE ? Long.MAX_VALUE : -option;
         }
-        return (int) Math.min(size, environment.maxItems());
+        return option == 0 ? 1 : option;
     }
 
     /** PHP's {@code absint}: the absolute value of {@code (int)}, the integer range's top for its bottom. */

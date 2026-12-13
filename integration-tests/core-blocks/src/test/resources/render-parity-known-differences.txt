@@ -143,3 +143,8 @@ none html D60 a Query id list keeps its first 10,000 distinct ids, its term list
 numbers-post-data* styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 # A numbers window of more than 2 x quarkword.blocks.max-query-items + 1 pages is cut to max-query-items on each side.
 none html D52 a numbers window holding more than 201 pages links 100 on each side of the current page, WordPress every page of it; the base fixtures hold too few posts for a case to show it
+# query-total counts the range by the capped page size of a Query whose perPage is above quarkword.blocks.max-query-items (100).
+total-size-past-the-cap html D51 a Query perPage of 500 on 101 published posts pages by 100: the totals read Displaying 1 to 100 of 101, then Displaying 101 of 101 on page 2; WordPress reads Displaying 1 to 101 of 101, then finds nothing on page 2 (Displaying 0 of 0)
+# The image sizes fix's inline style is queued by the first content filter here, first in the page's head in WordPress.
+no-results-post-data styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+total-post-data styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)

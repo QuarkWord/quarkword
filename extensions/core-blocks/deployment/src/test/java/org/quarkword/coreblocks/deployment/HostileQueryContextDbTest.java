@@ -347,6 +347,93 @@ class HostileQueryContextDbTest {
         }
     }
 
+    @Test
+    void savedNoResultsAndTotalContextStaysWellFormed() throws Exception {
+        // the hostile saved query with hostile page sizes, hostile display types (about 1 MB, a NUL, a list), a hostile
+        // key, on pages read from hostile requests: each total is one of the block's texts in its own div, and the
+        // no-results content is the saved paragraph or nothing
+        String nulName = "nav\\u0000menu".repeat(110_000);
+        String hurt = "\"offset\":-2,\"order\":[\"x\"],\"orderBy\":\"post_title DESC, (SELECT SLEEP(1))\","
+                + "\"exclude\":[16,\"x\",-3,\"15abc\"],\"parents\":[\"x\"],\"postType\":\"wp_block\",\"sticky\":\"\","
+                + "\"author\":\"3,x,0\",\"taxQuery\":{\"nav_menu\":[1],\"" + nulName + "\":[2]}";
+        StringBuilder inner = new StringBuilder();
+        for (String type : List.of(
+                "\"range-display\"",
+                "\"total-results\"",
+                "\"" + "x".repeat(1_000_000) + "\"",
+                "\"range-display\\u0000x\"",
+                "[\"range-display\"]",
+                "{\"a\":1}")) {
+            inner.append("<!-- wp:query-total {\"displayType\":").append(type).append("} /-->");
+        }
+        inner.append("<!-- wp:query-no-results --><!-- wp:paragraph --><p>None</p><!-- /wp:paragraph -->"
+                + "<!-- /wp:query-no-results -->");
+        Map<String, String> markups = new LinkedHashMap<>();
+        for (String perPage : List.of(
+                "100000000000",
+                "-9223372036854775809",
+                "1e400",
+                "null",
+                "\"3\\u0000x\"",
+                "[3]",
+                "\"" + "9".repeat(1_000_000) + "\"")) {
+            markups.put(
+                    "custom, perPage " + perPage.substring(0, Math.min(perPage.length(), 24)),
+                    "<!-- wp:query {\"queryId\":\"1\\\"><x\",\"query\":{\"perPage\":" + perPage + "," + hurt
+                            + "}} --><div class=\"wp-block-query\">" + inner + "</div><!-- /wp:query -->");
+        }
+        markups.put(
+                "inherit",
+                "<!-- wp:query {\"queryId\":1,\"query\":{\"inherit\":true," + hurt + "}} -->"
+                        + "<div class=\"wp-block-query\">" + inner + "</div><!-- /wp:query -->");
+        markups.put("outside a query", inner.toString());
+        List<Map<String, Object>> requests = List.of(
+                Map.of(),
+                Map.of("query-page", "-99999999999999999999", "paged", "99999999999999999999"),
+                Map.of("query-page", Map.of("0", "2"), "paged", Map.of("0", "2")),
+                Map.of("query-page", "6\u0000" + "9".repeat(1_000_000), "paged", "1e400"));
+        String text = "(\\d+ results? found|Displaying -?[0-9.E+]+( \u2013 -?[0-9.E+]+)? of \\d+)";
+        for (Map.Entry<String, String> m : markups.entrySet()) {
+            for (Map<String, Object> get : requests) {
+                String what = m.getKey() + " on " + get.keySet();
+                String html = Bounded.bounded(
+                        what,
+                        m.getValue().length()
+                                + get.values().stream()
+                                        .mapToInt(v -> v.toString().length())
+                                        .sum(),
+                        () -> CoreRenders.inRequestOnThisThread(scope -> {
+                                    queries.set(home(get));
+                                    return pipeline.doBlocks(m.getValue(), visitor());
+                                })
+                                .html());
+                assertThat(html).as(what).doesNotContain("<x").doesNotContain("\u0000");
+                String totals = m.getKey().equals("outside a query")
+                        ? html
+                        : html.substring(html.indexOf('>') + 1, html.length() - "</div>".length());
+                assertThat(totals)
+                        .as(what)
+                        .matches("(<div class=\"wp-block-query-total\">" + text + "</div>){6}"
+                                + "(<div class=\"wp-block-query-no-results\"><p class=\"wp-block-paragraph\">None</p>"
+                                + "</div>)?");
+            }
+        }
+        // a page that does not fit PHP's integer (WordPress saturates it): beyond the last page, so nothing is found;
+        // the sticky post WordPress adds there is listed, so no-results stays hidden
+        String beyond = CoreRenders.inRequestOnThisThread(scope -> {
+                    queries.set(home(Map.of("query-1-page", "99999999999999999999")));
+                    return pipeline.doBlocks(
+                            "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"sticky\":\"\"}} -->"
+                                    + "<div class=\"wp-block-query\">" + inner + "</div><!-- /wp:query -->",
+                            visitor());
+                })
+                .html();
+        assertThat(beyond)
+                .isEqualTo("<div class=\"wp-block-query is-layout-flow wp-block-query-is-layout-flow\">"
+                        + "<div class=\"wp-block-query-total\">Displaying 0 of 0</div>"
+                        + "<div class=\"wp-block-query-total\">0 results found</div>".repeat(5) + "</div>");
+    }
+
     /** The tags a Query with the pagination links writes. */
     private static final List<String> PAGINATION_TAGS =
             List.of("<div ", "</div>", "<nav ", "</nav>", "<a ", "</a>", "<span ", "</span>");
