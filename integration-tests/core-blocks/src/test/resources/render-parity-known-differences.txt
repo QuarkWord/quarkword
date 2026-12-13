@@ -148,3 +148,5 @@ total-size-past-the-cap html D51 a Query perPage of 500 on 101 published posts p
 # The image sizes fix's inline style is queued by the first content filter here, first in the page's head in WordPress.
 no-results-post-data styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 total-post-data styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+# A query title level outside the integers 0 to 6 renders the default h1.
+title-level-out-* html D59 a query title level outside 0 to 6 (7, -1, "1e1", 100 and PHP's integer ends) renders the default h1; WordPress writes the tag it gets (<h7>, <h-1>, <h10>, <h9223372036854775807>)

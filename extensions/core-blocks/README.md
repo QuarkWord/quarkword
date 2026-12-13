@@ -594,6 +594,21 @@ no-results and total) each build the query from the block context's `query` and 
   and the count, both worked out with PHP's integer arithmetic, which turns into floats printed as PHP prints them
   (`9.2233720368548E+19`) once a step leaves the integer range; the query's offset is not counted. The post data is
   left as it was.
+- `core/query-title` (`QueryTitleRenderer`): `<tag wrapper>title</tag>`, nothing without a `type`, for `archive` off
+  an archive, `search` off a search, and `post-type` without a registered post type (the context's `query.postType`
+  when set, else the global post's type). On an archive the title is WordPress's archive title: `Category:`, `Tag:`,
+  `Author:`, `Year:`, `Month:`, `Day:`, `Archives:` (a post type archive, its `name` label) or a taxonomy's own
+  `singular_name` and a colon, then the title in a `<span>`, or the bare title when `showPrefix` is empty; a post
+  format archive's plural (`Asides`, `Galleries`, …) and `Archives` (an hour, a week without a year) have no prefix.
+  Category and tag names are texturized and their tags stripped, other names are printed as stored, and a term name
+  that ends up `""` or `0` gives an empty title. Dates are the global post's (`Y`, `F Y`, `F j, Y`), so a title in a
+  loop item shows the item's date; the author is that of the post the post data last set up (a loop item's, also
+  after the loop, or the first post of a numbers block's query), else the queried user. On a
+  search, also inside an archive and whatever the `type`, the title is `Search results for: “q”` with the
+  attribute-escaped search, or `Search results` when `showSearchTerm` is empty; `post-type` writes the type's
+  `singular_name`, as `Post Type: “name”` unless `showPrefix` is empty. Any other `type` writes the archive or search
+  title, or an empty heading. The tag is `p` for a `level` PHP reads as 0, `h1` to `h6` for 1 to 6, else the default
+  `h1` (D59); a legacy `textAlign` that is not empty adds `has-text-align-<textAlign>`.
 
 ## Configuration
 
@@ -754,7 +769,7 @@ blocks module's, and the oEmbed limit blocks-render's:
   featured images stay apart. `PostContentDepthTest` renders posts that reach themselves through `core/post-content`
   cold: with `-Dcold.depth=true` it runs with `ListDepthTest`, and no other class, in a JVM that only interprets
   (`-Xint`), on a 512 KB thread; CI runs it on both databases.
-- The query blocks have hand tests (`QueryDbTest`, `PostTemplateDbTest`, `BlockQueriesDbTest`, `QueryPaginationDbTest`, `QueryPaginationNumbersDbTest`, `QueryNoResultsTotalDbTest`, on PostgreSQL and MySQL) with values
+- The query blocks have hand tests (`QueryDbTest`, `PostTemplateDbTest`, `BlockQueriesDbTest`, `QueryPaginationDbTest`, `QueryPaginationNumbersDbTest`, `QueryNoResultsTotalDbTest`, `QueryTitleDbTest`, on PostgreSQL and MySQL) with values
   taken from WordPress 7.1.3 runs. `ListVisibilityDbTest` checks what the lists show to a visitor, an author, an
   editor and an administrator, and `HostileQueryContextDbTest` the saved query contexts and requests built to hurt a
   site; `HostilePaginationUrlsDbTest` checks that hostile request addresses reflected into the pagination links
@@ -819,4 +834,5 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D52 | A Query pagination numbers block whose window (`midSize` pages on each side of the current page, as WordPress reads it) would hold more than `2 × quarkword.blocks.max-query-items + 1` of the pages (201 by default) links only `max-query-items` pages on each side of the current page; WordPress links every page of its window, so a saved `midSize` of `1e9` over 5,000 pages writes 5,000 links. A window holding fewer pages, however large its `midSize` (a `pages` cap of 5 far below the current page, or 150 pages in all), prints what WordPress prints. |
 | D53 | A Query context value of the wrong type counts as absent: an `order` that is a list or an object (posts come newest first), and an `exclude`, `parents`, `categoryIds`, `tagIds` or `taxQuery` term list that is neither a list nor an object (a text, a number or a boolean); and a Query's saved `queryId` that is a list or an object while its saved `enhancedPagination` is `true` (the Query then has no enhanced pagination: no directives, and no block inside turns its client navigation off). WordPress stops the page with a `TypeError` for each. An `order` that is a number or `true` is not one: it is read as WordPress reads it (newest first). |
 | D55 | (no longer a difference: reserved for Query ids WordPress reads differently and never used; ids are read as WordPress reads them) |
+| D59 | A query title `level` that PHP does not read as an integer from 0 to 6 renders the default `h1`, as post titles do (D36); WordPress writes the tag name it gets (`<h7>`, `<h-1>`, `<h10>` for `"1e1"`, `<h9223372036854775807>` for `"1e19"`). |
 | D60 | Each id list of a Query context (`exclude`, `parents`, `author`) keeps its first 10,000 distinct ids, and its term lists (`categoryIds`, `tagIds`, `taxQuery`) keep their first 10,000 distinct ids between them, so that a saved list of a megabyte never asks the database for more parameters than one statement takes (about 65,000 on both databases; the taxonomy module also refuses more than 30,000 term ids in one query's clauses, which five full term lists would pass, hence one budget for all of them); an included term list the limit leaves with no id matches nothing, and an excluded one excludes nothing. WordPress writes every id into its SQL. |
