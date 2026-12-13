@@ -111,6 +111,7 @@ public record PaginateArgs(
         return defaults(base, format, total, current).withPagenumLink(pagenumLink);
     }
 
+    /** A copy with {@code base}, the URL pattern ({@code %_%} for the page part, {@code %#%} for the number). */
     public PaginateArgs withBase(String value) {
         return new PaginateArgs(
                 value,
@@ -132,6 +133,7 @@ public record PaginateArgs(
                 pagenumLink);
     }
 
+    /** A copy with {@code format}, the page part ({@code ?paged=%#%}, {@code page/%#%/}, …). */
     public PaginateArgs withFormat(String value) {
         return new PaginateArgs(
                 base,
@@ -153,6 +155,7 @@ public record PaginateArgs(
                 pagenumLink);
     }
 
+    /** A copy with {@code showAll}: every page linked, without dots (output then grows with {@code total}). */
     public PaginateArgs withShowAll(boolean value) {
         return new PaginateArgs(
                 base,
@@ -174,6 +177,10 @@ public record PaginateArgs(
                 pagenumLink);
     }
 
+    /**
+     * A copy with {@code endSize}, the pages linked at each end (below 1 counts as 1; a size past {@code total} prints
+     * as {@code total} does).
+     */
     public PaginateArgs withEndSize(int value) {
         return new PaginateArgs(
                 base,
@@ -195,6 +202,10 @@ public record PaginateArgs(
                 pagenumLink);
     }
 
+    /**
+     * A copy with {@code midSize}, the pages linked on each side of the current one (below 0 counts as 2; a size past
+     * {@code total} prints as {@code total} does).
+     */
     public PaginateArgs withMidSize(int value) {
         return new PaginateArgs(
                 base,
@@ -216,6 +227,7 @@ public record PaginateArgs(
                 pagenumLink);
     }
 
+    /** A copy with {@code prevNext}: whether the previous and next links are printed. */
     public PaginateArgs withPrevNext(boolean value) {
         return new PaginateArgs(
                 base,
@@ -237,6 +249,7 @@ public record PaginateArgs(
                 pagenumLink);
     }
 
+    /** A copy with {@code prevText}, the previous link's HTML, written as it is. */
     public PaginateArgs withPrevText(String value) {
         return new PaginateArgs(
                 base,
@@ -258,6 +271,7 @@ public record PaginateArgs(
                 pagenumLink);
     }
 
+    /** A copy with {@code nextText}, the next link's HTML, written as it is. */
     public PaginateArgs withNextText(String value) {
         return new PaginateArgs(
                 base,
@@ -279,6 +293,9 @@ public record PaginateArgs(
                 pagenumLink);
     }
 
+    /**
+     * A copy with {@code type}: {@code plain}, {@code list} or {@code array} (any other value prints as {@code plain}).
+     */
     public PaginateArgs withType(String value) {
         return new PaginateArgs(
                 base,
@@ -300,6 +317,10 @@ public record PaginateArgs(
                 pagenumLink);
     }
 
+    /**
+     * A copy with {@code addArgs}, the query arguments added to every link before the request's own (values text,
+     * nested maps or null, written as they are).
+     */
     public PaginateArgs withAddArgs(Map<String, Object> value) {
         return new PaginateArgs(
                 base,
@@ -321,6 +342,7 @@ public record PaginateArgs(
                 pagenumLink);
     }
 
+    /** A copy with {@code addFragment}, the text added to the end of every link. */
     public PaginateArgs withAddFragment(String value) {
         return new PaginateArgs(
                 base,
@@ -342,6 +364,7 @@ public record PaginateArgs(
                 pagenumLink);
     }
 
+    /** A copy with {@code beforePageNumber}, the HTML printed before each page number. */
     public PaginateArgs withBeforePageNumber(String value) {
         return new PaginateArgs(
                 base,
@@ -363,6 +386,7 @@ public record PaginateArgs(
                 pagenumLink);
     }
 
+    /** A copy with {@code afterPageNumber}, the HTML printed after each page number. */
     public PaginateArgs withAfterPageNumber(String value) {
         return new PaginateArgs(
                 base,
@@ -384,6 +408,9 @@ public record PaginateArgs(
                 pagenumLink);
     }
 
+    /**
+     * A copy with {@code ariaCurrent}, the current item's {@code aria-current} value (attribute-escaped when printed).
+     */
     public PaginateArgs withAriaCurrent(String value) {
         return new PaginateArgs(
                 base,
@@ -405,6 +432,10 @@ public record PaginateArgs(
                 pagenumLink);
     }
 
+    /**
+     * A copy with {@code pagenumLink}, what {@code get_pagenum_link()} gives for the request (escaped, page 1), whose
+     * query arguments, less those {@code format} sets, are added to every link; empty without a request.
+     */
     public PaginateArgs withPagenumLink(String value) {
         return new PaginateArgs(
                 base,
