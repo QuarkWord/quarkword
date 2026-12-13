@@ -24,6 +24,7 @@ import org.quarkword.blocks.BlockType;
 import org.quarkword.blocks.BlockTypeProvider;
 import org.quarkword.blocksrender.BlockContextFilter;
 import org.quarkword.blocksrender.BlockOutputFilter;
+import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.ForBlock;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.runtime.Pipeline;
@@ -42,7 +43,14 @@ class PipelineDbTest {
 
     @RegisterExtension
     static final QuarkusExtensionTest app = BlocksRenderApp.with(
-            PipelineDbTest.class, Types.class, Dyn.class, Consumer.class, Bracket.class, Suffix.class, Extra.class);
+            PipelineDbTest.class,
+            Types.class,
+            Dyn.class,
+            Consumer.class,
+            RestFlag.class,
+            Bracket.class,
+            Suffix.class,
+            Extra.class);
 
     @Inject
     Pipeline pipeline;
@@ -76,7 +84,8 @@ class PipelineDbTest {
                             .build(),
                     BlockType.builder("it/consumer")
                             .usesContext(List.of("it/label", "postId", "postType", "extra"))
-                            .build());
+                            .build(),
+                    BlockType.builder("it/rest").build());
         }
     }
 
@@ -104,6 +113,24 @@ class PipelineDbTest {
         @Override
         public String render(BlockRenderContext context) {
             return "<c ctx='" + context.blockContext() + "'/>";
+        }
+    }
+
+    /** Writes whether the request's render context answers a REST request. */
+    @ApplicationScoped
+    public static class RestFlag implements BlockRenderer {
+
+        @Inject
+        BlockRenders renders;
+
+        @Override
+        public String blockName() {
+            return "it/rest";
+        }
+
+        @Override
+        public String render(BlockRenderContext context) {
+            return "rest=" + renders.scope().renderContext().servingRest();
         }
     }
 
@@ -172,6 +199,17 @@ class PipelineDbTest {
             return scope.assets().styles();
         });
         assertThat(styles).containsExactly("wp-block-paragraph", "it-dyn");
+    }
+
+    @Test
+    void theRestRenderSaysSoToTheRenderers() throws Exception {
+        Block parsed = WpBlocks.parse("<!-- wp:it/rest /-->").get(0);
+        assertThat(inRequest(() -> rendering.renderServingRest(parsed, OptionalLong.empty())))
+                .isEqualTo("[rest=true]");
+        assertThat(inRequest(() -> rendering.render(parsed, OptionalLong.empty())))
+                .isEqualTo("[rest=false]");
+        assertThat(inRequest(() -> pipeline.doBlocks("<!-- wp:it/rest /-->", new Site())))
+                .isEqualTo("[rest=false]");
     }
 
     /** Runs {@code work} on a new thread inside a new request context, as one HTTP request would. */

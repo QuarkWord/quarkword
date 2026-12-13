@@ -66,7 +66,7 @@ class RevisionFields {
      * A revision's rendering: the revision as the post rendered, with the request's scheme; another post's password
      * counts as given when the request's password cookie holds it.
      */
-    private record Rendering(
+    record Rendering(
             SiteId site,
             Optional<RenderPost> post,
             boolean secure,
@@ -77,6 +77,11 @@ class RevisionFields {
         @Override
         public boolean passwordGiven(PostId id) {
             return given.test(id);
+        }
+
+        @Override
+        public boolean servingRest() {
+            return true;
         }
     }
 

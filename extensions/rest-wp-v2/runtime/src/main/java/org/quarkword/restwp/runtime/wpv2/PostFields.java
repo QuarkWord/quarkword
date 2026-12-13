@@ -111,6 +111,11 @@ class PostFields {
         public boolean passwordGiven(PostId id) {
             return given.test(id);
         }
+
+        @Override
+        public boolean servingRest() {
+            return true;
+        }
     }
 
     @Inject

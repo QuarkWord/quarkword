@@ -14,4 +14,12 @@ public interface BlockRendering {
 
     /** The block's HTML; never null. */
     String render(Block parsed, OptionalLong postId);
+
+    /**
+     * {@link #render} for a REST request (the block renderer endpoint): a renderer that reads the render context sees
+     * {@code servingRest()}. The default bean renders as {@link #render} does.
+     */
+    default String renderServingRest(Block parsed, OptionalLong postId) {
+        return render(parsed, postId);
+    }
 }

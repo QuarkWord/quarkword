@@ -510,7 +510,7 @@ public class ScopeRenderChains implements RenderChains {
     }
 
     /**
-     * A render context for a post with the outer request's scheme, host and password verdicts, and an excerpt length
+     * A render context for a post with the outer request's scheme, host, password verdicts and REST flag, and an excerpt length
      * when a {@code get_the_excerpt} call overrides it.
      */
     private record ItemContext(
@@ -530,6 +530,11 @@ public class ScopeRenderChains implements RenderChains {
         @Override
         public Optional<String> requestHost() {
             return outer.requestHost();
+        }
+
+        @Override
+        public boolean servingRest() {
+            return outer.servingRest();
         }
     }
 }

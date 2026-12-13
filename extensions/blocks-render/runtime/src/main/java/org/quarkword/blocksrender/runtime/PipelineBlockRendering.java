@@ -3,10 +3,13 @@ package org.quarkword.blocksrender.runtime;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 import org.quarkword.blocks.BlockRendering;
 import org.quarkword.core.PostId;
+import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
+import org.quarkword.core.SiteId;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
@@ -30,7 +33,24 @@ public class PipelineBlockRendering implements BlockRendering {
 
     @Override
     public String render(Block parsed, OptionalLong postId) {
+        return render(parsed, postId, false);
+    }
+
+    /**
+     * {@link #render} as the answer of a REST request: when nothing has rendered yet in the request, its render
+     * context says {@code servingRest()}, as the block renderer endpoint's request does in WordPress.
+     */
+    @Override
+    public String renderServingRest(Block parsed, OptionalLong postId) {
+        return render(parsed, postId, true);
+    }
+
+    private String render(Block parsed, OptionalLong postId, boolean rest) {
         return ScopeAccess.run(() -> {
+            if (rest) {
+                RequestRenderScope scope = ScopeAccess.currentImpl();
+                scope.noteRenderContext(new ServingRest(scope.renderContext()));
+            }
             Optional<RenderPost> post = postId.isPresent()
                     ? posts.find(PostId.of(postId.getAsLong())).map(PostSnapshot::renderPost)
                     : Optional.empty();
@@ -39,5 +59,49 @@ public class PipelineBlockRendering implements BlockRendering {
             }
             return ScopeAccess.currentImpl().withPost(post, () -> pipeline.renderBlock(parsed));
         });
+    }
+
+    /** The request's render context, answering a REST request. */
+    private record ServingRest(RenderContext request) implements RenderContext {
+
+        @Override
+        public SiteId site() {
+            return request.site();
+        }
+
+        @Override
+        public Optional<RenderPost> post() {
+            return request.post();
+        }
+
+        @Override
+        public boolean mainLoop() {
+            return request.mainLoop();
+        }
+
+        @Override
+        public OptionalInt excerptLength() {
+            return request.excerptLength();
+        }
+
+        @Override
+        public boolean passwordGiven(PostId post) {
+            return request.passwordGiven(post);
+        }
+
+        @Override
+        public boolean secure() {
+            return request.secure();
+        }
+
+        @Override
+        public Optional<String> requestHost() {
+            return request.requestHost();
+        }
+
+        @Override
+        public boolean servingRest() {
+            return true;
+        }
     }
 }

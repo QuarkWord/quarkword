@@ -130,7 +130,13 @@ public class SearchController implements RestRouteProvider {
     private volatile ObjectNode schema = RestJson.NODES.objectNode();
 
     /** A post's title rendering: the post as the post rendered, outside the loop of the main query. */
-    private record Rendering(SiteId site, Optional<RenderPost> post) implements RenderContext {}
+    record Rendering(SiteId site, Optional<RenderPost> post) implements RenderContext {
+
+        @Override
+        public boolean servingRest() {
+            return true;
+        }
+    }
 
     /** One handler's answer: the prepared items of the page and the total the headers report. */
     private record Page(List<RestResponse> items, long total) {}

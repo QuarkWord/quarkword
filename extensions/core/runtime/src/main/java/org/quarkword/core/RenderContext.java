@@ -50,4 +50,12 @@ public interface RenderContext {
     default Optional<String> requestHost() {
         return Optional.empty();
     }
+
+    /**
+     * Whether a REST request is being answered, as WordPress's {@code wp_is_serving_rest_request()} answers: a block
+     * may then write what the editor shows in place of nothing. False unless the caller knows.
+     */
+    default boolean servingRest() {
+        return false;
+    }
 }

@@ -49,7 +49,8 @@ import org.quarkword.restwp.runtime.SchemaValidator;
  *
  * The answer is {@code {"rendered": <html>}}: the block (the name and the sanitized attributes, no inner content)
  * rendered through the blocks module's {@link BlockRendering} for the post above 0, as WordPress's
- * {@code render_block} renders it with that post set up. With a render pipeline (the blocks-render module) that is
+ * {@code render_block} renders it with that post set up, as the answer of a REST request (a renderer that reads the
+ * render context sees {@code servingRest()}). With a render pipeline (the blocks-render module) that is
  * WordPress's attribute preparation, render filters and block supports; without one the renderer gets the attributes
  * with the declared defaults of those missing. A renderer answering null renders as {@code ""}. The post is set up
  * only once the caller may edit it, which covers reading it. Content nested deeper than the block parser reads (a
@@ -206,7 +207,7 @@ public class BlockRendererController implements RestRouteProvider {
                 .orElseGet(RestJson.NODES::objectNode);
         String html;
         try {
-            html = rendering.render(
+            html = rendering.renderServingRest(
                     Block.of(name, attributes.deepCopy()), post > 0 ? OptionalLong.of(post) : OptionalLong.empty());
         } catch (BlockParseException tooDeep) {
             LOG.debugf("block %s not rendered: %s", name, tooDeep.getMessage());

@@ -406,7 +406,8 @@ added; outside an HTTP request an empty URI, so the home with `page/2/` or `?pag
 `doBlocks(content, renderContext)` parses the content and renders every top-level block, free text between blocks
 included, joined without trimming; `renderBlock(parsedBlock)` renders one block. The blocks module's `BlockRendering`
 SPI is served by `PipelineBlockRendering`, so `/wp/v2/block-renderer` renders through the pipeline once rest-wp-v2
-calls it. For each block, in WordPress's order: the pre-render chain (each bean sees the previous bean's answer and
+calls it; its `renderServingRest`, which the endpoint calls, makes a request in which nothing has rendered yet a REST
+request's (`renderScope.renderContext().servingRest()`, WordPress's `wp_is_serving_rest_request()`). For each block, in WordPress's order: the pre-render chain (each bean sees the previous bean's answer and
 passes on, replaces or clears it; a present final answer, `""` included, is the block's whole output and nothing else
 runs), the data filters (they may replace the parsed block), the block instance with its
 context (the top level starts from the current post's `postId` and `postType`; a block keeps the keys its type uses,

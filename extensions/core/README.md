@@ -198,7 +198,9 @@ of the main query (`mainLoop()`, a front singular view; REST fields and generate
 length override (`excerptLength()`, REST's parameter), and whether the visitor has given a post's password
 (`passwordGiven(PostId)`, WordPress's password cookie or REST's `password` parameter; false unless the caller knows,
 which hides another post's protected gallery), and whether the answer is served over HTTPS (`secure()`, WordPress's
-`is_ssl()`: attachment URLs are then written with `https`; false unless the caller knows). `RenderedAssets` is what a page prints for the assets its
+`is_ssl()`: attachment URLs are then written with `https`; false unless the caller knows), and whether a REST request
+is being answered (`servingRest()`, WordPress's `wp_is_serving_rest_request()`: rest-wp-v2's post and revision fields and
+search results say so; false unless the caller knows). `RenderedAssets` is what a page prints for the assets its
 rendering collected: `lateHeadMarkup()` before `</head>` and `footerMarkup()` at the end of the body; a page renders
 its content first, then asks, and prints nothing without a bean.
 

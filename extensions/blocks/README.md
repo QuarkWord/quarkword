@@ -119,7 +119,9 @@ renders itself again through that pipeline (the `quarkword-blocks-render` module
 renderer's HTML is served as it is: the registered type's supports add no classes or styles to it (the `quarkword-blocks-render` module applies
 them).
 
-`BlockRendering` renders one parsed block (`render(parsedBlock, postId)`) as WordPress's `render_block` does. The
+`BlockRendering` renders one parsed block (`render(parsedBlock, postId)`) as WordPress's `render_block` does;
+`renderServingRest(parsedBlock, postId)` renders it as the answer of a REST request (the block renderer endpoint's),
+which a render pipeline tells the renderers through `RenderContext.servingRest()`. The
 default bean renders directly: a dynamic block through its renderer with the declared non-null defaults it lacks, the
 inner blocks rendered in place as its content, and any other block as its saved HTML with the inner blocks rendered in
 place; no filters, no context, no asset bookkeeping. It keeps one WordPress answer every application gives: a block of
