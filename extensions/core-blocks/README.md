@@ -563,6 +563,18 @@ no-results and total) each build the query from the block context's `query` and 
   `pages`. With a truthy context `enhancedPagination` the link gets `data-wp-key="query-pagination-<next|previous>"`
   and the navigate, prefetch and watch directives (not processed, D33). A link inside a post-template item sees only
   `postId` and `postType`, as in WordPress: it pages the default query under the key `query-page`.
+- `core/query-pagination-numbers` (`QueryPaginationNumbersRenderer`): `<div wrapper>` around `paginate_links`
+  without previous and next links (lib-php-url), or nothing for fewer than two pages. The window is the prepared
+  `midSize` as PHP's `(int)` reads it (below 0 counts as 2), cut to `max-query-items` pages on each side only when it
+  would hold more than twice that many pages (D52); the page count is the
+  query's, or the context's `query.pages` when that is neither 0 nor above it. With a truthy `query.inherit` the links
+  are `paginate_links`' own for the request (`get_pagenum_link` addresses, the request's other arguments kept), its
+  current page `paged`; nothing without a main query. Otherwise the block's own query runs at the page read from the
+  page key, and the links are path-less query strings `?<key>=<n>` with the request's other arguments: off page 1 the
+  empty argument `cst` is added, replaced by the request's `paged` when PHP's `(int)` reads it as other than 0. As in
+  WordPress, the post data then becomes the block query's first post (a post content block after the numbers in the
+  same template item shows that post's content). With a truthy context `enhancedPagination` every item gets
+  `data-wp-key="index-<n>"` and each link the navigate directive (not processed, D33).
 
 ## Configuration
 
@@ -602,7 +614,8 @@ blocks module's, and the oEmbed limit blocks-render's:
 - **Block queries will be capped.** `quarkword.blocks.max-query-items` is the bound the core renderers that query
   apply to what a block's saved attributes ask for (a `perPage` of a million, or `-1` for all). The gallery's attached
   media shows at most 100 images, WordPress's own number, whatever the block saves, and fewer when the key is set
-  below 100 (D21). A Query block lists at most that many posts a page, plus the sticky posts WordPress adds (D51).
+  below 100 (D21). A Query block lists at most that many posts a page, plus the sticky posts WordPress adds (D51), and its
+  pagination numbers link at most that many pages on each side of the current one (D52).
 - **A saved Query cannot overload the database.** Ids are read as WordPress reads them; id lists keep their first
   10,000 distinct ids, so a list of a megabyte binds no more than the databases take (D60); a value of the wrong type
   counts as absent (D53); `orderBy` keeps only the keys WordPress allows, so SQL text in it is never run; and every
@@ -722,7 +735,7 @@ blocks module's, and the oEmbed limit blocks-render's:
   featured images stay apart. `PostContentDepthTest` renders posts that reach themselves through `core/post-content`
   cold: with `-Dcold.depth=true` it runs with `ListDepthTest`, and no other class, in a JVM that only interprets
   (`-Xint`), on a 512 KB thread; CI runs it on both databases.
-- The query blocks have hand tests (`QueryDbTest`, `PostTemplateDbTest`, `BlockQueriesDbTest`, `QueryPaginationDbTest`, on PostgreSQL and MySQL) with values
+- The query blocks have hand tests (`QueryDbTest`, `PostTemplateDbTest`, `BlockQueriesDbTest`, `QueryPaginationDbTest`, `QueryPaginationNumbersDbTest`, on PostgreSQL and MySQL) with values
   taken from WordPress 7.1.3 runs. `ListVisibilityDbTest` checks what the lists show to a visitor, an author, an
   editor and an administrator, and `HostileQueryContextDbTest` the saved query contexts and requests built to hurt a
   site; `HostilePaginationUrlsDbTest` checks that hostile request addresses reflected into the pagination links
@@ -784,6 +797,7 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D48 | A post navigation link whose placeholders would grow it past 16 times the length of what it is made of (its label, the adjacent post's title, date and permalink) plus 65,536 characters is left out, so the block writes its wrapper `<div>` without a link. A label holding `%title` many times repeats the title, and one written beside the title holding `%link` repeats the whole link: a label of a megabyte and a long title make a page of gigabytes. WordPress writes such a link whatever its size and fails only when it reaches its memory limit, so a link between the bound and that limit (from about 160 KB up to a few megabytes) is written by WordPress and left out here. Links within the bound are written as WordPress writes them. |
 | D49 | A breadcrumbs `separator` whose part before its first `;` `safecss_filter_attr` refuses (one holding an escaped quote or backslash, `&`, `=`, `}`, `/*`, or `(` outside a function it allows such as `var()` or `calc()`) while it keeps a later part adds no separator style, as a separator the filter drops whole adds none. WordPress writes the parts the filter keeps, outside the separator's string, so a saved separator adds a declaration of the author's choosing to the block's `style`: `x";color:red;"` gives `color:red`, `a&b;color:red;x` and `a}b;color:red;x` give `color:red;x"`, and `@(;` gives `"`. A separator whose kept text stays inside its string, cut short at a `;` included (`a;}x{color:red` gives `--separator: "a`), is written as WordPress writes it. |
 | D51 | A Query block's `perPage` is capped at `quarkword.blocks.max-query-items` (100 by default), and so are a `perPage` of 0, which takes the site's `posts_per_page` option, and the option itself, whose `-1` lists every post; the query pages with the capped size, so page 2 starts after the first 100. WordPress has no cap: a `perPage` of `100000000000` lists every post. The sticky posts WordPress adds to every page still come on top. |
+| D52 | A Query pagination numbers block whose window (`midSize` pages on each side of the current page, as WordPress reads it) would hold more than `2 × quarkword.blocks.max-query-items + 1` of the pages (201 by default) links only `max-query-items` pages on each side of the current page; WordPress links every page of its window, so a saved `midSize` of `1e9` over 5,000 pages writes 5,000 links. A window holding fewer pages, however large its `midSize` (a `pages` cap of 5 far below the current page, or 150 pages in all), prints what WordPress prints. |
 | D53 | A Query context value of the wrong type counts as absent: an `order` that is a list or an object (posts come newest first), and an `exclude`, `parents`, `categoryIds`, `tagIds` or `taxQuery` term list that is neither a list nor an object (a text, a number or a boolean); and a Query's saved `queryId` that is a list or an object while its saved `enhancedPagination` is `true` (the Query then has no enhanced pagination: no directives, and no block inside turns its client navigation off). WordPress stops the page with a `TypeError` for each. An `order` that is a number or `true` is not one: it is read as WordPress reads it (newest first). |
 | D55 | (no longer a difference: reserved for Query ids WordPress reads differently and never used; ids are read as WordPress reads them) |
 | D60 | Each id list of a Query context (`exclude`, `parents`, `author`) keeps its first 10,000 distinct ids, and its term lists (`categoryIds`, `tagIds`, `taxQuery`) keep their first 10,000 distinct ids between them, so that a saved list of a megabyte never asks the database for more parameters than one statement takes (about 65,000 on both databases; the taxonomy module also refuses more than 30,000 term ids in one query's clauses, which five full term lists would pass, hence one budget for all of them); an included term list the limit leaves with no id matches nothing, and an excluded one excludes nothing. WordPress writes every id into its SQL. |

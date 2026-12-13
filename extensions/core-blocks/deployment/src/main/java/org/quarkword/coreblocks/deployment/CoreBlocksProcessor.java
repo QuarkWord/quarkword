@@ -57,6 +57,7 @@ import org.quarkword.coreblocks.runtime.blocks.PostTimeToReadRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostTitleRenderer;
 import org.quarkword.coreblocks.runtime.blocks.QueryEnhancedPagination;
 import org.quarkword.coreblocks.runtime.blocks.QueryPaginationNextRenderer;
+import org.quarkword.coreblocks.runtime.blocks.QueryPaginationNumbersRenderer;
 import org.quarkword.coreblocks.runtime.blocks.QueryPaginationPreviousRenderer;
 import org.quarkword.coreblocks.runtime.blocks.QueryPaginationRenderer;
 import org.quarkword.coreblocks.runtime.blocks.QueryRenderer;
@@ -145,7 +146,8 @@ class CoreBlocksProcessor {
                 QueryEnhancedPagination.Closing.class,
                 QueryPaginationRenderer.class,
                 QueryPaginationNextRenderer.class,
-                QueryPaginationPreviousRenderer.class);
+                QueryPaginationPreviousRenderer.class,
+                QueryPaginationNumbersRenderer.class);
     }
 
     /**

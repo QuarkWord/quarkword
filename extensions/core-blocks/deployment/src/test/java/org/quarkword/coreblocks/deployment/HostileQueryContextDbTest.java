@@ -253,6 +253,100 @@ class HostileQueryContextDbTest {
         }
     }
 
+    @Test
+    void savedNumbersContextStaysWellFormed() throws Exception {
+        // the hostile saved query, hostile caps and window sizes (about 1 MB of digits, a NUL, overflowing numbers, a
+        // list and an object), a hostile key, on pages read from hostile requests: the numbers stay well-formed,
+        // bounded, and at most the configured items on each side of the current page
+        String nulName = "nav\\u0000menu".repeat(110_000);
+        String hurt = "\"perPage\":1,\"offset\":-2,\"order\":[\"x\"],"
+                + "\"orderBy\":\"post_title DESC, (SELECT SLEEP(1))\",\"exclude\":[16,\"x\",-3,\"15abc\"],"
+                + "\"parents\":[\"x\"],\"postType\":\"post\",\"sticky\":\"\","
+                + "\"taxQuery\":{\"nav_menu\":[1],\"" + nulName + "\":[2]}";
+        StringBuilder numbers = new StringBuilder();
+        for (String size : List.of(
+                "\"" + "9".repeat(1_000_000) + "\"",
+                "\"3\\u0000x\"",
+                "1e9",
+                "1e400",
+                "9223372036854775807",
+                "9223372036854775808",
+                "-9223372036854775809",
+                "[3]",
+                "{\"a\":1}")) {
+            numbers.append("<!-- wp:query-pagination-numbers {\"midSize\":")
+                    .append(size)
+                    .append("} /-->");
+        }
+        Map<String, String> markups = new LinkedHashMap<>();
+        for (String pages :
+                List.of("0", "\"1e400\"", "9223372036854775808", "[\"x\"]", "\"" + "9".repeat(1_000_000) + "\"")) {
+            markups.put(
+                    "custom, pages " + pages.substring(0, Math.min(pages.length(), 24)),
+                    "<!-- wp:query {\"queryId\":\"1\\\"><x\",\"query\":{\"pages\":" + pages + "," + hurt + "},"
+                            + "\"enhancedPagination\":true} --><div class=\"wp-block-query\">" + numbers
+                            + "</div><!-- /wp:query -->");
+        }
+        markups.put(
+                "inherit",
+                "<!-- wp:query {\"queryId\":1,\"query\":{\"inherit\":true,\"pages\":-1," + hurt + "},"
+                        + "\"enhancedPagination\":true} --><div class=\"wp-block-query\">" + numbers
+                        + "</div><!-- /wp:query -->");
+        markups.put("outside a query", numbers.toString());
+        List<Map<String, Object>> requests = List.of(
+                Map.of(),
+                Map.of("query-page", "-2", "paged", "99999999999999999999"),
+                Map.of("query-page", Map.of("0", "2"), "paged", Map.of("0", "2")),
+                Map.of("query-page", "6\u0000" + "9".repeat(1_000_000), "paged", "1e400"));
+        for (Map.Entry<String, String> m : markups.entrySet()) {
+            for (int r = 0; r < requests.size(); r++) {
+                Map<String, Object> get = requests.get(r);
+                String what = m.getKey() + " on " + get.keySet();
+                String html = Bounded.bounded(
+                        what,
+                        m.getValue().length()
+                                + get.values().stream()
+                                        .mapToInt(v -> v.toString().length())
+                                        .sum(),
+                        () -> CoreRenders.inRequestOnThisThread(scope -> {
+                                    queries.set(home(get));
+                                    return pipeline.doBlocks(m.getValue(), visitor());
+                                })
+                                .html());
+                assertThat(html).as(what).doesNotContain("<x").doesNotContain("\u0000");
+                assertThat(count(html, "\"")).as(what).isEven();
+                assertThat(count(html, "<div ")).as(what).isEqualTo(count(html, "</div>"));
+                assertThat(count(html, "<a ")).as(what).isEqualTo(count(html, "</a>"));
+                for (int at = html.indexOf('<'); at >= 0; at = html.indexOf('<', at + 1)) {
+                    int from = at;
+                    assertThat(PAGINATION_TAGS.stream().anyMatch(tag -> html.startsWith(tag, from)))
+                            .as("%s at %d: %s", what, at, html.substring(at, Math.min(html.length(), at + 40)))
+                            .isTrue();
+                }
+                for (int at = html.indexOf(" href=\""); at >= 0; at = html.indexOf(" href=\"", at + 1)) {
+                    assertThat(html.startsWith(" href=\"?", at) || html.startsWith(" href=\"http", at))
+                            .as("%s: %s", what, html.substring(at, Math.min(html.length(), at + 40)))
+                            .isTrue();
+                }
+                // each numbers block: on page 1 (the first three requests) page 1, at most the cap after it, the dots
+                // and the last page; on page 6 the two ends, two windows of at most the cap, the current page and the
+                // dots
+                int blocks = count(html, "wp-block-query-pagination-numbers");
+                if (m.getKey().equals("custom, pages 0")) {
+                    // the hostile query still lists posts: every numbers block writes its pages
+                    assertThat(blocks).as(what).isEqualTo(9);
+                }
+                int most = r < 3 ? CAP + 3 : 2 + 2 * CAP + 3;
+                for (int at = html.indexOf("wp-block-query-pagination-numbers");
+                        at >= 0;
+                        at = html.indexOf("wp-block-query-pagination-numbers", at + 1)) {
+                    String block = html.substring(at, html.indexOf("</div>", at));
+                    assertThat(count(block, "page-numbers")).as(what).isLessThanOrEqualTo(most);
+                }
+            }
+        }
+    }
+
     /** The tags a Query with the pagination links writes. */
     private static final List<String> PAGINATION_TAGS =
             List.of("<div ", "</div>", "<nav ", "</nav>", "<a ", "</a>", "<span ", "</span>");

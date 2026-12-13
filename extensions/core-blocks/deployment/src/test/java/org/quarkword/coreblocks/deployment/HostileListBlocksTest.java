@@ -9,13 +9,19 @@ import io.quarkus.agroal.DataSource;
 import io.quarkus.hibernate.orm.PersistenceUnit;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.Set;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRenderContext;
+import org.quarkword.blocksrender.MainQuery;
+import org.quarkword.blocksrender.runtime.Pipeline;
+import org.quarkword.core.SiteId;
 import org.quarkword.coreblocks.runtime.blocks.BlockQueries;
 import org.quarkword.posts.PostPage;
 
@@ -35,6 +41,12 @@ class HostileListBlocksTest {
 
     @Inject
     BlockQueries blockQueries;
+
+    @Inject
+    Pipeline pipeline;
+
+    @Inject
+    TestMainQueries queries;
 
     @Inject
     @DataSource("quarkword")
@@ -75,6 +87,76 @@ class HostileListBlocksTest {
             statistics.setStatisticsEnabled(false);
             Jdbc.update(dataSource, "delete from qw_post where site_id = 1 and slug like 'bulk-list-%'");
         }
+    }
+
+    @Test
+    void numbersOverFiveThousandPages() throws Exception {
+        // a Query of one post a page over 10,000 posts, numbers with a midSize of 1e9: at most 100 pages on each side
+        // of the current one, whatever the site holds, and the same statements on every page
+        String markup = "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"sticky\":\"ignore\"}} -->"
+                + "<div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":1e9} /--></div>"
+                + "<!-- /wp:query -->";
+        insertPosts();
+        Statistics statistics = sessions.getStatistics();
+        statistics.setStatisticsEnabled(true);
+        try {
+            // a first render loads what every render shares, which the bounds below do not measure
+            numbers(markup, 2);
+            long[] pages = {1, 5_000, POSTS};
+            long[] statements = new long[pages.length];
+            String[] html = new String[pages.length];
+            for (int i = 0; i < pages.length; i++) {
+                long page = pages[i];
+                long start = statistics.getPrepareStatementCount();
+                html[i] = Bounded.bounded("numbers on page " + page, POSTS, () -> numbers(markup, page));
+                statements[i] = statistics.getPrepareStatementCount() - start;
+            }
+            // page 1: the window from 1 to 101, the dots and the last page
+            assertThat(count(html[0], "page-numbers")).isEqualTo(103);
+            // page 5,000: the first page, the dots, 4,900 to 5,100, the dots and the last page
+            assertThat(count(html[1], "page-numbers")).isEqualTo(205);
+            assertThat(html[1])
+                    .contains(">4,900</a>\n<a class=\"page-numbers\" href=\"?query-1-page=4901&#038;cst\">4,901</a>")
+                    .doesNotContain(">4,899<")
+                    .doesNotContain(">5,101<");
+            assertThat(count(html[2], "page-numbers")).isLessThanOrEqualTo(205);
+            assertThat(statements[1]).isEqualTo(statements[0]);
+            assertThat(statements[2]).isEqualTo(statements[0]);
+        } finally {
+            statistics.setStatisticsEnabled(false);
+            Jdbc.update(dataSource, "delete from qw_post where site_id = 1 and slug like 'bulk-list-%'");
+        }
+    }
+
+    /** {@code markup} rendered for a visitor requesting the query's page {@code page}, on this thread. */
+    private String numbers(String markup, long page) {
+        String uri = "/?query-1-page=" + page;
+        MainQuery main = new MainQuery(
+                List.of(),
+                0,
+                0,
+                0,
+                0,
+                Set.of("is_home"),
+                Optional.empty(),
+                Map.of(),
+                Optional.empty(),
+                uri,
+                Map.of("query-1-page", Long.toString(page)));
+        return CoreRenders.inRequestOnThisThread(scope -> {
+                    queries.set(main);
+                    queries.requestUri(uri);
+                    return pipeline.doBlocks(markup, () -> SiteId.of(1));
+                })
+                .html();
+    }
+
+    private static int count(String text, String part) {
+        int n = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + 1)) {
+            n++;
+        }
+        return n;
     }
 
     /** Ten thousand published posts on the main site, in one statement. */

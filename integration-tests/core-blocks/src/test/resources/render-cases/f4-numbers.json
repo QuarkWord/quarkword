@@ -1,0 +1,564 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "numbers-custom-first",
+      "title": "a custom query's first page",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-custom-second",
+      "title": "its second page, inside the pagination container: the fake argument cst",
+      "url": "/?query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --><!-- wp:query-pagination --><!-- wp:query-pagination-previous /--><!-- wp:query-pagination-numbers /--><!-- wp:query-pagination-next /--><!-- /wp:query-pagination --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-custom-last",
+      "title": "its last page",
+      "url": "/?query-1-page=4",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-zero",
+      "title": "midSize 0 on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":0} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-negative",
+      "title": "midSize -1 on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":-1} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-one",
+      "title": "midSize 1 on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":1} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-three",
+      "title": "midSize 3 on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":3} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-hundred",
+      "title": "midSize 100 on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":100} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-huge",
+      "title": "midSize 1e9 on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":1e9} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-fraction",
+      "title": "midSize 1.9 on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":1.9} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-text-seven",
+      "title": "midSize \"7\" on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":\"7\"} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-text-two",
+      "title": "midSize \"2\" on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":\"2\"} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-true",
+      "title": "midSize true on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":true} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-null",
+      "title": "midSize null on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":null} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-list",
+      "title": "midSize [3] on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":[3]} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-overflow",
+      "title": "midSize 1e400 on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":1e400} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-two-to-63",
+      "title": "midSize 9223372036854775808 on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":9223372036854775808} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-trailing-junk",
+      "title": "midSize \"7abc\" on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":\"7abc\"} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-text-exponent",
+      "title": "midSize \"1e1\" on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":\"1e1\"} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-negative-zero",
+      "title": "midSize -0 on page 6 of 11",
+      "url": "/?query-1-page=6",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":-0} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-mid-size-ends",
+      "title": "midSize 0 on the first and last pages",
+      "url": "/?query-1-page=11",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":0} /--></div><!-- /wp:query --><!-- wp:query {\"queryId\":2,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":0} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-page-zero",
+      "title": "page 0 as PHP reads it",
+      "url": "/?query-1-page=0",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-page-abc",
+      "title": "page abc as PHP reads it",
+      "url": "/?query-1-page=abc",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-page-negative",
+      "title": "page -2 as PHP reads it",
+      "url": "/?query-1-page=-2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-page-fraction",
+      "title": "page 3.7 as PHP reads it",
+      "url": "/?query-1-page=3.7",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-page-exponent",
+      "title": "page 1e1 as PHP reads it",
+      "url": "/?query-1-page=1e1",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-page-overflowing",
+      "title": "page 1e400 as PHP reads it",
+      "url": "/?query-1-page=1e400",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-page-empty",
+      "title": "page  as PHP reads it",
+      "url": "/?query-1-page=",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-page-largest",
+      "title": "page 9223372036854775807 as PHP reads it",
+      "url": "/?query-1-page=9223372036854775807",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-page-list",
+      "title": "a list page key reads as page 1",
+      "url": "/?query-1-page[]=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-unpaged-largest",
+      "title": "a query that never pages, page 9223372036854775807",
+      "url": "/?query-1-page=9223372036854775807",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-unpaged-smallest",
+      "title": "a query that never pages, page -99999999999999999999",
+      "url": "/?query-1-page=-99999999999999999999",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-unpaged-second",
+      "title": "a query that never pages, page 2",
+      "url": "/?query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-per-page-zero",
+      "title": "perPage 0 on page 2",
+      "url": "/?query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":0,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-pages-two-on-two",
+      "title": "pages 2 on page 2 of six",
+      "url": "/?query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":2,\"pages\":2,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-pages-two-on-three",
+      "title": "pages 2 on page 3 of six",
+      "url": "/?query-1-page=3",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":2,\"pages\":2,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-pages-negative",
+      "title": "pages -1 on page 2 of six",
+      "url": "/?query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":2,\"pages\":-1,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-pages-ten",
+      "title": "pages 10 on page 2 of six",
+      "url": "/?query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":2,\"pages\":10,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-pages-text",
+      "title": "pages \"x\" on page 1 of six",
+      "url": "/?query-1-page=1",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":2,\"pages\":\"x\",\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-pages-true",
+      "title": "pages true on page 1 of six",
+      "url": "/?query-1-page=1",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":2,\"pages\":true,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-pages-fraction",
+      "title": "pages 2.7 on page 1 of six",
+      "url": "/?query-1-page=1",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":2,\"pages\":2.7,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-request-paged-replaces-cst",
+      "title": "request /?foo=b%20ar&paged=3&query-1-page=2",
+      "url": "/?foo=b%20ar&paged=3&query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-request-paged-on-first",
+      "title": "request /?paged=3",
+      "url": "/?paged=3",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-request-paged-negative",
+      "title": "request /?paged=-1&query-1-page=2",
+      "url": "/?paged=-1&query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-request-paged-abc",
+      "title": "request /?paged=abc&query-1-page=2",
+      "url": "/?paged=abc&query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-request-paged-list",
+      "title": "request /?paged[]=2&query-1-page=2",
+      "url": "/?paged[]=2&query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-request-paged-fraction",
+      "title": "request /?paged=2.9&query-1-page=2",
+      "url": "/?paged=2.9&query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-request-lists",
+      "title": "request /?x=1&query-1-page=2&y[]=a&y[]=b",
+      "url": "/?x=1&query-1-page=2&y[]=a&y[]=b",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-request-encoded-markup",
+      "title": "request /?x=%22%3E%3Cscript%3E&query-1-page=2",
+      "url": "/?x=%22%3E%3Cscript%3E&query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-request-own-cst",
+      "title": "request /?query-1-page=2&cst=5",
+      "url": "/?query-1-page=2&cst=5",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-request-plus-and-bare",
+      "title": "request /?query-1-page=2&x=a+b%2Bc&z",
+      "url": "/?query-1-page=2&x=a+b%2Bc&z",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-request-other-argument",
+      "title": "request /?x=1",
+      "url": "/?x=1",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-no-query-id",
+      "title": "no queryId: the key query-page",
+      "url": "/?query-page=2",
+      "markup": "<!-- wp:query {\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-two-queries",
+      "title": "two queries on one address",
+      "url": "/?query-1-page=2&query-2-page=3",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":2,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query --><!-- wp:query {\"queryId\":2,\"query\":{\"perPage\":2,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-outside",
+      "title": "outside any Query: the default query",
+      "url": "/?query-page=2",
+      "markup": "<!-- wp:query-pagination-numbers /-->"
+    },
+    {
+      "id": "numbers-in-items",
+      "title": "inside template items: the default query under query-page",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:query-pagination-numbers /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-fractional-id",
+      "title": "a queryId of 1.5",
+      "url": "/?query-1.5-page=2&query-1_5-page=3",
+      "markup": "<!-- wp:query {\"queryId\":1.5,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-one-page",
+      "title": "one page: nothing",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":50,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-nothing-found",
+      "title": "a query that finds nothing",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"postType\":\"post\",\"search\":\"zzzz\",\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-supports",
+      "title": "class name and font size",
+      "url": "/?query-1-page=2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"className\":\"x y\",\"fontSize\":\"small\"} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-enhanced",
+      "title": "enhanced pagination on page 2",
+      "url": "/?query-7-page=2",
+      "markup": "<!-- wp:query {\"queryId\":7,\"enhancedPagination\":true,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-enhanced-dots",
+      "title": "enhanced pagination with dots",
+      "url": "/?query-7-page=6",
+      "markup": "<!-- wp:query {\"queryId\":7,\"enhancedPagination\":true,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-enhanced-one",
+      "title": "an enhancedPagination of 1",
+      "url": "/?query-7-page=2",
+      "markup": "<!-- wp:query {\"queryId\":7,\"enhancedPagination\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-enhanced-inherit",
+      "title": "enhanced and inheriting",
+      "url": "/?paged=2",
+      "markup": "<!-- wp:query {\"queryId\":7,\"enhancedPagination\":true,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-inherit-home",
+      "title": "inherit on the home's first page",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-inherit-second",
+      "title": "inherit on the home's page 2",
+      "url": "/?paged=2",
+      "options": {
+        "posts_per_page": "3"
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-inherit-search",
+      "title": "inherit on a search with other arguments",
+      "url": "/?s=o&foo=bar&paged=2",
+      "options": {
+        "posts_per_page": "2"
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-inherit-beyond",
+      "title": "inherit beyond the last page",
+      "url": "/?paged=9",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-inherit-single",
+      "title": "inherit on a single post",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-inherit-key-kept",
+      "title": "inherit with a page key in the request",
+      "url": "/?paged=2&query-1-page=3",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-inherit-paged-negative",
+      "title": "inherit with paged -2",
+      "url": "/?paged=-2",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-inherit-pages-one",
+      "title": "inherit with pages 1 on page 2",
+      "url": "/?paged=2",
+      "options": {
+        "posts_per_page": "2"
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":1,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-inherit-pages-three",
+      "title": "inherit with pages 3 on page 2",
+      "url": "/?paged=2",
+      "options": {
+        "posts_per_page": "2"
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":3,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-inherit-pages-negative",
+      "title": "inherit with pages -1 on page 2",
+      "url": "/?paged=2",
+      "options": {
+        "posts_per_page": "2"
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":-1,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-inherit-pages-text",
+      "title": "inherit with pages \"1\" on page 2",
+      "url": "/?paged=2",
+      "options": {
+        "posts_per_page": "2"
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":\"1\",\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-inherit-mid-size-zero",
+      "title": "inherit with midSize 0",
+      "url": "/?paged=3",
+      "options": {
+        "posts_per_page": "2"
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":0} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-inherit-mid-size-huge",
+      "title": "inherit with midSize 1e9",
+      "url": "/?paged=3",
+      "options": {
+        "posts_per_page": "2"
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers {\"midSize\":1e9} /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-post-data",
+      "title": "a post content block after the numbers shows the block query's first post",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":2,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- wp:query-pagination-numbers /--><!-- wp:post-content /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-post-data-one-page",
+      "title": "the post data changes even when the numbers print nothing",
+      "url": "/",
+      "options": {
+        "posts_per_page": "50"
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":2,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:query-pagination-numbers /--><!-- wp:post-content /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-pretty-home",
+      "title": "inherit on the home, pretty",
+      "url": "/",
+      "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+      "options": {
+        "posts_per_page": "3"
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-pretty-second",
+      "title": "inherit on page 2, pretty",
+      "url": "/page/2/",
+      "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+      "options": {
+        "posts_per_page": "3"
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-pretty-search",
+      "title": "inherit on a search's page 2, pretty",
+      "url": "/page/2/?s=o&foo=bar",
+      "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+      "options": {
+        "posts_per_page": "2"
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-pretty-no-slash",
+      "title": "inherit on page 2 without the trailing slash",
+      "url": "/page/2",
+      "permalinkStructure": "/%year%/%monthnum%/%postname%",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-pretty-category",
+      "title": "inherit and custom on a category with an argument",
+      "url": "/category/news/?x=1",
+      "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+      "options": {
+        "posts_per_page": "1"
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query --><!-- wp:query {\"queryId\":2,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-pretty-custom",
+      "title": "a custom query on the home's page 2",
+      "url": "/page/2/?query-1-page=2&x=1",
+      "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+      "options": {
+        "posts_per_page": "3"
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    }
+  ]
+}

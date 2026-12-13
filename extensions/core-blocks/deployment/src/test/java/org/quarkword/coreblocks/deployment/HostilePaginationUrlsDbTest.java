@@ -186,6 +186,128 @@ class HostilePaginationUrlsDbTest {
         assertThat(md5(manyQuotes.hrefs().get(1))).isEqualTo("5198b90276b0c293688fa3caf12dc329");
     }
 
+    static final String NUMBERS = "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,"
+            + "\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"sticky\":\"ignore\",\"inherit\":false}}"
+            + " --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->";
+
+    static final String INHERIT_NUMBERS = NUMBERS.replace("\"inherit\":false", "\"inherit\":true");
+
+    /** The tags of a custom numbers block on page 2 of 4. */
+    static final String FOUR_NUMBERS =
+            "DIV(class) DIV(class) A(class,href) SPAN(aria-current,class) A(class,href) A(class,href)";
+
+    /** The tags of an inheriting numbers block on page 1 of 2. */
+    static final String TWO_NUMBERS = "DIV(class) DIV(class) SPAN(aria-current,class) A(class,href)";
+
+    @Test
+    void requestUrisNeverBreakTheNumbers() throws Exception {
+        // raw markup after the page key, slashed as WordPress's magic quotes leave it
+        Parsed raw = render(
+                "/?query-1-page=2&x=\\\"><script>",
+                get("query-1-page", "2", "x", "\\\"><script>"),
+                0,
+                NUMBERS + INHERIT_NUMBERS);
+        assertThat(raw.tags()).isEqualTo(FOUR_NUMBERS + " " + TWO_NUMBERS);
+        String x = "&x=%5C%22%3E%3Cscript%3E";
+        assertThat(raw.hrefs())
+                .containsExactly(
+                        "?cst" + x,
+                        "?query-1-page=3&cst" + x,
+                        "?query-1-page=4&cst" + x,
+                        home + "/page/2/?query-1-page=2" + x);
+        // raw markup and quotes before the page key
+        Parsed quotes = render(
+                "/?x=\\\"><script>a</script>&y=\\'z&query-1-page=2",
+                get("x", "\\\"><script>a</script>", "y", "\\'z", "query-1-page", "2"),
+                0,
+                NUMBERS);
+        assertThat(quotes.tags()).isEqualTo(FOUR_NUMBERS);
+        String xy = "&x=%5C%22%3E%3Cscript%3Ea%3C%2Fscript%3E&y=%5C%27z";
+        assertThat(quotes.hrefs()).containsExactly("?cst" + xy, "?query-1-page=3&cst" + xy, "?query-1-page=4&cst" + xy);
+        // a javascript: path and an encoded hash and line feed are left out: the links have no path
+        for (String uri : List.of("/javascript:alert(1)/?query-1-page=2", "/a%23b%0Ac/?query-1-page=2")) {
+            Parsed path = render(uri, get("query-1-page", "2"), 0, NUMBERS);
+            assertThat(path.tags()).as(uri).isEqualTo(FOUR_NUMBERS);
+            assertThat(path.hrefs()).as(uri).containsExactly("?cst", "?query-1-page=3&cst", "?query-1-page=4&cst");
+        }
+        // an overflowing paged reads as 0: cst stays, and the main query's page is 1
+        Parsed overflow = render(
+                "/?paged=1e400&query-1-page=2",
+                get("paged", "1e400", "query-1-page", "2"),
+                0,
+                NUMBERS + INHERIT_NUMBERS);
+        assertThat(overflow.tags()).isEqualTo(FOUR_NUMBERS + " " + TWO_NUMBERS);
+        assertThat(overflow.hrefs())
+                .containsExactly(
+                        "?cst", "?query-1-page=3&cst", "?query-1-page=4&cst", home + "/page/2/?query-1-page=2");
+        // a list page key reads as page 1
+        Parsed list = render("/?query-1-page[]=3", Map.of("query-1-page", Map.of("0", "3")), 0, NUMBERS);
+        assertThat(list.tags())
+                .isEqualTo("DIV(class) DIV(class) SPAN(aria-current,class) A(class,href) A(class,href)"
+                        + " A(class,href)");
+        assertThat(list.hrefs()).containsExactly("?query-1-page=2", "?query-1-page=3", "?query-1-page=4");
+        // fractional query ids: PHP holds the request's keys under other names, which the links keep
+        Parsed fraction = render(
+                "/?query-1.5-page=2&query-1.0E+20-page=3",
+                get("query-1_5-page", "2", "query-1_0E_20-page", "3"),
+                0,
+                NUMBERS.replace("\"queryId\":1,", "\"queryId\":1.5,")
+                        + NUMBERS.replace("\"queryId\":1,", "\"queryId\":1e20,"));
+        assertThat(fraction.hrefs())
+                .containsExactly(
+                        "?query-1_5-page=2&query-1_0E_20-page=3",
+                        "?query-1_5-page=3&query-1_0E_20-page=3",
+                        "?query-1_5-page=4&query-1_0E_20-page=3",
+                        "?query-1_0E_20-page=2&query-1_5-page=2",
+                        "?query-1_0E_20-page=3&query-1_5-page=2",
+                        "?query-1_0E_20-page=4&query-1_5-page=2");
+    }
+
+    @Test
+    void megabyteArgumentsInTheNumbersStayLinear() throws Exception {
+        // an encoded NUL and just under 1 MB: WordPress's addresses exactly
+        String under = "b".repeat(999_900);
+        Parsed nul = Bounded.bounded(
+                "a NUL and just under 1 MB",
+                2_000_000,
+                () -> render(
+                        "/?query-1-page=2&x=a%00" + under, get("query-1-page", "2", "x", "a\\0" + under), 0, NUMBERS));
+        assertThat(nul.tags()).isEqualTo(FOUR_NUMBERS);
+        assertThat(nul.hrefs().get(0)).hasSize(999_911);
+        assertThat(md5(nul.hrefs().get(0))).isEqualTo("5bdeecff1480cef34b7c9bf39909c98c");
+        assertThat(md5(nul.hrefs().get(1))).isEqualTo("85e1dad55a909629d076d5f20bceea57");
+        assertThat(md5(nul.hrefs().get(2))).isEqualTo("1a62efb0628a8b931be9793c151fa823");
+        // 1 MB: WordPress's query-string match gives up and its links end with %2F; QuarkWord keeps the argument as
+        // it came (lib-php-url README D5)
+        String big = "b".repeat(1_000_000);
+        Parsed megabyte = Bounded.bounded(
+                "a NUL and 1 MB",
+                2_000_000,
+                () -> render(
+                        "/?query-1-page=2&x=a%00" + big,
+                        get("query-1-page", "2", "x", "a\\0" + big),
+                        0,
+                        NUMBERS + INHERIT_NUMBERS));
+        assertThat(megabyte.tags()).isEqualTo(FOUR_NUMBERS + " " + TWO_NUMBERS);
+        assertThat(megabyte.hrefs())
+                .containsExactly(
+                        "?cst&x=a%00" + big,
+                        "?query-1-page=3&cst&x=a%00" + big,
+                        "?query-1-page=4&cst&x=a%00" + big,
+                        home + "/page/2/?query-1-page=2&x=a%00" + big);
+        // 150,000 raw quotes, each slashed: every one written %5C%22
+        String slashed = "\\\"".repeat(150_000);
+        Parsed manyQuotes = Bounded.bounded(
+                "150,000 quotes",
+                1_800_000,
+                () -> render("/?query-1-page=2&x=" + slashed, get("query-1-page", "2", "x", slashed), 0, NUMBERS));
+        assertThat(manyQuotes.tags()).isEqualTo(FOUR_NUMBERS);
+        assertThat(manyQuotes.hrefs().get(0)).hasSize(900_007);
+        assertThat(md5(manyQuotes.hrefs().get(0))).isEqualTo("e12e33a2dd99a8d6e40e77c3c49ade70");
+        assertThat(md5(manyQuotes.hrefs().get(1))).isEqualTo("77bde71cee0827876ceefe9ceadfd1e9");
+        assertThat(md5(manyQuotes.hrefs().get(2))).isEqualTo("05ccb13895a65d9a2b6f2859ffae3eac");
+    }
+
     // ---- helpers
 
     /** The tags of a render with their attribute names, as {@code TAG(name,…)} joined by spaces, and its hrefs. */

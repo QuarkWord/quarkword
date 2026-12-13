@@ -139,3 +139,7 @@ post-template-size-huge-past-the-cap html D51 a Query perPage of 100000000000 li
 post-template-query-reaching-itself styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 none html D53 a Query order that is a list or an object, an exclude, parents, categoryIds, tagIds or taxQuery term list that is a text, a number or a boolean, and an enhanced Query's saved queryId that is a list or an object count as absent; WordPress fails with a TypeError, so no case can render one
 none html D60 a Query id list keeps its first 10,000 distinct ids, its term lists 10,000 between them; a case cannot hold a list of that size
+# The image sizes fix's inline style is queued by the first content filter here, first in the page's head in WordPress.
+numbers-post-data* styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+# A numbers window of more than 2 x quarkword.blocks.max-query-items + 1 pages is cut to max-query-items on each side.
+none html D52 a numbers window holding more than 201 pages links 100 on each side of the current page, WordPress every page of it; the base fixtures hold too few posts for a case to show it
