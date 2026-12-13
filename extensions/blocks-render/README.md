@@ -697,7 +697,8 @@ fully qualified class name). As WordPress's
 provider naming a core tag (`gallery`, `caption`, …) replaces WordPress's handler, and of two providers naming the
 same tag the one with the lower `@Priority` (registered later) wins. The registry drives `wptexturize` (registered tags are
 not texturized), `shortcode_unautop` and `do_shortcode`. `SmiliesFilter` reads the site's `use_smilies` (missing:
-on) and `siteurl` through `OptionStore`; the image base is `siteurl` plus `/wp-includes/images/smilies/`, as
+on) and `siteurl` once per request, as `get_option` keeps what it read (in a request through the request's option
+cache, which keeps a missing option missing and forgets what the request writes; outside one through `OptionStore`); the image base is `siteurl` plus `/wp-includes/images/smilies/`, as
 `includes_url` builds it: the stored `siteurl` without its trailing slashes and backslashes, as `get_option` gives it
 (a trailing space protects them, and the slash then doubles), with the scheme `set_url_scheme` gives it: the text
 trimmed, `http:` before a leading `//`, and a leading `<letters, digits, _>://` replaced by `https` when the render
@@ -840,7 +841,7 @@ the request's hook state is untouched. Every `]]>` becomes `]]&gt;`, and `wp_tri
 
 `InsecureHomeUrl` is WordPress's `wp_replace_insecure_home_url`, run by `InsecureHomeUrlFilter` on `the_content` and
 `ExcerptInsecureHomeUrlFilter` on `the_excerpt`, with its gate `wp_should_replace_insecure_home_url`, read from the
-site's options through `OptionStore` (`home` and `siteurl` without their trailing slashes and backslashes, as
+site's options once per request, as `SmiliesFilter` reads them (`home` and `siteurl` without their trailing slashes and backslashes, as
 `get_option` gives them): the option `https_migration_required` is truthy, `home` (with the scheme it
 states) and `siteurl` both read with the scheme `https` (exactly: `HTTPS://` does not count, nor does a value with
 white space before it), and both have the same host (case-sensitive). Then every occurrence of the `http://` form of

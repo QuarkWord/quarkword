@@ -2,10 +2,12 @@ package org.quarkword.blocksrender.deployment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.node.TextNode;
 import io.quarkus.arc.All;
 import io.quarkus.arc.Arc;
 import io.quarkus.arc.InstanceHandle;
 import io.quarkus.arc.ManagedContext;
+import io.quarkus.hibernate.orm.PersistenceUnit;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -14,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocksrender.ShortcodeProvider;
@@ -22,6 +26,8 @@ import org.quarkword.core.Filters;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.lib.wpshortcode.ShortcodeHandler;
+import org.quarkword.persistence.Options;
+import org.quarkword.security.SystemIdentity;
 
 /**
  * The {@code the_content} chain wired by CDI: the beans in WordPress's order, a provider's shortcodes in the
@@ -37,6 +43,16 @@ class ContentChainDbTest {
     @Inject
     @All
     List<InstanceHandle<ContentFilter>> handles;
+
+    @Inject
+    @PersistenceUnit("quarkword")
+    SessionFactory sessions;
+
+    @Inject
+    Options options;
+
+    @Inject
+    SystemIdentity system;
 
     record Site() implements RenderContext {
         @Override
@@ -129,6 +145,51 @@ class ContentChainDbTest {
         });
         assertThat(sequence)
                 .containsExactly("\"a\" -- raw\n", "<p class=\"wp-block-paragraph\">b</p>", "<p>\"a\" -- raw</p>\n");
+    }
+
+    @Test
+    void optionsAreReadOncePerRequest() throws Exception {
+        // WordPress keeps the options it read for the rest of the request (a missing one too): the chain run again in
+        // the same request, as for each post of a list, reads none of them again
+        List<ContentFilter> chain = Filters.ordered(handles);
+        Site site = new Site();
+        Statistics statistics = sessions.getStatistics();
+        statistics.setStatisticsEnabled(true);
+        try {
+            long[] counts = inRequest(() -> {
+                long start = statistics.getPrepareStatementCount();
+                Filters.apply(chain, "<p>\"a\" :) b</p>", (f, v) -> f.apply(v, site));
+                long first = statistics.getPrepareStatementCount() - start;
+                start = statistics.getPrepareStatementCount();
+                for (int i = 0; i < 5; i++) {
+                    Filters.apply(chain, "<p>\"a\" :) b " + i + "</p>", (f, v) -> f.apply(v, site));
+                }
+                return new long[] {first, statistics.getPrepareStatementCount() - start};
+            });
+            assertThat(counts[0]).isPositive();
+            assertThat(counts[1]).isZero();
+        } finally {
+            statistics.setStatisticsEnabled(false);
+        }
+    }
+
+    @Test
+    void anOptionWrittenInTheRequestIsReadAgain() throws Exception {
+        // update_option drops what get_option kept: smilies turned off mid-request are off for the next post
+        List<ContentFilter> chain = Filters.ordered(handles);
+        Site site = new Site();
+        try {
+            String[] runs = inRequest(() -> {
+                String before = Filters.apply(chain, "<p>a :) b</p>", (f, v) -> f.apply(v, site));
+                system.run(() -> options.set("use_smilies", TextNode.valueOf("0")));
+                String after = Filters.apply(chain, "<p>a :) b</p>", (f, v) -> f.apply(v, site));
+                return new String[] {before, after};
+            });
+            assertThat(runs[0]).isEqualTo("<p>a \uD83D\uDE42 b</p>\n");
+            assertThat(runs[1]).isEqualTo("<p>a :) b</p>\n");
+        } finally {
+            system.run(() -> options.delete("use_smilies"));
+        }
     }
 
     /** The bean class behind a client proxy. */

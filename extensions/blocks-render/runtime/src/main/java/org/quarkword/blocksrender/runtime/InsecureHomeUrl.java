@@ -2,12 +2,14 @@ package org.quarkword.blocksrender.runtime;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import java.util.Objects;
 import java.util.Optional;
 import org.quarkword.blocksrender.runtime.supports.Supports;
 import org.quarkword.core.OptionStore;
 import org.quarkword.core.SiteId;
+import org.quarkword.core.runtime.RequestOptionCache;
 import org.quarkword.lib.wpkses.UrlParts;
 
 /**
@@ -24,11 +26,17 @@ public class InsecureHomeUrl {
     /** The option WordPress sets when the home URL moves to HTTPS. */
     public static final String MIGRATION_REQUIRED = "https_migration_required";
 
-    private final OptionStore options;
+    private final CachedOptionReads options;
 
-    @Inject
+    /** Reading the store on every call. */
     public InsecureHomeUrl(OptionStore options) {
-        this.options = Objects.requireNonNull(options, "options");
+        this.options = new CachedOptionReads(options, null);
+    }
+
+    /** Reading through the request's option cache in a request. */
+    @Inject
+    public InsecureHomeUrl(OptionStore options, Instance<RequestOptionCache> cache) {
+        this.options = new CachedOptionReads(options, cache);
     }
 
     /** The content with the insecure home URLs of {@code site} replaced, or unchanged when the gate is closed. */

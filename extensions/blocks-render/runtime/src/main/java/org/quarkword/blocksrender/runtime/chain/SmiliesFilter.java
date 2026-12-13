@@ -3,16 +3,19 @@ package org.quarkword.blocksrender.runtime.chain;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import org.quarkword.blocksrender.runtime.CachedOptionReads;
 import org.quarkword.blocksrender.runtime.UrlOptions;
 import org.quarkword.core.ContentFilter;
 import org.quarkword.core.OptionStore;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.WordPressPriority;
+import org.quarkword.core.runtime.RequestOptionCache;
 import org.quarkword.lib.wpformatting.Smilies;
 
 /**
@@ -29,12 +32,18 @@ public class SmiliesFilter implements ContentFilter {
     private static final String IMAGES = "/wp-includes/images/smilies/";
     private static final int CACHED_BASES = 64;
 
-    private final OptionStore options;
+    private final CachedOptionReads options;
     private final Map<String, Smilies> byBase = new ConcurrentHashMap<>();
 
-    @Inject
+    /** Reading the store on every call. */
     public SmiliesFilter(OptionStore options) {
-        this.options = Objects.requireNonNull(options, "options");
+        this.options = new CachedOptionReads(options, null);
+    }
+
+    /** Reading through the request's option cache in a request. */
+    @Inject
+    public SmiliesFilter(OptionStore options, Instance<RequestOptionCache> cache) {
+        this.options = new CachedOptionReads(options, cache);
     }
 
     @Override
