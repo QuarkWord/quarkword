@@ -170,4 +170,41 @@ public interface Posts {
      * edit_posts}; what each caller then sees is described on {@link PostQuery}.
      */
     PostPage query(PostQuery query);
+
+    /**
+     * The posts {@link #query} gives for {@code query}, in its order and under the same rules (the same visibility,
+     * query filters and sticky posts), read without what a list of titles and links does not show: each snapshot's
+     * {@code content} and {@code excerpt} are empty and its {@code meta} is empty. For lists of every post, such as
+     * WordPress's {@code wp_get_archives} of posts, whose memory then grows with the titles and not with the posts'
+     * bodies. The implementation reads only the columns such a snapshot holds; this default reads whole posts.
+     */
+    default List<PostSnapshot> listed(PostQuery query) {
+        return query(query).posts().stream().map(Posts::withoutBody).toList();
+    }
+
+    /** {@code post} with an empty content, excerpt and meta. */
+    private static PostSnapshot withoutBody(PostSnapshot post) {
+        return new PostSnapshot(
+                post.id(),
+                post.site(),
+                post.type(),
+                post.status(),
+                post.slug(),
+                post.title(),
+                "",
+                "",
+                post.author(),
+                post.parent(),
+                post.menuOrder(),
+                post.publishedAt(),
+                post.createdAt(),
+                post.modifiedAt(),
+                post.commentStatus(),
+                post.pingStatus(),
+                post.password(),
+                post.sticky(),
+                post.guid(),
+                java.util.Map.of(),
+                post.version());
+    }
 }

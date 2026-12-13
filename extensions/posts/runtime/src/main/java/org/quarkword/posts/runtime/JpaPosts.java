@@ -260,6 +260,13 @@ public class JpaPosts implements Posts {
         return queries.run(site.siteId(), query);
     }
 
+    @Override
+    @Transactional(dontRollbackOn = {ForbiddenException.class, UnauthorizedException.class})
+    public List<PostSnapshot> listed(PostQuery query) {
+        Objects.requireNonNull(query, "query");
+        return queries.run(site.siteId(), query, true).posts();
+    }
+
     private boolean setSticky(PostId post, boolean sticky) {
         Objects.requireNonNull(post, "post");
         SiteId siteId = site.siteId();

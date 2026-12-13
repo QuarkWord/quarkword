@@ -233,6 +233,24 @@ public class PostQueries {
 
     /** The posts of {@code siteId} matching the query after the query filters changed it. */
     PostPage run(SiteId siteId, PostQuery requested) {
+        return run(siteId, requested, false);
+    }
+
+    /**
+     * {@link #run}, the posts read without their content, excerpt and meta when {@code lean}: only the other columns
+     * are selected, and each snapshot holds an empty content and excerpt and no meta.
+     */
+    PostPage run(SiteId siteId, PostQuery requested, boolean lean) {
+        PostPage page = select(siteId, requested, lean);
+        if (!lean) {
+            return page;
+        }
+        // the sticky posts a page adds are read whole; they are few, and leave without their bodies too
+        return new PostPage(
+                page.posts().stream().map(PostQueries::withoutBody).toList(), page.found(), page.maxPages());
+    }
+
+    private PostPage select(SiteId siteId, PostQuery requested, boolean lean) {
         PostQuery query = Filters.apply(
                 Filters.ordered(filters),
                 requested,
@@ -273,26 +291,30 @@ public class PostQueries {
         if (!termConditions(siteId, query, where) || !moduleConditions(siteId, query, where)) {
             return new PostPage(stickyFirst(siteId, requested, query, queriedTypes, perPage(query), List.of()), 0, 0);
         }
-        TypedQuery<PostEntity> select = posts.getEntityManager()
-                .createQuery(
-                        "select p from PostEntity p where " + where.text() + orderClause(query, parsed, where),
-                        PostEntity.class);
-        where.bindAll(select);
+        String clauses = " from PostEntity p where " + where.text() + orderClause(query, parsed, where);
+        TypedQuery<PostEntity> select =
+                lean ? null : posts.getEntityManager().createQuery("select p" + clauses, PostEntity.class);
+        TypedQuery<Object[]> columns =
+                lean ? posts.getEntityManager().createQuery("select " + LEAN_COLUMNS + clauses, Object[].class) : null;
+        if (lean) {
+            where.bindAll(columns);
+        } else {
+            where.bindAll(select);
+        }
 
         int perPage = perPage(query);
         if (query.singular() || perPage == -1) {
-            List<PostSnapshot> rows = select.getResultList().stream()
-                    .map(PostEntity::toSnapshot)
+            List<PostSnapshot> rows = rows(select, columns, siteId).stream()
                     .filter(row -> !query.singular() || shownAlone(siteId, row, requestedStatuses(query)))
                     .toList();
             return new PostPage(stickyFirst(siteId, requested, query, queriedTypes, perPage, rows), rows.size(), 0);
         }
         long first =
                 query.offset().isPresent() ? Math.abs((long) query.offset().getAsInt()) : (page(query) - 1) * perPage;
-        select.setFirstResult((int) Math.min(first, Integer.MAX_VALUE));
-        select.setMaxResults(perPage);
-        List<PostSnapshot> rows =
-                select.getResultList().stream().map(PostEntity::toSnapshot).toList();
+        jakarta.persistence.Query paged = lean ? columns : select;
+        paged.setFirstResult((int) Math.min(first, Integer.MAX_VALUE));
+        paged.setMaxResults(perPage);
+        List<PostSnapshot> rows = rows(select, columns, siteId);
         if (rows.isEmpty()) {
             return new PostPage(stickyFirst(siteId, requested, query, queriedTypes, perPage, rows), 0, 0);
         }
@@ -304,6 +326,71 @@ public class PostQueries {
                 stickyFirst(siteId, requested, query, queriedTypes, perPage, rows),
                 found,
                 (found + perPage - 1) / perPage);
+    }
+
+    /** The columns of a post a lean read selects: all but the content, the excerpt and the meta. */
+    private static final String LEAN_COLUMNS = "p.id, p.type, p.status, p.slug, p.title, p.authorId, p.parentId,"
+            + " p.menuOrder, p.publishedAt, p.createdAt, p.modifiedAt, p.commentStatus, p.pingStatus, p.password,"
+            + " p.sticky, p.guid, p.version";
+
+    /** The rows of whichever query was built: whole posts, or the lean columns as snapshots without a body. */
+    private static List<PostSnapshot> rows(TypedQuery<PostEntity> select, TypedQuery<Object[]> columns, SiteId siteId) {
+        if (select != null) {
+            return select.getResultList().stream().map(PostEntity::toSnapshot).toList();
+        }
+        return columns.getResultList().stream().map(row -> lean(row, siteId)).toList();
+    }
+
+    /** A snapshot of the lean columns, its content, excerpt and meta empty. */
+    private static PostSnapshot lean(Object[] row, SiteId siteId) {
+        return new PostSnapshot(
+                PostId.of((Long) row[0]),
+                siteId,
+                (String) row[1],
+                (String) row[2],
+                (String) row[3],
+                (String) row[4],
+                "",
+                "",
+                Optional.ofNullable((Long) row[5]).map(UserId::of),
+                Optional.ofNullable((Long) row[6]).map(PostId::of),
+                (Integer) row[7],
+                Optional.ofNullable((Instant) row[8]),
+                (Instant) row[9],
+                (Instant) row[10],
+                (String) row[11],
+                (String) row[12],
+                (String) row[13],
+                (Boolean) row[14],
+                (String) row[15],
+                Map.of(),
+                (Integer) row[16]);
+    }
+
+    /** {@code post} with an empty content, excerpt and meta. */
+    private static PostSnapshot withoutBody(PostSnapshot post) {
+        return new PostSnapshot(
+                post.id(),
+                post.site(),
+                post.type(),
+                post.status(),
+                post.slug(),
+                post.title(),
+                "",
+                "",
+                post.author(),
+                post.parent(),
+                post.menuOrder(),
+                post.publishedAt(),
+                post.createdAt(),
+                post.modifiedAt(),
+                post.commentStatus(),
+                post.pingStatus(),
+                post.password(),
+                post.sticky(),
+                post.guid(),
+                Map.of(),
+                post.version());
     }
 
     /** The page asked for: 0 counts as 1 and a negative page as its absolute value. */

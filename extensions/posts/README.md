@@ -32,7 +32,7 @@ postMeta.add(post.id(), "rating", IntNode.valueOf(5), true);
 
 - `Posts`: `create`, `update`, `publish`, `trash`, `untrash`, `delete`, `stick`, `unstick`, `stickyPosts`, `find`
   (one post, or many at once as WordPress primes its post cache for a list: one statement per thousand ids, the posts
-  the caller may not read left out), `ancestors`, `uri`, `query` and `uniqueSlug` (the slug a post would get, as a save would make it unique and filter
+  the caller may not read left out), `ancestors`, `uri`, `query`, `listed` and `uniqueSlug` (the slug a post would get, as a save would make it unique and filter
   it, read without locks and without writing; it tells whether any post of the site holds a slug, drafts, private
   and trashed ones included, and checks no capability, so it is for callers who may already edit the post, as
   WordPress's sample permalink is). `PostMeta`: `get`, `all`, `add`, `update` and `delete` (a key, or the values of a
@@ -135,7 +135,7 @@ Checks follow WordPress's REST API (wp-admin's for restoring from the trash):
 | `PostPermissions.restReadable` (both forms) | nothing: it answers the REST read decision for the caller it is given |
 | `PostLocks.take`, `refresh`, `takeOver`, `release`; `FeaturedImages.set`; `PageTemplates.set` | `edit_post`; `PostLocks.holder` and `current` check nothing (the REST layer checks `edit_post` before it shows lock state) |
 | `RegisteredMeta.stored`, `RegisteredMeta.sanitize` | nothing: the caller has read the post first (the REST layer's read checks come before its meta field) |
-| `query` | statuses other than `publish` need every queried type's `edit_posts`; what each caller then sees is described on `PostQuery` |
+| `query`, `listed` | statuses other than `publish` need every queried type's `edit_posts`; what each caller then sees is described on `PostQuery` |
 
 A type that is not registered is checked with the `post` type's capability names. Every save sanitizes the title,
 content and excerpt with kses unless the caller holds `unfiltered_html`, and strips custom CSS from blocks unless it
@@ -337,6 +337,13 @@ Without statuses a query shows published posts and, to a logged-in user, the pri
 identity counts as logged out. A query by id or slug is never paged and checks each post it finds as WordPress checks a
 single post. `PostPage` holds the posts, the number of matching posts and the number of pages. The Javadoc of
 `PostQuery`, `OrderKey`, `DateCondition` and `DateBound` gives the full rules.
+
+`Posts.listed(query)` gives the posts `query` gives for the same query, in the same order and under the same rules,
+read without their bodies: one statement selects every column but the content, the excerpt and the meta, and each
+snapshot holds an empty content and excerpt and no meta (the sticky posts a page adds are read whole, then emptied
+too). It is for lists of every post that show only titles and links, such as the archives block's lists of posts,
+whose memory then grows with the list and not with the posts' bodies. The interface's default reads whole posts and
+empties them.
 
 `PostOrders.parse(orderby, order)` reads a text `orderby` and its `order` into `PostOrder`s as `WP_Query` reads them,
 and `PostOrders.parse(Map)` reads the array form, each key with its own direction. The front end's main query and the

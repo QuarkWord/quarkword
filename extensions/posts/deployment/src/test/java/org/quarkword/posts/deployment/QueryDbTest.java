@@ -674,4 +674,102 @@ class QueryDbTest {
                         PostQuery.builder().types("post", "page").orderBy(OrderKey.TYPE, false)))
                 .containsExactly(post.id(), child.id(), second.id(), top.id());
     }
+
+    @Test
+    void aListingIsTheQueryWithoutTheBodies() throws Exception {
+        // every status a list can meet, with bodies: a listing gives the same posts in the same order to each
+        // viewer, the same snapshots but for an empty content and excerpt and no meta
+        String body = "Body ".repeat(1_000);
+        post(PostChanges.builder().title("Open").status("publish").content(body).excerpt("Ex"), 1);
+        post(
+                PostChanges.builder()
+                        .title("Locked")
+                        .status("publish")
+                        .password("pw")
+                        .content(body),
+                2);
+        post(PostChanges.builder().title("Draft").status("draft").author(author).content(body), 3);
+        post(
+                PostChanges.builder()
+                        .title("Mine")
+                        .status("private")
+                        .author(author)
+                        .content(body),
+                4);
+        post(
+                PostChanges.builder()
+                        .title("Theirs")
+                        .status("private")
+                        .author(editor)
+                        .content(body),
+                5);
+        Identities.onSite(
+                site,
+                Identities.system(),
+                () -> posts.create(PostChanges.builder()
+                        .title("Later")
+                        .status("future")
+                        .content(body)
+                        .dateGmt(Instant.parse("2099-01-01T00:00:00Z"))
+                        .build()));
+        PostSnapshot sticky =
+                post(PostChanges.builder().title("Sticky").status("publish").content(body), 7);
+        Identities.onSite(site, Identities.system(), () -> posts.stick(sticky.id()));
+        post(PostChanges.builder().title("Page").type("page").status("publish").content(body), 8);
+        List<PostQuery.Builder> queries = List.of(
+                PostQuery.builder(),
+                PostQuery.builder().perPage(-1).orderBy(OrderKey.TITLE, true),
+                PostQuery.builder().perPage(2).page(2).stickyFirst(true),
+                PostQuery.builder().search("Body").perPage(-1),
+                PostQuery.builder().types("post", "page").perPage(-1).stickyFirst(true));
+        for (SecurityIdentity viewer :
+                List.of(Identities.anonymous(), Identities.user(author), Identities.user(editor))) {
+            for (PostQuery.Builder query : queries) {
+                PostQuery built = query.build();
+                List<PostSnapshot> whole = Identities.onSite(site, viewer, () -> posts.query(built))
+                        .posts();
+                List<PostSnapshot> listed = Identities.onSite(site, viewer, () -> posts.listed(built));
+                assertThat(listed.stream().map(QueryDbTest::withoutBody).toList())
+                        .as(built.toString())
+                        .isEqualTo(whole.stream().map(QueryDbTest::withoutBody).toList());
+                assertThat(listed).allSatisfy(post -> {
+                    assertThat(post.content()).isEmpty();
+                    assertThat(post.excerpt()).isEmpty();
+                    assertThat(post.meta()).isEmpty();
+                });
+            }
+        }
+        // what the viewers see differs as the query's own rules say
+        PostQuery every = PostQuery.builder().perPage(-1).build();
+        assertThat(Identities.onSite(site, Identities.anonymous(), () -> posts.listed(every)))
+                .extracting(PostSnapshot::title)
+                .containsExactly("Sticky", "Locked", "Open");
+        assertThat(Identities.onSite(site, Identities.user(author), () -> posts.listed(every)))
+                .extracting(PostSnapshot::title)
+                .containsExactly("Sticky", "Mine", "Locked", "Open");
+    }
+
+    /** The snapshot's fields other than its content, excerpt and meta, as text. */
+    private static String withoutBody(PostSnapshot post) {
+        return List.of(
+                        post.id(),
+                        post.site(),
+                        post.type(),
+                        post.status(),
+                        post.slug(),
+                        post.title(),
+                        post.author(),
+                        post.parent(),
+                        post.menuOrder(),
+                        post.publishedAt(),
+                        post.createdAt(),
+                        post.modifiedAt(),
+                        post.commentStatus(),
+                        post.pingStatus(),
+                        post.password(),
+                        post.sticky(),
+                        post.guid(),
+                        post.version())
+                .toString();
+    }
 }
