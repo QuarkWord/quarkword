@@ -38,6 +38,8 @@ import org.quarkword.coreblocks.runtime.blocks.HeadingRenderer;
 import org.quarkword.coreblocks.runtime.blocks.IconRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ImageLightboxFilter;
 import org.quarkword.coreblocks.runtime.blocks.ImageRenderer;
+import org.quarkword.coreblocks.runtime.blocks.LatestPostsCategoriesFilter;
+import org.quarkword.coreblocks.runtime.blocks.LatestPostsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.MediaTextRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PlaylistShortcode;
@@ -161,7 +163,9 @@ class CoreBlocksProcessor {
                 TermTemplateRenderer.class,
                 TermNameRenderer.class,
                 TermCountRenderer.class,
-                TermDescriptionRenderer.class);
+                TermDescriptionRenderer.class,
+                LatestPostsRenderer.class,
+                LatestPostsCategoriesFilter.class);
     }
 
     /**

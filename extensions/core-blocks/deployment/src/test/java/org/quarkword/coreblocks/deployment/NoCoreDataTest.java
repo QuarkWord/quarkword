@@ -37,7 +37,7 @@ import org.quarkword.lib.wpblocks.WpBlocks;
 class NoCoreDataTest {
 
     @RegisterExtension
-    static final QuarkusExtensionTest app = CoreBlocksApp.withoutCoreData(LatestPosts.class)
+    static final QuarkusExtensionTest app = CoreBlocksApp.withoutCoreData(LegacyWidget.class)
             .setLogRecordPredicate(record -> record.getLoggerName().equals(BlockTypeRegistry.class.getName())
                     || record.getLoggerName().equals(ClasspathCoreAssetData.class.getName()))
             .assertLogRecords(records -> assertThat(records)
@@ -66,20 +66,21 @@ class NoCoreDataTest {
     }
 
     /** A core block renderer, as the core blocks module's own renderers are; it must never be called. */
+    // core/legacy-widget because QuarkWord has no renderer of its own for it; move it if one is ever added
     @ApplicationScoped
-    public static class LatestPosts implements BlockRenderer {
+    public static class LegacyWidget implements BlockRenderer {
 
         static final AtomicInteger CALLS = new AtomicInteger();
 
         @Override
         public String blockName() {
-            return "core/latest-posts";
+            return "core/legacy-widget";
         }
 
         @Override
         public String render(BlockRenderContext context) {
             CALLS.incrementAndGet();
-            return "[latest]";
+            return "[widget]";
         }
     }
 
@@ -123,10 +124,12 @@ class NoCoreDataTest {
         assertThat(registry.all().stream().map(BlockType::name)).noneMatch(name -> name.startsWith("core/"));
         assertThat(registry.isDynamic("core/latest-posts")).isFalse();
         assertThat(registry.renderer("core/latest-posts")).isEmpty();
-        // php: do_blocks of this content with core/heading and core/latest-posts unregistered
-        assertThat(doBlocks("<!-- wp:heading --><h2>h</h2><!-- /wp:heading --><!-- wp:latest-posts /-->"))
+        assertThat(registry.renderer("core/legacy-widget")).isEmpty();
+        // php: do_blocks of this content with core/heading, core/latest-posts and core/legacy-widget unregistered
+        assertThat(doBlocks("<!-- wp:heading --><h2>h</h2><!-- /wp:heading --><!-- wp:latest-posts /-->"
+                        + "<!-- wp:legacy-widget /-->"))
                 .isEqualTo("<h2>h</h2>");
-        assertThat(LatestPosts.CALLS).hasValue(0);
+        assertThat(LegacyWidget.CALLS).hasValue(0);
     }
 
     /** Every renderer of the application, the core blocks module's own and this test's, is left inactive. */
@@ -137,7 +140,8 @@ class NoCoreDataTest {
             names.add(renderer.blockName());
         }
         names.sort(null);
-        assertThat(names).contains("core/latest-posts", "core/heading", "core/list", "core/shortcode");
+        assertThat(names)
+                .contains("core/latest-posts", "core/legacy-widget", "core/heading", "core/list", "core/shortcode");
         for (String name : names) {
             assertThat(registry.renderer(name)).as(name).isEmpty();
         }

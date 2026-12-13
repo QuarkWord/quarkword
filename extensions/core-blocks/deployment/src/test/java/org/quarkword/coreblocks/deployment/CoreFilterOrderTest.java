@@ -78,10 +78,12 @@ class CoreFilterOrderTest {
     void coreHooksTakeWordPressSubOrders() {
         Map<String, Integer> data = beans(BlockDataFilter.class, null);
         assertThat(data.get("GalleryDataFilter")).isEqualTo(WordPressPriority.of(10, 0));
+        assertThat(data.get("LatestPostsCategoriesFilter")).isEqualTo(WordPressPriority.of(10, 1));
         assertThat(data.get("QueryEnhancedPagination")).isEqualTo(WordPressPriority.of(10, 3));
         assertThat(data.keySet())
                 .containsExactly(
                         "GalleryDataFilter",
+                        "LatestPostsCategoriesFilter",
                         "QueryEnhancedPagination",
                         "ElementsDataFilter",
                         "ParentLayoutDataFilter",

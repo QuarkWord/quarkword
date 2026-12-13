@@ -115,7 +115,7 @@ none html D37 a post the viewer may not read, named by a block's context, shows 
 none html D39 a negative, fractional or non-digit avatar userId shows the post's author, and such an author query variable no avatar and no post author blocks; WordPress shows user 5 for -5, user 1 for 1.5, the default image for "00", hashes other author text, and writes the post author blocks with an empty name (numeric text such as " 2", "+2" or "2.0" names user 2, and -2 shows user 2's avatar); the run's cases use only ids both read alike
 none html D46 a post content block whose context postId is a list or an object, and a post author or author name block whose context postType is one, write nothing; no core block provides such a postId or postType, so no case can render one
 # WordPress stops the page with a type error, which the harness cannot compare.
-none html D47 a post excerpt length PHP casts to the largest integer (9223372036854775807, "1e300") renders the default 55 words; WordPress fatals, so no case can render one
+none html D47 a post excerpt or latest posts excerpt length PHP casts to the largest integer (9223372036854775807, "1e300") renders the default 55 words; WordPress fatals, so no case can render one
 # WordPress stops the page at its memory limit, which the harness cannot compare.
 none html D48 a post navigation link whose placeholders would repeat a long title or the whole link past 16 times its input plus 65,536 characters is left out, the wrapper kept; WordPress fatals at its memory limit, so no case can render one
 # WordPress stops the page with a division by zero, which the harness cannot compare.
@@ -138,7 +138,7 @@ post-template-size-huge-past-the-cap html D51 a Query perPage of 100000000000 li
 # The image sizes fix's inline style is queued by the first content filter here, first in the page's head in WordPress.
 post-template-query-reaching-itself styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 none html D53 a Query order that is a list or an object, an exclude, parents, categoryIds, tagIds or taxQuery term list that is a text, a number or a boolean, and an enhanced Query's saved queryId that is a list or an object count as absent, as do a terms include that is a text, a number or true and a terms orderBy that is a list or an object; WordPress fails with a TypeError, so no case can render one
-none html D60 a Query id list keeps its first 10,000 distinct ids, its term lists 10,000 between them, a terms include its first 10,000; a case cannot hold a list of that size
+none html D60 a Query id list keeps its first 10,000 distinct ids, its term lists 10,000 between them, a terms include and a latest posts categories list their first 10,000; a case cannot hold a list of that size
 # The image sizes fix's inline style is queued by the first content filter here, first in the page's head in WordPress.
 numbers-post-data* styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 # A numbers window of more than 2 x quarkword.blocks.max-query-items + 1 pages is cut to max-query-items on each side.
@@ -157,3 +157,13 @@ none html D61 the base fixtures hold no menu and no template part area term, and
 # A terms query names a taxonomy only by its registered name.
 terms-taxonomy-letter-case html D62 CATEGORY, Category, category followed by a blank or a NUL, and post_TAG list nothing; WordPress's MySQL comparison matches them to category and post_tag and lists their terms as if flat
 terms-taxonomy-letter-case styles D62 nothing is listed, so only the terms query's style is queued; WordPress queues the term template and term name styles too
+# The image sizes fix's inline style is queued by the first content filter here, first in the page's head in WordPress.
+latest-posts-full-post* styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+latest-posts-recursion* styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+latest-posts-more-tag styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+latest-posts-post-data-after-the-list styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+latest-posts-in-pass-block-post styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+latest-posts-in-pass-content-tags styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+latest-posts-in-pass-classic-post styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+# A latest posts list asks for at most quarkword.blocks.max-query-items (100) posts.
+latest-posts-size-past-the-cap html D51 postsToShow -1 and 1000000000 list 100 of the 101 published posts; WordPress lists them all

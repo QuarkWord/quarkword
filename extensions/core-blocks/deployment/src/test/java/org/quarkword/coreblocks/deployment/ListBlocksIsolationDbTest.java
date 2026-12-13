@@ -6,6 +6,7 @@ import io.quarkus.arc.Arc;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
@@ -183,6 +184,50 @@ class ListBlocksIsolationDbTest {
                 .doesNotContain(">Alpha Cat</a>", "alt=\"Alpha Post pic\"");
     }
 
+    @Test
+    void latestPostsGuardIsPerRequest() throws Exception {
+        // two requests show the same post's content in full at the same moment: each holds its own guard, so each
+        // shows the content once and its nested list of the same post empty; a guard shared between the requests
+        // would leave the second empty before its step, and the first would wait at the step in vain
+        UserProfile writer = fixtures.user("Guard Writer", Optional.empty());
+        fixtures.member(PostFixtures.MAIN, writer.id(), "author");
+        String block = "<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,"
+                + "\"displayPostContentRadio\":\"full_post\",\"selectedAuthor\":"
+                + writer.id().value() + "} /-->";
+        PostSnapshot guarded = fixtures.create(PostFixtures.post("Guarded", "<!-- wp:qw-test/loop-step /-->" + block)
+                .author(writer.id()));
+        steps.barrier = new CyclicBarrier(2);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService workers = Executors.newFixedThreadPool(2);
+        List<String> pages = new ArrayList<>();
+        try {
+            List<Future<String>> renders = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                renders.add(workers.submit(() -> {
+                    start.await();
+                    return render(PostFixtures.MAIN, guarded, block);
+                }));
+            }
+            start.countDown();
+            for (Future<String> render : renders) {
+                pages.add(render.get(5, TimeUnit.MINUTES));
+            }
+        } finally {
+            workers.shutdownNow();
+            steps.barrier = null;
+        }
+        String ul = "<ul class=\"wp-block-latest-posts__list wp-block-latest-posts is-layout-flow"
+                + " wp-block-latest-posts-is-layout-flow\">";
+        String full = "<div class=\"wp-block-latest-posts__post-full-content\">";
+        for (String page : pages) {
+            assertThat(page)
+                    .startsWith(ul + "<li><a class=\"wp-block-latest-posts__post-title\" href=\"")
+                    .endsWith(">Guarded</a>" + full + "</div></li>\n</ul></div></li>\n</ul>")
+                    .contains(full + ul);
+            assertThat(count(page, ">Guarded</a>")).isEqualTo(2);
+        }
+    }
+
     /** {@code html} shows {@code own}'s post, author, category and image, and nothing of {@code other}'s. */
     private static void assertOwn(String html, Site own, Site other) {
         assertThat(html)
@@ -225,6 +270,27 @@ class ListBlocksIsolationDbTest {
     /** A category of the bound site named {@code name}. */
     private TermSnapshot termOn(String name) {
         return terms.create("category", TermChanges.builder().name(name).build());
+    }
+
+    /** {@code markup} on {@code global}'s own page of {@code site}, for a visitor, in a request of that site. */
+    private String render(SiteId site, PostSnapshot global, String markup) throws Exception {
+        return sites.call(
+                site,
+                () -> ScopeAccess.run(() -> {
+                    Arc.container().instance(TestMainQueries.class).get().set(TestMainQueries.singular(global));
+                    RenderPost post = global.renderPost();
+                    return pipeline.doBlocks(markup, new RenderContext() {
+                        @Override
+                        public SiteId site() {
+                            return site;
+                        }
+
+                        @Override
+                        public Optional<RenderPost> post() {
+                            return Optional.of(post);
+                        }
+                    });
+                }));
     }
 
     /** The page on {@code site}'s front, for a visitor, in a request of that site. */

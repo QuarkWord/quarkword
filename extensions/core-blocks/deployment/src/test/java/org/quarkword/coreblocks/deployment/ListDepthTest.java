@@ -128,6 +128,35 @@ class ListDepthTest {
         assertThat(html).isEqualTo(expected.toString());
     }
 
+    @Test
+    void latestPostsReachingThemselvesInFull() throws Exception {
+        // three posts each listing the three in full: each post's content shows once along a render, and a post
+        // already shown above it is listed with an empty content, as WordPress's guard leaves it (its php runs)
+        String block = "<!-- wp:latest-posts {\"postsToShow\":3,\"displayPostContent\":true,"
+                + "\"displayPostContentRadio\":\"full_post\"} /-->";
+        List<PostSnapshot> posts = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            posts.add(fixtures.create(
+                    PostFixtures.post("Rec" + i, block).dateGmt(Instant.parse("2026-12-0" + (7 - i) + "T10:00:00Z"))));
+        }
+        // bounded by what is rendered: 48 items, each a block render with its content filters (2,000 units an item)
+        String html = render(block, posts.get(0), "latest posts reaching themselves in full", 48 * 2_000);
+        // one shown content per path of distinct posts (3 + 6 + 6 = 15), and an empty one wherever a path meets a
+        // post already on it (33): 48 items
+        assertThat(count(html, "<div class=\"wp-block-latest-posts__post-full-content\"></div>"))
+                .isEqualTo(33);
+        assertThat(count(html, "<li>")).isEqualTo(48);
+        assertThat(html).startsWith("<ul class=\"wp-block-latest-posts__list").endsWith("</ul>");
+    }
+
+    private static int count(String text, String part) {
+        int n = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length())) {
+            n++;
+        }
+        return n;
+    }
+
     private static String classes(PostSnapshot post, String tag) {
         return "wp-block-post post-" + post.id().value()
                 + " post type-post status-publish format-standard hentry category-uncategorized tag-" + tag;
@@ -155,6 +184,11 @@ class ListDepthTest {
 
     /** {@code markup} on the home page, whose first post is {@code first}, cold on a 512 KB stack. */
     private String render(String markup, PostSnapshot first) {
+        return render(markup, first, "a Query reaching itself through post-content", markup.length());
+    }
+
+    /** {@code markup} on the home page, whose first post is {@code first}, cold on a 512 KB stack, within {@code size}. */
+    private String render(String markup, PostSnapshot first, String label, long size) {
         MainQuery home = new MainQuery(
                 List.of(first),
                 1,
@@ -185,7 +219,7 @@ class ListDepthTest {
                 .html();
         // the first render loads the classes and statements of the path; the bound is for the render after it
         String warm = work.get();
-        String measured = cold("a Query reaching itself through post-content", markup.length(), work);
+        String measured = cold(label, size, work);
         assertThat(measured).isEqualTo(warm);
         return measured;
     }

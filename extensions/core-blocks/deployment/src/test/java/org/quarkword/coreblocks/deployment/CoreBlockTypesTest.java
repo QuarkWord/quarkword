@@ -37,7 +37,7 @@ class CoreBlockTypesTest {
     private static final String NATIVE_RESOURCES = "core-blocks-test/native-resources.txt";
 
     @RegisterExtension
-    static final QuarkusExtensionTest app = CoreBlocksApp.with(LatestPosts.class)
+    static final QuarkusExtensionTest app = CoreBlocksApp.with(LegacyWidget.class)
             .addBuildChainCustomizer(CoreBlockTypesTest::recordNativeResources)
             .setLogRecordPredicate(record -> record.getLoggerName().equals(BlockTypeRegistry.class.getName()))
             .assertLogRecords(records -> assertThat(records)
@@ -46,17 +46,18 @@ class CoreBlockTypesTest {
                     .isEmpty());
 
     /** A renderer for a core type, whose type the core data registers. */
+    // core/legacy-widget because QuarkWord has no renderer of its own for it; move it if one is ever added
     @ApplicationScoped
-    public static class LatestPosts implements BlockRenderer {
+    public static class LegacyWidget implements BlockRenderer {
 
         @Override
         public String blockName() {
-            return "core/latest-posts";
+            return "core/legacy-widget";
         }
 
         @Override
         public String render(BlockRenderContext context) {
-            return "[latest]";
+            return "[widget]";
         }
     }
 
@@ -157,7 +158,8 @@ class CoreBlockTypesTest {
 
     @Test
     void aRendererForACoreTypeIsActive() {
-        assertThat(registry.isDynamic("core/latest-posts")).isTrue();
+        assertThat(registry.isDynamic("core/legacy-widget")).isTrue();
+        assertThat(registry.renderer("core/legacy-widget")).isPresent();
         assertThat(registry.renderer("core/latest-posts")).isPresent();
     }
 

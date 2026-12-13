@@ -1,0 +1,1479 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "latest-posts-defaults",
+      "title": "the defaults: five newest published posts, sticky posts in their place",
+      "url": "/",
+      "markup": "<!-- wp:latest-posts {} /-->"
+    },
+    {
+      "id": "latest-posts-date-author-excerpt",
+      "title": "dates, authors and five-word excerpts over every published post",
+      "url": "/",
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":20,\"displayPostDate\":true,\"displayAuthor\":true,\"displayPostContent\":true,\"excerptLength\":5} /-->"
+    },
+    {
+      "id": "latest-posts-excerpt-longer-than-text",
+      "title": "an excerpt length above the text's words, by category and by author",
+      "url": "/",
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":3,\"displayPostContent\":true,\"excerptLength\":100,\"categories\":[{\"id\":\"{id:zeta}\"}]} /--><!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"excerptLength\":100,\"order\":\"asc\",\"orderBy\":\"title\",\"selectedAuthor\":{id:alice}} /-->"
+    },
+    {
+      "id": "latest-posts-full-post",
+      "title": "full content: a block post, a classic post, the protected post",
+      "url": "/",
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":2,\"displayPostContent\":true,\"displayPostContentRadio\":\"full_post\",\"categories\":[{\"id\":\"{id:zeta}\"}]} /-->|<!-- wp:latest-posts {\"postsToShow\":10,\"displayPostContent\":true,\"displayPostContentRadio\":\"full_post\",\"selectedAuthor\":{id:alice},\"orderBy\":\"title\",\"order\":\"asc\"} /-->"
+    },
+    {
+      "id": "latest-posts-full-post-unlocked",
+      "title": "the protected post's excerpt and content with its password given",
+      "url": "/",
+      "postPassword": "pw",
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":20,\"displayPostContent\":true,\"excerptLength\":3,\"categories\":[{\"id\":\"{id:uncategorized}\"}],\"orderBy\":\"title\",\"order\":\"asc\"} /-->|<!-- wp:latest-posts {\"postsToShow\":20,\"displayPostContent\":true,\"displayPostContentRadio\":\"full_post\",\"categories\":[{\"id\":\"{id:uncategorized}\"}],\"orderBy\":\"title\",\"order\":\"asc\"} /-->"
+    },
+    {
+      "id": "latest-posts-recursion",
+      "title": "a post whose content lists itself in full shows itself once",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "rec",
+            "id": 1501,
+            "title": "Rec",
+            "content": "<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"displayPostContentRadio\":\"full_post\"} /-->",
+            "dateLocal": "2026-12-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"displayPostContentRadio\":\"full_post\"} /-->"
+    },
+    {
+      "id": "latest-posts-recursion-two-posts",
+      "title": "two posts each listing both in full",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "rec1",
+            "id": 1501,
+            "title": "Rec1",
+            "content": "<!-- wp:latest-posts {\"postsToShow\":2,\"displayPostContent\":true,\"displayPostContentRadio\":\"full_post\"} /-->",
+            "dateLocal": "2026-12-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "rec2",
+            "id": 1502,
+            "title": "Rec2",
+            "content": "<!-- wp:latest-posts {\"postsToShow\":2,\"displayPostContent\":true,\"displayPostContentRadio\":\"full_post\"} /-->",
+            "dateLocal": "2026-12-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":2,\"displayPostContent\":true,\"displayPostContentRadio\":\"full_post\"} /-->"
+    },
+    {
+      "id": "latest-posts-categories-author",
+      "title": "a category's own posts, a text category, an author",
+      "url": "/",
+      "markup": "<!-- wp:latest-posts {\"categories\":[{\"id\":\"{id:news}\"}]} /--><!-- wp:latest-posts {\"categories\":\"{id:europe}\"} /--><!-- wp:latest-posts {\"selectedAuthor\":\"{id:carol}\"} /-->"
+    },
+    {
+      "id": "latest-posts-sizes",
+      "title": "postsToShow 0 takes the option; -1 and 1e9 list every post; an injected order is dropped",
+      "url": "/",
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":0} /-->|<!-- wp:latest-posts {\"postsToShow\":-1,\"orderBy\":\"post_title DESC, SLEEP(1)\",\"order\":\"x\"} /-->|<!-- wp:latest-posts {\"postsToShow\":1000000000} /-->"
+    },
+    {
+      "id": "latest-posts-size-past-the-cap",
+      "title": "postsToShow -1 and 1e9 over 101 published posts: every post, past the cap",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "cap01",
+            "id": 1301,
+            "title": "Cap 01",
+            "content": "Cap 01.",
+            "dateLocal": "2024-01-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap02",
+            "id": 1302,
+            "title": "Cap 02",
+            "content": "Cap 02.",
+            "dateLocal": "2024-01-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap03",
+            "id": 1303,
+            "title": "Cap 03",
+            "content": "Cap 03.",
+            "dateLocal": "2024-01-03 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap04",
+            "id": 1304,
+            "title": "Cap 04",
+            "content": "Cap 04.",
+            "dateLocal": "2024-01-04 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap05",
+            "id": 1305,
+            "title": "Cap 05",
+            "content": "Cap 05.",
+            "dateLocal": "2024-01-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap06",
+            "id": 1306,
+            "title": "Cap 06",
+            "content": "Cap 06.",
+            "dateLocal": "2024-01-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap07",
+            "id": 1307,
+            "title": "Cap 07",
+            "content": "Cap 07.",
+            "dateLocal": "2024-01-07 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap08",
+            "id": 1308,
+            "title": "Cap 08",
+            "content": "Cap 08.",
+            "dateLocal": "2024-01-08 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap09",
+            "id": 1309,
+            "title": "Cap 09",
+            "content": "Cap 09.",
+            "dateLocal": "2024-01-09 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap10",
+            "id": 1310,
+            "title": "Cap 10",
+            "content": "Cap 10.",
+            "dateLocal": "2024-01-10 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap11",
+            "id": 1311,
+            "title": "Cap 11",
+            "content": "Cap 11.",
+            "dateLocal": "2024-01-11 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap12",
+            "id": 1312,
+            "title": "Cap 12",
+            "content": "Cap 12.",
+            "dateLocal": "2024-01-12 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap13",
+            "id": 1313,
+            "title": "Cap 13",
+            "content": "Cap 13.",
+            "dateLocal": "2024-01-13 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap14",
+            "id": 1314,
+            "title": "Cap 14",
+            "content": "Cap 14.",
+            "dateLocal": "2024-01-14 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap15",
+            "id": 1315,
+            "title": "Cap 15",
+            "content": "Cap 15.",
+            "dateLocal": "2024-01-15 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap16",
+            "id": 1316,
+            "title": "Cap 16",
+            "content": "Cap 16.",
+            "dateLocal": "2024-01-16 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap17",
+            "id": 1317,
+            "title": "Cap 17",
+            "content": "Cap 17.",
+            "dateLocal": "2024-01-17 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap18",
+            "id": 1318,
+            "title": "Cap 18",
+            "content": "Cap 18.",
+            "dateLocal": "2024-01-18 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap19",
+            "id": 1319,
+            "title": "Cap 19",
+            "content": "Cap 19.",
+            "dateLocal": "2024-01-19 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap20",
+            "id": 1320,
+            "title": "Cap 20",
+            "content": "Cap 20.",
+            "dateLocal": "2024-01-20 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap21",
+            "id": 1321,
+            "title": "Cap 21",
+            "content": "Cap 21.",
+            "dateLocal": "2024-01-21 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap22",
+            "id": 1322,
+            "title": "Cap 22",
+            "content": "Cap 22.",
+            "dateLocal": "2024-01-22 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap23",
+            "id": 1323,
+            "title": "Cap 23",
+            "content": "Cap 23.",
+            "dateLocal": "2024-01-23 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap24",
+            "id": 1324,
+            "title": "Cap 24",
+            "content": "Cap 24.",
+            "dateLocal": "2024-01-24 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap25",
+            "id": 1325,
+            "title": "Cap 25",
+            "content": "Cap 25.",
+            "dateLocal": "2024-01-25 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap26",
+            "id": 1326,
+            "title": "Cap 26",
+            "content": "Cap 26.",
+            "dateLocal": "2024-01-26 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap27",
+            "id": 1327,
+            "title": "Cap 27",
+            "content": "Cap 27.",
+            "dateLocal": "2024-01-27 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap28",
+            "id": 1328,
+            "title": "Cap 28",
+            "content": "Cap 28.",
+            "dateLocal": "2024-01-28 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap29",
+            "id": 1329,
+            "title": "Cap 29",
+            "content": "Cap 29.",
+            "dateLocal": "2024-02-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap30",
+            "id": 1330,
+            "title": "Cap 30",
+            "content": "Cap 30.",
+            "dateLocal": "2024-02-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap31",
+            "id": 1331,
+            "title": "Cap 31",
+            "content": "Cap 31.",
+            "dateLocal": "2024-02-03 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap32",
+            "id": 1332,
+            "title": "Cap 32",
+            "content": "Cap 32.",
+            "dateLocal": "2024-02-04 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap33",
+            "id": 1333,
+            "title": "Cap 33",
+            "content": "Cap 33.",
+            "dateLocal": "2024-02-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap34",
+            "id": 1334,
+            "title": "Cap 34",
+            "content": "Cap 34.",
+            "dateLocal": "2024-02-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap35",
+            "id": 1335,
+            "title": "Cap 35",
+            "content": "Cap 35.",
+            "dateLocal": "2024-02-07 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap36",
+            "id": 1336,
+            "title": "Cap 36",
+            "content": "Cap 36.",
+            "dateLocal": "2024-02-08 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap37",
+            "id": 1337,
+            "title": "Cap 37",
+            "content": "Cap 37.",
+            "dateLocal": "2024-02-09 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap38",
+            "id": 1338,
+            "title": "Cap 38",
+            "content": "Cap 38.",
+            "dateLocal": "2024-02-10 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap39",
+            "id": 1339,
+            "title": "Cap 39",
+            "content": "Cap 39.",
+            "dateLocal": "2024-02-11 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap40",
+            "id": 1340,
+            "title": "Cap 40",
+            "content": "Cap 40.",
+            "dateLocal": "2024-02-12 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap41",
+            "id": 1341,
+            "title": "Cap 41",
+            "content": "Cap 41.",
+            "dateLocal": "2024-02-13 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap42",
+            "id": 1342,
+            "title": "Cap 42",
+            "content": "Cap 42.",
+            "dateLocal": "2024-02-14 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap43",
+            "id": 1343,
+            "title": "Cap 43",
+            "content": "Cap 43.",
+            "dateLocal": "2024-02-15 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap44",
+            "id": 1344,
+            "title": "Cap 44",
+            "content": "Cap 44.",
+            "dateLocal": "2024-02-16 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap45",
+            "id": 1345,
+            "title": "Cap 45",
+            "content": "Cap 45.",
+            "dateLocal": "2024-02-17 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap46",
+            "id": 1346,
+            "title": "Cap 46",
+            "content": "Cap 46.",
+            "dateLocal": "2024-02-18 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap47",
+            "id": 1347,
+            "title": "Cap 47",
+            "content": "Cap 47.",
+            "dateLocal": "2024-02-19 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap48",
+            "id": 1348,
+            "title": "Cap 48",
+            "content": "Cap 48.",
+            "dateLocal": "2024-02-20 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap49",
+            "id": 1349,
+            "title": "Cap 49",
+            "content": "Cap 49.",
+            "dateLocal": "2024-02-21 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap50",
+            "id": 1350,
+            "title": "Cap 50",
+            "content": "Cap 50.",
+            "dateLocal": "2024-02-22 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap51",
+            "id": 1351,
+            "title": "Cap 51",
+            "content": "Cap 51.",
+            "dateLocal": "2024-02-23 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap52",
+            "id": 1352,
+            "title": "Cap 52",
+            "content": "Cap 52.",
+            "dateLocal": "2024-02-24 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap53",
+            "id": 1353,
+            "title": "Cap 53",
+            "content": "Cap 53.",
+            "dateLocal": "2024-02-25 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap54",
+            "id": 1354,
+            "title": "Cap 54",
+            "content": "Cap 54.",
+            "dateLocal": "2024-02-26 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap55",
+            "id": 1355,
+            "title": "Cap 55",
+            "content": "Cap 55.",
+            "dateLocal": "2024-02-27 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap56",
+            "id": 1356,
+            "title": "Cap 56",
+            "content": "Cap 56.",
+            "dateLocal": "2024-02-28 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap57",
+            "id": 1357,
+            "title": "Cap 57",
+            "content": "Cap 57.",
+            "dateLocal": "2024-03-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap58",
+            "id": 1358,
+            "title": "Cap 58",
+            "content": "Cap 58.",
+            "dateLocal": "2024-03-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap59",
+            "id": 1359,
+            "title": "Cap 59",
+            "content": "Cap 59.",
+            "dateLocal": "2024-03-03 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap60",
+            "id": 1360,
+            "title": "Cap 60",
+            "content": "Cap 60.",
+            "dateLocal": "2024-03-04 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap61",
+            "id": 1361,
+            "title": "Cap 61",
+            "content": "Cap 61.",
+            "dateLocal": "2024-03-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap62",
+            "id": 1362,
+            "title": "Cap 62",
+            "content": "Cap 62.",
+            "dateLocal": "2024-03-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap63",
+            "id": 1363,
+            "title": "Cap 63",
+            "content": "Cap 63.",
+            "dateLocal": "2024-03-07 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap64",
+            "id": 1364,
+            "title": "Cap 64",
+            "content": "Cap 64.",
+            "dateLocal": "2024-03-08 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap65",
+            "id": 1365,
+            "title": "Cap 65",
+            "content": "Cap 65.",
+            "dateLocal": "2024-03-09 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap66",
+            "id": 1366,
+            "title": "Cap 66",
+            "content": "Cap 66.",
+            "dateLocal": "2024-03-10 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap67",
+            "id": 1367,
+            "title": "Cap 67",
+            "content": "Cap 67.",
+            "dateLocal": "2024-03-11 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap68",
+            "id": 1368,
+            "title": "Cap 68",
+            "content": "Cap 68.",
+            "dateLocal": "2024-03-12 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap69",
+            "id": 1369,
+            "title": "Cap 69",
+            "content": "Cap 69.",
+            "dateLocal": "2024-03-13 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap70",
+            "id": 1370,
+            "title": "Cap 70",
+            "content": "Cap 70.",
+            "dateLocal": "2024-03-14 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap71",
+            "id": 1371,
+            "title": "Cap 71",
+            "content": "Cap 71.",
+            "dateLocal": "2024-03-15 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap72",
+            "id": 1372,
+            "title": "Cap 72",
+            "content": "Cap 72.",
+            "dateLocal": "2024-03-16 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap73",
+            "id": 1373,
+            "title": "Cap 73",
+            "content": "Cap 73.",
+            "dateLocal": "2024-03-17 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap74",
+            "id": 1374,
+            "title": "Cap 74",
+            "content": "Cap 74.",
+            "dateLocal": "2024-03-18 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap75",
+            "id": 1375,
+            "title": "Cap 75",
+            "content": "Cap 75.",
+            "dateLocal": "2024-03-19 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap76",
+            "id": 1376,
+            "title": "Cap 76",
+            "content": "Cap 76.",
+            "dateLocal": "2024-03-20 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap77",
+            "id": 1377,
+            "title": "Cap 77",
+            "content": "Cap 77.",
+            "dateLocal": "2024-03-21 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap78",
+            "id": 1378,
+            "title": "Cap 78",
+            "content": "Cap 78.",
+            "dateLocal": "2024-03-22 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap79",
+            "id": 1379,
+            "title": "Cap 79",
+            "content": "Cap 79.",
+            "dateLocal": "2024-03-23 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap80",
+            "id": 1380,
+            "title": "Cap 80",
+            "content": "Cap 80.",
+            "dateLocal": "2024-03-24 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap81",
+            "id": 1381,
+            "title": "Cap 81",
+            "content": "Cap 81.",
+            "dateLocal": "2024-03-25 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap82",
+            "id": 1382,
+            "title": "Cap 82",
+            "content": "Cap 82.",
+            "dateLocal": "2024-03-26 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap83",
+            "id": 1383,
+            "title": "Cap 83",
+            "content": "Cap 83.",
+            "dateLocal": "2024-03-27 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap84",
+            "id": 1384,
+            "title": "Cap 84",
+            "content": "Cap 84.",
+            "dateLocal": "2024-03-28 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap85",
+            "id": 1385,
+            "title": "Cap 85",
+            "content": "Cap 85.",
+            "dateLocal": "2024-04-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap86",
+            "id": 1386,
+            "title": "Cap 86",
+            "content": "Cap 86.",
+            "dateLocal": "2024-04-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap87",
+            "id": 1387,
+            "title": "Cap 87",
+            "content": "Cap 87.",
+            "dateLocal": "2024-04-03 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap88",
+            "id": 1388,
+            "title": "Cap 88",
+            "content": "Cap 88.",
+            "dateLocal": "2024-04-04 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap89",
+            "id": 1389,
+            "title": "Cap 89",
+            "content": "Cap 89.",
+            "dateLocal": "2024-04-05 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "cap90",
+            "id": 1390,
+            "title": "Cap 90",
+            "content": "Cap 90.",
+            "dateLocal": "2024-04-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":-1} /-->|<!-- wp:latest-posts {\"postsToShow\":1000000000} /-->"
+    },
+    {
+      "id": "latest-posts-sizes-option",
+      "title": "postsToShow 0 with a posts_per_page option of 3 and of -1",
+      "url": "/",
+      "options": {
+        "posts_per_page": "3"
+      },
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":0} /-->|<!-- wp:latest-posts {\"postsToShow\":\"0\"} /-->"
+    },
+    {
+      "id": "latest-posts-sizes-option-all",
+      "title": "postsToShow 0 with a posts_per_page option of -1",
+      "url": "/",
+      "options": {
+        "posts_per_page": "-1"
+      },
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":0} /-->"
+    },
+    {
+      "id": "latest-posts-sizes-casts",
+      "title": "postsToShow as PHP casts it",
+      "url": "/",
+      "markup": "[\"3.7\"]<!-- wp:latest-posts {\"postsToShow\":\"3.7\"} /-->|[\"1e1\"]<!-- wp:latest-posts {\"postsToShow\":\"1e1\"} /-->|[\" 7\"]<!-- wp:latest-posts {\"postsToShow\":\" 7\"} /-->|[\"7abc\"]<!-- wp:latest-posts {\"postsToShow\":\"7abc\"} /-->|[-0]<!-- wp:latest-posts {\"postsToShow\":-0} /-->|[\"-0\"]<!-- wp:latest-posts {\"postsToShow\":\"-0\"} /-->|[1e400]<!-- wp:latest-posts {\"postsToShow\":1e400} /-->|[true]<!-- wp:latest-posts {\"postsToShow\":true} /-->|[[2]]<!-- wp:latest-posts {\"postsToShow\":[2]} /-->|[{\"a\":1}]<!-- wp:latest-posts {\"postsToShow\":{\"a\":1}} /-->|[\"-2\"]<!-- wp:latest-posts {\"postsToShow\":\"-2\"} /-->|[2.5]<!-- wp:latest-posts {\"postsToShow\":2.5} /-->|[null]<!-- wp:latest-posts {\"postsToShow\":null} /-->|[\"\"]<!-- wp:latest-posts {\"postsToShow\":\"\"} /-->|[\"0x1A\"]<!-- wp:latest-posts {\"postsToShow\":\"0x1A\"} /-->|[1e1]<!-- wp:latest-posts {\"postsToShow\":1e1} /-->|[-2]<!-- wp:latest-posts {\"postsToShow\":-2} /-->|[\"2 \"]<!-- wp:latest-posts {\"postsToShow\":\"2 \"} /-->|[0.5]<!-- wp:latest-posts {\"postsToShow\":0.5} /-->|[-0.5]<!-- wp:latest-posts {\"postsToShow\":-0.5} /-->|[\"-0.5\"]<!-- wp:latest-posts {\"postsToShow\":\"-0.5\"} /-->|[-1e400]<!-- wp:latest-posts {\"postsToShow\":-1e400} /-->|[\"-1\"]<!-- wp:latest-posts {\"postsToShow\":\"-1\"} /-->|[-1.0]<!-- wp:latest-posts {\"postsToShow\":-1.0} /-->|[\"9223372036854775808\"]<!-- wp:latest-posts {\"postsToShow\":\"9223372036854775808\"} /-->|[9223372036854775807]<!-- wp:latest-posts {\"postsToShow\":9223372036854775807} /-->"
+    },
+    {
+      "id": "latest-posts-private-administrator",
+      "title": "private, draft and future posts are never listed, even to an administrator",
+      "url": "/",
+      "asUser": "alice",
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":20} /-->"
+    },
+    {
+      "id": "latest-posts-private-subscriber",
+      "title": "a subscriber sees the published posts only",
+      "url": "/",
+      "asUser": "reader",
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":20} /-->"
+    },
+    {
+      "id": "latest-posts-featured-image",
+      "title": "featured image: size, alignment, link, width and height; a refused width",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "alpha",
+            "id": 1001,
+            "title": "Alpha",
+            "content": "Content of Alpha.",
+            "dateLocal": "2025-01-05 10:00:00",
+            "termRefs": [
+              "news",
+              "cars",
+              "paint",
+              "food"
+            ],
+            "thumbnailRef": "photo"
+          },
+          {
+            "ref": "bravo",
+            "id": 1002,
+            "title": "Bravo",
+            "content": "Content of Bravo.",
+            "authorRef": "bob",
+            "dateLocal": "2025-01-20 10:00:00",
+            "termRefs": [
+              "europe",
+              "cars",
+              "paint"
+            ],
+            "thumbnailRef": "img-c"
+          },
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "thumbnailRef": "photo"
+          }
+        ]
+      },
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":2,\"displayFeaturedImage\":true,\"featuredImageAlign\":\"left\",\"featuredImageSizeWidth\":100,\"featuredImageSizeHeight\":80,\"addLinkToFeaturedImage\":true,\"categories\":[{\"id\":\"{id:news}\"}]} /--><!-- wp:latest-posts {\"postsToShow\":1,\"displayFeaturedImage\":true,\"featuredImageSizeSlug\":\"full\",\"featuredImageAlign\":\"bogus\",\"featuredImageSizeWidth\":\"1;color:red\",\"categories\":[{\"id\":\"{id:news}\"}]} /-->"
+    },
+    {
+      "id": "latest-posts-featured-image-matrix",
+      "title": "featured image sizes, alignments and widths as PHP prints them",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "alpha",
+            "id": 1001,
+            "title": "Alpha",
+            "content": "Content of Alpha.",
+            "dateLocal": "2025-01-05 10:00:00",
+            "termRefs": [
+              "news",
+              "cars",
+              "paint",
+              "food"
+            ],
+            "thumbnailRef": "photo"
+          },
+          {
+            "ref": "bravo",
+            "id": 1002,
+            "title": "Bravo",
+            "content": "Content of Bravo.",
+            "authorRef": "bob",
+            "dateLocal": "2025-01-20 10:00:00",
+            "termRefs": [
+              "europe",
+              "cars",
+              "paint"
+            ],
+            "thumbnailRef": "img-c"
+          },
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "thumbnailRef": "photo"
+          }
+        ]
+      },
+      "markup": "[\"featuredImageSizeSlug\":\"medium\"]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageSizeSlug\":\"medium\"} /-->|[\"featuredImageSizeSlug\":\"bogus\"]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageSizeSlug\":\"bogus\"} /-->|[\"featuredImageSizeSlug\":\"\"]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageSizeSlug\":\"\"} /-->|[\"featuredImageSizeSlug\":\"large\"]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageSizeSlug\":\"large\"} /-->|[\"featuredImageAlign\":\"center\"]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageAlign\":\"center\"} /-->|[\"featuredImageAlign\":\"right\"]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageAlign\":\"right\"} /-->|[\"featuredImageAlign\":\"Left\"]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageAlign\":\"Left\"} /-->|[\"featuredImageAlign\":\"\"]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageAlign\":\"\"} /-->|[\"featuredImageSizeWidth\":0]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageSizeWidth\":0} /-->|[\"featuredImageSizeWidth\":\"0\"]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageSizeWidth\":\"0\"} /-->|[\"featuredImageSizeWidth\":2.5]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageSizeWidth\":2.5} /-->|[\"featuredImageSizeWidth\":\" 7\"]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageSizeWidth\":\" 7\"} /-->|[\"featuredImageSizeWidth\":\"1e1\"]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageSizeWidth\":\"1e1\"} /-->|[\"featuredImageSizeWidth\":-5]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageSizeWidth\":-5} /-->|[\"featuredImageSizeWidth\":1e400]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageSizeWidth\":1e400} /-->|[\"featuredImageSizeHeight\":40]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageSizeHeight\":40} /-->|[\"featuredImageSizeWidth\":null]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageSizeWidth\":null} /-->|[\"featuredImageSizeWidth\":\"7 \"]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageSizeWidth\":\"7 \"} /-->|[\"addLinkToFeaturedImage\":\"false\"]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"addLinkToFeaturedImage\":\"false\"} /-->|[\"featuredImageSizeSlug\":\"x\\\" onclick=\\\"y\"]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageSizeSlug\":\"x\\\" onclick=\\\"y\"} /-->|[\"featuredImageSizeWidth\":9223372036854775808]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"featuredImageSizeWidth\":9223372036854775808} /-->|[\"displayFeaturedImage\":\"0\"]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":[{\"id\":\"{id:news}\"}],\"displayFeaturedImage\":true,\"displayFeaturedImage\":\"0\"} /-->"
+    },
+    {
+      "id": "latest-posts-featured-image-every-post",
+      "title": "every post's featured image, the protected post's included, linked",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "alpha",
+            "id": 1001,
+            "title": "Alpha",
+            "content": "Content of Alpha.",
+            "dateLocal": "2025-01-05 10:00:00",
+            "termRefs": [
+              "news",
+              "cars",
+              "paint",
+              "food"
+            ],
+            "thumbnailRef": "photo"
+          },
+          {
+            "ref": "bravo",
+            "id": 1002,
+            "title": "Bravo",
+            "content": "Content of Bravo.",
+            "authorRef": "bob",
+            "dateLocal": "2025-01-20 10:00:00",
+            "termRefs": [
+              "europe",
+              "cars",
+              "paint"
+            ],
+            "thumbnailRef": "img-c"
+          },
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "thumbnailRef": "photo"
+          },
+          {
+            "ref": "juliet",
+            "id": 1010,
+            "title": "",
+            "content": "Untitled body.",
+            "dateLocal": "2025-06-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "thumbnailRef": "img-c"
+          }
+        ]
+      },
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":20,\"displayFeaturedImage\":true,\"addLinkToFeaturedImage\":true,\"featuredImageSizeSlug\":\"full\"} /-->"
+    },
+    {
+      "id": "latest-posts-grid",
+      "title": "grid layouts, the legacy columns and the link colour",
+      "url": "/",
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":1,\"postLayout\":\"grid\",\"columns\":3} /--><!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"grid\",\"columnCount\":2,\"minimumColumnWidth\":\"10rem\"},\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}}}} /-->"
+    },
+    {
+      "id": "latest-posts-grid-matrix",
+      "title": "the grid classes from the layout and the legacy attributes",
+      "url": "/",
+      "markup": "[\"postLayout\":\"grid\"]<!-- wp:latest-posts {\"postsToShow\":1,\"postLayout\":\"grid\"} /-->|[\"columns\":3]<!-- wp:latest-posts {\"postsToShow\":1,\"columns\":3} /-->|[\"postLayout\":\"list\",\"columns\":3]<!-- wp:latest-posts {\"postsToShow\":1,\"postLayout\":\"list\",\"columns\":3} /-->|[\"postLayout\":\"grid\",\"columns\":\"3abc\"]<!-- wp:latest-posts {\"postsToShow\":1,\"postLayout\":\"grid\",\"columns\":\"3abc\"} /-->|[\"postLayout\":\"grid\",\"columns\":0]<!-- wp:latest-posts {\"postsToShow\":1,\"postLayout\":\"grid\",\"columns\":0} /-->|[\"layout\":{\"type\":\"grid\"}]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"grid\"}} /-->|[\"layout\":{\"type\":\"grid\",\"columnCount\":\"x\",\"minimumColumnWidth\":\"\"}]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"grid\",\"columnCount\":\"x\",\"minimumColumnWidth\":\"\"}} /-->|[\"layout\":{\"type\":\"flex\",\"columnCount\":2}]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"flex\",\"columnCount\":2}} /-->|[\"layout\":{\"type\":\"grid\",\"columnCount\":2},\"postLayout\":\"grid\",\"columns\":3]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"grid\",\"columnCount\":2},\"postLayout\":\"grid\",\"columns\":3} /-->|[\"postLayout\":\"grid\",\"columns\":3,\"displayPostDate\":true,\"displayAuthor\":true]<!-- wp:latest-posts {\"postsToShow\":1,\"postLayout\":\"grid\",\"columns\":3,\"displayPostDate\":true,\"displayAuthor\":true} /-->|[\"layout\":{\"type\":\"grid\",\"columnCount\":null,\"minimumColumnWidth\":\"5rem\"}]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"grid\",\"columnCount\":null,\"minimumColumnWidth\":\"5rem\"}} /-->|[\"postLayout\":\"grid\",\"columns\":\"3\\\" x=\\\"y\"]<!-- wp:latest-posts {\"postsToShow\":1,\"postLayout\":\"grid\",\"columns\":\"3\\\" x=\\\"y\"} /-->|[\"layout\":{\"type\":\"grid\",\"columnCount\":0}]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"grid\",\"columnCount\":0}} /-->|[\"postLayout\":\"GRID\",\"columns\":2]<!-- wp:latest-posts {\"postsToShow\":1,\"postLayout\":\"GRID\",\"columns\":2} /-->|[\"postLayout\":\"grid\",\"columns\":null]<!-- wp:latest-posts {\"postsToShow\":1,\"postLayout\":\"grid\",\"columns\":null} /-->|[\"postLayout\":\"grid\",\"columns\":true]<!-- wp:latest-posts {\"postsToShow\":1,\"postLayout\":\"grid\",\"columns\":true} /-->|[\"postLayout\":\"grid\",\"columns\":2.5]<!-- wp:latest-posts {\"postsToShow\":1,\"postLayout\":\"grid\",\"columns\":2.5} /-->|[\"layout\":{\"type\":\"grid\",\"columnCount\":\"3\\\" x=\\\"y\"}]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"grid\",\"columnCount\":\"3\\\" x=\\\"y\"}} /-->|[\"layout\":{\"type\":\"grid\",\"columnCount\":2.5}]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"grid\",\"columnCount\":2.5}} /-->|[\"layout\":{\"type\":\"grid\",\"columnCount\":true}]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"grid\",\"columnCount\":true}} /-->|[\"layout\":{\"type\":\"grid\",\"columnCount\":\"-1\"}]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"grid\",\"columnCount\":\"-1\"}} /-->|[\"layout\":\"grid\"]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":\"grid\"} /-->|[\"layout\":{\"type\":\"grid\",\"columnCount\":\"0\",\"minimumColumnWidth\":\"5rem\"}]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"grid\",\"columnCount\":\"0\",\"minimumColumnWidth\":\"5rem\"}} /-->|[\"layout\":{\"type\":\"grid\",\"columnCount\":3,\"minimumColumnWidth\":\"0\"}]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"grid\",\"columnCount\":3,\"minimumColumnWidth\":\"0\"}} /-->|[\"layout\":{\"type\":\"grid\",\"columnCount\":\"Ab C\"}]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"grid\",\"columnCount\":\"Ab C\"}} /-->|[\"postLayout\":[\"grid\"],\"columns\":2]<!-- wp:latest-posts {\"postsToShow\":1,\"postLayout\":[\"grid\"],\"columns\":2} /-->|[\"postLayout\":\"grid\",\"columns\":\"-0\"]<!-- wp:latest-posts {\"postsToShow\":1,\"postLayout\":\"grid\",\"columns\":\"-0\"} /-->|[\"layout\":{\"type\":\"grid\"},\"postLayout\":\"grid\",\"columns\":3]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"grid\"},\"postLayout\":\"grid\",\"columns\":3} /-->|[\"layout\":{\"type\":\"flex\"},\"postLayout\":\"grid\",\"columns\":3]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"flex\"},\"postLayout\":\"grid\",\"columns\":3} /-->|[\"layout\":{\"type\":\"grid\",\"minimumColumnWidth\":\"5rem\"},\"postLayout\":\"list\",\"columns\":3]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"grid\",\"minimumColumnWidth\":\"5rem\"},\"postLayout\":\"list\",\"columns\":3} /-->|[\"layout\":{},\"postLayout\":\"grid\",\"columns\":3]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{},\"postLayout\":\"grid\",\"columns\":3} /-->|[\"layout\":{\"columnCount\":2},\"postLayout\":\"grid\"]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"columnCount\":2},\"postLayout\":\"grid\"} /-->|[\"layout\":{\"columnCount\":2,\"minimumColumnWidth\":\"5rem\"},\"postLayout\":\"grid\"]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"columnCount\":2,\"minimumColumnWidth\":\"5rem\"},\"postLayout\":\"grid\"} /-->|[\"layout\":{\"type\":\"default\"},\"postLayout\":\"grid\",\"columns\":3]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"default\"},\"postLayout\":\"grid\",\"columns\":3} /-->|[\"layout\":{\"type\":\"constrained\"},\"postLayout\":\"grid\",\"columns\":3,\"displayAuthor\":true]<!-- wp:latest-posts {\"postsToShow\":1,\"layout\":{\"type\":\"constrained\"},\"postLayout\":\"grid\",\"columns\":3,\"displayAuthor\":true} /-->"
+    },
+    {
+      "id": "latest-posts-titles",
+      "title": "titles: markup kept, 0 and blank shown as (no title), in links and read-more text",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "kilo",
+            "id": 1013,
+            "title": "0",
+            "content": "Content of Kilo.",
+            "dateLocal": "2026-12-03 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "classic",
+            "id": 1012,
+            "title": " ",
+            "content": "First classic line\nsecond line\n\nNew para [gallery] tail",
+            "dateLocal": "2025-07-08 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          },
+          {
+            "ref": "mike-t",
+            "id": 1503,
+            "title": "M \"q\" <b>b</b> & 's' <script>t</script>",
+            "content": "Mike words one two three",
+            "dateLocal": "2026-12-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "thumbnailRef": "photo"
+          }
+        ]
+      },
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":4,\"displayPostContent\":true,\"excerptLength\":2,\"displayFeaturedImage\":true,\"addLinkToFeaturedImage\":true} /-->"
+    },
+    {
+      "id": "latest-posts-manual-excerpts",
+      "title": "manual excerpts: one ending in the more text, \"0\", markup and ]]>",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "kilo",
+            "id": 1013,
+            "title": "Kilo",
+            "content": "Content of Kilo.",
+            "dateLocal": "2026-12-03 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "excerpt": "Hand made [&hellip;]"
+          },
+          {
+            "ref": "classic",
+            "id": 1012,
+            "title": "Classic",
+            "content": "First classic line\nsecond line\n\nNew para [gallery] tail",
+            "dateLocal": "2025-07-08 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "excerpt": "0"
+          },
+          {
+            "ref": "mike-x",
+            "id": 1503,
+            "title": "Mike X",
+            "content": "Body.",
+            "excerpt": "a <b>x</b> ]]> b",
+            "dateLocal": "2026-12-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":3,\"displayPostContent\":true,\"excerptLength\":3} /-->"
+    },
+    {
+      "id": "latest-posts-excerpt-lengths",
+      "title": "excerptLength as PHP casts it, and when the read-more link replaces the more text",
+      "url": "/",
+      "markup": "[0]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":0} /-->|[-1]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":-1} /-->|[-2]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":-2} /-->|[-3]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":-3} /-->|[1]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":1} /-->|[\"3.7\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":\"3.7\"} /-->|[\"1e1\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":\"1e1\"} /-->|[\" 7\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":\" 7\"} /-->|[2.5]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":2.5} /-->|[-0]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":-0} /-->|[1e300]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":1e300} /-->|[1e400]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":1e400} /-->|[true]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":true} /-->|[\"x\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":\"x\"} /-->|[[1]]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":[1]} /-->|[null]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":null} /-->|[\"\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":\"\"} /-->|[100]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":100} /-->|[\"-0\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":\"-0\"} /-->|[-2.5]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":-2.5} /-->|[\"7 \"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":\"7 \"} /-->|[9223372036854775808]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":9223372036854775808} /-->|[9223372036854775806]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":9223372036854775806} /-->|[\"9223372036854775806\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":\"9223372036854775806\"} /-->|[-9223372036854775808]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":-9223372036854775808} /-->|[-9223372036854775809]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":-9223372036854775809} /-->|[\"-1e300\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":\"-1e300\"} /-->|[1e19]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"orderBy\":\"title\",\"order\":\"desc\",\"excerptLength\":1e19} /-->"
+    },
+    {
+      "id": "latest-posts-full-post-filters",
+      "title": "full content through the block content filters: no autop, shortcodes, texturize, smilies, content tags, ]]>, a nested excerpt list",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "kilo",
+            "id": 1013,
+            "title": "Kilo",
+            "content": "A &amp; B &lt;b&gt; <em>e</em> ]]> [caption]Cap[/caption] \"q\" -- x\n\n<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"excerptLength\":2,\"categories\":[{\"id\":{id:zeta}}]} /-->\n\n:) <img src=\"http://example.org/i.jpg\" width=\"5\" height=\"5\">\nBefore more <!--more--> after more\n<!--nextpage-->\nPage two",
+            "dateLocal": "2026-12-03 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"displayPostContentRadio\":\"full_post\"} /-->"
+    },
+    {
+      "id": "latest-posts-more-tag",
+      "title": "the more tag: the excerpt stops there, the full content keeps it",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "kilo",
+            "id": 1013,
+            "title": "Kilo",
+            "content": "Before more <!--more--> after more\n<!--nextpage-->\nPage two",
+            "dateLocal": "2026-12-03 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true} /-->|<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"displayPostContentRadio\":\"full_post\"} /-->"
+    },
+    {
+      "id": "latest-posts-flags",
+      "title": "the display flags and the content radio as PHP reads them",
+      "url": "/",
+      "markup": "[\"displayPostContent\":\"false\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":\"false\"} /-->|[\"displayPostContent\":\"0\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":\"0\"} /-->|[\"displayPostContent\":1]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":1} /-->|[\"displayPostContent\":0]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":0} /-->|[\"displayPostContent\":\"yes\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":\"yes\"} /-->|[\"displayAuthor\":\"false\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayAuthor\":\"false\"} /-->|[\"displayAuthor\":\"0\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayAuthor\":\"0\"} /-->|[\"displayAuthor\":1]<!-- wp:latest-posts {\"postsToShow\":1,\"displayAuthor\":1} /-->|[\"displayPostDate\":\"true\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostDate\":\"true\"} /-->|[\"displayPostDate\":\"0\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostDate\":\"0\"} /-->|[\"displayPostContent\":true,\"displayPostContentRadio\":\"FULL_POST\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"displayPostContentRadio\":\"FULL_POST\"} /-->|[\"displayPostContent\":true,\"displayPostContentRadio\":\"full_post \"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"displayPostContentRadio\":\"full_post \"} /-->|[\"displayPostContent\":true,\"displayPostContentRadio\":\"\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"displayPostContentRadio\":\"\"} /-->|[\"displayPostContent\":true,\"displayPostContentRadio\":\"x\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"displayPostContentRadio\":\"x\"} /-->|[\"displayPostContent\":true,\"displayPostContentRadio\":[\"full_post\"]]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"displayPostContentRadio\":[\"full_post\"]} /-->|[\"displayPostContent\":true,\"displayPostContentRadio\":null]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"displayPostContentRadio\":null} /-->|[\"displayPostContentRadio\":\"full_post\"]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContentRadio\":\"full_post\"} /-->"
+    },
+    {
+      "id": "latest-posts-categories-shapes",
+      "title": "categories as WordPress reads them",
+      "url": "/",
+      "markup": "[0]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":\"{id:news}abc\"}]} /-->|[1]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":-{id:news}}]} /-->|[2]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":\"-{id:news}\"}]} /-->|[3]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":\"x\"}]} /-->|[4]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{}]} /-->|[5]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":[2]}]} /-->|[6]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[\"{id:news}\"]} /-->|[7]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{id:news}]} /-->|[8]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":\"{id:europe}\"} /-->|[9]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":\"{id:europe}abc\"} /-->|[10]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":\"\"} /-->|[11]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":\"0\"} /-->|[12]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":\"x\"} /-->|[13]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":{\"a\":{\"id\":{id:news}}}} /-->|[14]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":{id:news}},{\"id\":{id:zeta}}]} /-->|[15]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":0}]} /-->|[16]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":true}]} /-->|[17]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":null}]} /-->|[18]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":\"{id:news}\",\"name\":\"x\"}]} /-->|[19]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":5} /-->|[20]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":1.9}]} /-->|[21]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[]} /-->|[22]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":\"{id:zeta}\"},{\"x\":1}]} /-->|[23]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":\" {id:europe}\"} /-->|[24]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":\"-{id:europe}\"} /-->|[25]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":{id:news}},{\"id\":{id:news}}]} /-->|[26]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":true} /-->|[27]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":{\"id\":{id:news}}} /-->|[28]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":\"{id:news}.9\"}]} /-->|[29]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":{id:empty}}]} /-->|[30]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[[2]]} /-->|[31]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[[]]} /-->|[32]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":{id:news}},\"x\"]} /-->|[33]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":{\"a\":5}}]} /-->|[34]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":\"0x1A\"}]} /-->|[35]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":\" {id:news}\"}]} /-->|[36]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":\"{id:news} \"}]} /-->|[37]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":9223372036854775808}]} /-->|[38]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":1e400}]} /-->|[39]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":false}]} /-->|[40]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":\"{id:zeta},2\"} /-->|[41]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":\" \"} /-->|[42]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":\"0.5\"} /-->|[43]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":\"-0\"} /-->|[44]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"ID\":{id:news}}]} /-->|[45]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[null]} /-->|[46]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":\"\"}]} /-->|[47]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":[{\"id\":{id:europe}},{\"id\":-{id:zeta}}]} /-->|[48]<!-- wp:latest-posts {\"postsToShow\":20,\"categories\":\"9223372036854775808\"} /-->"
+    },
+    {
+      "id": "latest-posts-author-shapes",
+      "title": "selectedAuthor as WordPress reads it",
+      "url": "/",
+      "markup": "[0]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"{id:carol}\"} /-->|[1]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":-{id:carol}} /-->|[2]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":0} /-->|[3]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"0\"} /-->|[4]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":2.5} /-->|[5]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"3abc\"} /-->|[6]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":true} /-->|[7]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"\"} /-->|[8]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":null} /-->|[9]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":1e400} /-->|[10]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"-{id:carol}\"} /-->|[11]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\" {id:carol}\"} /-->|[12]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":9223372036854775808} /-->|[13]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":[3]} /-->|[14]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"2,3\"} /-->|[15]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":-0} /-->|[16]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"2.9\"} /-->|[17]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":1e1} /-->|[18]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":99} /-->|[19]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"{id:carol} \"} /-->|[20]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":-1e400} /-->|[21]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"0.0\"} /-->|[22]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":0.0} /-->|[23]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":-0.0} /-->|[24]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"1e-5\"} /-->|[25]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":-2.5} /-->|[26]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"-1.5\"} /-->|[27]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\" -{id:carol}\"} /-->|[28]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"00\"} /-->|[29]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":1e15} /-->|[30]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":-0.5} /-->|[31]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"0{id:carol}\"} /-->|[32]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"-0{id:carol}\"} /-->|[33]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":1e-7} /-->|[34]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":-1e-7} /-->|[35]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":9223372036854775807} /-->|[36]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":-9223372036854775808} /-->|[37]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"9223372036854775808\"} /-->|[38]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":{id:bob}.0} /-->|[39]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"+{id:bob}\"} /-->|[40]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"0e{id:carol}\"} /-->|[41]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"0.0e{id:carol}\"} /-->|[42]<!-- wp:latest-posts {\"postsToShow\":20,\"selectedAuthor\":\"-0e{id:carol}\"} /-->"
+    },
+    {
+      "id": "latest-posts-orders",
+      "title": "order and orderBy as WordPress reads them",
+      "url": "/",
+      "markup": "[\"order\":\"ASC\"]<!-- wp:latest-posts {\"postsToShow\":20,\"order\":\"ASC\"} /-->|[\"order\":\"aSc\"]<!-- wp:latest-posts {\"postsToShow\":20,\"order\":\"aSc\"} /-->|[\"order\":\"\"]<!-- wp:latest-posts {\"postsToShow\":20,\"order\":\"\"} /-->|[\"order\":[\"asc\"]]<!-- wp:latest-posts {\"postsToShow\":20,\"order\":[\"asc\"]} /-->|[\"order\":1]<!-- wp:latest-posts {\"postsToShow\":20,\"order\":1} /-->|[\"orderBy\":\"title\"]<!-- wp:latest-posts {\"postsToShow\":20,\"orderBy\":\"title\"} /-->|[\"orderBy\":\"post_title\",\"order\":\"asc\"]<!-- wp:latest-posts {\"postsToShow\":20,\"orderBy\":\"post_title\",\"order\":\"asc\"} /-->|[\"orderBy\":\"ID\"]<!-- wp:latest-posts {\"postsToShow\":20,\"orderBy\":\"ID\"} /-->|[\"orderBy\":\"name\",\"order\":\"asc\"]<!-- wp:latest-posts {\"postsToShow\":20,\"orderBy\":\"name\",\"order\":\"asc\"} /-->|[\"orderBy\":\"\"]<!-- wp:latest-posts {\"postsToShow\":20,\"orderBy\":\"\"} /-->|[\"orderBy\":\"relevance\"]<!-- wp:latest-posts {\"postsToShow\":20,\"orderBy\":\"relevance\"} /-->|[\"orderBy\":\"post__in\"]<!-- wp:latest-posts {\"postsToShow\":20,\"orderBy\":\"post__in\"} /-->|[\"orderBy\":\"title date\",\"order\":\"asc\"]<!-- wp:latest-posts {\"postsToShow\":20,\"orderBy\":\"title date\",\"order\":\"asc\"} /-->|[\"orderBy\":\"Title\"]<!-- wp:latest-posts {\"postsToShow\":20,\"orderBy\":\"Title\"} /-->|[\"orderBy\":[\"title\"]]<!-- wp:latest-posts {\"postsToShow\":20,\"orderBy\":[\"title\"]} /-->|[\"orderBy\":\"date\",\"order\":\"asc\"]<!-- wp:latest-posts {\"postsToShow\":20,\"orderBy\":\"date\",\"order\":\"asc\"} /-->|[\"orderBy\":\"title%20date\",\"order\":\"asc\"]<!-- wp:latest-posts {\"postsToShow\":20,\"orderBy\":\"title%20date\",\"order\":\"asc\"} /-->|[\"orderBy\":5]<!-- wp:latest-posts {\"postsToShow\":20,\"orderBy\":5} /-->|[\"order\":null]<!-- wp:latest-posts {\"postsToShow\":20,\"order\":null} /-->|[\"orderBy\":\"post_date\",\"order\":\"ASC \"]<!-- wp:latest-posts {\"postsToShow\":20,\"orderBy\":\"post_date\",\"order\":\"ASC \"} /-->|[\"orderBy\":\"title\\u0000\"]<!-- wp:latest-posts {\"postsToShow\":20,\"orderBy\":\"title\\u0000\"} /-->"
+    },
+    {
+      "id": "latest-posts-post-data-after-the-list",
+      "title": "after its list, empty or not, the post data is the global post the block found",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"asc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- wp:query {\"queryId\":2,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"title\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query --><!-- wp:post-content /--><!-- wp:latest-posts {\"categories\":[{\"id\":{id:empty}}]} /--><!-- wp:post-content /--><!-- wp:query {\"queryId\":3,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"title\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query --><!-- wp:latest-posts {\"postsToShow\":1,\"orderBy\":\"title\",\"order\":\"asc\"} /--><!-- wp:post-content /--><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "latest-posts-date-format",
+      "title": "the date in the date_format option, markup in it printed as it is",
+      "url": "/",
+      "options": {
+        "date_format": "j \\<\\b\\>F Y"
+      },
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":2,\"displayPostDate\":true} /-->"
+    },
+    {
+      "id": "latest-posts-in-pass-block-post",
+      "title": "an excerpt list inside a block post's the_content equals the standalone one",
+      "url": "/?p={id:mike}",
+      "mode": "the_content",
+      "markup": "<!-- wp:paragraph -->\n<p>outer</p>\n<!-- /wp:paragraph -->\n<!-- wp:latest-posts {\"postsToShow\":2,\"displayPostContent\":true,\"excerptLength\":6,\"orderBy\":\"title\",\"order\":\"desc\",\"selectedAuthor\":{id:alice},\"categories\":[{\"id\":{id:uncategorized}}]} /-->"
+    },
+    {
+      "id": "latest-posts-in-pass-standalone",
+      "title": "the same list outside any post content",
+      "url": "/?p={id:mike}",
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":2,\"displayPostContent\":true,\"excerptLength\":6,\"orderBy\":\"title\",\"order\":\"desc\",\"selectedAuthor\":{id:alice},\"categories\":[{\"id\":{id:uncategorized}}]} /-->"
+    },
+    {
+      "id": "latest-posts-in-pass-content-tags",
+      "title": "outer content tags run once, after the excerpt list",
+      "url": "/?p={id:mike}",
+      "mode": "the_content",
+      "markup": "<!-- wp:paragraph -->\n<p>outer</p>\n<!-- /wp:paragraph -->\n<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContent\":true,\"excerptLength\":4,\"orderBy\":\"title\",\"order\":\"desc\"} /-->\n<!-- wp:paragraph -->\n<p>after <img src=\"http://example.org/x.jpg\" width=\"10\" height=\"10\"></p>\n<!-- /wp:paragraph -->"
+    },
+    {
+      "id": "latest-posts-in-pass-classic-post",
+      "title": "an excerpt list inside a classic post's the_content: the outer autop is off",
+      "url": "/?p={id:classic}",
+      "mode": "the_content",
+      "markup": "Classic intro\n\n<!-- wp:latest-posts {\"postsToShow\":2,\"displayPostContent\":true,\"excerptLength\":6,\"orderBy\":\"title\",\"order\":\"asc\",\"categories\":[{\"id\":{id:uncategorized}}]} /-->"
+    },
+    {
+      "id": "latest-posts-full-post-in-the-loop",
+      "title": "a full-content list inside the_content of the post it lists",
+      "url": "/?p={id:mike}",
+      "mode": "the_content",
+      "markup": "<!-- wp:paragraph -->\n<p>outer</p>\n<!-- /wp:paragraph -->\n<!-- wp:latest-posts {\"postsToShow\":2,\"displayPostContent\":true,\"displayPostContentRadio\":\"full_post\",\"orderBy\":\"title\",\"order\":\"desc\"} /-->"
+    },
+    {
+      "id": "latest-posts-supports",
+      "title": "wrapper supports: anchor, alignment, colours, spacing, typography, border",
+      "url": "/",
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":1,\"anchor\":\"lp\",\"align\":\"wide\",\"backgroundColor\":\"base\",\"textColor\":\"contrast\",\"fontSize\":\"small\",\"style\":{\"spacing\":{\"padding\":{\"top\":\"1em\"},\"margin\":{\"top\":\"2px\"},\"blockGap\":\"3px\"},\"border\":{\"radius\":\"4px\",\"width\":\"1px\",\"color\":\"#00f\",\"style\":\"solid\"},\"typography\":{\"lineHeight\":\"1.5\"}}} /-->"
+    },
+    {
+      "id": "latest-posts-hostile-strings",
+      "title": "NULs and markup in text attributes",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "alpha",
+            "id": 1001,
+            "title": "Alpha",
+            "content": "Content of Alpha.",
+            "dateLocal": "2025-01-05 10:00:00",
+            "termRefs": [
+              "news",
+              "cars",
+              "paint",
+              "food"
+            ],
+            "thumbnailRef": "photo"
+          },
+          {
+            "ref": "bravo",
+            "id": 1002,
+            "title": "Bravo",
+            "content": "Content of Bravo.",
+            "authorRef": "bob",
+            "dateLocal": "2025-01-20 10:00:00",
+            "termRefs": [
+              "europe",
+              "cars",
+              "paint"
+            ],
+            "thumbnailRef": "img-c"
+          },
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "thumbnailRef": "photo"
+          }
+        ]
+      },
+      "markup": "[0]<!-- wp:latest-posts {\"postsToShow\":1,\"orderBy\":\"date\\u0000\"} /-->|[1]<!-- wp:latest-posts {\"postsToShow\":1,\"order\":\"asc\\u0000\"} /-->|[2]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContentRadio\":\"full_post\\u0000\",\"displayPostContent\":true} /-->|[3]<!-- wp:latest-posts {\"postsToShow\":1,\"featuredImageSizeSlug\":\"thumb\\u0000nail\",\"displayFeaturedImage\":true} /-->|[4]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":\"{id:news}\\u0000\"} /-->|[5]<!-- wp:latest-posts {\"postsToShow\":1,\"selectedAuthor\":\"{id:carol}\\u0000\"} /-->|[6]<!-- wp:latest-posts {\"postsToShow\":1,\"postLayout\":\"grid\",\"columns\":\"2\\u00003\"} /-->"
+    }
+  ]
+}

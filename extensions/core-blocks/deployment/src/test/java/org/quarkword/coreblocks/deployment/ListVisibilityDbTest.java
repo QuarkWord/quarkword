@@ -38,6 +38,7 @@ class ListVisibilityDbTest {
     @RegisterExtension
     static final QuarkusExtensionTest app = CoreBlocksApp.with(
             ListVisibilityDbTest.class,
+            LatestPostsLists.class,
             LoopPrimingDbTest.Types.class,
             LoopPrimingDbTest.EachRenderer.class,
             CoreRenders.class,
@@ -120,6 +121,48 @@ class ListVisibilityDbTest {
                         + " status-publish format-standard post-password-protected hentry category-uncategorized\">"
                         + "<h2 class=\"wp-block-post-title\">Protected: Echo</h2><div class=\"wp-block-post-excerpt\">"
                         + "<p class=\"wp-block-post-excerpt__excerpt\">Content of Echo. </p></div></li>");
+    }
+
+    @Test
+    void latestPostsListPublishedPostsOnly() throws Exception {
+        SiteId other = fixtures.site("Other site");
+        fixtures.create(other, PostFixtures.post("Elsewhere", "<p>Content of Elsewhere.</p>"));
+        // php: the published posts only, whoever views: no private post even for an administrator, no draft, no
+        // scheduled post, nothing of another site; the protected post with its prefix and its fixed sentence
+        List<String> html = renderInOneRequest(
+                "<!-- wp:latest-posts {\"postsToShow\":20,\"displayPostContent\":true} /-->"
+                        + "<!-- wp:latest-posts {\"postsToShow\":20,\"displayPostContent\":true,"
+                        + "\"displayPostContentRadio\":\"full_post\"} /-->",
+                List.of(
+                        Optional.empty(),
+                        Optional.of(site.carol().id()),
+                        Optional.of(site.bob().id()),
+                        Optional.of(site.alice().id())));
+        for (String page : html) {
+            String list = page.substring(0, page.indexOf("</ul>") + 5);
+            assertThat(LatestPostsLists.titles(page.substring(list.length()))).isEqualTo(LatestPostsLists.titles(list));
+            // the full content of the protected post is not shown either
+            assertThat(page)
+                    .contains("Protected: Echo</a><div class=\"wp-block-latest-posts__post-full-content\">This content"
+                            + " is password protected.</div>");
+            assertThat(LatestPostsLists.titles(list))
+                    .containsExactly(
+                            "Kilo",
+                            "Classic",
+                            "Mike",
+                            "(no title)",
+                            "India",
+                            "Hotel",
+                            "Protected: Echo",
+                            "Delta",
+                            "Charlie",
+                            "Bravo",
+                            "Alpha");
+            assertThat(list)
+                    .contains("Protected: Echo</a><div class=\"wp-block-latest-posts__post-excerpt\">This content is"
+                            + " password protected.</div>");
+            assertThat(page).doesNotContain("Foxtrot", "Golf", "Lima", "Elsewhere");
+        }
     }
 
     @Test

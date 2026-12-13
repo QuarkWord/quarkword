@@ -25,6 +25,7 @@ import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.runtime.Pipeline;
 import org.quarkword.core.RenderContext;
 import org.quarkword.coreblocks.runtime.blocks.BlockQueries;
+import org.quarkword.coreblocks.runtime.blocks.LatestPostsRenderer;
 import org.quarkword.posts.PostPage;
 import org.quarkword.posts.PostSnapshot;
 
@@ -47,6 +48,7 @@ class HostileQueryContextDbTest {
     @RegisterExtension
     static final QuarkusExtensionTest app = CoreBlocksApp.with(
                     HostileQueryContextDbTest.class,
+                    LatestPostsLists.class,
                     CoreRenders.class,
                     TestMainQueries.class,
                     PostFixtures.class,
@@ -65,6 +67,9 @@ class HostileQueryContextDbTest {
 
     @Inject
     BlockQueries blockQueries;
+
+    @Inject
+    LatestPostsRenderer latest;
 
     @Inject
     TestMainQueries queries;
@@ -549,6 +554,131 @@ class HostileQueryContextDbTest {
         } finally {
             statistics.setStatisticsEnabled(false);
         }
+    }
+
+    @Test
+    void savedLatestPostsStayBounded() throws Exception {
+        // a latest posts list saved to hurt the site: never more than the cap, never a post a visitor may not read,
+        // never a tag or attribute WordPress would not write, and the same few statements whatever the lists hold
+        StringBuilder ids = new StringBuilder("[");
+        for (var term : site.terms().values()) {
+            ids.append("{\"id\":").append(term.id().value()).append("},");
+        }
+        for (int i = 1; i <= 150_000; i++) {
+            ids.append("{\"id\":").append(i).append(i < 150_000 ? "}," : "}]");
+        }
+        Map<String, String> cases = new LinkedHashMap<>();
+        for (String size : List.of(
+                "-1",
+                "1000000000",
+                "100000000000",
+                "\"9223372036854775808\"",
+                "0",
+                "-1.5",
+                "9223372036854775808",
+                "1e400")) {
+            cases.put("postsToShow " + size, "{\"postsToShow\":" + size + "}");
+        }
+        cases.put(
+                "an injected order",
+                "{\"postsToShow\":-1,\"orderBy\":\"post_title DESC, (SELECT SLEEP(1))\"," + "\"order\":\"x\"}");
+        cases.put(
+                "a 1 MB order",
+                "{\"postsToShow\":-1,\"orderBy\":\"" + "title ".repeat(175_000) + "\",\"order\":\""
+                        + "a".repeat(1_000_000) + "\"}");
+        cases.put("a 1 MB category text", "{\"postsToShow\":-1,\"categories\":\"2" + "9".repeat(1_000_000) + "\"}");
+        cases.put("a 1 MB author", "{\"postsToShow\":-1,\"selectedAuthor\":\"-" + "9".repeat(1_000_000) + "\"}");
+        cases.put(
+                "NULs",
+                "{\"postsToShow\":-1,\"orderBy\":\"title\\u0000\",\"categories\":\"2\\u0000\","
+                        + "\"selectedAuthor\":\"3\\u0000\",\"featuredImageSizeSlug\":\"x\\u0000\","
+                        + "\"displayFeaturedImage\":true,\"postLayout\":\"grid\",\"columns\":\"2\\u00003\"}");
+        cases.put(
+                "every display at once",
+                "{\"postsToShow\":-1,\"displayAuthor\":true,\"displayPostDate\":true,"
+                        + "\"displayPostContent\":true,\"excerptLength\":9223372036854775807,\"displayFeaturedImage\":true,"
+                        + "\"addLinkToFeaturedImage\":true,\"featuredImageSizeWidth\":1e400,\"featuredImageAlign\":\"x\\\"\"}");
+        cases.put(
+                "full content",
+                "{\"postsToShow\":-1,\"displayPostContent\":true," + "\"displayPostContentRadio\":\"full_post\"}");
+        // the first render loads the classes and statements of the path; the bounds are for the renders after it
+        renderLatest("<!-- wp:latest-posts {\"postsToShow\":-1,\"displayPostContent\":true} /-->");
+        Statistics statistics = sessions.getStatistics();
+        statistics.setStatisticsEnabled(true);
+        try {
+            for (Map.Entry<String, String> c : cases.entrySet()) {
+                String markup = "<!-- wp:latest-posts " + c.getValue() + " /-->";
+                long before = statistics.getPrepareStatementCount();
+                String html = Bounded.bounded(c.getKey(), markup.length(), () -> renderLatest(markup));
+                long statements = statistics.getPrepareStatementCount() - before;
+                assertThat(statements).as(c.getKey()).isLessThanOrEqualTo(20);
+                assertThat(LatestPostsLists.titles(html)).as(c.getKey()).hasSizeLessThanOrEqualTo(CAP);
+                assertThat(html).as(c.getKey()).doesNotContain("Foxtrot", "Golf", "Lima", "\u0000");
+                for (int at = html.indexOf('<'); at >= 0; at = html.indexOf('<', at + 1)) {
+                    int from = at;
+                    assertThat(LATEST_TAGS.stream().anyMatch(tag -> html.startsWith(tag, from)))
+                            .as("%s at %d: %s", c.getKey(), at, html.substring(at, Math.min(html.length(), at + 40)))
+                            .isTrue();
+                }
+            }
+            // 150,000 categories: the list's own query keeps the first 10,000 distinct ids and runs the same few
+            // statements as for the site's own ones (the page's parse and attribute checks of a 2 MB list of objects
+            // are the pipeline's, measured apart)
+            ObjectNode few = (ObjectNode) JSON.readTree("{\"postsToShow\":-1,\"categories\":[{\"id\":"
+                    + site.terms().get("news").id().value() + "}]}");
+            ObjectNode many = (ObjectNode) JSON.readTree("{\"postsToShow\":-1,\"categories\":" + ids + "}");
+            long before = statistics.getPrepareStatementCount();
+            List<PostSnapshot> one = latestPosts(few);
+            long fewStatements = statistics.getPrepareStatementCount() - before;
+            before = statistics.getPrepareStatementCount();
+            List<PostSnapshot> listed = Bounded.bounded("150,000 categories", ids.length(), () -> latestPosts(many));
+            long manyStatements = statistics.getPrepareStatementCount() - before;
+            assertThat(one).extracting(PostSnapshot::title).containsExactly("Alpha");
+            assertThat(listed)
+                    .hasSizeLessThanOrEqualTo(CAP)
+                    .extracting(PostSnapshot::title)
+                    .doesNotContain("Foxtrot", "Golf", "Lima");
+            assertThat(manyStatements).isEqualTo(fewStatements).isBetween(1L, STATEMENTS);
+        } finally {
+            statistics.setStatisticsEnabled(false);
+        }
+    }
+
+    /** The latest posts block's posts for the prepared {@code attributes}, for a visitor, on this thread. */
+    private List<PostSnapshot> latestPosts(ObjectNode attributes) {
+        List<List<PostSnapshot>> result = new java.util.ArrayList<>();
+        CoreRenders.inRequestOnThisThread(scope -> {
+            queries.set(home(Map.of()));
+            result.add(latest.posts(attributes));
+            return "";
+        });
+        return result.get(0);
+    }
+
+    /** The tags a latest posts list writes. */
+    private static final List<String> LATEST_TAGS = List.of(
+            "<ul ",
+            "</ul>",
+            "<li>",
+            "</li>",
+            "<a ",
+            "</a>",
+            "<div class=\"wp-block-latest-posts__",
+            "</div>",
+            "<time ",
+            "</time>",
+            "<p",
+            "</p>",
+            "<span class=\"screen-reader-text\">",
+            "</span>");
+
+    /** {@code markup} on the home page, for a visitor, on this thread. */
+    private String renderLatest(String markup) {
+        return CoreRenders.inRequestOnThisThread(scope -> {
+                    queries.set(home(Map.of()));
+                    return pipeline.doBlocks(markup, visitor());
+                })
+                .html();
     }
 
     private void assertListed(String label, PostPage found) {
