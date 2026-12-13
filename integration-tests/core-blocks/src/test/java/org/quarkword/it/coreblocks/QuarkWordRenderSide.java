@@ -575,6 +575,7 @@ public class QuarkWordRenderSide {
         Map<String, JsonNode> before = new LinkedHashMap<>();
         Set<String> added = new HashSet<>();
         Map<String, Long> saved = new LinkedHashMap<>(ids);
+        Set<String> formatTerms = formatTerms();
         try {
             ids.putAll(caseIds);
             write(resolved, before, added);
@@ -623,9 +624,39 @@ public class QuarkWordRenderSide {
                     caseIds);
         } finally {
             undo(resolved, before, added);
+            removeFormatTermsAddedSince(formatTerms);
             ids.clear();
             ids.putAll(saved);
         }
+    }
+
+    /** The slugs of the post format terms that exist now. */
+    private Set<String> formatTerms() throws Exception {
+        return asAdmin(() -> {
+            Set<String> slugs = new HashSet<>();
+            for (String slug : RenderFixtures.FORMATS) {
+                terms.findBy("post_format", TermField.SLUG, "post-format-" + slug)
+                        .ifPresent(term -> slugs.add(term.slug()));
+            }
+            return slugs;
+        });
+    }
+
+    /**
+     * Deletes the post format terms a case's writes made (setting a written post's format creates its term), so the
+     * case leaves none behind: WordPress's side rolls each case's writes back, its terms included, and a term left
+     * here would be listed by a later case (a term template over {@code post_format} or every taxonomy).
+     */
+    private void removeFormatTermsAddedSince(Set<String> existing) throws Exception {
+        asAdmin(() -> {
+            for (String slug : RenderFixtures.FORMATS) {
+                if (!existing.contains("post-format-" + slug)) {
+                    terms.findBy("post_format", TermField.SLUG, "post-format-" + slug)
+                            .ifPresent(term -> terms.delete(term.id(), "post_format"));
+                }
+            }
+            return null;
+        });
     }
 
     /**
