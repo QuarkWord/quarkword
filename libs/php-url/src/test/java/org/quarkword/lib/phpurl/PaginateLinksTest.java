@@ -157,4 +157,89 @@ class PaginateLinksTest {
                 .isEqualTo("http://example.org/wp-json/wp/v2/block-renderer/qwt/p4/?context=edit"
                         + "&#038;attributes%5Ba%5D=1&#038;post_id=5");
     }
+
+    @Test
+    void hugeSizesPrintAsTotal() {
+        // end and mid sizes past the total print what sizes equal to the total print: every page
+        String all = "<a class=\"page-numbers\" href=\"\">1</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=2\">2</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=3\">3</a>\n"
+                + "<span aria-current=\"page\" class=\"page-numbers current\">4</span>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=5\">5</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=6\">6</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=7\">7</a>";
+        int max = Integer.MAX_VALUE;
+        assertThat(sized(7, 4, max, max)).isEqualTo(all);
+        assertThat(sized(7, 4, 7, 7)).isEqualTo(all);
+        assertThat(sized(7, 4, max, 0)).isEqualTo(all);
+        assertThat(sized(7, 4, 7, 0)).isEqualTo(all);
+        String fromOne = "<span aria-current=\"page\" class=\"page-numbers current\">1</span>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=2\">2</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=3\">3</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=4\">4</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=5\">5</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=6\">6</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=7\">7</a>";
+        assertThat(sized(7, 1, 1, max)).isEqualTo(fromOne);
+        assertThat(sized(7, 1, 1, 7)).isEqualTo(fromOne);
+        // past the last page nothing is current
+        assertThat(sized(7, 9, max, max))
+                .isEqualTo(all.replace(
+                        "<span aria-current=\"page\" class=\"page-numbers current\">4</span>",
+                        "<a class=\"page-numbers\" href=\"?paged=4\">4</a>"));
+    }
+
+    @Test
+    void aMillionPagesPrintOnlyTheirWindow() {
+        String window = "<a class=\"page-numbers\" href=\"\">1</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=2\">2</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=3\">3</a>\n"
+                + "<span class=\"page-numbers dots\">&hellip;</span>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=499997\">499,997</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=499998\">499,998</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=499999\">499,999</a>\n"
+                + "<span aria-current=\"page\" class=\"page-numbers current\">500,000</span>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=500001\">500,001</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=500002\">500,002</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=500003\">500,003</a>\n"
+                + "<span class=\"page-numbers dots\">&hellip;</span>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=999998\">999,998</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=999999\">999,999</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=1000000\">1,000,000</a>";
+        // a thousand renders of a million pages within a second: nothing walks the total
+        long start = System.nanoTime();
+        for (int i = 0; i < 1_000; i++) {
+            assertThat(sized(1_000_000, 500_000, 3, 3)).isEqualTo(window);
+        }
+        assertThat(System.nanoTime() - start).isLessThan(1_000_000_000L);
+        // the largest page count PaginateArgs holds: a hundred renders within a second
+        String largest = "<a class=\"page-numbers\" href=\"\">1</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=2\">2</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=3\">3</a>\n"
+                + "<span class=\"page-numbers dots\">&hellip;</span>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=999999997\">999,999,997</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=999999998\">999,999,998</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=999999999\">999,999,999</a>\n"
+                + "<span aria-current=\"page\" class=\"page-numbers current\">1,000,000,000</span>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=1000000001\">1,000,000,001</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=1000000002\">1,000,000,002</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=1000000003\">1,000,000,003</a>\n"
+                + "<span class=\"page-numbers dots\">&hellip;</span>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=2147483645\">2,147,483,645</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=2147483646\">2,147,483,646</a>\n"
+                + "<a class=\"page-numbers\" href=\"?paged=2147483647\">2,147,483,647</a>";
+        start = System.nanoTime();
+        for (int i = 0; i < 100; i++) {
+            assertThat(sized(Integer.MAX_VALUE, 1_000_000_000, 3, 3)).isEqualTo(largest);
+        }
+        assertThat(System.nanoTime() - start).isLessThan(1_000_000_000L);
+    }
+
+    /** paginate_links over {@code total} pages at {@code current} with the sizes given, no previous or next link. */
+    private static String sized(int total, int current, int endSize, int midSize) {
+        return PaginateLinks.render(PaginateArgs.defaults("%_%", PAGED, total, current)
+                .withEndSize(endSize)
+                .withMidSize(midSize)
+                .withPrevNext(false));
+    }
 }

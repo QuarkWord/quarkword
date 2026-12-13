@@ -1089,6 +1089,32 @@ class PhpUrlParityTest {
                 "paginate_links",
                 site(fn("paginate_links"), HOME, q45, "").set("args", tree(utf8(paged))),
                 () -> paginate(HOME, q45, "", paged)));
+        // sizes past the total print what sizes equal to the total print; a million pages print only their window
+        int[][] sizes = {
+            {7, 4, Integer.MAX_VALUE, Integer.MAX_VALUE},
+            {7, 4, 7, 7},
+            {7, 4, Integer.MAX_VALUE, 0},
+            {7, 1, 1, Integer.MAX_VALUE},
+            {7, 9, Integer.MAX_VALUE, Integer.MAX_VALUE},
+            {1_000_000, 500_000, 3, 3},
+            {1_000_000, 2_000_000, 3, 3}
+        };
+        for (int[] size : sizes) {
+            Map<String, Object> sized = new LinkedHashMap<>();
+            sized.put("base", "%_%");
+            sized.put("format", "?paged=%#%");
+            sized.put("total", size[0]);
+            sized.put("current", size[1]);
+            sized.put("end_size", size[2]);
+            sized.put("mid_size", size[3]);
+            sized.put("prev_next", false);
+            sized.put("type", "plain");
+            cases.add(new UrlCase(
+                    "hand/paginate_links/" + n++,
+                    "paginate_links",
+                    site(fn("paginate_links"), HOME, "/", "").set("args", tree(utf8(sized))),
+                    () -> paginate(HOME, "/", "", sized)));
+        }
         return cases;
     }
 }
