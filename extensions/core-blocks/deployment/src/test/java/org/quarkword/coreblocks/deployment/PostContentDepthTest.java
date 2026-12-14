@@ -62,8 +62,10 @@ class PostContentDepthTest {
     /**
      * The time budget of a cold render. An interpreting JVM renders many times slower than a compiled one, and a shared
      * CI runner slower again: the megabyte of content takes about 3.5 s on a developer machine and took more than 10 s
-     * on a CI runner. Work that grew with the square of the content would take hours on a megabyte, so the budget still
-     * tells linear work from quadratic.
+     * on a CI runner. The budget is not what catches quadratic work: copying that grows with the square of the content
+     * allocates far past {@link Bounded}'s allocation bound (200 bytes a unit), which does not depend on the runner's
+     * speed. Work that grew with the square of the content would also take hours on a megabyte, so the budget still
+     * tells linear work from quadratic where nothing is allocated.
      */
     private static final Duration COLD_LIMIT = Duration.ofSeconds(60);
 

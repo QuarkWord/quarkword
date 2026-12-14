@@ -395,18 +395,21 @@ class HostileContentBlocksTest {
     private static final long HALF_A_WORKER_STACK = 512 * 1024;
 
     /**
-     * An application worker's stack: 1 MB, the JVM's default. Blocks nested as deep as the render allows take more than
-     * half of it: about 520 KB for 498 blocks once C1 compiles the render (1 KB a block), about 310 KB while it is
-     * interpreted, both before the JVM's guard zones (96 KB on Linux x64).
+     * The stack a render at the render depth may take: an application worker's 1 MB (the JVM's default) less 256 KB
+     * kept for the frames under the render in production (Vert.x, RESTEasy, a template's re-entries). Blocks nested as
+     * deep as the render allows take more than half a worker's stack: about 520 KB for 498 blocks once C1 compiles the
+     * render (1 KB a block), about 310 KB while it is interpreted, both before the JVM's guard zones (96 KB on Linux
+     * x64). The margin was measured with C1 only ({@code -XX:TieredStopAtLevel=1}, the test runs' setting); C2's
+     * frames, which production reaches once warm, were smaller in an earlier measure.
      */
-    private static final long WORKER_STACK = 1024 * 1024;
+    private static final long DEPTH_STACK = 768 * 1024;
 
     /**
      * Accordions nested as deep as the render allows (each level an accordion, its item and the item's panel), rendered
-     * on a worker's stack. It runs first in its class, which has a JVM of its own: the first render is the first of the
-     * JVM, so the deep path runs mostly interpreted, as on the first request after start-up; the second runs compiled,
-     * which takes the most stack. Each level reads its own output once for its directives and once for its images, as
-     * WordPress does: the bound is the sum of the levels' outputs.
+     * on the {@link #DEPTH_STACK}. It runs first in its class, which has a JVM of its own: the first render is the
+     * first of the JVM, so the deep path runs mostly interpreted, as on the first request after start-up; the second
+     * runs compiled, which takes the most stack. Each level reads its own output once for its directives and once for
+     * its images, as WordPress does: the bound is the sum of the levels' outputs.
      */
     @Test
     @Order(1)
@@ -416,7 +419,7 @@ class HostileContentBlocksTest {
         String html = Bounded.boundedOnStack(
                 "accordions " + levels * 3 + " blocks deep, first render",
                 (long) text.length() * levels,
-                WORKER_STACK,
+                DEPTH_STACK,
                 () -> CoreRenders.doBlocksOnThisThread(rendering, text));
         // the innermost item draws the first id, the outermost the last
         String toggle = "\" class=\"wp-block-accordion-heading__toggle\">";
@@ -434,7 +437,7 @@ class HostileContentBlocksTest {
         String again = Bounded.boundedOnStack(
                 "accordions " + levels * 3 + " blocks deep",
                 (long) text.length() * levels,
-                WORKER_STACK,
+                DEPTH_STACK,
                 () -> CoreRenders.doBlocksOnThisThread(rendering, text));
         assertThat(again).isEqualTo(html);
 
@@ -444,7 +447,7 @@ class HostileContentBlocksTest {
         String cut = Bounded.boundedOnStack(
                 "accordions " + tooDeep * 3 + " blocks deep",
                 (long) deeper.length() * tooDeep,
-                WORKER_STACK,
+                DEPTH_STACK,
                 () -> CoreRenders.doBlocksOnThisThread(rendering, deeper));
         assertThat(cut).doesNotContain(">" + (tooDeep - 1) + "</button>");
         assertThat(cut).contains(toggle + "0</button>").contains(toggle + "1</button>");
@@ -569,7 +572,7 @@ class HostileContentBlocksTest {
         String html = Bounded.boundedOnStack(
                 "tabs " + levels * 3 + " blocks deep",
                 (long) text.length() * levels * 2,
-                WORKER_STACK,
+                DEPTH_STACK,
                 () -> CoreRenders.doBlocksOnThisThread(rendering, text));
         // the outermost block draws the first id, before its inner blocks; each level's panel is its block's first
         assertThat(html).contains("id=\"tabs_1-tab-0\"").contains("id=\"tabs_" + levels + "-tab-0\"");

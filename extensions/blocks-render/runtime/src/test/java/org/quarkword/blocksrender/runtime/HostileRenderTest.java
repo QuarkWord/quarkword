@@ -447,9 +447,9 @@ class HostileRenderTest {
 
     /**
      * The application's default render depth ({@code quarkword.blocks-render.max-depth}, 512) fits a 1 MB worker
-     * thread: a post nested to it renders through the whole chain and its excerpt's block removal on a thread with an
-     * explicit 1 MB stack, and one level more is left as stored, the response of README D11. The module's other tests
-     * run with {@code -Xss4m} for the parser's full 1,024 levels.
+     * thread with room to spare: a post nested to it renders through the whole chain and its excerpt's block removal on
+     * exactly {@link #DEPTH_STACK} of stack, and one level more is left as stored, the response of README D11. The
+     * module's other tests run with {@code -Xss4m} for the parser's full 1,024 levels.
      */
     @Test
     void theDefaultRenderDepthFitsAOneMegabyteThread() throws Exception {
@@ -464,9 +464,13 @@ class HostileRenderTest {
                 + "<!-- wp:core/paragraph --><p>x</p><!-- /wp:core/paragraph -->"
                 + "<!-- /wp:core/group -->".repeat(max - 1);
         String deeperGroups = "<!-- wp:core/group -->" + groups + "<!-- /wp:core/group -->";
-        String[] answers = onOneMegabyteThread(() -> new String[] {
-            chain.run(fits), chain.run(deeper), excerptBlocks.remove(groups), excerptBlocks.remove(deeperGroups)
-        });
+        // each level copies what the levels inside it rendered, as WordPress's render does: four renders of about
+        // max levels, each level copying up to max levels' output
+        long size = 4L * max * max;
+        String[] answers =
+                Bounded.boundedOnStack("the render depth on a worker's stack", size, DEPTH_STACK, () -> new String[] {
+                    chain.run(fits), chain.run(deeper), excerptBlocks.remove(groups), excerptBlocks.remove(deeperGroups)
+                });
         assertThat(answers[0])
                 .startsWith("<div class=\"dyn\"")
                 .endsWith("</div>".repeat(max - 1))
@@ -481,31 +485,14 @@ class HostileRenderTest {
         assertThatThrownBy(() -> Pipeline.parseOptions(0)).isInstanceOf(IllegalArgumentException.class);
     }
 
-    /** Runs {@code work} on a thread with a 1 MB stack, as an application's worker threads have, within 10 seconds. */
-    private static <T> T onOneMegabyteThread(Supplier<T> work) throws InterruptedException {
-        Object[] result = new Object[1];
-        Throwable[] failure = new Throwable[1];
-        Thread thread = new Thread(
-                null,
-                () -> {
-                    try {
-                        result[0] = work.get();
-                    } catch (Throwable t) {
-                        failure[0] = t;
-                    }
-                },
-                "render-1mb",
-                1L << 20);
-        thread.start();
-        thread.join(10_000);
-        assertThat(thread.isAlive())
-                .as("the render on the 1 MB thread finished within 10 s")
-                .isFalse();
-        assertThat(failure[0]).as("the render on the 1 MB thread").isNull();
-        @SuppressWarnings("unchecked")
-        T value = (T) result[0];
-        return value;
-    }
+    /**
+     * The stack a render at the render depth may take: an application worker's 1 MB (the JVM's default) less 256 KB
+     * kept for the frames under the render in production (Vert.x, RESTEasy, a template's re-entries). Run on exactly
+     * this stack: a thread asked for it could run on a larger stack glibc kept from an exited thread. The margin was
+     * measured with C1 only ({@code -XX:TieredStopAtLevel=1}, the test runs' setting): 511 nested blocks took 656 KB;
+     * C2's frames, which production reaches once warm, were smaller in an earlier measure.
+     */
+    private static final long DEPTH_STACK = 768 * 1024;
 
     // the excerpt generated from large block content
 

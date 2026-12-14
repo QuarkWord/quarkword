@@ -1,6 +1,7 @@
 package org.quarkword.coreblocks.deployment;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.sun.management.ThreadMXBean;
@@ -38,6 +39,12 @@ public final class Bounded {
      * application's threads have.
      */
     private static final long SMALLER_CARRIER = 12L << 20;
+
+    /**
+     * How far from a whole number the measured padding frame may be: the two capacities are counted in whole frames,
+     * so the measure is off by up to two frames in about a million, far less than this.
+     */
+    private static final double FRAME_TOLERANCE = 0.01;
 
     private Bounded() {}
 
@@ -79,13 +86,27 @@ public final class Bounded {
      * {@code stackBytes}: the carrier's stack, less the padding, is what a thread of {@code stackBytes} has, guard
      * zones included. The padding frame's size is measured as the work's thread will run it, on two carriers, and the
      * work's carrier is checked to hold as many padding frames as the first.
+     *
+     * <p>Keep this method, {@code capacityOn} and {@link Padding} in sync with the copy in blocks-render runtime's test {@code Bounded}: no
+     * test library both modules use fits them (the generators' library has no assertions, and the WordPress core data
+     * is left off one run's class path).
+     *
+     * <p>The measure holds only while the padding frame keeps one size: the larger carrier is measured again after the
+     * smaller one and must hold as many frames, and the frame's size must come out a whole number of bytes (a frame is
+     * a whole number of words; a size between two whole numbers means the two carriers ran the padding compiled
+     * differently).
      */
     public static <T> T boundedOnStack(String label, long size, long stackBytes, Duration limit, Supplier<T> work) {
         assertThat(stackBytes).as("stack for %s", label).isLessThan(SMALLER_CARRIER);
         long larger = capacityOn(CARRIER);
         long smaller = capacityOn(SMALLER_CARRIER);
+        long largerAgain = capacityOn(CARRIER);
         assertThat(larger).as("padding frames of the carriers").isGreaterThan(smaller);
+        assertThat(largerAgain)
+                .as("padding frames of the larger carrier, measured again")
+                .isCloseTo(larger, Percentage.withPercentage(0.1));
         double frameBytes = (double) (CARRIER - SMALLER_CARRIER) / (larger - smaller);
+        assertThat(frameBytes).as("bytes of a padding frame").isCloseTo(Math.rint(frameBytes), within(FRAME_TOLERANCE));
         long padding = Math.round((CARRIER - stackBytes) / frameBytes);
         AtomicLong capacity = new AtomicLong();
         AtomicReference<T> result = new AtomicReference<>();

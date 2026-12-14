@@ -47,7 +47,10 @@ class ListDepthTest {
 
     private static final long STACK = 512 * 1024;
 
-    /** As {@code PostContentDepthTest}'s budget: an interpreting JVM on a shared runner is many times slower. */
+    /**
+     * As {@code PostContentDepthTest}'s budget: an interpreting JVM on a shared runner is many times slower; quadratic
+     * copying is caught by {@link Bounded}'s allocation bound, not by the budget.
+     */
     private static final Duration COLD_LIMIT = Duration.ofSeconds(60);
 
     private static final String QUERY_DIV =
