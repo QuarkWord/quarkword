@@ -14,6 +14,8 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyStore;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +51,25 @@ final class LocalServers {
 
     static final long MIB = 1024 * 1024;
 
+    /** The socket send buffer of the big server. */
+    static final int BIG_SEND_BUFFER = 64 * 1024;
+
+    /**
+     * The most a receiving socket's kernel buffer may grow to: the largest value of Linux's
+     * {@code net.ipv4.tcp_rmem}, or 64 MiB where it cannot be read.
+     */
+    static long socketBufferCeiling() {
+        try {
+            // readString trusts the size /proc reports and would stop early
+            String values = String.join(" ", Files.readAllLines(Path.of("/proc/sys/net/ipv4/tcp_rmem")))
+                    .strip();
+            int last = Math.max(values.lastIndexOf('\t'), values.lastIndexOf(' '));
+            return Long.parseLong(values.substring(last + 1));
+        } catch (IOException | RuntimeException e) {
+            return 64 * MIB;
+        }
+    }
+
     private final Map<String, Object> shared;
 
     private LocalServers(Map<String, Object> shared) {
@@ -77,7 +98,8 @@ final class LocalServers {
 
     /**
      * A raw HTTP/1.1 server, one connection at a time, whose every answer is a 100 MiB body, written with a 64 KiB
-     * socket send buffer so that the count of written bytes is not hidden by megabytes of kernel buffering.
+     * socket send buffer so that its own side hides little of the count of written bytes (the receiving side may still
+     * buffer up to {@link #socketBufferCeiling()}).
      */
     int bigPort() {
         return ((ServerSocket) shared.get("big")).getLocalPort();
@@ -289,7 +311,7 @@ final class LocalServers {
 
     private static void big(Socket socket, AtomicLong written, CountDownLatch done) {
         try (socket) {
-            socket.setSendBufferSize(64 * 1024);
+            socket.setSendBufferSize(BIG_SEND_BUFFER);
             InputStream in = socket.getInputStream();
             // the request head ends with an empty line
             for (int state = 0, c; state < 4 && (c = in.read()) != -1; ) {

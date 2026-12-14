@@ -130,16 +130,32 @@ class SafeFetcherTest {
         resolver.map("big.test", "127.0.0.1");
         URI url = URI.create("http://big.test:" + SERVERS.bigPort() + "/big");
         FetchLimits limits = new FetchLimits(Duration.ofSeconds(20), 5, LocalServers.MIB);
+        long read = 0;
         try (FetchResponse response = fetcher.get(url, limits)) {
             InputStream body = response.body();
-            assertThatThrownBy(body::readAllBytes)
+            byte[] buffer = new byte[64 * 1024];
+            long[] counted = {0};
+            assertThatThrownBy(() -> {
+                        for (int n; (n = body.read(buffer)) != -1; ) {
+                            counted[0] += n;
+                        }
+                    })
                     .isInstanceOfSatisfying(
                             FetchException.class, e -> assertThat(e.kind()).isEqualTo(FetchException.Kind.TOO_LARGE));
+            read = counted[0];
         }
+        // the reader never sees a byte past the cap
+        assertThat(read).isLessThanOrEqualTo(LocalServers.MIB);
         assertThat(SERVERS.awaitBigDone(10))
                 .as("the server saw the connection end")
                 .isTrue();
-        assertThat(SERVERS.bigWritten()).isLessThan(2 * LocalServers.MIB);
+        // the server also counts what sat in the kernel's socket buffers when the connection was reset: the
+        // receiving side's buffer grows with the reading speed up to the kernel's ceiling, so only that ceiling
+        // bounds the server's count, not the cap
+        assertThat(SERVERS.bigWritten())
+                .isLessThanOrEqualTo(
+                        LocalServers.MIB + LocalServers.socketBufferCeiling() + 2 * LocalServers.BIG_SEND_BUFFER)
+                .isLessThan(100 * LocalServers.MIB);
     }
 
     @Test
