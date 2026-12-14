@@ -68,7 +68,8 @@ final class BlockParser {
 
         /** A block from an opener; {@code rawCloser} is null when the input ended before the closer. */
         Block toBlock(String rawCloser, boolean recoveredCopy) {
-            return new Block(
+            // the attributes are the reader's own tree: the block holds it without a copy
+            return Block.parsed(
                     opener.name(),
                     attributes,
                     attributesValid,
@@ -202,7 +203,7 @@ final class BlockParser {
     /** A block from a void delimiter: no closer, no content. */
     private Block voidBlock(Delimiter d) {
         ObjectNode parsed = parseAttributes(d);
-        return new Block(
+        return Block.parsed(
                 d.name(),
                 parsed != null ? parsed : AttributeJson.emptyObject(),
                 parsed != null,

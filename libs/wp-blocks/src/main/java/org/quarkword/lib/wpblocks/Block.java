@@ -101,7 +101,37 @@ public final class Block {
                 recoveredCopy,
                 innerBlocks,
                 innerContent,
-                JsonNodeFactory.instance.objectNode());
+                JsonNodeFactory.instance.objectNode(),
+                true);
+    }
+
+    /**
+     * A block the parser read: as the constructor above, except that {@code attributes} is the tree the parser's
+     * attribute reader built (its numbers already the types {@code readTree} produces, nothing but JSON values in it)
+     * and is held as it is, not copied: the parser gives it up, and the block never changes it.
+     */
+    static Block parsed(
+            String name,
+            ObjectNode attributes,
+            boolean attributesValid,
+            String rawAttributes,
+            String rawOpener,
+            String rawCloser,
+            boolean recoveredCopy,
+            List<Block> innerBlocks,
+            List<String> innerContent) {
+        return new Block(
+                name,
+                attributes,
+                attributesValid,
+                rawAttributes,
+                rawOpener,
+                rawCloser,
+                recoveredCopy,
+                innerBlocks,
+                innerContent,
+                JsonNodeFactory.instance.objectNode(),
+                false);
     }
 
     /**
@@ -118,7 +148,8 @@ public final class Block {
             boolean recoveredCopy,
             List<Block> innerBlocks,
             List<String> innerContent,
-            ObjectNode extras) {
+            ObjectNode extras,
+            boolean copyAttributes) {
         Objects.requireNonNull(attributes, "attributes");
         Objects.requireNonNull(extras, "extras");
         Objects.requireNonNull(innerBlocks, "innerBlocks");
@@ -148,7 +179,7 @@ public final class Block {
         this.name = name;
         ObjectNode copied;
         try {
-            copied = (ObjectNode) copyJsonValue(attributes);
+            copied = copyAttributes ? (ObjectNode) copyJsonValue(attributes) : attributes;
         } catch (NonJsonValue e) {
             throw new IllegalArgumentException("attributes must contain only JSON values: " + e.path());
         }
@@ -412,7 +443,7 @@ public final class Block {
         if (isFreeform()) {
             throw new IllegalArgumentException("freeform blocks have no attributes");
         }
-        return new Block(name, attributes, true, null, null, null, false, innerBlocks, innerContent, extras);
+        return new Block(name, attributes, true, null, null, null, false, innerBlocks, innerContent, extras, true);
     }
 
     /**
@@ -454,7 +485,17 @@ public final class Block {
             content.add(null);
         }
         return new Block(
-                name, attributes, attributesValid, rawAttributes, null, null, false, innerBlocks, content, extras);
+                name,
+                attributes,
+                attributesValid,
+                rawAttributes,
+                null,
+                null,
+                false,
+                innerBlocks,
+                content,
+                extras,
+                true);
     }
 
     /**
@@ -468,7 +509,17 @@ public final class Block {
             throw new IllegalArgumentException("freeform blocks have no inner blocks");
         }
         return new Block(
-                name, attributes, attributesValid, rawAttributes, null, null, false, innerBlocks, innerContent, extras);
+                name,
+                attributes,
+                attributesValid,
+                rawAttributes,
+                null,
+                null,
+                false,
+                innerBlocks,
+                innerContent,
+                extras,
+                true);
     }
 
     /**
@@ -490,7 +541,8 @@ public final class Block {
                 recoveredCopy,
                 innerBlocks,
                 innerContent,
-                updated);
+                updated,
+                true);
     }
 
     /**
@@ -515,7 +567,8 @@ public final class Block {
                 recoveredCopy,
                 innerBlocks,
                 innerContent,
-                extras);
+                extras,
+                true);
     }
 
     /** Opener or void delimiter text exactly as parsed; null for API-built or modified blocks. */
@@ -649,7 +702,7 @@ public final class Block {
         }
 
         public Block build() {
-            return new Block(name, attributes, true, null, null, null, false, innerBlocks, innerContent, extras);
+            return new Block(name, attributes, true, null, null, null, false, innerBlocks, innerContent, extras, true);
         }
     }
 }
