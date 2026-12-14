@@ -321,7 +321,8 @@ draft or another type's post the query cannot return never widens the years; abo
 `quarkword.posts.query-date-spans` spans, the database computes the local date and compares its units or week number,
 D38), ordering
 (`OrderKey`, then the id in the first key's direction), paging with the
-site's `posts_per_page` option as default, and sticky posts first (`stickyFirst`, off by default as in `get_posts`).
+site's `posts_per_page` option as default (read as PHP's `(int)` reads it, as WordPress does: `12abc` is 12, `abc` 0 and
+so 1), and sticky posts first (`stickyFirst`, off by default as in `get_posts`).
 It also takes a slug list (`nameIn`, ordered by `OrderKey.NAME_IN`), the columns a search looks in (`searchColumns`),
 an exact search (`exactSearch`, whole columns) and term filters (`taxQuery`, whose conditions come from the taxonomy
 module's `TermConditionProvider`; a positive clause makes the query an archive without sticky posts first, or, with

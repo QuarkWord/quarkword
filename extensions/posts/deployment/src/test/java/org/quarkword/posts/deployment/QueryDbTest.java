@@ -403,6 +403,15 @@ class QueryDbTest {
                 .containsExactlyElementsOf(newest.subList(0, 3));
         TestData.siteOption(dataSource, site, "posts_per_page", "0");
         assertThat(ids(Identities.anonymous(), PostQuery.builder())).containsExactly(newest.get(0));
+        // php: WordPress reads the option with (int): "2abc" is 2, "abc" is 0 and so 1, " 3" is 3, "1e1" is 10
+        TestData.siteOption(dataSource, site, "posts_per_page", "\"2abc\"");
+        assertThat(ids(Identities.anonymous(), PostQuery.builder())).containsExactlyElementsOf(newest.subList(0, 2));
+        TestData.siteOption(dataSource, site, "posts_per_page", "\"abc\"");
+        assertThat(ids(Identities.anonymous(), PostQuery.builder())).containsExactly(newest.get(0));
+        TestData.siteOption(dataSource, site, "posts_per_page", "\" 3\"");
+        assertThat(ids(Identities.anonymous(), PostQuery.builder())).containsExactlyElementsOf(newest.subList(0, 3));
+        TestData.siteOption(dataSource, site, "posts_per_page", "\"1e1\"");
+        assertThat(ids(Identities.anonymous(), PostQuery.builder())).containsExactlyElementsOf(newest);
     }
 
     @Test

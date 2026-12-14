@@ -405,7 +405,7 @@ public class PostQueries {
     private int perPage(PostQuery query) {
         long perPage = query.perPage().orElse(0);
         if (perPage == 0) {
-            perPage = site.options().number("posts_per_page", DEFAULT_PER_PAGE);
+            perPage = site.options().integer("posts_per_page", DEFAULT_PER_PAGE);
         }
         if (perPage < -1) {
             perPage = perPage == Long.MIN_VALUE ? Long.MAX_VALUE : Math.abs(perPage);

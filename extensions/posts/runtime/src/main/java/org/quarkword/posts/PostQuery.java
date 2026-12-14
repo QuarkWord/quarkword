@@ -48,7 +48,8 @@ import org.quarkword.core.UserId;
  * the whole title, ignoring case. {@code nameIn} (WordPress's {@code post_name__in}) matches posts whose slug is one of
  * the slugs given, each sanitized as a slug from a URL, next to {@code name}; a query by it alone is not for one post.
  * {@code menuOrder} counts as its absolute value. {@code perPage} absent or 0 takes the
- * site's {@code posts_per_page} option (0 there means 1); -1 means no paging; below -1 counts as its absolute value.
+ * site's {@code posts_per_page} option as PHP's {@code (int)} reads it ({@code "12abc"} is 12; 0 there, as for
+ * {@code "abc"}, means 1); -1 means no paging; below -1 counts as its absolute value.
  * {@code page} counts from 1 (0 means 1; a negative page counts as its absolute value); {@code offset} replaces the
  * page's start.
  *
