@@ -3,6 +3,7 @@ package org.quarkword.restwp.runtime.wpv2;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -109,6 +110,22 @@ final class ListArgs {
     static String scalar(JsonNode value) {
         return value == null || value.isContainerNode() ? "" : PhpValues.toPhpString(value);
     }
+
+    /**
+     * A {@code search} value as {@code WP_Query} searches it: {@link #scalar}, emptied above 1,600 bytes, unslashed with PHP's
+     * {@code stripslashes} ({@code al\pha} searches {@code alpha}), its carriage returns and line feeds removed.
+     */
+    static String searchTerm(JsonNode value) {
+        String text = scalar(value);
+        if (text.getBytes(StandardCharsets.UTF_8).length > MAX_SEARCH_BYTES) {
+            return "";
+        }
+        return org.quarkword.core.runtime.PhpValues.withoutLineBreaks(
+                org.quarkword.core.runtime.PhpValues.stripslashes(text));
+    }
+
+    /** The longest search, in bytes, that {@code WP_Query} keeps; a longer one is emptied. */
+    private static final int MAX_SEARCH_BYTES = 1600;
 
     /** Each item as {@link #scalar} prints it, in order. */
     static List<String> texts(List<JsonNode> items) {

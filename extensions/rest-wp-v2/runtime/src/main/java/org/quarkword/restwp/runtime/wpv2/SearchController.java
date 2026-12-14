@@ -231,7 +231,9 @@ public class SearchController implements RestRouteProvider {
                 .statuses("publish")
                 .perPage(paging.perPage())
                 .page(paging.page());
-        Optional<String> search = search(request);
+        // the posts handler searches through WP_Query, which unslashes the text and drops its line breaks
+        Optional<String> search =
+                request.param("search").map(ListArgs::searchTerm).filter(text -> !text.isEmpty());
         if (search.isPresent()) {
             query.search(search.get()).orderBy(OrderKey.RELEVANCE, false).orderBy(OrderKey.DATE, false);
         } else {

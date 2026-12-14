@@ -194,7 +194,7 @@ class PostCollection {
                             .toArray(PostId[]::new));
         }
         request.param("search")
-                .map(ListArgs::scalar)
+                .map(ListArgs::searchTerm)
                 .filter(text -> !text.isEmpty())
                 .ifPresent(query::search);
         for (String column : texts(request.param("search_columns").orElse(null))) {

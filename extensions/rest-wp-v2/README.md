@@ -110,7 +110,10 @@ site; off, that route answers 404 `rest_no_route` while the index still lists it
 | `/quarkword/v1/preview/session` | POST, DELETE | QuarkWord-only (D33, D36): the session that names the viewer of the front module's preview pages. POST opens one for a logged-in member of the site or a super admin (anyone else: `rest_forbidden` "Sorry, you are not allowed to do that."), answering `{"expires_in": <seconds>}` with `Set-Cookie: quarkword_preview=<token>; Max-Age=<seconds>; Path=<the site's path>; HttpOnly; SameSite=Lax` (and `Secure` over HTTPS), the lifetime being `quarkword.posts.preview-lifetime`. DELETE closes every session of the caller on the site and clears the cookie (`Max-Age=0`), answering `{"closed": true}`. No REST route reads the cookie. |
 
 The post, term and user collections take WordPress's `context`, `page`, `per_page` (1 to 100, default 10), `search` and their
-own filters, and answer `X-WP-Total`, `X-WP-TotalPages` and a `Link` header with the previous and next pages. Every
+own filters (a post search, on the posts, pages, media and revisions collections and the search route's post handler,
+is emptied above 1,600 bytes, then unslashed with PHP's `stripslashes` and loses its line breaks before it is split,
+as `WP_Query` searches it:
+`al\pha` searches `alpha`), and answer `X-WP-Total`, `X-WP-TotalPages` and a `Link` header with the previous and next pages. Every
 answer of a matched route carries an `Allow` header listing the methods the caller may use there. The global parameters
 `_fields`, `_embed`, `_envelope`, `_pretty`, `_method` and the `X-HTTP-Method-Override` header work on every route as in
 WordPress; `_jsonp` is always refused (D5).

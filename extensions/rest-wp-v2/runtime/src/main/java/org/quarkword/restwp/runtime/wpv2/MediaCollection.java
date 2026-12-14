@@ -184,7 +184,7 @@ class MediaCollection {
         boolean ascending = ListArgs.scalar(request.param("order").orElse(null)).equals("asc");
         orderBy(query, orderby, ascending);
         request.param("search")
-                .map(ListArgs::scalar)
+                .map(ListArgs::searchTerm)
                 .filter(text -> !text.isEmpty())
                 .ifPresent(query::search);
         List<SearchColumn> columns = new ArrayList<>();

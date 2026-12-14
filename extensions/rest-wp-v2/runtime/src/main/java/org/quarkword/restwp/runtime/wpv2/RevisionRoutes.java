@@ -187,7 +187,7 @@ class RevisionRoutes implements TypeRouteExtension {
                 .exclude(ListArgs.positive(ListArgs.absoluteIds(ListArgs.bounded(request, "exclude")), RevisionId::of)
                         .toArray(RevisionId[]::new));
         request.param("search")
-                .map(ListArgs::scalar)
+                .map(ListArgs::searchTerm)
                 .filter(text -> !text.isEmpty())
                 .ifPresent(query::search);
         long total = nothing ? 0 : revisions.count(parent.id(), query.build());

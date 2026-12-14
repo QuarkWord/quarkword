@@ -439,6 +439,44 @@ class SearchDbTest {
         assertThat(head.asString()).isEmpty();
     }
 
+    @Test
+    void postSearchesAreUnslashedWithoutLineBreaks() {
+        // WP_Query unslashes the search and drops its line breaks: al\pha and al<LF>pha search alpha, al\\pha
+        // searches al\pha (php through rest_do_request, posts and search routes)
+        String u = "u" + UUID.randomUUID().toString().replace("-", "");
+        PostId found = post("publish", "al" + u, "2026-03-01T10:00:00Z");
+        for (String search : List.of("al\\" + u, "a\\l" + u, "al\n" + u, "al\r\n" + u, "\\al" + u + "\\")) {
+            assertThat(ids(as(null).queryParam("search", search).get("/wp-json/wp/v2/search")))
+                    .as(search)
+                    .containsExactly(found.value());
+            assertThat(ids(as(null).queryParam("search", search).get("/wp-json/wp/v2/posts")))
+                    .as(search)
+                    .containsExactly(found.value());
+        }
+        // php: WP_Query empties a search above 1,600 bytes: 1,601 bytes search nothing, 1,600 search their text
+        String over = "z".repeat(1601);
+        assertThat(ids(as(null).queryParam("search", over)
+                        .queryParam("per_page", 100)
+                        .get("/wp-json/wp/v2/posts")))
+                .contains(found.value());
+        assertThat(ids(as(null).queryParam("search", over)
+                        .queryParam("per_page", 100)
+                        .get("/wp-json/wp/v2/search")))
+                .contains(found.value());
+        assertThat(ids(as(null).queryParam("search", "z".repeat(1600)).get("/wp-json/wp/v2/posts")))
+                .isEmpty();
+        assertThat(ids(as(null).queryParam("search", "z".repeat(1600)).get("/wp-json/wp/v2/search")))
+                .isEmpty();
+        for (String search : List.of("al\\\\" + u, "a\\\\l" + u)) {
+            assertThat(ids(as(null).queryParam("search", search).get("/wp-json/wp/v2/search")))
+                    .as(search)
+                    .isEmpty();
+            assertThat(ids(as(null).queryParam("search", search).get("/wp-json/wp/v2/posts")))
+                    .as(search)
+                    .isEmpty();
+        }
+    }
+
     private static PostId post(String status, String title, String iso) {
         return post(site, status, title, iso);
     }
