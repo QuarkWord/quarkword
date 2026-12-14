@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import org.jboss.logging.Logger;
 import org.quarkword.core.PostId;
+import org.quarkword.core.QuarkWordClock;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.persistence.runtime.JsonValues;
@@ -38,6 +39,12 @@ public class JpaInternalPostMeta implements InternalPostMeta {
 
     @Inject
     PostLocks locks;
+
+    @Inject
+    PostEvents events;
+
+    @Inject
+    QuarkWordClock clock;
 
     @Override
     @Transactional
@@ -125,6 +132,9 @@ public class JpaInternalPostMeta implements InternalPostMeta {
                     return false;
                 }
                 row.get().meta = meta;
+                for (String key : keys) {
+                    events.metaChanged(siteId, clock.now(), post, key);
+                }
                 return true;
             });
         } catch (IllegalStateException e) {

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
 import io.quarkus.test.QuarkusExtensionTest;
@@ -32,6 +33,7 @@ import org.quarkword.core.SiteId;
 import org.quarkword.persistence.SiteScope;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostImports;
+import org.quarkword.posts.PostMeta;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
 import org.quarkword.security.SystemIdentity;
@@ -65,6 +67,9 @@ class RenderScopeStateDbTest {
 
     @Inject
     PostImports imports;
+
+    @Inject
+    PostMeta postMeta;
 
     @Inject
     @DataSource("quarkword")
@@ -191,10 +196,14 @@ class RenderScopeStateDbTest {
                     .flatMap(PostSnapshot::parent)
                     .map(PostId::value)
                     .orElse(0L));
+            // and so is a post meta value written in the request (a featured image, an alternative text)
+            out.add(scope.post(child.id()).orElseThrow().metaText("colour").orElse(""));
+            system.call(() -> postMeta.update(child.id(), "colour", TextNode.valueOf("red")));
+            out.add(scope.post(child.id()).orElseThrow().metaText("colour").orElse(""));
             return out;
         });
         assertThat(seen)
-                .containsExactly("Child", false, false, true, false, parent.id().value());
+                .containsExactly("Child", false, false, true, false, parent.id().value(), "", "red");
     }
 
     /** One request's steps, each followed by a meeting with the other request. */

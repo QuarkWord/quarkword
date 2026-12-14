@@ -419,6 +419,7 @@ it for rollback, whatever the exception type) and again to `@ObservesAsync` obse
 | `AttachmentAdded` | `add_attachment` | an attachment created by `create`, in place of the save events |
 | `AttachmentEdited` | `edit_attachment`, `attachment_updated` | an attachment updated by `update`, with the attachment before and after, in place of the save events |
 | `PostParentChanged` | (none) | `PostImports.setParent`, with the post and its new parent; the importer's other writes fire nothing |
+| `PostMetaChanged` | `added_post_meta`, `updated_post_meta`, `deleted_post_meta` | a meta value added, updated or deleted through `PostMeta`, a featured image set or removed, or one of the module's own keys written (edit locks, page templates, internal keys such as the embed cache's), with the post and the key; not a save |
 
 Saves of attachments by `create` and `update` fire `AttachmentAdded` and `AttachmentEdited` instead of the save events
 (`PostStatusChanged`, `PostPublished`, `PostScheduled`, `PostUpdated`, `PostSaved`, `PostCreated`), as WordPress
@@ -476,7 +477,7 @@ not), never null; one that throws stops the call.
   `home/?post_format=aside` for the `post-format-aside` term, `home/?book=dune` for a custom type with a query
   variable and a slug outside the draft, pending, scheduled and auto-draft statuses, else `home/?post_type=book&p=40`,
   `home/?cat=4`, `home/?tag=java`, `home/?taxonomy=genre&term=scifi` for a taxonomy whose query variable this module
-  does not know, `home/?author=1`, `home/?m=202511`, `home/?s=java+21`, `home/index.php?rest_route=/wp/v2/posts`,
+  does not know, `home/?author=1`, `home/?m=202511` (a year, month or day of 0 is today's in the site's time, as WordPress fills it), `home/?s=java+21`, `home/index.php?rest_route=/wp/v2/posts`,
   `siteurl/wp-admin/`); the request's scheme is the one after the proxy headers the server trusts, and outside a
   request nothing is made https. The front module replaces it with one that follows the site's permalink structure.
   The guid of a new post comes from it.

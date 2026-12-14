@@ -49,6 +49,7 @@ import org.quarkword.lib.wpstyleengine.StyleStores;
 import org.quarkword.posts.AttachmentAdded;
 import org.quarkword.posts.AttachmentEdited;
 import org.quarkword.posts.PostDeleted;
+import org.quarkword.posts.PostMetaChanged;
 import org.quarkword.posts.PostParentChanged;
 import org.quarkword.posts.PostRestored;
 import org.quarkword.posts.PostSaved;
@@ -576,6 +577,10 @@ public class RequestRenderScope implements RenderScope {
 
     void parentChanged(@Observes(notifyObserver = Reception.IF_EXISTS) PostParentChanged event) {
         forgetPost(event.id().value());
+    }
+
+    void metaChanged(@Observes(notifyObserver = Reception.IF_EXISTS) PostMetaChanged event) {
+        forgetPost(event.post().value());
     }
 
     void attachmentAdded(@Observes(notifyObserver = Reception.IF_EXISTS) AttachmentAdded event) {

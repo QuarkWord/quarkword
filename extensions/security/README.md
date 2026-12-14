@@ -63,7 +63,8 @@ otherwise.
   to identify a user.
 - **Login time**: written on creation and when the stored one is more than 15 minutes old. Profiles made at start
   (`initial-super-admins`, dev seeding) record no login.
-- `UserProfileCreated` is fired when a profile is created. `UserProfiles.findAll(users)` reads several profiles at
+- `UserProfileCreated` is fired when a profile is created, `UserProfileChanged` when a profile's display name or
+  nicename changes (a profile the bootstrap made, named at its first login). `UserProfiles.findAll(users)` reads several profiles at
   once, in the given order, skipping unknown ids.
 - **User meta.** `UserMeta` keeps JSON values per user under keys of 1 to 255 characters that are not blank, stored
   with the profile in the order they were first written. Keys starting with `quarkword_` (in any ASCII case, such as

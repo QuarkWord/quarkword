@@ -9,6 +9,7 @@ import org.quarkword.core.OptionChanged;
 import org.quarkword.posts.AttachmentAdded;
 import org.quarkword.posts.AttachmentEdited;
 import org.quarkword.posts.PostDeleted;
+import org.quarkword.posts.PostMetaChanged;
 import org.quarkword.posts.PostParentChanged;
 import org.quarkword.posts.PostRestored;
 import org.quarkword.posts.PostSaved;
@@ -63,6 +64,10 @@ public class BlockQueryWrites {
     }
 
     void attachmentEdited(@Observes(notifyObserver = Reception.IF_EXISTS) AttachmentEdited event) {
+        forget();
+    }
+
+    void metaChanged(@Observes(notifyObserver = Reception.IF_EXISTS) PostMetaChanged event) {
         forget();
     }
 

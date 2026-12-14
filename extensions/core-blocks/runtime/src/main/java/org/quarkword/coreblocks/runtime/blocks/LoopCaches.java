@@ -178,6 +178,11 @@ final class LoopCaches {
         terms.remove(post);
     }
 
+    /** Forgets the primed profile of {@code user} (it was renamed). */
+    void forgetAuthor(UserId user) {
+        authors.remove(Objects.requireNonNull(user, "user"));
+    }
+
     /** Forgets every post's primed terms (a term was renamed or deleted). */
     void forgetTerms() {
         primed.clear();

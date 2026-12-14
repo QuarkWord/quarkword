@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import org.quarkword.core.PostId;
+import org.quarkword.core.QuarkWordClock;
 import org.quarkword.core.SiteId;
 import org.quarkword.persistence.runtime.TenantIds;
 import org.quarkword.posts.PageTemplates;
@@ -35,13 +37,19 @@ public class ProtectedMeta {
     @Inject
     PostRepository posts;
 
+    @Inject
+    PostEvents events;
+
+    @Inject
+    QuarkWordClock clock;
+
     /** Makes {@code value} the key's only value. */
     public void put(SiteId site, PostEntity locked, String key, JsonNode value) {
         requireKey(key);
         Objects.requireNonNull(value, "value");
         ObjectNode meta = MetaRows.copy(locked.meta);
         meta.putArray(key).add(value.deepCopy());
-        write(site, locked, meta);
+        write(site, locked, key, meta);
     }
 
     /** Makes {@code values} the key's values, in order; the key goes when there is none. */
@@ -56,7 +64,7 @@ public class ProtectedMeta {
             values.forEach(
                     value -> array.add(Objects.requireNonNull(value, "value").deepCopy()));
         }
-        write(site, locked, meta);
+        write(site, locked, key, meta);
     }
 
     /** Removes the key with every value; nothing happens when it is absent. */
@@ -66,7 +74,7 @@ public class ProtectedMeta {
         if (meta.remove(key) == null) {
             return;
         }
-        write(site, locked, meta);
+        write(site, locked, key, meta);
     }
 
     /** The first value of the key as text ({@link #scalarText}); empty when absent or not a scalar. */
@@ -89,7 +97,7 @@ public class ProtectedMeta {
         }
     }
 
-    private void write(SiteId site, PostEntity locked, ObjectNode meta) {
+    private void write(SiteId site, PostEntity locked, String key, ObjectNode meta) {
         Objects.requireNonNull(site, "site");
         Objects.requireNonNull(locked.id, "the row is not stored");
         posts.getEntityManager()
@@ -99,5 +107,6 @@ public class ProtectedMeta {
                 .setParameter("site", TenantIds.param(site))
                 .executeUpdate();
         posts.getEntityManager().refresh(locked);
+        events.metaChanged(site, clock.now(), PostId.of(locked.id), key);
     }
 }

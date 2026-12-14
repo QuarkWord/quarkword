@@ -13,6 +13,7 @@ import org.quarkword.posts.AttachmentEdited;
 import org.quarkword.posts.PostCreated;
 import org.quarkword.posts.PostDeleted;
 import org.quarkword.posts.PostDeleting;
+import org.quarkword.posts.PostMetaChanged;
 import org.quarkword.posts.PostParentChanged;
 import org.quarkword.posts.PostPublished;
 import org.quarkword.posts.PostRestored;
@@ -84,6 +85,9 @@ public class PostEvents {
 
     @Inject
     Event<PostDeleted> deletedEvent;
+
+    @Inject
+    Event<PostMetaChanged> metaChangedEvent;
 
     public void saved(
             SiteId site,
@@ -179,6 +183,11 @@ public class PostEvents {
     /** A post is about to be deleted for good; fired for every type, attachments included. */
     public void deleting(SiteId site, Instant at, PostSnapshot post) {
         transactions.publish(deletingEvent, new PostDeleting(site, at, post));
+    }
+
+    /** A meta value of a post was added, updated or deleted. */
+    public void metaChanged(SiteId site, Instant at, PostId post, String key) {
+        transactions.publish(metaChangedEvent, new PostMetaChanged(site, at, post, key));
     }
 
     /** A post was deleted for good; fired for every type, attachments included. */

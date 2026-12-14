@@ -7,9 +7,11 @@ import io.quarkus.agroal.DataSource;
 import io.quarkus.hibernate.orm.PersistenceUnit;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
@@ -29,6 +31,9 @@ import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
 import org.quarkword.posts.runtime.PostEntity;
 import org.quarkword.posts.runtime.PostRepository;
+import org.quarkword.security.ProfileClaims;
+import org.quarkword.security.UserProfile;
+import org.quarkword.security.runtime.ProfileProvisioning;
 import org.quarkword.taxonomy.TermChanges;
 import org.quarkword.taxonomy.TermRef;
 import org.quarkword.taxonomy.Terms;
@@ -41,7 +46,7 @@ class FrontLinkBuilderDbTest {
 
     @RegisterExtension
     static final QuarkusExtensionTest app =
-            FrontApp.with(FrontLinkBuilderDbTest.class, BookType.class, GenreTaxonomy.class);
+            FrontApp.with(FrontLinkBuilderDbTest.class, BookType.class, GenreTaxonomy.class, TestClock.class);
 
     private static final String HOME = "http://wp.test";
 
@@ -57,6 +62,12 @@ class FrontLinkBuilderDbTest {
 
     @Inject
     LinkBuilder links;
+
+    @Inject
+    TestClock clock;
+
+    @Inject
+    ProfileProvisioning provisioning;
 
     @Inject
     Posts posts;
@@ -125,6 +136,15 @@ class FrontLinkBuilderDbTest {
             assertThat(links.date(999, OptionalInt.of(3), OptionalInt.empty())).isEqualTo(HOME + "/999/03/");
             assertThat(links.date(100, OptionalInt.of(3), OptionalInt.of(5))).isEqualTo(HOME + "/100/03/05/");
             assertThat(links.date(2025, OptionalInt.of(-3), OptionalInt.of(3))).isEqualTo(HOME + "/2025/-3/03/");
+            // php: a year, month or day of 0 is today's in the site's time (here 2026-12-14); a negative year stays
+            clock.set(Instant.parse("2026-12-14T14:40:00Z"));
+            assertThat(links.date(0, OptionalInt.empty(), OptionalInt.empty())).isEqualTo(HOME + "/2026/");
+            assertThat(links.date(0, OptionalInt.of(0), OptionalInt.empty())).isEqualTo(HOME + "/2026/12/");
+            assertThat(links.date(2024, OptionalInt.of(0), OptionalInt.empty())).isEqualTo(HOME + "/2024/12/");
+            assertThat(links.date(0, OptionalInt.of(0), OptionalInt.of(0))).isEqualTo(HOME + "/2026/12/14/");
+            assertThat(links.date(2024, OptionalInt.of(3), OptionalInt.of(0))).isEqualTo(HOME + "/2024/03/14/");
+            assertThat(links.date(0, OptionalInt.of(3), OptionalInt.of(5))).isEqualTo(HOME + "/2026/03/05/");
+            assertThat(links.date(-5, OptionalInt.empty(), OptionalInt.empty())).isEqualTo(HOME + "/-5/");
             assertThat(links.search("java 21")).isEqualTo(HOME + "/search/java+21/");
             return null;
         });
@@ -384,6 +404,48 @@ class FrontLinkBuilderDbTest {
     }
 
     /** A post format's link leaves out every post-format- of its slug, as WordPress's does. */
+    @Test
+    void aProfileRenamedInTheRequestIsReadAgain() throws Exception {
+        String u = Long.toString(System.nanoTime(), 36);
+        UserProfile boot = provisioning.provisionBootstrap(new ProfileClaims(
+                "boot-" + u, Optional.of("boot-old-" + u), Optional.empty(), Optional.empty(), Optional.empty()));
+        TestData.textOption(dataSource, site, "permalink_structure", "/%postname%/");
+        Statistics statistics = statistics();
+        long[] reads = new long[2];
+        List<String> seen = Identities.onSite(site, Identities.anonymous(), () -> {
+            List<String> out = new ArrayList<>();
+            out.add(links.author(boot.id()));
+            // the profile is kept: marking it for a list reads nothing more
+            long before = statistics.getPrepareStatementCount();
+            links.primeAuthors(List.of(boot.id()));
+            links.author(boot.id());
+            reads[0] = statistics.getPrepareStatementCount() - before;
+            // its first login names the bootstrap's profile from the token, which forgets the kept profile
+            out.add(provisioning
+                    .provision(
+                            new ProfileClaims(
+                                    "boot-" + u,
+                                    Optional.of("boot-new-" + u),
+                                    Optional.empty(),
+                                    Optional.empty(),
+                                    Optional.empty()),
+                            true)
+                    .nicename());
+            before = statistics.getPrepareStatementCount();
+            links.primeAuthors(List.of(boot.id()));
+            links.author(boot.id());
+            reads[1] = statistics.getPrepareStatementCount() - before;
+            return out;
+        });
+        assertThat(seen).containsExactly(HOME + "/author/boot-old-" + u + "/", "boot-new-" + u);
+        assertThat(reads[0]).isZero();
+        // php: get_author_posts_url after wp_update_user changed the nicename in the request reads the profile again
+        assertThat(reads[1]).isPositive();
+        // and a later request links the new nicename
+        assertThat(Identities.onSite(site, Identities.anonymous(), () -> links.author(boot.id())))
+                .isEqualTo(HOME + "/author/boot-new-" + u + "/");
+    }
+
     @Test
     void aFormatLinkDropsEveryPrefix() throws Exception {
         TermId odd = TestData.term(dataSource, site, "post_format", "Odd", "x-post-format-y", null);

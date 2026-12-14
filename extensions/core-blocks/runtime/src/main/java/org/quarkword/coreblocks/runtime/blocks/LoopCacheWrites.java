@@ -5,13 +5,15 @@ import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.event.Reception;
 import jakarta.inject.Inject;
 import org.quarkword.blocksrender.BlockRenders;
+import org.quarkword.security.UserProfileChanged;
 import org.quarkword.taxonomy.TermDeleted;
 import org.quarkword.taxonomy.TermUpdated;
 import org.quarkword.taxonomy.TermsAssigned;
 
 /**
- * The term writes of a request that its loop caches must forget, as WordPress's {@code clean_object_term_cache} and
- * {@code clean_term_cache} do: a post's new terms, and a renamed or deleted term. Created in a request when a loop
+ * The term and profile writes of a request that its loop caches must forget, as WordPress's
+ * {@code clean_object_term_cache}, {@code clean_term_cache} and {@code clean_user_cache} do: a post's new terms, a
+ * renamed or deleted term, and a renamed profile. Created in a request when a loop
  * primes its caches ({@link #watch}), so a request that never primes pays nothing; the writes of the posts themselves
  * are seen through the request's post cache. Public like the core renderers that inject it; it is not an API.
  */
@@ -36,5 +38,9 @@ public class LoopCacheWrites {
 
     void termDeleted(@Observes(notifyObserver = Reception.IF_EXISTS) TermDeleted event) {
         LoopCaches.of(renders.scope()).forgetTerms();
+    }
+
+    void profileChanged(@Observes(notifyObserver = Reception.IF_EXISTS) UserProfileChanged event) {
+        LoopCaches.of(renders.scope()).forgetAuthor(event.user());
     }
 }

@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
 import org.quarkword.core.PostId;
+import org.quarkword.core.QuarkWordClock;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.persistence.runtime.JsonValues;
@@ -42,6 +43,12 @@ public class JpaPostMeta implements PostMeta {
 
     @Inject
     PostCapabilityFacts facts;
+
+    @Inject
+    PostEvents events;
+
+    @Inject
+    QuarkWordClock clock;
 
     @Override
     @Transactional(
@@ -113,6 +120,7 @@ public class JpaPostMeta implements PostMeta {
             return false;
         }
         row.meta = meta;
+        events.metaChanged(siteId, clock.now(), post, key);
         return true;
     }
 }

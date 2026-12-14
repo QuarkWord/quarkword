@@ -2,6 +2,7 @@ package org.quarkword.coreblocks.deployment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.node.TextNode;
 import io.quarkus.hibernate.orm.PersistenceUnit;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
@@ -22,6 +23,7 @@ import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
 import org.quarkword.persistence.SiteScope;
+import org.quarkword.posts.PostMeta;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
 import org.quarkword.security.RunAs;
@@ -68,6 +70,9 @@ class BlockQueryMemoDbTest {
 
     @Inject
     Posts posts;
+
+    @Inject
+    PostMeta postMeta;
 
     @Inject
     SiteScope sites;
@@ -186,6 +191,21 @@ class BlockQueryMemoDbTest {
         assertThat(found(seen.get(3))).isEqualTo(before);
         assertThat(seen.get(3)).doesNotContain("Newest");
         assertThat(seen.get(4)).doesNotContain("Newest");
+    }
+
+    @Test
+    void aMetaWriteInTheRequestReadsTheQueryAgain() throws Exception {
+        long[] counts = new long[2];
+        request(() -> {
+            pipeline.doBlocks(query(TOTAL), context());
+            counts[0] = statements(() -> pipeline.doBlocks(query(TOTAL), context()));
+            system.call(() -> postMeta.update(site.post("alpha").id(), "colour", TextNode.valueOf("red")));
+            counts[1] = statements(() -> pipeline.doBlocks(query(TOTAL), context()));
+            return null;
+        });
+        // a kept query reads nothing; php: after update_post_meta of a listed post WordPress runs the query again
+        assertThat(counts[0]).isZero();
+        assertThat(counts[1]).isPositive();
     }
 
     @Test

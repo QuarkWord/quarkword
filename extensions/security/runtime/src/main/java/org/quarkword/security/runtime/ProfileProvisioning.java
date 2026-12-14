@@ -24,6 +24,7 @@ import org.quarkword.persistence.runtime.OptionTransactions;
 import org.quarkword.security.NewUser;
 import org.quarkword.security.ProfileClaims;
 import org.quarkword.security.UserProfile;
+import org.quarkword.security.UserProfileChanged;
 import org.quarkword.security.UserProfileCreated;
 
 /**
@@ -78,6 +79,9 @@ public class ProfileProvisioning {
 
     @Inject
     Event<UserProfileCreated> created;
+
+    @Inject
+    Event<UserProfileChanged> changed;
 
     /**
      * Finds or creates the subject's profile; {@code login} says whether this is a login, which writes the login time.
@@ -286,6 +290,7 @@ public class ProfileProvisioning {
         ProfileRowLock.lock(profiles, entity, "login: provision it in a separate transaction");
         if (markedByBootstrap(entity)) {
             name(entity, claims);
+            transactions.publish(changed, new UserProfileChanged(now, UserId.of(entity.id)));
         }
         if (loginDue(entity, now)) {
             entity.lastLoginAt = now;
