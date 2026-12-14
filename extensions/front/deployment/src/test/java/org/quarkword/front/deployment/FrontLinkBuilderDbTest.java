@@ -118,6 +118,12 @@ class FrontLinkBuilderDbTest {
             assertThat(links.date(2025, OptionalInt.of(3), OptionalInt.of(7))).isEqualTo(HOME + "/2025/03/07/");
             assertThat(links.date(2025, OptionalInt.empty(), OptionalInt.empty()))
                     .isEqualTo(HOME + "/2025/");
+            // php: the year as given, never padded; the month and day zeroised (a negative month stays as it is)
+            assertThat(links.date(5, OptionalInt.empty(), OptionalInt.empty())).isEqualTo(HOME + "/5/");
+            assertThat(links.date(25, OptionalInt.of(3), OptionalInt.of(5))).isEqualTo(HOME + "/25/03/05/");
+            assertThat(links.date(999, OptionalInt.of(3), OptionalInt.empty())).isEqualTo(HOME + "/999/03/");
+            assertThat(links.date(100, OptionalInt.of(3), OptionalInt.of(5))).isEqualTo(HOME + "/100/03/05/");
+            assertThat(links.date(2025, OptionalInt.of(-3), OptionalInt.of(3))).isEqualTo(HOME + "/2025/-3/03/");
             assertThat(links.search("java 21")).isEqualTo(HOME + "/search/java+21/");
             return null;
         });
@@ -128,6 +134,10 @@ class FrontLinkBuilderDbTest {
             assertThat(links.term("genre", TermId.of(999999), "gone")).isEqualTo(HOME + "/?genre=gone");
             assertThat(links.author(UserId.of(999999))).isEqualTo(HOME + "/?author=999999");
             assertThat(links.rest("/wp/v2/posts")).isEqualTo(HOME + "/index.php?rest_route=/wp/v2/posts");
+            // php: plain date links write the year as given
+            assertThat(links.date(25, OptionalInt.of(3), OptionalInt.of(5))).isEqualTo(HOME + "/?m=250305");
+            assertThat(links.date(999, OptionalInt.of(3), OptionalInt.empty())).isEqualTo(HOME + "/?m=99903");
+            assertThat(links.date(5, OptionalInt.empty(), OptionalInt.empty())).isEqualTo(HOME + "/?m=5");
             return null;
         });
     }

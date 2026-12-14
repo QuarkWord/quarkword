@@ -141,6 +141,15 @@ class LinkBuilderDbTest {
                     .isEqualTo("http://posts.test/?m=20250307");
             assertThat(links.date(2025, OptionalInt.empty(), OptionalInt.empty()))
                     .isEqualTo("http://posts.test/?m=2025");
+            // php: the year as given, never padded; the month and day zeroised (a negative month stays as it is)
+            assertThat(links.date(5, OptionalInt.empty(), OptionalInt.empty())).isEqualTo("http://posts.test/?m=5");
+            assertThat(links.date(5, OptionalInt.of(3), OptionalInt.of(5))).isEqualTo("http://posts.test/?m=50305");
+            assertThat(links.date(25, OptionalInt.of(3), OptionalInt.empty())).isEqualTo("http://posts.test/?m=2503");
+            assertThat(links.date(999, OptionalInt.of(3), OptionalInt.empty())).isEqualTo("http://posts.test/?m=99903");
+            assertThat(links.date(1000, OptionalInt.of(3), OptionalInt.of(5)))
+                    .isEqualTo("http://posts.test/?m=10000305");
+            assertThat(links.date(2025, OptionalInt.of(-3), OptionalInt.of(3)))
+                    .isEqualTo("http://posts.test/?m=2025-303");
             assertThat(links.search("java 21")).isEqualTo("http://posts.test/?s=java+21");
             assertThat(links.rest("wp/v2/posts")).isEqualTo("http://posts.test/index.php?rest_route=/wp/v2/posts");
             assertThat(links.rest("/wp/v2/posts")).isEqualTo("http://posts.test/index.php?rest_route=/wp/v2/posts");

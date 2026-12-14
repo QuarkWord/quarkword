@@ -148,7 +148,8 @@ public class PlainLinkBuilder implements LinkBuilder {
 
     @Override
     public String date(int year, OptionalInt month, OptionalInt day) {
-        StringBuilder value = new StringBuilder(home()).append("/?m=").append(String.format(Locale.ROOT, "%04d", year));
+        // the year as given, never padded, as WordPress's get_year_link, get_month_link and get_day_link write it
+        StringBuilder value = new StringBuilder(home()).append("/?m=").append(year);
         month.ifPresent(m -> value.append(String.format(Locale.ROOT, "%02d", m)));
         if (month.isPresent()) {
             day.ifPresent(d -> value.append(String.format(Locale.ROOT, "%02d", d)));

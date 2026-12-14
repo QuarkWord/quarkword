@@ -59,7 +59,10 @@ public interface LinkBuilder {
     /** The archive of post format {@code format} ({@code get_post_format_link}): {@code aside}, {@code gallery}… */
     String postFormat(String format);
 
-    /** The year, month or day archive ({@code get_year_link}, {@code get_month_link}, {@code get_day_link}). */
+    /**
+     * The year, month or day archive ({@code get_year_link}, {@code get_month_link}, {@code get_day_link}): the year
+     * written as given (never padded: {@code ?m=25}, {@code /999/}), the month and day with two digits at least.
+     */
     String date(int year, OptionalInt month, OptionalInt day);
 
     /** The search page for {@code query} ({@code get_search_link}). */

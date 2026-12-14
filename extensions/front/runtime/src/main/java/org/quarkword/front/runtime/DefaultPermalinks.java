@@ -494,7 +494,8 @@ public class DefaultPermalinks implements Permalinks {
 
     private String date(Optional<String> permastruct, int year, int month, int day) {
         if (permastruct.isEmpty()) {
-            StringBuilder value = new StringBuilder("?m=").append(String.format(Locale.ROOT, "%04d", year));
+            // the year as given, never padded, as WordPress's date links write it; month and day zeroised
+            StringBuilder value = new StringBuilder("?m=").append(year);
             if (month > 0) {
                 value.append(String.format(Locale.ROOT, "%02d", month));
                 if (day > 0) {
@@ -504,7 +505,7 @@ public class DefaultPermalinks implements Permalinks {
             return urls.home(value.toString());
         }
         Map<String, String> values = new LinkedHashMap<>();
-        values.put("year", String.format(Locale.ROOT, "%04d", year));
+        values.put("year", Integer.toString(year));
         values.put("monthnum", String.format(Locale.ROOT, "%02d", month));
         values.put("day", String.format(Locale.ROOT, "%02d", day));
         return pretty(TagValues.substitute(permastruct.get(), values, false));
