@@ -200,7 +200,9 @@ length override (`excerptLength()`, REST's parameter), and whether the visitor h
 which hides another post's protected gallery), and whether the answer is served over HTTPS (`secure()`, WordPress's
 `is_ssl()`: attachment URLs are then written with `https`; false unless the caller knows), and whether a REST request
 is being answered (`servingRest()`, WordPress's `wp_is_serving_rest_request()`: rest-wp-v2's post and revision fields and
-search results say so; false unless the caller knows). `RenderedAssets` is what a page prints for the assets its
+search results say so; false unless the caller knows), and a parameter of the request's query string as PHP's `$_GET`
+holds it (`queryParameter(name)`: a text, or a map for `a[]=1`; the block renderer endpoint gives its own, empty unless
+the caller knows). `RenderedAssets` is what a page prints for the assets its
 rendering collected: `lateHeadMarkup()` before `</head>` and `footerMarkup()` at the end of the body; a page renders
 its content first, then asks, and prints nothing without a bean.
 

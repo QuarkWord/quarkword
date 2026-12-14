@@ -58,4 +58,14 @@ public interface RenderContext {
     default boolean servingRest() {
         return false;
     }
+
+    /**
+     * A parameter of the request's query string as PHP's {@code $_GET} holds it: a {@code String}, or for
+     * {@code a[]=1} and {@code a[k]=1} a {@code Map<String, Object>} of the same kind; empty when the query string has
+     * none or the caller does not know it. The block renderer endpoint gives it (WordPress's blocks read
+     * {@code $_GET} there too); a front-end page gives its query string through the main query instead.
+     */
+    default Optional<Object> queryParameter(String name) {
+        return Optional.empty();
+    }
 }

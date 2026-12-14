@@ -536,5 +536,10 @@ public class ScopeRenderChains implements RenderChains {
         public boolean servingRest() {
             return outer.servingRest();
         }
+
+        @Override
+        public Optional<Object> queryParameter(String name) {
+            return outer.queryParameter(name);
+        }
     }
 }

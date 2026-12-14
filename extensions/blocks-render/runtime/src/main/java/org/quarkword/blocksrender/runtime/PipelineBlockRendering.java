@@ -2,6 +2,7 @@ package org.quarkword.blocksrender.runtime;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
@@ -33,7 +34,7 @@ public class PipelineBlockRendering implements BlockRendering {
 
     @Override
     public String render(Block parsed, OptionalLong postId) {
-        return render(parsed, postId, false);
+        return render(parsed, postId, Optional.empty());
     }
 
     /**
@@ -42,14 +43,21 @@ public class PipelineBlockRendering implements BlockRendering {
      */
     @Override
     public String renderServingRest(Block parsed, OptionalLong postId) {
-        return render(parsed, postId, true);
+        return render(parsed, postId, Optional.of(Map.of()));
     }
 
-    private String render(Block parsed, OptionalLong postId, boolean rest) {
+    /** {@link #renderServingRest(Block, OptionalLong)} whose render context also gives the REST request's query string. */
+    @Override
+    public String renderServingRest(Block parsed, OptionalLong postId, Map<String, Object> query) {
+        return render(parsed, postId, Optional.of(Map.copyOf(query)));
+    }
+
+    /** The render; {@code rest} the REST request's query string when one is answered. */
+    private String render(Block parsed, OptionalLong postId, Optional<Map<String, Object>> rest) {
         return ScopeAccess.run(() -> {
-            if (rest) {
+            if (rest.isPresent()) {
                 RequestRenderScope scope = ScopeAccess.currentImpl();
-                scope.noteRenderContext(new ServingRest(scope.renderContext()));
+                scope.noteRenderContext(new ServingRest(scope.renderContext(), rest.get()));
             }
             Optional<RenderPost> post = postId.isPresent()
                     ? posts.find(PostId.of(postId.getAsLong())).map(PostSnapshot::renderPost)
@@ -62,7 +70,7 @@ public class PipelineBlockRendering implements BlockRendering {
     }
 
     /** The request's render context, answering a REST request. */
-    private record ServingRest(RenderContext request) implements RenderContext {
+    private record ServingRest(RenderContext request, Map<String, Object> query) implements RenderContext {
 
         @Override
         public SiteId site() {
@@ -102,6 +110,11 @@ public class PipelineBlockRendering implements BlockRendering {
         @Override
         public boolean servingRest() {
             return true;
+        }
+
+        @Override
+        public Optional<Object> queryParameter(String name) {
+            return Optional.ofNullable(query.get(name)).or(() -> request.queryParameter(name));
         }
     }
 }

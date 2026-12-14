@@ -121,7 +121,9 @@ them).
 
 `BlockRendering` renders one parsed block (`render(parsedBlock, postId)`) as WordPress's `render_block` does;
 `renderServingRest(parsedBlock, postId)` renders it as the answer of a REST request (the block renderer endpoint's),
-which a render pipeline tells the renderers through `RenderContext.servingRest()`. The
+which a render pipeline tells the renderers through `RenderContext.servingRest()`;
+`renderServingRest(parsedBlock, postId, query)` also gives the REST request's query string, which the renderers read
+through `RenderContext.queryParameter(name)` (the default bean ignores it). The
 default bean renders directly: a dynamic block through its renderer with the declared non-null defaults it lacks, the
 inner blocks rendered in place as its content, and any other block as its saved HTML with the inner blocks rendered in
 place; no filters, no context, no asset bookkeeping. It keeps one WordPress answer every application gives: a block of

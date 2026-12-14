@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.node.BooleanNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
 import org.jboss.logging.Logger;
@@ -208,7 +210,9 @@ public class BlockRendererController implements RestRouteProvider {
         String html;
         try {
             html = rendering.renderServingRest(
-                    Block.of(name, attributes.deepCopy()), post > 0 ? OptionalLong.of(post) : OptionalLong.empty());
+                    Block.of(name, attributes.deepCopy()),
+                    post > 0 ? OptionalLong.of(post) : OptionalLong.empty(),
+                    query(request.queryParams()));
         } catch (BlockParseException tooDeep) {
             LOG.debugf("block %s not rendered: %s", name, tooDeep.getMessage());
             throw new RestException(
@@ -217,5 +221,29 @@ public class BlockRendererController implements RestRouteProvider {
         ObjectNode body = RestJson.NODES.objectNode();
         body.put("rendered", html == null ? "" : html);
         return RestResponse.ok(body);
+    }
+
+    /**
+     * The request's query string as PHP's {@code $_GET} holds it, which WordPress's blocks read during this render:
+     * each value a text, or for {@code a[]=1} and {@code a[k]=1} a map of the same kind (a list keyed by position).
+     */
+    static Map<String, Object> query(ObjectNode parsed) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        parsed.fields().forEachRemaining(entry -> out.put(entry.getKey(), getValue(entry.getValue())));
+        return out;
+    }
+
+    private static Object getValue(JsonNode value) {
+        if (value.isObject()) {
+            return query((ObjectNode) value);
+        }
+        if (value.isArray()) {
+            Map<String, Object> list = new LinkedHashMap<>();
+            for (int i = 0; i < value.size(); i++) {
+                list.put(Integer.toString(i), getValue(value.get(i)));
+            }
+            return list;
+        }
+        return value.isNull() ? "" : value.asText();
     }
 }
