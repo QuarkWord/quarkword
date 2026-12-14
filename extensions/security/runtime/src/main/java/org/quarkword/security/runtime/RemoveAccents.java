@@ -8,7 +8,10 @@ import java.text.Normalizer;
  * covers (Latin-1 Supplement and Latin Extended-A letters, the Vietnamese and pinyin vowels, and the comma-below
  * letters) becomes its base letter by dropping the marks of its decomposition; the few letters that do not decompose
  * that way (ligatures, the sharp s, stroked letters, the Latin alpha, the euro and pound signs) use an explicit
- * list. Everything else is kept. Other locales (German, Danish, Catalan, Serbian, Bosnian) change a few letters in
+ * list. Everything else is kept. A text that is not UTF-8 (holding bytes kept as the lone surrogates {@code U+DC80} to {@code U+DCFF},
+ * as a request's query values keep them) is read byte by byte as WordPress reads it then, each byte above 0x7F mapped
+ * by its ISO-8859-1 table ({@code 0xE9} is {@code e}, {@code 0xFF} is {@code y}, {@code 0xC6} is {@code AE}) or kept.
+ * Other locales (German, Danish, Catalan, Serbian, Bosnian) change a few letters in
  * WordPress; QuarkWord always uses the default locale's rules.
  */
 public final class RemoveAccents {
@@ -18,6 +21,9 @@ public final class RemoveAccents {
     public static String enUs(String text) {
         if (isAscii(text)) {
             return text;
+        }
+        if (hasInvalidBytes(text)) {
+            return notUtf8(text);
         }
         String composed = Normalizer.normalize(text, Normalizer.Form.NFC);
         StringBuilder out = new StringBuilder(composed.length());
@@ -109,5 +115,109 @@ public final class RemoveAccents {
                 out.append(d);
             }
         }
+    }
+
+    /** Whether the text holds a byte that was not UTF-8: a lone surrogate {@code U+DC80} to {@code U+DCFF}. */
+    private static boolean hasInvalidBytes(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (Character.isHighSurrogate(c) && i + 1 < text.length() && Character.isLowSurrogate(text.charAt(i + 1))) {
+                i++;
+            } else if (c >= 0xDC80 && c <= 0xDCFF) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The text read as bytes (a lone surrogate {@code U+DC00 + b} the byte {@code b}, any other character its UTF-8
+     * bytes), each byte above 0x7F replaced from WordPress's ISO-8859-1 table or kept as a lone surrogate.
+     */
+    private static String notUtf8(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        int i = 0;
+        while (i < text.length()) {
+            int c = text.codePointAt(i);
+            i += Character.charCount(c);
+            if (c >= 0xDC80 && c <= 0xDCFF) {
+                appendByte(c & 0xFF, out);
+            } else if (c < 0x80) {
+                out.append((char) c);
+            } else {
+                for (byte b : new String(Character.toChars(c)).getBytes(java.nio.charset.StandardCharsets.UTF_8)) {
+                    appendByte(b & 0xFF, out);
+                }
+            }
+        }
+        return out.toString();
+    }
+
+    private static void appendByte(int b, StringBuilder out) {
+        String latin = latin1(b);
+        if (latin != null) {
+            out.append(latin);
+        } else {
+            out.append((char) (0xDC00 | b));
+        }
+    }
+
+    /** WordPress's replacement of an ISO-8859-1 byte, or null when it keeps the byte. */
+    private static String latin1(int b) {
+        if (b >= 0xC0 && b <= 0xC5) {
+            return "A";
+        }
+        if (b >= 0xC8 && b <= 0xCB) {
+            return "E";
+        }
+        if (b >= 0xCC && b <= 0xCF) {
+            return "I";
+        }
+        if ((b >= 0xD2 && b <= 0xD6) || b == 0xD8) {
+            return "O";
+        }
+        if (b >= 0xD9 && b <= 0xDC) {
+            return "U";
+        }
+        if (b >= 0xE0 && b <= 0xE5) {
+            return "a";
+        }
+        if (b >= 0xE8 && b <= 0xEB) {
+            return "e";
+        }
+        if (b >= 0xEC && b <= 0xEF) {
+            return "i";
+        }
+        if ((b >= 0xF2 && b <= 0xF6) || b == 0xF8) {
+            return "o";
+        }
+        if (b >= 0xF9 && b <= 0xFC) {
+            return "u";
+        }
+        return switch (b) {
+            case 0x80 -> "E";
+            case 0x83 -> "f";
+            case 0x8A -> "S";
+            case 0x8C -> "OE";
+            case 0x8E -> "Z";
+            case 0x9A -> "s";
+            case 0x9C -> "oe";
+            case 0x9E -> "z";
+            case 0x9F, 0xA5, 0xDD -> "Y";
+            case 0xA2, 0xE7 -> "c";
+            case 0xB5 -> "u";
+            case 0xC6 -> "AE";
+            case 0xC7 -> "C";
+            case 0xD0 -> "DH";
+            case 0xD1 -> "N";
+            case 0xDE -> "TH";
+            case 0xDF -> "ss";
+            case 0xE6 -> "ae";
+            case 0xF0 -> "dh";
+            case 0xF1 -> "n";
+            case 0xFD, 0xFF -> "y";
+            case 0xFE -> "th";
+            default -> null;
+        };
     }
 }

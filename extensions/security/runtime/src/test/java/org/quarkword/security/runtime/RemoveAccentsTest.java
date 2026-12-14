@@ -11,6 +11,19 @@ class RemoveAccentsTest {
     }
 
     @Test
+    void textThatIsNotUtf8IsReadByteByByteAsIso88591() {
+        // php remove_accents('a' . chr(b) . 'b') for each byte: mapped, or kept (here as the lone surrogate escape)
+        assertThat(RemoveAccents.enUs("a\udc80b")).isEqualTo("aEb");
+        assertThat(RemoveAccents.enUs("a\udcc6b")).isEqualTo("aAEb");
+        assertThat(RemoveAccents.enUs("a\udcdfb")).isEqualTo("assb");
+        assertThat(RemoveAccents.enUs("a\udcffb")).isEqualTo("ayb");
+        assertThat(RemoveAccents.enUs("a\udcd7b")).isEqualTo("a\udcd7b");
+        assertThat(RemoveAccents.enUs("a\udca0b")).isEqualTo("a\udca0b");
+        // php remove_accents("\xC3\xA9\xFF"): the bytes of a valid letter are read one by one too
+        assertThat(RemoveAccents.enUs("\u00e9\udcff")).isEqualTo("A\udca9y");
+    }
+
+    @Test
     void asciiIsUnchanged() {
         assertThat(RemoveAccents.enUs("Plain ASCII 123 <&>")).isEqualTo("Plain ASCII 123 <&>");
     }

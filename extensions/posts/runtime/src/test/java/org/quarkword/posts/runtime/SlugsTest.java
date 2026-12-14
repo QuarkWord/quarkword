@@ -17,6 +17,17 @@ class SlugsTest {
     }
 
     @Test
+    void textThatIsNotUtf8IsSanitizedAsWordPressSanitizesIt() {
+        // php sanitize_title / sanitize_title_for_query on text holding a byte that is not UTF-8 (kept as U+DC00 + b)
+        assertThat(Slugs.sanitizeTitle("news\udcff")).isEqualTo("newsy");
+        assertThat(Slugs.sanitizeTitle("news\udc80")).isEqualTo("newse");
+        assertThat(Slugs.sanitizeTitle("news\udcd7")).isEqualTo("news");
+        assertThat(Slugs.sanitizeTitle("caf\u00e9\udcff")).isEqualTo("cafay");
+        assertThat(Slugs.sanitizeTitleForQuery("caf\u00e9\udcff")).isEqualTo("caf");
+        assertThat(Slugs.sanitizeTitleForQuery("alpha\udcff")).isEqualTo("alpha");
+    }
+
+    @Test
     void titlesBecomeWordPressSlugs() {
         assertThat(Slugs.sanitizeTitle("Hello World!")).isEqualTo("hello-world");
         assertThat(Slugs.sanitizeTitle("Caf" + cp(0xE9) + " cr" + cp(0xE8) + "me"))
