@@ -24,6 +24,7 @@ import org.quarkword.lib.wpshortcode.Shortcode;
 import org.quarkword.lib.wpshortcode.ShortcodeAttributes;
 import org.quarkword.posts.OrderKey;
 import org.quarkword.posts.PostOrder;
+import org.quarkword.posts.PostOrders;
 
 /**
  * WordPress's {@code [gallery]} shortcode, {@code gallery_shortcode}: the image attachments of a post (by default the
@@ -42,9 +43,8 @@ public class GalleryShortcode {
     private static final Allowlist POST = KSES.allowedHtml(KsesContext.POST);
 
     /** The orderby keys WordPress's query knows, with the key each sorts by; {@code null} for a key with no order here. */
-    private static final Map<String, OrderKey> KEYS = keys();
-
     private final RenderMedia media;
+
     private final ThemeSupports theme;
 
     @Inject
@@ -99,12 +99,7 @@ public class GalleryShortcode {
                 return "";
             }
             query = new GalleryQuery(
-                    Optional.of(found),
-                    0,
-                    List.of(),
-                    order(atts.get("orderby"), atts.get("order"), !found.isEmpty()),
-                    false,
-                    false);
+                    Optional.of(found), 0, List.of(), order(atts.get("orderby"), atts.get("order")), false, false);
         } else {
             if (id < 0) {
                 return "";
@@ -130,7 +125,7 @@ public class GalleryShortcode {
                             .map(ctx -> ctx.passwordGiven(PostId.of(parent)))
                             .orElse(false);
             query = new GalleryQuery(
-                    Optional.empty(), id, excluded, order(atts.get("orderby"), atts.get("order"), false), check, given);
+                    Optional.empty(), id, excluded, order(atts.get("orderby"), atts.get("order")), check, given);
         }
         List<GalleryAttachment> attachments = media.galleryAttachments(query);
         if (attachments.isEmpty()) {
@@ -252,118 +247,18 @@ public class GalleryShortcode {
     }
 
     /**
-     * The order of WordPress's attachment query for {@code orderby} and {@code order}: {@code none} alone orders
-     * nothing; {@code post__in} alone orders by the id list ({@code list}); {@code post__in} without one,
-     * {@code post_parent__in} or {@code post_name__in} alone order by date ascending; otherwise the value is
-     * URL-decoded ({@code +} and {@code %20} are spaces) and split on spaces into the keys WordPress knows
-     * (case-sensitive, with their {@code post_} forms), each in the direction ({@code ASC} in any case, anything else
-     * descending; {@code post__in} too, so descending reverses the list), unknown ones skipped, and by date when none
-     * is known. Rows that tie come by id, as WordPress's database gives them.
+     * The order of WordPress's attachment query for {@code orderby} and {@code order}, as {@link PostOrders#parse}
+     * reads them for every query ({@code rand} at random, a list key ordering only with its list, {@code none}
+     * nothing); rows that tie come by id, as WordPress's database gives them.
      */
-    static List<PostOrder> order(String orderby, String order, boolean list) {
-        boolean ascending = asciiUpper(order).equals("ASC");
+    static List<PostOrder> order(String orderby, String order) {
         List<PostOrder> keys = new ArrayList<>();
-        if ("post__in".equals(orderby) && list) {
-            keys.add(new PostOrder(OrderKey.POST_IN, true));
-        } else if ("post__in".equals(orderby) || "post_parent__in".equals(orderby) || "post_name__in".equals(orderby)) {
-            // a list key alone without its list: by date, ascending whatever the direction
-            keys.add(new PostOrder(OrderKey.DATE, true));
-        } else if (!"none".equals(orderby)) {
-            boolean known = false;
-            String decoded = urldecode(orderby);
-            int n = decoded.length();
-            int i = 0;
-            while (i < n) {
-                while (i < n && decoded.charAt(i) == ' ') {
-                    i++;
-                }
-                int start = i;
-                while (i < n && decoded.charAt(i) != ' ') {
-                    i++;
-                }
-                if (i == start) {
-                    continue;
-                }
-                String token = decoded.substring(start, i);
-                if ("post__in".equals(token)) {
-                    if (list) {
-                        keys.add(new PostOrder(OrderKey.POST_IN, ascending));
-                        known = true;
-                    }
-                } else if (KEYS.containsKey(token)) {
-                    known = true;
-                    OrderKey key = KEYS.get(token);
-                    if (key != null) {
-                        keys.add(new PostOrder(key, ascending));
-                    }
-                }
-            }
-            if (!known) {
-                keys.add(new PostOrder(OrderKey.DATE, ascending));
+        for (PostOrder key : PostOrders.parse(orderby, order)) {
+            if (key.key() != OrderKey.NONE) {
+                keys.add(key);
             }
         }
         keys.add(new PostOrder(OrderKey.ID, true));
-        return keys;
-    }
-
-    /**
-     * PHP's {@code urldecode}: {@code +} is a space and {@code %} with two hex digits the byte they name (kept as the
-     * character of that value, which no key holds); any other {@code %} stays.
-     */
-    static String urldecode(String text) {
-        StringBuilder out = new StringBuilder(text.length());
-        int n = text.length();
-        for (int i = 0; i < n; i++) {
-            char c = text.charAt(i);
-            if (c == '+') {
-                out.append(' ');
-            } else if (c == '%' && i + 2 < n && hex(text.charAt(i + 1)) >= 0 && hex(text.charAt(i + 2)) >= 0) {
-                out.append((char) (hex(text.charAt(i + 1)) * 16 + hex(text.charAt(i + 2))));
-                i += 2;
-            } else {
-                out.append(c);
-            }
-        }
-        return out.toString();
-    }
-
-    private static int hex(char c) {
-        if (c >= '0' && c <= '9') {
-            return c - '0';
-        }
-        if (c >= 'a' && c <= 'f') {
-            return c - 'a' + 10;
-        }
-        return c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
-    }
-
-    private static String asciiUpper(String text) {
-        StringBuilder out = new StringBuilder(text.length());
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            out.append(c >= 'a' && c <= 'z' ? (char) (c - ('a' - 'A')) : c);
-        }
-        return out.toString();
-    }
-
-    private static Map<String, OrderKey> keys() {
-        Map<String, OrderKey> keys = new LinkedHashMap<>();
-        keys.put("ID", OrderKey.ID);
-        keys.put("menu_order", OrderKey.MENU_ORDER);
-        keys.put("comment_count", null);
-        keys.put("rand", null);
-        Map<String, OrderKey> named = new LinkedHashMap<>();
-        named.put("author", OrderKey.AUTHOR);
-        named.put("title", OrderKey.TITLE);
-        named.put("name", OrderKey.NAME);
-        named.put("type", OrderKey.TYPE);
-        named.put("date", OrderKey.DATE);
-        named.put("modified", OrderKey.MODIFIED);
-        named.put("parent", OrderKey.PARENT);
-        named.forEach((name, key) -> {
-            keys.put(name, key);
-            keys.put("post_" + name, key);
-        });
         return keys;
     }
 }

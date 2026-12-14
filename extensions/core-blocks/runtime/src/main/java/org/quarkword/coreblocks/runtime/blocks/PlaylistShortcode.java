@@ -12,8 +12,6 @@ import jakarta.inject.Inject;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +41,7 @@ import org.quarkword.lib.wpshortcode.ShortcodeAttributes;
 import org.quarkword.lib.wpshortcode.ShortcodeHandler;
 import org.quarkword.posts.OrderKey;
 import org.quarkword.posts.PostOrder;
+import org.quarkword.posts.PostOrders;
 import org.quarkword.posts.PostPermissions;
 import org.quarkword.posts.PostSnapshot;
 
@@ -79,9 +78,8 @@ public class PlaylistShortcode implements ShortcodeProvider {
     private static final String ICONS = "/wp-includes/images/media/";
 
     /** The orderby keys WordPress's query knows, with the key each sorts by; {@code null} for a key with no order here. */
-    private static final Map<String, OrderKey> KEYS = keys();
-
     private final BlockRenders renders;
+
     private final RenderMedia media;
     private final ThemeSupports theme;
     private final PostPermissions permissions;
@@ -149,8 +147,7 @@ public class PlaylistShortcode implements ShortcodeProvider {
                 return "";
             }
             tracks = media.mediaTracks(
-                    new GalleryQuery(Optional.of(found), 0, List.of(), order(orderby, order, true), false, false),
-                    type);
+                    new GalleryQuery(Optional.of(found), 0, List.of(), order(orderby, order), false, false), type);
         } else {
             long parent = attributes
                     .get("id")
@@ -172,8 +169,7 @@ public class PlaylistShortcode implements ShortcodeProvider {
                 }
             }
             tracks = media.mediaTracks(
-                    new GalleryQuery(Optional.empty(), parent, excluded, order(orderby, order, false), false, false),
-                    type);
+                    new GalleryQuery(Optional.empty(), parent, excluded, order(orderby, order), false, false), type);
         }
         if (tracks.isEmpty()) {
             return "";
@@ -408,53 +404,15 @@ public class PlaylistShortcode implements ShortcodeProvider {
     }
 
     /**
-     * The order of WordPress's attachment query for {@code orderby} and {@code order}: {@code none} alone orders
-     * nothing; {@code post__in} alone orders by the id list ({@code list}); {@code post__in} without one,
-     * {@code post_parent__in} or {@code post_name__in} alone order by date ascending; otherwise the value is
-     * URL-decoded ({@code +} and {@code %20} are spaces) and split on spaces into the keys WordPress knows
-     * (case-sensitive, with their {@code post_} forms), each in the direction ({@code ASC} in any ASCII case, anything
-     * else descending), unknown ones skipped, and by date when none is known. Rows that tie come by id, as
-     * WordPress's database gives them. This is the gallery shortcode's reading of the same arguments.
+     * The order of WordPress's attachment query for {@code orderby} and {@code order}, as {@link PostOrders#parse}
+     * reads them for every query ({@code rand} at random, a list key ordering only with its list, {@code none}
+     * nothing); rows that tie come by id, as WordPress's database gives them.
      */
-    static List<PostOrder> order(String orderby, String order, boolean list) {
-        boolean ascending = asciiLower(order).equals("asc");
+    static List<PostOrder> order(String orderby, String order) {
         List<PostOrder> keys = new ArrayList<>();
-        if ("post__in".equals(orderby) && list) {
-            keys.add(new PostOrder(OrderKey.POST_IN, true));
-        } else if ("post__in".equals(orderby) || "post_parent__in".equals(orderby) || "post_name__in".equals(orderby)) {
-            keys.add(new PostOrder(OrderKey.DATE, true));
-        } else if (!"none".equals(orderby)) {
-            boolean known = false;
-            String decoded = urldecode(orderby);
-            int n = decoded.length();
-            int i = 0;
-            while (i < n) {
-                while (i < n && decoded.charAt(i) == ' ') {
-                    i++;
-                }
-                int start = i;
-                while (i < n && decoded.charAt(i) != ' ') {
-                    i++;
-                }
-                if (i == start) {
-                    continue;
-                }
-                String token = decoded.substring(start, i);
-                if ("post__in".equals(token)) {
-                    if (list) {
-                        keys.add(new PostOrder(OrderKey.POST_IN, ascending));
-                        known = true;
-                    }
-                } else if (KEYS.containsKey(token)) {
-                    known = true;
-                    OrderKey key = KEYS.get(token);
-                    if (key != null) {
-                        keys.add(new PostOrder(key, ascending));
-                    }
-                }
-            }
-            if (!known) {
-                keys.add(new PostOrder(OrderKey.DATE, ascending));
+        for (PostOrder key : PostOrders.parse(orderby, order)) {
+            if (key.key() != OrderKey.NONE) {
+                keys.add(key);
             }
         }
         keys.add(new PostOrder(OrderKey.ID, true));
@@ -469,57 +427,5 @@ public class PlaylistShortcode implements ShortcodeProvider {
             out.append(c >= 'A' && c <= 'Z' ? (char) (c + ('a' - 'A')) : c);
         }
         return out.toString();
-    }
-
-    /**
-     * PHP's {@code urldecode}: {@code +} is a space and {@code %} with two hex digits the byte they name (kept as the
-     * character of that value, which no key holds); any other {@code %} stays.
-     */
-    static String urldecode(String text) {
-        StringBuilder out = new StringBuilder(text.length());
-        int n = text.length();
-        for (int i = 0; i < n; i++) {
-            char c = text.charAt(i);
-            if (c == '+') {
-                out.append(' ');
-            } else if (c == '%' && i + 2 < n && hex(text.charAt(i + 1)) >= 0 && hex(text.charAt(i + 2)) >= 0) {
-                out.append((char) (hex(text.charAt(i + 1)) * 16 + hex(text.charAt(i + 2))));
-                i += 2;
-            } else {
-                out.append(c);
-            }
-        }
-        return out.toString();
-    }
-
-    private static int hex(char c) {
-        if (c >= '0' && c <= '9') {
-            return c - '0';
-        }
-        if (c >= 'a' && c <= 'f') {
-            return c - 'a' + 10;
-        }
-        return c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
-    }
-
-    private static Map<String, OrderKey> keys() {
-        Map<String, OrderKey> keys = new LinkedHashMap<>();
-        keys.put("ID", OrderKey.ID);
-        keys.put("menu_order", OrderKey.MENU_ORDER);
-        keys.put("comment_count", null);
-        keys.put("rand", null);
-        Map<String, OrderKey> named = new LinkedHashMap<>();
-        named.put("author", OrderKey.AUTHOR);
-        named.put("title", OrderKey.TITLE);
-        named.put("name", OrderKey.NAME);
-        named.put("type", OrderKey.TYPE);
-        named.put("date", OrderKey.DATE);
-        named.put("modified", OrderKey.MODIFIED);
-        named.put("parent", OrderKey.PARENT);
-        named.forEach((name, key) -> {
-            keys.put(name, key);
-            keys.put("post_" + name, key);
-        });
-        return Collections.unmodifiableMap(keys);
     }
 }

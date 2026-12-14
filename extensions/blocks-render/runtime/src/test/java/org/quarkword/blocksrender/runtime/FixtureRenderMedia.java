@@ -338,7 +338,8 @@ final class FixtureRenderMedia implements RenderMedia {
                 case NAME -> Comparator.comparing(FixtureRenderMedia::slug);
                 case PARENT ->
                     Comparator.comparingLong(r -> r.path("post_parent").asLong(0));
-                case AUTHOR, TYPE -> (a, b) -> 0;
+                // the list keys without their list, and the comment count (none stored), order nothing
+                case AUTHOR, TYPE, NAME_IN, PARENT_IN, COMMENT_COUNT -> (a, b) -> 0;
                 case POST_IN ->
                     Comparator.comparingInt(r -> include.indexOf(r.get("ID").asLong()));
                 default -> throw new IllegalArgumentException("no fixture order " + key);

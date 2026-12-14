@@ -5,6 +5,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -212,7 +213,8 @@ public class MediaRenderMedia implements RenderMedia {
     /**
      * The listed attachments, read {@value #ID_CHUNK} ids at a time (so a long list stays below every database's
      * bind limit) and ordered here: each key in turn, the list position for {@code POST_IN} (reversed when
-     * descending), titles by their ASCII-lower-cased text.
+     * descending), a shuffle for {@code RAND}, titles by their ASCII-lower-cased text; the keys that order nothing
+     * here ({@code COMMENT_COUNT}, every attachment counting no comment, and the other lists' keys) tie.
      */
     private List<MediaSnapshot> listed(List<Long> ids, List<PostOrder> order, String mimePrefix) {
         List<MediaSnapshot> rows = new ArrayList<>();
@@ -229,9 +231,20 @@ public class MediaRenderMedia implements RenderMedia {
         for (int i = 0; i < ids.size(); i++) {
             position.putIfAbsent(ids.get(i), i);
         }
+        Map<Long, Integer> random = new HashMap<>();
+        if (order.stream().anyMatch(key -> key.key() == OrderKey.RAND)) {
+            List<Long> shuffled = new ArrayList<>(position.keySet());
+            Collections.shuffle(shuffled);
+            for (int i = 0; i < shuffled.size(); i++) {
+                random.put(shuffled.get(i), i);
+            }
+        }
         Comparator<MediaSnapshot> comparator = (x, y) -> 0;
         for (PostOrder key : order) {
-            Comparator<MediaSnapshot> by = by(key.key(), position);
+            Comparator<MediaSnapshot> by = key.key() == OrderKey.RAND
+                    ? Comparator.comparingInt(
+                            s -> random.getOrDefault(s.post().id().value(), Integer.MAX_VALUE))
+                    : by(key.key(), position);
             comparator = comparator.thenComparing(key.ascending() ? by : by.reversed());
         }
         rows.sort(comparator);

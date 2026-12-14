@@ -619,24 +619,42 @@ class GalleryTest {
 
     @Test
     void theOrderFollowsWordPresssQuery() {
-        assertThat(GalleryShortcode.order("menu_order ID", "ASC", false))
+        // the keys every query reads (php: the attachment query's ORDER BY for each orderby, order=DESC), then the id
+        assertThat(GalleryShortcode.order("menu_order ID", "ASC"))
                 .containsExactly(
                         new PostOrder(OrderKey.MENU_ORDER, true),
                         new PostOrder(OrderKey.ID, true),
                         new PostOrder(OrderKey.ID, true));
-        assertThat(GalleryShortcode.order("foo", "desc", false))
+        assertThat(GalleryShortcode.order("foo", "desc"))
                 .containsExactly(new PostOrder(OrderKey.DATE, false), new PostOrder(OrderKey.ID, true));
-        assertThat(GalleryShortcode.order("none", "DESC", true)).containsExactly(new PostOrder(OrderKey.ID, true));
-        assertThat(GalleryShortcode.order("post__in", "DESC", true))
-                .containsExactly(new PostOrder(OrderKey.POST_IN, true), new PostOrder(OrderKey.ID, true));
-        assertThat(GalleryShortcode.order("post__in", "DESC", false))
+        // php: none orders nothing
+        assertThat(GalleryShortcode.order("none", "DESC")).containsExactly(new PostOrder(OrderKey.ID, true));
+        // php: FIELD(ID, list) with a list, post_date without one, whatever the direction
+        assertThat(GalleryShortcode.order("post__in", "DESC"))
+                .containsExactly(
+                        new PostOrder(OrderKey.POST_IN, true),
+                        new PostOrder(OrderKey.DATE, true),
+                        new PostOrder(OrderKey.ID, true));
+        assertThat(GalleryShortcode.order("Title id menu_order,ID\tx", "ASC"))
                 .containsExactly(new PostOrder(OrderKey.DATE, true), new PostOrder(OrderKey.ID, true));
-        assertThat(GalleryShortcode.order("Title id menu_order,ID\tx", "ASC", false))
-                .containsExactly(new PostOrder(OrderKey.DATE, true), new PostOrder(OrderKey.ID, true));
-        assertThat(GalleryShortcode.order("  post_title  comment_count ", "Asc", false))
-                .containsExactly(new PostOrder(OrderKey.TITLE, true), new PostOrder(OrderKey.ID, true));
-        assertThat(GalleryShortcode.order("rand", "ASC", false)).containsExactly(new PostOrder(OrderKey.ID, true));
-        assertThat(GalleryShortcode.order("ID", "asc ", false))
+        // php: comment_count is a key (every attachment counts no comment here)
+        assertThat(GalleryShortcode.order("  post_title  comment_count ", "Asc"))
+                .containsExactly(
+                        new PostOrder(OrderKey.TITLE, true),
+                        new PostOrder(OrderKey.COMMENT_COUNT, true),
+                        new PostOrder(OrderKey.ID, true));
+        // php: rand is RAND(); a seeded RAND(3) is random here too (posts D45)
+        assertThat(GalleryShortcode.order("rand", "ASC"))
+                .containsExactly(new PostOrder(OrderKey.RAND, true), new PostOrder(OrderKey.ID, true));
+        assertThat(GalleryShortcode.order("RAND(3)", "DESC"))
+                .containsExactly(new PostOrder(OrderKey.RAND, false), new PostOrder(OrderKey.ID, true));
+        // php: FIELD(ID, list) DESC then the title, in the direction
+        assertThat(GalleryShortcode.order("post__in title", "DESC"))
+                .containsExactly(
+                        new PostOrder(OrderKey.POST_IN, false),
+                        new PostOrder(OrderKey.TITLE, false),
+                        new PostOrder(OrderKey.ID, true));
+        assertThat(GalleryShortcode.order("ID", "asc "))
                 .containsExactly(new PostOrder(OrderKey.ID, false), new PostOrder(OrderKey.ID, true));
     }
 
@@ -705,8 +723,7 @@ class GalleryTest {
         assertThat(items(render(
                         "[gallery ids=\"21,22,23\" columns=0 link=none orderby=\"post__in\" order=\"DESC\"]", 7, OLD)))
                 .containsExactly(21L, 22L, 23L);
-        assertThat(GalleryShortcode.urldecode("menu_order+ID%20x%2B%zz%4")).isEqualTo("menu_order ID x+%zz%4");
-        assertThat(GalleryShortcode.order("menu_order%20ID", "DESC", false))
+        assertThat(GalleryShortcode.order("menu_order%20ID", "DESC"))
                 .containsExactly(
                         new PostOrder(OrderKey.MENU_ORDER, false),
                         new PostOrder(OrderKey.ID, false),
