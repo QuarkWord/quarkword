@@ -53,6 +53,16 @@ form, and a `/index.php/...` structure gives `index.php/`-prefixed links, as in 
 posts module's `LinkBuilder` with one built on these, so the REST API's links and the guid of a new post follow the
 structure.
 
+What a link reads is kept for the request, as WordPress's object cache keeps terms and users: a term link's term (as
+`Terms.find` gives it to the viewer, kept per viewer), an author link's profile, and a post's categories under a
+`%category%` structure (as `Terms.postTerms` gives them to the viewer). A list of links (a post template, latest posts,
+an archives list, a REST collection) marks its posts, terms and authors, and the first link that needs one reads all
+the marked ones at once; a list whose links need none reads nothing more. A term created, updated or deleted, a post's
+new terms, or a change of a user's roles in the request forget them. A profile written in the request fires no event:
+its author links keep the nicename read first, where WordPress reads it again. An archives list of posts under
+`%category%` therefore costs the same statements for 5 posts as for 15 (WordPress reads each post's categories: 2
+statements a post).
+
 ### Resolving a request
 
 `org.quarkword.front.FrontResolver` (request scoped) resolves a request of the current site as WordPress's front

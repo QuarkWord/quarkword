@@ -4,6 +4,7 @@ import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Inject;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.OptionalInt;
 import org.quarkword.core.TermId;
@@ -11,14 +12,13 @@ import org.quarkword.core.UserId;
 import org.quarkword.front.FrontUrls;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostSnapshot;
-import org.quarkword.security.UserProfiles;
 import org.quarkword.taxonomy.Taxonomies;
-import org.quarkword.taxonomy.Terms;
 
 /**
  * The posts module's links when the front module is present: the permalink structure's links in place of the plain
  * default. A term that no longer exists and an author without profile get the links WordPress gives them (the plain
- * term form, an empty author segment).
+ * term form, an empty author segment). The terms and profiles the links read are kept for the request ({@link
+ * DefaultPermalinks}), and a list primes them at once.
  */
 @Alternative
 @Priority(1)
@@ -32,13 +32,7 @@ public class FrontLinkBuilder implements LinkBuilder {
     DefaultPermalinks permalinks;
 
     @Inject
-    Terms terms;
-
-    @Inject
     Taxonomies taxonomies;
-
-    @Inject
-    UserProfiles profiles;
 
     @Override
     public String home() {
@@ -78,7 +72,7 @@ public class FrontLinkBuilder implements LinkBuilder {
     @Override
     public String term(String taxonomy, TermId term, String slug) {
         if (taxonomies.registered(taxonomy)) {
-            Optional<String> link = terms.find(term, taxonomy).map(found -> permalinks.term(taxonomy, found));
+            Optional<String> link = permalinks.foundTerm(taxonomy, term).map(found -> permalinks.term(taxonomy, found));
             if (link.isPresent()) {
                 return link.get();
             }
@@ -90,7 +84,24 @@ public class FrontLinkBuilder implements LinkBuilder {
     public String author(UserId author) {
         return permalinks.author(
                 author.value(),
-                profiles.find(author).map(profile -> profile.nicename()).orElse(""));
+                permalinks.profile(author).map(profile -> profile.nicename()).orElse(""));
+    }
+
+    @Override
+    public void primePosts(Collection<PostSnapshot> posts) {
+        permalinks.primePosts(posts);
+    }
+
+    @Override
+    public void primeTerms(String taxonomy, Collection<TermId> terms) {
+        if (taxonomies.registered(taxonomy)) {
+            permalinks.primeTerms(taxonomy, terms);
+        }
+    }
+
+    @Override
+    public void primeAuthors(Collection<UserId> authors) {
+        permalinks.primeAuthors(authors);
     }
 
     @Override

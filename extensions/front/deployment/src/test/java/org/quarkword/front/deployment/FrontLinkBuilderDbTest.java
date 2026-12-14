@@ -30,6 +30,7 @@ import org.quarkword.posts.Posts;
 import org.quarkword.posts.runtime.PostEntity;
 import org.quarkword.posts.runtime.PostRepository;
 import org.quarkword.taxonomy.TermChanges;
+import org.quarkword.taxonomy.TermRef;
 import org.quarkword.taxonomy.Terms;
 
 /**
@@ -265,6 +266,119 @@ class FrontLinkBuilderDbTest {
                 assertThat(built.get(i)).isEqualTo(HOME + "/category/wide/wide-" + i + "/");
             }
             assertThat(statements).as("statements for %d term links", count).isLessThanOrEqualTo(3L * count + 50);
+            return null;
+        });
+    }
+
+    /**
+     * The terms, authors and categories links read are kept for the request, and a list primes them: a loop's term and
+     * author links, and its posts' links under {@code %category%} or {@code %author%}, read the same few statements
+     * for 5 posts as for 20 (php: WordPress's loop links read nothing per link; its archives list reads each post's
+     * categories, 2 statements a post, and each author once). A write in the request is read again.
+     */
+    @Test
+    @Timeout(60)
+    void listsPrimeWhatTheirLinksRead() throws Exception {
+        int count = 20;
+        List<TermId> cats = new ArrayList<>();
+        List<UserId> writers = new ArrayList<>();
+        List<PostId> made = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            cats.add(TestData.term(dataSource, site, "category", "Primed " + i, "primed-" + i, null));
+            UserId writer = TestData.profile(dataSource, "Writer " + i, "writer-" + i + "-" + site.value());
+            writers.add(writer);
+            PostId post = TestData.post(
+                    dataSource,
+                    site,
+                    "post",
+                    "publish",
+                    "primed-post-" + i,
+                    writer,
+                    null,
+                    "2025-10-01T10:00:00Z",
+                    false);
+            TestData.assign(dataSource, site, post, cats.get(i));
+            made.add(post);
+        }
+        Statistics statistics = statistics();
+        long[] termLinks = new long[2];
+        long[] authorLinks = new long[2];
+        long[] categoryLinks = new long[2];
+        long[] authorPostLinks = new long[2];
+        int[] sizes = {5, count};
+        for (int round = 0; round < 2; round++) {
+            int n = sizes[round];
+            TestData.textOption(dataSource, site, "permalink_structure", "/%category%/%postname%/");
+            int r = round;
+            Identities.onSite(site, Identities.anonymous(), () -> {
+                links.home();
+                long before = statistics.getPrepareStatementCount();
+                links.primeTerms("category", cats.subList(0, n));
+                for (int i = 0; i < n; i++) {
+                    assertThat(links.term("category", cats.get(i), "primed-" + i))
+                            .isEqualTo(HOME + "/category/primed-" + i + "/");
+                    // a second link of the same term reads nothing
+                    links.term("category", cats.get(i), "primed-" + i);
+                }
+                termLinks[r] = statistics.getPrepareStatementCount() - before;
+                before = statistics.getPrepareStatementCount();
+                links.primeAuthors(writers.subList(0, n));
+                for (int i = 0; i < n; i++) {
+                    assertThat(links.author(writers.get(i)))
+                            .isEqualTo(HOME + "/author/writer-" + i + "-" + site.value() + "/");
+                }
+                authorLinks[r] = statistics.getPrepareStatementCount() - before;
+                return null;
+            });
+            Identities.onSite(site, Identities.anonymous(), () -> {
+                links.home();
+                links.post(snapshot(hello));
+                List<PostSnapshot> listed =
+                        made.subList(0, n).stream().map(id -> snapshot(id)).toList();
+                long before = statistics.getPrepareStatementCount();
+                links.primePosts(listed);
+                for (int i = 0; i < n; i++) {
+                    assertThat(links.post(listed.get(i))).isEqualTo(HOME + "/primed-" + i + "/primed-post-" + i + "/");
+                }
+                categoryLinks[r] = statistics.getPrepareStatementCount() - before;
+                return null;
+            });
+            TestData.textOption(dataSource, site, "permalink_structure", "/%author%/%postname%/");
+            Identities.onSite(site, Identities.anonymous(), () -> {
+                links.home();
+                links.post(snapshot(hello));
+                List<PostSnapshot> listed =
+                        made.subList(0, n).stream().map(id -> snapshot(id)).toList();
+                long before = statistics.getPrepareStatementCount();
+                links.primePosts(listed);
+                for (int i = 0; i < n; i++) {
+                    assertThat(links.post(listed.get(i)))
+                            .isEqualTo(HOME + "/writer-" + i + "-" + site.value() + "/primed-post-" + i + "/");
+                }
+                authorPostLinks[r] = statistics.getPrepareStatementCount() - before;
+                return null;
+            });
+        }
+        assertThat(termLinks[0]).isPositive().isEqualTo(termLinks[1]);
+        assertThat(authorLinks[0]).isPositive().isEqualTo(authorLinks[1]);
+        assertThat(categoryLinks[0]).isPositive().isEqualTo(categoryLinks[1]);
+        assertThat(authorPostLinks[0]).isPositive().isEqualTo(authorPostLinks[1]);
+        // a post's new category, and a renamed category, are read again in the same request
+        TestData.textOption(dataSource, site, "permalink_structure", "/%category%/%postname%/");
+        Identities.onSite(site, Identities.user(alice), () -> {
+            PostSnapshot first = snapshot(made.get(0));
+            links.primePosts(List.of(first));
+            links.primeTerms("category", List.of(cats.get(1)));
+            assertThat(links.post(first)).isEqualTo(HOME + "/primed-0/primed-post-0/");
+            assertThat(links.term("category", cats.get(1), "primed-1")).isEqualTo(HOME + "/category/primed-1/");
+            terms.setPostTerms(made.get(0), "category", List.of(TermRef.id(cats.get(1))), false);
+            assertThat(links.post(first)).isEqualTo(HOME + "/primed-1/primed-post-0/");
+            terms.update(
+                    cats.get(1),
+                    "category",
+                    TermChanges.builder().slug("renamed-1").build());
+            assertThat(links.post(first)).isEqualTo(HOME + "/renamed-1/primed-post-0/");
+            assertThat(links.term("category", cats.get(1), "primed-1")).isEqualTo(HOME + "/category/renamed-1/");
             return null;
         });
     }

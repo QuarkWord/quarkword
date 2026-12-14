@@ -1,13 +1,20 @@
 package org.quarkword.front.runtime;
 
+import io.quarkus.security.ForbiddenException;
+import io.quarkus.security.UnauthorizedException;
+import io.quarkus.security.identity.CurrentIdentityAssociation;
+import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.event.Reception;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -20,6 +27,7 @@ import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.core.TermId;
+import org.quarkword.core.UserId;
 import org.quarkword.front.FrontUrls;
 import org.quarkword.front.Permalinks;
 import org.quarkword.lib.phpurl.PagenumLinks;
@@ -27,6 +35,7 @@ import org.quarkword.lib.phpurl.PhpUrls;
 import org.quarkword.posts.AttachmentAdded;
 import org.quarkword.posts.AttachmentEdited;
 import org.quarkword.posts.PostDeleted;
+import org.quarkword.posts.PostException;
 import org.quarkword.posts.PostParentChanged;
 import org.quarkword.posts.PostPermissions;
 import org.quarkword.posts.PostRestored;
@@ -40,14 +49,21 @@ import org.quarkword.posts.runtime.PostEntity;
 import org.quarkword.posts.runtime.PostRepository;
 import org.quarkword.posts.runtime.PostRules;
 import org.quarkword.posts.runtime.Slugs;
+import org.quarkword.security.MembershipChanged;
+import org.quarkword.security.QuarkWordPrincipal;
+import org.quarkword.security.SuperAdminChanged;
+import org.quarkword.security.SystemIdentity;
 import org.quarkword.security.UserProfile;
 import org.quarkword.security.UserProfiles;
 import org.quarkword.taxonomy.Taxonomies;
 import org.quarkword.taxonomy.TermCreated;
 import org.quarkword.taxonomy.TermDeleted;
+import org.quarkword.taxonomy.TermException;
+import org.quarkword.taxonomy.TermQuery;
 import org.quarkword.taxonomy.TermSnapshot;
 import org.quarkword.taxonomy.TermUpdated;
 import org.quarkword.taxonomy.Terms;
+import org.quarkword.taxonomy.TermsAssigned;
 import org.quarkword.taxonomy.runtime.TermEntity;
 import org.quarkword.taxonomy.runtime.TermHierarchy;
 import org.quarkword.taxonomy.runtime.TermRepository;
@@ -60,6 +76,15 @@ import org.quarkword.taxonomy.runtime.TermRepository;
  * request. Each parent read for a link path (a page's ancestors, a hierarchical term's) is kept for the rest of the
  * request, as WordPress's object cache keeps them, so a trail of links to every level of a deep hierarchy reads each
  * level once; a saved, trashed, restored or deleted post and a created, updated or deleted term empty the kept reads.
+ *
+ * <p>The reads a link needs of a term, an author or a post's categories are kept for the request too, as WordPress's
+ * object cache keeps terms and users: a term as {@link Terms#find(TermId, String)} gives it to the viewer, a profile
+ * as {@link UserProfiles#find} gives it, and a post's categories as {@link Terms#postTerms(PostId, String)} gives them
+ * to the viewer. Terms and categories are kept per viewer (the reads check the viewer's capabilities) and forgotten
+ * when a term is created, updated or deleted, a post's terms change, or a user's roles or super-admin grant change. A
+ * list of links marks them ({@link #primePosts}, {@link #primeTerms}, {@link #primeAuthors}), and the first link that
+ * needs one reads every marked one at once (nothing is read for a list whose links need none). A
+ * profile written in the request fires no event, so its links keep the nicename read first; WordPress reads it again.
  */
 @RequestScoped
 public class DefaultPermalinks implements Permalinks {
@@ -96,6 +121,9 @@ public class DefaultPermalinks implements Permalinks {
     @Inject
     TermRepository termRows;
 
+    @Inject
+    Instance<CurrentIdentityAssociation> identities;
+
     private Structure structure;
 
     /**
@@ -106,6 +134,33 @@ public class DefaultPermalinks implements Permalinks {
 
     /** The parent and slug of each term read for a link path in this request, by site, taxonomy and id. */
     private final Map<TermKey, Optional<Node>> storedTerms = new HashMap<>();
+
+    /** Each term a link read, by site, viewer, taxonomy and id, as {@link Terms#find(TermId, String)} gave it. */
+    private final Map<ViewerTermKey, Optional<TermSnapshot>> foundTerms = new HashMap<>();
+
+    /** Each post's categories a link read, by site, viewer and post. */
+    private final Map<ViewerPostKey, List<TermSnapshot>> postCategories = new HashMap<>();
+
+    /** Each profile a link read, by user id. */
+    private final Map<UserId, Optional<UserProfile>> profilesRead = new HashMap<>();
+
+    /** The terms a list marked for its links, by taxonomy, not read yet. */
+    private final Map<String, Set<TermId>> pendingTerms = new HashMap<>();
+
+    /** The posts a list marked for their links' categories, not read yet. */
+    private final Set<PostId> pendingPosts = new LinkedHashSet<>();
+
+    /** The users a list marked for their author links, not read yet. */
+    private final Set<UserId> pendingAuthors = new LinkedHashSet<>();
+
+    /** A term read for a viewer: its site, the viewer, its taxonomy and id. */
+    private record ViewerTermKey(SiteId site, String viewer, String taxonomy, long id) {}
+
+    /** A post's categories read for a viewer: the site, the viewer and the post. */
+    private record ViewerPostKey(SiteId site, String viewer, long id) {}
+
+    /** At most this many ids go into one priming read. */
+    private static final int PRIME_CHUNK = 1000;
 
     /** A post read for a link path: its site and id. */
     private record PostKey(SiteId site, long id) {}
@@ -297,7 +352,7 @@ public class DefaultPermalinks implements Permalinks {
             values.put(
                     "author",
                     post.author()
-                            .flatMap(profiles::find)
+                            .flatMap(this::profile)
                             .map(UserProfile::nicename)
                             .orElse(""));
         }
@@ -306,14 +361,14 @@ public class DefaultPermalinks implements Permalinks {
 
     /** The lowest-id category of the post with its ancestors, else the default category's bare slug, else nothing. */
     private String categoryPath(PostSnapshot post) {
-        Optional<TermSnapshot> category = terms.postTerms(post.id(), "category").stream()
+        Optional<TermSnapshot> category = categories(post).stream()
                 .min(Comparator.comparingLong(term -> term.id().value()));
         if (category.isPresent()) {
             return hierarchicalSlug(category.get(), "category");
         }
         long fallback = number("default_category");
         Optional<TermSnapshot> defaultCategory =
-                fallback > 0 ? terms.find(TermId.of(fallback), "category") : Optional.empty();
+                fallback > 0 ? foundTerm("category", TermId.of(fallback)) : Optional.empty();
         return defaultCategory.map(TermSnapshot::slug).orElse("");
     }
 
@@ -420,15 +475,214 @@ public class DefaultPermalinks implements Permalinks {
     }
 
     void termCreated(@Observes(notifyObserver = Reception.IF_EXISTS) TermCreated event) {
-        storedTerms.clear();
+        forgetTerms();
     }
 
     void termUpdated(@Observes(notifyObserver = Reception.IF_EXISTS) TermUpdated event) {
-        storedTerms.clear();
+        forgetTerms();
     }
 
     void termDeleted(@Observes(notifyObserver = Reception.IF_EXISTS) TermDeleted event) {
+        forgetTerms();
+    }
+
+    void termsAssigned(@Observes(notifyObserver = Reception.IF_EXISTS) TermsAssigned event) {
+        postCategories.keySet().removeIf(key -> key.id() == event.post().value());
+    }
+
+    void membershipChanged(@Observes(notifyObserver = Reception.IF_EXISTS) MembershipChanged event) {
+        foundTerms.clear();
+        postCategories.clear();
+    }
+
+    void superAdminChanged(@Observes(notifyObserver = Reception.IF_EXISTS) SuperAdminChanged event) {
+        foundTerms.clear();
+        postCategories.clear();
+    }
+
+    private void forgetTerms() {
         storedTerms.clear();
+        foundTerms.clear();
+        postCategories.clear();
+    }
+
+    /**
+     * The term {@code id} of {@code taxonomy} as {@link Terms#find(TermId, String)} gives it to the viewer, read once
+     * per request and viewer (with the other terms a list primed, when it is one of them); a refusal is thrown as that
+     * read throws it, and not kept.
+     */
+    Optional<TermSnapshot> foundTerm(String taxonomy, TermId id) {
+        SiteId siteId = site.siteId();
+        String who = viewer();
+        ViewerTermKey key = new ViewerTermKey(siteId, who, taxonomy, id.value());
+        Optional<TermSnapshot> held = foundTerms.get(key);
+        if (held == null) {
+            Set<TermId> pending = pendingTerms.get(taxonomy);
+            if (pending != null && pending.contains(id)) {
+                pendingTerms.remove(taxonomy);
+                readTerms(siteId, who, taxonomy, pending);
+                held = foundTerms.get(key);
+            }
+        }
+        if (held == null) {
+            held = terms.find(id, taxonomy);
+            foundTerms.put(key, held);
+            held.ifPresent(this::stored);
+        }
+        return held;
+    }
+
+    /**
+     * Keeps {@code term}'s stored parent and slug for the link paths, when not kept yet: a term just read holds what
+     * {@link #storedTerm} would read of its row.
+     */
+    private void stored(TermSnapshot term) {
+        storedTerms.putIfAbsent(
+                new TermKey(term.site(), term.taxonomy(), term.id().value()),
+                Optional.of(new Node(term.parent().map(TermId::value), term.slug())));
+    }
+
+    /** The profile of {@code user} as {@link UserProfiles#find} gives it, read once per request. */
+    Optional<UserProfile> profile(UserId user) {
+        Optional<UserProfile> held = profilesRead.get(user);
+        if (held == null && pendingAuthors.contains(user)) {
+            List<UserId> unread = pendingAuthors.stream()
+                    .filter(pending -> !profilesRead.containsKey(pending))
+                    .toList();
+            pendingAuthors.clear();
+            for (int from = 0; from < unread.size(); from += PRIME_CHUNK) {
+                List<UserId> chunk = unread.subList(from, Math.min(unread.size(), from + PRIME_CHUNK));
+                Map<UserId, UserProfile> found = new HashMap<>();
+                for (UserProfile profile : profiles.findAll(chunk)) {
+                    found.put(profile.id(), profile);
+                }
+                for (UserId reader : chunk) {
+                    profilesRead.put(reader, Optional.ofNullable(found.get(reader)));
+                }
+            }
+            held = profilesRead.get(user);
+        }
+        if (held == null) {
+            held = profiles.find(user);
+            profilesRead.put(user, held);
+        }
+        return held;
+    }
+
+    /**
+     * The post's categories as {@link Terms#postTerms(PostId, String)} gives them to the viewer, read once per request
+     * and viewer (with the other posts a list primed, when it is one of them).
+     */
+    private List<TermSnapshot> categories(PostSnapshot post) {
+        SiteId siteId = site.siteId();
+        String who = viewer();
+        ViewerPostKey key = new ViewerPostKey(siteId, who, post.id().value());
+        List<TermSnapshot> held = postCategories.get(key);
+        if (held == null && pendingPosts.contains(post.id())) {
+            List<PostId> unread = pendingPosts.stream()
+                    .filter(id -> !postCategories.containsKey(new ViewerPostKey(siteId, who, id.value())))
+                    .toList();
+            pendingPosts.clear();
+            readCategories(siteId, who, unread);
+            held = postCategories.get(key);
+        }
+        if (held == null) {
+            held = terms.postTerms(post.id(), "category");
+            postCategories.put(key, held);
+            held.forEach(this::stored);
+        }
+        return held;
+    }
+
+    /**
+     * Marks what the links of {@code posts} read of each, to be read at once by the first link that needs one: their
+     * categories (under a structure with {@code %category%}) and their authors' profiles (under one with
+     * {@code %author%}). Nothing is read here, so a list whose links need none of it reads nothing more.
+     */
+    void primePosts(Collection<PostSnapshot> posts) {
+        for (PostSnapshot post : posts) {
+            pendingPosts.add(post.id());
+            post.author().ifPresent(pendingAuthors::add);
+        }
+    }
+
+    /** Marks the terms {@code ids} of {@code taxonomy} to be read at once by the first link of one of them. */
+    void primeTerms(String taxonomy, Collection<TermId> ids) {
+        pendingTerms.computeIfAbsent(taxonomy, key -> new LinkedHashSet<>()).addAll(ids);
+    }
+
+    /** Marks the profiles of {@code users} to be read at once by the first author link of one of them. */
+    void primeAuthors(Collection<UserId> users) {
+        pendingAuthors.addAll(users);
+    }
+
+    /**
+     * Reads {@code ids} of {@code taxonomy} for the viewer in one statement per {@value #PRIME_CHUNK}, as {@link
+     * #foundTerm} would read each (a term query by ids, which checks the taxonomy as that read does); one not found is
+     * kept as missing. A taxonomy the viewer may not read is left to each link.
+     */
+    private void readTerms(SiteId siteId, String who, String taxonomy, Collection<TermId> ids) {
+        List<TermId> unread = ids.stream()
+                .filter(id -> !foundTerms.containsKey(new ViewerTermKey(siteId, who, taxonomy, id.value())))
+                .toList();
+        for (int from = 0; from < unread.size(); from += PRIME_CHUNK) {
+            List<TermId> chunk = unread.subList(from, Math.min(unread.size(), from + PRIME_CHUNK));
+            List<TermSnapshot> found;
+            try {
+                found = terms.query(TermQuery.builder()
+                        .taxonomies(taxonomy)
+                        .all(true)
+                        .include(chunk.toArray(TermId[]::new))
+                        .build());
+            } catch (UnauthorizedException | ForbiddenException | IllegalArgumentException refused) {
+                return;
+            }
+            Map<Long, TermSnapshot> byId = new HashMap<>();
+            for (TermSnapshot term : found) {
+                byId.put(term.id().value(), term);
+                stored(term);
+            }
+            for (TermId id : chunk) {
+                foundTerms.put(
+                        new ViewerTermKey(siteId, who, taxonomy, id.value()),
+                        Optional.ofNullable(byId.get(id.value())));
+            }
+        }
+    }
+
+    /** Reads the categories of {@code ids} for the viewer, one statement per batch; a refusal is left to each link. */
+    private void readCategories(SiteId siteId, String who, List<PostId> ids) {
+        for (int from = 0; from < ids.size(); from += PRIME_CHUNK) {
+            List<PostId> chunk = ids.subList(from, Math.min(ids.size(), from + PRIME_CHUNK));
+            Map<PostId, List<TermSnapshot>> found;
+            try {
+                found = terms.postTerms(chunk, "category");
+            } catch (UnauthorizedException | ForbiddenException | PostException | TermException refused) {
+                return;
+            }
+            for (PostId id : chunk) {
+                List<TermSnapshot> list = found.getOrDefault(id, List.of());
+                postCategories.put(new ViewerPostKey(siteId, who, id.value()), list);
+                list.forEach(this::stored);
+            }
+        }
+    }
+
+    /** The memo key of the current identity: the system, a QuarkWord user, another principal, or nobody. */
+    private String viewer() {
+        if (!identities.isResolvable()) {
+            return "anonymous";
+        }
+        SecurityIdentity identity = identities.get().getIdentity();
+        if (identity == null || identity.isAnonymous()) {
+            return "anonymous";
+        }
+        if (SystemIdentity.isSystem(identity)) {
+            return "system";
+        }
+        return QuarkWordPrincipal.of(identity)
+                .map(principal -> "user:" + principal.user().value())
+                .orElseGet(() -> "principal:" + identity.getPrincipal().getName());
     }
 
     @Override
