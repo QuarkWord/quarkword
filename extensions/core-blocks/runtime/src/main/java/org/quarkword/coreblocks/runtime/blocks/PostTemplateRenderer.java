@@ -36,6 +36,7 @@ import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.coreblocks.PostThumbnails;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpkses.Kses;
+import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostException;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PostTypes;
@@ -94,6 +95,7 @@ public class PostTemplateRenderer implements BlockRenderer {
     private final SiteContext site;
     private final UserProfiles users;
     private final LoopCacheWrites writes;
+    private final LinkBuilder links;
 
     @Inject
     public PostTemplateRenderer(
@@ -109,7 +111,8 @@ public class PostTemplateRenderer implements BlockRenderer {
             Posts posts,
             SiteContext site,
             UserProfiles users,
-            LoopCacheWrites writes) {
+            LoopCacheWrites writes,
+            LinkBuilder links) {
         this.renders = Objects.requireNonNull(renders, "renders");
         this.queries = Objects.requireNonNull(queries, "queries");
         this.wrapper = Objects.requireNonNull(wrapper, "wrapper");
@@ -123,6 +126,7 @@ public class PostTemplateRenderer implements BlockRenderer {
         this.site = Objects.requireNonNull(site, "site");
         this.users = Objects.requireNonNull(users, "users");
         this.writes = Objects.requireNonNull(writes, "writes");
+        this.links = Objects.requireNonNull(links, "links");
     }
 
     @Override
@@ -222,7 +226,9 @@ public class PostTemplateRenderer implements BlockRenderer {
             // the request's term writes from now on forget what is primed
             writes.watch();
         }
-        LoopCaches.of(scope).prime(scope, items, users, terms, taxonomies);
+        LoopCaches caches = LoopCaches.of(scope);
+        caches.prime(scope, items, users, terms, taxonomies);
+        caches.primeLinks(items, links);
         if (usesFeaturedImage(block.parsedBlock())) {
             thumbnails.prime(items);
         }

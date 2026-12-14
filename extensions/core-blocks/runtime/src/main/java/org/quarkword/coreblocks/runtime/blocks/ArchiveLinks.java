@@ -147,7 +147,7 @@ final class ArchiveLinks {
                 }
             }
             case "postbypost", "alpha" -> {
-                for (PostSnapshot post : posts(reads.posts(), kind.equals("alpha"))) {
+                for (PostSnapshot post : posts(reads, kind.equals("alpha"))) {
                     String title = post.title();
                     String text = title.isEmpty() || title.equals("0")
                             ? Long.toString(post.id().value())
@@ -266,8 +266,11 @@ final class ArchiveLinks {
         return reads.archives().groups(kind, "post", OptionalInt.empty(), false);
     }
 
-    /** Every published post, newest first or by title, read without its body. */
-    private static List<PostSnapshot> posts(Posts posts, boolean alpha) {
+    /**
+     * Every published post, newest first or by title, read without its body; marked for the link builder, so a pretty
+     * structure's categories or authors are read once for the list.
+     */
+    private static List<PostSnapshot> posts(Reads reads, boolean alpha) {
         PostQuery.Builder query =
                 PostQuery.builder().types("post").statuses("publish").perPage(-1);
         if (alpha) {
@@ -275,7 +278,9 @@ final class ArchiveLinks {
         } else {
             query.orderBy(OrderKey.DATE, false).orderBy(OrderKey.ID, false);
         }
-        return posts.listed(query.build());
+        List<PostSnapshot> listed = reads.posts().listed(query.build());
+        reads.links().primePosts(listed);
+        return listed;
     }
 
     private static String twoDigits(int value) {

@@ -544,7 +544,24 @@ no-results and total) each build the query from the block context's `query` and 
   of title, author with avatar and biography, author name, avatar, two term lists, featured image and date runs 32
   statements, and so does a 50-post one (WordPress runs 13). What is primed for a post serves only the viewer it was
   read for, while the request's post cache still holds that read; a new parent or new terms of the post, or a
-  renamed or deleted term, in the request forget it.
+  renamed or deleted term, in the request forget it. The list also marks its posts, authors and terms for the link
+  builder, which reads what their links need (under the front module: the terms of the term links, the authors'
+  profiles, the posts' categories under a `%category%` structure) once for the list when a link first needs it.
+- Block queries in a request (`BlockQueries`): a custom query is built for each of post-template, the pagination
+  links, no-results and total, as WordPress builds one, and an identical query of the same request for the same
+  viewer is answered from the request's memo, as WordPress's query cache answers it without SQL. So a Query block's
+  post-template and total read the posts and their count once (WordPress runs 14 statements for post-template alone,
+  and as many for post-template with previous, numbers, next, total and no-results), two totals cost one, and two
+  Query blocks or two latest-posts lists with the same settings cost one. The query filters (`PostQueryFilter`,
+  `pre_get_posts`) run on every call, and a query is kept under the site, the viewer, the query as built (its
+  arguments, page, page size and the sticky posts read for it) and the query as the filters left it, as WordPress keys
+  its cache on the query after `pre_get_posts`: a filter that leaves out the loop's current post gives each item its
+  own list. One ordered at random is never kept, as in WordPress. A post saved, trashed, restored, deleted or re-parented, an attachment added or edited, a post stuck or
+  unstuck, terms assigned, a term created, updated or deleted, an option changed, or a change of a user's roles in
+  the request forgets every kept query (WordPress forgets fewer: an unrelated option, or new terms of a post when the
+  query has no term filter, keep its cache). A post meta value written in the request fires no event, so a query kept
+  before it keeps the posts' old meta (WordPress reads the query again). Latest-posts reads its list uncounted, as
+  `get_posts` passes `no_found_rows`.
 - `core/query-pagination` (`QueryPaginationRenderer`): `<nav wrapper>` around its rendered inner blocks, with
   `aria-label="Pagination"` and `has-link-color` when it has a link text colour; nothing when the inner blocks render
   only white space, or white space around a single `0`. Its `paginationArrow` and `showLabel` reach the links through the block context.

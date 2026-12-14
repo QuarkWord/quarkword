@@ -644,6 +644,29 @@ class HostileQueryContextDbTest {
         }
     }
 
+    @Test
+    void aTwoMegabyteListOfObjectsRendersWithinTheBound() throws Exception {
+        // the page's parse of the block, the attribute checks of each of 150,000 objects against the type's schema
+        // (an array of objects with an integer id), the wrapper's and the list's own reads stay within 200 times the
+        // markup's size; so does the same list in an attribute the type does not declare. Measured: 378 MB of the
+        // 408 MB bound. Three things keep it there, each over the bound when undone: the parsed block holds the tree
+        // the attribute reader built without copying it (430 MB without), the render's prepared attributes take the
+        // fresh copy's values (BlockAttributes.prepareTaking; 418 MB without), and the wrapper supports read the node
+        // the render prepared instead of preparing and checking again (PreparedAttributes; 465 MB without)
+        StringBuilder ids = new StringBuilder("[");
+        for (int i = 1; i <= 150_000; i++) {
+            ids.append("{\"id\":").append(i).append(i < 150_000 ? "}," : "}]");
+        }
+        // the first render loads the classes of the path; the bound is for the renders after it
+        renderLatest("<!-- wp:latest-posts {\"categories\":[{\"id\":1}]} /-->");
+        for (String attribute : List.of("categories", "qwUndeclared")) {
+            String markup = "<!-- wp:latest-posts {\"postsToShow\":-1,\"" + attribute + "\":" + ids + "} /-->";
+            String html = Bounded.bounded(
+                    "a 2 MB list of objects in " + attribute, markup.length(), () -> renderLatest(markup));
+            assertThat(html).startsWith("<ul class=\"wp-block-latest-posts__list");
+        }
+    }
+
     /** The latest posts block's posts for the prepared {@code attributes}, for a visitor, on this thread. */
     private List<PostSnapshot> latestPosts(ObjectNode attributes) {
         List<List<PostSnapshot>> result = new java.util.ArrayList<>();

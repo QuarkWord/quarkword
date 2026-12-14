@@ -4,6 +4,7 @@ import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +14,9 @@ import java.util.Set;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.core.PostId;
 import org.quarkword.core.TaxonomyDefinition;
+import org.quarkword.core.TermId;
 import org.quarkword.core.UserId;
+import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostException;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.security.UserProfile;
@@ -122,6 +125,32 @@ final class LoopCaches {
                 }
             });
         }
+    }
+
+    /**
+     * Marks for {@code links} what the links of a list of {@code posts} read: the posts (their categories and authors
+     * under a pretty structure), their authors, and their primed terms of each taxonomy, so the link builder reads them
+     * at once when a link first needs one (WordPress's caches hold them for the loop).
+     */
+    void primeLinks(List<PostSnapshot> posts, LinkBuilder links) {
+        Objects.requireNonNull(links, "links");
+        links.primePosts(posts);
+        Set<UserId> users = new LinkedHashSet<>();
+        Map<String, Set<TermId>> byTaxonomy = new LinkedHashMap<>();
+        for (PostSnapshot post : posts) {
+            post.author().ifPresent(users::add);
+            Map<String, List<TermSnapshot>> held = terms.get(post.id());
+            if (held != null) {
+                held.forEach((taxonomy, list) -> {
+                    Set<TermId> ids = byTaxonomy.computeIfAbsent(taxonomy, key -> new LinkedHashSet<>());
+                    for (TermSnapshot term : list) {
+                        ids.add(term.id());
+                    }
+                });
+            }
+        }
+        links.primeAuthors(users);
+        byTaxonomy.forEach(links::primeTerms);
     }
 
     /** The primed profile of {@code user}, empty inside when no user has that id; empty when not primed. */

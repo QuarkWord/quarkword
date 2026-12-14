@@ -1,7 +1,11 @@
 package org.quarkword.coreblocks.runtime.blocks;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.quarkus.arc.Arc;
+import io.quarkus.security.identity.CurrentIdentityAssociation;
+import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import java.util.List;
 import java.util.Objects;
@@ -10,20 +14,27 @@ import org.quarkword.blocks.BlockRenderContext;
 import org.quarkword.blocks.runtime.BlocksConfig;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.RenderScope;
+import org.quarkword.core.PostId;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.posts.PostPage;
 import org.quarkword.posts.PostPermissions;
+import org.quarkword.posts.PostQuery;
+import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PostTypes;
 import org.quarkword.posts.Posts;
+import org.quarkword.security.QuarkWordPrincipal;
+import org.quarkword.security.SystemIdentity;
 import org.quarkword.taxonomy.PostFormats;
 import org.quarkword.taxonomy.Taxonomies;
 
 /**
  * The custom query of a Query block, run for the viewer: what post-template, the pagination links, no-results and
  * total list or count when the block does not inherit the main query. Each call builds the query from the block
- * context ({@link QueryBlockVars}) and runs it again, as WordPress does for each of those blocks. Public for the
- * module's tests only; it is not an API.
+ * context ({@link QueryBlockVars}) for each of those blocks, as WordPress does; within a request an identical query
+ * for the same viewer is answered from the request's memo ({@link BlockQueryMemo}), as WordPress's query cache answers
+ * it, so a Query block's post-template, pagination and total read the posts once. Public for the module's tests only;
+ * it is not an API.
  */
 @ApplicationScoped
 public class BlockQueries {
@@ -37,6 +48,8 @@ public class BlockQueries {
     private final SiteContext site;
     private final BlockRenders renders;
     private final int maxItems;
+    private final BlockQueryWrites writes;
+    private final Instance<CurrentIdentityAssociation> identities;
 
     @Inject
     public BlockQueries(
@@ -45,13 +58,17 @@ public class BlockQueries {
             Taxonomies taxonomies,
             SiteContext site,
             BlockRenders renders,
-            BlocksConfig config) {
+            BlocksConfig config,
+            BlockQueryWrites writes,
+            Instance<CurrentIdentityAssociation> identities) {
         this.posts = posts;
         this.types = types;
         this.taxonomies = taxonomies;
         this.site = site;
         this.renders = renders;
         this.maxItems = config.maxQueryItems();
+        this.writes = writes;
+        this.identities = identities;
     }
 
     /**
@@ -64,7 +81,59 @@ public class BlockQueries {
         if (query.matchesNothing()) {
             return new PostPage(List.of(), 0, 0);
         }
-        return posts.query(query.query());
+        return run(query.query());
+    }
+
+    /**
+     * The posts of {@code query} as the viewer may read them, uncounted ({@link PostQuery#noFoundRows}), as WordPress's
+     * {@code get_posts} passes {@code no_found_rows}: for a list that shows no total, such as latest-posts. An
+     * identical query of the request answers from its memo.
+     */
+    public List<PostSnapshot> uncounted(PostQuery query) {
+        return run(query.toBuilder().noFoundRows(true).build()).posts();
+    }
+
+    /**
+     * {@code query}'s page for the viewer: the query filters run on every call, and the request's memo answers a query
+     * asked before in the request whose filtered query is the same too, as WordPress's query cache keys on the query
+     * after {@code pre_get_posts}; outside a request it is run each time.
+     */
+    private PostPage run(PostQuery query) {
+        if (!Arc.container().requestContext().isActive()) {
+            return posts.query(query);
+        }
+        // the request's writes from now on forget the kept pages
+        writes.watch();
+        BlockQueryMemo memo = BlockQueryMemo.of(renders.scope());
+        long siteId = site.siteId().value();
+        String who = viewer();
+        return posts.query(query, (requested, filtered, read) -> memo.page(siteId, who, requested, filtered, read));
+    }
+
+    /** The site's sticky posts, read once per request in a request (forgotten when a post is stuck or unstuck). */
+    private List<PostId> stickyPosts(RenderScope scope) {
+        if (!Arc.container().requestContext().isActive()) {
+            return posts.stickyPosts();
+        }
+        writes.watch();
+        return BlockQueryMemo.of(scope).stickyPosts(site.siteId().value(), posts::stickyPosts);
+    }
+
+    /** The memo's key of the current identity: the system, a QuarkWord user, another principal, or nobody. */
+    private String viewer() {
+        if (!identities.isResolvable()) {
+            return "anonymous";
+        }
+        SecurityIdentity identity = identities.get().getIdentity();
+        if (identity == null || identity.isAnonymous()) {
+            return "anonymous";
+        }
+        if (SystemIdentity.isSystem(identity)) {
+            return "system";
+        }
+        return QuarkWordPrincipal.of(identity)
+                .map(principal -> "user:" + principal.user().value())
+                .orElseGet(() -> "principal:" + identity.getPrincipal().getName());
     }
 
     /**
@@ -74,7 +143,7 @@ public class BlockQueries {
      */
     public Counted counted(BlockRenderContext context, long page) {
         QueryBlockVars.BlockQuery query = build(context, page);
-        PostPage found = query.matchesNothing() ? new PostPage(List.of(), 0, 0) : posts.query(query.query());
+        PostPage found = query.matchesNothing() ? new PostPage(List.of(), 0, 0) : run(query.query());
         return new Counted(found, query.totalPerPage());
     }
 
@@ -95,7 +164,7 @@ public class BlockQueries {
     private QueryBlockVars.QueryEnvironment environment(RenderScope scope) {
         long globalPostId = scope.currentPost().map(post -> post.id().value()).orElse(0L);
         return new QueryBlockVars.QueryEnvironment(
-                posts.stickyPosts(),
+                stickyPosts(scope),
                 globalPostId,
                 maxItems,
                 type -> types.find(type).map(PostPermissions::typeViewable).orElse(false),

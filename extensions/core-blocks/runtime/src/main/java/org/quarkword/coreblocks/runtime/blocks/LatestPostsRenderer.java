@@ -35,7 +35,6 @@ import org.quarkword.posts.PostOrder;
 import org.quarkword.posts.PostOrders;
 import org.quarkword.posts.PostQuery;
 import org.quarkword.posts.PostSnapshot;
-import org.quarkword.posts.Posts;
 import org.quarkword.posts.SanitizeTitle;
 import org.quarkword.posts.TaxClause;
 import org.quarkword.posts.TaxQuery;
@@ -98,7 +97,6 @@ public class LatestPostsRenderer implements BlockRenderer {
     private final RenderChains chains;
     private final BlockWrapper wrapper;
     private final LinkBuilder links;
-    private final Posts posts;
     private final BlockQueries queries;
     private final PostThumbnails thumbnails;
     private final PostDataBinding dates;
@@ -116,7 +114,6 @@ public class LatestPostsRenderer implements BlockRenderer {
             RenderChains chains,
             BlockWrapper wrapper,
             LinkBuilder links,
-            Posts posts,
             BlockQueries queries,
             PostThumbnails thumbnails,
             PostDataBinding dates,
@@ -130,7 +127,6 @@ public class LatestPostsRenderer implements BlockRenderer {
         this.chains = Objects.requireNonNull(chains, "chains");
         this.wrapper = Objects.requireNonNull(wrapper, "wrapper");
         this.links = Objects.requireNonNull(links, "links");
-        this.posts = Objects.requireNonNull(posts, "posts");
         this.queries = Objects.requireNonNull(queries, "queries");
         this.thumbnails = Objects.requireNonNull(thumbnails, "thumbnails");
         this.dates = Objects.requireNonNull(dates, "dates");
@@ -178,7 +174,7 @@ public class LatestPostsRenderer implements BlockRenderer {
      */
     public List<PostSnapshot> posts(ObjectNode attributes) {
         return query(attributes, queries.optionPerPage(), maxItems)
-                .map(q -> posts.query(q).posts())
+                .map(queries::uncounted)
                 .orElse(List.of());
     }
 
@@ -325,7 +321,9 @@ public class LatestPostsRenderer implements BlockRenderer {
             // the request's term writes from now on forget what is primed
             writes.watch();
         }
-        LoopCaches.of(scope).prime(scope, items, users, terms, taxonomies);
+        LoopCaches caches = LoopCaches.of(scope);
+        caches.prime(scope, items, users, terms, taxonomies);
+        caches.primeLinks(items, links);
         if (images) {
             thumbnails.prime(items);
         }

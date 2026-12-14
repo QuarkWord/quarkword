@@ -161,10 +161,9 @@ class HostileListBlocksTest {
                 terms(markup);
                 long start = statistics.getPrepareStatementCount();
                 long bytes = allocatedBytes();
-                // three dynamic blocks an item, each about 200 KB with the block supports' copies of the type's
-                // supports
-                String html = Bounded.bounded(
-                        "term template " + i + " over 10,000 tags", 3 * 100 * 1_000, () -> terms(markup));
+                // three dynamic blocks an item for 100 items: within the fixed part of the bound now that a type's
+                // supports are read without a copy (each dynamic block's copies of them came to about 200 KB)
+                String html = Bounded.bounded("term template " + i + " over 10,000 tags", 3 * 100, () -> terms(markup));
                 long grown = allocatedBytes() - bytes - allocated[i];
                 long run = statistics.getPrepareStatementCount() - start;
                 assertThat(count(html, "<li class=\"wp-block-term ")).as(markup).isEqualTo(100);
