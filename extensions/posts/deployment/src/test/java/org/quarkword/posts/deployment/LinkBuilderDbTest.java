@@ -28,13 +28,16 @@ import org.quarkword.posts.Posts;
 class LinkBuilderDbTest {
 
     @RegisterExtension
-    static final QuarkusExtensionTest app = PostsApp.with(LinkBuilderDbTest.class, BookType.class);
+    static final QuarkusExtensionTest app = PostsApp.with(LinkBuilderDbTest.class, BookType.class, TestClock.class);
 
     static final Instant NOW = Instant.parse("2026-01-15T12:00:00Z");
 
     @Inject
     @DataSource("quarkword")
     AgroalDataSource dataSource;
+
+    @Inject
+    TestClock clock;
 
     @Inject
     LinkBuilder links;
@@ -150,6 +153,19 @@ class LinkBuilderDbTest {
                     .isEqualTo("http://posts.test/?m=10000305");
             assertThat(links.date(2025, OptionalInt.of(-3), OptionalInt.of(3)))
                     .isEqualTo("http://posts.test/?m=2025-303");
+            // php: a year, month or day of 0 is today's in the site's time (here 2026-12-14); a negative year stays
+            clock.set(Instant.parse("2026-12-14T14:40:00Z"));
+            assertThat(links.date(0, OptionalInt.empty(), OptionalInt.empty())).isEqualTo("http://posts.test/?m=2026");
+            assertThat(links.date(0, OptionalInt.of(0), OptionalInt.empty())).isEqualTo("http://posts.test/?m=202612");
+            assertThat(links.date(2024, OptionalInt.of(0), OptionalInt.empty()))
+                    .isEqualTo("http://posts.test/?m=202412");
+            assertThat(links.date(0, OptionalInt.of(3), OptionalInt.empty())).isEqualTo("http://posts.test/?m=202603");
+            assertThat(links.date(0, OptionalInt.of(0), OptionalInt.of(0))).isEqualTo("http://posts.test/?m=20261214");
+            assertThat(links.date(2024, OptionalInt.of(3), OptionalInt.of(0)))
+                    .isEqualTo("http://posts.test/?m=20240314");
+            assertThat(links.date(2024, OptionalInt.of(0), OptionalInt.of(5)))
+                    .isEqualTo("http://posts.test/?m=20241205");
+            assertThat(links.date(-5, OptionalInt.empty(), OptionalInt.empty())).isEqualTo("http://posts.test/?m=-5");
             assertThat(links.search("java 21")).isEqualTo("http://posts.test/?s=java+21");
             assertThat(links.rest("wp/v2/posts")).isEqualTo("http://posts.test/index.php?rest_route=/wp/v2/posts");
             assertThat(links.rest("/wp/v2/posts")).isEqualTo("http://posts.test/index.php?rest_route=/wp/v2/posts");

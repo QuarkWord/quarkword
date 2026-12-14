@@ -1,6 +1,8 @@
 package org.quarkword.posts;
 
+import java.time.LocalDate;
 import java.util.Collection;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import org.quarkword.core.TermId;
@@ -81,9 +83,32 @@ public interface LinkBuilder {
 
     /**
      * The year, month or day archive ({@code get_year_link}, {@code get_month_link}, {@code get_day_link}): the year
-     * written as given (never padded: {@code ?m=25}, {@code /999/}), the month and day with two digits at least.
+     * written as given (never padded: {@code ?m=25}, {@code /999/}), the month and day with two digits at least. A
+     * part of 0 is today's, in the site's time, as WordPress fills an empty one ({@link DateParts#filled}).
      */
     String date(int year, OptionalInt month, OptionalInt day);
+
+    /** The parts of a date archive link. */
+    record DateParts(int year, OptionalInt month, OptionalInt day) {
+
+        public DateParts {
+            Objects.requireNonNull(month, "month");
+            Objects.requireNonNull(day, "day");
+        }
+
+        /**
+         * The parts WordPress's {@code get_year_link}, {@code get_month_link} and {@code get_day_link} write: a year,
+         * month or day of 0 is {@code today}'s ({@code current_time}); any other value, negative ones included, as
+         * given.
+         */
+        public static DateParts filled(int year, OptionalInt month, OptionalInt day, LocalDate today) {
+            Objects.requireNonNull(today, "today");
+            return new DateParts(
+                    year == 0 ? today.getYear() : year,
+                    month.isPresent() && month.getAsInt() == 0 ? OptionalInt.of(today.getMonthValue()) : month,
+                    day.isPresent() && day.getAsInt() == 0 ? OptionalInt.of(today.getDayOfMonth()) : day);
+        }
+    }
 
     /** The search page for {@code query} ({@code get_search_link}). */
     String search(String query);

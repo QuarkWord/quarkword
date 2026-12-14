@@ -4,13 +4,17 @@ import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Inject;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.OptionalInt;
+import org.quarkword.core.QuarkWordClock;
+import org.quarkword.core.SiteContext;
 import org.quarkword.core.TermId;
 import org.quarkword.core.UserId;
 import org.quarkword.front.FrontUrls;
 import org.quarkword.posts.LinkBuilder;
+import org.quarkword.posts.LinkBuilder.DateParts;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.taxonomy.Taxonomies;
 
@@ -33,6 +37,12 @@ public class FrontLinkBuilder implements LinkBuilder {
 
     @Inject
     Taxonomies taxonomies;
+
+    @Inject
+    SiteContext site;
+
+    @Inject
+    QuarkWordClock clock;
 
     @Override
     public String home() {
@@ -116,12 +126,14 @@ public class FrontLinkBuilder implements LinkBuilder {
 
     @Override
     public String date(int year, OptionalInt month, OptionalInt day) {
-        if (month.isEmpty()) {
-            return permalinks.year(year);
+        DateParts parts = DateParts.filled(year, month, day, LocalDate.ofInstant(clock.now(), site.zone()));
+        if (parts.month().isEmpty()) {
+            return permalinks.year(parts.year());
         }
-        return day.isEmpty()
-                ? permalinks.month(year, month.getAsInt())
-                : permalinks.day(year, month.getAsInt(), day.getAsInt());
+        return parts.day().isEmpty()
+                ? permalinks.month(parts.year(), parts.month().getAsInt())
+                : permalinks.day(
+                        parts.year(), parts.month().getAsInt(), parts.day().getAsInt());
     }
 
     @Override

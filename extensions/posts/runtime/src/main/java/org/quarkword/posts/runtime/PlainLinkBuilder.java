@@ -7,16 +7,19 @@ import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
+import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import org.quarkword.core.PostTypeDefinition;
+import org.quarkword.core.QuarkWordClock;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.TermId;
 import org.quarkword.core.UserId;
 import org.quarkword.lib.phpurl.PhpUrls;
 import org.quarkword.posts.LinkBuilder;
+import org.quarkword.posts.LinkBuilder.DateParts;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PostTypes;
 import org.quarkword.posts.TermQueryVariables;
@@ -48,6 +51,9 @@ public class PlainLinkBuilder implements LinkBuilder {
 
     @Inject
     PostTypes types;
+
+    @Inject
+    QuarkWordClock clock;
 
     @Inject
     Instance<TermQueryVariables> queryVariables;
@@ -148,11 +154,12 @@ public class PlainLinkBuilder implements LinkBuilder {
 
     @Override
     public String date(int year, OptionalInt month, OptionalInt day) {
+        DateParts parts = DateParts.filled(year, month, day, LocalDate.ofInstant(clock.now(), site.zone()));
         // the year as given, never padded, as WordPress's get_year_link, get_month_link and get_day_link write it
-        StringBuilder value = new StringBuilder(home()).append("/?m=").append(year);
-        month.ifPresent(m -> value.append(String.format(Locale.ROOT, "%02d", m)));
-        if (month.isPresent()) {
-            day.ifPresent(d -> value.append(String.format(Locale.ROOT, "%02d", d)));
+        StringBuilder value = new StringBuilder(home()).append("/?m=").append(parts.year());
+        parts.month().ifPresent(m -> value.append(String.format(Locale.ROOT, "%02d", m)));
+        if (parts.month().isPresent()) {
+            parts.day().ifPresent(d -> value.append(String.format(Locale.ROOT, "%02d", d)));
         }
         return value.toString();
     }
