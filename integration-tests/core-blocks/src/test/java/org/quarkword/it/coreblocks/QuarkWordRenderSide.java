@@ -25,13 +25,13 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import org.jboss.logging.Logger;
 import org.quarkword.core.PostId;
 import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.SiteContext;
@@ -78,12 +78,13 @@ import org.quarkword.testing.wprenderparity.WordPressRenderSite;
  * ranges for this side: users from 601 and terms from 4001; posts and attachments keep their fixture ids, and posts
  * this side makes on its own are numbered from 100001. A post's modification date is the fixture's.
  *
- * <p>{@link #render} renders one case as one front-end request through the front end's own route: the case's writes
- * are made first and undone afterwards, the request carries the case's cookies, the visitor's post-password cookie
- * and, for a logged-in case, the user's preview session cookie, the clock is pinned to the second WordPress's render
- * started, the case's option values are read in place of the stored ones (its own permalink structure among them,
- * so the front end's rewrite rules and links follow it for the request), and {@link ParityFrontRenderer} renders the
- * markup once the front end resolved the request.
+ * <p>{@link #render} renders one case as one front-end request through the front end's own route. The case's writes
+ * are made first; the request carries the case's cookies, the visitor's post-password cookie and, for a logged-in
+ * case, the user's preview session cookie; the clock is pinned to the second WordPress's render started; the case's
+ * option values are read in place of the stored ones (its own permalink structure among them, so the front end's
+ * rewrite rules and links follow it for the request); and {@link ParityFrontRenderer} renders the markup once the
+ * front end resolved the request. Afterwards every table is put back as the fixtures left it ({@link CaseSnapshot}),
+ * and rows the request itself wrote are logged.
  *
  * <p>Not supported yet, and refused when a fixture asks for them: classic menus, template and template part themes
  * and areas, and a case whose {@code $_GET} differs from its URL's query. A user's description is imported with the
@@ -102,6 +103,8 @@ public class QuarkWordRenderSide {
     static final DateTimeFormatter LOCAL = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss");
 
     private static final ObjectMapper JSON = new ObjectMapper();
+
+    private static final Logger LOG = Logger.getLogger(QuarkWordRenderSide.class);
 
     @Inject
     SiteScope siteScope;
@@ -166,6 +169,7 @@ public class QuarkWordRenderSide {
 
     private SiteId siteId;
     private RenderFixtures fixtures;
+    private CaseSnapshot snapshot;
     private final Map<String, Long> ids = new LinkedHashMap<>();
     private ZoneId zone;
 
@@ -205,6 +209,8 @@ public class QuarkWordRenderSide {
         content(imageSizes);
         // keeping a fixture id moves the post counter; posts this side makes later stay past the fixture range
         moveCounters(0, 0);
+        snapshot = new CaseSnapshot(dataSource);
+        snapshot.take();
         return ids();
     }
 
@@ -393,9 +399,6 @@ public class QuarkWordRenderSide {
                     }
                 }
             }
-            if (withThumbnail) {
-                featured.set(id, post.thumbnailRef().map(ids::get).orElse(0L));
-            }
             return null;
         });
         // every key is written as the system, as WordPress's update_post_meta checks nothing (QuarkWord refuses a
@@ -405,6 +408,13 @@ public class QuarkWordRenderSide {
                 postMeta.update(id, meta.getKey(), RenderFixtures.resolveIds(meta.getValue(), ids));
                 return null;
             });
+        }
+        // after the meta, as the WordPress side: a featured image is set, and a replaced post without one loses its
+        // thumbnail id, one its meta has just written included; a new post keeps a thumbnail id its meta wrote
+        if (withThumbnail && post.thumbnailRef().isPresent()) {
+            asAdmin(() -> featured.set(id, ids.get(post.thumbnailRef().get())));
+        } else if (withThumbnail && replace) {
+            asAdmin(() -> featured.set(id, 0L));
         }
     }
 
@@ -572,13 +582,10 @@ public class QuarkWordRenderSide {
                     "case " + c.id() + ": the QuarkWord side reads $_GET from the request's own query");
         }
         refuseWritesWithStructure(resolved);
-        Map<String, JsonNode> before = new LinkedHashMap<>();
-        Set<String> added = new HashSet<>();
         Map<String, Long> saved = new LinkedHashMap<>(ids);
-        Set<String> formatTerms = formatTerms();
         try {
             ids.putAll(caseIds);
-            write(resolved, before, added);
+            write(resolved);
             List<String> cookies = new ArrayList<>();
             resolved.cookies().forEach((name, value) -> cookies.add(name + "=" + value));
             if (resolved.postPassword().isPresent()) {
@@ -587,6 +594,7 @@ public class QuarkWordRenderSide {
             if (resolved.asUser().isPresent()) {
                 cookies.add(previewCookie(UserId.of(ids.get(resolved.asUser().get()))));
             }
+            Map<String, Long> written = snapshot.differences();
             state.begin(new RenderCaseState.Active(resolved.markup(), resolved.mode(), caseOptions(resolved)));
             clock.pin(Instant.ofEpochSecond(renderedAt));
             Response answer;
@@ -603,6 +611,14 @@ public class QuarkWordRenderSide {
             } finally {
                 clock.release();
                 state.end();
+            }
+            // the restore below would hide rows the request itself wrote: they are logged, so they stay visible
+            Map<String, Long> after = snapshot.differences();
+            if (!after.equals(written)) {
+                LOG.warnf(
+                        "case %s: the request itself changed rows (rows differing from the fixtures, per table: %s"
+                                + " before the request, %s after)",
+                        c.id(), written, after);
             }
             if (!"1".equals(answer.header(ParityFrontRenderer.MARK))) {
                 throw new IllegalStateException("case " + c.id() + ": the front end answered " + answer.statusCode()
@@ -623,40 +639,12 @@ public class QuarkWordRenderSide {
                     List.of(),
                     caseIds);
         } finally {
-            undo(resolved, before, added);
-            removeFormatTermsAddedSince(formatTerms);
+            // the whole case rolled back, as WordPress's side rolls it back: its writes and whatever they or the
+            // request made on their own
+            snapshot.restore();
             ids.clear();
             ids.putAll(saved);
         }
-    }
-
-    /** The slugs of the post format terms that exist now. */
-    private Set<String> formatTerms() throws Exception {
-        return asAdmin(() -> {
-            Set<String> slugs = new HashSet<>();
-            for (String slug : RenderFixtures.FORMATS) {
-                terms.findBy("post_format", TermField.SLUG, "post-format-" + slug)
-                        .ifPresent(term -> slugs.add(term.slug()));
-            }
-            return slugs;
-        });
-    }
-
-    /**
-     * Deletes the post format terms a case's writes made (setting a written post's format creates its term), so the
-     * case leaves none behind: WordPress's side rolls each case's writes back, its terms included, and a term left
-     * here would be listed by a later case (a term template over {@code post_format} or every taxonomy).
-     */
-    private void removeFormatTermsAddedSince(Set<String> existing) throws Exception {
-        asAdmin(() -> {
-            for (String slug : RenderFixtures.FORMATS) {
-                if (!existing.contains("post-format-" + slug)) {
-                    terms.findBy("post_format", TermField.SLUG, "post-format-" + slug)
-                            .ifPresent(term -> terms.delete(term.id(), "post_format"));
-                }
-            }
-            return null;
-        });
     }
 
     /**
@@ -685,41 +673,14 @@ public class QuarkWordRenderSide {
         return options;
     }
 
-    private void write(RenderCase c, Map<String, JsonNode> before, Set<String> added) throws Exception {
+    private void write(RenderCase c) throws Exception {
         for (RenderFixtures.Post post : c.writes().posts()) {
-            boolean replace = fixtures.fixedIds().containsKey(post.ref());
-            if (!replace) {
-                added.add(post.ref());
-            }
-            savePost(post, replace, true);
+            savePost(post, fixtures.fixedIds().containsKey(post.ref()), true);
             modified(post);
         }
         asAdmin(() -> {
             for (Map.Entry<String, JsonNode> option : c.writes().options().entrySet()) {
-                before.put(option.getKey(), site.options().get(option.getKey()).orElse(null));
                 set(option.getKey(), option.getValue());
-            }
-            return null;
-        });
-    }
-
-    private void undo(RenderCase c, Map<String, JsonNode> before, Set<String> added) throws Exception {
-        for (RenderFixtures.Post post : c.writes().posts()) {
-            if (added.contains(post.ref())) {
-                asAdmin(() -> posts.delete(PostId.of(post.id()), true));
-            } else {
-                RenderFixtures.Post original = fixtures.post(post.ref());
-                savePost(original, true, true);
-                modified(original);
-            }
-        }
-        asAdmin(() -> {
-            for (Map.Entry<String, JsonNode> option : before.entrySet()) {
-                if (option.getValue() == null) {
-                    options.delete(option.getKey());
-                } else {
-                    set(option.getKey(), option.getValue());
-                }
             }
             return null;
         });

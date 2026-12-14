@@ -1474,6 +1474,75 @@
         ]
       },
       "markup": "[0]<!-- wp:latest-posts {\"postsToShow\":1,\"orderBy\":\"date\\u0000\"} /-->|[1]<!-- wp:latest-posts {\"postsToShow\":1,\"order\":\"asc\\u0000\"} /-->|[2]<!-- wp:latest-posts {\"postsToShow\":1,\"displayPostContentRadio\":\"full_post\\u0000\",\"displayPostContent\":true} /-->|[3]<!-- wp:latest-posts {\"postsToShow\":1,\"featuredImageSizeSlug\":\"thumb\\u0000nail\",\"displayFeaturedImage\":true} /-->|[4]<!-- wp:latest-posts {\"postsToShow\":1,\"categories\":\"{id:news}\\u0000\"} /-->|[5]<!-- wp:latest-posts {\"postsToShow\":1,\"selectedAuthor\":\"{id:carol}\\u0000\"} /-->|[6]<!-- wp:latest-posts {\"postsToShow\":1,\"postLayout\":\"grid\",\"columns\":\"2\\u00003\"} /-->"
+    },
+    {
+      "id": "latest-posts-missing-image",
+      "title": "a post whose featured image id names no post: an empty linked image",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "lp-missing",
+            "id": 1501,
+            "title": "Missing Image",
+            "content": "Content of Missing Image.",
+            "dateLocal": "2026-12-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "_thumbnail_id": "999999"
+            }
+          }
+        ]
+      },
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":1,\"displayFeaturedImage\":true,\"addLinkToFeaturedImage\":true,\"featuredImageSizeSlug\":\"thumbnail\"} /-->"
+    },
+    {
+      "id": "latest-posts-pdf-thumbnail",
+      "title": "a post whose featured image id names a PDF without previews",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "lp-pdf",
+            "id": 1501,
+            "title": "PDF Image",
+            "content": "Content of PDF Image.",
+            "dateLocal": "2026-12-06 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "_thumbnail_id": "{id:doc-pdf}"
+            }
+          }
+        ]
+      },
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":1,\"displayFeaturedImage\":true,\"addLinkToFeaturedImage\":true,\"featuredImageSizeSlug\":\"thumbnail\"} /-->"
+    },
+    {
+      "id": "latest-posts-replaced-thumbnail-meta",
+      "title": "a replaced post written with a thumbnail id meta and no featured image has none",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "alpha",
+            "id": 1001,
+            "title": "Alpha",
+            "content": "Content of Alpha.",
+            "dateLocal": "2026-12-06 10:00:00",
+            "termRefs": [
+              "news"
+            ],
+            "meta": {
+              "_thumbnail_id": "{id:photo}"
+            }
+          }
+        ]
+      },
+      "markup": "<!-- wp:latest-posts {\"postsToShow\":1,\"displayFeaturedImage\":true,\"addLinkToFeaturedImage\":true,\"categories\":[{\"id\":\"{id:news}\"}]} /-->"
     }
   ]
 }
