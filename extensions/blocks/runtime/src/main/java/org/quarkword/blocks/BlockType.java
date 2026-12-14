@@ -5,7 +5,10 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import org.quarkword.lib.phpserialize.PhpFloat;
@@ -61,7 +64,7 @@ public final class BlockType {
         this.providesContext = builder.providesContext;
         this.usesContext = builder.usesContext;
         this.selectors = builder.selectors;
-        this.supports = builder.supports;
+        this.supports = frozen(builder.supports);
         this.styles = builder.styles;
         this.textdomain = builder.textdomain;
         this.example = builder.example;
@@ -404,8 +407,33 @@ public final class BlockType {
         return selectors.deepCopy();
     }
 
+    /**
+     * The type's {@code supports}, read only: the same tree on every call, which refuses any change with {@link
+     * UnsupportedOperationException} (take {@code deepCopy()} for a tree to change). Renders ask for it once per block,
+     * so it is not copied.
+     */
     public ObjectNode supports() {
-        return supports.deepCopy();
+        return supports;
+    }
+
+    /** A read-only copy of {@code node}: its objects and arrays, at every depth, refuse any change. */
+    static ObjectNode frozen(ObjectNode node) {
+        return (ObjectNode) freeze(node);
+    }
+
+    private static JsonNode freeze(JsonNode node) {
+        if (node instanceof ObjectNode object) {
+            Map<String, JsonNode> children = new LinkedHashMap<>();
+            object.properties().forEach(entry -> children.put(entry.getKey(), freeze(entry.getValue())));
+            return new ObjectNode(NODES, Collections.unmodifiableMap(children));
+        }
+        if (node instanceof ArrayNode array) {
+            List<JsonNode> items = new ArrayList<>(array.size());
+            array.forEach(item -> items.add(freeze(item)));
+            return new ArrayNode(NODES, Collections.unmodifiableList(items));
+        }
+        // the other nodes are values that cannot change
+        return node;
     }
 
     public ArrayNode styles() {

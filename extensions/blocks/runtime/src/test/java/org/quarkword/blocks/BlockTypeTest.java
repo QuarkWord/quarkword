@@ -222,4 +222,33 @@ class BlockTypeTest {
         assertThat(BlockType.builder("acme/duo").supports(legacy).build().supports())
                 .isEqualTo(legacy);
     }
+
+    @Test
+    void supportsIsOneReadOnlyTree() throws Exception {
+        // renders ask for a type's supports once per block: the same tree each time, never copied, and no caller can
+        // change it for the others
+        ObjectNode given = (ObjectNode)
+                json("{\"align\":[\"wide\",\"full\"],\"color\":{\"text\":true,\"link\":{\"a\":[1]}},\"html\":false}");
+        BlockType type = BlockType.builder("acme/frozen").supports(given).build();
+        ObjectNode supports = type.supports();
+        assertThat(type.supports()).isSameAs(supports).isEqualTo(given);
+        assertThat(supports.toString()).isEqualTo(given.toString());
+        assertThatThrownBy(() -> supports.put("html", true)).isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> supports.remove("align")).isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> ((ObjectNode) supports.get("color")).put("text", false))
+                .isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> ((com.fasterxml.jackson.databind.node.ArrayNode) supports.get("align")).add("left"))
+                .isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> ((com.fasterxml.jackson.databind.node.ArrayNode)
+                                supports.get("color").get("link").get("a"))
+                        .removeAll())
+                .isInstanceOf(UnsupportedOperationException.class);
+        // the builder's input stays the caller's, and a copy is free to change
+        given.put("html", true);
+        assertThat(type.supports().get("html").asBoolean()).isFalse();
+        ObjectNode copy = supports.deepCopy();
+        copy.put("html", true);
+        assertThat(copy.get("html").asBoolean()).isTrue();
+        assertThat(type.supports().get("html").asBoolean()).isFalse();
+    }
 }

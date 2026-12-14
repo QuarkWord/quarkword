@@ -49,6 +49,8 @@ public class ShopBlocks implements BlockTypeProvider {
   `ancestor`, `allowedBlocks`, `icon`, `description`, `keywords`, `textdomain`, `attributes`, `providesContext`,
   `usesContext`, `selectors`, `supports`, `styles`, `example`, `variations` and `blockHooks`; other keys are
   ignored, as is a key whose value has another JSON type than the key takes.
+- `supports()` is the type's supports tree itself, read only: the same node on every call, which refuses any change
+  with `UnsupportedOperationException` (take `deepCopy()` for a tree to change). Renders read it once per block.
 - **Asset handles.** `fromBlockJson` also turns the asset keys `editorScript`, `script`, `viewScript`,
   `viewScriptModule`, `editorStyle`, `style` and `viewStyle` (text or a list of text) into the type's handles
   (`editorScriptHandles`, `scriptHandles`, `viewScriptHandles`, `viewScriptModuleIds`, `editorStyleHandles`,
