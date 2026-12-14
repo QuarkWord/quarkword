@@ -21,6 +21,10 @@ public interface WrapperSupport {
      * {@code prepare_attributes_for_render}, so validated and with their defaults) are {@code preparedAttributes}:
      * {@code class}, {@code style}, {@code id} or {@code aria-label} values that the wrapper joins with those of the
      * other supports. An empty map adds nothing.
+     *
+     * <p>{@code preparedAttributes} is read only: it is the node the block's render prepared, shared with the block's
+     * own attributes, its children's context and the other supports and later wrapper calls of the block. A support
+     * must not change it (take {@code deepCopy()} for a node to change).
      */
     Map<String, String> apply(BlockType type, ObjectNode preparedAttributes);
 }

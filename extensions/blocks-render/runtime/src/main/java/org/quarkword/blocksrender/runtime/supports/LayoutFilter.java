@@ -66,7 +66,6 @@ public class LayoutFilter implements BlockOutputFilter {
     private static final int MAX_REMEMBERED_LENGTH = 200;
 
     private final Map<String, String> sanitizedNames = new ConcurrentHashMap<>();
-    private final Map<BlockType, JsonNode> typeSupports = new ConcurrentHashMap<>();
     private final GlobalSettings settings;
     private final ThemeSupports theme;
     private final RegisteredBlockStyles blockStyles;
@@ -303,20 +302,9 @@ public class LayoutFilter implements BlockOutputFilter {
         return value;
     }
 
-    /**
-     * The type's {@code supports}, read only: {@code BlockType.supports()} copies the tree on every call, so the copy
-     * of each registered type (a bounded set) is kept.
-     */
+    /** The type's {@code supports}, read only: the type's own tree, read without a copy. */
     private JsonNode supports(BlockType type) {
-        JsonNode known = typeSupports.get(type);
-        if (known != null) {
-            return known;
-        }
-        JsonNode value = type.supports();
-        if (typeSupports.size() < MAX_REMEMBERED) {
-            typeSupports.putIfAbsent(type, value);
-        }
-        return value;
+        return type.supports();
     }
 
     /**

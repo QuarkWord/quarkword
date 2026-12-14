@@ -421,6 +421,10 @@ gives its handles back.
 Attributes follow `prepare_attributes_for_render`: each saved attribute is kept when valid for its schema and dropped
 otherwise, never converted (`"7"` stays a string for an `integer`, `"false"` a string for a `boolean`), unknown keys
 are kept, and the non-null defaults of the missing attributes follow in schema order (`BlockAttributes.prepare`).
+The parsed attributes are prepared without copying them again (`BlockAttributes.prepareTaking` takes a fresh node
+over), and the block's wrapper supports read the node the render prepared for the same parsed block and type, where
+WordPress's `get_block_wrapper_attributes` prepares them once more, with the same result; a 2 MB attribute of 150,000
+small objects is parsed, checked and handed to its renderer within 200 times its size.
 They are prepared once per block instance and never recomputed: a data filter that changes the attributes of a nested
 block that has inner blocks and provides context changes nothing for that block, as in WordPress. The context filter
 is asymmetric as in WordPress: at the top level it filters the available context and only the used keys reach the

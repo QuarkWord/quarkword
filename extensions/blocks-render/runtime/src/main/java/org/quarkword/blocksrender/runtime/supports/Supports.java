@@ -41,7 +41,7 @@ public final class Supports {
 
     /**
      * {@link #hasSupport(Optional, List, boolean)} on a registered type's {@code supports} object, for a caller that
-     * reads several features of one type ({@code BlockType.supports()} copies the tree on every call).
+     * reads several features of one type.
      */
     public static boolean hasSupport(JsonNode supports, List<String> path, boolean dflt) {
         Objects.requireNonNull(supports, "supports");

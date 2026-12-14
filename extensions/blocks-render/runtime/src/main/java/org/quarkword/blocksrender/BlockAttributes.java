@@ -29,6 +29,20 @@ public final class BlockAttributes {
      * alone.
      */
     public static ObjectNode prepare(BlockType type, ObjectNode attributes, ObjectNode schema) {
+        return prepare(type, attributes, schema, true);
+    }
+
+    /**
+     * {@link #prepare} for a caller that gives {@code attributes} up: the kept values are taken into the answer as they
+     * are, not copied, so the answer shares them with {@code attributes}, which the caller must not use or change
+     * afterwards. For a node the caller made for this call (a fresh copy of a parsed block's attributes), so a large
+     * attribute is not copied twice.
+     */
+    public static ObjectNode prepareTaking(BlockType type, ObjectNode attributes, ObjectNode schema) {
+        return prepare(type, attributes, schema, false);
+    }
+
+    private static ObjectNode prepare(BlockType type, ObjectNode attributes, ObjectNode schema, boolean copy) {
         Objects.requireNonNull(type, "type");
         Objects.requireNonNull(attributes, "attributes");
         Objects.requireNonNull(schema, "schema");
@@ -37,11 +51,11 @@ public final class BlockAttributes {
             String name = attribute.getKey();
             JsonNode definition = schema.get(name);
             if (definition == null) {
-                prepared.set(name, attribute.getValue().deepCopy());
+                prepared.set(name, copy ? attribute.getValue().deepCopy() : attribute.getValue());
             } else {
                 Optional<SchemaError> invalid = RestSchema.validate(attribute.getValue(), definition, name);
                 if (invalid.isEmpty()) {
-                    prepared.set(name, attribute.getValue().deepCopy());
+                    prepared.set(name, copy ? attribute.getValue().deepCopy() : attribute.getValue());
                 } else {
                     LOG.debugf(
                             "the attribute %s of %s is dropped: %s",

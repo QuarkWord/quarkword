@@ -16,6 +16,8 @@ import java.util.function.Function;
 import org.quarkword.blocks.BlockType;
 import org.quarkword.blocks.BlockTypeRegistry;
 import org.quarkword.blocksrender.BlockAttributes;
+import org.quarkword.blocksrender.RenderScope;
+import org.quarkword.blocksrender.runtime.PreparedAttributes;
 import org.quarkword.blocksrender.runtime.ScopeAccess;
 import org.quarkword.blocksrender.runtime.supports.wrapper.PhpStrings;
 import org.quarkword.blocksrender.supports.BlockWrapper;
@@ -114,7 +116,7 @@ public class DefaultBlockWrapper implements BlockWrapper {
         if (type.isEmpty()) {
             return Map.of();
         }
-        ObjectNode prepared = BlockAttributes.prepare(type.get(), block.get().attributes(), schemas.apply(type.get()));
+        ObjectNode prepared = prepared(block.get(), type.get());
         Map<String, String> out = new LinkedHashMap<>();
         for (WrapperSupport support : supports) {
             Map<String, String> added = support.apply(type.get(), prepared);
@@ -130,6 +132,25 @@ public class DefaultBlockWrapper implements BlockWrapper {
             });
         }
         return out;
+    }
+
+    /**
+     * The block's attributes prepared for its type, as WordPress's {@code apply_block_supports} prepares them on each
+     * call; in a render scope, the node the block's render prepared, or the one prepared here last for the same block
+     * ({@link PreparedAttributes}), so a large attribute is not copied and checked again (the supports only read it).
+     */
+    private ObjectNode prepared(Block block, BlockType type) {
+        RenderScope scope;
+        try {
+            scope = ScopeAccess.current();
+        } catch (IllegalStateException noScope) {
+            scope = null;
+        }
+        if (scope == null) {
+            return BlockAttributes.prepareTaking(type, block.attributes(), schemas.apply(type));
+        }
+        return PreparedAttributes.of(
+                scope, block, type, () -> BlockAttributes.prepareTaking(type, block.attributes(), schemas.apply(type)));
     }
 
     /** The block being rendered; empty between blocks and when no render scope is active at all. */

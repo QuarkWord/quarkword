@@ -42,6 +42,10 @@ final class RenderedBlock implements BlockInstance {
     private ObjectNode availableContext;
     private ObjectNode context = NODES.objectNode();
     private ObjectNode attributes;
+
+    /** The parsed block {@link #attributes} were prepared from (a later data filter may replace the parsed block). */
+    private Block preparedFrom;
+
     private String innerHtml = "";
     private List<String> innerContent = List.of();
     private ObjectNode childContext;
@@ -128,8 +132,10 @@ final class RenderedBlock implements BlockInstance {
 
     private ObjectNode preparedAttributes() {
         if (attributes == null) {
+            preparedFrom = parsed;
             ObjectNode given = parsed.attributes();
-            attributes = type == null ? given : BlockAttributes.prepare(type, given, types.attributes(type));
+            // the parsed block's attributes are a fresh copy: the prepared node takes their values without a copy
+            attributes = type == null ? given : BlockAttributes.prepareTaking(type, given, types.attributes(type));
         }
         return attributes;
     }
@@ -326,6 +332,12 @@ final class RenderedBlock implements BlockInstance {
         return scope.withPost(scope.currentPost(), () -> {
             Optional<Block> previous = scope.blockToRender();
             scope.blockToRender(Optional.of(parsed));
+            ObjectNode prepared = preparedAttributes();
+            if (type != null && preparedFrom == parsed) {
+                // the wrapper supports prepare the same attributes for the same parsed block and type: they read these
+                // (not when a data filter replaced the parsed block after they were prepared)
+                PreparedAttributes.keep(scope, parsed, type, prepared);
+            }
             try {
                 String html = renderer.render(call);
                 return html == null ? "" : html;
