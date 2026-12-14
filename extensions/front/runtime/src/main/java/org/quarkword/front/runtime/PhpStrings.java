@@ -1,6 +1,16 @@
 package org.quarkword.front.runtime;
 
-/** PHP's {@code ltrim}, {@code rtrim} and {@code trim} with one character, and two ASCII tests, for byte strings. */
+import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
+import java.nio.charset.CharsetDecoder;
+import java.nio.charset.CoderResult;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * PHP's {@code ltrim}, {@code rtrim} and {@code trim} with one character, two ASCII tests, {@code addslashes}, and the
+ * reading of a byte string that may not be UTF-8.
+ */
 final class PhpStrings {
 
     private PhpStrings() {}
@@ -71,4 +81,68 @@ final class PhpStrings {
         }
         return out == null ? text : out.toString();
     }
+
+    /**
+     * The byte string {@code bytes} (one byte per {@code char}) read as UTF-8, each byte that is not part of a valid
+     * sequence kept as the lone surrogate {@code U+DC00 + byte}, so a value PHP holds as invalid UTF-8 stays
+     * recognisable (see {@link #hasInvalidBytes}) and its length in bytes known ({@link #byteLength}).
+     */
+    static String textKeepingInvalidBytes(String bytes) {
+        byte[] raw = new byte[bytes.length()];
+        for (int i = 0; i < raw.length; i++) {
+            raw[i] = (byte) bytes.charAt(i);
+        }
+        CharsetDecoder decoder = StandardCharsets.UTF_8
+                .newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT);
+        ByteBuffer in = ByteBuffer.wrap(raw);
+        CharBuffer out = CharBuffer.allocate(raw.length);
+        while (true) {
+            CoderResult result = decoder.decode(in, out, true);
+            if (result.isUnderflow()) {
+                break;
+            }
+            // malformed or unmappable: each byte of the bad sequence kept as an escape
+            for (int i = 0; i < result.length(); i++) {
+                out.put((char) (INVALID_BYTE_BASE | (in.get() & 0xFF)));
+            }
+        }
+        decoder.flush(out);
+        out.flip();
+        return out.toString();
+    }
+
+    /** Whether {@code text} holds a byte {@link #textKeepingInvalidBytes} kept as not valid UTF-8. */
+    static boolean hasInvalidBytes(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (Character.isHighSurrogate(c) && i + 1 < text.length() && Character.isLowSurrogate(text.charAt(i + 1))) {
+                i++;
+            } else if (Character.isSurrogate(c)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The length of {@code text} in bytes as PHP holds it: UTF-8, a byte kept as invalid counting one. */
+    static long byteLength(String text) {
+        long length = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (Character.isHighSurrogate(c) && i + 1 < text.length() && Character.isLowSurrogate(text.charAt(i + 1))) {
+                length += 4;
+                i++;
+            } else if (Character.isSurrogate(c) || c < 0x80) {
+                length += 1;
+            } else {
+                length += c < 0x800 ? 2 : 3;
+            }
+        }
+        return length;
+    }
+
+    /** The first escape {@link #textKeepingInvalidBytes} uses: a byte {@code b} is {@code U+DC00 | b}. */
+    private static final int INVALID_BYTE_BASE = 0xDC00;
 }

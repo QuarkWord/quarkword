@@ -114,7 +114,9 @@ class MainQueryViewDbTest {
             long foxtrot,
             long news,
             long europe,
-            long bob) {}
+            long bob,
+            long carol,
+            long aside) {}
 
     @ApplicationScoped
     public static class Types implements BlockTypeProvider {
@@ -277,6 +279,20 @@ class MainQueryViewDbTest {
         java = javaTopic.value();
         tag = cars.value();
         genre = rock.value();
+        // alice writes the posts nobody else wrote, carol writes charlie, and delta is an aside, as in the WordPress
+        // fixture
+        UserId alice = TestData.profile(dataSource, "alice", "alice-main-query");
+        TestData.member(dataSource, TestData.MAIN, alice, "[\"administrator\"]");
+        for (PostId written :
+                List.of(alpha, charlie, delta, echo, foxtrot, hotel, india, juliet, mike, classic, kilo)) {
+            Jdbc.update(dataSource, "update qw_post set author_id = ? where id = ?", alice.value(), written.value());
+        }
+        UserId carol = TestData.profile(dataSource, "Carol Author", "carol-main-query");
+        TestData.member(dataSource, TestData.MAIN, carol, "[\"author\"]");
+        Jdbc.update(dataSource, "update qw_post set author_id = ? where id = ?", carol.value(), charlie.value());
+        TermId aside =
+                TestData.term(dataSource, TestData.MAIN, "post_format", "post-format-aside", "post-format-aside", null);
+        TestData.assign(dataSource, TestData.MAIN, delta, aside);
         Jdbc.update(dataSource, "update qw_post set sticky = true where id = ?", charlie.value());
         Jdbc.update(dataSource, "update qw_post set password = ? where id = ?", "pw", echo.value());
         cast = new Cast(
@@ -296,7 +312,9 @@ class MainQueryViewDbTest {
                 foxtrot.value(),
                 news.value(),
                 europe.value(),
-                bob.value());
+                bob.value(),
+                carol.value(),
+                aside.value());
     }
 
     private PostId post(String slug, String status, String date, UserId author) {
@@ -636,6 +654,314 @@ class MainQueryViewDbTest {
         assertThat(strings(search.get("conditionals"))).containsExactly("is_search");
         assertThat(search.get("vars").get("s").asText()).isEqualTo("a");
         assertThat(search.get("vars").get("post_type").asText()).isEqualTo("any");
+    }
+
+    @Test
+    void pagesBeyondPhpIntegersStartWhereWordPressStarts() throws Exception {
+        // php: /?paged=99999999999999999999 reads PHP_INT_MAX; (page - 1) * 10 leaves the integer range, the cast takes
+        // it modulo 2^64 to 0, so WordPress lists the first page (no sticky post first: the page is not 1) and counts
+        // 11 posts on 2 pages
+        JsonNode huge = probe("/?paged=99999999999999999999");
+        assertThat(strings(huge.get("conditionals"))).containsExactlyInAnyOrder("is_home", "is_front_page", "is_paged");
+        assertThat(huge.get("paged").asLong()).isEqualTo(Long.MAX_VALUE);
+        assertThat(huge.get("found").asLong()).isEqualTo(11);
+        assertThat(huge.get("maxPages").asInt()).isEqualTo(2);
+        assertThat(longs(huge.get("posts")))
+                .containsExactly(
+                        cast.kilo(),
+                        cast.classic(),
+                        cast.mike(),
+                        cast.juliet(),
+                        cast.india(),
+                        cast.hotel(),
+                        cast.echo(),
+                        cast.delta(),
+                        cast.charlie(),
+                        cast.bravo());
+        assertThat(huge.get("pagenum2").asText()).isEqualTo(home + "/?paged=2");
+        // php: the same through 2^64 / 10 + 1 and on a category
+        assertThat(probe("/?paged=1844674407370955162").get("found").asLong()).isEqualTo(11);
+        JsonNode category = probe("/?cat=" + cast.news() + "&paged=99999999999999999999");
+        assertThat(longs(category.get("posts"))).containsExactly(cast.bravo(), cast.alpha());
+        assertThat(category.get("found").asLong()).isEqualTo(2);
+        // php: a start that fits PHP's integers is beyond the posts: a 404
+        JsonNode beyond = probe("/?paged=922337203685477581");
+        assertThat(strings(beyond.get("conditionals"))).containsExactly("is_404");
+        assertThat(beyond.get("found").asLong()).isZero();
+        assertThat(beyond.get("paged").asLong()).isEqualTo(922337203685477581L);
+        // php: a start the cast takes to PHP's smallest integer, whose absolute value is a float again, which the
+        // database refuses: no posts, a 404
+        JsonNode refused = probe("/?paged=922337203685477582");
+        assertThat(strings(refused.get("conditionals"))).containsExactly("is_404");
+        assertThat(refused.get("found").asLong()).isZero();
+    }
+
+    @Test
+    void postsPerPageIsReadAsPhpCastsIt() throws Exception {
+        // php: the option is read with (int): "12abc" is 12, "abc" is 0 and so 1, " 5" is 5, "1e2" is 100
+        // (found, max_num_pages, posts listed)
+        Map<String, List<Integer>> sizes = Map.of(
+                "12abc", List.of(11, 1, 11),
+                "abc", List.of(11, 11, 2),
+                " 5", List.of(11, 3, 6),
+                "1e2", List.of(11, 1, 11),
+                "-5", List.of(11, 3, 6));
+        try {
+            for (Map.Entry<String, List<Integer>> size : sizes.entrySet()) {
+                TestData.textOption(dataSource, TestData.MAIN, "posts_per_page", size.getKey());
+                JsonNode view = probe("/");
+                assertThat(view.get("found").asInt())
+                        .as(size.getKey())
+                        .isEqualTo(size.getValue().get(0));
+                assertThat(view.get("maxPages").asInt())
+                        .as(size.getKey())
+                        .isEqualTo(size.getValue().get(1));
+                // the sticky post comes first, on top of the page's posts
+                assertThat(view.get("posts").size())
+                        .as(size.getKey())
+                        .isEqualTo(size.getValue().get(2));
+                assertThat(view.get("posts").get(0).asLong()).as(size.getKey()).isEqualTo(cast.charlie());
+            }
+        } finally {
+            TestData.dropOption(dataSource, TestData.MAIN, "posts_per_page");
+        }
+    }
+
+    @Test
+    void postFormatsByTheirSlugAlone() throws Exception {
+        // php: ?post_format=aside and /type/aside/ query the term post-format-aside; standard has no term (a 404)
+        JsonNode aside = probe("/?post_format=aside");
+        assertThat(strings(aside.get("conditionals"))).containsExactlyInAnyOrder("is_archive", "is_tax");
+        assertThat(longs(aside.get("posts"))).containsExactly(cast.delta());
+        assertThat(aside.get("queried"))
+                .isEqualTo(JSON.readTree("{\"term\":" + cast.aside() + ",\"taxonomy\":\"post_format\"}"));
+        assertThat(aside.get("vars").get("post_format").asText()).isEqualTo("post-format-aside");
+        assertThat(aside.get("vars").get("term").asText()).isEqualTo("post-format-aside");
+        assertThat(longs(probe("/?post_format=post-format-aside").get("posts"))).containsExactly(cast.delta());
+        assertThat(strings(probe("/?post_format=standard").get("conditionals"))).containsExactly("is_404");
+        // the slug is not changed otherwise: a capital letter, or the taxonomy pair
+        assertThat(strings(probe("/?post_format=Aside").get("conditionals"))).containsExactly("is_404");
+        assertThat(strings(probe("/?taxonomy=post_format&term=aside").get("conditionals")))
+                .containsExactly("is_404");
+        // php: a post_format variable, even empty, makes the types WordPress's post, whatever post_type says
+        JsonNode typed = probe("/?post_format=aside&post_type=page");
+        assertThat(longs(typed.get("posts"))).containsExactly(cast.delta());
+        assertThat(typed.get("vars").has("post_type")).isFalse();
+        assertThat(strings(probe("/?post_format=gallery&post_type=page").get("conditionals")))
+                .containsExactly("is_404");
+        assertThat(strings(probe("/?page_id=" + cast.other() + "&post_format=aside")
+                        .get("conditionals")))
+                .containsExactly("is_404");
+        assertThat(probe("/?s=other").get("found").asLong()).isEqualTo(1);
+        JsonNode searched = probe("/?s=other&post_format=");
+        assertThat(strings(searched.get("conditionals"))).containsExactly("is_search");
+        assertThat(searched.get("found").asLong()).isZero();
+        assertThat(searched.get("vars").has("post_type")).isFalse();
+        JsonNode home = probe("/?post_type=page&post_format=");
+        assertThat(strings(home.get("conditionals"))).containsExactlyInAnyOrder("is_home", "is_front_page");
+        assertThat(home.get("found").asLong()).isEqualTo(11);
+        assertThat(longs(probe("/?p=" + cast.mike() + "&post_format=").get("posts")))
+                .containsExactly(cast.mike());
+        TestData.textOption(dataSource, TestData.MAIN, "permalink_structure", "/%postname%/");
+        try {
+            JsonNode pretty = probe("/type/aside/");
+            assertThat(longs(pretty.get("posts"))).containsExactly(cast.delta());
+            assertThat(pretty.get("vars").get("post_format").asText()).isEqualTo("post-format-aside");
+            assertThat(longs(probe("/type/post-format-aside/").get("posts"))).containsExactly(cast.delta());
+        } finally {
+            TestData.textOption(dataSource, TestData.MAIN, "permalink_structure", "");
+        }
+    }
+
+    @Test
+    void authorListsAreSortedAndMeetAnAuthorName() throws Exception {
+        long low = Math.min(cast.bob(), cast.carol());
+        long high = Math.max(cast.bob(), cast.carol());
+        // php: author=3,2 is written back sorted, "2,3", and names the user of its first id
+        JsonNode pair = probe("/?author=" + high + "," + low);
+        assertThat(strings(pair.get("conditionals"))).containsExactlyInAnyOrder("is_archive", "is_author");
+        assertThat(pair.get("vars").get("author").asText()).isEqualTo(low + "," + high);
+        assertThat(pair.get("queried")).isEqualTo(JSON.readTree("{\"author\":" + low + "}"));
+        assertThat(longs(pair.get("posts"))).containsExactlyInAnyOrder(cast.charlie(), cast.bravo());
+        // php: repeats go, an empty last piece is 0 (no author condition, no queried user)
+        assertThat(probe("/?author=" + high + "," + high + "," + low)
+                        .get("vars")
+                        .get("author")
+                        .asText())
+                .isEqualTo(low + "," + high);
+        JsonNode trailing = probe("/?author=" + cast.carol() + ",");
+        assertThat(trailing.get("vars").get("author").asText()).isEqualTo("0," + cast.carol());
+        assertThat(trailing.has("queried")).isFalse();
+        assertThat(trailing.get("found").asLong()).isEqualTo(11);
+        // php: author=3,-2 sorts to "-2,3": no queried user, bob's posts left out
+        JsonNode excluded = probe("/?author=" + cast.carol() + ",-" + cast.bob());
+        assertThat(excluded.get("vars").get("author").asText()).isEqualTo("-" + cast.bob() + "," + cast.carol());
+        assertThat(excluded.has("queried")).isFalse();
+        assertThat(longs(excluded.get("posts"))).doesNotContain(cast.bravo()).contains(cast.charlie());
+        assertThat(excluded.get("found").asLong()).isEqualTo(10);
+        // php: author_name with author: both conditions hold, the name's user is queried and written back
+        JsonNode both = probe("/?author_name=bob-main-query&author=" + cast.carol());
+        assertThat(strings(both.get("conditionals"))).containsExactlyInAnyOrder("is_archive", "is_author");
+        assertThat(both.get("found").asLong()).isZero();
+        assertThat(both.get("queried")).isEqualTo(JSON.readTree("{\"author\":" + cast.bob() + "}"));
+        assertThat(both.get("vars").get("author").asText()).isEqualTo(Long.toString(cast.bob()));
+        JsonNode met = probe("/?author=" + cast.carol() + "," + cast.bob() + "&author_name=bob-main-query");
+        assertThat(longs(met.get("posts"))).containsExactly(cast.bravo());
+        // php: an excluded list with author_name: post_author NOT IN (list) AND post_author = (the named user)
+        JsonNode excludedNamed = probe("/?author=-" + cast.bob() + "&author_name=bob-main-query");
+        assertThat(excludedNamed.get("found").asLong()).isZero();
+        assertThat(excludedNamed.get("queried")).isEqualTo(JSON.readTree("{\"author\":" + cast.bob() + "}"));
+        assertThat(longs(probe("/?author=-" + cast.carol() + "&author_name=bob-main-query")
+                        .get("posts")))
+                .containsExactly(cast.bravo());
+        assertThat(longs(probe("/?author=" + cast.bob() + ",-" + cast.carol() + "&author_name=bob-main-query")
+                        .get("posts")))
+                .containsExactly(cast.bravo());
+        // php: a list that is 0 as PHP compares it with '0' is not written back and is no author archive
+        for (String zero : List.of("00", "-0")) {
+            JsonNode view = probe("/?author=" + zero);
+            assertThat(view.get("vars").get("author").asText()).as(zero).isEqualTo(zero);
+            assertThat(strings(view.get("conditionals")))
+                    .as(zero)
+                    .containsExactlyInAnyOrder("is_home", "is_front_page");
+        }
+        assertThat(probe("/?author=0,0").get("vars").get("author").asText()).isEqualTo("0");
+    }
+
+    @Test
+    void bytesThatAreNotUtf8FollowWordPressInEveryValue() throws Exception {
+        // php: the slug sanitizer drops such a byte from a name; a category and a tag keep it and miss
+        JsonNode name = probe("/?name=alpha%FF");
+        assertThat(strings(name.get("conditionals"))).containsExactlyInAnyOrder("is_single", "is_singular");
+        assertThat(longs(name.get("posts"))).containsExactly(cast.alpha());
+        JsonNode author = probe("/?author_name=bob-main-query%FF");
+        assertThat(author.get("queried")).isEqualTo(JSON.readTree("{\"author\":" + cast.bob() + "}"));
+        assertThat(longs(author.get("posts"))).containsExactly(cast.bravo());
+        for (String missing : List.of("/?category_name=news%FF", "/?tag=cars%FF")) {
+            assertThat(strings(probe(missing).get("conditionals"))).as(missing).containsExactly("is_404");
+        }
+        // php: an unknown parameter holding one is ignored: the home
+        assertThat(probe("/?foo=%FF").get("found").asLong()).isEqualTo(11);
+    }
+
+    @Test
+    void searchesAsWordPressReadsThem() throws Exception {
+        int everything = probe("/?s=").get("found").asInt();
+        // php: an s array is an empty search
+        JsonNode array = probe("/?s%5B%5D=x");
+        assertThat(strings(array.get("conditionals"))).containsExactly("is_search");
+        assertThat(array.get("found").asInt()).isEqualTo(everything);
+        assertThat(array.get("vars").get("s").asText()).isEmpty();
+        assertThat(array.get("vars").get("post_type").asText()).isEqualTo("any");
+        assertThat(probe("/?s=alpha&s%5B%5D=x").get("found").asInt()).isEqualTo(everything);
+        // php: bytes that are not UTF-8 are still a search, which finds nothing and is written nowhere
+        for (String invalid : List.of("%C3%28", "a%FFb", "%C3%28alpha")) {
+            JsonNode view = probe("/?s=" + invalid);
+            assertThat(strings(view.get("conditionals"))).as(invalid).containsExactly("is_search");
+            assertThat(view.get("found").asInt()).as(invalid).isZero();
+            assertThat(view.get("vars").get("s").asText()).as(invalid).isEmpty();
+            assertThat(view.get("vars").get("post_type").asText()).as(invalid).isEqualTo("any");
+        }
+        // php: line breaks are dropped
+        assertThat(probe("/?s=al%0Apha").get("vars").get("s").asText()).isEqualTo("alpha");
+        assertThat(probe("/?s=%0D%0Aalpha").get("vars").get("s").asText()).isEqualTo("alpha");
+        assertThat(probe("/?s=%0A").get("vars").get("s").asText()).isEmpty();
+        // php: the 1,600-byte limit counts the slashed text: 1,599 letters and a quote are 1,601 bytes slashed
+        String letters = "a".repeat(1599);
+        assertThat(probe("/?s=" + letters + "%27").get("vars").get("s").asText())
+                .isEmpty();
+        assertThat(probe("/?s=" + letters.substring(1) + "%27")
+                        .get("vars")
+                        .get("s")
+                        .asText())
+                .isEqualTo(letters.substring(1) + "'");
+        assertThat(probe("/?s=" + letters + "%5C").get("vars").get("s").asText())
+                .isEmpty();
+        assertThat(probe("/?s=" + "%C3%A9".repeat(800)).get("vars").get("s").asText())
+                .isEqualTo("\u00e9".repeat(800));
+        // php: an address of 4,800 characters is read (its search is over the limit)
+        JsonNode long4800 = probe("/?s=" + "b".repeat(4800));
+        assertThat(strings(long4800.get("conditionals"))).containsExactly("is_search");
+        assertThat(long4800.get("vars").get("s").asText()).isEmpty();
+        TestData.textOption(dataSource, TestData.MAIN, "permalink_structure", "/%postname%/");
+        try {
+            // php: a search from the path is decoded once, after the slashes go, and limited before both
+            assertThat(probe("/search/a%3Cb/").get("vars").get("s").asText()).isEqualTo("a<b");
+            assertThat(probe("/search/a%2527b/").get("vars").get("s").asText()).isEqualTo("a%27b");
+            assertThat(probe("/search/a+b/").get("vars").get("s").asText()).isEqualTo("a b");
+            assertThat(probe("/search/a%5Cb/").get("vars").get("s").asText()).isEqualTo("a\\b");
+            // php: the path is slashed as REQUEST_URI is: a raw quote counts twice for the limit and stays (a raw
+            // backslash, which no HTTP client here sends, in MainQueryTest)
+            assertThat(probe("/search/al'pha/").get("vars").get("s").asText()).isEqualTo("al'pha");
+            assertThat(probe("/search/" + "a".repeat(1599) + "'/")
+                            .get("vars")
+                            .get("s")
+                            .asText())
+                    .isEmpty();
+            assertThat(probe("/search/" + "a".repeat(1598) + "'/")
+                            .get("vars")
+                            .get("s")
+                            .asText())
+                    .isEqualTo("a".repeat(1598) + "'");
+            assertThat(probe("/search/a%0Ab/").get("vars").get("s").asText()).isEqualTo("ab");
+            assertThat(probe("/search/" + "a".repeat(1600) + "/")
+                            .get("vars")
+                            .get("s")
+                            .asText())
+                    .isEqualTo("a".repeat(1600));
+            assertThat(probe("/search/" + "a".repeat(1601) + "/")
+                            .get("vars")
+                            .get("s")
+                            .asText())
+                    .isEmpty();
+            assertThat(probe("/search/" + "a".repeat(1598) + "%27/")
+                            .get("vars")
+                            .get("s")
+                            .asText())
+                    .isEmpty();
+            assertThat(probe("/search/" + "a".repeat(1597) + "%27/")
+                            .get("vars")
+                            .get("s")
+                            .asText())
+                    .isEqualTo("a".repeat(1597) + "'");
+        } finally {
+            TestData.textOption(dataSource, TestData.MAIN, "permalink_structure", "");
+        }
+        // a NUL stays outside QuarkWord's bounds, answered as not found without reading the query (WordPress
+        // searches for it)
+        JsonNode nul = probe("/?s=a%00b");
+        assertThat(strings(nul.get("conditionals"))).containsExactly("is_404");
+        assertThat(nul.get("get").size()).isZero();
+    }
+
+    @Test
+    void wordPressPrivateTaxonomiesAreIgnored() throws Exception {
+        // php: nav_menu and link_category are registered by WordPress and not publicly queryable: dropped, the home;
+        // an unknown taxonomy stays and finds nothing
+        for (String taxonomy : List.of("nav_menu", "link_category")) {
+            JsonNode view = probe("/?taxonomy=" + taxonomy + "&term=x");
+            assertThat(strings(view.get("conditionals")))
+                    .as(taxonomy)
+                    .containsExactlyInAnyOrder("is_home", "is_front_page");
+            assertThat(view.get("found").asLong()).as(taxonomy).isEqualTo(11);
+        }
+        assertThat(longs(probe("/?taxonomy=nav_menu&term=x&cat=" + cast.news()).get("posts")))
+                .containsExactly(cast.bravo(), cast.alpha());
+        assertThat(strings(probe("/?taxonomy=nope&term=x").get("conditionals"))).containsExactly("is_404");
+    }
+
+    @Test
+    void impossibleMonthsAndPagesOfOnePagePostsAreRedirected() {
+        // php: WordPress answers these with its 404 and then its canonical redirect, as here
+        http().get("/?year=2025&monthnum=13").then().statusCode(301).header("Location", home + "/?m=2025");
+        http().get("/?p=" + cast.mike() + "&page=2")
+                .then()
+                .statusCode(301)
+                .header("Location", home + "/?p=" + cast.mike());
+        http().get("/?p=" + cast.mike() + "&page=1")
+                .then()
+                .statusCode(301)
+                .header("Location", home + "/?p=" + cast.mike());
     }
 
     @Test

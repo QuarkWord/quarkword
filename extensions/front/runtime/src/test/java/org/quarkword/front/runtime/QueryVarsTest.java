@@ -119,8 +119,9 @@ class QueryVarsTest {
                 .contains("2026");
         assertThat(FlagParserTest.parse("cat=a3b").normalized().get("cat")).contains("3");
         assertThat(FlagParserTest.parse("cat=3%204").normalized().get("cat")).contains("34");
+        // the list is written back sorted, as WordPress writes it
         assertThat(FlagParserTest.parse("author=3x,-2y").normalized().get("author"))
-                .contains("3,-2");
+                .contains("-2,3");
         assertThat(FlagParserTest.parse("name=%09hello%00").normalized().get("name"))
                 .contains("hello");
         assertThat(FlagParserTest.parse("name=%E2%80%83hello").normalized().get("name"))

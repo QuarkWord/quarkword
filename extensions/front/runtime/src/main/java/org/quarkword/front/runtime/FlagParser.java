@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.IntPredicate;
 import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.SiteOptions;
@@ -149,6 +150,11 @@ public final class FlagParser {
         }
         boolean embed = set(state.vars, "embed") && (state.flags.singular() || state.flags.is404());
         state.flags = state.flags.withEmbed(embed);
+        // WordPress rewrites the list only when it is not 0 as PHP compares it with '0' (00 and -0 stay as given)
+        Optional<String> author = state.vars.get("author").filter(value -> !value.isEmpty() && !isZero(value));
+        if (author.isPresent()) {
+            state.vars = state.vars.with("author", authorList(author.get()));
+        }
         return new Parsed(state.vars, state.flags, queried, state.taxQuery);
     }
 
@@ -200,9 +206,8 @@ public final class FlagParser {
                 vars = vars.with(name, value.isEmpty() ? "" : Long.toString(absInt(value)));
             }
         }
-        Optional<String> search = vars.get("s");
-        if (search.isPresent() && search.get().getBytes(StandardCharsets.UTF_8).length > MAX_SEARCH_BYTES) {
-            vars = vars.with("s", "");
+        if (vars.has("s")) {
+            vars = vars.with("s", search(vars));
         }
         Optional<String> page = vars.get("page");
         if (page.isPresent() && !page.get().isEmpty()) {
@@ -216,6 +221,43 @@ public final class FlagParser {
                     "attachment_id", Long.toString(absInt(vars.get("subpost_id").orElseThrow())));
         }
         return vars;
+    }
+
+    /**
+     * The search {@code s} as WordPress's query holds it once it searched: emptied when longer than 1,600 bytes as
+     * WordPress first reads it (slashed, as {@code wp_magic_quotes} leaves {@code $_GET} and {@code REQUEST_URI}; still
+     * percent-encoded for a value from the path); then unslashed (which gives back the value) and a path's value
+     * URL-decoded. Its carriage returns
+     * and line feeds are removed where the query searches ({@link MainQuery}) and writes it back. A query-string value
+     * keeps the bytes that are not UTF-8.
+     */
+    static String search(QueryVars vars) {
+        String s = vars.get("s").orElse("");
+        // both $_GET and REQUEST_URI are slashed by wp_magic_quotes when WordPress first reads the value
+        if (PhpStrings.byteLength(PhpStrings.addslashes(s)) > MAX_SEARCH_BYTES) {
+            return "";
+        }
+        if (!vars.fromQueryString().contains("s")) {
+            // a value from the path, once unslashed, is decoded once, as WordPress decodes a search $_GET does not hold
+            s = RewriteRules.phpUrldecode(s);
+        }
+        return s;
+    }
+
+    /**
+     * An {@code author} list as WordPress's query writes it back: its pieces between commas (an empty first or last
+     * piece counting 0) cast to integers, without repeats, in ascending order.
+     */
+    static String authorList(String author) {
+        Set<Long> ids = new TreeSet<>();
+        for (String piece : splitRuns(author, c -> c == ',')) {
+            ids.add(phpInt(piece));
+        }
+        StringBuilder out = new StringBuilder();
+        for (long id : ids) {
+            out.append(out.isEmpty() ? "" : ",").append(id);
+        }
+        return out.toString();
     }
 
     // ---- the archive branch ----------------------------------------------------------------------------------------

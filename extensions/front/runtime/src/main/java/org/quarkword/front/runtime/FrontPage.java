@@ -314,19 +314,27 @@ public class FrontPage {
 
     /**
      * The query string's parameters as PHP's {@code $_GET} holds them (names and values url-decoded, {@code +} a
-     * space, dots and spaces in names {@code _}, a later value replacing an earlier one), read as UTF-8; a parameter
-     * holding an array ({@code a[]=1}) names no public variable the front end reads and is left out.
+     * space, dots and spaces in names {@code _}, a later value replacing an earlier one), read as UTF-8, a value keeping
+     * each byte that is not UTF-8 as {@link PhpStrings#textKeepingInvalidBytes} keeps it, so that WordPress's readings
+     * of such bytes can follow (its slug sanitizer drops them: {@code ?name=alpha%FF} is alpha; a search for them finds
+     * nothing). A parameter holding an array ({@code a[]=1}) names no public variable the front end reads and is left
+     * out, except {@code s}, which WordPress then searches as an empty search.
      */
     static Map<String, List<String>> query(String rawQuery) {
         Map<String, List<String>> query = new LinkedHashMap<>();
         for (Map.Entry<String, Object> parameter :
                 PhpUrls.parseStr(PhpUrls.bytes(rawQuery)).entrySet()) {
+            String name = PhpUrls.text(parameter.getKey());
             if (parameter.getValue() instanceof String value) {
-                query.put(PhpUrls.text(parameter.getKey()), List.of(PhpUrls.text(value)));
+                query.put(name, List.of(PhpStrings.textKeepingInvalidBytes(value)));
+            } else if (name.equals(SEARCH)) {
+                query.put(name, List.of(""));
             }
         }
         return query;
     }
+
+    private static final String SEARCH = "s";
 
     private static Response response(FrontAnswer answer, boolean head) {
         Response.ResponseBuilder builder = Response.status(answer.status());

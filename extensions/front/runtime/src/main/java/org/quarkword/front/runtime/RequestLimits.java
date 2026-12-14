@@ -8,9 +8,10 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * QuarkWord's bounds on a front-end request before anything is parsed or read: a path of at most 2,048 bytes and 32
- * segments, percent-encoding that is well formed ({@code %} followed by two hexadecimal digits, the decoded bytes
- * valid UTF-8 without NUL) in the path and the query string, no {@code ..} segment, and at most 64 query parameters.
- * A request outside them is answered 404 without a query.
+ * segments, percent-encoding that is well formed ({@code %} followed by two hexadecimal digits, no NUL) in the path
+ * and the query string, decoded bytes that are valid UTF-8 in the path (a query string's values may hold any byte, as
+ * PHP's {@code $_GET} does), no {@code ..} segment, and at most 64 query parameters. A request outside them is
+ * answered 404 without a query.
  */
 public final class RequestLimits {
 
@@ -31,11 +32,11 @@ public final class RequestLimits {
         if (segments(rawPath) > MAX_SEGMENTS) {
             return false;
         }
-        if (hasDotDotSegment(rawPath) || !wellEncoded(rawPath)) {
+        if (hasDotDotSegment(rawPath) || !wellEncoded(rawPath, true)) {
             return false;
         }
         if (rawQuery != null && !rawQuery.isEmpty()) {
-            if (parameters(rawQuery) > MAX_QUERY_PARAMETERS || !wellEncoded(rawQuery)) {
+            if (parameters(rawQuery) > MAX_QUERY_PARAMETERS || !wellEncoded(rawQuery, false)) {
                 return false;
             }
         }
@@ -108,10 +109,10 @@ public final class RequestLimits {
     }
 
     /**
-     * Whether every {@code %} starts a two-digit hexadecimal escape, no character or decoded byte is NUL, and the
-     * decoded bytes are valid UTF-8 (so no overlong sequence and no encoded surrogate).
+     * Whether every {@code %} starts a two-digit hexadecimal escape, no character or decoded byte is NUL, and, when
+     * {@code utf8}, the decoded bytes are valid UTF-8 (so no overlong sequence and no encoded surrogate).
      */
-    static boolean wellEncoded(String text) {
+    static boolean wellEncoded(String text, boolean utf8) {
         ByteArrayOutputStream decoded = new ByteArrayOutputStream(text.length());
         byte[] raw = text.getBytes(StandardCharsets.UTF_8);
         for (int i = 0; i < raw.length; i++) {
@@ -132,6 +133,9 @@ public final class RequestLimits {
             } else {
                 decoded.write(b);
             }
+        }
+        if (!utf8) {
+            return true;
         }
         try {
             StandardCharsets.UTF_8

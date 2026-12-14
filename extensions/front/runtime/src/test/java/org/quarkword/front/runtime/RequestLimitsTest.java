@@ -62,6 +62,26 @@ class RequestLimitsTest {
         assertThat(RequestLimits.check("/a%2Fb/", "")).isTrue();
         assertThat(RequestLimits.check("/a/", "s=%ZZ")).isFalse();
         assertThat(RequestLimits.check("/a/", "s=caf%C3%A9&x=1")).isTrue();
+        // a query string's values may hold bytes that are not UTF-8, as PHP's $_GET holds them; a NUL stays refused
+        assertThat(RequestLimits.check("/a/", "s=%C3%28")).isTrue();
+        assertThat(RequestLimits.check("/a/", "s=a%FFb")).isTrue();
+        assertThat(RequestLimits.check("/a/", "s=a%C0%AFb&x=%ED%A0%80")).isTrue();
+        assertThat(RequestLimits.check("/a/", "s=a%00b")).isFalse();
+        assertThat(RequestLimits.check("/a/", "x=%00")).isFalse();
+    }
+
+    @Test
+    void searchValuesKeepTheirInvalidBytes() {
+        assertThat(PhpStrings.textKeepingInvalidBytes("cafÃ©")).isEqualTo("café");
+        String invalid = PhpStrings.textKeepingInvalidBytes("Ã(");
+        assertThat(invalid).isEqualTo("\udcc3(");
+        assertThat(PhpStrings.hasInvalidBytes(invalid)).isTrue();
+        assertThat(PhpStrings.byteLength(invalid)).isEqualTo(2);
+        String mixed = PhpStrings.textKeepingInvalidBytes("aÿbâ\u0082¬");
+        assertThat(mixed).isEqualTo("a\udcffb€");
+        assertThat(PhpStrings.byteLength(mixed)).isEqualTo(6);
+        assertThat(PhpStrings.hasInvalidBytes("a😀b")).isFalse();
+        assertThat(PhpStrings.byteLength("a😀b")).isEqualTo(6);
     }
 
     @Test

@@ -166,7 +166,11 @@ class RequestParserTest {
                         "sitemap-stylesheet",
                         "y",
                         "post_format",
-                        "aside"));
+                        // a format's slug alone names its term, and the types become the format taxonomy's, as
+                        // WordPress's request filter writes them
+                        "post-format-aside",
+                        "post_type",
+                        "post"));
     }
 
     @Test

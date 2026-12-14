@@ -335,8 +335,32 @@ class MainQueryTest {
     }
 
     @Test
+    void aSearchFromThePathIsLimitedSlashedAndKeepsItsBackslashes() {
+        // php: REQUEST_URI is slashed too: /search/a\b/ searches a\b; 1,599 letters and a quote are 1,601 bytes
+        assertThat(FlagParser.search(QueryVars.of(Map.of("s", "a\\b")))).isEqualTo("a\\b");
+        assertThat(FlagParser.search(QueryVars.of(Map.of("s", "a".repeat(1599) + "'"))))
+                .isEmpty();
+        assertThat(FlagParser.search(QueryVars.of(Map.of("s", "a".repeat(1599) + "\\"))))
+                .isEmpty();
+        assertThat(FlagParser.search(QueryVars.of(Map.of("s", "a".repeat(1598) + "'"))))
+                .isEqualTo("a".repeat(1598) + "'");
+        assertThat(FlagParser.search(QueryVars.of(Map.of("s", "a%5C%27b")))).isEqualTo("a\\'b");
+    }
+
+    @Test
     void pagedBeyondIntRange() {
-        assertThat(build("paged=99999999999").page()).isEqualTo(Integer.MAX_VALUE);
+        // WordPress starts the page at (page - 1) * 10: beyond any post here
+        assertThat(build("paged=99999999999").offset()).hasValue(Integer.MAX_VALUE);
+        // php: 99999999999999999999 reads as PHP_INT_MAX, whose start PHP's integer cast takes to 0: the first page,
+        // without the sticky posts of page 1
+        PostQuery huge = build("paged=99999999999999999999");
+        assertThat(huge.offset()).hasValue(0);
+        assertThat(huge.stickyFirst()).isFalse();
+        assertThat(huge.dates()).doesNotContain(MainQuery.NOTHING);
+        // php: 922337203685477582 starts at PHP_INT_MIN, whose absolute value is a float the database refuses: nothing
+        assertThat(build("paged=922337203685477582").dates()).contains(MainQuery.NOTHING);
+        // php: a start that fits PHP's integers is used as it is
+        assertThat(build("paged=922337203685477581").offset()).hasValue(Integer.MAX_VALUE);
     }
 
     @Test

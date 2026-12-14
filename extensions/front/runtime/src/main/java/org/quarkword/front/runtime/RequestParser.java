@@ -12,12 +12,14 @@ import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.front.QueryVars;
 import org.quarkword.posts.PostSnapshot;
+import org.quarkword.taxonomy.PostFormats;
 
 /**
  * WordPress's request parser: the request path below the site's home path is matched against the rewrite table (in
  * plain mode the path is ignored), the query string's public variables win over the rule's, a post type's query
- * variable also sets the type and the name, taxonomy values keep their pluses, a non-queryable taxonomy or post type
- * is dropped, numeric slugs are told apart from date archives, and a path no rule took is marked not found; a given
+ * variable also sets the type and the name, taxonomy values keep their pluses, a post format named by its slug alone
+ * ({@code aside}) becomes its term's slug ({@code post-format-aside}), a non-queryable taxonomy (WordPress's menus
+ * and link categories included, registered or not) or post type is dropped, numeric slugs are told apart from date archives, and a path no rule took is marked not found; a given
  * {@code error} counts only in plain mode. Only the query string is read: front-end requests are GET or HEAD.
  */
 public final class RequestParser {
@@ -26,6 +28,15 @@ public final class RequestParser {
     private static final List<String> POST_TYPES = List.of("post", "attachment");
     private static final String INDEX = "index.php";
     private static final String ADMIN = "wp-admin";
+    private static final String POST_FORMAT = "post_format";
+    private static final String POST_FORMAT_PREFIX = "post-format-";
+
+    /**
+     * WordPress's built-in taxonomies that are not publicly queryable and that QuarkWord leaves to the modules that
+     * use them (menus and link categories): WordPress always registers them, so a {@code taxonomy} naming one is
+     * dropped as for any registered taxonomy that is not publicly queryable.
+     */
+    static final Set<String> WORDPRESS_PRIVATE_TAXONOMIES = Set.of("nav_menu", "link_category");
 
     /** The registered post types and taxonomies the public variables are read from. */
     public record Registries(List<PostTypeDefinition> postTypes, List<TaxonomyDefinition> taxonomies) {
@@ -110,16 +121,27 @@ public final class RequestParser {
                 vars.put(name, vars.get(name).replace(' ', '+'));
             }
         }
+        String format = vars.get(POST_FORMAT);
+        if (format != null && PostFormats.SLUGS.contains(format)) {
+            // WordPress's request filter names a format by its slug alone: aside is the term post-format-aside
+            vars.put(POST_FORMAT, POST_FORMAT_PREFIX + format);
+        }
         String taxonomy = vars.get("taxonomy");
         if (taxonomy != null
-                && publicVars.registeredTaxonomy(taxonomy)
-                && !publicVars.publiclyQueryableTaxonomy(taxonomy)) {
+                && ((publicVars.registeredTaxonomy(taxonomy) && !publicVars.publiclyQueryableTaxonomy(taxonomy))
+                        || (!publicVars.registeredTaxonomy(taxonomy)
+                                && WORDPRESS_PRIVATE_TAXONOMIES.contains(taxonomy)))) {
             vars.remove("taxonomy");
             vars.remove("term");
         }
         String postType = vars.get("post_type");
         if (postType != null && !publicVars.publiclyQueryableType(postType)) {
             vars.remove("post_type");
+        }
+        if (vars.containsKey(POST_FORMAT)) {
+            // WordPress's request filter: a post_format variable, even empty, makes the types the format taxonomy's
+            // object types, whatever post_type said
+            formatType(registries).ifPresent(type -> vars.put("post_type", type));
         }
 
         QueryVars result = QueryVars.of(vars);
@@ -155,6 +177,18 @@ public final class RequestParser {
             path = trimSlashes(path.substring(home.length()));
         }
         return path.equals(INDEX) ? "" : path;
+    }
+
+    /**
+     * The type the post format taxonomy is registered for: WordPress's {@code post}. With several object types the
+     * first is taken (WordPress queries them all).
+     */
+    private static Optional<String> formatType(Registries registries) {
+        return registries.taxonomies().stream()
+                .filter(taxonomy -> taxonomy.key().equals(POST_FORMAT))
+                .flatMap(taxonomy -> taxonomy.objectTypes().stream())
+                .map(type -> type.indexOf(':') < 0 ? type : type.substring(0, type.indexOf(':')))
+                .findFirst();
     }
 
     private static boolean pageAccepts(PagePaths pages, String path) {

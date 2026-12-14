@@ -211,6 +211,19 @@ class FrontPageDbTest {
     }
 
     @Test
+    void requestLinesAreReadUpToTheServersBound() {
+        // the module's default for quarkus.http.limits.max-initial-line-length: 8,192 bytes, for the whole server
+        assertThat(page().urlEncodingEnabled(false)
+                        .get("/?s=" + "b".repeat(8000))
+                        .statusCode())
+                .isNotEqualTo(414);
+        assertThat(page().urlEncodingEnabled(false)
+                        .get("/?s=" + "b".repeat(8300))
+                        .statusCode())
+                .isEqualTo(414);
+    }
+
+    @Test
     void hostilePathsAnswer404WithoutQueries() {
         String longPath = "/" + "a".repeat(2100) + "/";
         String deep = "/a".repeat(33) + "/";
@@ -218,7 +231,7 @@ class FrontPageDbTest {
         for (int i = 0; i < 65; i++) {
             many.append(i == 0 ? "" : "&").append("v").append(i).append("=1");
         }
-        for (String target : List.of(longPath, deep, "/%C3/", many.toString(), "/?s=%C3")) {
+        for (String target : List.of(longPath, deep, "/%C3/", many.toString(), "/?s=a%00b")) {
             CountingPosts.QUERIES.set(0);
             Response answer = page().urlEncodingEnabled(false).get(target);
             assertThat(answer.statusCode()).as(target).isEqualTo(404);

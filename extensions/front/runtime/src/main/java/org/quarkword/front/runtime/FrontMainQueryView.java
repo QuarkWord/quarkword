@@ -187,7 +187,8 @@ public class FrontMainQueryView implements MainQueryView {
      * {@code get_query_var} after the query ran: the front end's resolved variables with WordPress's write-backs of the
      * queried term or author ({@code cat} and {@code category_name} of a category, {@code tag_id} of a tag,
      * {@code taxonomy} and {@code term} of a custom taxonomy, {@code author} of an {@code author_name}), and
-     * {@code post_type} {@code any} for a search that names no type. They hold on a 404 too, as in WordPress.
+     * {@code post_type} {@code any} for a search that names no type (an empty one too). They hold on a 404 too, as in
+     * WordPress.
      */
     static Map<String, String> queryVars(FrontRequest request) {
         Map<String, String> vars = new LinkedHashMap<>(request.queryVars().asMap());
@@ -209,9 +210,13 @@ public class FrontMainQueryView implements MainQueryView {
                 vars.put("author", Long.toString(author.user().id().value()));
             case null, default -> {}
         }
-        if (!vars.getOrDefault("s", "").isEmpty()
+        if ((request.flags().search() || !vars.getOrDefault("s", "").isEmpty())
                 && vars.getOrDefault("post_type", "").isEmpty()) {
             vars.put("post_type", "any");
+        }
+        if (vars.containsKey("post_format")) {
+            // WordPress's format filter makes post_type an array, which no scalar query variable holds
+            vars.remove("post_type");
         }
         return vars;
     }

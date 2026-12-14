@@ -17,6 +17,7 @@ import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteOptions;
 import org.quarkword.core.TermId;
 import org.quarkword.core.UserId;
+import org.quarkword.core.runtime.PhpValues;
 import org.quarkword.front.FrontFlags;
 import org.quarkword.front.FrontRequest;
 import org.quarkword.front.FrontResolver;
@@ -186,7 +187,7 @@ public class DefaultFrontResolver implements FrontResolver {
                 Optional.of(main),
                 found,
                 toInt(MainQuery.number(normalized, "page")),
-                toInt(MainQuery.number(normalized, "paged")),
+                MainQuery.number(normalized, "paged"),
                 200,
                 Optional.empty(),
                 armed,
@@ -303,7 +304,8 @@ public class DefaultFrontResolver implements FrontResolver {
      * {@code pagename} (unless it names the posts page) and an {@code attachment} reduced to their last segment,
      * sanitised and copied into {@code name}, a {@code pagename} that is an attachment's path also setting
      * {@code post_type} and {@code attachment_id}; {@code attachment_id}, then {@code page_id} (unless it is the posts
-     * page), copied into {@code p}.
+     * page), copied into {@code p}; the search {@code s} without its line breaks, and read as empty when it holds bytes
+     * that are not UTF-8, as WordPress's escaping writes it.
      */
     static QueryVars afterQuery(FlagParser.Parsed parsed, SiteOptions options) {
         QueryVars vars = parsed.normalized();
@@ -336,6 +338,11 @@ public class DefaultFrontResolver implements FrontResolver {
         long pageId = MainQuery.number(vars, "page_id");
         if (pageId != 0 && (!postsPageShown || pageForPosts != pageId)) {
             vars = vars.with("p", Long.toString(pageId));
+        }
+        if (vars.has("s")) {
+            String s = PhpValues.withoutLineBreaks(vars.get("s").orElseThrow());
+            // a search of bytes that are not UTF-8: every escaped output of it (esc_attr, esc_html) is empty
+            vars = vars.with("s", PhpStrings.hasInvalidBytes(s) ? "" : s);
         }
         return vars;
     }

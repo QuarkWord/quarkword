@@ -8,6 +8,7 @@ import io.quarkus.deployment.annotations.BuildStep;
 import io.quarkus.deployment.annotations.ExecutionTime;
 import io.quarkus.deployment.annotations.Record;
 import io.quarkus.deployment.builditem.FeatureBuildItem;
+import io.quarkus.deployment.builditem.RunTimeConfigurationDefaultBuildItem;
 import io.quarkus.resteasy.reactive.server.deployment.ResteasyReactiveDeploymentBuildItem;
 import io.quarkus.resteasy.reactive.server.deployment.ResteasyReactiveResourceMethodEntriesBuildItem;
 import io.quarkus.runtime.configuration.ConfigurationException;
@@ -48,6 +49,9 @@ class FrontProcessor {
 
     /** The per-site switch: off, the site's public pages are not served by this module. */
     static final String SITE_FEATURE = FrontFeature.KEY;
+
+    /** The longest request line a front-end page is read from, in bytes. */
+    static final int REQUEST_LINE_LIMIT = 8192;
 
     @BuildStep
     FeatureBuildItem feature() {
@@ -111,6 +115,17 @@ class FrontProcessor {
             excluded.produce(new ExcludedTypeBuildItem(MAIN_QUERY_VIEW_BEAN));
             excluded.produce(new ExcludedTypeBuildItem(PASSWORD_FORM_BEAN));
         }
+    }
+
+    /**
+     * A page's address may be as long as the common web servers in front of WordPress take (Apache's request line of
+     * 8,190 bytes, nginx's 8 KiB buffers), where Quarkus's own limit on the request line is 4,096 bytes; an
+     * application's own setting still wins.
+     */
+    @BuildStep
+    RunTimeConfigurationDefaultBuildItem requestLineLimit() {
+        return new RunTimeConfigurationDefaultBuildItem(
+                "quarkus.http.limits.max-initial-line-length", Integer.toString(REQUEST_LINE_LIMIT));
     }
 
     @BuildStep

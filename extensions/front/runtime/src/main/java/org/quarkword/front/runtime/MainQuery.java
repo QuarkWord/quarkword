@@ -15,6 +15,7 @@ import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.SiteOptions;
 import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.core.UserId;
+import org.quarkword.core.runtime.PhpValues;
 import org.quarkword.front.QueriedObject;
 import org.quarkword.front.QueryVars;
 import org.quarkword.front.Viewer;
@@ -91,7 +92,13 @@ public class MainQuery {
         }
         query.types(types.toArray(String[]::new));
         authors(vars, query);
-        String search = search(vars);
+        String given = vars.get("s").orElse("");
+        String search = PhpValues.withoutLineBreaks(given);
+        if (PhpStrings.hasInvalidBytes(search)) {
+            // WordPress's search for bytes that are not UTF-8 finds nothing (the database refuses the statement)
+            query.date(NOTHING);
+            search = "";
+        }
         if (!search.isEmpty()) {
             query.search(search);
         }
@@ -101,11 +108,52 @@ public class MainQuery {
         order(vars, parsed, !search.isEmpty() && !exact)
                 .forEach(order -> query.orderBy(order.key(), order.ascending()));
         query.taxQuery(parsed.taxQuery());
-        query.perPage(clamp(options.number("posts_per_page", DEFAULT_PER_PAGE)));
+        long option = options.integer("posts_per_page", DEFAULT_PER_PAGE);
+        query.perPage(clamp(option));
         long paged = number(vars, "paged");
-        query.page((int) Math.max(1, Math.min(paged, Integer.MAX_VALUE)));
+        page(paged, perPage(option), query);
         query.stickyFirst(parsed.flags().home() && paged <= 1);
         return Optional.of(query.build());
+    }
+
+    /**
+     * The page {@code paged} of pages of {@code perPage} posts (-1: no paging), its start worked out as WordPress
+     * works it out: {@code (page - 1) * perPage}, which beyond PHP's integer range is a float that the integer cast
+     * takes modulo 2^64 (so the page 99999999999999999999 reads as PHP_INT_MAX and starts at 0, listing the first
+     * page) and whose absolute value, when the cast gives the smallest integer, is a float again that the database
+     * refuses (no posts).
+     */
+    private static void page(long paged, long perPage, PostQuery.Builder query) {
+        long page = Math.max(1, paged);
+        if (perPage == -1 || page <= Integer.MAX_VALUE) {
+            query.page((int) Math.min(page, Integer.MAX_VALUE));
+            return;
+        }
+        long start;
+        long high = Math.multiplyHigh(page - 1, perPage);
+        long product = (page - 1) * perPage;
+        if (high == 0 && product >= 0) {
+            start = product;
+        } else {
+            long cast = PhpValues.doubleToLong((double) (page - 1) * (double) perPage);
+            if (cast == Long.MIN_VALUE) {
+                query.date(NOTHING);
+                return;
+            }
+            start = Math.abs(cast);
+        }
+        query.offset((int) Math.min(start, Integer.MAX_VALUE));
+    }
+
+    /** The page size WordPress's query takes from the option: 0 is 1, -1 lists every post, below it its absolute value. */
+    private static long perPage(long option) {
+        if (option == 0) {
+            return 1;
+        }
+        if (option < -1) {
+            return option == Long.MIN_VALUE ? Long.MAX_VALUE : -option;
+        }
+        return option;
     }
 
     /** The date, week, slug and id conditions; the types, which a page path resolving to an attachment changes. */
@@ -341,10 +389,13 @@ public class MainQuery {
 
     /**
      * {@code author}: the ids split on commas and spaces, positive ones listed, negative ones (and 0) excluded, the
-     * exclusion winning; {@code author_name}: the user by nicename, or nothing for an unknown nicename.
+     * exclusion winning; {@code author_name}: the user by nicename, or nothing for an unknown nicename; with both, a
+     * post must meet both.
      */
     private void authors(QueryVars vars, PostQuery.Builder query) {
         String author = vars.get("author").orElse("");
+        Set<UserId> listed = Set.of();
+        Set<UserId> excluded = Set.of();
         if (!author.isEmpty() && !zero(author)) {
             Set<UserId> in = new LinkedHashSet<>();
             Set<UserId> notIn = new LinkedHashSet<>();
@@ -360,16 +411,27 @@ public class MainQuery {
                 }
             }
             if (!notIn.isEmpty()) {
-                query.authorNotIn(notIn.toArray(UserId[]::new));
+                excluded = notIn;
             } else if (!excludesNone && !in.isEmpty()) {
-                query.authorIn(in.toArray(UserId[]::new));
+                listed = in;
             }
         }
-        authorByName(vars).ifPresentOrElse(user -> query.authorIn(user.id()), () -> {
-            if (!vars.get("author_name").orElse("").isEmpty()) {
+        Optional<UserProfile> named = authorByName(vars);
+        if (named.isPresent()) {
+            // both conditions hold, as WordPress's post_author IN or NOT IN (list) AND post_author = (the named user)
+            UserId id = named.get().id();
+            if ((listed.isEmpty() || listed.contains(id)) && !excluded.contains(id)) {
+                query.authorIn(id);
+            } else {
                 query.date(NOTHING);
             }
-        });
+        } else if (!vars.get("author_name").orElse("").isEmpty()) {
+            query.date(NOTHING);
+        } else if (!excluded.isEmpty()) {
+            query.authorNotIn(excluded.toArray(UserId[]::new));
+        } else if (!listed.isEmpty()) {
+            query.authorIn(listed.toArray(UserId[]::new));
+        }
     }
 
     /** Whether a normalised {@code author} is a number equal to 0 ({@code 0}, {@code 00}, {@code -0}). */
@@ -406,16 +468,6 @@ public class MainQuery {
     }
 
     // ---- search and order -----------------------------------------------------------------------------------------
-
-    /** {@code s}, decoded once more when it came from the path, as WordPress decodes the main query's search. */
-    private static String search(QueryVars vars) {
-        String s = vars.get("s").orElse("");
-        if (s.isEmpty()) {
-            return s;
-        }
-        boolean fromQueryString = vars.fromQueryString().contains("s") && !s.equals("0");
-        return fromQueryString ? s : RewriteRules.phpUrldecode(s);
-    }
 
     /**
      * The order: {@code orderby} and {@code order} as WordPress reads them ({@link PostOrders#parse(String, String)}),
