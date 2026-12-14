@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
+import io.quarkus.hibernate.orm.PersistenceUnit;
 import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
 import io.quarkus.security.identity.SecurityIdentity;
@@ -13,6 +14,8 @@ import jakarta.inject.Inject;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -37,6 +40,10 @@ class QueryDbTest {
 
     @Inject
     Posts posts;
+
+    @Inject
+    @PersistenceUnit("quarkword")
+    SessionFactory sessions;
 
     SiteId site;
     UserId editor;
@@ -387,6 +394,42 @@ class QueryDbTest {
         assertThat(beyond.posts()).isEmpty();
         assertThat(beyond.found()).isZero();
         assertThat(beyond.maxPages()).isZero();
+    }
+
+    @Test
+    void uncountedPagesSkipTheCount() throws Exception {
+        // php: WP_Query with no_found_rows lists the same page (sticky post first) and leaves found_posts and
+        // max_num_pages at 0, running no count
+        List<PostId> made = new ArrayList<>();
+        for (int day = 1; day <= 5; day++) {
+            made.add(post(PostChanges.builder().title("P" + day).status("publish"), day)
+                    .id());
+        }
+        PostQuery.Builder counted = PostQuery.builder().perPage(2).stickyFirst(true);
+        PostQuery.Builder uncounted =
+                PostQuery.builder().perPage(2).stickyFirst(true).noFoundRows(true);
+        assertThat(uncounted.build()).isNotEqualTo(counted.build());
+        assertThat(uncounted.build().toBuilder().build().noFoundRows()).isTrue();
+        PostPage full = query(Identities.anonymous(), counted);
+        assertThat(full.found()).isEqualTo(5);
+        assertThat(full.maxPages()).isEqualTo(3);
+        PostPage bare = query(Identities.anonymous(), uncounted);
+        assertThat(ids(bare)).containsExactlyElementsOf(ids(full)).containsExactly(made.get(4), made.get(3));
+        assertThat(bare.found()).isZero();
+        assertThat(bare.maxPages()).isZero();
+        Statistics statistics = sessions.getStatistics();
+        statistics.setStatisticsEnabled(true);
+        try {
+            long start = statistics.getPrepareStatementCount();
+            query(Identities.anonymous(), counted);
+            long withCount = statistics.getPrepareStatementCount() - start;
+            start = statistics.getPrepareStatementCount();
+            query(Identities.anonymous(), uncounted);
+            long without = statistics.getPrepareStatementCount() - start;
+            assertThat(without).isPositive().isEqualTo(withCount - 1);
+        } finally {
+            statistics.setStatisticsEnabled(false);
+        }
     }
 
     @Test

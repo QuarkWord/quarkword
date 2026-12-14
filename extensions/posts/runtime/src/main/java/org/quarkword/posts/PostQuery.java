@@ -104,6 +104,10 @@ import org.quarkword.core.UserId;
  * other conditions, so the page can hold more posts than its size. The count of matching posts is unchanged.
  * Whether the query is for one post, a search, an author's posts, one type's archive or an archive of terms is judged
  * before the query filters run; a query filter does not change the fetch of the added sticky posts.
+ *
+ * <p>{@code noFoundRows} (WordPress's {@code no_found_rows}, off by default) reads the page without counting the
+ * matching posts: the page reports 0 found and 0 pages, as {@code WP_Query} leaves {@code found_posts} and
+ * {@code max_num_pages} at 0, and runs one statement fewer.
  */
 public record PostQuery(
         List<String> types,
@@ -139,7 +143,8 @@ public record PostQuery(
         boolean parentInTopLevel,
         boolean parentNotInTopLevel,
         List<Long> parentInOrder,
-        boolean topLevelTermArchive) {
+        boolean topLevelTermArchive,
+        boolean noFoundRows) {
 
     /**
      * The longest search string, in bytes of UTF-8, that is searched for; a longer one is ignored, as WordPress empties
@@ -304,6 +309,7 @@ public record PostQuery(
         builder.parentNotInTopLevel = parentNotInTopLevel;
         builder.parentInOrder.addAll(parentInOrder);
         builder.topLevelTermArchive = topLevelTermArchive;
+        builder.noFoundRows = noFoundRows;
         return builder;
     }
 
@@ -342,6 +348,7 @@ public record PostQuery(
         private boolean parentNotInTopLevel;
         private final Set<Long> parentInOrder = new LinkedHashSet<>();
         private boolean topLevelTermArchive;
+        private boolean noFoundRows;
 
         private Builder() {}
 
@@ -527,6 +534,15 @@ public record PostQuery(
             return this;
         }
 
+        /**
+         * Whether the matching posts go uncounted (WordPress's {@code no_found_rows}): the page is read without the
+         * statement that counts the matches, and reports 0 found and 0 pages.
+         */
+        public Builder noFoundRows(boolean value) {
+            this.noFoundRows = value;
+            return this;
+        }
+
         /** Appends an ordering key. */
         public Builder orderBy(OrderKey key, boolean ascending) {
             orderBy.add(new PostOrder(key, ascending));
@@ -602,7 +618,8 @@ public record PostQuery(
                     parentInTopLevel,
                     parentNotInTopLevel,
                     List.copyOf(parentInOrder),
-                    topLevelTermArchive);
+                    topLevelTermArchive,
+                    noFoundRows);
         }
     }
 }

@@ -26,6 +26,7 @@ import org.quarkword.core.WordPressKeys;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostException;
 import org.quarkword.posts.PostPage;
+import org.quarkword.posts.PostPageCache;
 import org.quarkword.posts.PostQuery;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PostTypes;
@@ -258,6 +259,14 @@ public class JpaPosts implements Posts {
     public PostPage query(PostQuery query) {
         Objects.requireNonNull(query, "query");
         return queries.run(site.siteId(), query);
+    }
+
+    @Override
+    @Transactional(dontRollbackOn = {ForbiddenException.class, UnauthorizedException.class})
+    public PostPage query(PostQuery query, PostPageCache cache) {
+        Objects.requireNonNull(query, "query");
+        Objects.requireNonNull(cache, "cache");
+        return queries.run(site.siteId(), query, false, cache);
     }
 
     @Override

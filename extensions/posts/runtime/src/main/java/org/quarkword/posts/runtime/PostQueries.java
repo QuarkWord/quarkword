@@ -23,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -43,6 +44,7 @@ import org.quarkword.posts.OrderKey;
 import org.quarkword.posts.PostConditionProvider;
 import org.quarkword.posts.PostOrder;
 import org.quarkword.posts.PostPage;
+import org.quarkword.posts.PostPageCache;
 import org.quarkword.posts.PostQuery;
 import org.quarkword.posts.PostQueryFilter;
 import org.quarkword.posts.PostSearchProvider;
@@ -241,7 +243,15 @@ public class PostQueries {
      * are selected, and each snapshot holds an empty content and excerpt and no meta.
      */
     PostPage run(SiteId siteId, PostQuery requested, boolean lean) {
-        PostPage page = select(siteId, requested, lean);
+        return run(siteId, requested, lean, (asked, filtered, read) -> read.get());
+    }
+
+    /**
+     * {@link #run(SiteId, PostQuery, boolean)} with the page of the filtered query from {@code cache}: the query
+     * filters run first, then the cache answers or reads the page.
+     */
+    PostPage run(SiteId siteId, PostQuery requested, boolean lean, PostPageCache cache) {
+        PostPage page = select(siteId, requested, lean, cache);
         if (!lean) {
             return page;
         }
@@ -250,11 +260,17 @@ public class PostQueries {
                 page.posts().stream().map(PostQueries::withoutBody).toList(), page.found(), page.maxPages());
     }
 
-    private PostPage select(SiteId siteId, PostQuery requested, boolean lean) {
+    private PostPage select(SiteId siteId, PostQuery requested, boolean lean, PostPageCache cache) {
         PostQuery query = Filters.apply(
                 Filters.ordered(filters),
                 requested,
                 (filter, value) -> filter.apply(value, new QueryContext(siteId, acting.user())));
+        return Objects.requireNonNull(
+                cache.page(requested, query, () -> selectFiltered(siteId, requested, query, lean)), "page");
+    }
+
+    /** The page of {@code query}, the query filters' answer for {@code requested}, without filtering it again. */
+    private PostPage selectFiltered(SiteId siteId, PostQuery requested, PostQuery query, boolean lean) {
         List<PostSearchProvider> searchedAlso = searchProviders(query);
         Where where = new Where(siteId);
         List<String> queriedTypes = queriedTypes(requested, query);
@@ -315,7 +331,8 @@ public class PostQueries {
         paged.setFirstResult((int) Math.min(first, Integer.MAX_VALUE));
         paged.setMaxResults(perPage);
         List<PostSnapshot> rows = rows(select, columns, siteId);
-        if (rows.isEmpty()) {
+        if (rows.isEmpty() || query.noFoundRows()) {
+            // WordPress's no_found_rows leaves found_posts and max_num_pages at 0 without counting
             return new PostPage(stickyFirst(siteId, requested, query, queriedTypes, perPage, rows), 0, 0);
         }
         TypedQuery<Long> count = posts.getEntityManager()

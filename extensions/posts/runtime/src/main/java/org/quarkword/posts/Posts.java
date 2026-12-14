@@ -172,6 +172,15 @@ public interface Posts {
     PostPage query(PostQuery query);
 
     /**
+     * {@link #query}, with the page of the filtered query taken from {@code cache} when it keeps one: the query filters
+     * run first on every call, so a filter that answers differently for the same query gets its own page. This default
+     * keeps nothing in the cache.
+     */
+    default PostPage query(PostQuery query, PostPageCache cache) {
+        return query(query);
+    }
+
+    /**
      * The posts {@link #query} gives for {@code query}, in its order and under the same rules (the same visibility,
      * query filters and sticky posts), read without what a list of titles and links does not show: each snapshot's
      * {@code content} and {@code excerpt} are empty and its {@code meta} is empty. For lists of every post, such as

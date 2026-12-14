@@ -1,5 +1,6 @@
 package org.quarkword.posts;
 
+import java.util.Collection;
 import java.util.Optional;
 import java.util.OptionalInt;
 import org.quarkword.core.TermId;
@@ -52,6 +53,25 @@ public interface LinkBuilder {
 
     /** The archive of {@code author}'s posts ({@code get_author_posts_url}). */
     String author(UserId author);
+
+    /**
+     * Reads at once what the links of {@code posts} read of each (under a pretty structure, a post's categories or its
+     * author), as WordPress's caches hold them for a list; the links then read nothing more of them. Optional: a link
+     * builder that reads nothing per link does nothing.
+     */
+    default void primePosts(Collection<PostSnapshot> posts) {}
+
+    /**
+     * Reads at once the terms {@code terms} of {@code taxonomy} whose links a list writes ({@link #term}), as
+     * WordPress's term cache holds them; their links then read nothing more. Optional, as {@link #primePosts}.
+     */
+    default void primeTerms(String taxonomy, Collection<TermId> terms) {}
+
+    /**
+     * Reads at once the users {@code authors} whose archive links a list writes ({@link #author}); their links then
+     * read nothing more. Optional, as {@link #primePosts}.
+     */
+    default void primeAuthors(Collection<UserId> authors) {}
 
     /** The archive of post type {@code type} ({@code get_post_type_archive_link}); empty when it has none. */
     Optional<String> postTypeArchive(String type);
