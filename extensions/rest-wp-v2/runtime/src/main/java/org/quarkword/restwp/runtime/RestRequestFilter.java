@@ -10,6 +10,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import java.util.Optional;
+import org.quarkword.core.RequestTargets;
 import org.quarkword.core.SiteDirectory;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.SiteInfo;
@@ -150,6 +151,7 @@ public class RestRequestFilter {
      */
     private static void reroute(RoutingContext context, Entry entry) {
         context.put(ENTRY, entry);
+        context.put(RequestTargets.ORIGINAL, entry.target());
         String target = IncomingRequest.isMultipart(context.request().getHeader("Content-Type"))
                 ? RestEntryResource.MULTIPART_PATH
                 : "/route";

@@ -131,4 +131,13 @@ class PhpValuesTest {
         assertThat(PhpValues.withoutLineBreaks("a\r\nb\n")).isEqualTo("ab");
         assertThat(PhpValues.withoutLineBreaks("a b")).isEqualTo("a b");
     }
+
+    @Test
+    void addslashesAsWordPressSlashesTheQueryString() {
+        // php: addslashes("a'b\"c\\d\0e") is a\'b\"c\\d\0e
+        assertThat(PhpValues.addslashes("a'b\"c\\d\u0000e")).isEqualTo("a\\'b\\\"c\\\\d\\0e");
+        assertThat(PhpValues.addslashes("plain")).isSameAs("plain");
+        assertThat(PhpValues.stripslashes(PhpValues.addslashes("a'b\"c\\d\u0000e")))
+                .isEqualTo("a'b\"c\\d\u0000e");
+    }
 }

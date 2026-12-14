@@ -21,6 +21,16 @@ public interface MainQueryView {
     String pagenumLink(long page);
 
     /**
+     * {@code $_SERVER['REQUEST_URI']} as WordPress's blocks read it: the request's path and query as received, slashed
+     * as {@code wp_magic_quotes} leaves it. By default the main query's ({@link MainQuery#requestUri()}), else
+     * {@code ""}; the default bean answers a REST request's own (a custom query's pagination links are made on it, as
+     * WordPress makes them on the REST request's address).
+     */
+    default String requestUri() {
+        return mainQuery().map(MainQuery::requestUri).orElse("");
+    }
+
+    /**
      * {@code wp_login_url()} as the password form and the login/out block use it: https when the admin is forced to
      * it.
      */

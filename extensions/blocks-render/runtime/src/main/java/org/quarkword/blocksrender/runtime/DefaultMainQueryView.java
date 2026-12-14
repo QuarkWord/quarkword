@@ -12,6 +12,7 @@ import java.util.Optional;
 import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.MainQueryView;
 import org.quarkword.core.PostId;
+import org.quarkword.core.RequestTargets;
 import org.quarkword.core.SiteContext;
 import org.quarkword.lib.phpurl.PagenumLinks;
 import org.quarkword.posts.LinkBuilder;
@@ -43,7 +44,13 @@ public class DefaultMainQueryView implements MainQueryView {
 
     @Override
     public String pagenumLink(long page) {
-        return pagenumLink(links.home(), requestUri(), site.options().string("permalink_structure", ""), page);
+        return pagenumLink(links.home(), rawRequestUri(), site.options().string("permalink_structure", ""), page);
+    }
+
+    /** The current HTTP request's raw path and query, slashed; {@code ""} outside one. */
+    @Override
+    public String requestUri() {
+        return addslashes(rawRequestUri());
     }
 
     @Override
@@ -96,8 +103,11 @@ public class DefaultMainQueryView implements MainQueryView {
         return root + "wp-login.php";
     }
 
-    /** The current HTTP request's raw path and query as received; empty outside one. */
-    private String requestUri() {
+    /**
+     * The current HTTP request's raw path and query as received (the client's, for a request the server routed again:
+     * {@link RequestTargets#ORIGINAL}); empty outside one.
+     */
+    private String rawRequestUri() {
         if (Arc.container() == null || !Arc.container().requestContext().isActive() || !requests.isResolvable()) {
             return "";
         }
@@ -105,7 +115,9 @@ public class DefaultMainQueryView implements MainQueryView {
         if (context == null) {
             return "";
         }
-        return rawTarget(context.request());
+        return context.get(RequestTargets.ORIGINAL) instanceof String original
+                ? original
+                : rawTarget(context.request());
     }
 
     /** The request's path as sent, then {@code ?} and its query when it has one. */

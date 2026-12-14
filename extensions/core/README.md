@@ -191,8 +191,9 @@ resolvers. `Filters.apply` passes a value through the chain: the value must not 
 fails with a `NullPointerException` naming its class, and a filter that throws stops the chain with its exception.
 
 The rendering filter interfaces are `ContentFilter` (`the_content`), `TitleFilter` (`the_title`), `ExcerptFilter`
-(`the_excerpt`) and `GetExcerptFilter` (`get_the_excerpt`: the raw excerpt becomes the one shown, generated from the
-content when empty; it runs before `ExcerptFilter`). Each takes the value and a `RenderContext`, which knows the site
+(`the_excerpt`), `GetExcerptFilter` (`get_the_excerpt`: the raw excerpt becomes the one shown, generated from the
+content when empty; it runs before `ExcerptFilter`) and `TermDescriptionFilter` (`term_description`: a term's stored
+description as an archive shows it). Each takes the value and a `RenderContext`, which knows the site
 and, with defaults for callers that have none, the post being rendered (`post()`, a `RenderPost`: WordPress's global
 `$post` with its id, type, status, parent, content, excerpt, password and meta), whether the rendering is in the loop
 of the main query (`mainLoop()`, a front singular view; REST fields and generated excerpts are not) and an excerpt
@@ -202,8 +203,8 @@ which hides another post's protected gallery), and whether the answer is served 
 `is_ssl()`: attachment URLs are then written with `https`; false unless the caller knows), and whether a REST request
 is being answered (`servingRest()`, WordPress's `wp_is_serving_rest_request()`: rest-wp-v2's post and revision fields and
 search results say so; false unless the caller knows), and a parameter of the request's query string as PHP's `$_GET`
-holds it (`queryParameter(name)`: a text, or a map for `a[]=1`; the block renderer endpoint gives its own, empty unless
-the caller knows). `RenderedAssets` is what a page prints for the assets its
+holds it (`queryParameter(name)`: a text slashed as `wp_magic_quotes` slashes it, or a map for `a[]=1`; the block
+renderer endpoint and rest-wp-v2's post and revision fields give their request's, empty unless the caller knows). `RenderedAssets` is what a page prints for the assets its
 rendering collected: `lateHeadMarkup()` before `</head>` and `footerMarkup()` at the end of the body; a page renders
 its content first, then asks, and prints nothing without a bean.
 

@@ -3,8 +3,7 @@ package org.quarkword.coreblocks.runtime.blocks;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.quarkword.blocks.BlockRenderContext;
-import org.quarkword.blocksrender.MainQuery;
-import org.quarkword.blocksrender.RenderScope;
+import org.quarkword.blocksrender.MainQueryView;
 import org.quarkword.blocksrender.supports.BlockWrapper;
 import org.quarkword.lib.phpurl.PhpUrls;
 import org.quarkword.lib.wphtml.HtmlTagProcessor;
@@ -59,11 +58,11 @@ final class PaginationLinks {
 
     /**
      * {@code <a href="…" attributes>label</a>} for page {@code page} of a custom query: {@code add_query_arg(key, page)}
-     * on the request's address as received (slashed, as WordPress reads it; empty without a main query), through
-     * {@code esc_url}. The page is written as PHP prints it.
+     * on the request's address as received ({@link MainQueryView#requestUri()}: slashed, as WordPress reads it; a REST
+     * request's own in a REST render), through {@code esc_url}. The page is written as PHP prints it.
      */
-    static String customLink(RenderScope scope, String key, String page, Label label) {
-        String uri = scope.mainQuery().map(MainQuery::requestUri).orElse("");
+    static String customLink(MainQueryView view, String key, String page, Label label) {
+        String uri = view.requestUri();
         String href = KSES.escUrl(PhpUrls.addQueryArg(key, page, uri));
         return "<a href=\"" + href + "\" " + label.attributes() + ">" + label.visible() + "</a>";
     }

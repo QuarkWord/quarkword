@@ -26,8 +26,8 @@ public interface BlockRendering {
 
     /**
      * {@link #renderServingRest(Block, OptionalLong)} with the REST request's query string, which a renderer reads
-     * through {@code RenderContext.queryParameter}: each value a {@code String}, or a {@code Map<String, Object>} of
-     * the same kind for {@code a[]=1}. The default bean ignores the query string.
+     * through {@code RenderContext.queryParameter}: each value a {@code String} (slashed, as {@code $_GET} holds it),
+     * or a {@code Map<String, Object>} of the same kind for {@code a[]=1}. The default bean ignores the query string.
      */
     default String renderServingRest(Block parsed, OptionalLong postId, Map<String, Object> query) {
         return renderServingRest(parsed, postId);

@@ -60,10 +60,12 @@ public interface RenderContext {
     }
 
     /**
-     * A parameter of the request's query string as PHP's {@code $_GET} holds it: a {@code String}, or for
-     * {@code a[]=1} and {@code a[k]=1} a {@code Map<String, Object>} of the same kind; empty when the query string has
-     * none or the caller does not know it. The block renderer endpoint gives it (WordPress's blocks read
-     * {@code $_GET} there too); a front-end page gives its query string through the main query instead.
+     * A parameter of the request's query string as PHP's {@code $_GET} holds it: a {@code String} slashed as
+     * {@code wp_magic_quotes} slashes it ({@code a'b} is {@code a\'b}), or for {@code a[]=1} and {@code a[k]=1} a
+     * {@code Map<String, Object>} of the same kind; empty when the query string has none or the caller does not know
+     * it. The REST renders give it (the block renderer endpoint, and the rendered content of posts and revisions:
+     * WordPress's blocks read {@code $_GET} there too); a front-end page gives its query string through the main query
+     * instead, slashed the same way.
      */
     default Optional<Object> queryParameter(String name) {
         return Optional.empty();

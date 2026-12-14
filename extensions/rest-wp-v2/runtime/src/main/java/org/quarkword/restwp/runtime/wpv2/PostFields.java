@@ -95,8 +95,8 @@ class PostFields {
 
     /**
      * The rendering of one post for a REST field: the post as WordPress's global post, outside the loop of the main
-     * query, with the request's excerpt length and scheme; a post's password counts as given when {@code given} says
-     * so.
+     * query, with the request's excerpt length, scheme and query string (as {@code $_GET} holds it, which a block in
+     * the content reads); a post's password counts as given when {@code given} says so.
      */
     record Rendering(
             SiteId site,
@@ -104,7 +104,8 @@ class PostFields {
             OptionalInt excerptLength,
             boolean secure,
             Optional<String> requestHost,
-            Predicate<PostId> given)
+            Predicate<PostId> given,
+            Map<String, Object> query)
             implements RenderContext {
 
         @Override
@@ -115,6 +116,11 @@ class PostFields {
         @Override
         public boolean servingRest() {
             return true;
+        }
+
+        @Override
+        public Optional<Object> queryParameter(String name) {
+            return Optional.ofNullable(query.get(name));
         }
     }
 
@@ -466,7 +472,8 @@ class PostFields {
                 length,
                 request.secure(),
                 requestHost(request),
-                id -> (lifted && id.equals(post.id())) || passCookies.unlocks(id, request));
+                id -> (lifted && id.equals(post.id())) || passCookies.unlocks(id, request),
+                BlockRendererController.query(request.queryParams()));
     }
 
     /**

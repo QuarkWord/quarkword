@@ -69,7 +69,7 @@ public class QueryPaginationPreviousRenderer implements BlockRenderer {
                 long maxPages = queries.custom(context, page).maxPages();
                 long last = pages == 0 || pages > maxPages ? maxPages : pages;
                 if (page <= last) {
-                    html = PaginationLinks.customLink(scope, key, Long.toString(page - 1), label);
+                    html = PaginationLinks.customLink(view, key, Long.toString(page - 1), label);
                 }
             }
         }

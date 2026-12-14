@@ -63,15 +63,16 @@ class RevisionFields {
     private static final List<String> EDIT = List.of("edit");
 
     /**
-     * A revision's rendering: the revision as the post rendered, with the request's scheme; another post's password
-     * counts as given when the request's password cookie holds it.
+     * A revision's rendering: the revision as the post rendered, with the request's scheme and query string (as
+     * {@code $_GET} holds it); another post's password counts as given when the request's password cookie holds it.
      */
     record Rendering(
             SiteId site,
             Optional<RenderPost> post,
             boolean secure,
             Optional<String> requestHost,
-            Predicate<PostId> given)
+            Predicate<PostId> given,
+            Map<String, Object> query)
             implements RenderContext {
 
         @Override
@@ -82,6 +83,11 @@ class RevisionFields {
         @Override
         public boolean servingRest() {
             return true;
+        }
+
+        @Override
+        public Optional<Object> queryParameter(String name) {
+            return Optional.ofNullable(query.get(name));
         }
     }
 
@@ -266,7 +272,8 @@ class RevisionFields {
                 Optional.of(values.rendered()),
                 request.secure(),
                 PostFields.requestHost(request),
-                id -> passCookies.unlocks(id, request));
+                id -> passCookies.unlocks(id, request),
+                BlockRendererController.query(request.queryParams()));
         if (routes.has("title") && fields.includes("title")) {
             ObjectNode title = data.putObject("title");
             if (fields.includes("title.raw")) {

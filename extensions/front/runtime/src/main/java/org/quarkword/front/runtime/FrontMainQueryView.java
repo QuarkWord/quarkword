@@ -18,6 +18,7 @@ import java.util.function.Predicate;
 import org.quarkword.blocksrender.MainQueryView;
 import org.quarkword.blocksrender.Queried;
 import org.quarkword.core.PostId;
+import org.quarkword.core.RequestTargets;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteOptions;
 import org.quarkword.front.FrontFlags;
@@ -76,11 +77,7 @@ public class FrontMainQueryView implements MainQueryView {
     @Override
     public String pagenumLink(long page) {
         return PagenumLinks.link(
-                urls.home(),
-                PhpStrings.addslashes(requestUri()),
-                site.options().string("permalink_structure", ""),
-                page,
-                true);
+                urls.home(), requestUri(), site.options().string("permalink_structure", ""), page, true);
     }
 
     @Override
@@ -102,8 +99,17 @@ public class FrontMainQueryView implements MainQueryView {
                 .orElse(false);
     }
 
+    /**
+     * The page's address as sent, slashed as {@code wp_magic_quotes} leaves {@code $_SERVER['REQUEST_URI']}; else the
+     * current HTTP request's (a REST request's) raw path and query, slashed; empty outside one.
+     */
+    @Override
+    public String requestUri() {
+        return PhpStrings.addslashes(rawRequestUri());
+    }
+
     /** The page's address as sent; else the current HTTP request's raw path and query; empty outside one. */
-    private String requestUri() {
+    private String rawRequestUri() {
         Optional<CurrentPage.Page> page = currentPage.page();
         if (page.isPresent()) {
             return page.get().entry().target();
@@ -114,6 +120,10 @@ public class FrontMainQueryView implements MainQueryView {
         RoutingContext context = requests.get().getCurrent();
         if (context == null) {
             return "";
+        }
+        if (context.get(RequestTargets.ORIGINAL) instanceof String original) {
+            // a request the server routed again (a REST request): the address the client asked for
+            return original;
         }
         HttpServerRequest request = context.request();
         String path = request.path() == null ? "" : request.path();

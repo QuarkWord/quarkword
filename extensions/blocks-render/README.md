@@ -281,10 +281,10 @@ never see each other's ids, guards, caches or interactivity state (`RenderScopeS
   `clean_post_cache` does, a save, trash, restore, deletion or new parent of the post in the request and the embed
   cache's own meta write forget the read, and the next call reads the database again. `primePosts(ids)` is
   `_prime_post_caches`: a loop reads its posts together (`Posts.find` of many ids, one statement per thousand, with the
-  same read rule), so the post blocks of its items read none of them again. A write that announces nothing is not
-  seen by a later render in the same request: a featured image set, or an attachment's alternative text or metadata
-  written as post meta, after the post or attachment was read keeps the earlier read until the request ends (WordPress
-  sees it at once). Front requests render once and REST writes finish before they render, so neither meets this.
+  same read rule), so the post blocks of its items read none of them again. A meta value written in the request
+  (`PostMetaChanged`: a featured image set or removed, a `PostMeta` write, the embed cache's) forgets the post's read
+  too, so a later render sees it, as WordPress does; an attachment's alternative text and metadata are media fields,
+  whose edits fire `AttachmentEdited`, which forgets it as well.
 - `interactivity()` collects `wp_interactivity_state` and `wp_interactivity_config` per store namespace, merged as
   PHP's `array_replace_recursive` merges (`{"l":[1,2]}` then `{"l":[3]}` gives `{"l":[3,2]}`, as a php run shows).
   Nothing prints them until the interactivity module does.
@@ -292,6 +292,11 @@ never see each other's ids, guards, caches or interactivity state (`RenderScopeS
 `RenderChains` (`@ApplicationScoped`) runs WordPress's post template functions for a post of a loop or a context, on
 the application's chain beans:
 
+- `termDescription(description)` is `term_description()`'s filters: the `TermDescriptionFilter` chain, whose beans
+  here are WordPress's `wptexturize` (the content's, which leaves the registered shortcodes' tags alone),
+  `convert_chars`, `wpautop` and `shortcode_unautop`. `termTitle(name, taxonomy)` is what `single_cat_title` and
+  `single_tag_title` run over a category's or a tag's name (the same `wptexturize`, then `strip_tags`); another
+  taxonomy's name is returned as given, as `single_term_title` has no filters.
 - `title(post)` is `get_the_title` on the front end, then `the_title`: `Protected: ` before the title of a post with a
   password (whatever the cookie), else `Private: ` before that of a private post, then the `TitleFilter` chain.
 - `passwordRequired(post)` is `post_password_required`: the post has a password and the request's outer render context
@@ -734,9 +739,9 @@ post being rendered must be readable by the viewer (the posts module's read rule
 gallery is empty, unless the render context says the visitor gave that password (`RenderContext.passwordGiven`: the
 REST API and the front page answer it from the request's `wp-postpass_` cookie, as WordPress reads it; a password of
 `0` is none). The
-order follows WordPress's query: the orderby value URL-decoded and split on spaces into the keys it knows,
-case-sensitive, unknown ones skipped, by date when none is known, every key (`post__in` too) in the one direction,
-ties by id. An id list is read 1,000 ids at a time and ordered in memory, so any length stays below the databases'
+order follows WordPress's query, read as every query reads it (`PostOrders.parse`): the orderby value URL-decoded and
+split on spaces into the keys it knows, case-sensitive, unknown ones skipped, by date when none is known, every key
+(`post__in` too) in the one direction, `rand` at random, `none` nothing; ties by id (D31). An id list is read 1,000 ids at a time and ordered in memory, so any length stays below the databases'
 bind limits; `DoShortcodeFilter` hands the step's render context to the handlers (`ShortcodeRendering`). The tags go through
 `tag_escape` and must be elements of the KSES `post` list (else `dl`, `dt`, `dd`); without HTML5 galleries the
 markup carries WordPress's inline style block and row breaks. Each image is `wp_get_attachment_image` without loading
@@ -1283,7 +1288,7 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D28 | There are no `img_caption_shortcode`, `img_caption_shortcode_width` and `shortcode_atts_caption` filters and no `post_gallery`, `use_default_gallery_style`, `gallery_style` and `shortcode_atts_gallery` filters: a caption is always WordPress's default markup and width, and a gallery always WordPress's default markup, with the style block exactly when the theme does not declare HTML5 galleries. |
 | D29 | A gallery in a feed: WordPress writes a line break and one linked image per line (with `link="none"` the raw shortcode attributes leak onto the `<img>`); QuarkWord has no feeds until M3l and writes the page form. |
 | D30 | A right-to-left locale floats WordPress's old-markup gallery items right (`float: right;`); QuarkWord has no locales yet and always floats them left. |
-| D31 | Gallery orders QuarkWord cannot reproduce: `orderby="rand"` is random in WordPress and in id order here, and `RAND(n)` (seeded, so deterministic on MySQL) is an unknown key here, so the order falls back to date; `comment_count` ties every attachment, because QuarkWord stores no comment counts yet; `title` and `name` compare by the database's collation (WordPress's MySQL one), and for an `ids`/`include` list by their ASCII-lower-cased text in code-point order. |
+| D31 | Gallery and playlist orders QuarkWord cannot reproduce: their `orderby` and `order` are read as every query reads them (`PostOrders`), so `rand` is random as in WordPress, but a seeded `RAND(n)` is random too, where WordPress's MySQL repeats the order for a seed (posts D45); `comment_count` ties every attachment, because QuarkWord stores no comments; `title` and `name` compare by the database's collation (WordPress's MySQL one), and for an `ids`/`include` list by their ASCII-lower-cased text in code-point order. |
 | D32 | The post being rendered is not checked again as a gallery's parent: QuarkWord's callers render a post's content only once the viewer may see it (its password given, its status readable), where WordPress checks it again, so its own gallery shows wherever its content shows. |
 | D33 | Block style variations render no stylesheet: WordPress renders an instance's CSS from theme.json (the variation's styles, elements and inner blocks scoped to `.is-style-<name>--<n>`) and gives the block that class; the theme-styles module (M3h) renders theme.json stylesheets, and until it replaces the shipped `NoVariationCss` a block naming a styled variation (Twenty Twenty-Five's `is-style-section-1`, the core `is-style-outline` button of every theme) gets no instance class and adds no `block-style-variation-styles` CSS. It still takes its instance number, so the request's later `wp_unique_id` numbers (`wp-container-N`, duotone and variation ids) are WordPress's. A block with such a variation and custom CSS or block-level presets gets a different `wp-custom-css-` class (and rule) or `wp-settings-` class than WordPress, since those hashes cover the `className`, which carries the instance class in WordPress: they are the classes WordPress gives the same block where the variation is not registered. |
 | D34 | A block style variation `ref` that is an array stops WordPress with a PHP type error (`explode()`) and the page fails; QuarkWord drops that key (debug log), as it drops a `ref` that names nothing. A `ref` path is read in the merged theme.json's `version`, `settings` and `styles`; WordPress's merged data also holds the theme's `templateParts` and `customTemplates`, which QuarkWord's settings do not carry. |

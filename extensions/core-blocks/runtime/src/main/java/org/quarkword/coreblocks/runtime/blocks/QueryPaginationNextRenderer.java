@@ -73,7 +73,7 @@ public class QueryPaginationNextRenderer implements BlockRenderer {
             if (pages == 0 || pages > page) {
                 long maxPages = queries.custom(context, page).maxPages();
                 if (maxPages != 0 && maxPages != page) {
-                    html = PaginationLinks.customLink(scope, key, PaginationLinks.plusOne(page), label);
+                    html = PaginationLinks.customLink(view, key, PaginationLinks.plusOne(page), label);
                 }
             }
         }

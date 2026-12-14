@@ -224,8 +224,9 @@ public class BlockRendererController implements RestRouteProvider {
     }
 
     /**
-     * The request's query string as PHP's {@code $_GET} holds it, which WordPress's blocks read during this render:
-     * each value a text, or for {@code a[]=1} and {@code a[k]=1} a map of the same kind (a list keyed by position).
+     * The request's query string as PHP's {@code $_GET} holds it, which WordPress's blocks read during a REST render:
+     * each value a text slashed as {@code wp_magic_quotes} slashes it ({@code a'b} is {@code a\'b}), or for
+     * {@code a[]=1} and {@code a[k]=1} a map of the same kind (a list keyed by position).
      */
     static Map<String, Object> query(ObjectNode parsed) {
         Map<String, Object> out = new LinkedHashMap<>();
@@ -244,6 +245,6 @@ public class BlockRendererController implements RestRouteProvider {
             }
             return list;
         }
-        return value.isNull() ? "" : value.asText();
+        return value.isNull() ? "" : org.quarkword.core.runtime.PhpValues.addslashes(value.asText());
     }
 }

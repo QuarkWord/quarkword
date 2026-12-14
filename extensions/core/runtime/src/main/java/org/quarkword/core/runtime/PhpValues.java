@@ -329,6 +329,26 @@ public final class PhpValues {
     }
 
     /**
+     * PHP's {@code addslashes}, as {@code wp_magic_quotes} applies it to {@code $_GET}: a backslash before every
+     * {@code '}, {@code "} and backslash, and a NUL written {@code \0}.
+     */
+    public static String addslashes(String text) {
+        StringBuilder out = null;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\'' || c == '"' || c == '\\' || c == '\u0000') {
+                if (out == null) {
+                    out = new StringBuilder(text.length() + 8).append(text, 0, i);
+                }
+                out.append('\\').append(c == '\u0000' ? '0' : c);
+            } else if (out != null) {
+                out.append(c);
+            }
+        }
+        return out == null ? text : out.toString();
+    }
+
+    /**
      * PHP's {@code stripslashes}: a backslash goes and the character after it stays, {@code \0} is a NUL, and a
      * backslash at the end goes.
      */
