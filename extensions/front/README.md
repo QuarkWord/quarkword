@@ -58,8 +58,9 @@ What a link reads is kept for the request, as WordPress's object cache keeps ter
 `%category%` structure (as `Terms.postTerms` gives them to the viewer). A list of links (a post template, latest posts,
 an archives list, a REST collection) marks its posts, terms and authors, and the first link that needs one reads all
 the marked ones at once; a list whose links need none reads nothing more. A term created, updated or deleted, a post's
-new terms, or a change of a user's roles in the request forget them. A profile written in the request fires no event:
-its author links keep the nicename read first, where WordPress reads it again. An archives list of posts under
+new terms, a change of a user's roles, or a renamed profile (`UserProfileChanged`) in the request forget them, as
+WordPress reads them again. Inside a transaction that already loaded the profile, the read again returns the loaded
+values; the next request links the new ones. An archives list of posts under
 `%category%` therefore costs the same statements for 5 posts as for 15 (WordPress reads each post's categories: 2
 statements a post).
 
@@ -70,7 +71,7 @@ controller does: `resolve(rawPath, query, viewer)` runs the request parser (the 
 permalink settings and the registered post types and taxonomies, and the public query variables of the query string),
 the conditional flags, the main query as `WP_Query` builds it (types, dates, the `w` week under `start_of_week`, slug
 and id, authors, order with search relevance, search, term filters (a term of a hierarchical taxonomy, from `cat`,
-`category_name` or a custom taxonomy's query variable, with its descendants), paging, sticky posts first on a home list)
+`category_name` or a custom taxonomy's query variable, with its descendants), paging, sticky posts first on a home list's first page, and on every page without paging)
 as the `Viewer`, with WordPress's readings of the variables: a post format named by its slug alone
 (`?post_format=aside`, `/type/aside/`) is its term `post-format-aside`, and a `post_format` variable, even an empty one,
 makes the queried types the format taxonomy's (`post`), whatever `post_type` says; a `taxonomy` WordPress registers as not publicly

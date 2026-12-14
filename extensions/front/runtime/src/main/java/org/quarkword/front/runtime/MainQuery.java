@@ -112,7 +112,8 @@ public class MainQuery {
         query.perPage(clamp(option));
         long paged = number(vars, "paged");
         page(paged, perPage(option), query);
-        query.stickyFirst(parsed.flags().home() && paged <= 1);
+        // WordPress puts the sticky posts first on the first page; without paging (-1) every page is the first
+        query.stickyFirst(parsed.flags().home() && (perPage(option) == -1 || paged <= 1));
         return Optional.of(query.build());
     }
 

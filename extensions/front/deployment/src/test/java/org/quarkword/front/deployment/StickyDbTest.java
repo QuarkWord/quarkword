@@ -7,9 +7,11 @@ import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.core.PostId;
 import org.quarkword.front.FrontRequest;
 
 /** Sticky posts on the home list and the posts page, and nowhere else. */
@@ -52,6 +54,15 @@ class StickyDbTest {
         assertThat(first.posts().maxPages()).isEqualTo(3);
         assertThat(ids(cast.get("paged=2"))).containsExactly(cast.p3, cast.p2, cast.p1);
         assertThat(ids(cast.get("paged=3"))).containsExactly(cast.p7);
+    }
+
+    @Test
+    void withoutPagingEveryPageLeadsWithTheStickyPost() throws Exception {
+        // php: posts_per_page -1 on /?paged=2 lists every post with the sticky one first, as on the first page
+        cast.option("posts_per_page", "-1");
+        List<PostId> first = ids(cast.get(""));
+        assertThat(first).containsExactly(cast.p7, cast.p10, cast.p9, cast.p8, cast.p3, cast.p2, cast.p1);
+        assertThat(ids(cast.get("paged=2"))).isEqualTo(first);
     }
 
     @Test
