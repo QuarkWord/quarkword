@@ -801,6 +801,11 @@ class MediaProcessDbTest {
                     .as("original %s", name)
                     .isInstanceOf(IllegalArgumentException.class);
         }
+        // and the other way: a sub-site's snapshot naming the main site's file (no sites/ prefix) is not read there
+        TestData.member(dataSource, other, bob, "[\"administrator\"]");
+        MediaSnapshot mainKeyOnOther = with(big, "post", with(big.post(), "site", other));
+        assertThatThrownBy(() -> on(other, bob, () -> media.missingSizes(mainKeyOnOther)))
+                .isInstanceOf(IllegalArgumentException.class);
         // a post that is no attachment
         MediaSnapshot notAnAttachment = with(big, "post", with(big.post(), "type", "post"));
         assertThatThrownBy(() -> as(carol, () -> media.missingSizes(notAnAttachment)))
