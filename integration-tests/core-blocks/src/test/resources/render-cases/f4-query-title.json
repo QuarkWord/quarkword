@@ -1061,6 +1061,128 @@
       "title": "a search of 1601 bytes",
       "url": "/?s=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "markup": "<!-- wp:query-title {\"type\":\"search\"} /-->"
+    },
+    {
+      "id": "title-format-short",
+      "title": "each query title on a format named by its slug alone",
+      "url": "/?post_format=aside",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-format-short-pretty",
+      "title": "each query title on the pretty format archive",
+      "url": "/type/aside/",
+      "permalinkStructure": "/%postname%/",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-authors-two",
+      "title": "each query title on two authors, the higher id first",
+      "url": "/?author={id:carol},{id:bob}",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-authors-excluded-pair",
+      "title": "each query title on an author and an excluded one",
+      "url": "/?author={id:carol},-{id:bob}",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-author-name-and-id",
+      "title": "each query title on an author name with another author id",
+      "url": "/?author_name=bob&author={id:carol}",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-search-array",
+      "title": "each query title on a search given as an array",
+      "url": "/?s%5B%5D=x",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-search-pretty-encoded",
+      "title": "each query title on a pretty search holding an encoded character",
+      "url": "/search/a%3Cb/",
+      "permalinkStructure": "/%postname%/",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-search-1600-slashed",
+      "title": "a search of 1,600 bytes that its slashes take past the limit",
+      "url": "/?s=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa%27",
+      "markup": "<!-- wp:query-title {\"type\":\"search\"} /-->"
+    },
+    {
+      "id": "title-search-1600-slashed-kept",
+      "title": "a search of 1,599 bytes that its slashes take to the limit",
+      "url": "/?s=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa%27",
+      "markup": "<!-- wp:query-title {\"type\":\"search\"} /-->"
+    },
+    {
+      "id": "title-search-long-url",
+      "title": "a search in an address of 4,800 characters",
+      "url": "/?s=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-taxonomy-nav-menu",
+      "title": "each query title on a menu taxonomy pair",
+      "url": "/?taxonomy=nav_menu&term=x",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-search-invalid-utf8",
+      "title": "each query title on a search that is not UTF-8",
+      "url": "/?s=%C3%28",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-search-invalid-byte",
+      "title": "each query title on a search holding a byte that is not UTF-8",
+      "url": "/?s=a%FFb",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-search-line-break",
+      "title": "each query title on a search holding a line break",
+      "url": "/?s=a%0Ab",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-author-name-excluded",
+      "title": "each query title on an author name its excluded list names",
+      "url": "/?author=-{id:bob}&author_name=bob",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-author-name-other-excluded",
+      "title": "each query title on an author name with another author excluded",
+      "url": "/?author=-{id:carol}&author_name=bob",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-format-with-type",
+      "title": "each query title on a format with a page type",
+      "url": "/?post_format=aside&post_type=page",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-search-format-empty",
+      "title": "each query title on a search with an empty format",
+      "url": "/?s=other&post_format=",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-type-format-empty",
+      "title": "each query title on a page type with an empty format",
+      "url": "/?post_type=page&post_format=",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
+    },
+    {
+      "id": "title-name-invalid-byte",
+      "title": "each query title on a post name holding a byte that is not UTF-8",
+      "url": "/?name=alpha%FF",
+      "markup": "[a]<!-- wp:query-title {\"type\":\"archive\"} /-->[an]<!-- wp:query-title {\"type\":\"archive\",\"showPrefix\":false} /-->[s]<!-- wp:query-title {\"type\":\"search\"} /-->[sn]<!-- wp:query-title {\"type\":\"search\",\"showSearchTerm\":false} /-->[p]<!-- wp:query-title {\"type\":\"post-type\"} /-->[pn]<!-- wp:query-title {\"type\":\"post-type\",\"showPrefix\":false} /-->[none]<!-- wp:query-title /-->[bogus]<!-- wp:query-title {\"type\":\"bogus\"} /-->[empty]<!-- wp:query-title {\"type\":\"\"} /-->[Arch]<!-- wp:query-title {\"type\":\"Archive\"} /-->"
     }
   ]
 }

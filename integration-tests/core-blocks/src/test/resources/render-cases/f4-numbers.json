@@ -559,6 +559,12 @@
         "posts_per_page": "3"
       },
       "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"ignore\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
+    },
+    {
+      "id": "numbers-inherit-paged-huge",
+      "title": "an inheriting query on the main query's page 99999999999999999999",
+      "url": "/?paged=99999999999999999999",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true}} --><div class=\"wp-block-query\"><!-- wp:query-pagination-numbers /--></div><!-- /wp:query -->"
     }
   ]
 }

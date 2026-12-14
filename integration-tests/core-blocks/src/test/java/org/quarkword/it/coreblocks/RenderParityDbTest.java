@@ -53,14 +53,14 @@ class RenderParityDbTest {
      * {@code f2-footnotes.json}, the 11 of {@code f2-playlist.json} and the 19 of {@code f2-mixed.json} times the 10
      * aspects, less 56 covered. Each family's file raises it by its own cases times the aspects, less those covered:
      * the 65 cases of {@code f4-post-template.json} add 648 (2 covered), the 45 of
-     * {@code f4-query.json} 450, the 83 of {@code f4-pagination.json} 830, the 85 of {@code f4-numbers.json} 848
-     * (2 covered), the 106 of {@code f4-no-results-total.json} 1,057 (3 covered), the 148 of
-     * {@code f4-query-title.json} 1,469 (11 covered), the 57 of {@code f4-terms.json} 567 (3 covered), the 38 of
+     * {@code f4-query.json} 450, the 84 of {@code f4-pagination.json} 840, the 86 of {@code f4-numbers.json} 858
+     * (2 covered), the 110 of {@code f4-no-results-total.json} 1,097 (3 covered), the 168 of
+     * {@code f4-query-title.json} 1,669 (11 covered), the 58 of {@code f4-terms.json} 577 (3 covered), the 38 of
      * {@code f4-latest-posts.json} 368 (12 covered), the 77 of {@code f4-archives.json} 769 (1 covered), the 38 of
      * {@code f4-categories.json} 378 (2 covered), the 20 of {@code f4-tag-cloud.json} 199 (1 covered), the 125 of
      * {@code f4-calendar.json} 1,246 (4 covered).
      */
-    static final int MIN_COMPARISONS = 9982;
+    static final int MIN_COMPARISONS = 10252;
 
     static final Path CASES = RenderParityRun.CASE_FOLDERS.get(0);
 

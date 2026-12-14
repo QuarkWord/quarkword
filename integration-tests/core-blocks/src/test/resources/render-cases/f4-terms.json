@@ -347,6 +347,13 @@
       "title": "term blocks outside a template on the home",
       "url": "/",
       "markup": "<!-- wp:term-template --><!-- wp:term-name /--><!-- /wp:term-template -->[name]<!-- wp:term-name /-->[link]<!-- wp:term-name {\"isLink\":true,\"level\":3} /-->[count]<!-- wp:term-count /-->[angle]<!-- wp:term-count {\"bracketType\":\"angle\"} /-->[desc]<!-- wp:term-description /-->[descal]<!-- wp:term-description {\"textAlign\":\"center\"} /-->"
+    },
+    {
+      "id": "terms-archive-format-pretty",
+      "title": "the term blocks on the pretty format archive",
+      "url": "/type/aside/",
+      "permalinkStructure": "/%postname%/",
+      "markup": "[name]<!-- wp:term-name /-->[link]<!-- wp:term-name {\"isLink\":true,\"level\":3} /-->[count]<!-- wp:term-count /-->[angle]<!-- wp:term-count {\"bracketType\":\"angle\"} /-->[desc]<!-- wp:term-description /-->[descal]<!-- wp:term-description {\"textAlign\":\"center\"} /-->"
     }
   ]
 }
