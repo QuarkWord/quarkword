@@ -235,6 +235,33 @@ class PostArchivesDbTest {
     }
 
     @Test
+    void theCalendarsDaysInMonthsThatChangeTheirOffset() throws Exception {
+        // Paris moves its clocks on 30 March and 26 October 2025: the posts at the first and the last second of each
+        // local month, and around each change, count for their local days, in one grouped statement a month
+        SiteId paris = fixtureSite("Europe/Paris");
+        for (String local : List.of(
+                "2025-02-28 23:59:59",
+                "2025-03-01 00:00:00",
+                "2025-03-30 01:59:59",
+                "2025-03-30 03:00:00",
+                "2025-03-31 23:59:59",
+                "2025-04-01 00:00:00",
+                "2025-09-30 23:59:59",
+                "2025-10-01 00:00:00",
+                "2025-10-26 01:30:00",
+                "2025-10-26 03:30:00",
+                "2025-10-31 23:59:59",
+                "2025-11-01 00:00:00")) {
+            post(paris, "post", "publish", local);
+        }
+        calendar(paris, YearMonth.of(2025, 2), List.of(10, 28), YearMonth.of(2025, 1), YearMonth.of(2025, 3));
+        calendar(paris, YearMonth.of(2025, 3), List.of(1, 3, 15, 30, 31), YearMonth.of(2025, 2), YearMonth.of(2025, 4));
+        calendar(paris, YearMonth.of(2025, 9), List.of(30), YearMonth.of(2025, 7), YearMonth.of(2025, 10));
+        calendar(paris, YearMonth.of(2025, 10), List.of(1, 26, 31), YearMonth.of(2025, 9), YearMonth.of(2025, 11));
+        calendar(paris, YearMonth.of(2025, 11), List.of(1), YearMonth.of(2025, 10), YearMonth.of(2026, 12));
+    }
+
+    @Test
     void onlyAPublishedPostMakesTheCalendarShow() throws Exception {
         assertThat(on(site, () -> archives.hasPublishedPosts("post"))).isTrue();
         SiteId privateOnly = TestData.site(dataSource);

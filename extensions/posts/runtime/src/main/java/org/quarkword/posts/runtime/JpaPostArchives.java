@@ -35,8 +35,8 @@ import org.quarkword.posts.PostArchives;
 /**
  * The archive and calendar counts over the site's published posts. Local dates are the GMT dates in the site's zone,
  * computed here rather than in the database, so both databases agree whatever time zone tables they hold. The groups
- * read one row per distinct post date; the calendar's days are found one day at a time (at most one query per day of
- * the month), and the neighbour months with one query each, so a month holding many posts costs no more than one
+ * read one row per distinct post date; the calendar's days are one grouped statement over the month (a row per day
+ * with a post), and the neighbour months one statement each, so a month holding many posts costs no more than one
  * holding a few.
  */
 @ApplicationScoped
@@ -201,20 +201,29 @@ public class JpaPostArchives implements PostArchives {
             return days;
         }
         ZoneId zone = site.zone();
+        Instant from = startOf(month.atDay(1), zone);
         Instant until = startOf(month.plusMonths(1).atDay(1), zone);
-        LocalDate day = month.atDay(1);
-        // each step finds the first post at or after the start of a day, then moves to the day after that post's
-        while (YearMonth.from(day).equals(month)) {
-            Optional<Instant> first = bound(false, postType, startOf(day, zone), until);
-            if (first.isEmpty()) {
-                break;
+        if (!from.isBefore(until)) {
+            return days;
+        }
+        // one statement: the local days of the month's posts, grouped by the database, the zone's transitions within
+        // the month written into it as for the archives
+        List<Piece> pieces = pieces(zone, from, until);
+        boolean postgresql = Dialects.postgresql(posts.getSession());
+        for (int start = 0; start < pieces.size(); start += MAX_PIECES) {
+            List<Piece> run = pieces.subList(start, Math.min(start + MAX_PIECES, pieces.size()));
+            Instant runFrom = start == 0 ? from : run.getFirst().from();
+            Optional<Instant> runUntil = start + MAX_PIECES < pieces.size()
+                    ? Optional.of(pieces.get(start + MAX_PIECES).from())
+                    // an end at the last storable date is left open, as MySQL refuses the year 10000
+                    : Optional.of(until).filter(end -> end.isBefore(PostDates.STORABLE_UNTIL));
+            for (Object[] row : countRun(run, runFrom, runUntil, 3, postType, postgresql)) {
+                LocalDate local = LocalDate.of(
+                        ((Number) row[0]).intValue(), ((Number) row[1]).intValue(), ((Number) row[2]).intValue());
+                if (YearMonth.from(local).equals(month)) {
+                    days.add(local.getDayOfMonth());
+                }
             }
-            LocalDate found = PostDates.toLocal(first.get(), zone).toLocalDate();
-            if (!YearMonth.from(found).equals(month)) {
-                break;
-            }
-            days.add(found.getDayOfMonth());
-            day = found.plusDays(1);
         }
         return days;
     }
