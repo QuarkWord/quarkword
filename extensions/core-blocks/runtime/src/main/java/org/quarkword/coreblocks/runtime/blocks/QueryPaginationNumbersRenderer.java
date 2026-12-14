@@ -113,7 +113,7 @@ public class QueryPaginationNumbersRenderer implements BlockRenderer {
         if (total < 2) {
             return Optional.empty();
         }
-        int paged = main.get().paged();
+        long paged = main.get().paged();
         Window window = window(paged == 0 ? 1 : paged, total, midSize, maxItems);
         String structure = site.options().string("permalink_structure", "");
         return Optional.of(PaginateArgs.forRequest(view.pagenumLink(1), structure, (int) total, window.current())

@@ -151,7 +151,7 @@ public class BreadcrumbItems {
             return List.of();
         }
         boolean home = is(query, "is_home");
-        int paged = query.map(MainQuery::paged).orElse(0);
+        long paged = query.map(MainQuery::paged).orElse(0L);
         int page = query.map(MainQuery::page).orElse(0);
         List<Item> items = new ArrayList<>();
         if (flag(attributes.get("showHomeItem"), true)) {
@@ -188,7 +188,7 @@ public class BreadcrumbItems {
     }
 
     /** The archive's items: a date, a term, a post type or an author. */
-    private void archive(List<Item> items, MainQuery query, int paged) {
+    private void archive(List<Item> items, MainQuery query, long paged) {
         if (query.is("is_date")) {
             date(items, query, paged);
             return;
@@ -220,7 +220,7 @@ public class BreadcrumbItems {
      * year, the first four, the next two and the two after those digits of {@code m}. A part is linked to its own
      * archive when a deeper part follows.
      */
-    private void date(List<Item> items, MainQuery query, int paged) {
+    private void date(List<Item> items, MainQuery query, long paged) {
         int year = number(query.queryVar("year").orElse(""));
         int month = number(query.queryVar("monthnum").orElse(""));
         int day = number(query.queryVar("day").orElse(""));
@@ -401,11 +401,11 @@ public class BreadcrumbItems {
     }
 
     /** The deepest item of a listing: plain, or linked to the listing's first page past that page. */
-    private Item deepest(String label, int paged) {
+    private Item deepest(String label, long paged) {
         return paged > 1 ? Item.linked(label, view.pagenumLink(1)) : Item.plain(label);
     }
 
-    private static void pageItem(List<Item> items, int page) {
+    private static void pageItem(List<Item> items, long page) {
         if (page > 1) {
             items.add(Item.plain("Page " + PostTimeToReadRenderer.thousands(page)));
         }

@@ -33,7 +33,7 @@ public final class PagenumLinks {
      * @param page the page number
      * @param escape true for {@code esc_url} (as in HTML), false for {@code esc_url_raw}
      */
-    public static String link(String homeUrl, String requestUri, String permalinkStructure, int page, boolean escape) {
+    public static String link(String homeUrl, String requestUri, String permalinkStructure, long page, boolean escape) {
         Objects.requireNonNull(homeUrl, "homeUrl");
         Objects.requireNonNull(requestUri, "requestUri");
         Objects.requireNonNull(permalinkStructure, "permalinkStructure");
@@ -49,7 +49,7 @@ public final class PagenumLinks {
         String result;
         if (!usingPermalinks(structure)) {
             String base = PhpUrls.trailingslashit(home);
-            result = page > 1 ? PhpUrls.addQueryArg("paged", Integer.toString(page), base + request) : base + request;
+            result = page > 1 ? PhpUrls.addQueryArg("paged", Long.toString(page), base + request) : base + request;
         } else {
             String queryString = "";
             int[] match = queryStringMatch(request);
@@ -70,7 +70,7 @@ public final class PagenumLinks {
             parts.add(PhpUrls.untrailingslashit(request));
             if (page > 1) {
                 parts.add("page");
-                parts.add(Integer.toString(page));
+                parts.add(Long.toString(page));
             }
             // PHP's array_filter: empty parts and "0" are left out
             parts.removeIf(part -> part.isEmpty() || part.equals("0"));

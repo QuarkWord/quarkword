@@ -74,7 +74,7 @@ public class FrontMainQueryView implements MainQueryView {
     }
 
     @Override
-    public String pagenumLink(int page) {
+    public String pagenumLink(long page) {
         return PagenumLinks.link(
                 urls.home(),
                 PhpStrings.addslashes(requestUri()),

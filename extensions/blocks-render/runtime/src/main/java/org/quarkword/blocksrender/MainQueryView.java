@@ -18,7 +18,7 @@ public interface MainQueryView {
      * {@code get_pagenum_link(page)}: page {@code page} of the listing at the request's own address (a REST request's
      * too), escaped for HTML as WordPress's default is.
      */
-    String pagenumLink(int page);
+    String pagenumLink(long page);
 
     /**
      * {@code wp_login_url()} as the password form and the login/out block use it: https when the admin is forced to

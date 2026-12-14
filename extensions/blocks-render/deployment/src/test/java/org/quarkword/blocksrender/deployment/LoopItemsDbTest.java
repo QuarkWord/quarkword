@@ -104,7 +104,7 @@ class LoopItemsDbTest {
         }
 
         @Override
-        public String pagenumLink(int page) {
+        public String pagenumLink(long page) {
             return links.home() + "/?paged=" + page;
         }
 

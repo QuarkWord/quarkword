@@ -80,7 +80,7 @@ public class TestMainQueries implements MainQueryView {
     }
 
     @Override
-    public String pagenumLink(int page) {
+    public String pagenumLink(long page) {
         return PagenumLinks.link(
                 links.home(), requestUri, site.options().string("permalink_structure", ""), page, true);
     }

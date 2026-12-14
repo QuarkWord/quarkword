@@ -42,7 +42,7 @@ public class DefaultMainQueryView implements MainQueryView {
     }
 
     @Override
-    public String pagenumLink(int page) {
+    public String pagenumLink(long page) {
         return pagenumLink(links.home(), requestUri(), site.options().string("permalink_structure", ""), page);
     }
 
@@ -61,7 +61,7 @@ public class DefaultMainQueryView implements MainQueryView {
      * outside an HTTP request, as WordPress reads a missing {@code REQUEST_URI}), escaped for HTML. WordPress reads
      * {@code REQUEST_URI} as {@code wp_magic_quotes} left it, so the URI is slashed first.
      */
-    static String pagenumLink(String home, String requestUri, String permalinkStructure, int page) {
+    static String pagenumLink(String home, String requestUri, String permalinkStructure, long page) {
         return PagenumLinks.link(home, addslashes(requestUri), permalinkStructure, page, true);
     }
 

@@ -137,7 +137,7 @@ public final class ProbeBlocks {
             fields.add(postId == null || postId.isNull() ? "" : postId.asText());
             fields.add(main.map(q -> Long.toString(q.found())).orElse("0"));
             fields.add(main.map(q -> Integer.toString(q.maxPages())).orElse("0"));
-            fields.add(main.map(q -> Integer.toString(q.paged())).orElse(""));
+            fields.add(main.map(q -> Long.toString(q.paged())).orElse(""));
             List<String> conditionals = new ArrayList<>();
             for (String conditional : CONDITIONALS) {
                 if (main.map(q -> q.is(conditional)).orElse(false)) {
@@ -232,7 +232,8 @@ public final class ProbeBlocks {
         private String paginate() {
             Optional<MainQuery> main = scope.mainQuery();
             int total = main.map(MainQuery::maxPages).orElse(0);
-            int current = Math.max(1, main.map(MainQuery::paged).orElse(0));
+            int current = (int) Math.min(
+                    Integer.MAX_VALUE, Math.max(1, main.map(MainQuery::paged).orElse(0L)));
             return PaginateLinks.render(PaginateArgs.forRequest(
                     view.pagenumLink(1), site.options().string("permalink_structure", ""), total, current));
         }

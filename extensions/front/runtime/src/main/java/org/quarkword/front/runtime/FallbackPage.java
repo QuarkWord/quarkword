@@ -238,12 +238,12 @@ public class FallbackPage implements FrontRenderer {
 
     /** The link to the list page before ({@code step} -1) or after ({@code step} 1) the shown one, when it exists. */
     private Optional<String> pageLink(FrontRequest request, int step) {
-        int shown = Math.max(1, request.paged());
-        long target = (long) shown + step;
+        long shown = Math.max(1, request.paged());
+        long target = shown == Long.MAX_VALUE && step > 0 ? shown : shown + step;
         if (target < 1 || target > request.posts().maxPages()) {
             return Optional.empty();
         }
-        return Optional.of(permalinks.paged(requestTarget(), (int) target));
+        return Optional.of(permalinks.paged(requestTarget(), target));
     }
 
     /** The request's path and query as sent, from the front end's entry; {@code /} outside a front-end request. */

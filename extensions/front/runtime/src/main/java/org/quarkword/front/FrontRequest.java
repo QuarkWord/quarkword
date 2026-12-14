@@ -30,7 +30,7 @@ public record FrontRequest(
         Optional<PostQuery> query,
         PostPage posts,
         int page,
-        int paged,
+        long paged,
         int status,
         Optional<String> message,
         boolean previewArmed,

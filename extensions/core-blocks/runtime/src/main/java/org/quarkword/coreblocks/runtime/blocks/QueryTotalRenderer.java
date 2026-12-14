@@ -66,7 +66,7 @@ public class QueryTotalRenderer implements BlockRenderer {
         if (QueryContext.inherit(context)) {
             Optional<MainQuery> main = scope.mainQuery();
             found = main.map(MainQuery::found).orElse(0L);
-            page = Math.max(1, main.map(MainQuery::paged).orElse(0));
+            page = Math.max(1, main.map(MainQuery::paged).orElse(0L));
             size = main.isPresent() ? queries.optionPerPage() : 0;
         } else {
             page = QueryContext.totalPage(scope, QueryContext.pageKey(context));

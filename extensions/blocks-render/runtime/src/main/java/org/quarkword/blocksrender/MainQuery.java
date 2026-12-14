@@ -15,7 +15,8 @@ import org.quarkword.posts.PostSnapshot;
  * @param posts the main query's posts, in order
  * @param found its {@code found_posts}
  * @param maxPages its {@code max_num_pages}
- * @param paged {@code get_query_var('paged')}: 0 when not set
+ * @param paged {@code get_query_var('paged')}: 0 when not set; up to PHP's largest integer (a page of 20 digits reads
+ *     as {@code 9223372036854775807})
  * @param page {@code get_query_var('page')}: 0 when not set
  * @param conditionals the conditional tags that are true, by WordPress name ({@code is_home}, {@code is_front_page},
  *     {@code is_singular}, {@code is_single}, {@code is_page}, {@code is_attachment}, {@code is_archive},
@@ -40,7 +41,7 @@ public record MainQuery(
         List<PostSnapshot> posts,
         long found,
         int maxPages,
-        int paged,
+        long paged,
         int page,
         Set<String> conditionals,
         Optional<Queried> queried,

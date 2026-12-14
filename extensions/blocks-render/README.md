@@ -375,7 +375,7 @@ renderers, read once the view has one and then kept for the request.
 
 - `MainQuery` (a record): the posts, `found` (`found_posts`; a one-post query counts its post even when the viewer may
   not see it, and has no pages, as in WordPress), `maxPages` (`max_num_pages`), `paged` and `page` (`get_query_var`, 0
-  when not set), `conditionals` (the conditional tags that hold, by WordPress name: `is_home`, `is_front_page`,
+  when not set; `paged` up to PHP's largest integer, which a page of 20 digits reads as), `conditionals` (the conditional tags that hold, by WordPress name: `is_home`, `is_front_page`,
   `is_singular`, `is_single`, `is_page`, `is_attachment`, `is_archive`, `is_category`, `is_tag`, `is_tax`,
   `is_author`, `is_date`, `is_year`, `is_month`, `is_day`, `is_time`, `is_search`, `is_404`, `is_paged`,
   `is_post_type_archive`, `is_preview`; `is(name)` asks one), `queried` (`get_queried_object` as a `Queried`: a post,

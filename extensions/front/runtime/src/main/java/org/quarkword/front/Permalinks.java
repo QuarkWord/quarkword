@@ -60,7 +60,7 @@ public interface Permalinks {
      * path and any {@code paged} argument removed, a trailing {@code page/N} replaced), not escaped for HTML
      * ({@code esc_url_raw}).
      */
-    String paged(String requestPathAndQuery, int n);
+    String paged(String requestPathAndQuery, long n);
 
     /** Whether the site is in plain mode (empty permalink structure). */
     boolean plain();

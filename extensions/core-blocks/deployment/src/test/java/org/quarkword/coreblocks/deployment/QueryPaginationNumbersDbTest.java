@@ -429,11 +429,11 @@ class QueryPaginationNumbersDbTest {
                 .isEqualTo(DIV + "</div>");
         assertThat(inherit("/?p=4", 0, 0, Set.of("is_single", "is_singular"), query(INHERIT, NUMBERS)))
                 .isEqualTo(DIV + "</div>");
-        // the largest paged: nothing current
+        // the largest paged, PHP_INT_MAX as WordPress reads 99999999999999999999: nothing current
         assertThat(inherit(
                         "/?paged=99999999999999999999",
                         2,
-                        Integer.MAX_VALUE,
+                        Long.MAX_VALUE,
                         Set.of("is_home", "is_paged"),
                         query(INHERIT, NUMBERS)))
                 .isEqualTo(wrapped("1=" + h + "/ 2=" + h + "/page/2/"));
@@ -611,7 +611,7 @@ class QueryPaginationNumbersDbTest {
     }
 
     /** {@code markup} for a visitor on a listing of {@code maxPages} pages at page {@code paged}. */
-    private String inherit(String uri, int maxPages, int paged, Set<String> conditionals, String markup) {
+    private String inherit(String uri, int maxPages, long paged, Set<String> conditionals, String markup) {
         Map<String, Object> get = new LinkedHashMap<>();
         String query = uri.indexOf('?') < 0 ? "" : uri.substring(uri.indexOf('?') + 1);
         for (String pair : query.split("&")) {
@@ -623,7 +623,7 @@ class QueryPaginationNumbersDbTest {
         return render(main(uri, get, maxPages, paged, conditionals), uri, markup);
     }
 
-    private MainQuery main(String uri, Map<String, ?> get, int maxPages, int paged, Set<String> conditionals) {
+    private MainQuery main(String uri, Map<String, ?> get, int maxPages, long paged, Set<String> conditionals) {
         List<PostSnapshot> found = maxPages == 0 ? List.of() : List.of(site.post("kilo"));
         return new MainQuery(
                 found,

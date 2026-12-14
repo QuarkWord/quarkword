@@ -89,11 +89,15 @@ public class QueryPaginationNextRenderer implements BlockRenderer {
         if (cap == 0) {
             cap = mainPages;
         }
-        int paged = main.get().paged();
+        long paged = main.get().paged();
+        if (paged == Long.MAX_VALUE) {
+            // PHP's next page is a float past the integer range, above any cap
+            return "";
+        }
         long next = (paged == 0 ? 1L : paged) + 1L;
         if (next > cap) {
             return "";
         }
-        return PaginationLinks.inheritLink(view.pagenumLink((int) next), label);
+        return PaginationLinks.inheritLink(view.pagenumLink(next), label);
     }
 }

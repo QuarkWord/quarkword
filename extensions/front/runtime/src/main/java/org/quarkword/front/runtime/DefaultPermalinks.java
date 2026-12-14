@@ -550,7 +550,7 @@ public class DefaultPermalinks implements Permalinks {
     }
 
     @Override
-    public String paged(String requestPathAndQuery, int n) {
+    public String paged(String requestPathAndQuery, long n) {
         // WordPress reads REQUEST_URI as wp_magic_quotes left it: slashed
         return PagenumLinks.link(
                 urls.home(), PhpStrings.addslashes(requestPathAndQuery), option("permalink_structure"), n, false);
