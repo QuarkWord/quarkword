@@ -353,10 +353,11 @@ class ImportJobsDbTest {
     void restartResumesFromTheCheckpoint() throws Exception {
         SiteId site = TestData.site(dataSource);
         UserId alice = admin(site, "alice");
+        Crash crash = new Crash();
         steps.script(ImportPhase.ITEMS, context -> {
             if (context.position() == 0) {
                 context.batch(1, () -> record(context, "k1"));
-                worker.stopForTest();
+                crash.stopTheWorker();
                 context.batch(2, () -> record(context, "k2"));
             } else {
                 context.batch(2, () -> record(context, "k2"));
@@ -365,6 +366,7 @@ class ImportJobsDbTest {
 
         ImportId id = start(site, alice);
         awaitRow(id, "RUNNING", ImportPhase.ITEMS, 1);
+        crash.awaitStopped();
         // a job whose heartbeat is fresh is not taken over
         worker.startForTest();
         Thread.sleep(1000);
@@ -385,11 +387,12 @@ class ImportJobsDbTest {
     void batchesCommitIndependently() throws Exception {
         SiteId site = TestData.site(dataSource);
         UserId alice = admin(site, "alice");
+        Crash crash = new Crash();
         steps.script(ImportPhase.ITEMS, context -> {
             if (context.position() == 0) {
                 context.batch(1, () -> record(context, "k1"));
                 context.batch(2, () -> record(context, "k2"));
-                worker.stopForTest();
+                crash.stopTheWorker();
                 context.batch(3, () -> record(context, "k3"));
             } else {
                 context.batch(3, () -> record(context, "k3"));
@@ -400,6 +403,7 @@ class ImportJobsDbTest {
         awaitRow(id, "RUNNING", ImportPhase.ITEMS, 2);
         assertThat(mapKeys(site)).containsExactlyInAnyOrder("k1", "k2");
 
+        crash.awaitStopped();
         worker.startForTest();
         ageHeartbeat(id);
         awaitState(id, "DONE");
@@ -970,6 +974,39 @@ class ImportJobsDbTest {
                 "update qw_import_job set heartbeat_at = " + TestDb.instant() + " where id = ?",
                 TestDb.instantText("2000-01-01T00:00:00Z"),
                 id.value());
+    }
+
+    /**
+     * A worker crash a step causes right after a checkpoint. The checkpoint is visible before the step asks the
+     * worker to stop, so a test that restarted the worker on seeing it could restart a worker that was not stopping
+     * yet (a no-op) and then lose it to the step's stop. The step holds until the test has seen the checkpoint, and
+     * the test restarts only once the stop was asked for, so this order is the only one.
+     */
+    private final class Crash {
+        private final CountDownLatch seen = latch();
+        private final CountDownLatch asked = latch();
+
+        /** On the worker's thread: waits for the test, then stops the worker as a crash would. */
+        void stopTheWorker() {
+            try {
+                if (!seen.await(WAIT.toMillis(), TimeUnit.MILLISECONDS)) {
+                    throw new IllegalStateException("the test never saw the checkpoint before the crash");
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(e);
+            }
+            worker.stopForTest();
+            asked.countDown();
+        }
+
+        /** On the test's thread, after it saw the checkpoint: returns once the worker was asked to stop. */
+        void awaitStopped() throws InterruptedException {
+            seen.countDown();
+            assertThat(asked.await(WAIT.toMillis(), TimeUnit.MILLISECONDS))
+                    .as("the step stopped the worker")
+                    .isTrue();
+        }
     }
 
     private void awaitState(ImportId id, String state) throws InterruptedException {
