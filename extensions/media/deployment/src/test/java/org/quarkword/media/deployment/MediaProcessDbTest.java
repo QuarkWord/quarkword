@@ -18,6 +18,7 @@ import jakarta.inject.Singleton;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.reflect.RecordComponent;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -765,6 +766,68 @@ class MediaProcessDbTest {
     }
 
     @Test
+    void theMissingSizesOfASnapshotAreThoseOfItsState() throws Exception {
+        MediaSnapshot stored = Identities.onSite(
+                TestData.MAIN,
+                Identities.user(carol),
+                () -> media.store(uploadOf("x.jpg", jpeg(1200, 800)).build()));
+        assertThat(stored.processing()).isEqualTo(Processing.PENDING);
+        // a run saves metadata after the snapshot was read: the snapshot keeps its own answer
+        process(stored.post().id());
+        assertThat(missing(stored.post().id())).isEmpty();
+        assertThat(as(carol, () -> media.missingSizes(stored))).isEqualTo(SIX);
+        // a partial snapshot lists what it lacks for its dimensions
+        processor.failSize(768, 512);
+        MediaSnapshot other = upload("y.jpg", jpeg(1200, 800));
+        processor.reset();
+        assertThat(other.processing()).isEqualTo(Processing.PARTIAL);
+        assertThat(as(carol, () -> media.missingSizes(other))).containsExactly("medium_large");
+    }
+
+    @Test
+    void aSnapshotNamesOnlyFilesOfThisSitesAttachments() throws Exception {
+        MediaSnapshot big = upload("big.jpg", jpeg(4000, 3000));
+        assertThat(big.originalImage()).contains("big.jpg");
+        assertThat(as(carol, () -> media.missingSizes(big))).isEmpty();
+        SiteId other = TestData.siteIn(dataSource, "UTC");
+        // this site's attachment moved under another site's uploads: that site's files are not read from here
+        MediaSnapshot moved = with(big, "storageKey", "sites/" + other.value() + "/" + big.storageKey());
+        assertThatThrownBy(() -> as(carol, () -> media.missingSizes(moved)))
+                .isInstanceOf(IllegalArgumentException.class);
+        // an original that is no single name beside the main file
+        for (String name : List.of("../x.jpg", "a/b.jpg", "a\\b.jpg", "..", "")) {
+            MediaSnapshot escaping = with(big, "originalImage", Optional.of(name));
+            assertThat(catchThrowable(() -> as(carol, () -> media.missingSizes(escaping))))
+                    .as("original %s", name)
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+        // a post that is no attachment
+        MediaSnapshot notAnAttachment = with(big, "post", with(big.post(), "type", "post"));
+        assertThatThrownBy(() -> as(carol, () -> media.missingSizes(notAnAttachment)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /** A copy of {@code record} with its component {@code name} replaced by {@code value}. */
+    @SuppressWarnings("unchecked")
+    private static <R extends Record> R with(R record, String name, Object value) throws Exception {
+        RecordComponent[] components = record.getClass().getRecordComponents();
+        Class<?>[] types = new Class<?>[components.length];
+        Object[] values = new Object[components.length];
+        boolean found = false;
+        for (int i = 0; i < components.length; i++) {
+            types[i] = components[i].getType();
+            if (components[i].getName().equals(name)) {
+                values[i] = value;
+                found = true;
+            } else {
+                values[i] = components[i].getAccessor().invoke(record);
+            }
+        }
+        assertThat(found).as("component %s", name).isTrue();
+        return (R) record.getClass().getDeclaredConstructor(types).newInstance(values);
+    }
+
+    @Test
     void aFailingSizeLeavesPartialAndProcessResumes() throws Exception {
         processor.failSize(768, 576);
         MediaSnapshot m = upload("x.jpg", jpeg(4000, 3000));
@@ -1240,6 +1303,9 @@ class MediaProcessDbTest {
         assertThat(on(other, bob, () -> media.delete(id))).isEmpty();
         assertThatThrownBy(() -> on(other, bob, () -> media.process(id))).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> on(other, bob, () -> media.missingSizes(id)))
+                .isInstanceOf(IllegalArgumentException.class);
+        // a snapshot of this site's attachment is no key to its files from another site
+        assertThatThrownBy(() -> on(other, bob, () -> media.missingSizes(m)))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(on(other, bob, () -> media.find(id))).isEmpty();
         // untouched in its own site

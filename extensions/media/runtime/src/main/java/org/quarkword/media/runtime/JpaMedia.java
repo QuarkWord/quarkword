@@ -346,6 +346,46 @@ public class JpaMedia implements Media {
         return generator.missingSizes(media);
     }
 
+    @Override
+    public List<String> missingSizes(MediaSnapshot attachment) {
+        Objects.requireNonNull(attachment, "attachment");
+        requireFeature(site);
+        // a snapshot of another site, or of a post that is no attachment, is refused as missingSizes(id) refuses it:
+        // its files are not this site's to read
+        PostSnapshot post = attachment.post();
+        SiteId siteId = site.siteId();
+        if (!post.site().equals(siteId) || !post.type().equals("attachment")) {
+            throw PostException.invalidPost(post.id());
+        }
+        // the original's header is read from storage: a caller's record must name a file of this site's uploads, the
+        // original a single name beside the main file, as a stored attachment's always does
+        Optional<String> original = attachment.originalImage();
+        if (original.isPresent()) {
+            String key = attachment.storageKey();
+            String name = original.get();
+            boolean single = !name.isEmpty() && name.indexOf('/') < 0 && name.indexOf('\\') < 0;
+            if (!single
+                    || !insideUploads(siteId, key)
+                    || !insideUploads(siteId, key.substring(0, key.lastIndexOf('/') + 1) + name)) {
+                throw PostException.invalidPost(post.id());
+            }
+        }
+        return generator.missingSizes(attachment);
+    }
+
+    /** Whether {@code key} is a valid storage key inside the uploads of {@code siteId}. */
+    private boolean insideUploads(SiteId siteId, String key) {
+        try {
+            StoredKey.require(key);
+        } catch (IllegalArgumentException invalid) {
+            return false;
+        }
+        if (siteId.value() == runtimeConfig.mainSiteId()) {
+            return !key.startsWith("sites/");
+        }
+        return key.startsWith("sites/" + siteId.value() + "/");
+    }
+
     /** Refuses when a transaction is active: each save of a processing run commits on its own. */
     private void requireNoTransaction() {
         int status;

@@ -113,6 +113,17 @@ public interface Media {
      */
     List<String> missingSizes(PostId attachment);
 
+    /**
+     * The registered sizes {@code attachment} lacks, as {@link #missingSizes(PostId)} lists them, for the snapshot as
+     * it was read: a view built from one snapshot lists the sizes of the same state even while a processing run saves
+     * newer metadata. The attachment is not read again, so no access is checked: the caller decides access, as for
+     * {@link #read(PostId)}.
+     *
+     * @throws org.quarkword.posts.PostException when the snapshot's post is not an attachment of the current site, or
+     *     when it has an original whose storage key is not inside the site's uploads or whose name is not a single name
+     */
+    List<String> missingSizes(MediaSnapshot attachment);
+
     /** The attachment with this id on the current site, as {@code Posts.find} reads it; empty for any other post. */
     Optional<MediaSnapshot> find(PostId attachment);
 

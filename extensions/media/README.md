@@ -76,7 +76,9 @@ MediaPage images = media.query(MediaQuery.builder().mimeTypes(List.of("image")).
   applies, true by default; the REST raw upload turns it off, as WordPress checks only a multipart file part's
   declared type) and `clientNameTitle` (whether the client's file name gives the title when neither the request nor
   the file does, true by default). `process(id)` is WordPress's post-process of an attachment (`edit_post` needed);
-  `missingSizes(id)` lists the registered sizes it lacks, as WordPress lists them for its REST view.
+  `missingSizes(id)` lists the registered sizes it lacks, as WordPress lists them for its REST view;
+  `missingSizes(snapshot)` lists them for a snapshot already read, so a view never mixes the snapshot with metadata a
+  processing run saved since.
 - `find(id)` reads an attachment with its media row, with the posts module's read rules; `read(id)` reads it with no
   capability check, as WordPress's own lookup, for a caller that decides access itself (empty for an attachment
   without a media row). `read(ids)` reads a list of attachments the same way, together, as WordPress primes its post
