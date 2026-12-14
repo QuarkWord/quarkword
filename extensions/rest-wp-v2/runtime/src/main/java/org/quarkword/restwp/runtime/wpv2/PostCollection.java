@@ -21,6 +21,7 @@ import org.quarkword.core.UserId;
 import org.quarkword.posts.DateBound;
 import org.quarkword.posts.DateColumn;
 import org.quarkword.posts.DateCondition;
+import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.OrderKey;
 import org.quarkword.posts.PostPage;
 import org.quarkword.posts.PostPasswords;
@@ -69,6 +70,12 @@ class PostCollection {
     @Inject
     PostFields fields;
 
+    @Inject
+    PostTermReads termReads;
+
+    @Inject
+    LinkBuilder links;
+
     RestResponse list(PostRoutes routes, RestRequest request) {
         Paging paging = Paging.of(request);
         String orderby = ListArgs.scalar(request.param("orderby").orElse(null));
@@ -115,6 +122,9 @@ class PostCollection {
         Fields.Selection selection = Fields.forResponse(request, routes.schema());
         Optional<String> password = PostFields.givenPassword(request);
         ArrayNode items = RestJson.NODES.arrayNode();
+        // the items' terms, formats and pretty links are read for the whole page at once, as WP_Query primes them
+        termReads.prime(page.posts());
+        links.primePosts(page.posts());
         for (PostSnapshot post : page.posts()) {
             if (edit && !permissions.can(identity, "edit_post", post)) {
                 continue;

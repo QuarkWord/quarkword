@@ -131,6 +131,9 @@ class PostFields {
     PostFormats formats;
 
     @Inject
+    PostTermReads termReads;
+
+    @Inject
     MetaFields meta;
 
     @Inject
@@ -346,7 +349,7 @@ class PostFields {
             data.put("template", template.equals(DEFAULT_TEMPLATE) ? "" : template);
         }
         if (routes.has("format") && fields.includes("format")) {
-            data.put("format", formats.of(post.id()));
+            data.put("format", termReads.format(post.id()));
         }
         if (routes.has("meta") && fields.includes("meta")) {
             data.set("meta", meta.read(post.type(), post));
@@ -355,7 +358,7 @@ class PostFields {
             String base = PostRoutes.base(taxonomy);
             if (fields.includes(base)) {
                 ArrayNode ids = data.putArray(base);
-                for (TermSnapshot term : terms.postTerms(post.id(), taxonomy.key())) {
+                for (TermSnapshot term : termReads.postTerms(post.id(), taxonomy.key())) {
                     ids.add(term.id().value());
                 }
             }
@@ -370,7 +373,7 @@ class PostFields {
         }
         if (!context.equals("embed") && routes.has("class_list") && fields.includes("class_list")) {
             ArrayNode classes = data.putArray("class_list");
-            String format = routes.supports("post-formats") ? formats.of(post.id()) : "";
+            String format = routes.supports("post-formats") ? termReads.format(post.id()) : "";
             classList(
                             post,
                             routes,
@@ -550,7 +553,7 @@ class PostFields {
         Map<String, List<TermSnapshot>> result = new LinkedHashMap<>();
         for (TaxonomyDefinition taxonomy : taxonomies.forType(post.type())) {
             if (taxonomy.publicly()) {
-                result.put(taxonomy.key(), terms.postTerms(post.id(), taxonomy.key()));
+                result.put(taxonomy.key(), termReads.postTerms(post.id(), taxonomy.key()));
             }
         }
         return result;
