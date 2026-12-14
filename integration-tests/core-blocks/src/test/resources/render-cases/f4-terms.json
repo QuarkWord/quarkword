@@ -354,6 +354,24 @@
       "url": "/type/aside/",
       "permalinkStructure": "/%postname%/",
       "markup": "[name]<!-- wp:term-name /-->[link]<!-- wp:term-name {\"isLink\":true,\"level\":3} /-->[count]<!-- wp:term-count /-->[angle]<!-- wp:term-count {\"bracketType\":\"angle\"} /-->[desc]<!-- wp:term-description /-->[descal]<!-- wp:term-description {\"textAlign\":\"center\"} /-->"
+    },
+    {
+      "id": "terms-item-post-title-styles",
+      "title": "a post title in a term item renders nothing; the template's first render, with the global post, queues its style",
+      "url": "/",
+      "markup": "<!-- wp:terms-query {\"termQuery\":{\"perPage\":10,\"taxonomy\":\"category\",\"order\":\"asc\",\"orderBy\":\"name\",\"include\":[],\"hideEmpty\":true,\"showNested\":false,\"inherit\":false}} --><div class=\"wp-block-terms-query\"><!-- wp:term-template --><!-- wp:post-title /--><!-- /wp:term-template --></div><!-- /wp:terms-query -->"
+    },
+    {
+      "id": "terms-item-post-title-styles-404",
+      "title": "a post title in a term item on a request without a global post: nothing renders, nothing is queued",
+      "url": "/?p=999999",
+      "markup": "<!-- wp:terms-query {\"termQuery\":{\"perPage\":10,\"taxonomy\":\"category\",\"order\":\"asc\",\"orderBy\":\"name\",\"include\":[],\"hideEmpty\":true,\"showNested\":false,\"inherit\":false}} --><div class=\"wp-block-terms-query\"><!-- wp:term-template --><!-- wp:term-name /--><!-- wp:post-title /--><!-- /wp:term-template --></div><!-- /wp:terms-query -->"
+    },
+    {
+      "id": "terms-item-post-date-styles",
+      "title": "a post date in a term item renders nothing; its style stays queued from the template's first render",
+      "url": "/",
+      "markup": "<!-- wp:terms-query {\"termQuery\":{\"perPage\":10,\"taxonomy\":\"category\",\"order\":\"asc\",\"orderBy\":\"name\",\"include\":[],\"hideEmpty\":true,\"showNested\":false,\"inherit\":false}} --><div class=\"wp-block-terms-query\"><!-- wp:term-template --><!-- wp:post-date /--><!-- wp:post-excerpt /--><!-- /wp:term-template --></div><!-- /wp:terms-query -->"
     }
   ]
 }

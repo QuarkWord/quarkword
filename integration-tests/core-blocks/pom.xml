@@ -68,6 +68,12 @@
       <artifactId>quarkword-media-image-imageio</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- The REST API, so a core block renders end to end through its block renderer and a post's rendered content. -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-rest-wp-v2</artifactId>
+      <version>${project.version}</version>
+    </dependency>
     <!-- WordPress's core block data (GPL), here from the test module that extracts it from the pinned release: the
          data jar of the themes repository is not published. At compile scope so the packaged and native applications
          hold it too; this application is never published or deployed. -->
@@ -283,6 +289,19 @@
     <dependency>
       <groupId>org.quarkword</groupId>
       <artifactId>quarkword-media-image-imageio-deployment</artifactId>
+      <version>${project.version}</version>
+      <type>pom</type>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-rest-wp-v2-deployment</artifactId>
       <version>${project.version}</version>
       <type>pom</type>
       <scope>test</scope>
