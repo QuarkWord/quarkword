@@ -8,6 +8,7 @@ import io.quarkus.security.runtime.QuarkusPrincipal;
 import io.quarkus.security.runtime.QuarkusSecurityIdentity;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -224,6 +225,57 @@ class ListVisibilityDbTest {
                     .doesNotContain("Empty Cat", "Elsewhere");
         }
         assertThat(elsewhere.id()).isNotNull();
+    }
+
+    @Test
+    void calendarMarksPublishedPostsOnly() throws Exception {
+        SiteId other = fixtures.site("Other site");
+        fixtures.create(
+                other,
+                PostFixtures.post("Elsewhere", "<p>Content of Elsewhere.</p>")
+                        .dateGmt(Instant.parse("2025-04-15T10:00:00Z")));
+        // php: April 2025 holds only the private Foxtrot and the draft Golf: no day is linked, for a visitor as for
+        // an administrator; the neighbours are March and May; on the home page the scheduled Lima links no later month
+        String april = "<!-- wp:calendar /-->";
+        MainQuery month = new MainQuery(
+                List.of(),
+                0,
+                0,
+                0,
+                0,
+                Set.of("is_archive", "is_date", "is_month"),
+                Optional.empty(),
+                Map.of("m", "202504"),
+                Optional.empty(),
+                "/?m=202504",
+                Map.of("m", "202504"));
+        List<String> pages = new ArrayList<>();
+        for (Optional<UserId> viewer : List.of(
+                Optional.<UserId>empty(),
+                Optional.of(site.carol().id()),
+                Optional.of(site.bob().id()),
+                Optional.of(site.alice().id()))) {
+            pages.add(CoreRenders.inRequest(scope -> {
+                        viewer.ifPresent(user -> Arc.container()
+                                .instance(CurrentIdentityAssociation.class)
+                                .get()
+                                .setIdentity(identity(user)));
+                        queries.set(month);
+                        return pipeline.doBlocks(april, context(0));
+                    })
+                    .html());
+        }
+        for (String page : pages) {
+            assertThat(page).isEqualTo(pages.get(0));
+        }
+        assertThat(pages.get(0))
+                .contains("<caption>April 2025</caption>")
+                .contains("<span class=\"wp-calendar-nav-prev\"><a href=\"")
+                .contains("/?m=202503\">&laquo; Mar</a></span>", "/?m=202505\">May &raquo;</a></span>")
+                .doesNotContain("aria-label=\"Posts published on");
+        String home = renderInOneRequest(april, List.of(Optional.of(site.alice().id())))
+                .get(0);
+        assertThat(home).contains("<span class=\"wp-calendar-nav-next\">&nbsp;</span>");
     }
 
     @Test

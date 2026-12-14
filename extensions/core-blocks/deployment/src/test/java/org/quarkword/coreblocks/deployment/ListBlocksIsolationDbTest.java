@@ -3,12 +3,16 @@ package org.quarkword.coreblocks.deployment;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.quarkus.arc.Arc;
+import io.quarkus.arc.ManagedContext;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
@@ -22,10 +26,12 @@ import org.quarkword.blocks.BlockRenderContext;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockType;
 import org.quarkword.blocks.BlockTypeProvider;
+import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.runtime.Pipeline;
 import org.quarkword.blocksrender.runtime.ScopeAccess;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
+import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
 import org.quarkword.media.Media;
 import org.quarkword.media.MediaChanges;
@@ -53,6 +59,7 @@ class ListBlocksIsolationDbTest {
             ListBlocksIsolationDbTest.Types.class,
             ListBlocksIsolationDbTest.Steps.class,
             ListBlocksIsolationDbTest.StepRenderer.class,
+            ListBlocksIsolationDbTest.PublishRenderer.class,
             TestMainQueries.class,
             PostFixtures.class,
             PostFixtures.Provisioner.class,
@@ -66,7 +73,9 @@ class ListBlocksIsolationDbTest {
     public static class Types implements BlockTypeProvider {
         @Override
         public List<BlockType> blockTypes() {
-            return List.of(BlockType.builder("qw-test/loop-step").build());
+            return List.of(
+                    BlockType.builder("qw-test/loop-step").build(),
+                    BlockType.builder("qw-test/publish").build());
         }
     }
 
@@ -97,6 +106,35 @@ class ListBlocksIsolationDbTest {
                 } catch (Exception e) {
                     throw new IllegalStateException("the other request did not reach the step", e);
                 }
+            }
+            return "";
+        }
+    }
+
+    /** Publishes a post dated January 25, 2025 on the rendering site, then writes nothing. */
+    @ApplicationScoped
+    public static class PublishRenderer implements BlockRenderer {
+
+        @Inject
+        PostFixtures fixtures;
+
+        @Inject
+        SiteContext site;
+
+        @Override
+        public String blockName() {
+            return "qw-test/publish";
+        }
+
+        @Override
+        public String render(BlockRenderContext context) {
+            try {
+                fixtures.create(
+                        site.siteId(),
+                        PostFixtures.post("Published in the request", "<p>x</p>")
+                                .dateGmt(Instant.parse("2025-01-25T10:00:00Z")));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
             }
             return "";
         }
@@ -308,6 +346,95 @@ class ListBlocksIsolationDbTest {
             assertThat(count(page, ">" + own.category().name() + "</a>")).isEqualTo(1);
             assertThat(count(page, ">" + own.category().name() + "</option>")).isEqualTo(2);
             assertThat(page).doesNotContain(notOwn.category().name());
+        }
+    }
+
+    @Test
+    void calendarCachesArePerRequest() throws Exception {
+        // two requests on two sites at the same moment, each showing January 2025 twice: the first site's request
+        // keeps its table before the second site's request draws its own (two steps both meet at), and the second
+        // site publishes a post before its second calendar, which shows it; each request shows only its site's posts
+        // and keeps its own table for the same month
+        fixtures.create(PostFixtures.post("Main January", "<p>x</p>").dateGmt(Instant.parse("2025-01-05T10:00:00Z")));
+        SiteId beta = fixtures.site("beta");
+        fixtures.create(
+                beta, PostFixtures.post("Beta January", "<p>x</p>").dateGmt(Instant.parse("2025-01-20T10:00:00Z")));
+        String calendar = "<!-- wp:calendar /-->";
+        steps.barrier = new CyclicBarrier(2);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService workers = Executors.newFixedThreadPool(2);
+        List<String> pages = new ArrayList<>();
+        try {
+            List<Future<String>> renders = new ArrayList<>();
+            renders.add(workers.submit(() -> {
+                start.await();
+                return inRequest(
+                        PostFixtures.MAIN,
+                        calendar + "<!-- wp:qw-test/loop-step /--><!-- wp:qw-test/loop-step /-->" + calendar);
+            }));
+            renders.add(workers.submit(() -> {
+                start.await();
+                return inRequest(
+                        beta,
+                        "<!-- wp:qw-test/loop-step /-->" + calendar
+                                + "<!-- wp:qw-test/loop-step /--><!-- wp:qw-test/publish /-->" + calendar);
+            }));
+            start.countDown();
+            for (Future<String> render : renders) {
+                pages.add(render.get(5, TimeUnit.MINUTES));
+            }
+        } finally {
+            workers.shutdownNow();
+            steps.barrier = null;
+        }
+        String day = "aria-label=\"Posts published on January ";
+        String main = pages.get(0);
+        String other = pages.get(1);
+        assertThat(count(main, day + "5, 2025\">5</a>")).as(main).isEqualTo(2);
+        assertThat(main).doesNotContain(day + "20,", day + "25,");
+        assertThat(count(other, day + "20, 2025\">20</a>")).as(other).isEqualTo(2);
+        assertThat(other).doesNotContain(day + "5,");
+        assertThat(count(other, day + "25, 2025\">25</a>")).isEqualTo(1);
+        assertThat(other.substring(other.indexOf("</div>") + 6)).contains(day + "25, 2025");
+    }
+
+    /** {@code markup} on the month archive of January 2025 of {@code site}, for a visitor, as one request. */
+    private String inRequest(SiteId site, String markup) throws Exception {
+        ManagedContext request = Arc.container().requestContext();
+        request.activate();
+        try {
+            return sites.call(
+                    site,
+                    () -> ScopeAccess.run(() -> {
+                        Arc.container()
+                                .instance(TestMainQueries.class)
+                                .get()
+                                .set(new MainQuery(
+                                        List.of(),
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        Set.of("is_archive", "is_date", "is_month"),
+                                        Optional.empty(),
+                                        Map.of("m", "202501"),
+                                        Optional.empty(),
+                                        "/?m=202501",
+                                        Map.of("m", "202501")));
+                        return pipeline.doBlocks(markup, new RenderContext() {
+                            @Override
+                            public SiteId site() {
+                                return site;
+                            }
+
+                            @Override
+                            public Optional<RenderPost> post() {
+                                return Optional.empty();
+                            }
+                        });
+                    }));
+        } finally {
+            request.terminate();
         }
     }
 

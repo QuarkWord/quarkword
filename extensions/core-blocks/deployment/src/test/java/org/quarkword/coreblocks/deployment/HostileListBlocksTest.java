@@ -269,6 +269,106 @@ class HostileListBlocksTest {
     }
 
     @Test
+    void calendarOverThirtyYearsOfDays() throws Exception {
+        // a published post a day from 1996 to 2025: a calendar reads at most four statements (whether there is a
+        // published post, the month's days grouped by the database, each neighbour) whatever the site holds, and what
+        // it allocates is the size of one month's table
+        List<String> markups = List.of(
+                "<!-- wp:calendar /-->",
+                "<!-- wp:calendar {\"textColor\":\"base\",\"style\":{\"color\":{\"background\":\"#fff\"}}} /-->");
+        Statistics statistics = sessions.getStatistics();
+        statistics.setStatisticsEnabled(true);
+        try {
+            insertDays(0, 10);
+            insertDays(DAYS - 31, DAYS);
+            long[] statements = new long[markups.size()];
+            for (int i = 0; i < markups.size(); i++) {
+                String markup = markups.get(i);
+                calendar(markup, "202512");
+                long start = statistics.getPrepareStatementCount();
+                calendar(markup, "202512");
+                statements[i] = statistics.getPrepareStatementCount() - start;
+            }
+            insertDays(10, DAYS - 31);
+            for (int i = 0; i < markups.size(); i++) {
+                String markup = markups.get(i);
+                calendar(markup, "202512");
+                long start = statistics.getPrepareStatementCount();
+                // a table of 31 linked days and its neighbours: about 6 KB
+                String html = Bounded.bounded("calendar " + i, 8_000, () -> calendar(markup, "202512"));
+                assertThat(statistics.getPrepareStatementCount() - start)
+                        .as(markup)
+                        .isEqualTo(statements[i])
+                        .isBetween(1L, 5L);
+                assertThat(count(html, "aria-label=\"Posts published on December "))
+                        .isEqualTo(31);
+                assertThat(html).contains("<caption>December 2025</caption>", "/?m=202511\">&laquo; Nov</a>");
+            }
+            // a month in the middle of the thirty years reads as much as the last one
+            long start = statistics.getPrepareStatementCount();
+            assertThat(count(calendar(markups.get(0), "200806"), "aria-label=\"Posts published on June "))
+                    .isEqualTo(30);
+            assertThat(statistics.getPrepareStatementCount() - start).isBetween(1L, 5L);
+        } finally {
+            statistics.setStatisticsEnabled(false);
+            Jdbc.update(dataSource, "delete from qw_post where site_id = 1 and slug like 'bulk-day-%'");
+        }
+    }
+
+    @Test
+    void calendarOfHostileValues() {
+        // php: a megabyte colour is printed once, as WordPress prints it; a NUL, a list or an object as the month is
+        // dropped by the block type, and a megabyte month text too; a month past PHP's integers is not used (D66):
+        // each render stays the size of its output
+        insertDays(DAYS - 1, DAYS);
+        try {
+            String mega = "a".repeat(1 << 20);
+            String colour = "<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"" + mega + "\"}}} /-->";
+            String html = Bounded.bounded("calendar colour", 1 << 20, () -> calendar(colour, "202512"));
+            assertThat(count(html, mega)).isEqualTo(1);
+            assertThat(html).startsWith("<div class=\"wp-block-calendar\"><table style=\"color:aaaa");
+            // a megabyte that adds a declaration counts as absent (D58)
+            String twice = "<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"red;" + mega + "\"}}} /-->";
+            assertThat(Bounded.bounded("calendar declaration", 10_000, () -> calendar(twice, "202512")))
+                    .startsWith(
+                            "<div class=\"wp-block-calendar\"><table id=\"wp-calendar\" class=\"wp-calendar-table\">");
+            for (String month :
+                    List.of("\"3\\u0000\"", "[3]", "{\"a\":3}", "\"" + mega + "\"", "9223372036854775808")) {
+                String markup = "<!-- wp:calendar {\"month\":" + month + ",\"year\":2025} /-->";
+                String out = Bounded.bounded("calendar month", 10_000, () -> calendar(markup, "202512"));
+                assertThat(out)
+                        .contains(
+                                "<caption>December 2025</caption>",
+                                "aria-label=\"Posts published on December 31, 2025\"");
+            }
+        } finally {
+            Jdbc.update(dataSource, "delete from qw_post where site_id = 1 and slug like 'bulk-day-%'");
+        }
+    }
+
+    /** A calendar block rendered for a visitor on the month archive {@code m}, on this thread, as one request. */
+    private String calendar(String markup, String m) {
+        MainQuery main = new MainQuery(
+                List.of(),
+                0,
+                0,
+                0,
+                0,
+                Set.of("is_archive", "is_date", "is_month"),
+                Optional.empty(),
+                Map.of("m", m),
+                Optional.empty(),
+                "/?m=" + m,
+                Map.of("m", m));
+        return CoreRenders.inRequestOnThisThread(scope -> {
+                    queries.set(main);
+                    queries.requestUri("/?m=" + m);
+                    return pipeline.doBlocks(markup, () -> SiteId.of(1));
+                })
+                .html();
+    }
+
+    @Test
     void postByPostOverTenThousandPosts() throws Exception {
         // archives of posts list every published post (WordPress has no limit either), read in one statement: the
         // statements are the same for ten posts and for thirty years of them, and memory grows with the list

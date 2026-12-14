@@ -170,9 +170,17 @@ latest-posts-size-past-the-cap html D51 postsToShow -1 and 1000000000 list 100 o
 # The image sizes fix's inline style is queued by the first content filter here, first in the page's head in WordPress.
 archives-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 categories-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+calendar-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 # An archives week WordPress cannot format under a huge start_of_week starts on Sunday.
 none html D63 a start_of_week whose week start leaves PHP's integers (9223372036854775807, 1e400), or whose dates PHP cannot read back (99999999999999), makes WordPress stop the page, so no case can render one
 # Categories indent at most 100 levels.
 none html D64 categories more than 100 levels deep need terms written by the case, which render cases cannot write
 # A tag cloud's smallestFontSize whose unit is longer than 100 letters counts as absent.
 tag-cloud-long-unit html D65 a unit of 101 letters counts as no smallestFontSize, so the sizes go from 8pt to 22pt; WordPress writes the unit into every link
+# Whether the site has a published post is read from the posts once per request.
+none html D57 a stale wp_calendar_block_has_published_posts option needs the database changed behind WordPress's back, which render cases cannot do
+# A calendar colour that would add a CSS declaration counts as absent.
+calendar-colours-reader html D58 the background red;x:y counts as absent; WordPress writes background-color:red;x:y; and has-background
+calendar-colours-declarations html D58 red;x:y, red;, ;, red\;x, red}x{ and a;b:c;d count as absent; WordPress writes what its style engine keeps of them
+# A calendar month past PHP's mktime range is not used.
+calendar-past-php-years html D66 the years 300000000000 and 9223372036854775807 show the current month; WordPress draws a month of the wrapped year

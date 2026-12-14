@@ -1,0 +1,1293 @@
+{
+ "fixtures": "base",
+ "theme": "qwclassic",
+ "cases": [
+  {
+   "id": "calendar-home",
+   "title": "the current month on the home page, twice in one request",
+   "url": "/",
+   "markup": "<!-- wp:calendar /--><!-- wp:calendar {\"className\":\"x\"} /-->"
+  },
+  {
+   "id": "calendar-attributes-plain",
+   "title": "month and year attributes under plain permalinks: ignored",
+   "url": "/",
+   "markup": "<!-- wp:calendar {\"month\":1,\"year\":2025} /-->"
+  },
+  {
+   "id": "calendar-attributes-pretty",
+   "title": "month and year attributes under a year and month structure: used",
+   "url": "/",
+   "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+   "markup": "[jan]<!-- wp:calendar {\"month\":1,\"year\":2025} /-->[month only]<!-- wp:calendar {\"month\":3} /-->[year only]<!-- wp:calendar {\"year\":2025} /-->[mar]<!-- wp:calendar {\"month\":3,\"year\":2025} /-->"
+  },
+  {
+   "id": "calendar-attributes-pretty-year-only-structure",
+   "title": "a structure without %monthnum%: attributes ignored",
+   "url": "/",
+   "permalinkStructure": "/%year%/%postname%/",
+   "markup": "<!-- wp:calendar {\"month\":1,\"year\":2025} /-->"
+  },
+  {
+   "id": "calendar-attributes-pretty-day-links",
+   "title": "a day structure: the attributes used, day and month links pretty",
+   "url": "/",
+   "permalinkStructure": "/%year%/%monthnum%/%day%/%postname%/",
+   "markup": "<!-- wp:calendar {\"month\":3,\"year\":2025} /-->"
+  },
+  {
+   "id": "calendar-attributes-on-a-month-archive",
+   "title": "attributes replace the request's month, the next block has it back",
+   "url": "/2025/03/",
+   "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+   "markup": "[none]<!-- wp:calendar /-->[jan]<!-- wp:calendar {\"month\":1,\"year\":2025} /-->[none again]<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-month-attribute-values",
+   "title": "month attribute values the block type keeps or drops",
+   "url": "/",
+   "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+   "markup": "[1]<!-- wp:calendar {\"month\":1,\"year\":2025} /-->[\"3\"]<!-- wp:calendar {\"month\":\"3\",\"year\":2025} /-->[0]<!-- wp:calendar {\"month\":0,\"year\":2025} /-->[13]<!-- wp:calendar {\"month\":13,\"year\":2025} /-->[2.5]<!-- wp:calendar {\"month\":2.5,\"year\":2025} /-->[3.0]<!-- wp:calendar {\"month\":3.0,\"year\":2025} /-->[1e1]<!-- wp:calendar {\"month\":1e1,\"year\":2025} /-->[true]<!-- wp:calendar {\"month\":true,\"year\":2025} /-->[null]<!-- wp:calendar {\"month\":null,\"year\":2025} /-->[[]]<!-- wp:calendar {\"month\":[],\"year\":2025} /-->[{}]<!-- wp:calendar {\"month\":{},\"year\":2025} /-->[1e400]<!-- wp:calendar {\"month\":1e400,\"year\":2025} /-->[\" 3\"]<!-- wp:calendar {\"month\":\" 3\",\"year\":2025} /-->[\"3 \"]<!-- wp:calendar {\"month\":\"3 \",\"year\":2025} /-->[\"03\"]<!-- wp:calendar {\"month\":\"03\",\"year\":2025} /-->[\"0.0\"]<!-- wp:calendar {\"month\":\"0.0\",\"year\":2025} /-->[\"1e1\"]<!-- wp:calendar {\"month\":\"1e1\",\"year\":2025} /-->[\"3abc\"]<!-- wp:calendar {\"month\":\"3abc\",\"year\":2025} /-->[\"+3\"]<!-- wp:calendar {\"month\":\"+3\",\"year\":2025} /-->[\"0x1A\"]<!-- wp:calendar {\"month\":\"0x1A\",\"year\":2025} /-->[\" \"]<!-- wp:calendar {\"month\":\" \",\"year\":2025} /-->[\"3.5\"]<!-- wp:calendar {\"month\":\"3.5\",\"year\":2025} /-->[\"3\\u0000\"]<!-- wp:calendar {\"month\":\"3\\u0000\",\"year\":2025} /-->"
+  },
+  {
+   "id": "calendar-year-attribute-values",
+   "title": "year attribute values: PHP's mktime years, the database's years",
+   "url": "/",
+   "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+   "markup": "[1]<!-- wp:calendar {\"month\":3,\"year\":1} /-->[\"3\"]<!-- wp:calendar {\"month\":3,\"year\":\"3\"} /-->[0]<!-- wp:calendar {\"month\":3,\"year\":0} /-->[13]<!-- wp:calendar {\"month\":3,\"year\":13} /-->[2.5]<!-- wp:calendar {\"month\":3,\"year\":2.5} /-->[3.0]<!-- wp:calendar {\"month\":3,\"year\":3.0} /-->[1e1]<!-- wp:calendar {\"month\":3,\"year\":1e1} /-->[true]<!-- wp:calendar {\"month\":3,\"year\":true} /-->[null]<!-- wp:calendar {\"month\":3,\"year\":null} /-->[[]]<!-- wp:calendar {\"month\":3,\"year\":[]} /-->[{}]<!-- wp:calendar {\"month\":3,\"year\":{}} /-->[1e400]<!-- wp:calendar {\"month\":3,\"year\":1e400} /-->[999]<!-- wp:calendar {\"month\":3,\"year\":999} /-->[1000]<!-- wp:calendar {\"month\":3,\"year\":1000} /-->[9999]<!-- wp:calendar {\"month\":3,\"year\":9999} /-->[10000]<!-- wp:calendar {\"month\":3,\"year\":10000} /-->[2026]<!-- wp:calendar {\"month\":3,\"year\":2026} /-->[\"2025\"]<!-- wp:calendar {\"month\":3,\"year\":\"2025\"} /-->[\" 2025\"]<!-- wp:calendar {\"month\":3,\"year\":\" 2025\"} /-->[\"02025\"]<!-- wp:calendar {\"month\":3,\"year\":\"02025\"} /-->[\"2025abc\"]<!-- wp:calendar {\"month\":3,\"year\":\"2025abc\"} /-->[\"1e3\"]<!-- wp:calendar {\"month\":3,\"year\":\"1e3\"} /-->[\"69\"]<!-- wp:calendar {\"month\":3,\"year\":\"69\"} /-->[\"70\"]<!-- wp:calendar {\"month\":3,\"year\":\"70\"} /-->[\"100\"]<!-- wp:calendar {\"month\":3,\"year\":\"100\"} /-->[999999999]<!-- wp:calendar {\"month\":3,\"year\":999999999} /-->[-999999999]<!-- wp:calendar {\"month\":3,\"year\":-999999999} /-->"
+  },
+  {
+   "id": "calendar-month-attribute-overflow",
+   "title": "month attributes PHP's arithmetic carries far",
+   "url": "/",
+   "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+   "markup": "[999999999]<!-- wp:calendar {\"month\":999999999,\"year\":2025} /-->[120000]<!-- wp:calendar {\"month\":120000,\"year\":2025} /-->"
+  },
+  {
+   "id": "calendar-attribute-year-two-digits",
+   "title": "a two-digit year attribute: the database reads a year of this century",
+   "url": "/",
+   "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+   "markup": "<!-- wp:calendar {\"month\":3,\"year\":25} /-->"
+  },
+  {
+   "id": "calendar-negative-month",
+   "title": "negative month attributes: mktime's months before January, MySQL's month N",
+   "url": "/",
+   "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+   "markup": "[-3]<!-- wp:calendar {\"month\":-3,\"year\":2025} /-->[-1]<!-- wp:calendar {\"month\":-1,\"year\":2025} /-->[-12]<!-- wp:calendar {\"month\":-12,\"year\":2025} /-->[-13]<!-- wp:calendar {\"month\":-13,\"year\":2025} /-->[-2]<!-- wp:calendar {\"month\":-2,\"year\":2025} /-->[-5]<!-- wp:calendar {\"month\":-5,\"year\":2025} /-->[-7]<!-- wp:calendar {\"month\":-7,\"year\":2025} /-->[\"-1\"]<!-- wp:calendar {\"month\":\"-1\",\"year\":2025} /-->[-0]<!-- wp:calendar {\"month\":-0,\"year\":2025} /-->"
+  },
+  {
+   "id": "calendar-negative-month-plain-links",
+   "title": "a negative month attribute's day links under a day structure",
+   "url": "/",
+   "permalinkStructure": "/%year%/%monthnum%/%day%/%postname%/",
+   "markup": "<!-- wp:calendar {\"month\":-3,\"year\":2025} /-->"
+  },
+  {
+   "id": "calendar-far-year",
+   "title": "far year attributes, drawn through the Gregorian cycle",
+   "url": "/",
+   "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+   "markup": "[1000000000]<!-- wp:calendar {\"month\":3,\"year\":1000000000} /-->[99999999999]<!-- wp:calendar {\"month\":3,\"year\":99999999999} /-->[292277026596]<!-- wp:calendar {\"month\":3,\"year\":292277026596} /-->"
+  },
+  {
+   "id": "calendar-past-php-years",
+   "title": "years past PHP's mktime range are not used",
+   "url": "/",
+   "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+   "markup": "[300000000000]<!-- wp:calendar {\"month\":3,\"year\":300000000000} /-->[9223372036854775807]<!-- wp:calendar {\"month\":3,\"year\":9223372036854775807} /-->"
+  },
+  {
+   "id": "calendar-unknown-attributes",
+   "title": "postType and other attributes are not read",
+   "url": "/",
+   "markup": "<!-- wp:calendar {\"postType\":\"page\"} /--><!-- wp:calendar {\"post_type\":\"page\",\"initial\":false} /-->"
+  },
+  {
+   "id": "calendar-request-m2025",
+   "title": "the month at /?m=2025",
+   "url": "/?m=2025",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m202501",
+   "title": "the month at /?m=202501",
+   "url": "/?m=202501",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m20250120",
+   "title": "the month at /?m=20250120",
+   "url": "/?m=20250120",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m202503",
+   "title": "the month at /?m=202503",
+   "url": "/?m=202503",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-year2025",
+   "title": "the month at /?year=2025",
+   "url": "/?year=2025",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-monthnum3",
+   "title": "the month at /?monthnum=3",
+   "url": "/?monthnum=3",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-year2025-monthnum3",
+   "title": "the month at /?year=2025&monthnum=3",
+   "url": "/?year=2025&monthnum=3",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-year2025-monthnum3-day15",
+   "title": "the month at /?year=2025&monthnum=3&day=15",
+   "url": "/?year=2025&monthnum=3&day=15",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m2025-w10",
+   "title": "the month at /?m=2025&w=10",
+   "url": "/?m=2025&w=10",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-year2025-w10",
+   "title": "the month at /?year=2025&w=10",
+   "url": "/?year=2025&w=10",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-w10",
+   "title": "the month at /?w=10",
+   "url": "/?w=10",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m202501-w1",
+   "title": "the month at /?m=202501&w=1",
+   "url": "/?m=202501&w=1",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-palpha",
+   "title": "the month at /?p={id:alpha}",
+   "url": "/?p={id:alpha}",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-catnews",
+   "title": "the month at /?cat={id:news}",
+   "url": "/?cat={id:news}",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-sAlpha",
+   "title": "the month at /?s=Alpha",
+   "url": "/?s=Alpha",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-page_idparent",
+   "title": "the month at /?page_id={id:parent}",
+   "url": "/?page_id={id:parent}",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-p99999",
+   "title": "the month at /?p=99999",
+   "url": "/?p=99999",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m0001",
+   "title": "the month at /?m=0001",
+   "url": "/?m=0001",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m0099",
+   "title": "the month at /?m=0099",
+   "url": "/?m=0099",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m0100",
+   "title": "the month at /?m=0100",
+   "url": "/?m=0100",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m0999",
+   "title": "the month at /?m=0999",
+   "url": "/?m=0999",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m1000",
+   "title": "the month at /?m=1000",
+   "url": "/?m=1000",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m202500",
+   "title": "the month at /?m=202500",
+   "url": "/?m=202500",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m2025013",
+   "title": "the month at /?m=2025013",
+   "url": "/?m=2025013",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m9999",
+   "title": "the month at /?m=9999",
+   "url": "/?m=9999",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m99991231",
+   "title": "the month at /?m=99991231",
+   "url": "/?m=99991231",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m2025x01",
+   "title": "the month at /?m=2025x01",
+   "url": "/?m=2025x01",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m-list2025",
+   "title": "the month at /?m[]=2025",
+   "url": "/?m[]=2025",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-year2025-monthnum0",
+   "title": "the month at /?year=2025&monthnum=0",
+   "url": "/?year=2025&monthnum=0",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-year02025-monthnum03",
+   "title": "the month at /?year=02025&monthnum=03",
+   "url": "/?year=02025&monthnum=03",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-year2025-w0",
+   "title": "the month at /?year=2025&w=0",
+   "url": "/?year=2025&w=0",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-year2025-w-1",
+   "title": "the month at /?year=2025&w=-1",
+   "url": "/?year=2025&w=-1",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-year2025-w1e400",
+   "title": "the month at /?year=2025&w=1e400",
+   "url": "/?year=2025&w=1e400",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-year2025-w-list1",
+   "title": "the month at /?year=2025&w[]=1",
+   "url": "/?year=2025&w[]=1",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-year2025-wabc",
+   "title": "the month at /?year=2025&w=abc",
+   "url": "/?year=2025&w=abc",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m2025-w3abc",
+   "title": "the month at /?m=2025&w=3abc",
+   "url": "/?m=2025&w=3abc",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m2025-w1",
+   "title": "the month at /?m=2025&w=1",
+   "url": "/?m=2025&w=1",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m2025-w52",
+   "title": "the month at /?m=2025&w=52",
+   "url": "/?m=2025&w=52",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m2026-w1",
+   "title": "the month at /?m=2026&w=1",
+   "url": "/?m=2026&w=1",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m1999-w9",
+   "title": "the month at /?m=1999&w=9",
+   "url": "/?m=1999&w=9",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m0050-w9",
+   "title": "the month at /?m=0050&w=9",
+   "url": "/?m=0050&w=9",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m0080-w9",
+   "title": "the month at /?m=0080&w=9",
+   "url": "/?m=0080&w=9",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m0005-w9",
+   "title": "the month at /?m=0005&w=9",
+   "url": "/?m=0005&w=9",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m0500-w9",
+   "title": "the month at /?m=0500&w=9",
+   "url": "/?m=0500&w=9",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m9999-w52",
+   "title": "the month at /?m=9999&w=52",
+   "url": "/?m=9999&w=52",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m2025-w-3",
+   "title": "the month at /?m=2025&w=-3",
+   "url": "/?m=2025&w=-3",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m1000-w-1",
+   "title": "the month at /?m=1000&w=-1",
+   "url": "/?m=1000&w=-1",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m202503-w1",
+   "title": "the month at /?m=202503&w=1",
+   "url": "/?m=202503&w=1",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-year2025-monthnum3-w1",
+   "title": "the month at /?year=2025&monthnum=3&w=1",
+   "url": "/?year=2025&monthnum=3&w=1",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m0000",
+   "title": "the month at /?m=0000",
+   "url": "/?m=0000",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m0",
+   "title": "the month at /?m=0",
+   "url": "/?m=0",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m00",
+   "title": "the month at /?m=00",
+   "url": "/?m=00",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m000000",
+   "title": "the month at /?m=000000",
+   "url": "/?m=000000",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-year70-monthnum3",
+   "title": "the month at /?year=70&monthnum=3",
+   "url": "/?year=70&monthnum=3",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-year100-monthnum3",
+   "title": "the month at /?year=100&monthnum=3",
+   "url": "/?year=100&monthnum=3",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-year2025-monthnum-3",
+   "title": "the month at /?year=2025&monthnum=-3",
+   "url": "/?year=2025&monthnum=-3",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-year-2025-monthnum3",
+   "title": "the month at /?year=-2025&monthnum=3",
+   "url": "/?year=-2025&monthnum=3",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m002503",
+   "title": "the month at /?m=002503",
+   "url": "/?m=002503",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-m000501",
+   "title": "the month at /?m=000501",
+   "url": "/?m=000501",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-pretty-month",
+   "title": "a month archive under a year and month structure",
+   "url": "/2025/01/",
+   "permalinkStructure": "/%year%/%monthnum%/%postname%/",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-pretty-day",
+   "title": "a day archive under a day structure",
+   "url": "/2025/03/15/",
+   "permalinkStructure": "/%year%/%monthnum%/%day%/%postname%/",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-request-archives-base",
+   "title": "links under a structure with a base",
+   "url": "/archives/date/2025/03",
+   "permalinkStructure": "/archives/%post_id%",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-week-starts-0",
+   "title": "start_of_week \"0\"",
+   "url": "/?m=202503",
+   "options": {
+    "start_of_week": "0"
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-week-starts-2",
+   "title": "start_of_week \"2\"",
+   "url": "/?m=202503",
+   "options": {
+    "start_of_week": "2"
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-week-starts-3",
+   "title": "start_of_week \"3\"",
+   "url": "/?m=202503",
+   "options": {
+    "start_of_week": "3"
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-week-starts-4",
+   "title": "start_of_week \"4\"",
+   "url": "/?m=202503",
+   "options": {
+    "start_of_week": "4"
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-week-starts-5",
+   "title": "start_of_week \"5\"",
+   "url": "/?m=202503",
+   "options": {
+    "start_of_week": "5"
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-week-starts-6",
+   "title": "start_of_week \"6\"",
+   "url": "/?m=202503",
+   "options": {
+    "start_of_week": "6"
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-week-starts-7",
+   "title": "start_of_week \"7\"",
+   "url": "/?m=202503",
+   "options": {
+    "start_of_week": "7"
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-week-starts-8",
+   "title": "start_of_week \"8\"",
+   "url": "/?m=202503",
+   "options": {
+    "start_of_week": "8"
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-week-starts-13",
+   "title": "start_of_week \"13\"",
+   "url": "/?m=202503",
+   "options": {
+    "start_of_week": "13"
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-week-starts-x",
+   "title": "start_of_week \"x\"",
+   "url": "/?m=202503",
+   "options": {
+    "start_of_week": "x"
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-week-starts-empty",
+   "title": "start_of_week \"\"",
+   "url": "/?m=202503",
+   "options": {
+    "start_of_week": ""
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-week-starts-1-5",
+   "title": "start_of_week \"1.5\"",
+   "url": "/?m=202503",
+   "options": {
+    "start_of_week": "1.5"
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-week-starts-space-2",
+   "title": "start_of_week \" 2\"",
+   "url": "/?m=202503",
+   "options": {
+    "start_of_week": " 2"
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-week-starts-2abc",
+   "title": "start_of_week \"2abc\"",
+   "url": "/?m=202503",
+   "options": {
+    "start_of_week": "2abc"
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-week-starts-minus-0",
+   "title": "start_of_week \"-0\"",
+   "url": "/?m=202503",
+   "options": {
+    "start_of_week": "-0"
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-layout-202409",
+   "title": "the table of 202409",
+   "url": "/?m=202409",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-layout-202410",
+   "title": "the table of 202410",
+   "url": "/?m=202410",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-layout-202411",
+   "title": "the table of 202411",
+   "url": "/?m=202411",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-layout-202412",
+   "title": "the table of 202412",
+   "url": "/?m=202412",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-layout-202502",
+   "title": "the table of 202502",
+   "url": "/?m=202502",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-layout-202506",
+   "title": "the table of 202506",
+   "url": "/?m=202506",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-layout-202602",
+   "title": "the table of 202602",
+   "url": "/?m=202602",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-layout-202102",
+   "title": "the table of 202102",
+   "url": "/?m=202102",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-layout-200002",
+   "title": "the table of 200002",
+   "url": "/?m=200002",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-layout-190002",
+   "title": "the table of 190002",
+   "url": "/?m=190002",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-statuses",
+   "title": "only published posts mark days and link months",
+   "url": "/?m=202504",
+   "writes": {
+    "posts": [
+     {
+      "ref": "pending",
+      "id": 1501,
+      "title": "Pending",
+      "content": "x",
+      "dateLocal": "2025-04-10 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "pending"
+     },
+     {
+      "ref": "prot",
+      "id": 1502,
+      "title": "Prot",
+      "content": "x",
+      "dateLocal": "2025-06-10 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "password": "pw"
+     },
+     {
+      "ref": "pg",
+      "id": 1503,
+      "title": "Pg",
+      "content": "x",
+      "dateLocal": "2025-04-11 10:00:00",
+      "termRefs": [],
+      "type": "page"
+     },
+     {
+      "ref": "fut",
+      "id": 1505,
+      "title": "Fut",
+      "content": "x",
+      "dateLocal": "2030-04-14 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "future"
+     },
+     {
+      "ref": "priv2",
+      "id": 1506,
+      "title": "Priv2",
+      "content": "x",
+      "dateLocal": "2024-04-14 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "private"
+     }
+    ]
+   },
+   "markup": "<!-- wp:calendar /--><!-- wp:calendar {\"month\":4,\"year\":2025} /-->"
+  },
+  {
+   "id": "calendar-statuses-as-admin",
+   "title": "an administrator sees the same days",
+   "url": "/?m=202504",
+   "asUser": "alice",
+   "writes": {
+    "posts": [
+     {
+      "ref": "priv2",
+      "id": 1506,
+      "title": "Priv2",
+      "content": "x",
+      "dateLocal": "2024-04-14 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "private"
+     },
+     {
+      "ref": "draft2",
+      "id": 1507,
+      "title": "Draft2",
+      "content": "x",
+      "dateLocal": "2025-04-20 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "draft"
+     }
+    ]
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-statuses-as-author",
+   "title": "an author sees the same days",
+   "url": "/?m=202504",
+   "asUser": "carol",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-many-posts-a-day",
+   "title": "several posts on one day, the first and the last second of a month",
+   "url": "/?m=202508",
+   "writes": {
+    "posts": [
+     {
+      "ref": "d1",
+      "id": 1501,
+      "title": "A <b>b</b> & \"c\"",
+      "content": "x",
+      "dateLocal": "2025-08-09 01:00:00",
+      "termRefs": [
+       "uncategorized"
+      ]
+     },
+     {
+      "ref": "d2",
+      "id": 1502,
+      "title": "Second",
+      "content": "x",
+      "dateLocal": "2025-08-09 23:59:59",
+      "termRefs": [
+       "uncategorized"
+      ]
+     },
+     {
+      "ref": "d3",
+      "id": 1503,
+      "title": "Third",
+      "content": "x",
+      "dateLocal": "2025-08-31 23:59:59",
+      "termRefs": [
+       "uncategorized"
+      ]
+     },
+     {
+      "ref": "d4",
+      "id": 1504,
+      "title": "Fourth",
+      "content": "x",
+      "dateLocal": "2025-08-01 00:00:00",
+      "termRefs": [
+       "uncategorized"
+      ]
+     },
+     {
+      "ref": "d5",
+      "id": 1505,
+      "title": "Before",
+      "content": "x",
+      "dateLocal": "2025-07-31 23:59:59",
+      "termRefs": [
+       "uncategorized"
+      ]
+     },
+     {
+      "ref": "d6",
+      "id": 1506,
+      "title": "After",
+      "content": "x",
+      "dateLocal": "2025-09-01 00:00:00",
+      "termRefs": [
+       "uncategorized"
+      ]
+     }
+    ]
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-neighbours-far",
+   "title": "neighbours across years",
+   "url": "/?m=202501",
+   "writes": {
+    "posts": [
+     {
+      "ref": "old",
+      "id": 1501,
+      "title": "Old",
+      "content": "x",
+      "dateLocal": "1999-12-31 23:59:59",
+      "termRefs": [
+       "uncategorized"
+      ]
+     },
+     {
+      "ref": "edge",
+      "id": 1502,
+      "title": "Edge",
+      "content": "x",
+      "dateLocal": "2024-12-31 23:59:59",
+      "termRefs": [
+       "uncategorized"
+      ]
+     }
+    ]
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-month-00-between-years",
+   "title": "month 00 sits between the years",
+   "url": "/?m=202500",
+   "writes": {
+    "posts": [
+     {
+      "ref": "old",
+      "id": 1501,
+      "title": "Old",
+      "content": "x",
+      "dateLocal": "2024-06-10 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ]
+     }
+    ]
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-m-month-13",
+   "title": "?m with month 13",
+   "url": "/?m=202513",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-m-past-9999",
+   "title": "?m=99999999",
+   "url": "/?m=99999999",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-year-10000",
+   "title": "?year=10000",
+   "url": "/?year=10000&monthnum=1",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-two-digit-year",
+   "title": "?m=0025: days of 2025 linked with the year as written",
+   "url": "/?m=0025",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-two-digit-year-request",
+   "title": "?year=25&monthnum=3",
+   "url": "/?year=25&monthnum=3",
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-new-post",
+   "title": "a post the request wrote marks its day",
+   "url": "/?m=202501",
+   "writes": {
+    "posts": [
+     {
+      "ref": "new",
+      "id": 1501,
+      "title": "New",
+      "content": "x",
+      "dateLocal": "2025-01-25 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ]
+     }
+    ]
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-colours-reader",
+   "title": "presets, a custom value, a link colour and a declaration in a custom value",
+   "url": "/?m=202501",
+   "markup": "<!-- wp:calendar {\"textColor\":\"x\\\" onclick\",\"backgroundColor\":\"base\",\"style\":{\"color\":{\"text\":\"#123456\"},\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}}}} /--><!-- wp:calendar {\"style\":{\"color\":{\"background\":\"red;x:y\",\"text\":\"#fff\"}}} /-->"
+  },
+  {
+   "id": "calendar-colours-text",
+   "title": "custom text colours",
+   "url": "/?m=202501",
+   "markup": "[#fff]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"#fff\"}}} /-->[red]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"red\"}}} /-->[var:preset|color|primary]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"var:preset|color|primary\"}}} /-->[var(--x)]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"var(--x)\"}}} /-->[rgb(1, 2, 3)]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"rgb(1, 2, 3)\"}}} /-->[red\" onclick=\"x]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"red\\\" onclick=\\\"x\"}}} /-->[red'x]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"red'x\"}}} /-->[url(javascript:alert(1))]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"url(javascript:alert(1))\"}}} /-->[expression(alert(1))]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"expression(alert(1))\"}}} /-->[]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"\"}}} /-->[ ]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\" \"}}} /-->[0]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"0\"}}} /-->[red !important]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"red !important\"}}} /-->[a<b>]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"a<b>\"}}} /-->[calc(1px+2px)]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"calc(1px+2px)\"}}} /-->[/*x*/red]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"/*x*/red\"}}} /-->[red\u0000x]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"red\\u0000x\"}}} /-->[red\nx]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"red\\nx\"}}} /-->"
+  },
+  {
+   "id": "calendar-colours-background",
+   "title": "custom background colours",
+   "url": "/?m=202501",
+   "markup": "[#fff]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"#fff\"}}} /-->[red]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"red\"}}} /-->[var:preset|color|primary]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"var:preset|color|primary\"}}} /-->[var(--x)]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"var(--x)\"}}} /-->[rgb(1, 2, 3)]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"rgb(1, 2, 3)\"}}} /-->[red\" onclick=\"x]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"red\\\" onclick=\\\"x\"}}} /-->[red'x]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"red'x\"}}} /-->[url(javascript:alert(1))]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"url(javascript:alert(1))\"}}} /-->[expression(alert(1))]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"expression(alert(1))\"}}} /-->[]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"\"}}} /-->[ ]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\" \"}}} /-->[0]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"0\"}}} /-->[red !important]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"red !important\"}}} /-->[a<b>]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"a<b>\"}}} /-->[calc(1px+2px)]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"calc(1px+2px)\"}}} /-->[/*x*/red]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"/*x*/red\"}}} /-->[red\u0000x]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"red\\u0000x\"}}} /-->[red\nx]<!-- wp:calendar {\"style\":{\"color\":{\"background\":\"red\\nx\"}}} /-->"
+  },
+  {
+   "id": "calendar-colours-declarations",
+   "title": "custom values that add a declaration",
+   "url": "/?m=202501",
+   "markup": "[red;x:y]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"red;x:y\",\"background\":\"red;x:y\"}}} /-->[red;]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"red;\",\"background\":\"red;\"}}} /-->[;]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\";\",\"background\":\";\"}}} /-->[red\\;x]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"red\\\\;x\",\"background\":\"red\\\\;x\"}}} /-->[red}x{]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"red}x{\",\"background\":\"red}x{\"}}} /-->[a;b:c;d]<!-- wp:calendar {\"style\":{\"color\":{\"text\":\"a;b:c;d\",\"background\":\"a;b:c;d\"}}} /-->"
+  },
+  {
+   "id": "calendar-colours-presets",
+   "title": "preset slugs",
+   "url": "/?m=202501",
+   "markup": "[base]<!-- wp:calendar {\"textColor\":\"base\",\"backgroundColor\":\"base\"} /-->[Base Two]<!-- wp:calendar {\"textColor\":\"Base Two\",\"backgroundColor\":\"Base Two\"} /-->[x\" onclick]<!-- wp:calendar {\"textColor\":\"x\\\" onclick\",\"backgroundColor\":\"x\\\" onclick\"} /-->[a--b]<!-- wp:calendar {\"textColor\":\"a--b\",\"backgroundColor\":\"a--b\"} /-->[-x-]<!-- wp:calendar {\"textColor\":\"-x-\",\"backgroundColor\":\"-x-\"} /-->[]<!-- wp:calendar {\"textColor\":\"\",\"backgroundColor\":\"\"} /-->[0]<!-- wp:calendar {\"textColor\":\"0\",\"backgroundColor\":\"0\"} /-->[ünï]<!-- wp:calendar {\"textColor\":\"ünï\",\"backgroundColor\":\"ünï\"} /-->[1]<!-- wp:calendar {\"textColor\":\"1\",\"backgroundColor\":\"1\"} /-->[a_b]<!-- wp:calendar {\"textColor\":\"a_b\",\"backgroundColor\":\"a_b\"} /-->[a.b]<!-- wp:calendar {\"textColor\":\"a.b\",\"backgroundColor\":\"a.b\"} /-->"
+  },
+  {
+   "id": "calendar-colours-preset-and-custom",
+   "title": "a preset wins over the custom value of its kind",
+   "url": "/?m=202501",
+   "markup": "<!-- wp:calendar {\"textColor\":\"base\",\"style\":{\"color\":{\"text\":\"#111\",\"background\":\"#222\"}}} /--><!-- wp:calendar {\"backgroundColor\":\"base\",\"style\":{\"color\":{\"text\":\"#111\",\"background\":\"#222\"}}} /-->"
+  },
+  {
+   "id": "calendar-colours-value-types",
+   "title": "colour values of other JSON types",
+   "url": "/?m=202501",
+   "markup": "[1]<!-- wp:calendar {\"textColor\":1,\"style\":{\"color\":{\"background\":1}}} /-->[true]<!-- wp:calendar {\"textColor\":true,\"style\":{\"color\":{\"background\":true}}} /-->[false]<!-- wp:calendar {\"textColor\":false,\"style\":{\"color\":{\"background\":false}}} /-->[[]]<!-- wp:calendar {\"textColor\":[],\"style\":{\"color\":{\"background\":[]}}} /-->[[\"red\"]]<!-- wp:calendar {\"textColor\":[\"red\"],\"style\":{\"color\":{\"background\":[\"red\"]}}} /-->[{\"a\":1}]<!-- wp:calendar {\"textColor\":{\"a\":1},\"style\":{\"color\":{\"background\":{\"a\":1}}}} /-->[null]<!-- wp:calendar {\"textColor\":null,\"style\":{\"color\":{\"background\":null}}} /-->[0]<!-- wp:calendar {\"textColor\":0,\"style\":{\"color\":{\"background\":0}}} /-->[\"\"]<!-- wp:calendar {\"textColor\":\"\",\"style\":{\"color\":{\"background\":\"\"}}} /-->"
+  },
+  {
+   "id": "calendar-supports",
+   "title": "link colour, gradient and the wrapper's supports",
+   "url": "/?m=202501",
+   "markup": "<!-- wp:calendar {\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"var:preset|color|primary\"}}}}} /--><!-- wp:calendar {\"gradient\":\"x\",\"style\":{\"color\":{\"gradient\":\"linear-gradient(red,blue)\"}}} /--><!-- wp:calendar {\"anchor\":\"cal\\\"x\",\"className\":\"a b\",\"align\":\"wide\",\"fontSize\":\"large\",\"style\":{\"typography\":{\"lineHeight\":\"2\",\"fontStyle\":\"italic\"}}} /-->"
+  },
+  {
+   "id": "calendar-no-posts",
+   "title": "no published post: nothing",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "alpha",
+      "id": 1001,
+      "title": "Alpha",
+      "content": "Content of Alpha.",
+      "dateLocal": "2025-01-05 10:00:00",
+      "termRefs": [
+       "news",
+       "cars",
+       "paint",
+       "food"
+      ],
+      "status": "draft"
+     },
+     {
+      "ref": "bravo",
+      "id": 1002,
+      "title": "Bravo",
+      "content": "Content of Bravo.",
+      "authorRef": "bob",
+      "dateLocal": "2025-01-20 10:00:00",
+      "termRefs": [
+       "europe",
+       "cars",
+       "paint"
+      ],
+      "status": "draft"
+     },
+     {
+      "ref": "charlie",
+      "id": 1003,
+      "title": "Charlie",
+      "content": "Content of Charlie.",
+      "authorRef": "carol",
+      "dateLocal": "2025-02-10 10:00:00",
+      "termRefs": [
+       "uncategorized",
+       "cars"
+      ],
+      "sticky": true,
+      "status": "draft"
+     },
+     {
+      "ref": "delta",
+      "id": 1004,
+      "title": "Delta",
+      "content": "Content of Delta.",
+      "dateLocal": "2025-03-03 10:00:00",
+      "termRefs": [
+       "zeta"
+      ],
+      "format": "aside",
+      "status": "draft"
+     },
+     {
+      "ref": "echo",
+      "id": 1005,
+      "title": "Echo",
+      "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+      "dateLocal": "2025-03-15 10:00:00",
+      "password": "pw",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "draft"
+     },
+     {
+      "ref": "hotel",
+      "id": 1008,
+      "title": "Hotel",
+      "content": "<p>word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80</p>",
+      "dateLocal": "2025-05-05 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "draft"
+     },
+     {
+      "ref": "india",
+      "id": 1009,
+      "title": "India",
+      "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+      "excerpt": "Hand <em>made</em> excerpt & more",
+      "dateLocal": "2025-05-20 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "draft"
+     },
+     {
+      "ref": "juliet",
+      "id": 1010,
+      "title": "",
+      "content": "Untitled body.",
+      "dateLocal": "2025-06-06 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "draft"
+     },
+     {
+      "ref": "mike",
+      "id": 1011,
+      "title": "Mike",
+      "content": "<!-- wp:paragraph -->\n<p>Block para one word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Second</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2025-07-07 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "draft"
+     },
+     {
+      "ref": "classic",
+      "id": 1012,
+      "title": "Classic",
+      "content": "First classic line\nsecond line\n\nNew para [gallery] tail",
+      "dateLocal": "2025-07-08 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "draft"
+     },
+     {
+      "ref": "kilo",
+      "id": 1013,
+      "title": "Kilo",
+      "content": "Content of Kilo.",
+      "dateLocal": "2026-12-03 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "draft"
+     }
+    ]
+   },
+   "markup": "<!-- wp:calendar /-->"
+  },
+  {
+   "id": "calendar-no-posts-logged-in",
+   "title": "no published post, a logged-in user: the sentence",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "alpha",
+      "id": 1001,
+      "title": "Alpha",
+      "content": "Content of Alpha.",
+      "dateLocal": "2025-01-05 10:00:00",
+      "termRefs": [
+       "news",
+       "cars",
+       "paint",
+       "food"
+      ],
+      "status": "draft"
+     },
+     {
+      "ref": "bravo",
+      "id": 1002,
+      "title": "Bravo",
+      "content": "Content of Bravo.",
+      "authorRef": "bob",
+      "dateLocal": "2025-01-20 10:00:00",
+      "termRefs": [
+       "europe",
+       "cars",
+       "paint"
+      ],
+      "status": "draft"
+     },
+     {
+      "ref": "charlie",
+      "id": 1003,
+      "title": "Charlie",
+      "content": "Content of Charlie.",
+      "authorRef": "carol",
+      "dateLocal": "2025-02-10 10:00:00",
+      "termRefs": [
+       "uncategorized",
+       "cars"
+      ],
+      "sticky": true,
+      "status": "draft"
+     },
+     {
+      "ref": "delta",
+      "id": 1004,
+      "title": "Delta",
+      "content": "Content of Delta.",
+      "dateLocal": "2025-03-03 10:00:00",
+      "termRefs": [
+       "zeta"
+      ],
+      "format": "aside",
+      "status": "draft"
+     },
+     {
+      "ref": "echo",
+      "id": 1005,
+      "title": "Echo",
+      "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+      "dateLocal": "2025-03-15 10:00:00",
+      "password": "pw",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "draft"
+     },
+     {
+      "ref": "hotel",
+      "id": 1008,
+      "title": "Hotel",
+      "content": "<p>word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80</p>",
+      "dateLocal": "2025-05-05 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "draft"
+     },
+     {
+      "ref": "india",
+      "id": 1009,
+      "title": "India",
+      "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+      "excerpt": "Hand <em>made</em> excerpt & more",
+      "dateLocal": "2025-05-20 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "draft"
+     },
+     {
+      "ref": "juliet",
+      "id": 1010,
+      "title": "",
+      "content": "Untitled body.",
+      "dateLocal": "2025-06-06 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "draft"
+     },
+     {
+      "ref": "mike",
+      "id": 1011,
+      "title": "Mike",
+      "content": "<!-- wp:paragraph -->\n<p>Block para one word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Second</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2025-07-07 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "draft"
+     },
+     {
+      "ref": "classic",
+      "id": 1012,
+      "title": "Classic",
+      "content": "First classic line\nsecond line\n\nNew para [gallery] tail",
+      "dateLocal": "2025-07-08 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "draft"
+     },
+     {
+      "ref": "kilo",
+      "id": 1013,
+      "title": "Kilo",
+      "content": "Content of Kilo.",
+      "dateLocal": "2026-12-03 10:00:00",
+      "termRefs": [
+       "uncategorized"
+      ],
+      "status": "draft"
+     }
+    ]
+   },
+   "asUser": "carol",
+   "markup": "<!-- wp:calendar /--><!-- wp:calendar {\"className\":\"x\"} /-->"
+  },
+  {
+   "id": "calendar-in-the-content",
+   "title": "the calendar in the_content of a single post",
+   "url": "/?p={id:alpha}",
+   "mode": "the_content",
+   "markup": "<!-- wp:calendar /-->"
+  }
+ ]
+}
