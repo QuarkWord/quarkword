@@ -327,4 +327,41 @@ public final class PhpValues {
     private static boolean isDigit(char c) {
         return c >= '0' && c <= '9';
     }
+
+    /**
+     * PHP's {@code stripslashes}: a backslash goes and the character after it stays, {@code \0} is a NUL, and a
+     * backslash at the end goes.
+     */
+    public static String stripslashes(String text) {
+        int first = text.indexOf('\\');
+        if (first < 0) {
+            return text;
+        }
+        StringBuilder out = new StringBuilder(text.length()).append(text, 0, first);
+        for (int i = first; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c != '\\') {
+                out.append(c);
+            } else if (i + 1 < text.length()) {
+                char next = text.charAt(++i);
+                out.append(next == '0' ? '\u0000' : next);
+            }
+        }
+        return out.toString();
+    }
+
+    /** {@code text} without its carriage returns and line feeds, as {@code WP_Query} drops them from a search. */
+    public static String withoutLineBreaks(String text) {
+        if (text.indexOf('\r') < 0 && text.indexOf('\n') < 0) {
+            return text;
+        }
+        StringBuilder out = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c != '\r' && c != '\n') {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
 }

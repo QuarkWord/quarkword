@@ -123,4 +123,12 @@ class PhpValuesTest {
         assertThat(PhpValues.toPhpString(LongNode.valueOf(-7))).isEqualTo("-7");
         assertThat(PhpValues.toPhpString(JsonNodeFactory.instance.objectNode())).isEqualTo("Array");
     }
+
+    @Test
+    void stripslashesAndLineBreaksAsWordPressSearchesUseThem() {
+        assertThat(PhpValues.stripslashes("al\\pha\\\\x\\0y\\")).isEqualTo("alpha\\x\u0000y");
+        assertThat(PhpValues.stripslashes("plain")).isEqualTo("plain");
+        assertThat(PhpValues.withoutLineBreaks("a\r\nb\n")).isEqualTo("ab");
+        assertThat(PhpValues.withoutLineBreaks("a b")).isEqualTo("a b");
+    }
 }

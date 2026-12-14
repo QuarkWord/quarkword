@@ -80,6 +80,7 @@ The typed readers convert values the way WordPress code sees them:
 | `get(name)` | the JSON value, or empty |
 | `string(name, fallback)` | text as is; numbers and booleans as PHP converts them to strings (`true` is `"1"`, `false` is `""`, `5.0` is `"5"`, floats with PHP's precision of 14 digits); otherwise `fallback` |
 | `number(name, fallback)` | an integer within 64 bits, or a text holding exactly a decimal integer (optional `-`, digits only); otherwise `fallback`. Stricter than PHP's `(int)`, which reads a leading number and truncates floats |
+| `integer(name, fallback)` | the value as PHP's `(int)` casts it: a text by its leading number (`"12abc"` is 12, `"abc"` and `""` are 0, `" 5"` is 5, `"1e2"` is 100), a float truncated (modulo 2^64 beyond the range), `true` 1; `fallback` when the option does not exist. WordPress reads `posts_per_page` this way |
 | `flag(name, fallback)` | false for `false`, `0`, `0.0`, `""`, `"0"`, empty arrays and objects and JSON `null`; true for everything else (also `"0.0"` and `"false"`, as in PHP); `fallback` when the option does not exist |
 
 ### Time zone

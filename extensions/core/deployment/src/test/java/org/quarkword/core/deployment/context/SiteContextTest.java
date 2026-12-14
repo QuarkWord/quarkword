@@ -219,6 +219,17 @@ class SiteContextTest {
     }
 
     @Test
+    void theIntegerReaderCastsAsPhpCasts() {
+        Requests.fresh(() -> {
+            // (int) "My Site" is 0, (int) "1" is 1, an integer is itself; a missing option takes the fallback
+            assertThat(context.options().integer("blogname", 7)).isZero();
+            assertThat(context.options().integer("comments_open", 7)).isEqualTo(1);
+            assertThat(context.options().integer("posts_per_page", 7)).isEqualTo(10);
+            assertThat(context.options().integer("missing", 7)).isEqualTo(7);
+        });
+    }
+
+    @Test
     void theZoneComesFromTheOptions() {
         Requests.fresh(() -> assertThat(context.zone()).isEqualTo(ZoneId.of("Europe/Paris")));
     }
