@@ -35,6 +35,7 @@ import org.quarkword.core.PostId;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
+import org.quarkword.core.TermDescriptionFilter;
 import org.quarkword.core.TitleFilter;
 import org.quarkword.lib.phpurl.PhpUrls;
 import org.quarkword.lib.wpblocks.BlockParseException;
@@ -74,6 +75,10 @@ public class ScopeRenderChains implements RenderChains {
     @Inject
     @All
     List<InstanceHandle<ExcerptFilter>> excerptHandles;
+
+    @Inject
+    @All
+    List<InstanceHandle<TermDescriptionFilter>> termDescriptionHandles;
 
     @Inject
     BlockRenders renders;
@@ -118,6 +123,7 @@ public class ScopeRenderChains implements RenderChains {
     private List<ContentFilter> contentFilters;
     private List<GetExcerptFilter> getExcerptFilters;
     private List<ExcerptFilter> excerptFilters;
+    private List<TermDescriptionFilter> termDescriptionFilters;
 
     @PostConstruct
     void order() {
@@ -125,6 +131,7 @@ public class ScopeRenderChains implements RenderChains {
         contentFilters = Filters.ordered(contentHandles);
         getExcerptFilters = Filters.ordered(getExcerptHandles);
         excerptFilters = Filters.ordered(excerptHandles);
+        termDescriptionFilters = Filters.ordered(termDescriptionHandles);
     }
 
     @Override
@@ -365,6 +372,26 @@ public class ScopeRenderChains implements RenderChains {
                     new ItemContext(outer.site(), scope.currentPost(), outer.mainLoop(), outer, OptionalInt.empty());
             return Filters.apply(contentFilters, text, (filter, value) -> filter.apply(value, ctx));
         });
+    }
+
+    @Override
+    public String termDescription(String description) {
+        Objects.requireNonNull(description, "description");
+        return ScopeAccess.run(() -> {
+            RenderContext ctx = ScopeAccess.current().renderContext();
+            return Filters.apply(termDescriptionFilters, description, (filter, value) -> filter.apply(value, ctx));
+        });
+    }
+
+    @Override
+    public String termTitle(String name, String taxonomy) {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(taxonomy, "taxonomy");
+        if (!taxonomy.equals("category") && !taxonomy.equals("post_tag")) {
+            return name;
+        }
+        return ScopeAccess.run(
+                () -> Kses.stripTags(texturize.apply(name, ScopeAccess.current().renderContext())));
     }
 
     @Override

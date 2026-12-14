@@ -13,6 +13,7 @@ import org.quarkword.blocks.BlockRenderContext;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.MainQuery;
+import org.quarkword.blocksrender.RenderChains;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.supports.BlockWrapper;
 import org.quarkword.lib.wpkses.Kses;
@@ -56,6 +57,7 @@ public class QueryTitleRenderer implements BlockRenderer {
     private final UserProfiles users;
     private final PostTypes types;
     private final PostDataBinding dates;
+    private final RenderChains chains;
 
     @Inject
     public QueryTitleRenderer(
@@ -65,7 +67,8 @@ public class QueryTitleRenderer implements BlockRenderer {
             Taxonomies taxonomies,
             UserProfiles users,
             PostTypes types,
-            PostDataBinding dates) {
+            PostDataBinding dates,
+            RenderChains chains) {
         this.renders = Objects.requireNonNull(renders, "renders");
         this.wrapper = Objects.requireNonNull(wrapper, "wrapper");
         this.terms = Objects.requireNonNull(terms, "terms");
@@ -73,6 +76,7 @@ public class QueryTitleRenderer implements BlockRenderer {
         this.users = Objects.requireNonNull(users, "users");
         this.types = Objects.requireNonNull(types, "types");
         this.dates = Objects.requireNonNull(dates, "dates");
+        this.chains = Objects.requireNonNull(chains, "chains");
     }
 
     @Override
@@ -102,7 +106,7 @@ public class QueryTitleRenderer implements BlockRenderer {
         String title = "";
         if (archive) {
             title = ArchiveTitles.title(
-                    scope, prefix, new ArchiveTitles.Reads(terms, taxonomies, users, types, dates.zone()));
+                    scope, prefix, new ArchiveTitles.Reads(terms, taxonomies, users, types, dates.zone(), chains));
         }
         if (search) {
             title = PhpValues.truthy(attributes.get("showSearchTerm"))

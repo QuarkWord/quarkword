@@ -795,6 +795,12 @@ class TermBlocksDbTest {
                 "[t]" + item
                         + "<div class=\"wp-block-term-description\"><p>already</p>\n<div>block</div>\nline1\nline2</div></li></ul></div>"
                         + "[a]<div class=\"wp-block-term-description\"><p>already</p>\n<div>block</div>\n<p>line1<br />\nline2</p>\n</div>");
+        // php: the registered shortcode's tag keeps its quotes; the rest is texturized
+        cases.put(
+                "[gallery ids=\"1\"] \"Q\" & <b>x</b>\n\n[gallery]",
+                "[t]" + item
+                        + "<div class=\"wp-block-term-description\">[gallery ids=\"1\"] \"Q\" & <b>x</b>\n\n[gallery]</div></li></ul></div>"
+                        + "[a]<div class=\"wp-block-term-description\"><p>[gallery ids=\"1\"] &#8220;Q&#8221; &#038; <b>x</b></p>\n[gallery]\n</div>");
         cases.put("0", "[t]" + item + "</li></ul></div>[a]<div class=\"wp-block-term-description\"><p>0</p>\n</div>");
         cases.put(" ", "[t]" + item + "<div class=\"wp-block-term-description\"> </div></li></ul></div>[a]");
         cases.put(

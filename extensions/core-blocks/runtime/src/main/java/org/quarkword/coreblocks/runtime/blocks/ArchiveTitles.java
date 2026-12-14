@@ -6,14 +6,13 @@ import java.util.Map;
 import java.util.Optional;
 import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.Queried;
+import org.quarkword.blocksrender.RenderChains;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.core.UserId;
 import org.quarkword.lib.phpdate.DateLocale;
 import org.quarkword.lib.phpdate.SiteZone;
 import org.quarkword.lib.phpdate.WpDates;
-import org.quarkword.lib.wpformatting.Texturize;
-import org.quarkword.lib.wpkses.Kses;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.PostTypes;
 import org.quarkword.security.UserProfile;
@@ -61,12 +60,19 @@ final class ArchiveTitles {
             "post-format-audio", "Audio",
             "post-format-chat", "Chats");
 
-    private static final Texturize TEXTURIZE = Texturize.wordPress();
-
     private ArchiveTitles() {}
 
-    /** What the titles read: terms, taxonomies, users, post types, and the site's zone for dates. */
-    record Reads(Terms terms, Taxonomies taxonomies, UserProfiles users, PostTypes types, SiteZone zone) {}
+    /**
+     * What the titles read: terms, taxonomies, users, post types, the site's zone for dates, and the chains that filter
+     * a term's name.
+     */
+    record Reads(
+            Terms terms,
+            Taxonomies taxonomies,
+            UserProfiles users,
+            PostTypes types,
+            SiteZone zone,
+            RenderChains chains) {}
 
     /**
      * {@code get_the_archive_title()} with its prefix when {@code prefix} is set, else the bare title;
@@ -86,10 +92,10 @@ final class ArchiveTitles {
     /** The prefix and the title. */
     private static String[] parts(RenderScope scope, MainQuery query, Reads reads) {
         if (query.is("is_category")) {
-            return new String[] {"Category:", filteredName(term(query, reads))};
+            return new String[] {"Category:", filteredName(term(query, reads), "category", reads)};
         }
         if (query.is("is_tag")) {
-            return new String[] {"Tag:", filteredName(term(query, reads))};
+            return new String[] {"Tag:", filteredName(term(query, reads), "post_tag", reads)};
         }
         if (query.is("is_author")) {
             return new String[] {"Author:", author(scope, query, reads)};
@@ -144,8 +150,8 @@ final class ArchiveTitles {
     }
 
     /** A category's or tag's name through the single term title filters: texturized, then its tags stripped. */
-    private static String filteredName(Optional<TermSnapshot> term) {
-        return termTitle(term.map(found -> Kses.stripTags(TEXTURIZE.apply(found.name()))));
+    private static String filteredName(Optional<TermSnapshot> term, String taxonomy, Reads reads) {
+        return termTitle(term.map(found -> reads.chains().termTitle(found.name(), taxonomy)));
     }
 
     /** {@code single_term_title}: the filtered name, or {@code ""} when it is empty as PHP reads it ({@code "0"}). */

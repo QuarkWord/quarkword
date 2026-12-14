@@ -25,6 +25,7 @@ import org.quarkword.core.ContentFilter;
 import org.quarkword.core.ExcerptFilter;
 import org.quarkword.core.GetExcerptFilter;
 import org.quarkword.core.RenderedAssets;
+import org.quarkword.core.TermDescriptionFilter;
 import org.quarkword.core.TitleFilter;
 import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
 
@@ -72,6 +73,7 @@ class BlocksRenderProcessor {
                 TitleFilter.class,
                 ExcerptFilter.class,
                 GetExcerptFilter.class,
+                TermDescriptionFilter.class,
                 RenderScope.class,
                 BlockPreRender.class,
                 BlockDataFilter.class,

@@ -382,6 +382,16 @@ class QueryTitleDbTest {
         assertThat(render(category("zeta"), MATRIX))
                 .isEqualTo(
                         "[a]<h1 class=\"wp-block-query-title\">Category: <span>Z bold &#038; x &#8220;q&#8221; it&#8217;s &#8212; &#8230;</span></h1>[an]<h1 class=\"wp-block-query-title\">Z bold &#038; x &#8220;q&#8221; it&#8217;s &#8212; &#8230;</h1>[s][sn][p]<h1 class=\"wp-block-query-title\">Post Type: &#8220;Post&#8221;</h1>[pn]<h1 class=\"wp-block-query-title\">Post</h1>[none][bogus]<h1 class=\"wp-block-query-title\">Category: <span>Z bold &#038; x &#8220;q&#8221; it&#8217;s &#8212; &#8230;</span></h1>[empty][Arch]<h1 class=\"wp-block-query-title\">Category: <span>Z bold &#038; x &#8220;q&#8221; it&#8217;s &#8212; &#8230;</span></h1>");
+        // php: the texturize is the content's, so a registered shortcode's tag keeps its quotes
+        Jdbc.update(
+                dataSource,
+                "update qw_term set name = ? where id = ?",
+                "[gallery ids=\"1\"] \"Q\" & <b>x</b>",
+                site.terms().get("zeta").id().value());
+        assertThat(render(category("zeta"), ARCHIVE))
+                .isEqualTo(
+                        "<h1 class=\"wp-block-query-title\">Category: <span>[gallery ids=\"1\"] &#8220;Q&#8221; &#038; x"
+                                + "</span></h1>");
         Jdbc.update(
                 dataSource,
                 "update qw_term set name = ? where id = ?",

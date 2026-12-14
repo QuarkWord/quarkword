@@ -119,6 +119,21 @@ public interface RenderChains {
     String filterTitle(String text, PostSnapshot post);
 
     /**
+     * {@code term_description()}'s display filters over a term's stored {@code description}: the
+     * {@code TermDescriptionFilter} chain (WordPress's {@code wptexturize}, {@code convert_chars}, {@code wpautop} and
+     * {@code shortcode_unautop}, in that order), with the request's render context.
+     */
+    String termDescription(String description);
+
+    /**
+     * The filters {@code single_term_title} runs over a term's stored {@code name} for an archive title: for a category
+     * ({@code single_cat_title}) and a tag ({@code single_tag_title}) {@code wptexturize} (the content's, which leaves
+     * the registered shortcodes' tags alone) then {@code strip_tags}; for any other taxonomy ({@code single_term_title})
+     * none.
+     */
+    String termTitle(String name, String taxonomy);
+
+    /**
      * {@code get_the_title} on the front end, then the {@code the_title} filters: {@code Protected: } before the title
      * of a post with a password (whatever the visitor's cookie), else {@code Private: } before that of a private post,
      * then the {@code TitleFilter} chain over the prefixed text.
