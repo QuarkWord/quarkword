@@ -252,7 +252,8 @@ finds by itself; nothing needs configuring.
   nothing. An entry that is a text, or whose content is a list or an object, is skipped (D12).
 - `[playlist]` (`PlaylistShortcode`, a `ShortcodeProvider` that replaces blocks-render's kept text): WordPress's
   player markup for the audio attachments (or, for any `type` but `audio`, the video ones) an `ids` or `include` list
-  names, in the list's order unless `orderby` says otherwise, or for the children of the post `id` names (by default
+  names, in the list's order unless `orderby` says otherwise (read as every query reads it, `PostOrders.parse`, as the
+  gallery shortcode reads it: `rand` at random, ties by id), or for the children of the post `id` names (by default
   the current post). The children are shown only to a viewer with `read_post` on that post, so never to a logged-out
   visitor, and only when its password is not required for the request; an `ids` list lists the attachments it names,
   whoever asks, as in WordPress. An `id` names a post only when it is an integer above 0 or a text of ASCII digits, and
@@ -558,9 +559,9 @@ no-results and total) each build the query from the block context's `query` and 
   its cache on the query after `pre_get_posts`: a filter that leaves out the loop's current post gives each item its
   own list. One ordered at random is never kept, as in WordPress. A post saved, trashed, restored, deleted or re-parented, an attachment added or edited, a post stuck or
   unstuck, terms assigned, a term created, updated or deleted, an option changed, or a change of a user's roles in
-  the request forgets every kept query (WordPress forgets fewer: an unrelated option, or new terms of a post when the
-  query has no term filter, keep its cache). A post meta value written in the request fires no event, so a query kept
-  before it keeps the posts' old meta (WordPress reads the query again). Latest-posts reads its list uncounted, as
+  the request forgets every kept query, and so does a post meta value written in the request (`PostMetaChanged`), as
+  WordPress reads the query again after one (WordPress forgets fewer: an unrelated option, or new terms of a post when
+  the query has no term filter, keep its cache). Latest-posts reads its list uncounted, as
   `get_posts` passes `no_found_rows`.
 - `core/query-pagination` (`QueryPaginationRenderer`): `<nav wrapper>` around its rendered inner blocks, with
   `aria-label="Pagination"` and `has-link-color` when it has a link text colour; nothing when the inner blocks render
@@ -648,7 +649,8 @@ no-results and total) each build the query from the block context's `query` and 
   brackets of `bracketType` (`none`, `square`, `curly`, `angle` written as `<n>`, else round).
 - `core/term-description` (`TermDescriptionRenderer`): `<div wrapper>description</div>`: inside a template the stored
   description; otherwise, on a term archive, the stored description through the `term_description` filters
-  (`wptexturize`, `convert_chars`, `wpautop`, `shortcode_unautop`); nothing when that is empty as PHP reads it. Neither
+  (`RenderChains.termDescription`: `wptexturize`, `convert_chars`, `wpautop`, `shortcode_unautop`, and any
+  `TermDescriptionFilter` bean of the application); nothing when that is empty as PHP reads it. Neither
   path escapes it: the save filters run kses for users without `unfiltered_html`.
 - `core/latest-posts` (`LatestPostsRenderer`, `LatestPostsCategoriesFilter`): `<ul wrapper>` with one `<li>…</li>` and a
   line feed per post, an empty list when none is found. The posts are the site's published posts of type `post` only
@@ -1005,6 +1007,6 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D63 | An archives week whose first or last second does not fit in PHP's integer under the site's `start_of_week` (a value of `9223372036854775807`, which the option's save filter keeps, or a text such as `1e400` written straight into the database), or whose dates PHP cannot read back (a year of hundreds of billions, as `99999999999999` gives), starts on Sunday, as it does without the option. WordPress stops the page with a `TypeError` or a fatal error when it formats that week's dates. A calendar whose week arithmetic would leave PHP's integers (a `start_of_week` within 7 of either end of them) starts on Sunday too; WordPress warns and writes a header of one weekday. |
 | D64 | A categories list or dropdown indents at most 100 levels: a term deeper than 100 levels is indented as one 100 deep (the tabs before a nested `<ul class='children'>` and its `</ul>`, the `&nbsp;` before an option's name), while its option keeps its `level-<depth>` class, so what a list writes grows with its terms. WordPress indents every level, so what it writes grows with the square of the depth: with 256 MB of memory a nested list showing empty categories runs out of memory between 7,000 and 10,000 levels and a dropdown between 2,500 and 3,000 (5,000 to 7,000 and 1,500 to 2,000 with 128 MB), and the block's default nested list, which hides empty categories, between 600 and 1,000 levels (taking about 8 s at 600). QuarkWord lists all of them. |
 | D65 | A tag cloud's `smallestFontSize` whose unit (the ASCII letters or `%` after its digits and dots) is longer than 100 letters counts as absent, so the sizes go from 8pt; WordPress writes the unit into every link, so 45 links of a 1 MB unit make a 45 MB page and need about 170 MB of memory, which stops a site at WordPress's usual memory limits. |
-| D66 | A calendar month (the block's `month` and `year` attributes under a permalink structure that holds `%year%` and `%monthnum%`, or the request's `year` and `monthnum`) whose year, after the month's overflow, lies past PHP's `mktime` range (before -292,277,022,657 or after 292,277,026,596) is not used: the request's month, or the current one, is shown. There PHP's integer timestamp silently wraps and WordPress draws a month of the wrapped year (the year 9223372036854775807 draws March -0001). |
+| D66 | A calendar month (the block's `month` and `year` attributes under a permalink structure that holds `%year%` and `%monthnum%`, or the request's `year` and `monthnum`) which, after the month's overflow, lies past the whole months of PHP's `mktime` range (before February -292,277,022,657 or after November 292,277,026,596: `mktime` wraps from 5 December 292,277,026,596 and on all of January -292,277,022,657) is not used: the request's month, or the current one, is shown. There PHP's integer timestamp silently wraps and WordPress draws a month of the wrapped year (the year 9223372036854775807 draws March -0001). |
 | D67 | (no longer a difference: date links write the year as given, as WordPress does) |
 | D68 | (no longer a difference: the block renderer endpoint gives its query string to the renderers, so the calendar reads its `w` as WordPress reads `$_GET['w']`) |

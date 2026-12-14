@@ -81,16 +81,21 @@ final class PostClasses {
      * dates, content, title, excerpt, statuses, password, slug, the empty {@code to_ping}, {@code pinged} and
      * {@code post_content_filtered}, parent, guid, menu order, type, mime type, comment count and {@code raw} filter).
      * So an untitled attachment's page matches every post, through the empty fields, as php runs of WordPress show.
+     * {@code mimeType} is the post's {@code post_mime_type} ({@code ""} for a post that is not an attachment).
      */
-    static boolean namedBy(PostSnapshot queried, PostSnapshot post, ZoneId zone) {
-        Set<String> values = new HashSet<>(fieldValues(post, zone));
+    static boolean namedBy(PostSnapshot queried, PostSnapshot post, ZoneId zone, String mimeType) {
+        Set<String> values = new HashSet<>(fieldValues(post, zone, mimeType));
         return values.contains(Long.toString(queried.id().value()))
                 || values.contains(queried.title())
                 || values.contains(queried.slug());
     }
 
-    /** The post's {@code WP_Post} field values as {@code strval} gives them. */
-    static List<String> fieldValues(PostSnapshot post, ZoneId zone) {
+    /**
+     * The post's {@code WP_Post} field values as {@code strval} gives them, with {@code mimeType} as its
+     * {@code post_mime_type}. The comment count is always {@code 0}: QuarkWord stores no comments (the import skips
+     * them).
+     */
+    static List<String> fieldValues(PostSnapshot post, ZoneId zone, String mimeType) {
         String never = "0000-00-00 00:00:00";
         return List.of(
                 Long.toString(post.id().value()),
@@ -116,7 +121,7 @@ final class PostClasses {
                 post.guid(),
                 Integer.toString(post.menuOrder()),
                 post.type(),
-                "",
+                mimeType,
                 "0",
                 "raw");
     }

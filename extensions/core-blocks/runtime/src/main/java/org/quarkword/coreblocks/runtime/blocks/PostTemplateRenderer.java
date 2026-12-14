@@ -27,6 +27,7 @@ import org.quarkword.blocksrender.LoopItem;
 import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.Queried;
 import org.quarkword.blocksrender.RenderChains;
+import org.quarkword.blocksrender.RenderMedia;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.supports.BlockWrapper;
@@ -96,6 +97,7 @@ public class PostTemplateRenderer implements BlockRenderer {
     private final UserProfiles users;
     private final LoopCacheWrites writes;
     private final LinkBuilder links;
+    private final RenderMedia media;
 
     @Inject
     public PostTemplateRenderer(
@@ -112,7 +114,8 @@ public class PostTemplateRenderer implements BlockRenderer {
             SiteContext site,
             UserProfiles users,
             LoopCacheWrites writes,
-            LinkBuilder links) {
+            LinkBuilder links,
+            RenderMedia media) {
         this.renders = Objects.requireNonNull(renders, "renders");
         this.queries = Objects.requireNonNull(queries, "queries");
         this.wrapper = Objects.requireNonNull(wrapper, "wrapper");
@@ -127,6 +130,7 @@ public class PostTemplateRenderer implements BlockRenderer {
         this.users = Objects.requireNonNull(users, "users");
         this.writes = Objects.requireNonNull(writes, "writes");
         this.links = Objects.requireNonNull(links, "links");
+        this.media = Objects.requireNonNull(media, "media");
     }
 
     @Override
@@ -316,9 +320,18 @@ public class PostTemplateRenderer implements BlockRenderer {
             @Override
             public boolean isAttachment(PostSnapshot post) {
                 return attachmentPage
-                        .map(attachment -> PostClasses.namedBy(attachment, post, zone))
+                        .map(attachment -> PostClasses.namedBy(attachment, post, zone, mimeType(post)))
                         .orElse(false);
             }
         };
+    }
+
+    /** The post's {@code post_mime_type}: an attachment's type as stored, {@code ""} for any other post. */
+    private String mimeType(PostSnapshot post) {
+        return post.type().equals("attachment")
+                ? media.attachment(post.id().value())
+                        .map(RenderMedia.AttachmentView::mimeType)
+                        .orElse("")
+                : "";
     }
 }

@@ -29,11 +29,23 @@ import org.quarkword.posts.PostArchives;
  */
 final class CalendarTable {
 
-    /** The latest year PHP's {@code mktime} reaches; past it the timestamp wraps around. */
+    /**
+     * The latest year PHP's {@code mktime} reaches; past it the timestamp wraps around. Its last whole month is
+     * November ({@link #LAST_PHP_MONTH}): December wraps from its 5th day.
+     */
     static final long LAST_PHP_YEAR = 292_277_026_596L;
 
-    /** The earliest year PHP's {@code mktime} reaches. */
+    /**
+     * The earliest year PHP's {@code mktime} reaches. Its first whole month is February ({@link #FIRST_PHP_MONTH}):
+     * January wraps entirely.
+     */
     static final long FIRST_PHP_YEAR = -292_277_022_657L;
+
+    /** The last month PHP's {@code mktime} lays out whole, counted as {@code year * 12 + month - 1}. */
+    static final long LAST_PHP_MONTH = LAST_PHP_YEAR * 12 + 10;
+
+    /** The first month PHP's {@code mktime} lays out whole, counted as {@code year * 12 + month - 1}. */
+    static final long FIRST_PHP_MONTH = FIRST_PHP_YEAR * 12 + 1;
 
     private static final DateLocale LOCALE = DateLocale.enUs();
 
@@ -90,7 +102,8 @@ final class CalendarTable {
      * request's query variables, or the block's attributes in their place); {@code w} is PHP's {@code (int)} of the
      * query string's {@code w} (0 when absent); {@code m} the request's {@code m} (digits only); {@code today} the
      * current local date. Empty where the {@code monthnum} and {@code year} values make a month past PHP's
-     * {@code mktime} range ({@link #FIRST_PHP_YEAR} to {@link #LAST_PHP_YEAR}), where PHP's integer timestamp wraps
+     * {@code mktime} range (February {@link #FIRST_PHP_YEAR} to November {@link #LAST_PHP_YEAR}), where PHP's
+     * integer timestamp wraps
      * (D66).
      */
     static Optional<Month> month(JsonNode monthnum, JsonNode year, long w, String m, LocalDate today) {
@@ -354,10 +367,10 @@ final class CalendarTable {
         } catch (ArithmeticException overflow) {
             return Optional.empty();
         }
-        long year = Math.floorDiv(months, 12);
-        if (year < FIRST_PHP_YEAR || year > LAST_PHP_YEAR) {
+        if (months < FIRST_PHP_MONTH || months > LAST_PHP_MONTH) {
             return Optional.empty();
         }
+        long year = Math.floorDiv(months, 12);
         int cycle = (int) (2000 + Math.floorMod(year, 400));
         return Optional.of(new Layout(year, LocalDate.of(cycle, (int) Math.floorMod(months, 12) + 1, 1)));
     }

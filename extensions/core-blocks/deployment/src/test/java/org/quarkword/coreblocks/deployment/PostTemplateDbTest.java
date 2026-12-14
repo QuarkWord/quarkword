@@ -2,6 +2,8 @@ package org.quarkword.coreblocks.deployment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.agroal.api.AgroalDataSource;
+import io.quarkus.agroal.DataSource;
 import io.quarkus.arc.Arc;
 import io.quarkus.builder.BuildContext;
 import io.quarkus.builder.BuildStep;
@@ -148,6 +150,10 @@ class PostTemplateDbTest {
             return new Visit(Optional.empty(), Optional.of(main), 0);
         }
     }
+
+    @Inject
+    @DataSource("quarkword")
+    AgroalDataSource dataSource;
 
     @Inject
     PostFixtures fixtures;
@@ -595,6 +601,44 @@ class PostTemplateDbTest {
                                         + japan.id().value() + " tag-0x1a tag-"
                                         + year.id().value() + " tag-3-5 tag-uni")
                         + "\"></li></ul></div>");
+        // php: on the page of an attachment titled like a listed attachment's type, that attachment names it through
+        // its post_mime_type and has no thumbnail class; titled like another type, it keeps the class
+        MediaSnapshot listed = fixtures.image(PostFixtures.MAIN, "listed.jpg", 4, 4, "");
+        MediaSnapshot titled = fixtures.image(PostFixtures.MAIN, "titled.jpg", 4, 4, "");
+        PostSnapshot listedPost = listed.post();
+        fixtures.thumbnail(listedPost, pic.post().id().value());
+        for (String type : List.of("image/jpeg", "image/gif")) {
+            assertThat(Jdbc.update(
+                            dataSource,
+                            "update qw_post set title = ? where id = ?",
+                            type,
+                            titled.post().id().value()))
+                    .isEqualTo(1);
+            PostSnapshot[] both = new PostSnapshot[2];
+            CoreRenders.inRequest(scope -> {
+                both[0] = scope.post(titled.post().id()).orElse(null);
+                both[1] = scope.post(listedPost.id()).orElse(null);
+                return "";
+            });
+            MainQuery typePage = new MainQuery(
+                    List.of(both[1]),
+                    1,
+                    0,
+                    0,
+                    0,
+                    Set.of("is_single", "is_singular", "is_attachment"),
+                    Optional.of(new Queried.Post(both[0])),
+                    Map.of(),
+                    Optional.of(both[0]),
+                    "/?attachment_id=" + both[0].id().value(),
+                    Map.of("attachment_id", Long.toString(both[0].id().value())));
+            assertThat(render(query("{" + BASE + ",\"inherit\":true}", EMPTY), Visit.anonymous(typePage)))
+                    .as(type)
+                    .isEqualTo(QUERY_DIV + UL + "<li class=\"wp-block-post post-"
+                            + listedPost.id().value()
+                            + " attachment type-attachment status-inherit"
+                            + (type.equals("image/jpeg") ? "" : " has-post-thumbnail") + " hentry\"></li></ul></div>");
+        }
         // a custom query of attachments finds none: their status is not published
         assertThat(home(query("{" + BASE + ",\"postType\":\"attachment\",\"sticky\":\"ignore\"}", EMPTY)))
                 .isEqualTo(QUERY_DIV + "</div>");

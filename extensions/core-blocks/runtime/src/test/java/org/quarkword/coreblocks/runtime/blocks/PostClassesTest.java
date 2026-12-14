@@ -173,24 +173,32 @@ class PostClassesTest {
         ZoneId utc = ZoneOffset.UTC;
         PostSnapshot pic = post(22, "attachment", "inherit", "", "Pic", "pic", "", "", 11, 0);
         // a post titled like the attachment, and one whose content is its slug or whose menu order is its id
-        assertThat(PostClasses.namedBy(pic, post(16, "post", "publish", "", "Pic", "kilo", "x", "", 0, 0), utc))
+        assertThat(PostClasses.namedBy(pic, post(16, "post", "publish", "", "Pic", "kilo", "x", "", 0, 0), utc, ""))
                 .isTrue();
         assertThat(PostClasses.namedBy(
-                        pic, post(15, "post", "publish", "", "Classic", "classic", "pic", "", 0, 0), utc))
+                        pic, post(15, "post", "publish", "", "Classic", "classic", "pic", "", 0, 0), utc, ""))
                 .isTrue();
-        assertThat(PostClasses.namedBy(pic, post(14, "post", "publish", "", "Mike", "mike", "x", "", 0, 22), utc))
+        assertThat(PostClasses.namedBy(pic, post(14, "post", "publish", "", "Mike", "mike", "x", "", 0, 22), utc, ""))
                 .isTrue();
         // one whose parent is the attachment; an excerpt of 022 is another text than 22
-        assertThat(PostClasses.namedBy(pic, post(15, "post", "publish", "", "Classic", "classic", "x", "", 22, 0), utc))
+        assertThat(PostClasses.namedBy(
+                        pic, post(15, "post", "publish", "", "Classic", "classic", "x", "", 22, 0), utc, ""))
                 .isTrue();
-        assertThat(PostClasses.namedBy(pic, post(16, "post", "publish", "", "Kilo", "kilo", "x", "022", 0, 0), utc))
+        assertThat(PostClasses.namedBy(pic, post(16, "post", "publish", "", "Kilo", "kilo", "x", "022", 0, 0), utc, ""))
                 .isFalse();
-        assertThat(PostClasses.namedBy(pic, post(15, "post", "publish", "", "Classic", "classic", "x", "x", 0, 0), utc))
+        assertThat(PostClasses.namedBy(
+                        pic, post(15, "post", "publish", "", "Classic", "classic", "x", "x", 0, 0), utc, ""))
                 .isFalse();
+        // an attachment listed on the page of an attachment titled like its type (php: true for the jpeg, false for
+        // the gif)
+        PostSnapshot typeTitled = post(900, "attachment", "inherit", "", "image/jpeg", "pic-a", "", "", 0, 0);
+        PostSnapshot jpeg = post(901, "attachment", "inherit", "", "Other", "pic-b", "", "", 0, 0);
+        assertThat(PostClasses.namedBy(typeTitled, jpeg, utc, "image/jpeg")).isTrue();
+        assertThat(PostClasses.namedBy(typeTitled, jpeg, utc, "image/gif")).isFalse();
         // an untitled attachment names every post, through their empty fields
         PostSnapshot untitled = post(22, "attachment", "inherit", "", "", "22", "", "", 11, 0);
         assertThat(PostClasses.namedBy(
-                        untitled, post(15, "post", "publish", "", "Classic", "classic", "x", "x", 0, 0), utc))
+                        untitled, post(15, "post", "publish", "", "Classic", "classic", "x", "x", 0, 0), utc, ""))
                 .isTrue();
     }
 

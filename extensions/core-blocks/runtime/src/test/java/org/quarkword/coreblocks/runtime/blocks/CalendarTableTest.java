@@ -33,10 +33,17 @@ class CalendarTableTest {
         assertThat(layout(2025, "13")).isEqualTo("2026-01 2026-01-01");
         assertThat(layout(2025, "-1")).isEqualTo("2024-11 2024-11-01");
         assertThat(layout(9999, "99")).isEqualTo("10007-03 2007-03-01");
-        // php: March of the years 1000000000 and 99999999999 are drawn; mktime is exact up to 292277026596, then wraps
+        // php: March of the years 1000000000 and 99999999999 are drawn; mktime is exact up to 4 December 292277026596
+        // (the 5th wraps to -292277022657) and from 1 February -292277022657 (1 January wraps to 292277026596), so the
+        // whole months run from February -292277022657 to November 292277026596
         assertThat(layout(1_000_000_000, "03")).isEqualTo("1000000000-03 2000-03-01");
         assertThat(layout(99_999_999_999L, "03")).isEqualTo("99999999999-03 2399-03-01");
-        assertThat(layout(292_277_026_596L, "12")).isEqualTo("292277026596-12 2196-12-01");
+        assertThat(layout(292_277_026_596L, "11")).isEqualTo("292277026596-11 2196-11-01");
+        assertThat(CalendarTable.layout(new CalendarTable.Month(292_277_026_596L, "12")))
+                .isEmpty();
+        assertThat(layout(-292_277_022_657L, "02")).isEqualTo("-292277022657-02 2143-02-01");
+        assertThat(CalendarTable.layout(new CalendarTable.Month(-292_277_022_657L, "01")))
+                .isEmpty();
         assertThat(CalendarTable.layout(new CalendarTable.Month(292_277_026_597L, "01")))
                 .isEmpty();
         assertThat(CalendarTable.layout(new CalendarTable.Month(Long.MAX_VALUE, "03")))
