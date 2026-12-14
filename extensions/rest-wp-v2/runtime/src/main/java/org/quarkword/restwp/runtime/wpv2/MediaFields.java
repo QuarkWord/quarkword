@@ -164,7 +164,8 @@ public class MediaFields {
      */
     private List<String> missingSizes(MediaSnapshot attachment, boolean image) {
         if (image) {
-            return media.missingSizes(attachment.post().id());
+            // from the snapshot the rest of the view shows: a run saving metadata meanwhile must not mix states
+            return media.missingSizes(attachment);
         }
         if (!attachment.mimeType().equals("application/pdf")) {
             return List.of();
