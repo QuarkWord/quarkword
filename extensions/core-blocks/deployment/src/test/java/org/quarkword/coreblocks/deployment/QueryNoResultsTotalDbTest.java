@@ -416,6 +416,16 @@ class QueryNoResultsTotalDbTest {
                 .isEqualTo(totals("14 results found", "Displaying 1" + DASH + "10 of 14"));
         assertThat(inherit("/?cat=2", some, 2, 0, Set.of("is_category", "is_archive"), query(INHERIT, BOTH)))
                 .isEqualTo(totals("2 results found", "Displaying 1" + DASH + "2 of 2"));
+        // php: the page 99999999999999999999 reads as PHP_INT_MAX (the front lists the first page there): its first
+        // post is a float past the integer range
+        assertThat(inherit(
+                        "/?paged=99999999999999999999",
+                        some,
+                        11,
+                        Long.MAX_VALUE,
+                        Set.of("is_home", "is_paged"),
+                        query(INHERIT, BOTH)))
+                .isEqualTo(totals("11 results found", "Displaying 9.2233720368548E+19" + DASH + "11 of 11"));
         // the page key is not read
         assertThat(inherit("/?query-1-page=3", some, 11, 0, Set.of("is_home"), query(INHERIT, BOTH)))
                 .isEqualTo(totals("11 results found", "Displaying 1" + DASH + "10 of 11"));
@@ -585,7 +595,7 @@ class QueryNoResultsTotalDbTest {
 
     /** {@code markup} for a visitor on a listing of {@code posts}, {@code found} in all, at page {@code paged}. */
     private String inherit(
-            String uri, List<PostSnapshot> posts, long found, int paged, Set<String> conditionals, String markup) {
+            String uri, List<PostSnapshot> posts, long found, long paged, Set<String> conditionals, String markup) {
         return render(main(uri, Map.of(), posts, found, posts.isEmpty() ? 0 : 2, paged, conditionals), markup);
     }
 
@@ -595,7 +605,7 @@ class QueryNoResultsTotalDbTest {
             List<PostSnapshot> posts,
             long found,
             int maxPages,
-            int paged,
+            long paged,
             Set<String> conditionals) {
         return new MainQuery(
                 posts,

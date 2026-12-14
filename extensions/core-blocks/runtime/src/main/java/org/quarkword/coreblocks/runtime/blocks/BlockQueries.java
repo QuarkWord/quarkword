@@ -83,7 +83,7 @@ public class BlockQueries {
 
     /** The site's {@code posts_per_page} option as {@code WP_Query} normalises it, uncapped (-1 is every post). */
     public long optionPerPage() {
-        return QueryBlockVars.optionPerPage(site.options().number("posts_per_page", DEFAULT_PER_PAGE));
+        return QueryBlockVars.optionPerPage(site.options().integer("posts_per_page", DEFAULT_PER_PAGE));
     }
 
     private QueryBlockVars.BlockQuery build(BlockRenderContext context, long page) {
@@ -105,6 +105,6 @@ public class BlockQueries {
                         .map(TaxonomyDefinition::publiclyQueryable)
                         .orElse(false),
                 Set.copyOf(PostFormats.SLUGS),
-                site.options().number("posts_per_page", DEFAULT_PER_PAGE));
+                site.options().integer("posts_per_page", DEFAULT_PER_PAGE));
     }
 }
