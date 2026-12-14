@@ -37,6 +37,23 @@ public interface PostFormats {
      */
     void set(PostId post, String slug);
 
+    /**
+     * The format {@link #of} gives a post whose {@code post_format} terms have {@code slugsByTermId} as slugs, in
+     * ascending term id: the first that starts with {@code post-format-}, without that prefix; {@code standard} when
+     * none does. The one rule for every reader of a post's format.
+     */
+    static String fromSlugs(List<String> slugsByTermId) {
+        for (String slug : slugsByTermId) {
+            if (slug.startsWith(TERM_PREFIX)) {
+                return slug.substring(TERM_PREFIX.length());
+            }
+        }
+        return SLUGS.get(0);
+    }
+
+    /** The prefix of a format term's slug. */
+    String TERM_PREFIX = "post-format-";
+
     /** Whether the site has the {@code post-format-{slug}} term; never for {@code standard}. */
     boolean exists(String slug);
 

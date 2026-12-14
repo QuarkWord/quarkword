@@ -5,6 +5,7 @@ import io.quarkus.security.UnauthorizedException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -70,13 +71,18 @@ public class JpaPostFormats implements PostFormats {
         Objects.requireNonNull(post, "post");
         SiteId siteId = site.siteId();
         requirePost(siteId, post);
+        List<String> slugs = new ArrayList<>();
         for (TermId term : assignments.termsOf(siteId, post, TAXONOMY)) {
             Optional<String> slug = lookups.find(siteId, term, TAXONOMY).map(row -> row.slug);
-            if (slug.isPresent() && slug.get().startsWith(PREFIX)) {
-                return slug.get().substring(PREFIX.length());
+            if (slug.isPresent()) {
+                slugs.add(slug.get());
+                if (slug.get().startsWith(PREFIX)) {
+                    // the rule stops at the first format slug: the later terms need no read
+                    break;
+                }
             }
         }
-        return SLUGS.get(0);
+        return PostFormats.fromSlugs(slugs);
     }
 
     @Override
