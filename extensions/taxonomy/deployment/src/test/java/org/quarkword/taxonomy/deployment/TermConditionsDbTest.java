@@ -42,8 +42,7 @@ import org.quarkword.taxonomy.runtime.TermRepository;
 class TermConditionsDbTest {
 
     @RegisterExtension
-    static final QuarkusExtensionTest app = TaxonomyApp.with(TermConditionsDbTest.class)
-            .overrideConfigKey("quarkus.hibernate-orm.\"quarkword\".statistics", "true");
+    static final QuarkusExtensionTest app = TaxonomyApp.with(TermConditionsDbTest.class);
 
     @Inject
     @DataSource("quarkword")
@@ -269,10 +268,20 @@ class TermConditionsDbTest {
         TestData.assign(dataSource, site, deepest, leaf);
 
         Statistics statistics = termRows.getSession().getSessionFactory().getStatistics();
-        statistics.clear();
-        TermCondition condition = condition(categories(List.of(root.value()), true, Operator.IN));
+        TermCondition condition;
+        long statements;
+        statistics.setStatisticsEnabled(true);
+        try {
+            statistics.clear();
+            condition = condition(categories(List.of(root.value()), true, Operator.IN));
+            statements = statistics.getPrepareStatementCount();
+        } finally {
+            statistics.setStatisticsEnabled(false);
+        }
         assertThat(condition).isInstanceOf(TermCondition.Jpql.class);
-        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(51);
+        // one statement per level, never one per term: the root's lookup, then the 49 levels below it and the empty
+        // level that ends the walk
+        assertThat(statements).isEqualTo(51);
         assertThat(((TermCondition.Jpql) condition)
                         .params().values().stream()
                                 .filter(Collection.class::isInstance)
