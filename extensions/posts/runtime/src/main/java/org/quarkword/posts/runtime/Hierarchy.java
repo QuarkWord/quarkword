@@ -85,7 +85,9 @@ public final class Hierarchy {
 
     /**
      * WordPress's ancestors of {@code post} whose parent is {@code parent}, nearest first: the walk stops at a post
-     * without parent, at a missing post, at the post itself, or at a post already listed.
+     * without parent, at a missing post, at the post itself, or at a post already listed. The walk has no depth limit,
+     * as WordPress has none: it is a loop, each step a set lookup, so a chain of any depth costs time linear in its
+     * length and no stack, and a stored loop ends it.
      */
     public static List<PostId> ancestors(
             PostId post, Optional<PostId> parent, Function<PostId, Optional<PostId>> storedParents) {

@@ -9,6 +9,10 @@ import org.quarkword.core.SiteId;
  * searched post columns or in the provided column; for an excluded term, the post must not match it in the provided
  * column either. Implemented as CDI beans; each key is provided by one bean only, and two beans providing the same key
  * stop the application at start.
+ *
+ * <p>The condition must depend only on the query and the stored data, never on other state of the request or on the
+ * time: a block query's posts are kept for the rest of the request under the query, the site and the viewer, so
+ * the condition is not asked again for the same query.
  */
 public interface PostSearchProvider {
 

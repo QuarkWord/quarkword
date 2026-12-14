@@ -7,6 +7,10 @@ import org.quarkword.core.SiteId;
 /**
  * Turns the term filters of a {@link PostQuery} into conditions on posts; implemented by the taxonomy module as one
  * bean. A query with term filters is refused when the application has no provider.
+ *
+ * <p>The condition must depend only on the query and the stored data, never on other state of the request or on the
+ * time: a block query's posts are kept for the rest of the request under the query, the site and the viewer, so
+ * the condition is not asked again for the same query.
  */
 public interface TermConditionProvider {
 

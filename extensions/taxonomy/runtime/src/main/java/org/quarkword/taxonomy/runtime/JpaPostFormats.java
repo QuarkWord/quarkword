@@ -35,8 +35,6 @@ public class JpaPostFormats implements PostFormats {
 
     static final String TAXONOMY = "post_format";
 
-    static final String PREFIX = "post-format-";
-
     @Inject
     SiteContext site;
 
@@ -76,7 +74,7 @@ public class JpaPostFormats implements PostFormats {
             Optional<String> slug = lookups.find(siteId, term, TAXONOMY).map(row -> row.slug);
             if (slug.isPresent()) {
                 slugs.add(slug.get());
-                if (slug.get().startsWith(PREFIX)) {
+                if (slug.get().startsWith(TERM_PREFIX)) {
                     // the rule stops at the first format slug: the later terms need no read
                     break;
                 }
@@ -104,7 +102,7 @@ public class JpaPostFormats implements PostFormats {
                 assignments.remove(siteId, post, TAXONOMY, assignments.termsOf(siteId, post, TAXONOMY));
                 return null;
             }
-            String termSlug = PREFIX + slug;
+            String termSlug = TERM_PREFIX + slug;
             TermId term = lookups.bySlug(siteId, TAXONOMY, termSlug)
                     .map(row -> TermId.of(row.id))
                     .orElseGet(() -> writes.insert(
@@ -128,7 +126,7 @@ public class JpaPostFormats implements PostFormats {
         if (slug.equals(SLUGS.get(0)) || !SLUGS.contains(slug)) {
             return false;
         }
-        return lookups.bySlug(site.siteId(), TAXONOMY, PREFIX + slug).isPresent();
+        return lookups.bySlug(site.siteId(), TAXONOMY, TERM_PREFIX + slug).isPresent();
     }
 
     /** The caller may edit the post, which exists on this site ({@code invalid_post} otherwise). */

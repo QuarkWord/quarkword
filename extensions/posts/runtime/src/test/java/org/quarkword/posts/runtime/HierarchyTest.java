@@ -1,8 +1,11 @@
 package org.quarkword.posts.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -73,6 +76,30 @@ class HierarchyTest {
         Map<PostId, PostId> back = parents(11, 10);
         assertThat(Hierarchy.ancestors(id(10), Optional.of(id(11)), p -> Optional.ofNullable(back.get(p))))
                 .containsExactly(id(11));
+    }
+
+    @Test
+    void deepAncestorChainsAreLinearAndNeedNoStack() {
+        // 300,000 posts, each the parent of the next: a set lookup per step keeps the walk to milliseconds, and the
+        // loop needs no thread stack; the same chain closed into a loop stops once it comes back to a listed post
+        int depth = 300_000;
+        List<PostId> chain = assertTimeoutPreemptively(
+                Duration.ofSeconds(10),
+                () -> Hierarchy.ancestors(
+                        id(depth + 1),
+                        Optional.of(id(depth)),
+                        p -> p.value() > 1 ? Optional.of(id(p.value() - 1)) : Optional.empty()));
+        assertThat(chain).hasSize(depth);
+        assertThat(chain.get(0)).isEqualTo(id(depth));
+        assertThat(chain.get(depth - 1)).isEqualTo(id(1));
+        List<PostId> loop = assertTimeoutPreemptively(
+                Duration.ofSeconds(10),
+                () -> Hierarchy.ancestors(
+                        id(depth + 1),
+                        Optional.of(id(depth)),
+                        p -> Optional.of(p.value() > 1 ? id(p.value() - 1) : id(depth))));
+        assertThat(loop).hasSize(depth);
+        assertThat(loop.get(depth - 1)).isEqualTo(id(1));
     }
 
     private static Hierarchy.Decision check(long post, long parent, Map<PostId, PostId> stored) {
