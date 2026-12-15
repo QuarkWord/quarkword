@@ -800,6 +800,18 @@ no-results and total) each build the query from the block context's `query` and 
   `unlink-homepage-logo` gets `<span class="custom-logo-link">` and an empty `alt` on the unpaged front page. The
   theme's `custom_logo` theme mod, which WordPress reads when the option names nothing, is not read: no theme mods are
   stored before the theme engine.
+- `core/loginout` (`LoginoutRenderer`): `<div wrapper><a href="...">Log in</a></div>` for a visitor and the same with
+  `Log out` for a logged-in user, the wrapper's extra class `logged-out` or `logged-in`. The link returns to the
+  current URL, which WordPress builds from the request: `https://` on a secure request, else `http://`, then the host
+  the request named (not the site's address) and the request's path and query as received, both slashed as WordPress
+  slashes the server values (`"` gives `%5C%22`). A visitor's link is `wp-login.php?redirect_to=<url-encoded URL>`
+  and a user's `wp-login.php?action=logout&redirect_to=...` without WordPress's `_wpnonce` (D73); both go through
+  `esc_url`, so `&` is written `&#038;`. `redirectToCurrent` that is empty as PHP reads it (`false`, `0`, `"0"`)
+  leaves the current URL out. `displayLoginAsForm` that is not empty as PHP reads it (`"false"` is not) adds the class
+  `has-login-form` for a visitor and renders the log-in link where WordPress prints its password form (D73). The
+  attribute schema keeps only `true`, `false`, `0`, `1` and the texts `true`, `false`, `0` and `1` in any case;
+  anything else gives the default. Who is logged in is the request's QuarkWord identity: on the front end, a preview
+  session. `wp-login.php` itself is served by the public-page security slice; until then the links answer 404.
 
 ## Configuration
 
@@ -937,6 +949,13 @@ blocks module's, and the oEmbed limit blocks-render's:
   `gravatar.com` with the hash of the user's e-mail address, as WordPress does: Gravatar learns of the visit, and the
   hash names the same person on every site that shows it. Switching the site's `show_avatars` option off writes no
   avatar image. No post block writes an e-mail address.
+- **The log-in and log-out block varies by viewer.** A page holding `core/loginout` shows a log-out link to a signed-in
+  user and a log-in link to a visitor, and both links carry the address the request named (its host and its path,
+  url-encoded). A cache in front of the site must vary such a page on the session, or serve it uncached; the theme
+  engine's caching headers will say so. The address carries the `Host` header the request named, so whatever serves
+  `wp-login.php` must check `redirect_to` against the site's own host, as the post-password action does, and a cache
+  must key on `Host`. The log-out link carries no nonce: the sign-out it leads to must not act on a
+  plain `GET` without its own check.
 - **Hostile saved markup stays bounded.** Every renderer that reads saved markup or attributes is tested against
   megabyte content, 100,000 repeated elements, 500-deep nesting and hostile attribute values, within 10 seconds and a
   bounded allocation, and none recurses once per element.
@@ -996,10 +1015,11 @@ blocks module's, and the oEmbed limit blocks-render's:
   parse into exactly WordPress's tags and attributes. `HostileListBlocksTest` renders term templates over 10,000 tags, archives over thirty years of daily posts, categories lists and dropdowns over a chain of 20,000 categories on a 256 KB thread, tag clouds over 10,000 tags, and calendars over thirty years of daily posts. `LoopPrimingDbTest` counts a loop's statements for 10 and 50 posts and checks that what is primed shows what
   the blocks show without it, and `ListBlocksIsolationDbTest` that two requests on two sites keep their loops apart. `ListDepthTest` renders Query blocks that reach themselves through `core/post-content` cold, beside
   `PostContentDepthTest` in the same run, and latest posts lists that show their own posts in full.
-- The site blocks have hand tests (`SiteTitleTaglineDbTest` and `SiteLogoDbTest`, on PostgreSQL and MySQL) with
-  values taken from WordPress 7.1.3 runs, and `HostileSiteBlocksTest` checks stored site values and saved attributes
-  built to hurt a page (a megabyte name or tagline, NULs, PHP's casts of a level or a logo width, the forms of the
-  logo option) against WordPress's output, each render within its bound.
+- The site blocks have hand tests (`SiteTitleTaglineDbTest`, `SiteLogoDbTest` and `LoginoutDbTest`, on PostgreSQL
+  and MySQL) with values taken from WordPress 7.1.3 runs, and `HostileSiteBlocksTest` checks stored site values,
+  saved attributes and requests built to hurt a page (a megabyte name, tagline or request address, NULs, PHP's casts
+  of a level, a logo width or the log-in block's flags, the forms of the logo option) against WordPress's output, each
+  render within its bound.
 
 ## Differences from WordPress
 
@@ -1073,4 +1093,5 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D66 | A calendar month (the block's `month` and `year` attributes under a permalink structure that holds `%year%` and `%monthnum%`, or the request's `year` and `monthnum`) which, after the month's overflow, lies past the whole months of PHP's `mktime` range (before February -292,277,022,657 or after November 292,277,026,596: `mktime` wraps from 5 December 292,277,026,596 and on all of January -292,277,022,657) is not used: the request's month, or the current one, is shown. There PHP's integer timestamp silently wraps and WordPress draws a month of the wrapped year (the year 9223372036854775807 draws March -0001). |
 | D67 | (no longer a difference: date links write the year as given, as WordPress does) |
 | D68 | (no longer a difference: the block renderer endpoint gives its query string to the renderers, so the calendar reads its `w` as WordPress reads `$_GET['w']`) |
+| D73 | loginout's `displayLoginAsForm` for a visitor renders the log-in link, keeping WordPress's `has-login-form` class; the link follows `redirectToCurrent`, where WordPress's form always returns to the current address (its hidden `redirect_to`). QuarkWord signs users in through its identity provider, never through a front-end password form; WordPress prints `wp_login_form` (a form posting a user name and password to `wp-login.php`). The log-out link carries no `_wpnonce`, where WordPress adds a per-user nonce that its `wp-login.php` checks before it signs the user out. |
 | D77 | A site title or site tagline `level` other than the JSON integer 0 that PHP does not read as an integer from 1 to 6 renders the block's default tag (`h1` for the title, `p` for the tagline), as post titles do (D36); WordPress writes the tag it gets (`<h7>`, `<h-1>`, `<h10>` for `"1e1"`, `<h9223372036854775807>`, `<h-9223372036854775808>` for `9223372036854775808`, and `<h0>` for `"0"`, `0.0`, `-0.0` and `1e400`). |

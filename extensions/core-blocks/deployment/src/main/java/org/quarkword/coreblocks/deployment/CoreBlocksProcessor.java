@@ -44,6 +44,7 @@ import org.quarkword.coreblocks.runtime.blocks.ImageRenderer;
 import org.quarkword.coreblocks.runtime.blocks.LatestPostsCategoriesFilter;
 import org.quarkword.coreblocks.runtime.blocks.LatestPostsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ListRenderer;
+import org.quarkword.coreblocks.runtime.blocks.LoginoutRenderer;
 import org.quarkword.coreblocks.runtime.blocks.MediaTextRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PlaylistShortcode;
 import org.quarkword.coreblocks.runtime.blocks.PostAuthorBiographyRenderer;
@@ -179,7 +180,8 @@ class CoreBlocksProcessor {
                 CalendarRenderer.class,
                 SiteTitleRenderer.class,
                 SiteTaglineRenderer.class,
-                SiteLogoRenderer.class);
+                SiteLogoRenderer.class,
+                LoginoutRenderer.class);
     }
 
     /**

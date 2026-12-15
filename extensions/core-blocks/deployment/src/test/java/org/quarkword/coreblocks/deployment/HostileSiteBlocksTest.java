@@ -27,7 +27,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
+import org.quarkword.blocksrender.runtime.Pipeline;
 import org.quarkword.core.PostId;
+import org.quarkword.coreblocks.deployment.LoginoutRequests.Request;
 import org.quarkword.media.Media;
 import org.quarkword.media.MediaSnapshot;
 import org.quarkword.media.Upload;
@@ -49,6 +51,8 @@ class HostileSiteBlocksTest {
             HostileSiteBlocksTest.class,
             CoreRenders.class,
             Bounded.class,
+            TestMainQueries.class,
+            LoginoutRequests.class,
             PostFixtures.class,
             PostFixtures.Provisioner.class,
             Jdbc.class);
@@ -57,6 +61,12 @@ class HostileSiteBlocksTest {
 
     @Inject
     BlockRendering rendering;
+
+    @Inject
+    Pipeline pipeline;
+
+    @Inject
+    TestMainQueries queries;
 
     @Inject
     LinkBuilder links;
@@ -381,6 +391,81 @@ class HostileSiteBlocksTest {
                 .isEmpty();
     }
 
+    @Test
+    void loginoutRequest() throws Exception {
+        // a megabyte address: url-encoded once; a megabyte of quotes: each slashed, then encoded as %5C%22
+        String letters = "/?q=" + "a".repeat(MEGABYTE);
+        String letter = loginout("megabyte address", letters.length(), Request.visitor(letters));
+        assertThat(letter).hasSize(1_048_723);
+        assertThat(letter)
+                .startsWith("<div class=\"logged-out wp-block-loginout\"><a href=\"http://example.org/wp-login.php"
+                        + "?redirect_to=http%3A%2F%2Fexample.org%2F%3Fq%3Daaaa")
+                .endsWith("aaaa\">Log in</a></div>");
+        String quotes = "/?q=" + "\\\"".repeat(MEGABYTE);
+        String quoted = loginout("megabyte of quotes", quotes.length(), Request.visitor(quotes));
+        assertThat(quoted).hasSize(6_291_603);
+        assertThat(quoted)
+                .startsWith("<div class=\"logged-out wp-block-loginout\"><a href=\"http://example.org/wp-login.php"
+                        + "?redirect_to=http%3A%2F%2Fexample.org%2F%3Fq%3D%5C%22%5C%22")
+                .endsWith("%5C%22%5C%22\">Log in</a></div>");
+        // a NUL in the address, which WordPress's slashing writes \0
+        assertThat(loginout("NUL address", 16, Request.visitor("/?x=a\\0b")))
+                .isEqualTo("<div class=\"logged-out wp-block-loginout\"><a href=\"http://example.org/wp-login.php"
+                        + "?redirect_to=http%3A%2F%2Fexample.org%2F%3Fx%3Da%5C0b\">Log in</a></div>");
+    }
+
+    @Test
+    void loginoutAttributes() throws Exception {
+        // what the attribute schema keeps (true, false, 0, 1 and the texts "true", "false", "0" and "1" in any
+        // case), read as PHP's empty() reads it; anything else is dropped for the default
+        String[][] casts = {
+            {"\"3.7\"", "R", ""},
+            {"\"1e1\"", "R", ""},
+            {"\" 7\"", "R", ""},
+            {"\"7abc\"", "R", ""},
+            {"-0", "", ""},
+            {"9223372036854775807", "R", ""},
+            {"9223372036854775808", "R", ""},
+            {"1e400", "R", ""},
+            {"true", "R", "F"},
+            {"false", "", ""},
+            {"[1]", "R", ""},
+            {"{\"a\":1}", "R", ""},
+            {"\"0\"", "", ""},
+            {"\"\"", "R", ""},
+            {"0", "", ""},
+            {"1", "R", "F"},
+            {"null", "R", ""},
+            {"\"true\"", "R", "F"},
+            {"\"false\"", "R", "F"},
+            {"\"1\"", "R", "F"},
+            {"0.0", "R", ""},
+            {"1.0", "R", ""},
+            {"2", "R", ""},
+            {"-1", "R", ""},
+            {"\"1.0\"", "R", ""},
+            {"\"TRUE\"", "R", "F"},
+            {"\" 1\"", "R", ""},
+        };
+        String withRedirect = "<div class=\"logged-out wp-block-loginout\"><a href=\"http://example.org/wp-login.php"
+                + "?redirect_to=http%3A%2F%2Fexample.org%2F\">Log in</a></div>";
+        String bare =
+                "<div class=\"logged-out wp-block-loginout\"><a href=\"http://example.org/wp-login.php\">Log in</a></div>";
+        String form = "<div class=\"logged-out has-login-form wp-block-loginout\"><a href=\""
+                + "http://example.org/wp-login.php\">Log in</a></div>";
+        for (String[] cast : casts) {
+            String redirect = "<!-- wp:loginout {\"redirectToCurrent\":" + cast[0] + "} /-->";
+            assertThat(loginout("redirectToCurrent " + cast[0], redirect.length(), Request.visitor("/"), redirect))
+                    .as("redirectToCurrent %s", cast[0])
+                    .isEqualTo(cast[1].isEmpty() ? bare : withRedirect);
+            String display =
+                    "<!-- wp:loginout {\"displayLoginAsForm\":" + cast[0] + ",\"redirectToCurrent\":false} /-->";
+            assertThat(loginout("displayLoginAsForm " + cast[0], display.length(), Request.visitor("/"), display))
+                    .as("displayLoginAsForm %s", cast[0])
+                    .isEqualTo(cast[2].isEmpty() ? bare : form);
+        }
+    }
+
     // ---- helpers
 
     /** Makes {@code image} the site's logo; answers its address without the extension. */
@@ -417,6 +502,21 @@ class HostileSiteBlocksTest {
         remember(name);
         Jdbc.update(dataSource, "delete from qw_option where site_id = 1 and name = ?", name);
         insertOption(name, value.toString());
+    }
+
+    /** {@code core/loginout} rendered as {@code request} within the bound for {@code size}. */
+    private String loginout(String label, long size, Request request) {
+        return loginout(label, size, request, "<!-- wp:loginout /-->");
+    }
+
+    /**
+     * {@code markup} rendered as {@code request} within the bound for {@code size}, the test site's log-in address
+     * written as WordPress's.
+     */
+    private String loginout(String label, long size, Request request, String markup) {
+        String login = CoreRenders.inRequest(scope -> queries.loginUrl()).html();
+        return Bounded.bounded(label, size, () -> LoginoutRequests.renderHere(pipeline, queries, request, markup))
+                .replace(login, "http://example.org/wp-login.php");
     }
 
     /** {@code markup} rendered without a post or a main query within the bound for {@code size}. */

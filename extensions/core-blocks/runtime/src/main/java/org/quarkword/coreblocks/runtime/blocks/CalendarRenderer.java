@@ -7,7 +7,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import io.quarkus.arc.Arc;
 import io.quarkus.security.identity.CurrentIdentityAssociation;
-import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
@@ -33,7 +32,6 @@ import org.quarkword.lib.wpstyleengine.StyleOptions;
 import org.quarkword.lib.wpstyleengine.StyleResult;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostArchives;
-import org.quarkword.security.QuarkWordPrincipal;
 
 /**
  * {@code core/calendar}, as WordPress's render callback writes it from {@code get_calendar} (see {@link CalendarTable}
@@ -114,7 +112,7 @@ public class CalendarRenderer implements BlockRenderer {
         }
         CalendarCache cache = CalendarCache.of(scope);
         if (!cache.hasPosts(() -> archives.hasPublishedPosts("post"), cached)) {
-            return loggedIn() ? NO_POSTS : "";
+            return Viewers.loggedIn(identities) ? NO_POSTS : "";
         }
         Optional<MainQuery> main = scope.mainQuery();
         JsonNode[] values = {queryVar(main, "monthnum"), queryVar(main, "year")};
@@ -243,17 +241,6 @@ public class CalendarRenderer implements BlockRenderer {
             }
         }
         return out.toString();
-    }
-
-    /** Whether the viewer is a logged-in user. */
-    private boolean loggedIn() {
-        if (!Arc.container().requestContext().isActive() || !identities.isResolvable()) {
-            return false;
-        }
-        SecurityIdentity identity = identities.get().getIdentity();
-        return identity != null
-                && !identity.isAnonymous()
-                && QuarkWordPrincipal.of(identity).isPresent();
     }
 
     /**

@@ -1,0 +1,43 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "loginout-visitor",
+      "title": "a visitor on a single post whose address holds an encoded tag and an apostrophe: the log-in link back to it, slashed",
+      "url": "/?p={id:alpha}&x=%3Ca%3E'b",
+      "markup": "<!-- wp:loginout /-->"
+    },
+    {
+      "id": "loginout-visitor-bare",
+      "title": "redirectToCurrent false: the bare log-in address",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:loginout {\"redirectToCurrent\":false} /-->"
+    },
+    {
+      "id": "loginout-visitor-classes",
+      "title": "a class name, an anchor and a font size on the front page",
+      "url": "/",
+      "markup": "<!-- wp:loginout {\"className\":\"x y\",\"anchor\":\"a\",\"fontSize\":\"small\"} /-->"
+    },
+    {
+      "id": "loginout-visitor-flags",
+      "title": "flags the schema drops for their defaults, and the texts it keeps",
+      "url": "/",
+      "markup": "<!-- wp:loginout {\"redirectToCurrent\":\"7abc\",\"displayLoginAsForm\":\"0\"} /--><!-- wp:loginout {\"redirectToCurrent\":\"0\",\"displayLoginAsForm\":1.0} /-->"
+    },
+    {
+      "id": "loginout-visitor-form",
+      "title": "displayLoginAsForm for a visitor: WordPress's password form, QuarkWord's log-in link",
+      "url": "/",
+      "markup": "<!-- wp:loginout {\"displayLoginAsForm\":true} /-->"
+    },
+    {
+      "id": "loginout-user",
+      "title": "a logged-in user: the log-out link back to the page, with WordPress's nonce",
+      "url": "/?p={id:alpha}",
+      "asUser": "alice",
+      "markup": "<!-- wp:loginout /--><!-- wp:loginout {\"displayLoginAsForm\":true,\"redirectToCurrent\":false} /-->"
+    }
+  ]
+}

@@ -188,3 +188,6 @@ calendar-past-php-years html D66 the years 300000000000 and 9223372036854775807 
 # A site title or tagline level outside 0 to 6 renders the block's default tag.
 site-title-levels-out html D77 site title levels 7, -1, "1e1", "0" and 0.0 render the default h1; WordPress writes <h7>, <h-1>, <h10>, <h0> and <h0>
 site-tagline-levels-out html D77 site tagline levels 7, -1, "1e1", "0" and 0.0 render the default p; WordPress writes <h7>, <h-1>, <h10>, <h0> and <h0>
+# The log-in block prints the log-in link where WordPress prints its password form, and its log-out link carries no nonce.
+loginout-visitor-form html D73 displayLoginAsForm for a visitor renders the log-in link with the has-login-form class, following redirectToCurrent; WordPress prints wp_login_form, whose hidden redirect_to is always the current address
+loginout-user html D73 the log-out link carries no _wpnonce; WordPress adds the user's nonce
