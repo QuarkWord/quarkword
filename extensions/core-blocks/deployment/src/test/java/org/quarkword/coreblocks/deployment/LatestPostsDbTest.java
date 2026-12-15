@@ -220,6 +220,23 @@ class LatestPostsDbTest {
     }
 
     @Test
+    void onlyTheBlocksExcerptLengthApplies() throws Exception {
+        // QuarkWord has no excerpt_length filter: the excerpt is cut by the block's excerptLength, as WordPress's is
+        // without a theme filter (php; a theme filter at 999 returning 3 would make both three words)
+        PostSnapshot zulu = blockPost("Zulu", "2026-12-04");
+        String more = readMore(zulu, "Zulu");
+        String ten = lp("{\"postsToShow\":1,\"displayPostContent\":true,\"excerptLength\":10,\"orderBy\":\"title\","
+                + "\"order\":\"desc\"}");
+        String two = lp("{\"postsToShow\":1,\"displayPostContent\":true,\"excerptLength\":2,\"orderBy\":\"title\","
+                + "\"order\":\"desc\"}");
+        assertThat(home(ten + two))
+                .isEqualTo(UL + "<li>" + title(zulu, "Zulu") + "<div class=\"wp-block-latest-posts__post-excerpt\">"
+                        + "Block para one word1 word2 word3 word4 word5 word6 word7… " + more + "</div></li>\n</ul>"
+                        + UL + "<li>" + title(zulu, "Zulu") + "<div class=\"wp-block-latest-posts__post-excerpt\">"
+                        + "Block para… " + more + "</div></li>\n</ul>");
+    }
+
+    @Test
     void fullPost() throws Exception {
         PostSnapshot zulu = blockPost("Zulu", "2026-12-04");
         PostSnapshot classic =

@@ -2,6 +2,8 @@ package org.quarkword.coreblocks.deployment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
 import io.quarkus.arc.Arc;
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.Queried;
 import org.quarkword.blocksrender.runtime.Pipeline;
@@ -32,6 +35,7 @@ import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TermId;
 import org.quarkword.core.UserId;
+import org.quarkword.lib.wpblocks.WpBlocks;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.security.QuarkWordPrincipal;
@@ -68,11 +72,16 @@ class TermBlocksDbTest {
     /** The block's saved defaults, each a JSON text. */
     static final Map<String, String> DEFAULTS = defaults();
 
+    private static final ObjectMapper JSON = new ObjectMapper();
+
     @Inject
     PostFixtures fixtures;
 
     @Inject
     TestMainQueries queries;
+
+    @Inject
+    BlockRenders renders;
 
     @Inject
     Pipeline pipeline;
@@ -480,6 +489,30 @@ class TermBlocksDbTest {
                 .isEqualTo(x(OPEN + UL
                         + "<li class=\"wp-block-term term-{aside} post_format taxonomy-post_format\"><p class=\"wp-block-term-name\">Aside</p><div class=\"wp-block-term-count\">(1)</div></li>"
                         + "</ul></div>"));
+    }
+
+    @Test
+    void missingKeysPassNull() {
+        // php: a termQuery without perPage, orderBy or hideEmpty (WordPress warns for each, its output well-formed):
+        // the top-level terms, empty ones included, by id, descending without an order; the page size capped (D51)
+        assertThat(render(
+                        home(),
+                        "<!-- wp:terms-query {\"termQuery\":{\"taxonomy\":\"category\"}} -->"
+                                + "<div class=\"wp-block-terms-query\">" + NAME_ONLY
+                                + "</div><!-- /wp:terms-query -->"))
+                .isEqualTo(x(OPEN + UL
+                        + "<li class=\"wp-block-term term-{zeta} category taxonomy-category\"><p class=\"wp-block-term-name\">Zeta</p></li>"
+                        + "<li class=\"wp-block-term term-{empty} category taxonomy-category\"><p class=\"wp-block-term-name\">Empty Cat</p></li>"
+                        + "<li class=\"wp-block-term term-{news} category taxonomy-category\"><p class=\"wp-block-term-name\">News</p></li>"
+                        + "<li class=\"wp-block-term term-{unc} category taxonomy-category\"><p class=\"wp-block-term-name\">Uncategorized</p></li>"
+                        + "</ul></div>"));
+        // php: with only the taxonomy and an ascending order, by id
+        assertThat(keys(render(
+                        home(),
+                        "<!-- wp:terms-query {\"termQuery\":{\"taxonomy\":\"post_tag\",\"order\":\"asc\"}} -->"
+                                + "<div class=\"wp-block-terms-query\">" + NAME_ONLY
+                                + "</div><!-- /wp:terms-query -->")))
+                .containsExactly("cars", "paint", "food");
     }
 
     @Test
@@ -941,6 +974,29 @@ class TermBlocksDbTest {
     }
 
     @Test
+    void termBlocksOfAPrivateTaxonomysTermShowNothing() throws Exception {
+        // php: WordPress writes a template part area's name, count and description for anyone (D61)
+        TermSnapshot header = fixtures.term("wp_template_part_area", "Header", 0);
+        Jdbc.update(
+                dataSource,
+                "update qw_term set description = 'Area desc' where id = ?",
+                header.id().value());
+        Map<String, String> blocks = new LinkedHashMap<>();
+        blocks.put("<!-- wp:term-name /-->", "<p class=\"wp-block-term-name\">Header</p>");
+        blocks.put("<!-- wp:term-count /-->", "<div class=\"wp-block-term-count\">(0)</div>");
+        blocks.put("<!-- wp:term-description /-->", "<div class=\"wp-block-term-description\">Area desc</div>");
+        String context = "{\"termId\":" + header.id().value() + ",\"taxonomy\":\"wp_template_part_area\"}";
+        blocks.forEach((block, shown) -> {
+            // a visitor sees nothing
+            assertThat(inContext(Optional.empty(), block, context)).as(block).isEmpty();
+            // an administrator sees the term
+            assertThat(inContext(Optional.of(site.alice().id()), block, context))
+                    .as(block)
+                    .isEqualTo(shown);
+        });
+    }
+
+    @Test
     void statementsStayFlat() throws Exception {
         String markup = tq(
                 Map.of("taxonomy", "\"post_tag\"", "hideEmpty", "false", "perPage", "0"),
@@ -1182,6 +1238,34 @@ class TermBlocksDbTest {
                                     .addAttribute(QuarkWordPrincipal.ATTRIBUTE, new QuarkWordPrincipal(user, subject))
                                     .build());
                     return renderIn(home(), markup);
+                })
+                .html();
+    }
+
+    /**
+     * The one block of {@code markup} as WordPress's {@code new WP_Block(parsed, context)} renders it on the home, with
+     * {@code context} (JSON) as its available context, for {@code user} or a visitor.
+     */
+    private String inContext(Optional<UserId> user, String markup, String context) {
+        return CoreRenders.inRequest(scope -> {
+                    user.ifPresent(id -> {
+                        String subject = "user-" + id.value();
+                        Arc.container()
+                                .instance(CurrentIdentityAssociation.class)
+                                .get()
+                                .setIdentity(QuarkusSecurityIdentity.builder()
+                                        .setPrincipal(new QuarkusPrincipal(subject))
+                                        .addAttribute(QuarkWordPrincipal.ATTRIBUTE, new QuarkWordPrincipal(id, subject))
+                                        .build());
+                    });
+                    MainQuery main = home();
+                    queries.set(main);
+                    queries.requestUri(main.requestUri());
+                    try {
+                        return renders.render(WpBlocks.parse(markup).get(0), (ObjectNode) JSON.readTree(context), true);
+                    } catch (java.io.IOException e) {
+                        throw new java.io.UncheckedIOException(e);
+                    }
                 })
                 .html();
     }

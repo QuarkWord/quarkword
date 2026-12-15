@@ -213,6 +213,11 @@ public class PostFixtures {
         on(post.site(), () -> posts.stick(post.id()));
     }
 
+    /** Unsticks {@code post}. */
+    public void unsticky(PostSnapshot post) throws Exception {
+        on(post.site(), () -> posts.unstick(post.id()));
+    }
+
     /**
      * The list blocks' site, made on the main site: users alice (administrator), bob and carol; categories News,
      * Europe (under News), Empty Cat and Zeta; tags Cars, Paint and Food; eleven published posts, newest first Kilo

@@ -217,7 +217,7 @@ class PostTemplateDbTest {
     }
 
     @Test
-    void noPostsRendersNothing() {
+    void noPostsRendersNothing() throws Exception {
         // a query that finds nothing writes no list; neither does an inherit one beyond the last page
         assertThat(render(
                         query("{" + BASE + ",\"sticky\":\"only\"}", TITLES),
@@ -233,6 +233,25 @@ class PostTemplateDbTest {
                         query("{" + BASE + ",\"inherit\":true}", TITLES),
                         new Visit(Optional.empty(), Optional.empty(), 0)))
                 .isEqualTo(QUERY_DIV + "</div>");
+        // php: sticky only on a site without sticky posts asks for post 0 alone and lists nothing
+        fixtures.unsticky(site.post("charlie"));
+        assertThat(home(query("{" + BASE + ",\"sticky\":\"only\"}", TITLES))).isEqualTo(QUERY_DIV + "</div>");
+    }
+
+    @Test
+    void onlyTheBlocksQueryApplies() {
+        // QuarkWord has no query_loop_block_query_vars filter: the list is the block's own query, as WordPress's is
+        // without one (php; a filter asking for one post a page, descending, would list Mike alone)
+        assertThat(home(query(
+                        "{\"perPage\":2,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"asc\","
+                                + "\"orderBy\":\"title\",\"author\":\"\",\"search\":\"\",\"exclude\":[],"
+                                + "\"sticky\":\"ignore\",\"inherit\":false}",
+                        TITLES)))
+                .isEqualTo(QUERY_DIV + UL
+                        + "<li class=\"" + classes("juliet", "format-standard hentry category-uncategorized")
+                        + "\"></li>"
+                        + li("alpha", "format-standard hentry category-news tag-cars tag-food tag-paint", "Alpha")
+                        + "</ul></div>");
     }
 
     @Test

@@ -257,6 +257,15 @@ class ArchivesDbTest {
     }
 
     @Test
+    void onlyTheBlocksArgumentsApply() {
+        // QuarkWord has no widget_archives_args or widget_archives_dropdown_args filter: the lists are the block's
+        // own, as WordPress's are without them (php; a filter setting limit 1 would keep one line of each)
+        assertThat(onHome(ar("{\"showPostCounts\":true}") + ar("{\"displayAsDropdown\":true,\"type\":\"yearly\"}")))
+                .isEqualTo(
+                        UL + lines(MONTHS, true, -1) + "</ul>" + dropdown(1, "", "Select Year", options(YEARS, false)));
+    }
+
+    @Test
     void dropdownsNumberedPerRequest() {
         // php: three dropdowns on one page take ids 1 to 3; a hidden label; counts inside the options; an unknown
         // type lists nothing under Select Post

@@ -1110,6 +1110,9 @@ class TagCloudDbTest {
                 .isEqualTo(
                         x(
                                 "<p class=\"wp-block-tag-cloud\"><a href=\"{home}/?taxonomy=secret&#038;term=hidden-one\" class=\"tag-cloud-link tag-link-{hidden-one} tag-link-position-1\" style=\"font-size: 8pt;\" aria-label=\"Hidden One (1 item)\">Hidden One</a></p>"));
+        // php: in a post's content rendered for REST WordPress lists them too; a visitor gets the placeholder (D61)
+        assertThat(restContent("<!-- wp:tag-cloud {\"taxonomy\":\"secret\"} /-->"))
+                .isEqualTo("<p class=\"wp-block-tag-cloud\">" + PLACEHOLDER + "</p>");
     }
 
     @Test
