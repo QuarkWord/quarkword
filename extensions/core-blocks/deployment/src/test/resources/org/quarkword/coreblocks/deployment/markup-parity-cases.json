@@ -4430,5 +4430,77 @@
     "family": "playlist",
     "markup": "[playlist]\n\n[playlist ids=\"5\"]\n\n[playlist ids=\" , \"]",
     "content": true
+  },
+  {
+    "id": "qwclassic/site-title-wrapper",
+    "title": "site-title: the wrapper supports (align, class, anchor) with level 0",
+    "theme": "qwclassic",
+    "family": "site-title",
+    "markup": "<!-- wp:site-title {\"align\":\"wide\",\"className\":\"brand\",\"anchor\":\"site\",\"level\":0} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/site-title-in-elements-group",
+    "title": "site-title: a group with a link colour gives its own wp-elements class; the title inside is unaffected",
+    "theme": "qwclassic",
+    "family": "site-title",
+    "markup": "<!-- wp:group {\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#00ff00\"}}}}} --><div class=\"wp-block-group\"><!-- wp:site-title {\"level\":0} /--></div><!-- /wp:group -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/site-title-link-colour",
+    "title": "site-title: defaults, then a link colour, an alignment and a target; an empty tagline writes nothing",
+    "theme": "qwclassic",
+    "family": "site-title",
+    "markup": "<!-- wp:site-title /--><!-- wp:site-title {\"textAlign\":\"center\",\"linkTarget\":\"_blank\",\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}},\"typography\":{\"fontSize\":\"2rem\"}}} /--><!-- wp:site-tagline {\"level\":2} /-->",
+    "content": false
+  },
+  {
+    "id": "lb/site-title-wrapper",
+    "title": "site-title: the wrapper supports (align, class, anchor) with level 0",
+    "theme": "lb",
+    "family": "site-title",
+    "markup": "<!-- wp:site-title {\"align\":\"wide\",\"className\":\"brand\",\"anchor\":\"site\",\"level\":0} /-->",
+    "content": false
+  },
+  {
+    "id": "lb/site-title-in-elements-group",
+    "title": "site-title: a group with a link colour gives its own wp-elements class; the title inside is unaffected",
+    "theme": "lb",
+    "family": "site-title",
+    "markup": "<!-- wp:group {\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#00ff00\"}}}}} --><div class=\"wp-block-group\"><!-- wp:site-title {\"level\":0} /--></div><!-- /wp:group -->",
+    "content": false
+  },
+  {
+    "id": "lb/site-title-link-colour",
+    "title": "site-title: defaults, then a link colour, an alignment and a target; an empty tagline writes nothing",
+    "theme": "lb",
+    "family": "site-title",
+    "markup": "<!-- wp:site-title /--><!-- wp:site-title {\"textAlign\":\"center\",\"linkTarget\":\"_blank\",\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}},\"typography\":{\"fontSize\":\"2rem\"}}} /--><!-- wp:site-tagline {\"level\":2} /-->",
+    "content": false
+  },
+  {
+    "id": "lbtop/site-title-wrapper",
+    "title": "site-title: the wrapper supports (align, class, anchor) with level 0",
+    "theme": "lbtop",
+    "family": "site-title",
+    "markup": "<!-- wp:site-title {\"align\":\"wide\",\"className\":\"brand\",\"anchor\":\"site\",\"level\":0} /-->",
+    "content": false
+  },
+  {
+    "id": "lbtop/site-title-in-elements-group",
+    "title": "site-title: a group with a link colour gives its own wp-elements class; the title inside is unaffected",
+    "theme": "lbtop",
+    "family": "site-title",
+    "markup": "<!-- wp:group {\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#00ff00\"}}}}} --><div class=\"wp-block-group\"><!-- wp:site-title {\"level\":0} /--></div><!-- /wp:group -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/site-title-link-colour",
+    "title": "site-title: defaults, then a link colour, an alignment and a target; an empty tagline writes nothing",
+    "theme": "lbtop",
+    "family": "site-title",
+    "markup": "<!-- wp:site-title /--><!-- wp:site-title {\"textAlign\":\"center\",\"linkTarget\":\"_blank\",\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}},\"typography\":{\"fontSize\":\"2rem\"}}} /--><!-- wp:site-tagline {\"level\":2} /-->",
+    "content": false
   }
 ]

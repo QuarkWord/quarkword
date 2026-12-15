@@ -1,0 +1,235 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "site-title-front",
+      "title": "the site title on the front page of the latest posts: aria-current",
+      "url": "/",
+      "options": {
+        "blogname": "Test"
+      },
+      "markup": "<!-- wp:site-title /-->"
+    },
+    {
+      "id": "site-title-single",
+      "title": "the site title on a single post: no aria-current",
+      "url": "/?p={id:alpha}",
+      "options": {
+        "blogname": "Test"
+      },
+      "markup": "<!-- wp:site-title /-->"
+    },
+    {
+      "id": "site-title-escaped-stored",
+      "title": "a stored (escaped) name with level 0, a link target, an alignment and a link colour",
+      "url": "/",
+      "options": {
+        "blogname": "A &amp; B &lt;b&gt;&quot;bold&quot;&lt;/b&gt; &#039;q&#039;"
+      },
+      "markup": "<!-- wp:site-title {\"level\":0,\"linkTarget\":\"_blank\",\"textAlign\":\"center\",\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}}}} /-->"
+    },
+    {
+      "id": "site-title-raw-script",
+      "title": "a name with a script written around the save filter, without a link, level 3",
+      "url": "/",
+      "options": {
+        "blogname": "X <script>alert(1)</script> &amp; Y"
+      },
+      "markup": "<!-- wp:site-title {\"isLink\":false,\"level\":3} /-->"
+    },
+    {
+      "id": "site-title-blank",
+      "title": "a name of white space only: nothing, and no style",
+      "url": "/",
+      "options": {
+        "blogname": "   "
+      },
+      "markup": "<!-- wp:site-title /-->"
+    },
+    {
+      "id": "site-title-paged",
+      "title": "the site title on the second page of the front page: no aria-current",
+      "url": "/?paged=2",
+      "options": {
+        "blogname": "Test"
+      },
+      "markup": "<!-- wp:site-title /-->"
+    },
+    {
+      "id": "site-title-levels-in",
+      "title": "levels 1 to 6 and the casts PHP reads as one of them",
+      "url": "/",
+      "options": {
+        "blogname": "Test"
+      },
+      "markup": "<!-- wp:site-title {\"level\":1,\"isLink\":false} /--><!-- wp:site-title {\"level\":2,\"isLink\":false} /--><!-- wp:site-title {\"level\":3,\"isLink\":false} /--><!-- wp:site-title {\"level\":4,\"isLink\":false} /--><!-- wp:site-title {\"level\":5,\"isLink\":false} /--><!-- wp:site-title {\"level\":6,\"isLink\":false} /--><!-- wp:site-title {\"level\":\"2\",\"isLink\":false} /--><!-- wp:site-title {\"level\":\"3.7\",\"isLink\":false} /--><!-- wp:site-title {\"level\":2.9,\"isLink\":false} /--><!-- wp:site-title {\"level\":\"+4\",\"isLink\":false} /--><!-- wp:site-title {\"level\":\"4.\",\"isLink\":false} /--><!-- wp:site-title {\"level\":\"6 \",\"isLink\":false} /--><!-- wp:site-title {\"level\":0,\"isLink\":false} /--><!-- wp:site-title {\"level\":-0,\"isLink\":false} /-->"
+    },
+    {
+      "id": "site-title-levels-out",
+      "title": "levels outside 0 to 6 that PHP reads as integers",
+      "url": "/",
+      "options": {
+        "blogname": "Test"
+      },
+      "markup": "<!-- wp:site-title {\"level\":7,\"isLink\":false} /--><!-- wp:site-title {\"level\":-1,\"isLink\":false} /--><!-- wp:site-title {\"level\":\"1e1\",\"isLink\":false} /--><!-- wp:site-title {\"level\":\"0\",\"isLink\":false} /--><!-- wp:site-title {\"level\":0.0,\"isLink\":false} /-->"
+    },
+    {
+      "id": "site-title-levels-default",
+      "title": "levels the schema refuses: the default",
+      "url": "/",
+      "options": {
+        "blogname": "Test"
+      },
+      "markup": "<!-- wp:site-title {\"level\":\"7abc\",\"isLink\":false} /--><!-- wp:site-title {\"level\":true,\"isLink\":false} /--><!-- wp:site-title {\"level\":[1],\"isLink\":false} /--><!-- wp:site-title {\"level\":{\"a\":1},\"isLink\":false} /--><!-- wp:site-title {\"level\":null,\"isLink\":false} /--><!-- wp:site-title {\"level\":\"\",\"isLink\":false} /--><!-- wp:site-title {\"level\":false,\"isLink\":false} /-->"
+    },
+    {
+      "id": "site-title-attributes",
+      "title": "link colour alone, empty and breaking-out alignments, link targets, isLink values",
+      "url": "/",
+      "options": {
+        "blogname": "Test"
+      },
+      "markup": "<!-- wp:site-title {\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}}}} /--><!-- wp:site-title {\"textAlign\":\"\"} /--><!-- wp:site-title {\"textAlign\":\"left\\\" onclick=\\\"x\"} /--><!-- wp:site-title {\"textAlign\":5,\"isLink\":false} /--><!-- wp:site-title {\"linkTarget\":\"_blank\\\" onclick=\\\"x\\\"><script>\"} /--><!-- wp:site-title {\"linkTarget\":\"\"} /--><!-- wp:site-title {\"linkTarget\":\"0\"} /--><!-- wp:site-title {\"linkTarget\":\" \"} /--><!-- wp:site-title {\"isLink\":\"0\"} /--><!-- wp:site-title {\"isLink\":0} /--><!-- wp:site-title {\"isLink\":\"false\"} /--><!-- wp:site-title {\"isLink\":false,\"textAlign\":\"center\",\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}}}} /-->"
+    },
+    {
+      "id": "site-title-static-front",
+      "title": "a static front page: aria-current",
+      "url": "/",
+      "options": {
+        "blogname": "Test",
+        "show_on_front": "page",
+        "page_on_front": "{id:parent}",
+        "page_for_posts": "{id:other}"
+      },
+      "markup": "<!-- wp:site-title /-->"
+    },
+    {
+      "id": "site-title-posts-page",
+      "title": "the posts page: the blog home, but the posts page is queried: no aria-current",
+      "url": "/?page_id={id:other}",
+      "options": {
+        "blogname": "Test",
+        "show_on_front": "page",
+        "page_on_front": "{id:parent}",
+        "page_for_posts": "{id:other}"
+      },
+      "markup": "<!-- wp:site-title /-->"
+    },
+    {
+      "id": "site-title-home-without-front",
+      "title": "a front page that is not set, with a posts page: the blog home queries nothing: aria-current",
+      "url": "/",
+      "options": {
+        "blogname": "Test",
+        "show_on_front": "page",
+        "page_on_front": "0",
+        "page_for_posts": "{id:other}"
+      },
+      "markup": "<!-- wp:site-title /-->"
+    },
+    {
+      "id": "site-title-home-without-pages",
+      "title": "neither a front page nor a posts page set: no aria-current",
+      "url": "/",
+      "options": {
+        "blogname": "Test",
+        "show_on_front": "page",
+        "page_on_front": "0",
+        "page_for_posts": "0"
+      },
+      "markup": "<!-- wp:site-title /-->"
+    },
+    {
+      "id": "site-title-search",
+      "title": "the site title on a search: no aria-current",
+      "url": "/?s=alpha",
+      "options": {
+        "blogname": "Test"
+      },
+      "markup": "<!-- wp:site-title /-->"
+    },
+    {
+      "id": "site-tagline-empty",
+      "title": "an empty tagline: nothing, and no style",
+      "url": "/",
+      "options": {
+        "blogdescription": ""
+      },
+      "markup": "<!-- wp:site-tagline /-->"
+    },
+    {
+      "id": "site-tagline-escaped-stored",
+      "title": "a stored (escaped) tagline with level 2 and an alignment",
+      "url": "/",
+      "options": {
+        "blogdescription": "Just &lt;b&gt;another&lt;/b&gt; &amp; &quot;site&quot; &lt;script&gt;x&lt;/script&gt;"
+      },
+      "markup": "<!-- wp:site-tagline {\"level\":2,\"textAlign\":\"right\"} /-->"
+    },
+    {
+      "id": "site-tagline-raw-script",
+      "title": "a tagline with a script written around the save filter: printed as stored",
+      "url": "/",
+      "options": {
+        "blogdescription": "Raw <script>alert(1)</script> & co"
+      },
+      "markup": "<!-- wp:site-tagline /-->"
+    },
+    {
+      "id": "site-tagline-zero",
+      "title": "a tagline \"0\": nothing",
+      "url": "/",
+      "options": {
+        "blogdescription": "0"
+      },
+      "markup": "<!-- wp:site-tagline /-->"
+    },
+    {
+      "id": "site-tagline-blank",
+      "title": "a tagline of white space only: written",
+      "url": "/",
+      "options": {
+        "blogdescription": "   "
+      },
+      "markup": "<!-- wp:site-tagline /-->"
+    },
+    {
+      "id": "site-tagline-levels-in",
+      "title": "levels 0 to 6 and the casts PHP reads as one of them",
+      "url": "/",
+      "options": {
+        "blogdescription": "Tag"
+      },
+      "markup": "<!-- wp:site-tagline {\"level\":0} /--><!-- wp:site-tagline {\"level\":1} /--><!-- wp:site-tagline {\"level\":2} /--><!-- wp:site-tagline {\"level\":3} /--><!-- wp:site-tagline {\"level\":4} /--><!-- wp:site-tagline {\"level\":5} /--><!-- wp:site-tagline {\"level\":6} /--><!-- wp:site-tagline {\"level\":\"3.7\"} /--><!-- wp:site-tagline {\"level\":2.9} /--><!-- wp:site-tagline {\"level\":\"+4\"} /--><!-- wp:site-tagline {\"level\":1e0} /--><!-- wp:site-tagline {\"level\":-0} /-->"
+    },
+    {
+      "id": "site-tagline-levels-out",
+      "title": "levels outside 0 to 6 that PHP reads as integers",
+      "url": "/",
+      "options": {
+        "blogdescription": "Tag"
+      },
+      "markup": "<!-- wp:site-tagline {\"level\":7} /--><!-- wp:site-tagline {\"level\":-1} /--><!-- wp:site-tagline {\"level\":\"1e1\"} /--><!-- wp:site-tagline {\"level\":\"0\"} /--><!-- wp:site-tagline {\"level\":0.0} /-->"
+    },
+    {
+      "id": "site-tagline-levels-default",
+      "title": "levels the schema refuses, and alignments",
+      "url": "/",
+      "options": {
+        "blogdescription": "Tag"
+      },
+      "markup": "<!-- wp:site-tagline {\"level\":\"7abc\"} /--><!-- wp:site-tagline {\"level\":true} /--><!-- wp:site-tagline {\"level\":[1]} /--><!-- wp:site-tagline {\"level\":null} /--><!-- wp:site-tagline {\"level\":\"\"} /--><!-- wp:site-tagline {\"level\":false} /--><!-- wp:site-tagline {\"textAlign\":\"left\\\" onclick=\\\"x\"} /--><!-- wp:site-tagline {\"textAlign\":\"0\"} /--><!-- wp:site-tagline {\"textAlign\":\"\",\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}}}} /-->"
+    },
+    {
+      "id": "site-text-both",
+      "title": "a title and a tagline together on a single post",
+      "url": "/?p={id:bravo}",
+      "options": {
+        "blogname": "Test",
+        "blogdescription": "Tag"
+      },
+      "markup": "<!-- wp:site-title {\"level\":2} /--><!-- wp:site-tagline {\"level\":3} /-->"
+    }
+  ]
+}

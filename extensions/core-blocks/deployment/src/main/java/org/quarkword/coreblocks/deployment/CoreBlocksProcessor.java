@@ -72,6 +72,8 @@ import org.quarkword.coreblocks.runtime.blocks.QueryTitleRenderer;
 import org.quarkword.coreblocks.runtime.blocks.QueryTotalRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ReadMoreRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ShortcodeBlockRenderer;
+import org.quarkword.coreblocks.runtime.blocks.SiteTaglineRenderer;
+import org.quarkword.coreblocks.runtime.blocks.SiteTitleRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TabListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TabPanelRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TabsContextFilter;
@@ -173,7 +175,9 @@ class CoreBlocksProcessor {
                 ArchivesRenderer.class,
                 CategoriesRenderer.class,
                 TagCloudRenderer.class,
-                CalendarRenderer.class);
+                CalendarRenderer.class,
+                SiteTitleRenderer.class,
+                SiteTaglineRenderer.class);
     }
 
     /**

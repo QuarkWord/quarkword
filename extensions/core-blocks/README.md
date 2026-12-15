@@ -766,6 +766,23 @@ no-results and total) each build the query from the block context's `query` and 
   there is a published post, the month's days in one grouped statement, and each neighbour), whatever the site holds. The REST block renderer, which has no main query, reads only
   its query string's `w`, as WordPress reads `$_GET['w']` there.
 
+### The site and structure block renderers
+
+- `core/site-title` (`SiteTitleRenderer`): `<tag wrapper>name</tag>` with the stored `blogname` printed through
+  `esc_html`, which leaves the references the option's save filter wrote as they are, so a name is escaped once
+  whether it was saved through the option writes or straight into the database; white space around it is kept. A
+  name that PHP's `trim` leaves empty writes nothing and queues no style. With `isLink` (the default) the name is
+  wrapped in `<a href="<home>" target="<linkTarget>" rel="home">`, the target `_self` when `linkTarget` is empty as
+  PHP reads it, and `aria-current="page"` added when the request is not paged and shows the front page, or the blog
+  home while the queried object is not the posts page (the rule the site logo and home link share). The tag is `p`
+  for the integer 0, `h1` to `h6` for a level PHP reads as 1 to 6, else the default `h1` (D77); a legacy
+  `textAlign` that is not empty adds `has-text-align-<textAlign>`, a link colour `has-link-color`.
+- `core/site-tagline` (`SiteTaglineRenderer`): `<tag wrapper>tagline</tag>` with the stored `blogdescription` printed
+  as stored, not escaped, as WordPress prints it: the option's save filter escapes what is saved through the option
+  writes, and a value written straight into the database (an import from another tool, direct SQL) is printed with
+  its markup. An empty tagline or `0` writes nothing. The tag is `p` for the integer 0 (the default), `h1` to `h6`,
+  else `p` (D77); a legacy `textAlign` that is not empty adds `has-text-align-<textAlign>`.
+
 ## Configuration
 
 `quarkword.core-blocks.*` holds the core blocks' settings; there are none yet. The block queries' item limit is the
@@ -831,6 +848,10 @@ blocks module's, and the oEmbed limit blocks-render's:
   current site, so a post id of another site shows nothing, and a lightbox image naming another site's attachment shows
   the missing-attachment state. Captions pass `wp_kses_post` and the aspect ratio `safecss_filter_attr`, so a saved
   `1;}</style><script>` writes `aspect-ratio:1;object-fit:cover` and no markup.
+- **The site tagline is printed as stored.** As in WordPress, the tagline is not escaped when printed: the option's
+  save filter escapes it on every QuarkWord write path, so only a value written straight into the database (direct
+  SQL, or a migration that bypasses the option writes) can carry markup or a script onto every page that shows it.
+  The site title is escaped when printed, whatever is stored.
 - **Cover backgrounds fetch as WordPress does, through the outbound checks.** A cover's embedded video asks the oEmbed
   provider on every page view that renders it, as WordPress asks, but only an allow-listed provider of the oembed
   module, through the outbound module's address checks (no loopback, private, link-local or metadata address), time
@@ -957,6 +978,9 @@ blocks module's, and the oEmbed limit blocks-render's:
   parse into exactly WordPress's tags and attributes. `HostileListBlocksTest` renders term templates over 10,000 tags, archives over thirty years of daily posts, categories lists and dropdowns over a chain of 20,000 categories on a 256 KB thread, tag clouds over 10,000 tags, and calendars over thirty years of daily posts. `LoopPrimingDbTest` counts a loop's statements for 10 and 50 posts and checks that what is primed shows what
   the blocks show without it, and `ListBlocksIsolationDbTest` that two requests on two sites keep their loops apart. `ListDepthTest` renders Query blocks that reach themselves through `core/post-content` cold, beside
   `PostContentDepthTest` in the same run, and latest posts lists that show their own posts in full.
+- The site blocks have hand tests (`SiteTitleTaglineDbTest`, on PostgreSQL and MySQL) with values taken from WordPress
+  7.1.3 runs, and `HostileSiteBlocksTest` checks stored site values and saved attributes built to hurt a page (a
+  megabyte name or tagline, NULs, PHP's casts of a level) against WordPress's output, each render within its bound.
 
 ## Differences from WordPress
 
@@ -1030,3 +1054,4 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D66 | A calendar month (the block's `month` and `year` attributes under a permalink structure that holds `%year%` and `%monthnum%`, or the request's `year` and `monthnum`) which, after the month's overflow, lies past the whole months of PHP's `mktime` range (before February -292,277,022,657 or after November 292,277,026,596: `mktime` wraps from 5 December 292,277,026,596 and on all of January -292,277,022,657) is not used: the request's month, or the current one, is shown. There PHP's integer timestamp silently wraps and WordPress draws a month of the wrapped year (the year 9223372036854775807 draws March -0001). |
 | D67 | (no longer a difference: date links write the year as given, as WordPress does) |
 | D68 | (no longer a difference: the block renderer endpoint gives its query string to the renderers, so the calendar reads its `w` as WordPress reads `$_GET['w']`) |
+| D77 | A site title or site tagline `level` other than the JSON integer 0 that PHP does not read as an integer from 1 to 6 renders the block's default tag (`h1` for the title, `p` for the tagline), as post titles do (D36); WordPress writes the tag it gets (`<h7>`, `<h-1>`, `<h10>` for `"1e1"`, `<h9223372036854775807>`, `<h-9223372036854775808>` for `9223372036854775808`, and `<h0>` for `"0"`, `0.0`, `-0.0` and `1e400`). |

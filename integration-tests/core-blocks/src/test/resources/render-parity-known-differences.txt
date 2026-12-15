@@ -184,3 +184,6 @@ calendar-colours-reader html D58 the background red;x:y counts as absent; WordPr
 calendar-colours-declarations html D58 red;x:y, red;, ;, red\;x, red}x{ and a;b:c;d count as absent; WordPress writes what its style engine keeps of them
 # A calendar month past PHP's mktime range is not used.
 calendar-past-php-years html D66 the years 300000000000 and 9223372036854775807 show the current month; WordPress draws a month of the wrapped year
+# A site title or tagline level outside 0 to 6 renders the block's default tag.
+site-title-levels-out html D77 site title levels 7, -1, "1e1", "0" and 0.0 render the default h1; WordPress writes <h7>, <h-1>, <h10>, <h0> and <h0>
+site-tagline-levels-out html D77 site tagline levels 7, -1, "1e1", "0" and 0.0 render the default p; WordPress writes <h7>, <h-1>, <h10>, <h0> and <h0>
