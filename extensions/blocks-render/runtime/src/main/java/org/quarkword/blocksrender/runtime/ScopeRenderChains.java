@@ -24,6 +24,7 @@ import org.quarkword.blocksrender.StyleRegistry;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.runtime.chain.AutoEmbedFilter;
 import org.quarkword.blocksrender.runtime.chain.DoShortcodeFilter;
+import org.quarkword.blocksrender.runtime.chain.RunShortcodeFilter;
 import org.quarkword.blocksrender.runtime.chain.ShortcodeUnautopFilter;
 import org.quarkword.blocksrender.runtime.chain.SmiliesFilter;
 import org.quarkword.blocksrender.runtime.chain.TexturizeFilter;
@@ -118,6 +119,12 @@ public class ScopeRenderChains implements RenderChains {
 
     @Inject
     AutoEmbedFilter autoEmbed;
+
+    @Inject
+    RunShortcodeFilter runShortcode;
+
+    @Inject
+    EmbedShortcode embed;
 
     private List<TitleFilter> titleFilters;
     private List<ContentFilter> contentFilters;
@@ -505,13 +512,36 @@ public class ScopeRenderChains implements RenderChains {
         });
     }
 
+    @Override
+    public String runEmbedShortcode(String content) {
+        Objects.requireNonNull(content, "content");
+        return ScopeAccess.run(() -> {
+            try {
+                return runShortcode.apply(content, chainContext());
+            } finally {
+                // the cache writes of this run_shortcode, in one write per post
+                embed.flush();
+            }
+        });
+    }
+
+    @Override
+    public String autoembed(String content) {
+        Objects.requireNonNull(content, "content");
+        return ScopeAccess.run(() -> autoEmbed.apply(content, chainContext()));
+    }
+
+    /** The render context a content step runs in here: the scope's current post, the outer request's rest. */
+    private static RenderContext chainContext() {
+        RenderScope scope = ScopeAccess.current();
+        RenderContext outer = scope.renderContext();
+        return new ItemContext(outer.site(), scope.currentPost(), outer.mainLoop(), outer, OptionalInt.empty());
+    }
+
     /** The seven steps, with {@code around} wrapped around the {@code do_blocks} step. */
     private String applyBlockContentFilters(
             String content, String contentTagsContext, UnaryOperator<UnaryOperator<String>> around) {
-        RenderScope scope = ScopeAccess.current();
-        RenderContext outer = scope.renderContext();
-        RenderContext ctx =
-                new ItemContext(outer.site(), scope.currentPost(), outer.mainLoop(), outer, OptionalInt.empty());
+        RenderContext ctx = chainContext();
         String html = shortcodeUnautop.apply(content, ctx);
         html = doShortcode.apply(html, ctx);
         UnaryOperator<String> doBlocks = text -> {

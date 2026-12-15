@@ -184,6 +184,20 @@ not passed on.
 - `parseBlocks(content)` is `parse_blocks` as the pipeline parses: the parser's limits, the render depth left as the
   nesting cap inside a render (a refusal there gives no blocks), and the `0` chunks WordPress's parser drops dropped.
   Parse with it, not with lib-wp-blocks directly, before rendering a list of blocks through `instance`.
+- `doBlocks(content)` is `do_blocks` as a renderer calls it on content it read (a synced pattern, a pattern, a
+  template part): parsed as `parseBlocks` parses, each top-level block rendered for the scope's current post, the
+  outputs joined. It runs no content filter and changes neither the current post nor the post data. Inside a render
+  it is a re-entry (32 levels of the request's render depth); content the parser refuses renders as `""`, inside a
+  render or not.
+- `applyBlockHooks(content, post)` is the block-hooks pass WordPress runs over a post's content before rendering it
+  (`apply_block_hooks_to_content_from_post_object`), as `BlockHooksFilter` runs it: wrapped as `core/block` for a
+  `wp_block`, `core/navigation` for a `wp_navigation`, else `core/post-content` (a `wp_template_part` included).
+  `applyBlockHooksToTemplatePart(content, part)` is the pass WordPress runs when it reads a template part: a database
+  part (`get_block_template`, `part` its post) or a theme's file part (`get_block_file_template`, no post, over the
+  file's stored markup): wrapped as `core/template-part`, with the hooked types written onto their anchors (see "The
+  block-hooks pass"). `applyBlockHooksToPattern(content)` is the pass the pattern registry runs over a registered
+  pattern: no post, no wrapper, the types written onto their anchors. They read only the post's type and meta;
+  content the parser refuses comes back as given.
 - `withLoopPost(post, item, work)` is one loop item, `the_post()`: the post is `RenderScope.currentPost()` and
   `RenderScope.loopItem()` is `item` for the duration, both restored afterwards. `LoopItem` names the query that set
   the item up: `LoopItem.mainLoop()` for the main query (the main loop, and an inherit post-template outside it, which
@@ -339,6 +353,10 @@ the application's chain beans:
   rendering itself. `blockContentFilters(content, context, kind, key)` is the form with WordPress's seen-ids argument,
   as template-part passes it: empty with nothing run while the key is held, otherwise the key is held around the
   `do_blocks` step only.
+- `runEmbedShortcode(content)` is `$wp_embed->run_shortcode`, which core/block runs over a synced pattern's content:
+  only `[embed]` is expanded (an embed the oEmbed service does not answer becomes a link to its URL), every other
+  shortcode is kept as written. `autoembed(content)` is the content chain's autoembed step on its own. Both run for
+  the scope's current post and write the oEmbed cache changes when they end.
 
 ### Loop items and the post data
 
@@ -395,6 +413,9 @@ renderers, read once the view has one and then kept for the request.
   WordPress reads `REQUEST_URI` (a raw `'` in the address gives `%5C%27` in the link, as in WordPress); `loginUrl()` is
   `wp_login_url()` in the admin's scheme (https when the admin is forced to it); `passwordFormInvalid(post)` is whether
   the password form shows WordPress's invalid-password notice. The shared chains' `passwordForm` uses these two.
+  `logoutUrl(redirect)` is `wp_logout_url(redirect)` without WordPress's `_wpnonce` argument: `loginUrl()`, then
+  `?action=logout`, then `&redirect_to=` and the url-encoded address unless it is `""` or `"0"`; it is not escaped
+  for HTML. Every implementation answers it, the default one (REST renders) included.
 - Before a render or a loop sets a post, the scope's current post is the main query's global post, so a block at the
   top of a front-end page gets `postId` and `postType` in its context, as `render_block`'s default context gives them.
 
@@ -501,6 +522,22 @@ attribute wins over the custom value even with an empty slug; a custom font size
 `textAlign` gives only `has-text-align-*`; a numeric border radius or width gets `px`; side lists in
 `supports.spacing` are not enforced; the style engine's `;` and `url(` behaviour carries over (style engine README,
 Security notes). They read the prepared attributes, so a mistyped preset attribute is gone before they run.
+
+Two calls give a renderer WordPress's colour support whatever its type declares, as navigation-submenu needs it.
+`colorsSupport(attributes)` is `wp_apply_colors_support` for a type whose `supports.color` is `true`: the `class` and
+`style` of the given attributes, each only when it has something. `attributesWithColors(extra)` is
+`attributes(extra)` with the colour support asked as if the block's type had `supports.color` set to `true`, in its
+usual place among the supports. The registered type is never changed: WordPress switches the support on for the rest
+of the request, and a renderer that follows it keeps that switch in the request's render scope.
+
+### Template part files
+
+`org.quarkword.blocksrender.TemplatePartFiles` is the SPI the template-part block reads a theme's part files through
+(`get_block_file_template(theme + "//" + slug, "wp_template_part")`): `find(theme, slug)` gives the file's markup as
+stored, before any block-hooks pass (the template-part block runs `applyBlockHooksToTemplatePart(content,
+Optional.empty())` over it), and its area, or nothing when the theme is not the active one, has no such file, or the slug climbs out of the parts
+folder. The theme engine provides it. Until then the default bean, `NoTemplatePartFiles`, answers empty for every
+part, so only database parts render.
 
 ### Block supports: layout and the classic fix-ups
 
@@ -937,6 +974,20 @@ block of the wrapper's type gets nothing before or after it. A type whose `suppo
 an anchor whose `metadata.ignoredHookedBlocks` lists the type does not get it, after that type has used its one
 insertion. Without a post, the content is re-serialised as it is, top-level blocks included, with no wrapper.
 
+WordPress runs a second form of the pass when it reads a template part, from the database or from a theme file
+(`BlockHooks.applyToTemplatePart`), or a registered pattern (`BlockHooks.applyToPattern`); renderers reach both
+through `BlockRenders`. A part is wrapped in `core/template-part` with the part's `_wp_ignored_hooked_blocks` (none for
+a file part), a pattern is not wrapped, and content without a `<!-- wp:` delimiter is not wrapped in
+`core/freeform` (so a part's first or last child is not inserted into plain text). Each anchor block also gets the hooked types it has written into its `metadata.ignoredHookedBlocks`, whether
+they were inserted or the list already named them: before, after, then first child and last child, each once, after
+the values the list held, as PHP's `array_unique(array_merge(…))` writes them (text keys keep their place, number keys
+are counted again from 0); a list `metadata` becomes a map of its items under `0`, `1`, … with the ignored list after
+them. Single-instance types are never written down. The post-object pass writes no list. This pass also holds nothing
+back before or after a `core/template-part`, its own wrapper included, as WordPress's does: a type hooked before or
+after a template part lands around every nested part, and around the wrapper too, so taking the wrapper off (the text
+after the first delimiter's end and before the last delimiter's start) keeps the wrapper's own delimiters and drops
+those hooked blocks; with only an `after` type the part's content ends in a stray `<!-- /wp:template-part -->`.
+
 ### Ids and the stored styles
 
 `RenderScope.uniqueId(prefix)` and `uniquePrefixedId(prefix)` are WordPress's `wp_unique_id` (one counter for every
@@ -1033,7 +1084,8 @@ priority is WordPress's, the position the order of the callbacks registered at t
 | `ExcerptContentTagsFilter` | `wp_filter_content_tags` | `the_excerpt`, 12 |
 | `Pipeline.renderBlock`, `RenderedBlock` | `render_block`, `WP_Block` | |
 | `PipelineBlockRendering` | `render_block` for `/wp/v2/block-renderer` | |
-| `PipelineBlockRenders`, `BlockInstance.render` | `new WP_Block(...)`, `WP_Block::render`, post-template's `core/null` inner render, `the_post()` for one loop item | |
+| `PipelineBlockRenders`, `BlockInstance.render` | `new WP_Block(...)`, `WP_Block::render`, post-template's `core/null` inner render, `the_post()` for one loop item, `do_blocks` for a renderer, `apply_block_hooks_to_content_from_post_object`, the hooks pass of `get_block_template`, `get_block_file_template` and the pattern registry | |
+| `TemplatePartFiles` (`NoTemplatePartFiles` by default) | `get_block_file_template` for `wp_template_part` | |
 | `BlockAttributes` (validating through `RestSchema` of `quarkword-lib-wp-rest-schema`) | `WP_Block::prepare_attributes_for_render`, `rest_validate_value_from_schema` | |
 | `ZeroChunks` | the parser's `0` chunk rule | |
 | `ParagraphClassFilter` | `block_core_paragraph_add_class` | `render_block_core/paragraph` |
@@ -1060,7 +1112,7 @@ priority is WordPress's, the position the order of the callbacks registered at t
 | `GroupInnerContainerFilter` | `wp_restore_group_inner_container` | `render_block_core/group`, 10.0 (`GROUP_RESTORE`) |
 | `ImageOuterContainerFilter` | `wp_restore_image_outer_container` | `render_block_core/image`, 10.0 (`IMAGE_RESTORE_LAYOUT`) |
 | `DuotoneImageFilter` | `WP_Duotone::restore_image_outer_container` | `render_block_core/image`, 10.1 (`IMAGE_RESTORE_DUOTONE`) |
-| `BlockWrapper` (`DefaultBlockWrapper`) | `get_block_wrapper_attributes`, `WP_Block_Supports::apply_block_supports` | |
+| `BlockWrapper` (`DefaultBlockWrapper`) | `get_block_wrapper_attributes`, `WP_Block_Supports::apply_block_supports`, `wp_apply_colors_support` with `supports.color` on | |
 | `AlignSupport` | `wp_apply_alignment_support` | wrapper registry, `@Priority(1100)` |
 | `CustomClassNameSupport` | `wp_apply_custom_classname_support` | wrapper registry, 1000 |
 | `GeneratedClassNameSupport` | `wp_apply_generated_classname_support` | wrapper registry, 900 |
@@ -1086,7 +1138,7 @@ priority is WordPress's, the position the order of the callbacks registered at t
 | `LoadingOptimization` | `wp_get_loading_optimization_attributes` | |
 | `RequestRenderScope`, `Ids` | the request's globals and statics: `$post`, the post data (`$pages`, `$page`, `$more`), `wp_unique_id`, `wp_unique_prefixed_id`, `in_the_loop`, `uniqid`, the renderers' seen-id guards, the object cache of posts | |
 | `ScopeInteractivityData` | `wp_interactivity_state`, `wp_interactivity_config` (collected, not printed) | |
-| `ScopeRenderChains` | `get_the_title`, `post_password_required`, `get_the_password_form`, `the_content()`, `the_excerpt()`, `_wp_apply_block_content_filters`, `generate_postdata`'s page state, `get_the_content()`, `wp_link_pages`, `apply_filters('the_content')`, `apply_filters('the_title')` | |
+| `ScopeRenderChains` | `get_the_title`, `post_password_required`, `get_the_password_form`, `the_content()`, `the_excerpt()`, `_wp_apply_block_content_filters`, `generate_postdata`'s page state, `get_the_content()`, `wp_link_pages`, `apply_filters('the_content')`, `apply_filters('the_title')`, `WP_Embed::run_shortcode`, `WP_Embed::autoembed` | |
 | `WpIds`, `PhpJsonEncode` | `wp_unique_id_from_values`, `wp_json_encode` | |
 | `CollectedAssets`, `StoredStyles`, `CollectedRenderedAssets` | `wp_enqueue_style`/`_script`, `wp_add_inline_style`, `wp_enqueue_stored_styles`, `wp_enqueue_block_support_styles` and the inline style printer | `wp_head`, `wp_footer` |
 | `ClassicGlobalSettings` | `wp_get_global_settings`, `wp_get_global_styles` (classic theme) | |
@@ -1260,7 +1312,7 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 |---|---|
 | D1 | Without the core blocks module (`quarkword-core-blocks`), dynamic core blocks render without their own renderers: `core/site-title` and `core/navigation-link` render without the markup WordPress writes for them (the site title, the link), and `core/button` lacks what its own render callback writes for a `dimensions.width` (`has-custom-width wp-block-button__width wp-block-button__width-50` and `--wp--block-button--width: 50;`). With that module, the button's renderer writes the width as WordPress does (its own differences are that module's; its markup comparison compares it); site-title and navigation-link keep this difference until it renders them. |
 | D2 | The attribute validator (lib-wp-rest-schema, its D1) does not evaluate the regular-expression keywords of a block attribute schema: a `pattern` is not checked (the value is accepted) and `patternProperties` match no key (such a key is accepted without validation). No core block declares either; the module's main code uses no regular expressions. |
-| D3 | A `metadata.ignoredHookedBlocks` attribute, or a decoded `_wp_ignored_hooked_blocks` post meta, that is a scalar (a decoded JSON string such as `"x"`, a number, `true`) stops WordPress with a type error (`in_array()` on a non-array) and the page fails; QuarkWord treats it as an empty list and inserts the hooked blocks. A stored container value (a PHP-serialised array in WordPress, which `json_decode()` refuses with a type error) also fails the page there; QuarkWord uses it as the list. A list or a map of names behaves as in WordPress (exact text matches); a textual meta that is not JSON (`abc`, blank text) decodes to nothing in both and ignores nothing. |
+| D3 | A `metadata.ignoredHookedBlocks` attribute, or a decoded `_wp_ignored_hooked_blocks` post meta, that is a scalar (a decoded JSON string such as `"x"`, a number, `true`) stops WordPress with a type error (`in_array()` on a non-array) and the page fails; QuarkWord treats it as an empty list and inserts the hooked blocks. A stored container value (a PHP-serialised array in WordPress, which `json_decode()` refuses with a type error) also fails the page there; QuarkWord uses it as the list. A list or a map of names behaves as in WordPress (exact text matches); a textual meta that is not JSON (`abc`, blank text) decodes to nothing in both and ignores nothing. In the pass WordPress runs over a template part or a registered pattern, which writes the hooked types into each anchor's list, a `metadata` attribute that is text, a number or `true` also stops WordPress, because it cannot write the list into it; QuarkWord replaces it with an object that holds only the written list. A scalar list is replaced by the written list there. |
 | D4 | No `hooked_block_types`, `hooked_block` and `hooked_block_{type}` filters: WordPress plugins change the hooked blocks through them, and QuarkWord offers no SPI for that yet. The hooked blocks are the registered types' `blockHooks`, and a hooked block is always inserted as its void delimiter with no attributes. |
 | D5 | The block-hooks pass writes attributes through lib-wp-blocks, so that library's documented serialisation differences carry over to the re-serialised content: an integer beyond 64 bits that a caller put into a block stays exact (WordPress writes a float such as `1.2345678901234567e+19`; a parsed one is a float in both), a number that overflows is written as `null` (WordPress drops all attributes, so the block renders without its attributes on any post, as the pass re-serialises every post; the same holds for the post's `_wp_ignored_hooked_blocks` meta on the wrapper, which only shows when a stray closer leaks the wrapper's opener into the output), `{"0":"x","1":"y"}` stays an object (WordPress writes a list) and `{}` stays `{}` (WordPress writes `[]`). The `0` chunk rule (lib-wp-blocks D5) does not carry over: the pass drops the chunks WordPress drops. |
 | D6 | Registered style handles are known (`StyleRegistry`), but nothing prints a `<link>` or `<script>` tag until the assets module: a queued handle prints only its inline CSS, and its dependencies are neither printed nor checked. Script handles and module ids are queued without a registry check, where WordPress drops a script nobody registered. A `handle?args` is split on its first `?` and the handle queued, where WordPress also keeps `args` as the handle's query string. `addInlineStyle` on a handle the registry does not know registers it as inline-only, where `wp_add_inline_style` on an unregistered handle does nothing (WordPress's own callers register such a handle without a source first, which gives the same result, including a handle enqueued before that registration, which joins the queue then). The counters, hashes and printed inline markup match WordPress. |

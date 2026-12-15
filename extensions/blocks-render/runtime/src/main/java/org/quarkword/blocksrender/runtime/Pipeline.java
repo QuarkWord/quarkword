@@ -17,6 +17,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
+import org.jboss.logging.Logger;
 import org.quarkword.blocks.BlockInstance;
 import org.quarkword.blocks.BlockTypeRegistry;
 import org.quarkword.blocksrender.BlockContextFilter;
@@ -41,6 +42,8 @@ import org.quarkword.lib.wpblocks.WpBlocks;
  */
 @ApplicationScoped
 public class Pipeline {
+
+    private static final Logger LOG = Logger.getLogger(Pipeline.class);
 
     /** The free-text key of the named output filters. */
     static final String FREE_TEXT = "";
@@ -239,6 +242,34 @@ public class Pipeline {
                 return out.toString();
             };
             return reentered(scope, () -> ctx.post().isPresent() ? scope.withPost(ctx.post(), work) : work.get());
+        });
+    }
+
+    /**
+     * WordPress's {@code do_blocks(content)} as a renderer calls it: the content's top-level blocks rendered and joined
+     * for the scope's current post, with no render context noted, no post set up and no current post changed. It
+     * re-enters the pipeline ({@link #reentered}) when called from inside a render. Content the parser refuses
+     * renders as {@code ""} wherever it is called, with a warning.
+     */
+    String doBlocksForRenderer(String content) {
+        Objects.requireNonNull(content, "content");
+        return ScopeAccess.run(() -> {
+            RequestRenderScope scope = ScopeAccess.currentImpl();
+            return reentered(scope, () -> {
+                List<Block> blocks;
+                try {
+                    blocks = parseBlocks(content, scope);
+                } catch (BlockParseException refused) {
+                    // only at the top of the request: inside a render parseBlocks gives no blocks instead
+                    LOG.warnf("the block parser stopped in do_blocks (%s); it renders nothing", refused.getMessage());
+                    return "";
+                }
+                StringBuilder out = new StringBuilder(content.length());
+                for (Block block : blocks) {
+                    out.append(renderTopLevel(block, scope));
+                }
+                return out.toString();
+            });
         });
     }
 

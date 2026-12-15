@@ -2,10 +2,12 @@ package org.quarkword.blocksrender;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 import org.quarkword.blocks.BlockInstance;
 import org.quarkword.core.RenderPost;
 import org.quarkword.lib.wpblocks.Block;
+import org.quarkword.posts.PostSnapshot;
 
 /**
  * Rendering blocks from a renderer, as WordPress's core renderers do: {@code new WP_Block(parsed, context)->render()},
@@ -50,6 +52,49 @@ public interface BlockRenders {
      * @throws org.quarkword.lib.wpblocks.BlockParseException when the parser refuses the content outside a render
      */
     List<Block> parseBlocks(String content);
+
+    /**
+     * WordPress's {@code do_blocks(content)} as a renderer calls it on content it read (a synced pattern, a pattern, a
+     * template part): the content parsed as {@link #parseBlocks} parses it, each top-level block (free text between
+     * blocks included) rendered for the scope's current post, and the outputs joined, nothing trimmed and nothing
+     * added. It runs no content filter and does not change the current post or the post data. Called inside a render,
+     * it takes its levels of the request's render depth as any re-entry does, and gives {@code ""} past the limit.
+     * Content the parser refuses renders as {@code ""}, inside a render or not, with a warning.
+     */
+    String doBlocks(String content);
+
+    /**
+     * The block-hooks pass WordPress runs over a post's content before rendering it
+     * ({@code apply_block_hooks_to_content_from_post_object(content, post)}), as core/block and navigation run it,
+     * with the active stylesheet as the theme of every template part without one: the content wrapped in a block
+     * standing for the post ({@code core/block} for a {@code wp_block}, {@code core/navigation} for a
+     * {@code wp_navigation}, {@code core/post-content} for anything else, a {@code wp_template_part} included) that
+     * carries the post's {@code _wp_ignored_hooked_blocks} meta, the hooked blocks inserted, nothing inserted before
+     * or after a block of the wrapper's type, the wrapper taken off. Only {@code post}'s type and meta are read.
+     * Content the parser refuses (beyond the render depth left, inside a render) comes back as given.
+     */
+    String applyBlockHooks(String content, PostSnapshot post);
+
+    /**
+     * The block-hooks pass WordPress runs over a template part's content when it reads the part: a database part
+     * ({@code get_block_template}, with {@code part} its post) or a theme's file part
+     * ({@code get_block_file_template}, with no post, over {@link TemplatePartFiles.FilePart#content()}). The content
+     * is wrapped in a {@code core/template-part} carrying the part's {@code _wp_ignored_hooked_blocks} meta (none
+     * without a post), the hooked blocks are inserted, every anchor block gets the hooked types it has written into
+     * its {@code metadata.ignoredHookedBlocks}, and the wrapper is taken off as WordPress takes it off. Content without
+     * a block delimiter is left as it is. Nothing is held back before or after a {@code core/template-part}: a type
+     * hooked there also lands around the wrapper, whose delimiters then stay in the content, as in WordPress. Only the
+     * part's meta is read. Content the parser refuses comes back as given.
+     */
+    String applyBlockHooksToTemplatePart(String content, Optional<PostSnapshot> part);
+
+    /**
+     * The block-hooks pass WordPress's pattern registry runs over a registered pattern's content when the pattern is
+     * read: no post and no wrapper, the hooked blocks inserted, the active stylesheet as the theme of every template
+     * part without one, and every anchor block's hooked types written into its {@code metadata.ignoredHookedBlocks}.
+     * Content the parser refuses (beyond the render depth left, inside a render) comes back as given.
+     */
+    String applyBlockHooksToPattern(String content);
 
     /**
      * Runs {@code work} as one loop item of the main query, WordPress's {@code the_post()}:

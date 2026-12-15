@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
@@ -41,6 +42,12 @@ import org.quarkword.lib.wpblocks.WpBlocks;
  * once per pass, and not at all when the content already names it; an anchor block whose
  * {@code metadata.ignoredHookedBlocks} lists a type does not get it, after that type has used its one insertion. The
  * hook map is read from the types once, in registry order, so a {@code BlockHooks} is built after the registry.
+ *
+ * <p>The pass WordPress runs when it reads a template part, from the database or from a theme file
+ * ({@link #applyToTemplatePart}), or a registered pattern ({@link #applyToPattern}) also writes down, on every anchor block, the hooked types it has at the positions
+ * it was visited for, as {@code metadata.ignoredHookedBlocks}: before, after, then first child and last child, each
+ * once, after the values it held (PHP's {@code array_unique(array_merge(…))}: text keys kept, number keys counted
+ * again from 0). Single-instance types are not written down.
  */
 public final class BlockHooks {
 
@@ -135,7 +142,7 @@ public final class BlockHooks {
         Objects.requireNonNull(post, "post");
         Objects.requireNonNull(stylesheet, "stylesheet");
         if (post.isEmpty()) {
-            return reserialise(content, stylesheet, null);
+            return reserialise(content, stylesheet, null, false);
         }
         RenderPost current = post.get();
         String original = content;
@@ -150,11 +157,42 @@ public final class BlockHooks {
             default -> POST_CONTENT;
         };
         String wrapped = delimited(wrapper, wrapperAttributes(current), content);
-        String out = removeWrapper(reserialise(wrapped, stylesheet, wrapper));
+        String out = removeWrapper(reserialise(wrapped, stylesheet, wrapper, false));
         if (freeformWrapper != null) {
             out = out.replace(freeformWrapper, original);
         }
         return out;
+    }
+
+    /**
+     * The pass WordPress runs over a template part's content when it reads the part ({@code get_block_template} for a
+     * database part, {@code get_block_file_template} for a theme file): the content wrapped in a
+     * {@code core/template-part} block that carries the part's {@code _wp_ignored_hooked_blocks} meta (none for a
+     * file part), the hooked blocks inserted, every anchor's ignored list written down, the wrapper taken off as
+     * WordPress takes it off (the text after the first delimiter's end and before the last delimiter's start).
+     * Content without a block delimiter is not wrapped in {@code core/freeform} first, so a type hooked as the part's
+     * first or last child is not inserted into it. Unlike the post-object pass, nothing is kept from before or after
+     * a {@code core/template-part}, the wrapper included: a type hooked before or after one leaves the wrapper's
+     * delimiters in the content, as in WordPress.
+     */
+    public String applyToTemplatePart(String content, Optional<RenderPost> part, String stylesheet) {
+        Objects.requireNonNull(content, "content");
+        Objects.requireNonNull(part, "part");
+        Objects.requireNonNull(stylesheet, "stylesheet");
+        String wrapped =
+                delimited(TEMPLATE_PART, part.map(BlockHooks::wrapperAttributes).orElse(null), content);
+        return removeWrapper(reserialise(wrapped, stylesheet, null, true));
+    }
+
+    /**
+     * The pass WordPress's pattern registry runs over a registered pattern's content
+     * ({@code apply_block_hooks_to_content} with the pattern as its context): no wrapper and no post, the hooked
+     * blocks inserted and every anchor's ignored list written down.
+     */
+    public String applyToPattern(String content, String stylesheet) {
+        Objects.requireNonNull(content, "content");
+        Objects.requireNonNull(stylesheet, "stylesheet");
+        return reserialise(content, stylesheet, null, true);
     }
 
     /** The wrapper's attributes: the decoded {@code _wp_ignored_hooked_blocks} meta, or none. */
@@ -292,11 +330,11 @@ public final class BlockHooks {
      * {@code apply_block_hooks_to_content}: the parsed content with the hooked blocks in place, written in canonical
      * form. {@code suppressedType} is the wrapper's type, whose blocks get nothing before or after them.
      */
-    private String reserialise(String content, String stylesheet, String suppressedType) {
+    private String reserialise(String content, String stylesheet, String suppressedType, boolean record) {
         List<Block> blocks = ZeroChunks.normalise(WpBlocks.parse(content, parseOptions));
-        Pass pass = new Pass(stylesheet, suppressedType, presentSingles(content));
+        Pass pass = new Pass(stylesheet, suppressedType, presentSingles(content), record);
         List<Block> out = new ArrayList<>(blocks.size());
-        for (List<Block> group : visit(blocks, null, pass)) {
+        for (List<Block> group : visit(blocks, null, new ArrayList<>(0), pass)) {
             out.addAll(group);
         }
         return WpBlocks.serializeCanonical(out);
@@ -322,11 +360,14 @@ public final class BlockHooks {
         final String suppressedType;
         final Set<String> excluded;
         final Set<String> used = new HashSet<>();
+        /** Whether anchors get the hooked types written into their {@code metadata.ignoredHookedBlocks}. */
+        final boolean record;
 
-        Pass(String stylesheet, String suppressedType, Set<String> excluded) {
+        Pass(String stylesheet, String suppressedType, Set<String> excluded, boolean record) {
             this.stylesheet = stylesheet;
             this.suppressedType = suppressedType;
             this.excluded = excluded;
+            this.record = record;
         }
     }
 
@@ -336,33 +377,37 @@ public final class BlockHooks {
      * blocks after it (the parent's last children behind the last sibling), the latter decided before the children
      * are visited, as WordPress's traversal does. Hooked blocks are free-text blocks that hold their void delimiter.
      */
-    private List<List<Block>> visit(List<Block> siblings, Block parent, Pass pass) {
+    private List<List<Block>> visit(List<Block> siblings, Block parent, List<String> parentRecord, Pass pass) {
         List<List<Block>> groups = new ArrayList<>(siblings.size());
         int last = siblings.size() - 1;
         for (int i = 0; i <= last; i++) {
             Block block = withTheme(siblings.get(i), pass.stylesheet);
             List<Block> group = new ArrayList<>(1);
+            List<String> record = new ArrayList<>(0);
             if (parent != null && i == 0) {
-                emit(group, parent, FIRST_CHILD, pass);
+                emit(group, parent, FIRST_CHILD, pass, parentRecord);
             }
-            emit(group, block, BEFORE, pass);
+            emit(group, block, BEFORE, pass, record);
             // WordPress decides what follows a block before it descends into the block's children, so a
             // single-instance type hooked after this block (or as the parent's last child) wins over the same type
             // hooked inside it
             List<Block> following = new ArrayList<>(1);
-            emit(following, block, AFTER, pass);
+            emit(following, block, AFTER, pass, record);
             if (parent != null && i == last) {
-                emit(following, parent, LAST_CHILD, pass);
+                emit(following, parent, LAST_CHILD, pass, parentRecord);
             }
-            group.add(visitChildren(block, pass));
+            group.add(visitChildren(block, record, pass));
             group.addAll(following);
             groups.add(group);
         }
         return groups;
     }
 
-    /** The block with its inner blocks visited; a block whose whole content is {@code "0"} is written void. */
-    private Block visitChildren(Block block, Pass pass) {
+    /**
+     * The block with its inner blocks visited and, in a recording pass, {@code record} and the types its children
+     * recorded for it written into its ignored list; a block whose whole content is {@code "0"} is written void.
+     */
+    private Block visitChildren(Block block, List<String> record, Pass pass) {
         if (block.name() == null) {
             return block;
         }
@@ -370,11 +415,11 @@ public final class BlockHooks {
         List<String> chunks = block.innerContent();
         if (inner.isEmpty()) {
             if (chunks.size() == 1 && "0".equals(chunks.get(0))) {
-                return block.withInnerContent(List.of(), List.of());
+                return recorded(block.withInnerContent(List.of(), List.of()), record);
             }
-            return block;
+            return recorded(block, record);
         }
-        List<List<Block>> groups = visit(inner, block, pass);
+        List<List<Block>> groups = visit(inner, block, record, pass);
         boolean changed = false;
         for (int i = 0; i < inner.size(); i++) {
             List<Block> group = groups.get(i);
@@ -384,7 +429,7 @@ public final class BlockHooks {
             }
         }
         if (!changed) {
-            return block;
+            return recorded(block, record);
         }
         List<Block> newInner = new ArrayList<>();
         List<String> newChunks = new ArrayList<>(chunks.size());
@@ -399,7 +444,119 @@ public final class BlockHooks {
                 newChunks.add(null);
             }
         }
-        return block.withInnerContent(newInner, newChunks);
+        return recorded(block.withInnerContent(newInner, newChunks), record);
+    }
+
+    /**
+     * {@code block} with {@code names} merged into its {@code metadata.ignoredHookedBlocks} as PHP's
+     * {@code array_unique(array_merge(ignored, names))} merges them; the block itself when there is nothing to add.
+     * A list {@code metadata} becomes a map of its items under the keys {@code 0}, {@code 1}, … with the ignored list
+     * after them, as PHP writes a key into a list. A {@code metadata} that is text, a number or {@code true}, and an
+     * ignored list that is not a container, stop WordPress with a type error; here they are replaced (README D3).
+     */
+    static Block recorded(Block block, List<String> names) {
+        if (names.isEmpty()) {
+            return block;
+        }
+        ObjectNode attributes = block.attributes();
+        JsonNode metadata = attributes.get("metadata");
+        ObjectNode meta;
+        if (metadata != null && metadata.isObject()) {
+            meta = (ObjectNode) metadata;
+        } else {
+            meta = JsonNodeFactory.instance.objectNode();
+            if (metadata != null && metadata.isArray()) {
+                for (int i = 0; i < metadata.size(); i++) {
+                    meta.set(Integer.toString(i), metadata.get(i));
+                }
+            }
+        }
+        meta.set("ignoredHookedBlocks", mergeUnique(meta.get("ignoredHookedBlocks"), names));
+        attributes.set("metadata", meta);
+        return block.withAttributes(attributes);
+    }
+
+    /**
+     * PHP's {@code array_unique(array_merge(ignored, names))} over a decoded list: text keys keep their place, number
+     * keys are counted again from 0, the names follow, and a value equal (as PHP's string cast compares) to an earlier
+     * one is dropped with its key. A result whose keys run 0, 1, … is a list, anything else a map.
+     */
+    static JsonNode mergeUnique(JsonNode ignored, List<String> names) {
+        List<String> keys = new ArrayList<>();
+        List<JsonNode> values = new ArrayList<>();
+        long next = 0;
+        if (ignored != null && ignored.isArray()) {
+            for (JsonNode value : ignored) {
+                keys.add(Long.toString(next++));
+                values.add(value);
+            }
+        } else if (ignored != null && ignored.isObject()) {
+            for (Map.Entry<String, JsonNode> entry : ignored.properties()) {
+                keys.add(isPhpIntKey(entry.getKey()) ? Long.toString(next++) : entry.getKey());
+                values.add(entry.getValue());
+            }
+        }
+        for (String name : names) {
+            keys.add(Long.toString(next++));
+            values.add(JsonNodeFactory.instance.textNode(name));
+        }
+        Set<String> seen = new HashSet<>();
+        List<String> keptKeys = new ArrayList<>(keys.size());
+        List<JsonNode> keptValues = new ArrayList<>(values.size());
+        for (int i = 0; i < keys.size(); i++) {
+            if (seen.add(phpString(values.get(i)))) {
+                keptKeys.add(keys.get(i));
+                keptValues.add(values.get(i));
+            }
+        }
+        boolean list = true;
+        for (int i = 0; i < keptKeys.size() && list; i++) {
+            list = keptKeys.get(i).equals(Integer.toString(i));
+        }
+        if (list) {
+            ArrayNode out = JsonNodeFactory.instance.arrayNode();
+            keptValues.forEach(out::add);
+            return out;
+        }
+        ObjectNode out = JsonNodeFactory.instance.objectNode();
+        for (int i = 0; i < keptKeys.size(); i++) {
+            out.set(keptKeys.get(i), keptValues.get(i));
+        }
+        return out;
+    }
+
+    /** Whether PHP turns an array key given as text into an integer key: a canonical decimal integer in range. */
+    private static boolean isPhpIntKey(String key) {
+        if (key.isEmpty() || key.length() > 20) {
+            return false;
+        }
+        int start = key.charAt(0) == '-' ? 1 : 0;
+        if (start == key.length()) {
+            return false;
+        }
+        if (key.charAt(start) == '0' && (key.length() > start + 1 || start == 1)) {
+            return false;
+        }
+        for (int i = start; i < key.length(); i++) {
+            char c = key.charAt(i);
+            if (c < '0' || c > '9') {
+                return false;
+            }
+        }
+        try {
+            Long.parseLong(key);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    /** A decoded value as {@code array_unique} compares it: PHP's string cast ({@code Array} for a container). */
+    private static String phpString(JsonNode value) {
+        if (value.isContainerNode()) {
+            return "Array";
+        }
+        return metaText(value);
     }
 
     /** {@code _inject_theme_attribute_in_template_part_block}: a template part without a theme gets the stylesheet. */
@@ -416,8 +573,11 @@ public final class BlockHooks {
         return block.withAttributes(attributes);
     }
 
-    /** The hooked blocks of {@code anchor} at {@code position}, as WordPress's visitors emit them. */
-    private void emit(List<Block> into, Block anchor, String position, Pass pass) {
+    /**
+     * The hooked blocks of {@code anchor} at {@code position}, as WordPress's visitors emit them; in a recording pass
+     * the position's hooked types that may appear more than once are added to {@code record}, inserted or not.
+     */
+    private void emit(List<Block> into, Block anchor, String position, Pass pass, List<String> record) {
         String anchorName = anchor.name();
         if (anchorName == null) {
             return;
@@ -436,6 +596,9 @@ public final class BlockHooks {
         JsonNode ignored = null;
         boolean ignoredRead = false;
         for (String name : names) {
+            if (pass.record && !singleInstance.contains(name) && !record.contains(name)) {
+                record.add(name);
+            }
             if (pass.excluded.contains(name)) {
                 continue;
             }

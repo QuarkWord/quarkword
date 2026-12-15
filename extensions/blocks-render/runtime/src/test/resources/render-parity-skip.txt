@@ -119,7 +119,7 @@ t16-own-home-backslash with_options D39 WordPress discovers and asks its own pag
 # PHP type errors on scalar hook lists), WordPress extension points QuarkWord has no SPI for, or state the harness
 # does not model (printed asset tags, the running hooks, the fresh_site option, an HTTPS request's home_url).
 none attributes D2 a pattern or patternProperties keyword of a block attribute schema is not evaluated: the value is accepted where WordPress checks it; no core block declares either
-none apply_block_hooks D3 a scalar metadata.ignoredHookedBlocks or _wp_ignored_hooked_blocks is a PHP type error in WordPress and a stored PHP-serialised array fails json_decode; QuarkWord reads the first as an empty list and uses the second
+none apply_block_hooks D3 a scalar metadata.ignoredHookedBlocks or _wp_ignored_hooked_blocks is a PHP type error in WordPress and a stored PHP-serialised array fails json_decode; QuarkWord reads the first as an empty list and uses the second; in the template part and pattern pass a text, number or true metadata is a PHP type error too, and QuarkWord replaces it and a scalar list with the written list
 none apply_block_hooks D4 no hooked_block_types, hooked_block and hooked_block_{type} filters: the hooked blocks are the registered types' blockHooks
 none queued D6 registered handles are known but nothing prints <link> or <script> until the assets module; script handles are queued unchecked, addInlineStyle registers an unknown handle and a handle's ?args are dropped
 none supports_call D19 a text, number or list settings argument of fontSizeValue counts as no override; WordPress reads a text as a query string through wp_parse_args

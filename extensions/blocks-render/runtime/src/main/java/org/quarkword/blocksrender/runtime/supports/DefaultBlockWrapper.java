@@ -1,5 +1,6 @@
 package org.quarkword.blocksrender.runtime.supports;
 
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.quarkus.arc.All;
 import io.quarkus.arc.InstanceHandle;
@@ -19,6 +20,7 @@ import org.quarkword.blocksrender.BlockAttributes;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.runtime.PreparedAttributes;
 import org.quarkword.blocksrender.runtime.ScopeAccess;
+import org.quarkword.blocksrender.runtime.supports.wrapper.ColorsSupport;
 import org.quarkword.blocksrender.runtime.supports.wrapper.PhpStrings;
 import org.quarkword.blocksrender.supports.BlockWrapper;
 import org.quarkword.blocksrender.supports.WrapperSupport;
@@ -67,8 +69,40 @@ public class DefaultBlockWrapper implements BlockWrapper {
 
     @Override
     public String attributes(Map<String, ?> extra) {
+        return attributes(extra, false);
+    }
+
+    @Override
+    public String attributesWithColors(Map<String, ?> extra) {
+        return attributes(extra, true);
+    }
+
+    @Override
+    public Map<String, String> colorsSupport(ObjectNode attributes) {
+        Objects.requireNonNull(attributes, "attributes");
+        Map<String, String> out = new LinkedHashMap<>();
+        COLORS.apply(colorType("core/null", JsonNodeFactory.instance.objectNode()), attributes)
+                .forEach((name, value) -> {
+                    if (value != null && !value.isEmpty()) {
+                        out.put(name, value);
+                    }
+                });
+        return out;
+    }
+
+    /** The colour support WordPress applies when a type's {@code supports.color} is {@code true}. */
+    private static final ColorsSupport COLORS = new ColorsSupport();
+
+    /** A type named {@code name} with {@code supports} and {@code supports.color} set to {@code true}. */
+    private static BlockType colorType(String name, ObjectNode supports) {
+        ObjectNode forced = supports.deepCopy();
+        forced.put("color", true);
+        return BlockType.builder(name).supports(forced).build();
+    }
+
+    private String attributes(Map<String, ?> extra, boolean withColors) {
         Objects.requireNonNull(extra, "extra");
-        Map<String, String> fresh = applyBlockSupports();
+        Map<String, String> fresh = applyBlockSupports(withColors);
         if (fresh.isEmpty() && extra.isEmpty()) {
             return "";
         }
@@ -108,6 +142,14 @@ public class DefaultBlockWrapper implements BlockWrapper {
 
     @Override
     public Map<String, String> applyBlockSupports() {
+        return applyBlockSupports(false);
+    }
+
+    /**
+     * The supports' values; with {@code withColors} the colour support is asked as if the type's {@code supports.color}
+     * were {@code true}.
+     */
+    private Map<String, String> applyBlockSupports(boolean withColors) {
         Optional<Block> block = blockToRender();
         if (block.isEmpty() || block.get().name() == null) {
             return Map.of();
@@ -117,9 +159,11 @@ public class DefaultBlockWrapper implements BlockWrapper {
             return Map.of();
         }
         ObjectNode prepared = prepared(block.get(), type.get());
+        BlockType colored = withColors ? colorType(type.get().name(), type.get().supports()) : null;
         Map<String, String> out = new LinkedHashMap<>();
         for (WrapperSupport support : supports) {
-            Map<String, String> added = support.apply(type.get(), prepared);
+            Map<String, String> added = support.apply(
+                    colored != null && COLORS.name().equals(support.name()) ? colored : type.get(), prepared);
             if (added == null) {
                 continue;
             }

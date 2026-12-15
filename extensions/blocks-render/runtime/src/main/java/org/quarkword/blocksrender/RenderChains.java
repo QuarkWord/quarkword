@@ -180,6 +180,21 @@ public interface RenderChains {
     String getExcerpt(PostSnapshot post, ExcerptOverrides overrides);
 
     /**
+     * {@code $wp_embed->run_shortcode(content)}, as core/block runs it over a synced pattern's content, for the scope's
+     * current post: only the {@code [embed]} shortcode is expanded (shortcodes inside HTML tags are left alone), every
+     * other shortcode is kept as written. An embed the oEmbed service does not answer becomes a link to its URL. The
+     * oEmbed cache changes are written when it ends. Content the shortcode parser refuses is passed on as given.
+     */
+    String runEmbedShortcode(String content);
+
+    /**
+     * {@code $wp_embed->autoembed(content)}, the content chain's own step, for the scope's current post: a URL alone on
+     * a line or in a paragraph becomes its embed, an unknown one stays as written. The oEmbed cache changes are
+     * written when it ends.
+     */
+    String autoembed(String content);
+
+    /**
      * WordPress's {@code _wp_apply_block_content_filters(content, contentTagsContext)}, for the scope's current post:
      * {@code shortcode_unautop}, {@code do_shortcode}, {@code do_blocks}, {@code wptexturize}, {@code convert_smilies},
      * {@code wp_filter_content_tags} in the given context, then {@code autoembed}, each as the content chain's own step

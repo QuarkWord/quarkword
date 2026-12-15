@@ -1,5 +1,6 @@
 package org.quarkword.blocksrender.supports;
 
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.Map;
 
 /**
@@ -37,4 +38,22 @@ public interface BlockWrapper {
      * Empty outside a dynamic block's render callback and for an unregistered block type.
      */
     Map<String, String> applyBlockSupports();
+
+    /**
+     * WordPress's {@code wp_apply_colors_support} for a block type whose {@code supports.color} is {@code true}, over
+     * {@code attributes} as given: {@code class} (each present {@code textColor} and {@code backgroundColor} as
+     * {@code has-text-color has-<slug>-color} and {@code has-background has-<slug>-background-color}, a custom
+     * {@code style.color} value as {@code has-text-color} or {@code has-background}) and {@code style} (the custom
+     * values as inline CSS), each only when it has something. A renderer that writes the colours of its block on an
+     * inner element whatever the type supports, as navigation-submenu does, uses it.
+     */
+    Map<String, String> colorsSupport(ObjectNode attributes);
+
+    /**
+     * {@link #attributes(Map)} as if the type of the block being rendered had {@code supports.color} set to
+     * {@code true}: the colour support's values join the other supports' in their usual place. The registered type is
+     * not changed. A renderer that follows WordPress's switching on of a block's colour support for the rest of the
+     * request (navigation-submenu) keeps that switch in the request's render scope and calls this while it holds.
+     */
+    String attributesWithColors(Map<String, ?> extra);
 }
