@@ -812,6 +812,27 @@ no-results and total) each build the query from the block context's `query` and 
   attribute schema keeps only `true`, `false`, `0`, `1` and the texts `true`, `false`, `0` and `1` in any case;
   anything else gives the default. Who is logged in is the request's QuarkWord identity: on the front end, a preview
   session. `wp-login.php` itself is served by the public-page security slice; until then the links answer 404.
+- `core/block` (`SyncedPatternRenderer`): the blocks of the synced pattern (a `wp_block` post) its `ref` names,
+  in place of the block, with no wrapper (the comment's own attributes, such as `className`, write nothing). A `ref`
+  PHP calls empty writes nothing; otherwise it is read as WordPress's `get_post` reads a saved id: a number or a
+  numeric text by its integer part (`"7.9"`, `" 7"`, `7.9` and `"7e0"` name post 7), and nothing else. A missing
+  post, one the viewer may not read, a post of another type, and a synced pattern that is not published or has a
+  password write nothing, whoever views (an administrator who may read a private one included). The block is guarded
+  by its `ref` for the request, as a PHP array key reads it (`7`, `"7"` and `7.9` are one key, `" 7"` and `"7.9"`
+  others): a synced pattern holding itself, or a ring of them, shows each once, and the guarded copy writes
+  nothing (WordPress prints a "block rendering halted" message there only on a debug install that displays
+  errors). The stored content gets its
+  `[embed]` shortcodes (and no other shortcode), then `autoembed`, then the block-hooks pass for the post; its parsed
+  blocks then replace the block's inner blocks and render, not dynamic, with the context available to the block
+  (`pattern/overrides` from its `content`, which no block reads before block bindings are processed). No
+  `wpautop`, texturize or other content filter runs: a post's content chain does that around the block.
+- `core/pattern` (`PatternRenderer`): the blocks of the pattern of the `BlockPatternRegistry` its `slug` names
+  (exactly), in place of the block, with no wrapper; a slug PHP calls empty, or one naming no registered pattern,
+  writes nothing. WordPress's core patterns and a theme's patterns are not registered before the theme engine (D75).
+  The block is guarded by its slug for the request; the guarded copy writes nothing, where a debug install of
+  WordPress that displays errors prints a "block rendering halted" message. The registered markup gets the
+  block-hooks pass the pattern registry runs, is rendered with `do_blocks`, and the rendered markup then gets
+  `autoembed`; no shortcode or other content filter runs.
 
 ## Configuration
 
@@ -1020,6 +1041,11 @@ blocks module's, and the oEmbed limit blocks-render's:
   saved attributes and requests built to hurt a page (a megabyte name, tagline or request address, NULs, PHP's casts
   of a level, a logo width or the log-in block's flags, the forms of the logo option) against WordPress's output, each
   render within its bound.
+- The structure blocks have hand tests (`SyncedPatternDbTest`, `PatternTest` and `StructureHooksDbTest`) with
+  values taken from WordPress 7.1.3 runs. `SiteVisibilityDbTest` checks what they show to a visitor, an author and
+  an administrator, `SiteBlocksIsolationDbTest` that two requests rendering the same structures at once keep their
+  guards and sites apart, and `HostileSiteBlocksTest` their saved refs and slugs. `SiteDepthTest` renders synced
+  patterns and patterns that reach themselves cold, beside `PostContentDepthTest` and `ListDepthTest` in the same run.
 
 ## Differences from WordPress
 
@@ -1094,4 +1120,5 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D67 | (no longer a difference: date links write the year as given, as WordPress does) |
 | D68 | (no longer a difference: the block renderer endpoint gives its query string to the renderers, so the calendar reads its `w` as WordPress reads `$_GET['w']`) |
 | D73 | loginout's `displayLoginAsForm` for a visitor renders the log-in link, keeping WordPress's `has-login-form` class; the link follows `redirectToCurrent`, where WordPress's form always returns to the current address (its hidden `redirect_to`). QuarkWord signs users in through its identity provider, never through a front-end password form; WordPress prints `wp_login_form` (a form posting a user name and password to `wp-login.php`). The log-out link carries no `_wpnonce`, where WordPress adds a per-user nonce that its `wp-login.php` checks before it signs the user out. |
+| D75 | A pattern block naming one of WordPress's core patterns (`core/query-standard-posts` and the like) or a theme's pattern renders nothing: neither is registered before the theme engine reads them (rest-wp-v2 D52). WordPress registers its core patterns and the active theme's patterns, and renders them. |
 | D77 | A site title or site tagline `level` other than the JSON integer 0 that PHP does not read as an integer from 1 to 6 renders the block's default tag (`h1` for the title, `p` for the tagline), as post titles do (D36); WordPress writes the tag it gets (`<h7>`, `<h-1>`, `<h10>` for `"1e1"`, `<h9223372036854775807>`, `<h-9223372036854775808>` for `9223372036854775808`, and `<h0>` for `"0"`, `0.0`, `-0.0` and `1e400`). |

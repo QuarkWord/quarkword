@@ -1,0 +1,156 @@
+package org.quarkword.coreblocks.deployment;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.quarkus.test.QuarkusExtensionTest;
+import jakarta.inject.Inject;
+import java.lang.management.ManagementFactory;
+import java.time.Duration;
+import java.util.OptionalLong;
+import java.util.function.Supplier;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIf;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.blocks.BlockRendering;
+import org.quarkword.lib.wpblocks.Block;
+import org.quarkword.lib.wpblocks.WpBlocks;
+import org.quarkword.posts.PostChanges;
+import org.quarkword.posts.PostSnapshot;
+
+/**
+ * Site and structure blocks that reach themselves, rendered cold: in a JVM that only interprets ({@code -Xint}, the
+ * {@code cold-depth} test run, {@code -Dcold.depth=true}), on a 512 KB stack. Synced patterns and patterns that hold
+ * themselves, each other or a ring stop where WordPress 7.1.3's guards stop them (its php runs give the expected
+ * markup, {@code ""} for each guarded copy), never overflow the stack, and stay within {@link Bounded}'s allocation
+ * bound and the cold time budget. The default test run skips this class.
+ */
+@EnabledIf("cold")
+class SiteDepthTest {
+
+    @RegisterExtension
+    static final QuarkusExtensionTest app = CoreBlocksApp.with(
+            SiteDepthTest.class,
+            CoreRenders.class,
+            Bounded.class,
+            SitePatterns.class,
+            PostFixtures.class,
+            PostFixtures.Provisioner.class,
+            Jdbc.class);
+
+    private static final long STACK = 512 * 1024;
+
+    /** As {@code PostContentDepthTest}'s budget: an interpreting JVM on a shared runner is many times slower. */
+    private static final Duration COLD_LIMIT = Duration.ofSeconds(60);
+
+    private static final String P_OPEN = "<p class=\"wp-block-paragraph\">";
+
+    /** Whether this JVM is the cold run's: asked for, and interpreting only. */
+    static boolean cold() {
+        return "true".equals(System.getProperty("cold.depth"))
+                && ManagementFactory.getRuntimeMXBean().getInputArguments().contains("-Xint");
+    }
+
+    @Inject
+    PostFixtures fixtures;
+
+    @Inject
+    BlockRendering rendering;
+
+    @AfterEach
+    void cleanUp() throws Exception {
+        fixtures.cleanUp();
+    }
+
+    @Test
+    void selfReachingStructureStopsAsWordPressDoes() throws Exception {
+        // a synced pattern holding itself, and a ring of two: each shows once
+        PostSnapshot self = fixtures.syncedPattern("tmp", "publish", "");
+        fixtures.update(self, SitePatterns.paragraph("s") + block(self));
+        PostSnapshot a = fixtures.syncedPattern("tmp", "publish", "");
+        PostSnapshot b = fixtures.syncedPattern(SitePatterns.paragraph("b") + block(a), "publish", "");
+        fixtures.update(a, SitePatterns.paragraph("a") + block(b));
+        assertThat(render(block(self) + block(a))).isEqualTo(P_OPEN + "s</p>" + P_OPEN + "a</p>" + P_OPEN + "b</p>");
+
+        // a pattern holding itself, and a ring of two
+        assertThat(render("<!-- wp:pattern {\"slug\":\"qw-test/self\"} /-->"
+                        + "<!-- wp:pattern {\"slug\":\"qw-test/ring-a\"} /-->"))
+                .isEqualTo(P_OPEN + "self</p>\n" + P_OPEN + "a</p>\n\n\n\n" + P_OPEN + "b</p>\n\n\n");
+
+        // a pattern holding a synced pattern that holds the pattern, entered from either end
+        PostSnapshot back = fixtures.create(PostChanges.builder()
+                .type("wp_block")
+                .status("publish")
+                .title("Synced")
+                .content(SitePatterns.paragraph("b") + "<!-- wp:pattern {\"slug\":\"qw-test/to-block\"} /-->")
+                .importId(SitePatterns.TO_BLOCK_REF));
+        assertThat(render("<!-- wp:pattern {\"slug\":\"qw-test/to-block\"} /-->"))
+                .isEqualTo(P_OPEN + "x</p>" + P_OPEN + "b</p>");
+        assertThat(render(block(back))).isEqualTo(P_OPEN + "b</p>" + P_OPEN + "x</p>");
+
+        // a synced pattern holding itself inside a group, twice side by side: the guard holds only while it renders
+        PostSnapshot grouped = fixtures.syncedPattern("tmp", "publish", "");
+        fixtures.update(
+                grouped,
+                SitePatterns.paragraph("g") + "<!-- wp:group --><div class=\"wp-block-group\">" + block(grouped)
+                        + "</div><!-- /wp:group -->");
+        String group = "<div class=\"wp-block-group\"><div class=\"wp-block-group__inner-container is-layout-flow"
+                + " wp-block-group-is-layout-flow\"></div></div>";
+        assertThat(render(block(grouped) + block(grouped)))
+                .isEqualTo(P_OPEN + "g</p>" + group + P_OPEN + "g</p>" + group);
+    }
+
+    @Test
+    void aLongChainOfSyncedPatternsStopsAtTheRenderDepth() throws Exception {
+        // each synced pattern holds the next: WordPress follows all 300; the request's render depth (512 levels, each
+        // synced pattern a re-entry) stops the chain after the first REACHED, with no stack overflow. Built from the
+        // end, so each pattern names one that exists, and titled apart, so no slug is probed twice.
+        PostSnapshot next = null;
+        for (int i = 299; i >= 0; i--) {
+            String content = SitePatterns.paragraph("P" + i) + (next == null ? "" : block(next));
+            next = fixtures.create(PostChanges.builder()
+                    .type("wp_block")
+                    .status("publish")
+                    .title("P" + i)
+                    .content(content));
+        }
+        String html = render(block(next));
+        StringBuilder reached = new StringBuilder();
+        for (int i = 0; i < REACHED; i++) {
+            reached.append(P_OPEN).append("P").append(i).append("</p>");
+        }
+        assertThat(html).isEqualTo(reached.toString());
+    }
+
+    /** How many synced patterns of a chain the request's render depth lets render. */
+    private static final int REACHED = 15;
+
+    private static String block(PostSnapshot post) {
+        return "<!-- wp:block {\"ref\":" + post.id().value() + "} /-->";
+    }
+
+    private static int count(String text, String part) {
+        int n = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length())) {
+            n++;
+        }
+        return n;
+    }
+
+    /** {@code markup} without a post, cold on a 512 KB stack, within the bound for its length (a warm render first). */
+    private String render(String markup) {
+        Supplier<String> work = () -> CoreRenders.inRequestOnThisThread(scope -> {
+                    StringBuilder out = new StringBuilder();
+                    for (Block block : WpBlocks.parse(markup)) {
+                        out.append(rendering.render(block, OptionalLong.empty()));
+                    }
+                    return out.toString();
+                })
+                .html();
+        String warm = work.get();
+        String measured = Bounded.boundedOnStack(
+                "structure reaching itself", Math.max(markup.length(), 1_000), STACK, COLD_LIMIT, work);
+        assertThat(measured).isEqualTo(warm);
+        return measured;
+    }
+}

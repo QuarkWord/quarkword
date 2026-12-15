@@ -36,6 +36,7 @@ import org.quarkword.media.Upload;
 import org.quarkword.persistence.Options;
 import org.quarkword.persistence.SiteScope;
 import org.quarkword.posts.LinkBuilder;
+import org.quarkword.posts.PostSnapshot;
 import org.quarkword.security.SystemIdentity;
 
 /**
@@ -53,6 +54,7 @@ class HostileSiteBlocksTest {
             Bounded.class,
             TestMainQueries.class,
             LoginoutRequests.class,
+            SitePatterns.class,
             PostFixtures.class,
             PostFixtures.Provisioner.class,
             Jdbc.class);
@@ -463,6 +465,31 @@ class HostileSiteBlocksTest {
             assertThat(loginout("displayLoginAsForm " + cast[0], display.length(), Request.visitor("/"), display))
                     .as("displayLoginAsForm %s", cast[0])
                     .isEqualTo(cast[2].isEmpty() ? bare : form);
+        }
+    }
+
+    @Test
+    void structureRefsAndSlugs() throws Exception {
+        // a synced pattern's ref and a pattern's slug as saved values: a megabyte, a NUL after a real id or name, and
+        // the casts the attribute schema drops or get_post reads as no post; each writes nothing, within the bound
+        PostSnapshot seven =
+                fixtures.syncedPattern("<!-- wp:paragraph --><p>seven</p><!-- /wp:paragraph -->", "publish", "");
+        long n = seven.id().value();
+        String megabyteRef = "<!-- wp:block {\"ref\":\"" + "7".repeat(MEGABYTE) + "\"} /-->[end]";
+        assertThat(render("megabyte ref", megabyteRef.length(), megabyteRef)).isEqualTo("[end]");
+        String megabyteSlug = "<!-- wp:pattern {\"slug\":\"" + "a".repeat(MEGABYTE) + "\"} /-->[end]";
+        assertThat(render("megabyte slug", megabyteSlug.length(), megabyteSlug)).isEqualTo("[end]");
+        String nulRef = "<!-- wp:block {\"ref\":\"" + n + "\\u0000\"} /-->[end]";
+        assertThat(render("ref with a NUL", nulRef.length(), nulRef)).isEqualTo("[end]");
+        String nulSlug = "<!-- wp:pattern {\"slug\":\"qw-test/greeting\\u0000\"} /-->[end]";
+        assertThat(render("slug with a NUL", nulSlug.length(), nulSlug)).isEqualTo("[end]");
+        for (String ref :
+                new String[] {"\"" + n + "abc\"", "\"7abc\"", "-" + n, "-3", "1e400", "[" + n + "]", "{\"a\":" + n + "}"
+                }) {
+            String markup = "<!-- wp:block {\"ref\":" + ref + "} /-->[end]";
+            assertThat(render("ref " + ref, markup.length(), markup))
+                    .as("ref %s", ref)
+                    .isEqualTo("[end]");
         }
     }
 

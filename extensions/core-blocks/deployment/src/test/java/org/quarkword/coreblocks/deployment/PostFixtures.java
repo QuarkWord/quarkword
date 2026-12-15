@@ -155,6 +155,27 @@ public class PostFixtures {
         createdMembers.add(new Member(site, user));
     }
 
+    /**
+     * A synced pattern (a {@code wp_block} post titled {@code Synced}) on the main site holding {@code content}, with
+     * {@code status} and {@code password} (empty for none).
+     */
+    public PostSnapshot syncedPattern(String content, String status, String password) throws Exception {
+        PostChanges.Builder changes = PostChanges.builder()
+                .type("wp_block")
+                .status(status)
+                .title("Synced")
+                .content(content);
+        if (!password.isEmpty()) {
+            changes.password(password);
+        }
+        return create(changes);
+    }
+
+    /** Moves {@code post} to the trash. */
+    public void trash(PostSnapshot post) throws Exception {
+        on(post.site(), () -> posts.trash(post.id()));
+    }
+
     /** A post made from {@code changes} on the main site. */
     public PostSnapshot create(PostChanges.Builder changes) throws Exception {
         return create(MAIN, changes);

@@ -46,6 +46,7 @@ import org.quarkword.coreblocks.runtime.blocks.LatestPostsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.LoginoutRenderer;
 import org.quarkword.coreblocks.runtime.blocks.MediaTextRenderer;
+import org.quarkword.coreblocks.runtime.blocks.PatternRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PlaylistShortcode;
 import org.quarkword.coreblocks.runtime.blocks.PostAuthorBiographyRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostAuthorNameRenderer;
@@ -76,6 +77,7 @@ import org.quarkword.coreblocks.runtime.blocks.ShortcodeBlockRenderer;
 import org.quarkword.coreblocks.runtime.blocks.SiteLogoRenderer;
 import org.quarkword.coreblocks.runtime.blocks.SiteTaglineRenderer;
 import org.quarkword.coreblocks.runtime.blocks.SiteTitleRenderer;
+import org.quarkword.coreblocks.runtime.blocks.SyncedPatternRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TabListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TabPanelRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TabsContextFilter;
@@ -181,7 +183,9 @@ class CoreBlocksProcessor {
                 SiteTitleRenderer.class,
                 SiteTaglineRenderer.class,
                 SiteLogoRenderer.class,
-                LoginoutRenderer.class);
+                LoginoutRenderer.class,
+                SyncedPatternRenderer.class,
+                PatternRenderer.class);
     }
 
     /**

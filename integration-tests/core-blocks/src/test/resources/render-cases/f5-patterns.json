@@ -1,0 +1,230 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "patterns-synced",
+      "title": "a published synced pattern: its blocks with no wrapper, the comment's className dropped, the quotes not texturized",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "synced",
+            "id": 1601,
+            "type": "wp_block",
+            "title": "Synced",
+            "content": "<!-- wp:paragraph --><p>\"Synced\" -- :)</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:synced},\"className\":\"x\"} /-->"
+    },
+    {
+      "id": "patterns-synced-in-content",
+      "title": "the same synced pattern in a post's content: the content chain texturizes what it renders",
+      "url": "/?p={id:alpha}",
+      "mode": "the_content",
+      "writes": {
+        "posts": [
+          {
+            "ref": "synced",
+            "id": 1601,
+            "type": "wp_block",
+            "title": "Synced",
+            "content": "<!-- wp:paragraph --><p>\"Synced\" -- :)</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:synced}} /-->"
+    },
+    {
+      "id": "patterns-synced-refusals",
+      "title": "no ref, a missing post, a post, and a draft, private and protected synced pattern: nothing, for a visitor",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "synced-draft",
+            "id": 1602,
+            "type": "wp_block",
+            "title": "Synced",
+            "content": "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00",
+            "status": "draft"
+          },
+          {
+            "ref": "synced-private",
+            "id": 1603,
+            "type": "wp_block",
+            "title": "Synced",
+            "content": "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00",
+            "status": "private"
+          },
+          {
+            "ref": "synced-password",
+            "id": 1604,
+            "type": "wp_block",
+            "title": "Synced",
+            "content": "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00",
+            "password": "pw"
+          }
+        ]
+      },
+      "markup": "[none]<!-- wp:block /-->[missing]<!-- wp:block {\"ref\":1999} /-->[post]<!-- wp:block {\"ref\":{id:alpha}} /-->[draft]<!-- wp:block {\"ref\":{id:synced-draft}} /-->[private]<!-- wp:block {\"ref\":{id:synced-private}} /-->[password]<!-- wp:block {\"ref\":{id:synced-password}} /-->[end]"
+    },
+    {
+      "id": "patterns-synced-refusals-admin",
+      "title": "the same for the administrator, who may read the private one",
+      "url": "/",
+      "asUser": "alice",
+      "writes": {
+        "posts": [
+          {
+            "ref": "synced-draft",
+            "id": 1602,
+            "type": "wp_block",
+            "title": "Synced",
+            "content": "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00",
+            "status": "draft"
+          },
+          {
+            "ref": "synced-private",
+            "id": 1603,
+            "type": "wp_block",
+            "title": "Synced",
+            "content": "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00",
+            "status": "private"
+          },
+          {
+            "ref": "synced-password",
+            "id": 1604,
+            "type": "wp_block",
+            "title": "Synced",
+            "content": "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00",
+            "password": "pw"
+          }
+        ]
+      },
+      "markup": "[none]<!-- wp:block /-->[missing]<!-- wp:block {\"ref\":1999} /-->[post]<!-- wp:block {\"ref\":{id:alpha}} /-->[draft]<!-- wp:block {\"ref\":{id:synced-draft}} /-->[private]<!-- wp:block {\"ref\":{id:synced-private}} /-->[password]<!-- wp:block {\"ref\":{id:synced-password}} /-->[end]"
+    },
+    {
+      "id": "patterns-synced-guards",
+      "title": "a synced pattern holding itself, and a ring A -> B -> A: each once",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "synced-self",
+            "id": 1605,
+            "type": "wp_block",
+            "title": "Synced",
+            "content": "<!-- wp:paragraph --><p>s</p><!-- /wp:paragraph --><!-- wp:block {\"ref\":{id:synced-self}} /-->",
+            "dateLocal": "2026-04-10 10:00:00"
+          },
+          {
+            "ref": "synced-a",
+            "id": 1606,
+            "type": "wp_block",
+            "title": "Synced",
+            "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:block {\"ref\":{id:synced-b}} /-->",
+            "dateLocal": "2026-04-10 10:00:00"
+          },
+          {
+            "ref": "synced-b",
+            "id": 1607,
+            "type": "wp_block",
+            "title": "Synced",
+            "content": "<!-- wp:paragraph --><p>b</p><!-- /wp:paragraph --><!-- wp:block {\"ref\":{id:synced-a}} /-->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:synced-self}} /--><!-- wp:block {\"ref\":{id:synced-a}} /-->"
+    },
+    {
+      "id": "patterns-synced-legacy",
+      "title": "the legacy overrides attribute and the v2 values shape have no effect",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "synced-bound",
+            "id": 1608,
+            "type": "wp_block",
+            "title": "Synced",
+            "content": "<!-- wp:paragraph {\"metadata\":{\"name\":\"Greeting\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Original</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:synced-bound},\"overrides\":{\"Greeting\":{\"content\":\"v1\"}}} /--><!-- wp:block {\"ref\":{id:synced-bound},\"content\":{\"Greeting\":{\"values\":{\"content\":\"v2\"}}}} /-->"
+    },
+    {
+      "id": "patterns-synced-classic",
+      "title": "classic text in a synced pattern: no paragraphs added, only [embed] runs and its failed fetch writes a link, a URL alone on its line stays",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "synced-classic",
+            "id": 1609,
+            "type": "wp_block",
+            "title": "Synced",
+            "content": "Classic \"text\"\n\n[embed]https://x.test/v[/embed]\n\n[gallery ids=\"1\"]\n\nhttps://x.test/w",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:synced-classic}} /-->"
+    },
+    {
+      "id": "patterns-synced-video",
+      "title": "a video file URL embedded without a fetch: before the blocks of a synced pattern render",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "synced-video",
+            "id": 1610,
+            "type": "wp_block",
+            "title": "Synced",
+            "content": "https://example.com/u.mp4\n<!-- wp:paragraph --><p>https://example.com/p.mp4</p><!-- /wp:paragraph -->[embed]https://example.com/e.mp4[/embed]",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:synced-video}} /-->"
+    },
+    {
+      "id": "patterns-registered",
+      "title": "a registered pattern: its blocks with no wrapper, the quotes not texturized",
+      "url": "/",
+      "markup": "<!-- wp:pattern {\"slug\":\"qw-test/greeting\"} /-->"
+    },
+    {
+      "id": "patterns-ring",
+      "title": "a ring of two registered patterns, a -> b -> a: each once",
+      "url": "/",
+      "markup": "<!-- wp:pattern {\"slug\":\"qw-test/ring-a\"} /--><!-- wp:pattern {\"slug\":\"qw-test/ring-b\"} /-->"
+    },
+    {
+      "id": "patterns-unknown",
+      "title": "no slug, an empty slug, an unregistered slug, a registered name in capitals",
+      "url": "/",
+      "markup": "[none]<!-- wp:pattern /-->[empty]<!-- wp:pattern {\"slug\":\"\"} /-->[unknown]<!-- wp:pattern {\"slug\":\"qw-test/none\"} /-->[case]<!-- wp:pattern {\"slug\":\"QW-TEST/GREETING\"} /-->[end]"
+    },
+    {
+      "id": "patterns-core",
+      "title": "a core pattern of WordPress: rendered by WordPress, not registered in QuarkWord",
+      "url": "/",
+      "markup": "<!-- wp:pattern {\"slug\":\"core/query-standard-posts\"} /-->"
+    }
+  ]
+}
