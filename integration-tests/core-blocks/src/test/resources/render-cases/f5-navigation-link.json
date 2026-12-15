@@ -1,0 +1,61 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "navigation-link-escaping",
+      "title": "an HTML label and description, javascript:, data: and vbscript: URLs, quotes in title and rel, a new tab, legacy nofollow, encoded queries, mailto:, tel: and relative URLs",
+      "url": "/",
+      "markup": "<!-- wp:navigation-link {\"label\":\"<strong>Bold</strong> <script>x</script><img src=x onerror=y>\",\"url\":\"javascript:alert(1)\",\"title\":\"T \\\"q\\\" <b>\",\"rel\":\"nofollow \\\"x\\\"\",\"opensInNewTab\":true,\"description\":\"<em>D</em><script>z</script>\"} /--><!-- wp:navigation-link {\"label\":\"Enc\",\"url\":\"https://example.com/?q=a%20b%26c&r=%3Cx%3E\"} /--><!-- wp:navigation-link {\"label\":\"Data\",\"url\":\"data:text/html,<b>x</b>\"} /--><!-- wp:navigation-link {\"label\":\"Rel\",\"nofollow\":true,\"url\":\"/relative path\"} /--><!-- wp:navigation-link {\"label\":\"NoUrl\"} /--><!-- wp:navigation-link {\"label\":\"Hash\",\"url\":\"#top\"} /--><!-- wp:navigation-link {\"label\":\"Mail\",\"url\":\"mailto:a@example.com\"} /--><!-- wp:navigation-link {\"label\":\"Tel\",\"url\":\"tel:+1 555\"} /--><!-- wp:navigation-link {\"label\":\"PR\",\"url\":\"//cdn.example.com/x\"} /--><!-- wp:navigation-link {\"label\":\"Vb\",\"url\":\"vbscript:x\"} /-->"
+    },
+    {
+      "id": "navigation-link-decoding",
+      "title": "a double-encoded query value decodes the whole URL once; single-encoded values, arrays and names do not",
+      "url": "/",
+      "markup": "<!-- wp:navigation-link {\"label\":\"D\",\"url\":\"https://example.com/a%2Fb?q=a%2520b\"} /--><!-- wp:navigation-link {\"label\":\"S\",\"url\":\"https://example.com/a%2Fb?q=a%20b\"} /--><!-- wp:navigation-link {\"label\":\"Q\",\"url\":\"https://example.com/?q=%2522%253E%253Cscript%253E\"} /--><!-- wp:navigation-link {\"label\":\"Z\",\"url\":\"https://example.com/?q=0&r=%2520\"} /--><!-- wp:navigation-link {\"label\":\"A\",\"url\":\"https://example.com/?a[]=%2520\"} /--><!-- wp:navigation-link {\"label\":\"F\",\"url\":\"https://example.com/#f%2520\"} /-->"
+    },
+    {
+      "id": "navigation-link-hidden",
+      "title": "a post-type link renders only for a published post: draft, missing and private ones are hidden; a custom or taxonomy link with a draft's id renders",
+      "url": "/",
+      "markup": "<!-- wp:navigation-link {\"label\":\"page\",\"kind\":\"post-type\",\"type\":\"page\",\"id\":{id:parent},\"url\":\"/1\"} /--><!-- wp:navigation-link {\"label\":\"draft\",\"kind\":\"post-type\",\"id\":{id:golf},\"url\":\"/2\"} /--><!-- wp:navigation-link {\"label\":\"missing\",\"kind\":\"post-type\",\"id\":999999,\"url\":\"/3\"} /--><!-- wp:navigation-link {\"label\":\"private\",\"type\":\"post\",\"id\":{id:foxtrot},\"url\":\"/4\"} /--><!-- wp:navigation-link {\"label\":\"protected\",\"type\":\"post\",\"id\":{id:echo},\"url\":\"/5\"} /--><!-- wp:navigation-link {\"label\":\"custom\",\"kind\":\"custom\",\"id\":{id:golf},\"url\":\"/6\"} /--><!-- wp:navigation-link {\"label\":\"tax\",\"kind\":\"taxonomy\",\"type\":\"category\",\"id\":{id:golf},\"url\":\"/7\"} /--><!-- wp:navigation-link {\"label\":\"neg\",\"kind\":\"post-type\",\"id\":-1,\"url\":\"/8\"} /-->"
+    },
+    {
+      "id": "navigation-link-hidden-admin",
+      "title": "the same links for an administrator: the private post is still hidden",
+      "url": "/",
+      "asUser": "alice",
+      "markup": "<!-- wp:navigation-link {\"label\":\"page\",\"kind\":\"post-type\",\"type\":\"page\",\"id\":{id:parent},\"url\":\"/1\"} /--><!-- wp:navigation-link {\"label\":\"draft\",\"kind\":\"post-type\",\"id\":{id:golf},\"url\":\"/2\"} /--><!-- wp:navigation-link {\"label\":\"missing\",\"kind\":\"post-type\",\"id\":999999,\"url\":\"/3\"} /--><!-- wp:navigation-link {\"label\":\"private\",\"type\":\"post\",\"id\":{id:foxtrot},\"url\":\"/4\"} /--><!-- wp:navigation-link {\"label\":\"protected\",\"type\":\"post\",\"id\":{id:echo},\"url\":\"/5\"} /--><!-- wp:navigation-link {\"label\":\"custom\",\"kind\":\"custom\",\"id\":{id:golf},\"url\":\"/6\"} /--><!-- wp:navigation-link {\"label\":\"tax\",\"kind\":\"taxonomy\",\"type\":\"category\",\"id\":{id:golf},\"url\":\"/7\"} /--><!-- wp:navigation-link {\"label\":\"neg\",\"kind\":\"post-type\",\"id\":-1,\"url\":\"/8\"} /-->"
+    },
+    {
+      "id": "navigation-link-current-page",
+      "title": "on a page: a post-type link to it and kinds naming its properties are current; a taxonomy link with its number and another page are not",
+      "url": "/?page_id={id:parent}",
+      "markup": "<!-- wp:navigation-link {\"label\":\"page\",\"kind\":\"post-type\",\"type\":\"page\",\"id\":{id:parent},\"url\":\"/p\"} /--><!-- wp:navigation-link {\"label\":\"tax\",\"kind\":\"taxonomy\",\"type\":\"category\",\"id\":{id:parent},\"url\":\"/t\"} /--><!-- wp:navigation-link {\"label\":\"other\",\"kind\":\"post-type\",\"type\":\"page\",\"id\":{id:other},\"url\":\"/o\"} /--><!-- wp:navigation-link {\"label\":\"title\",\"kind\":\"post-title\",\"id\":{id:parent},\"url\":\"/ti\"} /--><!-- wp:navigation-link {\"label\":\"half\",\"kind\":\"ID\",\"id\":{id:parent}.5,\"url\":\"/h\"} /--><!-- wp:navigation-link {\"label\":\"name\",\"kind\":\"name\",\"id\":{id:parent},\"url\":\"/n\"} /--><!-- wp:navigation-link {\"label\":\"parent\",\"kind\":\"post-parent\",\"id\":{id:parent},\"url\":\"/pp\"} /-->"
+    },
+    {
+      "id": "navigation-link-current-category",
+      "title": "on a category archive: a taxonomy link to it is current, one to another category is not",
+      "url": "/?cat={id:news}",
+      "markup": "<!-- wp:navigation-link {\"label\":\"news\",\"type\":\"category\",\"kind\":\"taxonomy\",\"id\":{id:news},\"url\":\"/n\"} /--><!-- wp:navigation-link {\"label\":\"europe\",\"type\":\"category\",\"kind\":\"taxonomy\",\"id\":{id:europe},\"url\":\"/e\"} /--><!-- wp:navigation-link {\"label\":\"slug\",\"kind\":\"slug\",\"id\":{id:news},\"url\":\"/s\"} /-->"
+    },
+    {
+      "id": "navigation-link-global-post",
+      "title": "on a single post an id of 0 names the global post, so the link renders; -1 is hidden",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:navigation-link {\"label\":\"zero\",\"kind\":\"post-type\",\"id\":0,\"url\":\"/z\"} /--><!-- wp:navigation-link {\"label\":\"negzero\",\"kind\":\"post-type\",\"id\":-0.0,\"url\":\"/nz\"} /--><!-- wp:navigation-link {\"label\":\"neg\",\"kind\":\"post-type\",\"id\":-1,\"url\":\"/n\"} /-->"
+    },
+    {
+      "id": "navigation-link-submenu",
+      "title": "inner links make a submenu (no chevron outside a navigation); an empty label renders nothing with its children; a hidden child makes no submenu",
+      "url": "/",
+      "markup": "<!-- wp:navigation-link {\"label\":\"Top\",\"url\":\"https://example.com/t\"} --><!-- wp:navigation-link {\"label\":\"Sub\",\"url\":\"https://example.com/s\"} /--><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"\",\"url\":\"https://example.com/e\"} --><!-- wp:navigation-link {\"label\":\"x\",\"url\":\"/x\"} /--><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"H\",\"url\":\"/h\"} --><!-- wp:navigation-link {\"label\":\"D\",\"kind\":\"post-type\",\"id\":{id:golf},\"url\":\"/d\"} /--><!-- /wp:navigation-link -->"
+    },
+    {
+      "id": "navigation-link-author",
+      "title": "on an author archive: kinds naming the user's properties are current",
+      "url": "/?author={id:carol}",
+      "markup": "<!-- wp:navigation-link {\"label\":\"ID\",\"kind\":\"ID\",\"id\":{id:carol},\"url\":\"/i\"} /--><!-- wp:navigation-link {\"label\":\"dn\",\"kind\":\"display-name\",\"id\":{id:carol},\"url\":\"/d\"} /--><!-- wp:navigation-link {\"label\":\"roles\",\"kind\":\"roles\",\"id\":{id:carol},\"url\":\"/r\"} /--><!-- wp:navigation-link {\"label\":\"filter\",\"kind\":\"filter\",\"id\":{id:carol},\"url\":\"/f\"} /-->"
+    }
+  ]
+}

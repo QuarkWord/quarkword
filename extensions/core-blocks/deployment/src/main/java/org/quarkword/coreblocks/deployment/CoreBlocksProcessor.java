@@ -46,6 +46,7 @@ import org.quarkword.coreblocks.runtime.blocks.LatestPostsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.LoginoutRenderer;
 import org.quarkword.coreblocks.runtime.blocks.MediaTextRenderer;
+import org.quarkword.coreblocks.runtime.blocks.NavigationLinkRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PatternRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PlaylistShortcode;
 import org.quarkword.coreblocks.runtime.blocks.PostAuthorBiographyRenderer;
@@ -62,6 +63,7 @@ import org.quarkword.coreblocks.runtime.blocks.PostTemplateRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostTermsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostTimeToReadRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostTitleRenderer;
+import org.quarkword.coreblocks.runtime.blocks.QueriedProperties;
 import org.quarkword.coreblocks.runtime.blocks.QueryEnhancedPagination;
 import org.quarkword.coreblocks.runtime.blocks.QueryNoResultsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.QueryPaginationNextRenderer;
@@ -187,7 +189,9 @@ class CoreBlocksProcessor {
                 LoginoutRenderer.class,
                 SyncedPatternRenderer.class,
                 PatternRenderer.class,
-                TemplatePartRenderer.class);
+                TemplatePartRenderer.class,
+                NavigationLinkRenderer.class,
+                QueriedProperties.class);
     }
 
     /**

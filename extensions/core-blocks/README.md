@@ -853,6 +853,35 @@ no-results and total) each build the query from the block context's `query` and 
   name is mirrored as WordPress mirrors it, so a saved `tagName` of `script` writes a `<script>` element around the
   part. Only a user who may edit the site's templates (`edit_theme_options`) saves the block in a template or a
   part; a site that lets others save template-part blocks in posts should keep in mind that WordPress does the same.
+- `core/navigation-link` (`NavigationLinkRenderer`): `<li wrapper><a class="wp-block-navigation-item__content"
+  href="…">label</a></li>`, the wrapper's classes `wp-block-navigation-item`, then `has-child` and `current-menu-item`.
+  A link to a post type (`kind` exactly `post-type`, or `type` exactly `post` or `page`) with a numeric `id` writes
+  nothing unless that id names a published post, whoever views: a draft, pending, scheduled, private or trashed post,
+  a missing one and another site's are hidden, even from an administrator who may read them. The id is read as
+  WordPress's `get_post` reads it, so `0` names the page's global post (the link shows on any page whose global post
+  is published). An empty `label` (`""`, `"0"`) writes nothing, its inner blocks included. The inner blocks are
+  rendered once (D78); when their output is not empty once trimmed the link gets `has-child`, the chevron when the
+  navigation's `showSubmenuIcon` is set, and the output in `<ul class="wp-block-navigation__submenu-container">`.
+  The link is current (`current-menu-item`, `aria-current="page"`) when its `id`, read as PHP's `(int)`, is the
+  queried post's, term's or author's id and the queried object has a property named by `kind` (with `-` as `_`,
+  `post_type` when empty) that is not empty: a post's fields, meta and `ancestors`, `post_category` and
+  `tags_input`; a term's fields (not its meta); a user's fields and their back-compat names (`user_description`,
+  `user_level`), role, capabilities and level on the site (also under WordPress's per-site keys `wp_capabilities` and
+  `wp_user_level`, computed from the membership) and meta, with WordPress's default user meta (`nickname`,
+  `rich_editing`, …) as its defaults. Another site's `capabilities` and `user_level` keys are never current (D79), and
+  `user_url`, `user_firstname` and `user_lastname` read as empty (see Limits). On a post type archive, a link whose `url` is exactly the type's
+  archive link is current. The `href` is written when `url` is set, after WordPress's `maybe_urldecode` (the whole
+  URL is `rawurldecode`d once when a query value is still encoded after parsing) and `esc_url`, so `javascript:`,
+  `data:` and `vbscript:` give `href=""`; `target="_blank"` only for an `opensInNewTab` of exactly `true`, with no
+  `rel` added; `rel` and `title` attribute-escaped when set, the legacy `nofollow` as `rel="nofollow"`; the label and
+  a non-empty `description` through `wp_kses_post`. Security note: a link's URL is checked only by `esc_url`, as in
+  WordPress, so an editor's link may lead anywhere a plain `<a href>` may.
+
+## Limits
+
+- QuarkWord stores no user website or first and last names (rest-wp-v2 D9). A navigation link whose `kind` names
+  `user_url`, `user_firstname`, `user_lastname`, `first_name` or `last_name` is therefore never current on an author
+  archive, as in WordPress for a user without them; once profiles store a website, `user_url` must follow it.
 
 ## Configuration
 
@@ -1067,6 +1096,10 @@ blocks module's, and the oEmbed limit blocks-render's:
   structures at once keep their guards and sites apart, and `HostileSiteBlocksTest` their saved refs, slugs, themes
   and tag names. `SiteDepthTest` renders synced patterns, patterns and template parts that reach themselves cold,
   beside `PostContentDepthTest` and `ListDepthTest` in the same run.
+- Navigation links have hand tests (`NavigationLinkDbTest`, and `NavigationUrlsTest` for `maybe_urldecode`) with
+  values taken from WordPress 7.1.3 runs, the markup family `navigation-link` (hand cases, and 2,000 generated custom
+  links on `qwclassic`) and the render cases of `f5-navigation-link.json`. `SiteVisibilityDbTest` checks which post
+  links each viewer sees, and `HostileSiteBlocksTest` their saved URLs, labels and ids, and links nested 40 deep.
 
 ## Differences from WordPress
 
@@ -1144,3 +1177,5 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D75 | A pattern block naming one of WordPress's core patterns (`core/query-standard-posts` and the like) or a theme's pattern renders nothing: neither is registered before the theme engine reads them (rest-wp-v2 D52). WordPress registers its core patterns and the active theme's patterns, and renders them. |
 | D76 | A template part found only as a theme file (`parts/<slug>.html`) renders nothing: no theme's files are read before the theme engine (the `TemplatePartFiles` it provides answers none). WordPress renders the file's blocks in the file's area. A part stored in the database renders as in WordPress, and wins over the file in both. |
 | D77 | A site title or site tagline `level` other than the JSON integer 0 that PHP does not read as an integer from 1 to 6 renders the block's default tag (`h1` for the title, `p` for the tagline), as post titles do (D36); WordPress writes the tag it gets (`<h7>`, `<h-1>`, `<h10>` for `"1e1"`, `<h9223372036854775807>`, `<h-9223372036854775808>` for `9223372036854775808`, and `<h0>` for `"0"`, `0.0`, `-0.0` and `1e400`). |
+| D78 | The blocks inside a navigation link are rendered once. WordPress renders them twice and keeps the second output, so its work doubles with each level of nesting: a link inside 15 nested links is rendered 32,768 times. QuarkWord's output differs only where the discarded render takes a request-wide counter: an id from `wp_unique_id` (a search inside a link, and every such id after it on the page), and the first image's `fetchpriority` and the lazy-loading count. |
+| D79 | On an author archive, a navigation link whose `kind` names another site's per-site capability or level key (`wp_2_capabilities`, `wp_2_user_level`, or `wp_capabilities` and `wp_user_level` on a site other than the first) is never current, so no site's render reads the user's membership of another site. WordPress reads those keys from the network's user meta, so the link is current when the author has a role there. The rendering site's own keys follow its membership as in WordPress. |

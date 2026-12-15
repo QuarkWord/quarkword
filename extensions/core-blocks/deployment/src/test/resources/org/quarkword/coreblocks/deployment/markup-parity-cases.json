@@ -4502,5 +4502,61 @@
     "family": "site-title",
     "markup": "<!-- wp:site-title /--><!-- wp:site-title {\"textAlign\":\"center\",\"linkTarget\":\"_blank\",\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"#f00\"}}},\"typography\":{\"fontSize\":\"2rem\"}}} /--><!-- wp:site-tagline {\"level\":2} /-->",
     "content": false
+  },
+  {
+    "id": "qwclassic/navigation-link-escaping",
+    "title": "navigation-link: an HTML label and description, a javascript: URL, a title and rel with quotes, a new tab; encoded queries; data:, a relative path with a space and legacy nofollow; no URL",
+    "theme": "qwclassic",
+    "family": "navigation-link",
+    "markup": "<!-- wp:navigation-link {\"label\":\"<strong>Bold</strong> <script>x</script><img src=x onerror=y>\",\"url\":\"javascript:alert(1)\",\"title\":\"T \\\"q\\\" <b>\",\"rel\":\"nofollow \\\"x\\\"\",\"opensInNewTab\":true,\"description\":\"<em>D</em><script>z</script>\"} /--><!-- wp:navigation-link {\"label\":\"Enc\",\"url\":\"https://example.com/?q=a%20b%26c&r=%3Cx%3E\"} /--><!-- wp:navigation-link {\"label\":\"Data\",\"url\":\"data:text/html,<b>x</b>\"} /--><!-- wp:navigation-link {\"label\":\"Rel\",\"nofollow\":true,\"url\":\"/relative path\"} /--><!-- wp:navigation-link {\"label\":\"NoUrl\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/navigation-link-schemes",
+    "title": "navigation-link: a fragment, mailto:, tel: with a space, a scheme-relative URL and vbscript:",
+    "theme": "qwclassic",
+    "family": "navigation-link",
+    "markup": "<!-- wp:navigation-link {\"label\":\"Hash\",\"url\":\"#top\"} /--><!-- wp:navigation-link {\"label\":\"Mail\",\"url\":\"mailto:a@example.com\"} /--><!-- wp:navigation-link {\"label\":\"Tel\",\"url\":\"tel:+1 555\"} /--><!-- wp:navigation-link {\"label\":\"PR\",\"url\":\"//cdn.example.com/x\"} /--><!-- wp:navigation-link {\"label\":\"Vb\",\"url\":\"vbscript:x\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/navigation-link-double-encoded",
+    "title": "navigation-link: a double-encoded query value decodes the whole URL once; a single-encoded one does not",
+    "theme": "qwclassic",
+    "family": "navigation-link",
+    "markup": "<!-- wp:navigation-link {\"label\":\"D\",\"url\":\"https://example.com/a%2Fb?q=a%2520b\"} /--><!-- wp:navigation-link {\"label\":\"S\",\"url\":\"https://example.com/a%2Fb?q=a%20b\"} /--><!-- wp:navigation-link {\"label\":\"Q\",\"url\":\"https://example.com/?q=%2522%253E%253Cscript%253E\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/navigation-link-submenu",
+    "title": "navigation-link: inner links make a submenu, without a chevron outside a navigation; an empty label renders nothing with its children",
+    "theme": "qwclassic",
+    "family": "navigation-link",
+    "markup": "<!-- wp:navigation-link {\"label\":\"Top\",\"url\":\"https://example.com/t\"} --><!-- wp:navigation-link {\"label\":\"Sub\",\"url\":\"https://example.com/s\"} /--><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"\",\"url\":\"https://example.com/e\"} --><!-- wp:navigation-link {\"label\":\"x\",\"url\":\"/x\"} /--><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Cur\",\"url\":\"/c\"} --><!-- wp:navigation-link {\"label\":\"about current-menu-item\",\"url\":\"/a\"} /--><!-- /wp:navigation-link -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/navigation-link-attributes",
+    "title": "navigation-link: empty and zero titles and rels, opensInNewTab of other types, a class and a font size",
+    "theme": "qwclassic",
+    "family": "navigation-link",
+    "markup": "<!-- wp:navigation-link {\"label\":\"t0\",\"title\":\"0\",\"url\":\"/t0\"} /--><!-- wp:navigation-link {\"label\":\"te\",\"title\":\"\",\"url\":\"/te\"} /--><!-- wp:navigation-link {\"label\":\"r0\",\"rel\":\"0\",\"url\":\"/r0\"} /--><!-- wp:navigation-link {\"label\":\"tg\",\"opensInNewTab\":true,\"url\":\"/tg\"} /--><!-- wp:navigation-link {\"label\":\"o1\",\"opensInNewTab\":1,\"url\":\"/o1\"} /--><!-- wp:navigation-link {\"label\":\"nf1\",\"nofollow\":1,\"url\":\"/nf1\"} /--><!-- wp:navigation-link {\"label\":\"cls\",\"className\":\"c1 c2\",\"url\":\"/c\"} /--><!-- wp:navigation-link {\"label\":\"sty\",\"style\":{\"typography\":{\"fontSize\":\"20px\"}},\"fontSize\":\"large\",\"url\":\"/f\"} /-->",
+    "content": false
+  },
+  {
+    "id": "lb/navigation-link-attributes",
+    "title": "navigation-link: a class, a preset font size, colours and a new tab on a block theme",
+    "theme": "lb",
+    "family": "navigation-link",
+    "markup": "<!-- wp:navigation-link {\"label\":\"cls\",\"className\":\"c1\",\"fontSize\":\"large\",\"textColor\":\"vivid-red\",\"opensInNewTab\":true,\"url\":\"/c\"} /--><!-- wp:navigation-link {\"label\":\"Top\",\"url\":\"/t\"} --><!-- wp:navigation-link {\"label\":\"Sub\",\"url\":\"/s\"} /--><!-- /wp:navigation-link -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/navigation-link-attributes",
+    "title": "navigation-link: a class, a preset font size and a new tab on a block theme",
+    "theme": "lbtop",
+    "family": "navigation-link",
+    "markup": "<!-- wp:navigation-link {\"label\":\"cls\",\"className\":\"c1\",\"fontSize\":\"large\",\"opensInNewTab\":true,\"url\":\"/c\"} /-->",
+    "content": false
   }
 ]

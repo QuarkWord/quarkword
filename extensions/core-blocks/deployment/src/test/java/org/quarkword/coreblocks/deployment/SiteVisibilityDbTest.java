@@ -117,6 +117,48 @@ class SiteVisibilityDbTest {
         }
     }
 
+    @Test
+    void navigationLinksShowPublishedPostsOnly() throws Exception {
+        // links to the author's published, protected, private and draft pages and to another site's published page:
+        // only the published pages of this site show, to a visitor, the author who may read the others, and an
+        // administrator
+        UserProfile author = fixtures.user("Link Author", Optional.empty());
+        fixtures.member(PostFixtures.MAIN, author.id(), "author");
+        UserProfile admin = fixtures.user("Link Admin", Optional.empty());
+        fixtures.member(PostFixtures.MAIN, admin.id(), "administrator");
+        PostSnapshot published =
+                fixtures.create(PostFixtures.page("Published", "").author(author.id()));
+        PostSnapshot locked =
+                fixtures.create(PostFixtures.page("Locked", "").password("pw").author(author.id()));
+        PostSnapshot privateOne = fixtures.create(
+                PostFixtures.page("Private", "").status("private").author(author.id()));
+        PostSnapshot draft =
+                fixtures.create(PostFixtures.page("Draft", "").status("draft").author(author.id()));
+        SiteId other = fixtures.site("Other link site");
+        PostSnapshot elsewhere = fixtures.create(other, PostFixtures.page("Elsewhere", ""));
+        String markup = navigationLink("pub", published)
+                + navigationLink("locked", locked)
+                + navigationLink("private", privateOne)
+                + navigationLink("draft", draft)
+                + navigationLink("other", elsewhere);
+        String shown = "<li class=\"wp-block-navigation-item wp-block-navigation-link\"><a"
+                + " class=\"wp-block-navigation-item__content\"  href=\"/pub\"><span"
+                + " class=\"wp-block-navigation-item__label\">pub</span></a></li><li class=\"wp-block-navigation-item"
+                + " wp-block-navigation-link\"><a class=\"wp-block-navigation-item__content\"  href=\"/locked\"><span"
+                + " class=\"wp-block-navigation-item__label\">locked</span></a></li>";
+        for (Optional<UserId> viewer :
+                List.of(Optional.<UserId>empty(), Optional.of(author.id()), Optional.of(admin.id()))) {
+            CoreRenders.Rendered html = render(viewer, markup);
+            assertThat(html.html()).as("%s", viewer).isEqualTo(shown);
+            assertThat(html.styles()).as("%s", viewer).containsExactly("wp-block-navigation-link");
+        }
+    }
+
+    private static String navigationLink(String label, PostSnapshot page) {
+        return "<!-- wp:navigation-link {\"label\":\"" + label + "\",\"type\":\"page\",\"kind\":\"post-type\",\"id\":"
+                + page.id().value() + ",\"url\":\"/" + label + "\"} /-->";
+    }
+
     private static String part(String slug) {
         return "<!-- wp:template-part {\"slug\":\"" + slug + "\"} /-->";
     }

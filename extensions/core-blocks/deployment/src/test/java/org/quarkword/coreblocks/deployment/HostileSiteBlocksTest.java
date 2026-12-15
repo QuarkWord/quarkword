@@ -543,6 +543,157 @@ class HostileSiteBlocksTest {
         assertThat(render("part theme with a NUL", nulTheme.length(), nulTheme)).isEqualTo("[end]");
     }
 
+    @Test
+    void navigationLinkValues() throws Exception {
+        // a navigation link's saved values: a megabyte label and query, NULs, the hostile URLs and labels, and PHP's
+        // casts of a post-type link's id; within the bound, with WordPress's output (length and MD5 when large)
+        String label = navigationLink("\"" + "<b>x</b>".repeat(131_072) + "\"", "\"/x\"");
+        assertDigest(
+                render("megabyte link label", label.length(), label), 1_048_756, "9e08f93bb56c5e53d38332e9ea57980b");
+        String percents = navigationLink("\"u\"", "\"https://example.com/?q=" + "%25".repeat(349_525) + "\"");
+        assertDigest(
+                render("megabyte link query", percents.length(), percents),
+                1_048_777,
+                "bcd48d93983974c1e4a631d968427eb9");
+        String doubled = navigationLink("\"d\"", "\"https://example.com/?q=" + "%2520".repeat(209_715) + "\"");
+        assertDigest(
+                render("megabyte double-encoded link query", doubled.length(), doubled),
+                629_347,
+                "17230de7cb3ac8f25a51025213c5df14");
+
+        String nul =
+                "<!-- wp:navigation-link {\"label\":\"n\",\"url\":\"https://example.com/a\\u0000b?q=%2520\\u0000\","
+                        + "\"title\":\"t\\u0000t\",\"rel\":\"r\\u0000r\",\"description\":\"d\\u0000d\"} /-->[end]";
+        assertThat(render("link with NULs", nul.length(), nul))
+                .isEqualTo(
+                        LINK_LI + LINK_A + " href=\"https://example.com/ab?q=%20\" rel=\"r\u0000r\" title=\"t\u0000t\">"
+                                + LINK_LABEL
+                                + "n</span><span class=\"wp-block-navigation-item__description\">dd</span></a></li>"
+                                + "[end]");
+
+        String[][] hostile = {
+            {"\"u\"", "\"javascript:alert(1)\"", "\"\""},
+            {"\"u\"", "\"JaVaScRiPt:alert(1)\"", "\"\""},
+            {"\"u\"", "\"data:text/html,<script>alert(1)</script>\"", "\"\""},
+            {"\"u\"", "\"vbscript:msgbox(1)\"", "\"\""},
+            {
+                "\"u\"",
+                "\"https://example.com/?q=%2522%253E%253Cscript%253E\"",
+                "\"https://example.com/?q=%22%3E%3Cscript%3E\""
+            },
+            {"\"u\"", "\"\\\"><script>alert(1)</script>\"", "\"http://scriptalert(1)/script\""},
+            // a scheme the decoding reveals is refused by esc_url, which runs after it
+            {"\"u\"", "\"%6Aavascript:alert(1)?q=%2541\"", "\"\""},
+            {"\"u\"", "\"javascript%3Aalert(1)?q=%2541\"", "\"\""},
+        };
+        for (String[] c : hostile) {
+            String markup = navigationLink(c[0], c[1]);
+            assertThat(render("link url " + c[1], markup.length(), markup))
+                    .as("%s", c[1])
+                    .isEqualTo(LINK_LI + LINK_A + " href=" + c[2] + ">" + LINK_LABEL + "u</span></a></li>");
+        }
+        String image = navigationLink("\"<img src=x onerror=y>\"", "\"/i\"");
+        assertThat(render("link label image", image.length(), image))
+                .isEqualTo(LINK_LI + LINK_A + " href=\"/i\">" + LINK_LABEL + "<img src=\"x\"></span></a></li>");
+        String script = "<!-- wp:navigation-link {\"label\":\"\\\"><script>alert(1)</script>\",\"title\":\"\\\"><x\","
+                + "\"rel\":\"\\\"><y\",\"description\":\"<svg onload=z>\",\"url\":\"/h\"} /-->";
+        assertThat(render("link label script", script.length(), script))
+                .isEqualTo(
+                        LINK_LI + LINK_A + " href=\"/h\" rel=\"&quot;&gt;&lt;y\" title=\"&quot;&gt;&lt;x\">"
+                                + LINK_LABEL
+                                + "\"&gt;alert(1)</span><span class=\"wp-block-navigation-item__description\"></span></a></li>");
+
+        // a post-type link's id as PHP reads it: P a published page, D a draft page; ids the schema drops render
+        long p = fixtures.create(PostFixtures.page("Published", "")).id().value();
+        long d = fixtures.create(PostFixtures.page("Draft", "").status("draft"))
+                .id()
+                .value();
+        String[] ids = {
+            "\"" + p + ".7\"",
+            "\" " + p + "\"",
+            "\"" + p + " \"",
+            "\"" + p + "abc\"",
+            "\"" + d + ".7\"",
+            "\" " + d + "\"",
+            "-0",
+            "9223372036854775807",
+            "9223372036854775808",
+            "1e400",
+            "true",
+            "[" + d + "]",
+            "{\"a\":" + d + "}",
+            "\"" + d + "\\u0000\"",
+            p + ".9",
+            "\"" + p + "\"",
+            "\"0x1A\"",
+            "\"1_0\"",
+            "\"+" + p + "\"",
+            "\"" + p + ".0e0\""
+        };
+        StringBuilder markup = new StringBuilder();
+        for (int i = 0; i < ids.length; i++) {
+            markup.append('[')
+                    .append(i)
+                    .append(']')
+                    .append("<!-- wp:navigation-link {\"label\":\"c")
+                    .append(i)
+                    .append("\",\"kind\":\"post-type\",\"id\":")
+                    .append(ids[i])
+                    .append(",\"url\":\"/")
+                    .append(i)
+                    .append("\"} /-->");
+        }
+        markup.append("[end]");
+        StringBuilder expected = new StringBuilder();
+        for (int i = 0; i < ids.length; i++) {
+            expected.append('[').append(i).append(']');
+            if (i < 4 || i >= 10) {
+                expected.append(LINK_LI)
+                        .append(LINK_A)
+                        .append(" href=\"/")
+                        .append(i)
+                        .append("\">")
+                        .append(LINK_LABEL)
+                        .append('c')
+                        .append(i)
+                        .append("</span></a></li>");
+            }
+        }
+        expected.append("[end]");
+        assertThat(render("link id casts", markup.length(), markup.toString())).isEqualTo(expected.toString());
+    }
+
+    @Test
+    void nestedNavigationLinksStayLinear() throws Exception {
+        // links nested 40 deep, each holding the next and a leaf: the inner blocks render once per level, so the work
+        // is linear, on a 512 KB thread (WordPress renders them twice per level, 2^40 renders, and never finishes).
+        // Each level re-enters the pipeline, so the request's render depth lets 15 levels show their inner blocks;
+        // the 16th link renders without a submenu, its inner blocks past the depth writing nothing. QuarkWord's own
+        // output, pinned.
+        String leaf = navigationLink("\"leaf\"", "\"/l\"");
+        String chain = leaf;
+        for (int i = 0; i < 40; i++) {
+            chain = "<!-- wp:navigation-link {\"label\":\"n" + i + "\",\"url\":\"/n\"} -->" + chain + leaf
+                    + "<!-- /wp:navigation-link -->";
+        }
+        String nested = chain;
+        String html = Bounded.boundedOnStack(
+                "nested links", nested.length(), 512 * 1024, () -> CoreRenders.doBlocksOnThisThread(rendering, nested));
+        assertDigest(html, 6_678, "8fa44355d6f4631983e13fae9dd89587");
+        assertThat(html.split("has-child", -1)).hasSize(16);
+    }
+
+    private static final String LINK_LI = "<li class=\"wp-block-navigation-item wp-block-navigation-link\">";
+
+    private static final String LINK_A = "<a class=\"wp-block-navigation-item__content\" ";
+
+    private static final String LINK_LABEL = "<span class=\"wp-block-navigation-item__label\">";
+
+    /** A navigation link with a {@code label} and {@code url}, each given as its JSON. */
+    private static String navigationLink(String label, String url) {
+        return "<!-- wp:navigation-link {\"label\":" + label + ",\"url\":" + url + "} /-->";
+    }
+
     // ---- helpers
 
     /** Makes {@code image} the site's logo; answers its address without the extension. */

@@ -1583,6 +1583,167 @@ public final class MarkupArbitraries {
     }
 
     /**
+     * Custom navigation links, alone or holding one or two links: labels and descriptions with markup, character
+     * references, empty and {@code "0"} values and other JSON types; URLs of every scheme the link sees (web, relative,
+     * scheme-relative, {@code mailto:}, {@code tel:}, {@code javascript:}, {@code data:}, {@code vbscript:}) with
+     * spaces, quotes, {@code &}, and single, double and triple encoded paths, query values and fragments; {@code rel},
+     * {@code title}, {@code opensInNewTab} and the legacy {@code nofollow} in each saved form; and kinds, types and ids
+     * that name no post type, so no post is read.
+     */
+    public static Gen<String> navigationLink() {
+        Gen<String> base = elements(
+                "https://example.com",
+                "http://example.org",
+                "",
+                "/",
+                "//cdn.example.com",
+                "mailto:a@example.com",
+                "tel:+1 555",
+                "#",
+                "javascript:alert(1)",
+                "JaVaScRiPt:x",
+                "data:text/html,<b>x</b>",
+                "vbscript:x",
+                "%6Aavascript:x",
+                "javascript%3Ax",
+                "ftp://f.example",
+                " https://example.com",
+                "HTTPS://EXAMPLE.COM",
+                "http:///x");
+        Gen<String> path = elements(
+                "",
+                "",
+                "/a",
+                "/a b",
+                "/a%2Fb",
+                "/p%2520x",
+                "/\u00e9",
+                "/a&b",
+                "/'q'",
+                "/\\\"q\\\"",
+                "/<x>",
+                "/%0A",
+                "/%252F");
+        Gen<String> query = elements(
+                "",
+                "",
+                "?q=a",
+                "?q=a%20b",
+                "?q=a%2520b",
+                "?q=%2522%253E%253Cscript%253E",
+                "?a=1&b=2",
+                "?a=1&amp;b=2",
+                "?q=0&r=%2520",
+                "?a[]=%2520",
+                "?q=",
+                "?q=a+b%2520",
+                "?q=%252B",
+                "?q=%2500",
+                "?q=%250A",
+                "?%2520=x",
+                "?q=%u0041%2520",
+                "?q=%25",
+                "?q=%2520&q=a",
+                "?q=a&q=%2520",
+                "?q=%252520",
+                "?q=%2526amp%253B",
+                "?q=%E2%80%99%2520");
+        Gen<String> fragment = elements("", "", "", "#f", "#f%2520", "#a%2Fb");
+        Gen<String> url = random ->
+                "\"" + base.next(random) + path.next(random) + query.next(random) + fragment.next(random) + "\"";
+        Gen<String> label = elements(
+                "\"L\"",
+                "\"Home\"",
+                "\"\"",
+                "\"0\"",
+                "\" \"",
+                "\"<strong>B</strong>\"",
+                "\"<script>x</script>y\"",
+                "\"<img src=x onerror=y>\"",
+                "\"A &amp; B\"",
+                "\"a & b\"",
+                "\"\u201cq\u201d 's\"",
+                "\"<a href=\\\"/in\\\">in</a>\"",
+                "\"&lt;tag&gt;\"",
+                "\"x<br>y\"",
+                "\"\u00e9\"",
+                "\"<em>e\"",
+                "\"a\\u0000b\"",
+                "\"about current-menu-item\"",
+                "5",
+                "true",
+                "null");
+        Gen<String> text = elements(
+                "\"\"",
+                "\"0\"",
+                "\"d\"",
+                "\"T \\\"q\\\" <b>\"",
+                "\"a&b\"",
+                "\"<em>D</em><script>z</script>\"",
+                "\"\u00e9 &amp;\"",
+                "7");
+        Gen<String> flag = elements("true", "false", "1", "0", "\"true\"", "\"1\"", "\"0\"", "null");
+        Gen<String> rel = elements("\"\"", "\"0\"", "\"nofollow\"", "\"noopener \\\"x\\\"\"", "\"a<b\"", "5");
+        Gen<String> kind = elements("\"custom\"", "\"taxonomy\"", "\"\"", "\"post_type\"", "\"Post-Type\"", "5");
+        Gen<String> type = elements("\"category\"", "\"tag\"", "\"custom\"", "\"Page\"", "7");
+        Gen<String> id = elements("1", "0", "-1", "7.5", "\"3\"", "1e400", "true");
+        Gen<String> className = elements("\"c1 c2\"", "\"x\\\"y\"", "\"\"");
+        Gen<String> attributes = random -> {
+            StringBuilder out = new StringBuilder("{");
+            if (random.nextInt(12) != 0) {
+                out.append("\"label\":").append(label.next(random)).append(',');
+            }
+            if (random.nextInt(10) != 0) {
+                out.append("\"url\":")
+                        .append(random.nextInt(25) == 0 ? "5" : url.next(random))
+                        .append(',');
+            }
+            if (random.nextInt(4) == 0) {
+                out.append("\"rel\":").append(rel.next(random)).append(',');
+            }
+            if (random.nextInt(4) == 0) {
+                out.append("\"title\":").append(text.next(random)).append(',');
+            }
+            if (random.nextInt(4) == 0) {
+                out.append("\"description\":").append(text.next(random)).append(',');
+            }
+            if (random.nextInt(3) == 0) {
+                out.append("\"opensInNewTab\":").append(flag.next(random)).append(',');
+            }
+            if (random.nextInt(4) == 0) {
+                out.append("\"nofollow\":").append(flag.next(random)).append(',');
+            }
+            if (random.nextInt(4) == 0) {
+                out.append("\"kind\":").append(kind.next(random)).append(',');
+                out.append("\"type\":").append(type.next(random)).append(',');
+                out.append("\"id\":").append(id.next(random)).append(',');
+            }
+            if (random.nextInt(8) == 0) {
+                out.append("\"className\":").append(className.next(random)).append(',');
+            }
+            if (out.length() > 1) {
+                out.setLength(out.length() - 1);
+            }
+            return out.append('}').toString();
+        };
+        Gen<String> leaf = random -> "<!-- wp:navigation-link " + attributes.next(random) + " /-->";
+        Gen<String> one = random -> {
+            if (random.nextInt(5) != 0) {
+                return leaf.next(random);
+            }
+            StringBuilder inner = new StringBuilder();
+            int children = 1 + random.nextInt(2);
+            for (int i = 0; i < children; i++) {
+                inner.append(leaf.next(random));
+            }
+            return "<!-- wp:navigation-link " + attributes.next(random) + " -->" + inner
+                    + "<!-- /wp:navigation-link -->";
+        };
+        Gen<String> between = elements("", "", "\n", "<p>free</p>");
+        return lists(one, 1, 3).flatMap(links -> random -> String.join(between.next(random), links));
+    }
+
+    /**
      * One to three blocks of {@code name}, each void, empty or with a {@code body}, with free text or line breaks
      * between them.
      */

@@ -206,3 +206,5 @@ template-part-areas-tags styles D6 wp-img-auto-sizes-contain is queued when a te
 template-part-cdata styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 template-part-loading styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 template-part-loading-loop styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+none html D78 a navigation link renders its inner blocks once, where WordPress renders them twice and keeps the second output; that shows only where the discarded render takes a request-wide counter (a wp_unique_id id, the first image's loading attributes), and no case puts such a block inside a link
+none html D79 a link reading another site's capabilities or user level needs an author with a role on a second site, which render cases cannot write
