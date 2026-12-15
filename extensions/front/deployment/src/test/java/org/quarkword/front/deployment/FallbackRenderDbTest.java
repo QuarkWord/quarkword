@@ -279,22 +279,24 @@ class FallbackRenderDbTest {
         HttpClient client = vertx.createHttpClient(
                 new HttpClientOptions().setProtocolVersion(HttpVersion.HTTP_2).setHttp2ClearTextUpgrade(false));
         try {
-            HttpClientResponse response = client.request(new RequestOptions()
+            // the body is asked for in the same step that receives the response, so no data arrives before it is read
+            HttpClientResponse[] response = new HttpClientResponse[1];
+            String page = client.request(new RequestOptions()
                             .setMethod(HttpMethod.GET)
                             .setHost("localhost")
                             .setPort(RestAssured.port)
                             .setURI("/?p=" + id.value()))
                     .compose(request -> request.send())
-                    .toCompletionStage()
-                    .toCompletableFuture()
-                    .get(10, TimeUnit.SECONDS);
-            String page = response.body()
+                    .compose(received -> {
+                        response[0] = received;
+                        return received.body();
+                    })
                     .toCompletionStage()
                     .toCompletableFuture()
                     .get(10, TimeUnit.SECONDS)
                     .toString();
-            assertThat(response.version()).isEqualTo(HttpVersion.HTTP_2);
-            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(response[0].version()).isEqualTo(HttpVersion.HTTP_2);
+            assertThat(response[0].statusCode()).isEqualTo(200);
             assertThat(content(page)).contains("<p>at " + host + "</p>");
         } finally {
             client.close().toCompletionStage().toCompletableFuture().get(10, TimeUnit.SECONDS);
