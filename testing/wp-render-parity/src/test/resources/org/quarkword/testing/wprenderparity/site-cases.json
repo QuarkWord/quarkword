@@ -152,6 +152,12 @@
       "title": "a flex group that does not wrap stores its layout rule in the block-supports styles and adds nothing to the footer",
       "url": "/",
       "markup": "<!-- wp:group {\"layout\":{\"type\":\"flex\",\"flexWrap\":\"nowrap\"}} --><div class=\"wp-block-group\"></div><!-- /wp:group -->"
+    },
+    {
+      "id": "fixture-pattern",
+      "title": "a pattern block naming one of the fixtures' registered patterns renders its content",
+      "url": "/",
+      "markup": "<!-- wp:pattern {\"slug\":\"qw-test/greeting\"} /-->"
     }
   ]
 }

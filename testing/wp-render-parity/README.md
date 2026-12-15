@@ -30,6 +30,7 @@ file is loaded, with the path of the value.
 | `posts` | See below. |
 | `attachments` | `ref`, `id`, `fixture`, `fileName`, `dateLocal`; optional `title`, `alt`, `caption`, `description`, `authorRef`, `parentRef`, `tags` (ID3 frames of an mp3). |
 | `navMenus` | Classic menus: `ref`, `name`, optional `locations` and `items` (`ref`, `id`, `url` or `objectRef`, optional `title`, `parentRef`). |
+| `patterns` | Block patterns registered on every request: `name` (`<namespace>/<name>`, each part of a-z, 0-9, `_` and `-`; unique), `title`, `content` (block markup, without `{id:<ref>}` placeholders). |
 
 A post has `ref`, `id` and `dateLocal` (`yyyy-MM-dd HH:mm:ss`, local time), and optionally:
 
@@ -40,7 +41,9 @@ A post has `ref`, `id` and `dateLocal` (`yyyy-MM-dd HH:mm:ss`, local time), and 
 - `authorRef` (default: the first user; `null` for no author), `parentRef`;
 - `termRefs` (terms of taxonomies registered for the post's type: categories and tags for posts),
   `sticky` and `format` (posts only), `thumbnailRef` (an attachment);
-- `theme` and `slug` (required for templates and template parts), `area` (template parts);
+- `theme` and `slug` (required for templates and template parts), `area` (template parts): the theme and the area
+  are written as the post's `wp_theme` and `wp_template_part_area` terms, by name (`wp_set_object_terms`); a case's
+  written post without them keeps the ones it has;
 - `modifiedLocal` (a modification date written after saving), `meta` (post meta as given).
 
 Rules both sides follow:
@@ -86,6 +89,9 @@ The fixture sets:
   - pages: `gallery-host`, `featured-host` (featured image `img-a`), `plain-host` (no featured image), `notes-host`
     and `notes-locked` (password `pw`), both with a `footnotes` meta holding two notes as JSON text (one with a
     script and a `javascript:` link), `playlist-host`, and `playlist-draft` (a draft).
+
+  It registers three patterns: `qw-test/greeting` (a paragraph `"Hi" -- :)`), and `qw-test/ring-a` and
+  `qw-test/ring-b`, each a paragraph (`a`, `b`) followed by a pattern block of the other.
 - `singular`: a site in `Europe/Paris` with dated permalinks, users and terms whose names hold markup, posts around
   one main post (featured image, adjacent posts, more and next-page markers, a protected and a private post, a post
   with no author, a dangling featured image), a page tree and two attachments. The author `bob` has a description
@@ -177,6 +183,7 @@ Set-up, each step a php process (`src/main/resources/org/quarkword/testing/wpren
 
 The custom post types and taxonomies are registered on every request by the harness's must-use plugin
 (`qw-render-mu.php`), from a file the site writes beside it, with WordPress's defaults plus the fixture's arguments.
+The fixtures' patterns are registered the same way, with `register_block_pattern` and only their title and content.
 
 `render(case)` runs `render-case.php` in a fresh php process, so every per-request static (`wp_unique_id`, the
 recursion guards) starts fresh. The request (`REQUEST_URI`, `$_GET`, `$_COOKIE`) is set before WordPress boots; the

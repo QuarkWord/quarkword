@@ -486,6 +486,71 @@ class RenderFixturesTest {
     }
 
     @Test
+    void patternsAreRead() throws Exception {
+        String two = """
+                {"timezone":"UTC","permalinkStructure":"",
+                 "users":[{"ref":"a","login":"a","role":"administrator","displayName":"A"}],
+                 "patterns":[{"name":"qw-test/one","title":"One","content":"<!-- wp:paragraph --><p>1</p><!-- /wp:paragraph -->"},
+                             {"name":"qw-test/two","title":"Two","content":""}]}
+                """;
+        RenderFixtures f = RenderFixtures.parse(two, "two");
+        assertThat(f.patterns())
+                .containsExactly(
+                        new RenderFixtures.Pattern(
+                                "qw-test/one", "One", "<!-- wp:paragraph --><p>1</p><!-- /wp:paragraph -->"),
+                        new RenderFixtures.Pattern("qw-test/two", "Two", ""));
+        assertThat(RenderFixtures.parse("""
+                {"timezone":"UTC","permalinkStructure":"",
+                 "users":[{"ref":"a","login":"a","role":"administrator","displayName":"A"}]}
+                """, "none").patterns()).isEmpty();
+
+        refused(two, "/patterns/0/name", null, "test.patterns[0].name: is required", p -> p.remove("name"));
+        refused(two, "/patterns/1/name", "qw-test/one", "test.patterns[1].name: qw-test/one is registered twice");
+        refused(two, "/patterns/0/content", 5, "test.patterns[0].content: must be a string");
+        refused(two, "/patterns/0/title", null, "test.patterns[0].title: is required", p -> p.remove("title"));
+        refused(two, "/patterns/0/name", "", "test.patterns[0].name: must be <namespace>/<name>");
+        refused(two, "/patterns/0/name", "Qw Test/One", "test.patterns[0].name: must be <namespace>/<name>");
+        refused(two, "/patterns/0/name", "one", "test.patterns[0].name: must be <namespace>/<name>");
+        refused(two, "/patterns/0/name", "qw-test/", "test.patterns[0].name: must be <namespace>/<name>");
+        refused(two, "/patterns/0/content", "{id:a}", "test.patterns[0].content: no {id:<ref>} placeholder");
+        refused(two, "/patterns/0/slug", "x", "test.patterns[0]: unknown key slug");
+        refused(two, "/patterns", "x", "test.patterns: must be an array of objects");
+    }
+
+    /** {@link #refused(String, String, Object, String)} with the object holding {@code pointer} edited by {@code edit}. */
+    private static void refused(
+            String json, String pointer, Object value, String message, java.util.function.Consumer<ObjectNode> edit)
+            throws Exception {
+        JsonNode tree = JSON.readTree(json);
+        edit.accept((ObjectNode) tree.at(pointer.substring(0, pointer.lastIndexOf('/'))));
+        String input = JSON.writeValueAsString(tree);
+        assertThatThrownBy(() -> RenderFixtures.parse(input, "test"))
+                .as("%s", pointer)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(message);
+    }
+
+    @Test
+    void basePatterns() {
+        assertThat(RenderFixtures.load("base").patterns())
+                .containsExactly(
+                        new RenderFixtures.Pattern(
+                                "qw-test/greeting",
+                                "Greeting",
+                                "<!-- wp:paragraph -->\n<p>\"Hi\" -- :)</p>\n<!-- /wp:paragraph -->"),
+                        new RenderFixtures.Pattern(
+                                "qw-test/ring-a",
+                                "Ring A",
+                                "<!-- wp:paragraph -->\n<p>a</p>\n<!-- /wp:paragraph -->\n\n"
+                                        + "<!-- wp:pattern {\"slug\":\"qw-test/ring-b\"} /-->"),
+                        new RenderFixtures.Pattern(
+                                "qw-test/ring-b",
+                                "Ring B",
+                                "<!-- wp:paragraph -->\n<p>b</p>\n<!-- /wp:paragraph -->\n\n"
+                                        + "<!-- wp:pattern {\"slug\":\"qw-test/ring-a\"} /-->"));
+    }
+
+    @Test
     void optionalFieldsDefault() {
         RenderFixtures f = RenderFixtures.load("base");
         RenderFixtures.Post parent = f.post("parent");

@@ -429,5 +429,22 @@
       "parentRef": "playlist-draft",
       "dateLocal": "2026-04-08 10:00:00"
     }
+  ],
+  "patterns": [
+    {
+      "name": "qw-test/greeting",
+      "title": "Greeting",
+      "content": "<!-- wp:paragraph -->\n<p>\"Hi\" -- :)</p>\n<!-- /wp:paragraph -->"
+    },
+    {
+      "name": "qw-test/ring-a",
+      "title": "Ring A",
+      "content": "<!-- wp:paragraph -->\n<p>a</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:pattern {\"slug\":\"qw-test/ring-b\"} /-->"
+    },
+    {
+      "name": "qw-test/ring-b",
+      "title": "Ring B",
+      "content": "<!-- wp:paragraph -->\n<p>b</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:pattern {\"slug\":\"qw-test/ring-a\"} /-->"
+    }
   ]
 }

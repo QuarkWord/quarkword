@@ -5,9 +5,9 @@
  *
  * Plugin Name: QuarkWord render harness
  * Description: The render parity harness's must-use plugin (QuarkWord test code, written for this harness). Loaded in
- * every process of a render site: it registers the fixtures' custom post types and taxonomies, turns interactivity
- * directive processing off, applies a render case's request settings, and registers the harness's two probe blocks
- * when the case's options ask for them.
+ * every process of a render site: it registers the fixtures' custom post types, taxonomies and block patterns, turns
+ * interactivity directive processing off, applies a render case's request settings, and registers the harness's probe
+ * blocks when the case's options ask for them.
  */
 
 // Harness rule: directives stay as the blocks emit them (QuarkWord does not process them either).
@@ -18,7 +18,8 @@ add_filter( 'pre_wp_mail', '__return_false' );
 
 /*
  * The fixtures' custom post types and taxonomies, from qw-render-types.json beside this plugin's folder, registered
- * on every request with WordPress's defaults plus the fixture's arguments.
+ * on every request with WordPress's defaults plus the fixture's arguments; then the fixtures' block patterns, each
+ * with register_block_pattern and only its title and content.
  */
 add_action(
 	'init',
@@ -51,6 +52,15 @@ add_action(
 					'public'       => $t['public'],
 					'show_in_rest' => $t['showInRest'],
 					'rewrite'      => array( 'slug' => $t['rewrite'] ?? $t['name'] ),
+				)
+			);
+		}
+		foreach ( $types['patterns'] as $p ) {
+			register_block_pattern(
+				$p['name'],
+				array(
+					'title'   => $p['title'],
+					'content' => $p['content'],
 				)
 			);
 		}

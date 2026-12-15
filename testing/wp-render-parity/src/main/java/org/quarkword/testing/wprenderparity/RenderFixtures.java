@@ -28,7 +28,8 @@ import org.quarkword.testing.wprestparity.MediaFixtures;
  * custom post types and taxonomies, users (one may be deleted), terms, posts of the core and custom types (posts,
  * pages, synced patterns, navigation posts, templates and template parts), attachments uploaded from
  * {@link MediaFixtures} files (images, a PDF, audio and video), classic navigation menus, options, the permalink
- * structure and the time zone. A post's sticky flag, password, format and featured image are fields of the post.
+ * structure, the time zone and block patterns registered on every request. A post's sticky flag, password, format and
+ * featured image are fields of the post.
  *
  * <p>Every object has a {@code ref}, a name unique across the whole file. Posts, attachments and menu items carry an
  * explicit {@code id} from {@value #FIRST_ID} to {@value #LAST_ID} (WordPress's {@code import_id}, QuarkWord's import
@@ -76,7 +77,8 @@ public record RenderFixtures(
         String permalinkStructure,
         String timezone,
         List<PostType> postTypes,
-        List<Taxonomy> taxonomies) {
+        List<Taxonomy> taxonomies,
+        List<Pattern> patterns) {
 
     /** The smallest explicit post id: WordPress's install creates posts below it, which both sides delete. */
     public static final long FIRST_ID = 1001;
@@ -308,6 +310,13 @@ public record RenderFixtures(
         }
     }
 
+    /**
+     * A block pattern both sides register on every request, as {@code register_block_pattern} registers one: its
+     * {@code name} ({@code <namespace>/<name>}), title and block markup. Patterns are registered before any post exists,
+     * so their markup holds no id placeholder.
+     */
+    public record Pattern(String name, String title, String content) {}
+
     /** A classic navigation menu (a {@code nav_menu} term), assigned to the theme's {@code locations}. */
     public record NavMenu(String ref, String name, List<String> locations, List<MenuItem> items) {}
 
@@ -332,6 +341,7 @@ public record RenderFixtures(
         options = Collections.unmodifiableMap(new LinkedHashMap<>(options));
         postTypes = List.copyOf(postTypes);
         taxonomies = List.copyOf(taxonomies);
+        patterns = List.copyOf(patterns);
     }
 
     /**
@@ -438,6 +448,22 @@ public record RenderFixtures(
             menus.add(new NavMenu(m.text("ref"), m.text("name"), m.texts("locations"), items));
             m.end();
         }
+        List<Pattern> patterns = new ArrayList<>();
+        Set<String> patternNames = new HashSet<>();
+        for (FixtureJson p : root.objects("patterns")) {
+            Pattern pattern = new Pattern(p.text("name"), p.text("title"), p.text("content"));
+            checkPatternName(pattern.name(), p.where("name"));
+            if (!patternNames.add(pattern.name())) {
+                throw FixtureJson.fail(p.where("name"), pattern.name() + " is registered twice");
+            }
+            if (pattern.content().contains(PLACEHOLDER)) {
+                throw FixtureJson.fail(
+                        p.where("content"),
+                        "no {id:<ref>} placeholder: patterns are registered before any post exists");
+            }
+            patterns.add(pattern);
+            p.end();
+        }
         RenderFixtures fixtures = new RenderFixtures(
                 users,
                 terms,
@@ -448,7 +474,8 @@ public record RenderFixtures(
                 root.text("permalinkStructure"),
                 root.text("timezone"),
                 postTypes,
-                taxonomies);
+                taxonomies,
+                patterns);
         root.end();
         fixtures.check(source);
         return fixtures;
@@ -926,6 +953,19 @@ public record RenderFixtures(
         if (!ok || RESERVED_NAMES.contains(name)) {
             throw FixtureJson.fail(
                     where, "name must be 1 to " + max + " of a-z, 0-9, _ and -, and not WordPress's own");
+        }
+    }
+
+    /** A pattern name is {@code <namespace>/<name>}, each part of a-z, 0-9, {@code _} and {@code -}. */
+    private static void checkPatternName(String name, String where) {
+        int slash = name.indexOf('/');
+        boolean ok = slash > 0 && slash < name.length() - 1 && name.indexOf('/', slash + 1) < 0;
+        for (int i = 0; ok && i < name.length(); i++) {
+            char c = name.charAt(i);
+            ok = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '/';
+        }
+        if (!ok) {
+            throw FixtureJson.fail(where, "must be <namespace>/<name>, each of a-z, 0-9, _ and -");
         }
     }
 

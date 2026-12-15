@@ -74,8 +74,9 @@ final class FixtureJson {
         return where + "." + key;
     }
 
-    IllegalArgumentException fail(String key, String message, Object... args) {
-        return fail(where(key), String.format(message, args));
+    /** A refusal of the value at {@code key} of this object, naming its path. */
+    IllegalArgumentException failAt(String key, String message) {
+        return fail(where(key), message);
     }
 
     private JsonNode value(String key) {
@@ -95,7 +96,7 @@ final class FixtureJson {
     String text(String key) {
         JsonNode v = value(key);
         if (v == null) {
-            throw fail(key, "is required");
+            throw failAt(key, "is required");
         }
         return textOf(key, v);
     }
@@ -112,7 +113,7 @@ final class FixtureJson {
 
     private String textOf(String key, JsonNode v) {
         if (!v.isTextual()) {
-            throw fail(key, "must be a string");
+            throw failAt(key, "must be a string");
         }
         return v.textValue();
     }
@@ -120,7 +121,7 @@ final class FixtureJson {
     long integer(String key) {
         JsonNode v = value(key);
         if (v == null) {
-            throw fail(key, "is required");
+            throw failAt(key, "is required");
         }
         return integerOf(key, v);
     }
@@ -132,14 +133,14 @@ final class FixtureJson {
         }
         long l = integerOf(key, v);
         if (l < Integer.MIN_VALUE || l > Integer.MAX_VALUE) {
-            throw fail(key, "is out of range");
+            throw failAt(key, "is out of range");
         }
         return (int) l;
     }
 
     private long integerOf(String key, JsonNode v) {
         if (!v.isIntegralNumber() || !v.canConvertToLong()) {
-            throw fail(key, "must be an integer");
+            throw failAt(key, "must be an integer");
         }
         return v.longValue();
     }
@@ -150,7 +151,7 @@ final class FixtureJson {
             return fallback;
         }
         if (!v.isBoolean()) {
-            throw fail(key, "must be true or false");
+            throw failAt(key, "must be true or false");
         }
         return v.booleanValue();
     }
@@ -161,12 +162,12 @@ final class FixtureJson {
             return List.of();
         }
         if (!v.isArray()) {
-            throw fail(key, "must be an array of strings");
+            throw failAt(key, "must be an array of strings");
         }
         List<String> out = new ArrayList<>();
         for (int i = 0; i < v.size(); i++) {
             if (!v.get(i).isTextual()) {
-                throw fail(key + "[" + i + "]", "must be a string");
+                throw failAt(key + "[" + i + "]", "must be a string");
             }
             out.add(v.get(i).textValue());
         }
@@ -180,7 +181,7 @@ final class FixtureJson {
             return Map.of();
         }
         if (!v.isObject()) {
-            throw fail(key, "must be an object");
+            throw failAt(key, "must be an object");
         }
         Map<String, JsonNode> out = new LinkedHashMap<>();
         for (Iterator<Map.Entry<String, JsonNode>> it = v.fields(); it.hasNext(); ) {
@@ -195,7 +196,7 @@ final class FixtureJson {
         Map<String, String> out = new LinkedHashMap<>();
         values(key).forEach((k, v) -> {
             if (!v.isTextual()) {
-                throw fail(key + "." + k, "must be a string");
+                throw failAt(key + "." + k, "must be a string");
             }
             out.put(k, v.textValue());
         });
@@ -208,7 +209,7 @@ final class FixtureJson {
             return List.of();
         }
         if (!v.isArray()) {
-            throw fail(key, "must be an array of objects");
+            throw failAt(key, "must be an array of objects");
         }
         List<FixtureJson> out = new ArrayList<>();
         for (int i = 0; i < v.size(); i++) {

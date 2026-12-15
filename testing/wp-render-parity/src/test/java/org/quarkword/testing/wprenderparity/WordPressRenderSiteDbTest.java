@@ -336,6 +336,14 @@ class WordPressRenderSiteDbTest {
     }
 
     @Test
+    void fixturePatternsAreRegistered() {
+        RenderResult r = results.get("fixture-pattern");
+        // php: the pattern's markup rendered as it is registered, its line breaks kept
+        assertThat(r.html()).isEqualTo("\n<p class=\"wp-block-paragraph\">\"Hi\" -- :)</p>\n");
+        assertThat(r.notices()).isEmpty();
+    }
+
+    @Test
     void idsFollowTheHarnessRanges() {
         Map<String, Long> ids = site.ids();
         assertThat(ids).containsEntry("alice", 501L).containsEntry("uncategorized", 2001L);
