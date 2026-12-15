@@ -32,8 +32,11 @@ import org.quarkword.taxonomy.TermSnapshot;
 @ApplicationScoped
 public class TermQueries {
 
-    /** Term ids one padded-count statement binds, well below the bound-parameter limit of both databases. */
-    private static final int ID_CHUNK = 1000;
+    /**
+     * Term ids one padded-count statement binds: below the 65,535 bound parameters both databases allow, and large
+     * enough that a categories list of 20,000 terms still reads its counts in one statement.
+     */
+    private static final int ID_CHUNK = 30_000;
 
     @Inject
     TermRepository terms;
