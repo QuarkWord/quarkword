@@ -671,6 +671,28 @@ class PostTemplateDbTest {
         assertThat(render(query(one, EMPTY), Visit.anonymous(news))).contains(kilo);
     }
 
+    /**
+     * A paragraph whose content is bound to the post data keeps its saved text in every item: block bindings are not
+     * processed (blocks-render D50), where WordPress writes each item's value in its place.
+     */
+    @Test
+    void aBoundParagraphKeepsItsSavedText() {
+        String bound = "<!-- wp:post-template --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":"
+                + "{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+                + "<!-- /wp:post-template -->";
+        String html = home(query("{" + BASE + ",\"sticky\":\"ignore\"}", bound));
+        String saved = "<p class=\"wp-block-paragraph\">Saved</p>";
+        assertThat(html)
+                .isEqualTo(QUERY_DIV + UL
+                        + "<li class=\"" + classes("kilo", "format-standard hentry category-uncategorized") + "\">"
+                        + saved + "</li>"
+                        + "<li class=\"" + classes("classic", "format-standard hentry category-uncategorized") + "\">"
+                        + saved + "</li>"
+                        + "<li class=\"" + classes("mike", "format-standard hentry category-uncategorized") + "\">"
+                        + saved + "</li>"
+                        + "</ul></div>");
+    }
+
     @Test
     void aQueryThatIsNotInteractiveQueuesNoQueryStyle() {
         String one = "{" + BASE + ",\"perPage\":1,\"sticky\":\"ignore\"}";

@@ -1,0 +1,85 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "page-home-second-page",
+      "title": "the full list page on the home page's second page: the inheriting Query shows the oldest post",
+      "url": "/?paged=2",
+      "writes": {
+        "posts": [
+          {
+            "ref": "alpha",
+            "id": 1001,
+            "title": "Alpha",
+            "content": "Content of Alpha.",
+            "dateLocal": "2025-01-05 10:00:00",
+            "termRefs": [
+              "news",
+              "cars",
+              "paint",
+              "food"
+            ],
+            "thumbnailRef": "img-a"
+          }
+        ]
+      },
+      "markup": "<!-- wp:query {\"queryId\":5,\"query\":{\"perPage\":10,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true},\"enhancedPagination\":true} --><div class=\"wp-block-query\"><!-- wp:query-title {\"type\":\"archive\"} /--><!-- wp:query-title {\"type\":\"search\"} /--><!-- wp:query-total /--><!-- wp:post-template --><!-- wp:post-title {\"isLink\":true} /--><!-- wp:post-date /--><!-- wp:post-author {\"showAvatar\":true,\"avatarSize\":24} /--><!-- wp:post-terms {\"term\":\"category\"} /--><!-- wp:post-terms {\"term\":\"post_tag\",\"separator\":\" | \"} /--><!-- wp:post-featured-image {\"isLink\":true} /--><!-- wp:post-excerpt {\"excerptLength\":10} /--><!-- /wp:post-template --><!-- wp:query-pagination --><!-- wp:query-pagination-previous /--><!-- wp:query-pagination-numbers /--><!-- wp:query-pagination-next /--><!-- /wp:query-pagination --><!-- wp:query-no-results --><!-- wp:paragraph --><p>Nothing found.</p><!-- /wp:paragraph --><!-- /wp:query-no-results --></div><!-- /wp:query --><!-- wp:latest-posts {\"postsToShow\":3,\"displayAuthor\":true,\"displayPostDate\":true,\"displayFeaturedImage\":true,\"featuredImageSizeSlug\":\"thumbnail\"} /--><!-- wp:archives {\"showPostCounts\":true} /--><!-- wp:categories {\"showPostCounts\":true,\"showHierarchy\":true} /--><!-- wp:tag-cloud {\"showTagCounts\":true} /--><!-- wp:terms-query {\"termQuery\":{\"perPage\":10,\"taxonomy\":\"post_tag\",\"order\":\"asc\",\"orderBy\":\"name\",\"include\":[],\"hideEmpty\":true,\"showNested\":false,\"inherit\":false}} --><div class=\"wp-block-terms-query\"><!-- wp:term-template --><!-- wp:term-name {\"isLink\":true} /--><!-- wp:term-count /--><!-- /wp:term-template --></div><!-- /wp:terms-query --><!-- wp:calendar /-->"
+    },
+    {
+      "id": "page-category-pretty",
+      "title": "the full list page on /category/news/, pretty: the Query lists the category and its child (no post write: the side refuses writes with a structure of the case's own)",
+      "url": "/category/news/",
+      "permalinkStructure": "/%postname%/",
+      "markup": "<!-- wp:query {\"queryId\":5,\"query\":{\"perPage\":10,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true},\"enhancedPagination\":true} --><div class=\"wp-block-query\"><!-- wp:query-title {\"type\":\"archive\"} /--><!-- wp:query-title {\"type\":\"search\"} /--><!-- wp:query-total /--><!-- wp:post-template --><!-- wp:post-title {\"isLink\":true} /--><!-- wp:post-date /--><!-- wp:post-author {\"showAvatar\":true,\"avatarSize\":24} /--><!-- wp:post-terms {\"term\":\"category\"} /--><!-- wp:post-terms {\"term\":\"post_tag\",\"separator\":\" | \"} /--><!-- wp:post-featured-image {\"isLink\":true} /--><!-- wp:post-excerpt {\"excerptLength\":10} /--><!-- /wp:post-template --><!-- wp:query-pagination --><!-- wp:query-pagination-previous /--><!-- wp:query-pagination-numbers /--><!-- wp:query-pagination-next /--><!-- /wp:query-pagination --><!-- wp:query-no-results --><!-- wp:paragraph --><p>Nothing found.</p><!-- /wp:paragraph --><!-- /wp:query-no-results --></div><!-- /wp:query --><!-- wp:latest-posts {\"postsToShow\":3,\"displayAuthor\":true,\"displayPostDate\":true,\"displayFeaturedImage\":true,\"featuredImageSizeSlug\":\"thumbnail\"} /--><!-- wp:archives {\"showPostCounts\":true} /--><!-- wp:categories {\"showPostCounts\":true,\"showHierarchy\":true} /--><!-- wp:tag-cloud {\"showTagCounts\":true} /--><!-- wp:terms-query {\"termQuery\":{\"perPage\":10,\"taxonomy\":\"post_tag\",\"order\":\"asc\",\"orderBy\":\"name\",\"include\":[],\"hideEmpty\":true,\"showNested\":false,\"inherit\":false}} --><div class=\"wp-block-terms-query\"><!-- wp:term-template --><!-- wp:term-name {\"isLink\":true} /--><!-- wp:term-count /--><!-- /wp:term-template --></div><!-- /wp:terms-query --><!-- wp:calendar /-->"
+    },
+    {
+      "id": "page-category-plain",
+      "title": "the same category through its query variable, plain links",
+      "url": "/?cat={id:news}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "alpha",
+            "id": 1001,
+            "title": "Alpha",
+            "content": "Content of Alpha.",
+            "dateLocal": "2025-01-05 10:00:00",
+            "termRefs": [
+              "news",
+              "cars",
+              "paint",
+              "food"
+            ],
+            "thumbnailRef": "img-a"
+          }
+        ]
+      },
+      "markup": "<!-- wp:query {\"queryId\":5,\"query\":{\"perPage\":10,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true},\"enhancedPagination\":true} --><div class=\"wp-block-query\"><!-- wp:query-title {\"type\":\"archive\"} /--><!-- wp:query-title {\"type\":\"search\"} /--><!-- wp:query-total /--><!-- wp:post-template --><!-- wp:post-title {\"isLink\":true} /--><!-- wp:post-date /--><!-- wp:post-author {\"showAvatar\":true,\"avatarSize\":24} /--><!-- wp:post-terms {\"term\":\"category\"} /--><!-- wp:post-terms {\"term\":\"post_tag\",\"separator\":\" | \"} /--><!-- wp:post-featured-image {\"isLink\":true} /--><!-- wp:post-excerpt {\"excerptLength\":10} /--><!-- /wp:post-template --><!-- wp:query-pagination --><!-- wp:query-pagination-previous /--><!-- wp:query-pagination-numbers /--><!-- wp:query-pagination-next /--><!-- /wp:query-pagination --><!-- wp:query-no-results --><!-- wp:paragraph --><p>Nothing found.</p><!-- /wp:paragraph --><!-- /wp:query-no-results --></div><!-- /wp:query --><!-- wp:latest-posts {\"postsToShow\":3,\"displayAuthor\":true,\"displayPostDate\":true,\"displayFeaturedImage\":true,\"featuredImageSizeSlug\":\"thumbnail\"} /--><!-- wp:archives {\"showPostCounts\":true} /--><!-- wp:categories {\"showPostCounts\":true,\"showHierarchy\":true} /--><!-- wp:tag-cloud {\"showTagCounts\":true} /--><!-- wp:terms-query {\"termQuery\":{\"perPage\":10,\"taxonomy\":\"post_tag\",\"order\":\"asc\",\"orderBy\":\"name\",\"include\":[],\"hideEmpty\":true,\"showNested\":false,\"inherit\":false}} --><div class=\"wp-block-terms-query\"><!-- wp:term-template --><!-- wp:term-name {\"isLink\":true} /--><!-- wp:term-count /--><!-- /wp:term-template --></div><!-- /wp:terms-query --><!-- wp:calendar /-->"
+    },
+    {
+      "id": "page-search-no-results",
+      "title": "a search with no match: the no-results content, the search title and an empty total",
+      "url": "/?s=nothing-matches",
+      "writes": {
+        "posts": [
+          {
+            "ref": "alpha",
+            "id": 1001,
+            "title": "Alpha",
+            "content": "Content of Alpha.",
+            "dateLocal": "2025-01-05 10:00:00",
+            "termRefs": [
+              "news",
+              "cars",
+              "paint",
+              "food"
+            ],
+            "thumbnailRef": "img-a"
+          }
+        ]
+      },
+      "markup": "<!-- wp:query {\"queryId\":5,\"query\":{\"perPage\":10,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":true},\"enhancedPagination\":true} --><div class=\"wp-block-query\"><!-- wp:query-title {\"type\":\"archive\"} /--><!-- wp:query-title {\"type\":\"search\"} /--><!-- wp:query-total /--><!-- wp:post-template --><!-- wp:post-title {\"isLink\":true} /--><!-- wp:post-date /--><!-- wp:post-author {\"showAvatar\":true,\"avatarSize\":24} /--><!-- wp:post-terms {\"term\":\"category\"} /--><!-- wp:post-terms {\"term\":\"post_tag\",\"separator\":\" | \"} /--><!-- wp:post-featured-image {\"isLink\":true} /--><!-- wp:post-excerpt {\"excerptLength\":10} /--><!-- /wp:post-template --><!-- wp:query-pagination --><!-- wp:query-pagination-previous /--><!-- wp:query-pagination-numbers /--><!-- wp:query-pagination-next /--><!-- /wp:query-pagination --><!-- wp:query-no-results --><!-- wp:paragraph --><p>Nothing found.</p><!-- /wp:paragraph --><!-- /wp:query-no-results --></div><!-- /wp:query --><!-- wp:latest-posts {\"postsToShow\":3,\"displayAuthor\":true,\"displayPostDate\":true,\"displayFeaturedImage\":true,\"featuredImageSizeSlug\":\"thumbnail\"} /--><!-- wp:archives {\"showPostCounts\":true} /--><!-- wp:categories {\"showPostCounts\":true,\"showHierarchy\":true} /--><!-- wp:tag-cloud {\"showTagCounts\":true} /--><!-- wp:terms-query {\"termQuery\":{\"perPage\":10,\"taxonomy\":\"post_tag\",\"order\":\"asc\",\"orderBy\":\"name\",\"include\":[],\"hideEmpty\":true,\"showNested\":false,\"inherit\":false}} --><div class=\"wp-block-terms-query\"><!-- wp:term-template --><!-- wp:term-name {\"isLink\":true} /--><!-- wp:term-count /--><!-- /wp:term-template --></div><!-- /wp:terms-query --><!-- wp:calendar /-->"
+    }
+  ]
+}

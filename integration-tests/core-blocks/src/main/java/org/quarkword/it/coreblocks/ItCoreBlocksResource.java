@@ -8,18 +8,24 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicReference;
 import org.quarkword.blocks.BlockTypeRegistry;
+import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.runtime.Pipeline;
+import org.quarkword.core.PostId;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteId;
+import org.quarkword.core.TermId;
 import org.quarkword.coreblocks.CoreAssetData;
 import org.quarkword.coreblocks.CoreIcons;
 import org.quarkword.lib.wpstyleengine.StyleEngine;
@@ -28,12 +34,18 @@ import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
 import org.quarkword.security.SystemIdentity;
+import org.quarkword.taxonomy.TermChanges;
+import org.quarkword.taxonomy.TermRef;
+import org.quarkword.taxonomy.TermSnapshot;
+import org.quarkword.taxonomy.Terms;
 
 /**
  * Test scaffolding, not part of any API: what the application holds of WordPress's core block data, and the render of
  * a fixed piece of block markup in this request, so that the native executable's start-up and renders can be tested.
  * It reads nothing from the request but the name of a fixed markup. The post blocks render for a draft post the
- * resource creates as the system, which also reads it, and deletes after the render: a draft shows in no listing.
+ * resource creates as the system, which also reads it, and deletes after the render: a draft shows in no listing. The
+ * list blocks render on a search for {@value #SEARCH} as the request's main query, over three tags and three published
+ * posts the resource creates as the system and deletes after the render.
  */
 @Path("/it/core-blocks")
 @Produces(MediaType.APPLICATION_JSON)
@@ -67,6 +79,23 @@ public class ItCoreBlocksResource {
             "post",
             "<!-- wp:post-title /--><!-- wp:post-date {\"datetime\":\"2020-05-06T07:08:09+02:00\","
                     + "\"format\":\"Y-m-d H:i\"} /--><!-- wp:post-time-to-read /-->");
+
+    /**
+     * The list blocks: a search title, a tag cloud with counts, and a terms query of the tags with each one's name and
+     * count.
+     */
+    static final String LISTS =
+            "<!-- wp:query-title {\"type\":\"search\"} /--><!-- wp:tag-cloud {\"showTagCounts\":true}"
+                    + " /--><!-- wp:terms-query {\"termQuery\":{\"perPage\":10,\"taxonomy\":\"post_tag\",\"order\":\"asc\","
+                    + "\"orderBy\":\"name\",\"include\":[],\"hideEmpty\":true,\"showNested\":false,\"inherit\":false}} --><div"
+                    + " class=\"wp-block-terms-query\"><!-- wp:term-template --><!-- wp:term-name {\"isLink\":true} /--><!--"
+                    + " wp:term-count /--><!-- /wp:term-template --></div><!-- /wp:terms-query -->";
+
+    /** The search of the list blocks' main query. */
+    static final String SEARCH = "nothing-matches";
+
+    /** The tags of the list blocks, by name, each with the number of published posts given it (3, 1 and 2). */
+    static final Map<String, Integer> TAGS = Map.of("Cars", 3, "Food", 1, "Paint", 2);
 
     /** The post's title and content: those of the render parity's main post of the {@code singular} fixtures. */
     static final String POST_TITLE = "Hello \"World\" -- it's <em>here</em>";
@@ -105,6 +134,12 @@ public class ItCoreBlocksResource {
 
     @Inject
     SystemIdentity system;
+
+    @Inject
+    Terms terms;
+
+    @Inject
+    ItMainQuery mainQuery;
 
     /**
      * Whether the core data is on the class path, its version, how many core block types are registered and with a
@@ -154,7 +189,63 @@ public class ItCoreBlocksResource {
                 }
             });
         }
+        if (name.equals("lists")) {
+            return outsideTheRequest(this::lists);
+        }
         throw new NotFoundException();
+    }
+
+    /**
+     * The list blocks on a search for {@value #SEARCH} that found nothing, over the tags of {@link #TAGS} given to
+     * three published posts (the first post has every tag, the second the tags with 2 posts or more, the third only
+     * the tag with 3): the html, the queued styles and the support styles, and each tag's id by its name.
+     */
+    private Map<String, Object> lists() {
+        Map<String, Long> ids = new LinkedHashMap<>();
+        List<PostId> made = new ArrayList<>();
+        try {
+            for (String tag : TAGS.keySet()) {
+                TermSnapshot term =
+                        terms.create("post_tag", TermChanges.builder().name(tag).build());
+                ids.put(tag, term.id().value());
+            }
+            for (int least = 1; least <= 3; least++) {
+                PostSnapshot post = posts.create(PostChanges.builder()
+                        .status("publish")
+                        .title("Listed " + least)
+                        .content("Listed.")
+                        .build());
+                made.add(post.id());
+                List<TermRef> tags = new ArrayList<>();
+                for (Map.Entry<String, Integer> tag : TAGS.entrySet()) {
+                    if (tag.getValue() >= least) {
+                        tags.add(TermRef.id(ids.get(tag.getKey())));
+                    }
+                }
+                terms.setPostTerms(post.id(), "post_tag", tags, false);
+            }
+            mainQuery.set(new MainQuery(
+                    List.of(),
+                    0,
+                    0,
+                    0,
+                    0,
+                    Set.of("is_search"),
+                    Optional.empty(),
+                    Map.of("s", SEARCH),
+                    Optional.empty(),
+                    "/?s=" + SEARCH,
+                    Map.of("s", SEARCH)));
+            Map<String, Object> out =
+                    rendered(pipeline.doBlocks(LISTS, new Rendering(site.siteId(), Optional.empty())));
+            out.put("tags", ids);
+            return out;
+        } finally {
+            for (PostId post : made) {
+                posts.delete(post, true);
+            }
+            ids.values().forEach(id -> terms.delete(TermId.of(id), "post_tag"));
+        }
     }
 
     /** The html with what the render left in this request's scope: the queued styles and the support styles. */
