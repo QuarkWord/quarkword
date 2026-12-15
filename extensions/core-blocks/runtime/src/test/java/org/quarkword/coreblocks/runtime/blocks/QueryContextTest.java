@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.quarkword.blocks.BlockRenderContext;
 import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.RenderScope;
+import org.quarkword.core.RenderContext;
 
 /** The page key, the page and {@code inherit} as WordPress 7.1.3's query blocks read them, from its php runs. */
 class QueryContextTest {
@@ -41,6 +42,12 @@ class QueryContextTest {
                 RenderScope.class.getClassLoader(), new Class<?>[] {RenderScope.class}, (proxy, method, args) -> {
                     if (method.getName().equals("mainQuery")) {
                         return query;
+                    }
+                    if (method.getName().equals("renderContext")) {
+                        // Without a main query the page comes from the REST request, which has no parameters here.
+                        return (RenderContext) () -> {
+                            throw new UnsupportedOperationException("site");
+                        };
                     }
                     throw new UnsupportedOperationException(method.getName());
                 });
