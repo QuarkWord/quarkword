@@ -806,11 +806,16 @@ blocks module's, and the oEmbed limit blocks-render's:
   10,000 distinct ids, so a list of a megabyte binds no more than the databases take (D60); a value of the wrong type
   counts as absent (D53); `orderBy` keeps only the keys WordPress allows, so SQL text in it is never run; and every
   post listed is one the viewer may read.
+- **Request addresses in pagination links are escaped as WordPress escapes them.** The previous and next links of a
+  Query that does not inherit are made on the request's own address as received (slashed as WordPress's magic quotes
+  leave it), and the numbers keep the request's other arguments, as WordPress makes them; every link passes `esc_url`
+  (the numbers through `paginate_links`), so a crafted address adds no attribute and no markup.
+  `HostilePaginationUrlsDbTest` parses the links of hostile addresses into exactly WordPress's tags and attributes.
 - **Term blocks show only what the viewer may read.** A term template lists at most `max-query-items` terms (D51),
   binds at most 10,000 ids (D60), and the term blocks, the categories block and the tag cloud list no term of a
-  taxonomy the viewer may not read nor menu names (D61). Term names and descriptions are printed as stored, as WordPress prints them: every
-  write path applies WordPress's save filters (kses on descriptions for users without `unfiltered_html`); a categories
-  list escapes the name, and a dropdown prints it as stored, as WordPress does.
+  taxonomy the viewer may not read nor menu names (D61). Term names and descriptions are printed as stored, as
+  WordPress prints them: every write path applies WordPress's save filters (kses on descriptions for every user,
+  administrators included); a categories list escapes the name, and a dropdown prints it as stored, as WordPress does.
 - **A tag cloud stays the size of its terms.** It shows at most 100 terms, read in one statement in count order, so
   its reads and memory do not grow with the site's tags, and a saved unit longer than 100 letters is not repeated
   into every link (D65): WordPress writes 45 links of a 1 MB unit as 45 MB, needing about 170 MB of memory.
@@ -918,21 +923,29 @@ blocks module's, and the oEmbed limit blocks-render's:
   `markup-parity-known-differences.txt` lists its deliberate differences.
 - `integration-tests/core-blocks` renders with the data and the front module and compares the renders with WordPress
   7.1.3 on a real database (`RenderParityDbTest`, `-Pwp-parity`, PostgreSQL and MySQL), for the groundwork cases and
-  each content block's family of cases (attachments, featured images, footnotes meta, playlists, posts in a loop);
+  each content block's family of cases (attachments, featured images, footnotes meta, playlists, posts in a loop),
+  the query, term and list blocks' families (the Query and its post template, pagination links, numbers, no-results
+  and total, query titles, terms, latest posts, archives, categories, tag clouds and calendars, with plain and pretty
+  links), and a full list page (`f4-page.json`): an enhanced Query whose template holds a title, date, author with
+  avatar, terms, featured image and excerpt, with its pagination, no-results, title and total, then latest posts,
+  archives, categories, a tag cloud, a terms query and a calendar, on the home page's second page, on a category in
+  pretty and in plain links, and on a search that finds nothing;
   its `render-parity-known-differences.txt` lists its deliberate differences, and `KnownDifferenceLabelsTest` checks
   that the two files together use every current row below and no other. `SingularRenderParityDbTest` (`-Pwp-parity`,
   PostgreSQL and MySQL) runs a second application on its own fixtures (`singular`: Europe/Paris, dated permalinks,
   posts, pages, users with biographies, terms and attachments) for the post blocks' families of cases and the probes of
   each request's main query, and a full post page (`f3-page.json`) with its featured image, title, date, author with
-  avatar, content and navigation, in `main` and in a loop. Its native test starts with the data in the image, renders
-  a heading, an icon, a gallery, a post title, a literal post date and a time to read as WordPress renders them, and
-  stops a block that renders itself at the request's render depth.
+  avatar, content and navigation, in `main` and in a loop. Its native test (on a database of its own) starts with the
+  data in the image, renders a heading, an icon, a gallery, a post title, a literal post date, a time to read and the
+  list blocks (a search title, a tag cloud and a terms query's names and counts) as WordPress renders them, and stops a
+  block that renders itself at the request's render depth.
 - Each post block has hand tests (`<Block>DbTest`, on PostgreSQL and MySQL) with values taken from WordPress 7.1.3
   runs. `PostBlocksVisibilityDbTest` checks what each post block shows of a post the viewer may not read,
   `HostilePostAttributesTest` their hostile attributes, and `PostBlocksIsolationDbTest` that two requests' avatars and
   featured images stay apart. `PostContentDepthTest` renders posts that reach themselves through `core/post-content`
   cold: with `-Dcold.depth=true` it runs with `ListDepthTest`, and no other class, in a JVM that only interprets
-  (`-Xint`), on a 512 KB thread; CI runs it on both databases.
+  (`-Xint`), on a 512 KB thread; CI runs both on both databases and requires both reports. The hostile-input classes
+  run in the default run only: interpreted, several of their cases take longer than their bound.
 - The query blocks have hand tests (`QueryDbTest`, `PostTemplateDbTest`, `BlockQueriesDbTest`, `QueryPaginationDbTest`, `QueryPaginationNumbersDbTest`, `QueryNoResultsTotalDbTest`, `QueryTitleDbTest`, `TermBlocksDbTest`, `LatestPostsDbTest`, `ArchivesDbTest`, `CategoriesDbTest`, `TagCloudDbTest`, `CalendarDbTest` with its clock pinned to each php run's second, on PostgreSQL and MySQL) with values
   taken from WordPress 7.1.3 runs. `ListVisibilityDbTest` checks what the lists show to a visitor, an author, an
   editor and an administrator, and `HostileQueryContextDbTest` the saved query contexts and requests built to hurt a
@@ -994,10 +1007,13 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D47 | A post excerpt `excerptLength` that PHP's `(int)` casts to the largest integer (`9223372036854775807`, a larger integer text such as `"9223372036854775808"`, or `"1e300"`) counts as absent, so the default 55 words apply; WordPress stops the page, since one more than that integer is a float, which its word split refuses with a type error. Floats beyond the range (`1e300`, `1e400`) wrap or become 0 in both. A latest posts list's `excerptLength` is read the same way, for its excerpt and its read-more link. |
 | D48 | A post navigation link whose placeholders would grow it past 16 times the length of what it is made of (its label, the adjacent post's title, date and permalink) plus 65,536 characters is left out, so the block writes its wrapper `<div>` without a link. A label holding `%title` many times repeats the title, and one written beside the title holding `%link` repeats the whole link: a label of a megabyte and a long title make a page of gigabytes. WordPress writes such a link whatever its size and fails only when it reaches its memory limit, so a link between the bound and that limit (from about 160 KB up to a few megabytes) is written by WordPress and left out here. Links within the bound are written as WordPress writes them. |
 | D49 | A breadcrumbs `separator` whose part before its first `;` `safecss_filter_attr` refuses (one holding an escaped quote or backslash, `&`, `=`, `}`, `/*`, or `(` outside a function it allows such as `var()` or `calc()`) while it keeps a later part adds no separator style, as a separator the filter drops whole adds none. WordPress writes the parts the filter keeps, outside the separator's string, so a saved separator adds a declaration of the author's choosing to the block's `style`: `x";color:red;"` gives `color:red`, `a&b;color:red;x` and `a}b;color:red;x` give `color:red;x"`, and `@(;` gives `"`. A separator whose kept text stays inside its string, cut short at a `;` included (`a;}x{color:red` gives `--separator: "a`), is written as WordPress writes it. |
+| D50 | (no longer a difference: reserved and never used; block bindings are blocks-render's D50) |
 | D51 | A Query block's `perPage` is capped at `quarkword.blocks.max-query-items` (100 by default), and so are a `perPage` of 0, which takes the site's `posts_per_page` option, and the option itself, whose `-1` lists every post; the query pages with the capped size, so page 2 starts after the first 100, and query-total counts its range by it (`Displaying 1 – 100 of 101`, then `Displaying 101 of 101` on page 2, for a `perPage` of 500). WordPress has no cap: a `perPage` of `100000000000` lists every post. The sticky posts WordPress adds to every page still come on top. A terms query's `perPage` is capped likewise, with a `perPage` of 0 or one PHP reads as 0 (every term) and one whose absolute value does not fit in an integer (`9223372036854775808`, where WordPress stops the page with a `TypeError`); WordPress lists every term, `99999999999` included. A latest posts list asks for that many posts at most too: a `postsToShow` above it, `-1` (every post), a numeric text PHP reads as above it (`"9223372036854775808"`), and a `postsToShow` of 0 whose `posts_per_page` option is above it or `-1`; WordPress lists every post. |
 | D52 | A Query pagination numbers block whose window (`midSize` pages on each side of the current page, as WordPress reads it) would hold more than `2 × quarkword.blocks.max-query-items + 1` of the pages (201 by default) links only `max-query-items` pages on each side of the current page; WordPress links every page of its window, so a saved `midSize` of `1e9` over 5,000 pages writes 5,000 links. A window holding fewer pages, however large its `midSize` (a `pages` cap of 5 far below the current page, or 150 pages in all), prints what WordPress prints. |
 | D53 | A Query context value of the wrong type counts as absent: an `order` that is a list or an object (posts come newest first), and an `exclude`, `parents`, `categoryIds`, `tagIds` or `taxQuery` term list that is neither a list nor an object (a text, a number or a boolean); and a Query's saved `queryId` that is a list or an object while its saved `enhancedPagination` is `true` (the Query then has no enhanced pagination: no directives, and no block inside turns its client navigation off). WordPress stops the page with a `TypeError` for each. An `order` that is a number or `true` is not one: it is read as WordPress reads it (newest first). A terms query's `include` that is a text, a number or `true` likewise counts as absent (a top-level list), and its `orderBy` that is a list or an object as absent (the terms by id); WordPress stops the page with a `TypeError` for each, while a terms `order` of any type is read as WordPress reads it. |
+| D54 | (no longer a difference: reserved and never used; page numbers past PHP's integer are read as WordPress reads them) |
 | D55 | (no longer a difference: reserved for Query ids WordPress reads differently and never used; ids are read as WordPress reads them) |
+| D56 | (no longer a difference: reserved and never used; pagination links keep the magic-quote backslash as WordPress does) |
 | D57 | Whether the site has a published post, which decides if a calendar is drawn, is read from the posts once per request. WordPress keeps it in the `wp_calendar_block_has_published_posts` option, which can be stale (a database changed behind WordPress's back): it then writes an empty `<div class="wp-block-calendar"></div>` with a PHP deprecation notice where QuarkWord writes nothing (or, for a logged-in user, the sentence). |
 | D58 | A calendar's custom text or background colour that holds a `;`, or a brace outside a quoted string, counts as absent (no declaration, no `has-text-color` or `has-background` class); WordPress writes it into the table's `style` attribute as it is, so `red;x:y` adds the declaration `x:y`, and `red;` is written `color:red;`. |
 | D59 | A query title `level` that PHP does not read as an integer from 0 to 6 renders the default `h1`, as post titles do (D36); WordPress writes the tag name it gets (`<h7>`, `<h-1>`, `<h10>` for `"1e1"`, `<h9223372036854775807>` for `"1e19"`). A term name `level` other than the integer 0 that PHP does not read as an integer from 1 to 6 renders the default `p` likewise, where WordPress writes `<h0>` for `"0"`, `"-0"` and `1e400`, and `<h7>`, `<h-1>`, `<h9>`, `<h100>`, `<h10>` for `"1e1"`. |

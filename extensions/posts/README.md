@@ -347,8 +347,9 @@ single post. `PostPage` holds the posts, the number of matching posts and the nu
 read without their bodies: one statement selects every column but the content, the excerpt and the meta, and each
 snapshot holds an empty content and excerpt and no meta (the sticky posts a page adds are read whole, then emptied
 too). It is for lists of every post that show only titles and links, such as the archives block's lists of posts,
-whose memory then grows with the list and not with the posts' bodies. The interface's default reads whole posts and
-empties them.
+whose memory then grows with the list and not with the posts' bodies. Whatever a caller hands such a snapshot to sees
+it without its body: the title filters the archives block runs for each post receive it so, and a filter that reads the
+content or the meta finds them empty. The interface's default reads whole posts and empties them.
 
 `PostOrders.parse(orderby, order)` reads a text `orderby` and its `order` into `PostOrder`s as `WP_Query` reads them,
 and `PostOrders.parse(Map)` reads the array form, each key with its own direction. The front end's main query and the

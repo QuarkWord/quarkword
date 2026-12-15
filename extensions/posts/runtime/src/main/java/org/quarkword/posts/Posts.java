@@ -185,7 +185,9 @@ public interface Posts {
      * query filters and sticky posts), read without what a list of titles and links does not show: each snapshot's
      * {@code content} and {@code excerpt} are empty and its {@code meta} is empty. For lists of every post, such as
      * WordPress's {@code wp_get_archives} of posts, whose memory then grows with the titles and not with the posts'
-     * bodies. The implementation reads only the columns such a snapshot holds; this default reads whole posts.
+     * bodies. The implementation reads only the columns such a snapshot holds; this default reads whole posts. Whatever
+     * a caller hands such a snapshot to sees it without its body: the title filters an archives list runs for each post
+     * receive it so, and a filter that reads the content or the meta finds them empty.
      */
     default List<PostSnapshot> listed(PostQuery query) {
         return query(query).posts().stream().map(Posts::withoutBody).toList();
