@@ -178,7 +178,7 @@ final class LoopCaches {
         terms.remove(post);
     }
 
-    /** Forgets the primed profile of {@code user} (it was renamed). */
+    /** Forgets the primed profile of {@code user} (it was renamed, or made after a list found it missing). */
     void forgetAuthor(UserId user) {
         authors.remove(Objects.requireNonNull(user, "user"));
     }

@@ -11,12 +11,16 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.core.TermId;
+import org.quarkword.core.UserId;
 import org.quarkword.posts.PostSnapshot;
+import org.quarkword.security.UserProfile;
+import org.quarkword.security.UserProfileCreated;
 import org.quarkword.security.UserProfiles;
 import org.quarkword.taxonomy.Taxonomies;
 import org.quarkword.taxonomy.TermSnapshot;
@@ -63,7 +67,45 @@ class LoopCachesTest {
         assertThat(caches.postTerms(scope, POST, "category")).isEmpty();
     }
 
+    @Test
+    void aProfileMadeAfterAListFoundItMissingIsReadAgain() {
+        UserId author = UserId.of(5);
+        PostSnapshot post = post(Optional.of(author));
+        Cache cache = new Cache();
+        cache.reads.put("a", Optional.of(post));
+        RenderScope scope = scope(cache);
+        LoopCaches caches = LoopCaches.of(scope);
+        caches.prime(scope, List.of(post), users(), terms(), taxonomies());
+        // the author has no profile: held as missing
+        assertThat(caches.author(author)).contains(Optional.empty());
+        // a profile made later in the request is no longer held as missing, so the blocks read it
+        LoopCacheWrites writes = new LoopCacheWrites();
+        writes.renders = (BlockRenders) Proxy.newProxyInstance(
+                BlockRenders.class.getClassLoader(), new Class<?>[] {BlockRenders.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("scope")) {
+                        return scope;
+                    }
+                    throw new UnsupportedOperationException(method.getName());
+                });
+        writes.profileCreated(new UserProfileCreated(
+                Instant.EPOCH,
+                new UserProfile(
+                        author,
+                        "subject-5",
+                        "Five",
+                        "five",
+                        Optional.empty(),
+                        Optional.empty(),
+                        Instant.EPOCH,
+                        Optional.empty())));
+        assertThat(caches.author(author)).isEmpty();
+    }
+
     private static PostSnapshot post() {
+        return post(Optional.empty());
+    }
+
+    private static PostSnapshot post(Optional<UserId> author) {
         return new PostSnapshot(
                 POST,
                 SiteId.of(1),
@@ -73,7 +115,7 @@ class LoopCachesTest {
                 "Seven",
                 "",
                 "",
-                Optional.empty(),
+                author,
                 Optional.empty(),
                 0,
                 Optional.empty(),

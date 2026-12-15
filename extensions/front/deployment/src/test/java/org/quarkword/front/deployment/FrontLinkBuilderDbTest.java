@@ -6,6 +6,7 @@ import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
 import io.quarkus.hibernate.orm.PersistenceUnit;
 import io.quarkus.test.QuarkusExtensionTest;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -33,6 +34,7 @@ import org.quarkword.posts.runtime.PostEntity;
 import org.quarkword.posts.runtime.PostRepository;
 import org.quarkword.security.ProfileClaims;
 import org.quarkword.security.UserProfile;
+import org.quarkword.security.UserProfileCreated;
 import org.quarkword.security.runtime.ProfileProvisioning;
 import org.quarkword.taxonomy.TermChanges;
 import org.quarkword.taxonomy.TermRef;
@@ -68,6 +70,9 @@ class FrontLinkBuilderDbTest {
 
     @Inject
     ProfileProvisioning provisioning;
+
+    @Inject
+    Event<UserProfileCreated> profileCreated;
 
     @Inject
     Posts posts;
@@ -444,6 +449,39 @@ class FrontLinkBuilderDbTest {
         // and a later request links the new nicename
         assertThat(Identities.onSite(site, Identities.anonymous(), () -> links.author(boot.id())))
                 .isEqualTo(HOME + "/author/boot-new-" + u + "/");
+    }
+
+    /** An author a link found missing is read again once a profile is made for it in the same request. */
+    @Test
+    void aProfileMadeInTheRequestIsReadAgain() throws Exception {
+        UserId missing = UserId.of(987_654_321L);
+        Statistics statistics = statistics();
+        long[] reads = new long[2];
+        Identities.onSite(site, Identities.anonymous(), () -> {
+            links.author(missing);
+            // the missing profile is kept: a second link reads nothing
+            long before = statistics.getPrepareStatementCount();
+            links.author(missing);
+            reads[0] = statistics.getPrepareStatementCount() - before;
+            // a profile made with that id forgets it
+            profileCreated.fire(new UserProfileCreated(
+                    Instant.EPOCH,
+                    new UserProfile(
+                            missing,
+                            "made-" + missing.value(),
+                            "Made",
+                            "made",
+                            Optional.empty(),
+                            Optional.empty(),
+                            Instant.EPOCH,
+                            Optional.empty())));
+            before = statistics.getPrepareStatementCount();
+            links.author(missing);
+            reads[1] = statistics.getPrepareStatementCount() - before;
+            return null;
+        });
+        assertThat(reads[0]).isZero();
+        assertThat(reads[1]).isPositive();
     }
 
     @Test

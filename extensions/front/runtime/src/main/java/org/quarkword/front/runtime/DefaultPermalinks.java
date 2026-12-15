@@ -55,6 +55,7 @@ import org.quarkword.security.SuperAdminChanged;
 import org.quarkword.security.SystemIdentity;
 import org.quarkword.security.UserProfile;
 import org.quarkword.security.UserProfileChanged;
+import org.quarkword.security.UserProfileCreated;
 import org.quarkword.security.UserProfiles;
 import org.quarkword.taxonomy.Taxonomies;
 import org.quarkword.taxonomy.TermCreated;
@@ -85,9 +86,9 @@ import org.quarkword.taxonomy.runtime.TermRepository;
  * when a term is created, updated or deleted, a post's terms change, or a user's roles or super-admin grant change. A
  * list of links marks them ({@link #primePosts}, {@link #primeTerms}, {@link #primeAuthors}), and the first link that
  * needs one reads every marked one at once (nothing is read for a list whose links need none). A profile renamed in
- * the request ({@code UserProfileChanged}) is forgotten, and read again by the next link that needs it, as WordPress
- * reads it again; inside a transaction that already loaded the profile, that read returns the loaded values, and the
- * next request links the new ones.
+ * the request ({@code UserProfileChanged}), or created after a link found it missing ({@code UserProfileCreated}), is
+ * forgotten, and read again by the next link that needs it, as WordPress reads it again; inside a transaction that
+ * already loaded the profile, that read returns the loaded values, and the next request links the new ones.
  */
 @RequestScoped
 public class DefaultPermalinks implements Permalinks {
@@ -500,6 +501,10 @@ public class DefaultPermalinks implements Permalinks {
 
     void profileChanged(@Observes(notifyObserver = Reception.IF_EXISTS) UserProfileChanged event) {
         profilesRead.remove(event.user());
+    }
+
+    void profileCreated(@Observes(notifyObserver = Reception.IF_EXISTS) UserProfileCreated event) {
+        profilesRead.remove(event.profile().id());
     }
 
     void superAdminChanged(@Observes(notifyObserver = Reception.IF_EXISTS) SuperAdminChanged event) {
