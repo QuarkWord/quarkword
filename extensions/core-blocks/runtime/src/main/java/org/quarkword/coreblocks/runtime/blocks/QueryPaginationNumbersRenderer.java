@@ -201,12 +201,12 @@ public class QueryPaginationNumbersRenderer implements BlockRenderer {
                 Math.min(size, Integer.MAX_VALUE));
     }
 
-    /** PHP's {@code empty($_GET['paged']) ? 0 : (int) $_GET['paged']}: a list reads as 1. */
+    /**
+     * PHP's {@code empty($_GET['paged']) ? 0 : (int) $_GET['paged']}: a list reads as 1; {@code $_GET} as
+     * {@link QueryContext#parameter} reads it (in a REST render, the REST request's).
+     */
     private static long paged(RenderScope scope) {
-        Object value = scope.mainQuery()
-                .map(MainQuery::get)
-                .map(get -> get.get("paged"))
-                .orElse(null);
+        Object value = QueryContext.parameter(scope, "paged").orElse(null);
         if (value == null) {
             return 0;
         }

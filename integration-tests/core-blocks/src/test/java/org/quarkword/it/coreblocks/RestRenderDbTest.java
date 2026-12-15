@@ -30,7 +30,8 @@ import org.quarkword.security.runtime.ProfileProvisioning;
 /**
  * Core blocks rendered end to end through the REST API, as WordPress 7.1.3 renders them (php runs of the REST routes):
  * a post's {@code content.rendered} holds the paragraph's class, a custom query's pagination link made on the REST
- * request's own address, and a calendar that reads the request's {@code w}; the block renderer renders a server-side
+ * request's own address, a custom query at the page the REST request's page key names, and a calendar that reads the
+ * request's {@code w}; the block renderer renders a server-side
  * core block for an editor and answers {@code block_invalid} for a block without a render callback. The posts and the
  * user are this test's own; the posts are deleted afterwards so no other test lists them.
  */
@@ -148,6 +149,107 @@ class RestRenderDbTest {
             paragraph.then().statusCode(404);
             assertThat(paragraph.jsonPath().getString("code")).isEqualTo("block_invalid");
             assertThat(paragraph.jsonPath().getString("message")).isEqualTo("Invalid block.");
+        } finally {
+            for (PostId post : made) {
+                asSystem(() -> posts.delete(post, true));
+            }
+        }
+    }
+
+    @Test
+    void aCustomQueryPagesByTheRestRequestsPageKey() throws Exception {
+        String token = "Rrp" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+        String login = "rest-page-" + token.toLowerCase(java.util.Locale.ROOT);
+        UserProfile editor = asSystem(() -> profiles.provisionImported(
+                login,
+                new NewUser(
+                        login,
+                        Optional.empty(),
+                        login,
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.empty(),
+                        Set.of(),
+                        "")));
+        asSystem(() -> memberships.add(MAIN, editor.id(), "editor"));
+        // one post a page, the search finding the three posts named by the token and the host, whose content holds it
+        String query = "<!-- wp:query {\"queryId\":7,\"query\":{\"perPage\":1,\"pages\":0,\"offset\":0,"
+                + "\"postType\":\"post\",\"order\":\"asc\",\"orderBy\":\"title\",\"author\":\"\",\"search\":\""
+                + token + "\",\"exclude\":[],\"sticky\":\"\",\"inherit\":false}} --><div class=\"wp-block-query\">"
+                + "<!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template -->"
+                + "<!-- wp:query-pagination --><!-- wp:query-pagination-previous /-->"
+                + "<!-- wp:query-pagination-numbers /--><!-- wp:query-pagination-next /-->"
+                + "<!-- /wp:query-pagination --><!-- wp:query-total /--></div><!-- /wp:query -->";
+        List<PostId> made = new ArrayList<>();
+        try {
+            PostSnapshot host = as(
+                    editor.id(),
+                    () -> posts.create(PostChanges.builder()
+                            .title("Zz rest page host")
+                            .status("publish")
+                            .content(query)
+                            .build()));
+            made.add(host.id());
+            for (String title : List.of(token + " 1", token + " 2", token + " 3")) {
+                made.add(as(
+                                editor.id(),
+                                () -> posts.create(PostChanges.builder()
+                                        .title(title)
+                                        .status("publish")
+                                        .content("x")
+                                        .build()))
+                        .id());
+            }
+            String path = "/wp-json/wp/v2/posts/" + host.id().value();
+
+            // php: the REST request's query-7-page=2 is the custom query's page: its posts, the previous link to
+            // page 1 and the next to page 3 on the REST request's address, and 2 as the current number, the other
+            // numbers carrying cst
+            String two = given().get(path + "?query-7-page=2")
+                    .then()
+                    .statusCode(200)
+                    .extract()
+                    .path("content.rendered");
+            assertThat(two)
+                    .contains("<h2 class=\"wp-block-post-title\">" + token + " 2</h2>")
+                    .doesNotContain(token + " 1</h2>")
+                    .doesNotContain(token + " 3</h2>")
+                    .contains("<a href=\"" + path + "?query-7-page=1\" class=\"wp-block-query-pagination-previous\">"
+                            + "Previous Page</a>")
+                    .contains(
+                            "<div class=\"wp-block-query-pagination-numbers\"><a class=\"page-numbers\" href=\"?cst\">1"
+                                    + "</a>\n<span aria-current=\"page\" class=\"page-numbers current\">2</span>\n"
+                                    + "<a class=\"page-numbers\" href=\"?query-7-page=3&#038;cst\">3</a>\n"
+                                    + "<a class=\"page-numbers\" href=\"?query-7-page=4&#038;cst\">4</a></div>")
+                    .contains("<a href=\"" + path + "?query-7-page=3\" class=\"wp-block-query-pagination-next\">"
+                            + "Next Page</a>")
+                    .contains("<div class=\"wp-block-query-total\">4 results found</div>");
+
+            // php: page 3 the same way
+            String three = given().get(path + "?query-7-page=3")
+                    .then()
+                    .statusCode(200)
+                    .extract()
+                    .path("content.rendered");
+            assertThat(three)
+                    .contains("<h2 class=\"wp-block-post-title\">" + token + " 3</h2>")
+                    .doesNotContain(token + " 2</h2>")
+                    .contains("<a href=\"" + path + "?query-7-page=2\" class=\"wp-block-query-pagination-previous\">")
+                    .contains("<span aria-current=\"page\" class=\"page-numbers current\">3</span>")
+                    .contains("<a href=\"" + path + "?query-7-page=4\" class=\"wp-block-query-pagination-next\">");
+
+            // php: the REST request's paged takes the place of cst in the numbers' links
+            String paged = given().get(path + "?query-7-page=2&paged=5")
+                    .then()
+                    .statusCode(200)
+                    .extract()
+                    .path("content.rendered");
+            assertThat(paged)
+                    .contains("<a class=\"page-numbers\" href=\"?paged=5\">1</a>\n"
+                            + "<span aria-current=\"page\" class=\"page-numbers current\">2</span>\n"
+                            + "<a class=\"page-numbers\" href=\"?query-7-page=3&#038;paged=5\">3</a>")
+                    .contains("<a href=\"" + path
+                            + "?query-7-page=3&#038;paged=5\" class=\"wp-block-query-pagination-next\">");
         } finally {
             for (PostId post : made) {
                 asSystem(() -> posts.delete(post, true));

@@ -36,10 +36,11 @@ final class QueryContext {
      * The page the custom query shows, as post-template, the pagination links and no-results read it: 1 when the
      * request's {@code $_GET[key]} is empty in PHP's sense (absent, {@code ""}, {@code "0"}), else its PHP
      * {@code (int)}: a text by its leading number, saturating at the ends of the 64-bit range ({@code "abc"} is 0,
-     * {@code "-2"} is -2), and a list 1. 1 without a main query (a REST render).
+     * {@code "-2"} is -2), and a list 1. {@code $_GET} is the page's query string, or in a REST render, which has no main
+     * query, the REST request's ({@link #parameter}).
      */
     static long page(RenderScope scope, String key) {
-        Optional<Object> value = get(scope, key);
+        Optional<Object> value = parameter(scope, key);
         if (value.isEmpty()) {
             return 1;
         }
@@ -56,10 +57,11 @@ final class QueryContext {
 
     /**
      * The page as query-total reads it, PHP's {@code (int) ($_GET[key] ?? 1)}: 1 when absent, else its PHP
-     * {@code (int)} ({@code ""} and {@code "abc"} are 0); a list 1, or 0 when empty. 1 without a main query.
+     * {@code (int)} ({@code ""} and {@code "abc"} are 0); a list 1, or 0 when empty. {@code $_GET} as {@link #page}
+     * reads it.
      */
     static long totalPage(RenderScope scope, String key) {
-        Optional<Object> value = get(scope, key);
+        Optional<Object> value = parameter(scope, key);
         if (value.isEmpty()) {
             return 1;
         }
@@ -77,9 +79,17 @@ final class QueryContext {
         return query != null && query.isObject() && PhpValues.truthy(query.get("inherit"));
     }
 
-    private static Optional<Object> get(RenderScope scope, String key) {
+    /**
+     * {@code $_GET[key]}: the main query's request parameter, or, in a REST render (which has no main query), the REST
+     * request's own query parameter, as WordPress reads {@code $_GET} in either; empty when absent.
+     */
+    static Optional<Object> parameter(RenderScope scope, String key) {
         Objects.requireNonNull(scope, "scope");
         Objects.requireNonNull(key, "key");
-        return scope.mainQuery().map(MainQuery::get).map(get -> get.get(key));
+        Optional<MainQuery> main = scope.mainQuery();
+        if (main.isPresent()) {
+            return Optional.ofNullable(main.get().get().get(key));
+        }
+        return scope.renderContext().queryParameter(key);
     }
 }

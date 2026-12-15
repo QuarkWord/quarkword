@@ -484,7 +484,8 @@ The blocks inside a Query block that does not inherit the main query (post-templ
 no-results and total) each build the query from the block context's `query` and the page, as WordPress's
 `build_query_vars_from_query_block` builds it, and run it again for the viewer (`BlockQueries`):
 
-- the page is the request's `query-<queryId>-page` parameter (`query-page` without a `queryId`) read as PHP's
+- the page is the request's `query-<queryId>-page` parameter (`query-page` without a `queryId`; in a REST render,
+  which has no main query, the REST request's own query parameter, as WordPress reads `$_GET` there) read as PHP's
   `(int)`, 1 when it is empty; the query pages with an offset, `perPage × (page − 1) + offset`, so it never leaves the
   first page and the sticky posts are added on every page, even beyond the last, where nothing else is found; a page
   whose offset leaves PHP's integer range (or Java's) is beyond the last;
@@ -590,10 +591,11 @@ no-results and total) each build the query from the block context's `query` and 
   are `paginate_links`' own for the request (`get_pagenum_link` addresses, the request's other arguments kept), its
   current page `paged`; nothing without a main query. Otherwise the block's own query runs at the page read from the
   page key, and the links are path-less query strings `?<key>=<n>` with the request's other arguments: off page 1 the
-  empty argument `cst` is added, replaced by the request's `paged` when PHP's `(int)` reads it as other than 0. As in
-  WordPress, the post data then becomes the block query's first post (a post content block after the numbers in the
-  same template item shows that post's content). With a truthy context `enhancedPagination` every item gets
-  `data-wp-key="index-<n>"` and each link the navigate directive (not processed, D33).
+  empty argument `cst` is added, replaced by the request's `paged` (a REST request's own, in a REST render) when PHP's
+  `(int)` reads it as other than 0. As in WordPress, the post data then becomes the block query's first post (a post
+  content block after the numbers in the same template item shows that post's content). With a truthy context
+  `enhancedPagination` every item gets `data-wp-key="index-<n>"` and each link the navigate directive (not processed,
+  D33).
 - `core/query-no-results` (`QueryNoResultsRenderer`): its inner blocks, as rendered, in `<div wrapper>` (with
   `has-link-color` when it has a link text colour) when the Query lists no post; nothing when they render only white
   space, or white space around a single `0`. With a truthy `query.inherit` the posts are the main query's (none without
