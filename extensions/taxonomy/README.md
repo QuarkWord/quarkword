@@ -28,7 +28,7 @@ List<TermSnapshot> popular = terms.query(TermQuery.builder().taxonomies("post_ta
 ```
 
 - `Terms`: `create`, `update`, `delete`, `setPostTerms`, `removePostTerms`, `postTerms` (of one post, or of many at
-  once), `publicPostTerms`, `find` (with or without a taxonomy), `findBy` (`TermField.ID`, `SLUG`, `NAME`), `exists`,
+  once), `publicPostTerms`, `templateTerms`, `find` (with or without a taxonomy), `findBy` (`TermField.ID`, `SLUG`, `NAME`), `exists`,
   `ancestors`, `children`, `query` and `count`.
 - `TermMeta`: `all`, `get`, `add` (with `unique`) and `delete`, WordPress's term meta functions (see
   [Term meta](#term-meta)).
@@ -184,6 +184,14 @@ post and another site's post are left out rather than refused, so one hidden pos
 `publicPostTerms` reads a post's terms as WordPress's `get_post_class` reads them for the post classes of a list: the
 post must be readable, and any public taxonomy is read, whether or not it is publicly queryable or shown in REST (a
 public taxonomy's term slugs are printed in every list WordPress shows); a taxonomy that is not public gives none.
+
+`templateTerms` reads a template part's `wp_theme` and `wp_template_part_area` terms as WordPress's `get_the_terms`
+reads them when the template-part block renders the part: the post must be readable (a visitor reads a published
+part), and nothing more is asked, where `postTerms` asks the taxonomy's `assign_terms` for these two storage
+taxonomies, which are neither publicly queryable nor shown in REST. It reads only these two taxonomies
+(`invalid_taxonomy` for any other), and only the current site's posts (`invalid_post` for another site's). A part's
+theme and area are printed by WordPress in every page that shows the part, so reading them leaks nothing a visitor of
+that page does not see.
 
 `ancestors` and `children` walk the stored parents without a depth limit, as WordPress does: neither function caps
 the walk there, and a cap would cut a deep but valid hierarchy short. Both are loops rather than recursion, so depth

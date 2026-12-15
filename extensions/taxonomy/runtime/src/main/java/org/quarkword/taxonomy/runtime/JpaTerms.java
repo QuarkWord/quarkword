@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.function.Consumer;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteContext;
@@ -54,6 +55,9 @@ public class JpaTerms implements Terms {
 
     /** Posts whose terms one statement reads, a bound both databases take for the ids of an {@code in} list. */
     private static final int BATCH = 1000;
+
+    /** The storage taxonomies {@link #templateTerms} reads past their capability. */
+    private static final Set<String> TEMPLATE_TAXONOMIES = Set.of("wp_theme", "wp_template_part_area");
 
     @Inject
     SiteContext site;
@@ -260,6 +264,21 @@ public class JpaTerms implements Terms {
         if (!definition.publicly()) {
             return List.of();
         }
+        return assigned(siteId, post, definition);
+    }
+
+    @Override
+    @Transactional(
+            dontRollbackOn = {IllegalArgumentException.class, ForbiddenException.class, UnauthorizedException.class})
+    public List<TermSnapshot> templateTerms(PostId post, String taxonomy) {
+        Objects.requireNonNull(post, "post");
+        Objects.requireNonNull(taxonomy, "taxonomy");
+        if (!TEMPLATE_TAXONOMIES.contains(taxonomy)) {
+            throw TermException.invalidTaxonomy(taxonomy);
+        }
+        SiteId siteId = site.siteId();
+        TaxonomyDefinition definition = taxonomies.require(taxonomy);
+        acting.requireReadable(siteId, postFacts.of(storedPost(siteId, post)));
         return assigned(siteId, post, definition);
     }
 

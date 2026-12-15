@@ -83,6 +83,16 @@ public interface Terms {
     List<TermSnapshot> publicPostTerms(PostId post, String taxonomy);
 
     /**
+     * A post's terms of {@code wp_theme} or {@code wp_template_part_area}, the storage taxonomies naming a template
+     * part's theme and area, as WordPress's {@code get_the_terms} reads them when it renders the part: the caller must
+     * be able to read the post (a visitor reads a published part), and no taxonomy capability is needed, though
+     * {@link #postTerms(PostId, String)} asks the taxonomy's {@code assign_terms} for these two. Ordered as
+     * {@link #postTerms(PostId, String)} orders them. Another taxonomy is {@code invalid_taxonomy}; a missing post, and
+     * a post of another site, is the posts module's {@code invalid_post}.
+     */
+    List<TermSnapshot> templateTerms(PostId post, String taxonomy);
+
+    /**
      * The terms of many posts at once (WordPress's {@code wp_get_object_terms} for each post, as its
      * {@code update_object_term_cache} reads them together): each post of {@code posts} the caller may read, in the
      * order first named, maps to its terms of the taxonomy, ordered as {@link #postTerms(PostId, String)} orders them; a
