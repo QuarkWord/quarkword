@@ -361,8 +361,8 @@ f03 req7:status D50 core/paragraph: WordPress registers its core block types (20
 f03 req7:header:allow D50 core/paragraph: WordPress's type answers with Allow; QuarkWord's 404 comes from the permission check, without it
 f03 req7:body* D50 core/paragraph: WordPress's core type; QuarkWord's rest_block_type_invalid
 f03 req8:body* D50 the whole collection: WordPress lists its core block types too; QuarkWord lists the test type only
-# D51 (f04): no renderer for the core blocks WordPress renders on the server.
-f04 req26:status D51 core/archives: WordPress renders it on the server (200); QuarkWord registers no core block type (404 block_invalid)
+# D51 (f04): without the core-blocks module, no renderer for the core blocks WordPress renders on the server.
+f04 req26:status D51 core/archives: WordPress renders it on the server (200); without the core-blocks module QuarkWord registers no renderer for it (404 block_invalid)
 f04 req26:body* D51 core/archives: WordPress's archives list; QuarkWord's block_invalid
 # D52, D53 (f05): no core, theme or wordpress.org patterns; the core pattern categories with QuarkWord's descriptions.
 none * D52 f05 turns WordPress's core patterns off and uses a theme without patterns, and the harness has no network for wordpress.org's, so both sides list the test patterns only

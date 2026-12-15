@@ -152,7 +152,7 @@ total-post-data styles D6 wp-img-auto-sizes-contain is queued when the_content's
 title-level-out-* html D59 a query title level outside 0 to 6 (7, -1, "1e1", 100 and PHP's integer ends) renders the default h1; WordPress writes the tag it gets (<h7>, <h-1>, <h10>, <h9223372036854775807>)
 # A term name level other than the integer 0 that PHP does not read as an integer from 1 to 6 renders the default p.
 terms-name-levels-out html D59 term-name levels "0", 7, -1, 100, "1e1", "-0", 1e400, PHP's top integer and 9 render <p>; WordPress writes <h0>, <h7>, <h-1>, <h100>, <h10>, <h0>, <h0>, <h9223372036854775807> and <h9>
-# The term blocks show no term of a taxonomy the viewer may not read, nor of nav_menu, which QuarkWord does not register.
+# The term blocks, the categories block and the tag cloud show no term of a taxonomy the viewer may not read, nor of nav_menu, which QuarkWord does not register.
 categories-nav-menu html D61 nav_menu is not a registered taxonomy: an empty list and a dropdown without label or name; WordPress writes No tags and an empty Navigation Menus dropdown
 # A terms query names a taxonomy only by its registered name.
 terms-taxonomy-letter-case html D62 CATEGORY, Category, category followed by a blank or a NUL, and post_TAG list nothing; WordPress's MySQL comparison matches them to category and post_tag and lists their terms as if flat
@@ -171,8 +171,8 @@ latest-posts-size-past-the-cap html D51 postsToShow -1 and 1000000000 list 100 o
 archives-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 categories-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 calendar-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
-# An archives week WordPress cannot format under a huge start_of_week starts on Sunday.
-none html D63 a start_of_week whose week start leaves PHP's integers (9223372036854775807, 1e400), or whose dates PHP cannot read back (99999999999999), makes WordPress stop the page, so no case can render one
+# An archives week WordPress cannot format under a huge start_of_week starts on Sunday, and so does a calendar whose week arithmetic would leave PHP's integers.
+none html D63 a start_of_week whose archives week start leaves PHP's integers (9223372036854775807, 1e400), or whose dates PHP cannot read back (99999999999999), makes WordPress stop the page, and one within 7 of PHP's integer ends makes WordPress's calendar warn, which a render case refuses, so no case can render either
 # Categories indent at most 100 levels.
 none html D64 categories more than 100 levels deep need terms written by the case, which render cases cannot write
 # A tag cloud's smallestFontSize whose unit is longer than 100 letters counts as absent.

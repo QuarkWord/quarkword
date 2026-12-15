@@ -259,6 +259,12 @@ never stored (D18). The preview sessions are the posts module's; the post-passwo
   so drafts and other types never widen it; an hour, minute or second reads the distinct dates of those posts, up to
   sixteen times that number. Above, the database compares the local date it computes (see the posts README).
 - Pages are the fallback page's until a theme provides a renderer: no templates, widgets, menus or comments.
+- Two requests are not yet read as WordPress reads them; both are carried to a later release:
+  - a `paged` at or below -9223372036854775808 is read as PHP's largest integer, where WordPress keeps it as a float
+    (so its `is_paged`, the previous and next links and the query total differ);
+  - a search of only line breaks (`?s=%0A`) lists the password-protected posts to visitors too (15 found on the
+    comparison site), where WordPress's search without terms hides them (14 found). Only the listing differs: the
+    protected content is never shown.
 
 ## Configuration
 

@@ -476,7 +476,9 @@ stored parents' slugs, as WordPress's does, whoever may read those parents.
   `aria-label="Breadcrumbs"`. Nothing is written without a context `postId`
   and `postType` for a post's trail, or when the context post is not one the viewer may read (D37); an ancestor, the
   post an attachment belongs to and a posts page the viewer may not read are left out (D44). Ancestors are read once
-  each and a loop in stored parents ends where it comes back.
+  each and a loop in stored parents ends where it comes back. The ancestor walks have no depth limit, as WordPress's
+  have none: a cap would cut a deep but valid hierarchy short, and each walk is a loop that remembers what it met, so
+  depth costs no thread stack and a chain costs time linear in its length.
 
 ### The Query block's query
 

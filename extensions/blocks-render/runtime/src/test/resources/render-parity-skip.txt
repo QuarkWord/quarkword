@@ -45,7 +45,7 @@ none do_shortcode D28 no img_caption_shortcode, img_caption_shortcode_width, pos
 t10-gal-g52 do_shortcode D29 a gallery in a feed is WordPress's linked-image list; QuarkWord has no feeds and writes the page form
 t10-gal-g53 do_shortcode D29 a gallery in a feed is WordPress's linked-image list; QuarkWord has no feeds and writes the page form
 t10-gal-g50 do_shortcode D30 a right-to-left locale floats the items right; QuarkWord has no locales and floats them left
-none do_shortcode D31 rand and RAND(n), comment_count (no comment counts yet) and the title/name collation: orders QuarkWord cannot reproduce
+none do_shortcode D31 a seeded RAND(n), comment_count (no comments are stored) and the title/name collation: gallery and playlist orders QuarkWord cannot reproduce
 t10-gal-cur-locked do_shortcode D32 WordPress checks the post being rendered as any parent (no password cookie here); QuarkWord renders a post only once it may be shown and shows its gallery
 t10-gal-cur-private do_shortcode D32 WordPress checks the post being rendered as any parent (an anonymous viewer here); QuarkWord renders a post only once it may be shown and shows its gallery
 # Block style variations get no instance class and no block-style-variation-styles CSS until M3h (README D33);
