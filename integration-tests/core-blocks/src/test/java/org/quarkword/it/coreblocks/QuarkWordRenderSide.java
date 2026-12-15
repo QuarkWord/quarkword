@@ -32,6 +32,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import org.jboss.logging.Logger;
+import org.quarkword.blocks.BlockPatternRegistry;
 import org.quarkword.core.PostId;
 import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.SiteContext;
@@ -74,7 +75,10 @@ import org.quarkword.testing.wprenderparity.WordPressRenderSite;
  * makes the fixtures' site through QuarkWord's own APIs, as the WordPress side makes its site through WordPress's:
  * the options, the users (profiles as an import makes them, with their roles), the terms (the default category
  * replaced by the fixture's, in the term range), the posts with their kept ids (terms, sticky, format, meta), the
- * attachments uploaded from the same files, the featured images and the fixture options. Ids follow the harness's
+ * attachments uploaded from the same files, the featured images and the fixture options. A template or template part's
+ * theme and a template part's area are its {@code wp_theme} and {@code wp_template_part_area} terms, named as the
+ * fixture names them. The fixtures' block patterns are registered when the application starts
+ * ({@link ItParityPatterns}). Ids follow the harness's
  * ranges for this side: users from 601 and terms from 4001; posts and attachments keep their fixture ids, and posts
  * this side makes on its own are numbered from 100001. A post's modification date is the fixture's.
  *
@@ -86,9 +90,8 @@ import org.quarkword.testing.wprenderparity.WordPressRenderSite;
  * front end resolved the request. Afterwards every table is put back as the fixtures left it ({@link CaseSnapshot}),
  * and rows the request itself wrote are logged.
  *
- * <p>Not supported yet, and refused when a fixture asks for them: classic menus, template and template part themes
- * and areas, and a case whose {@code $_GET} differs from its URL's query. A user's description is imported with the
- * user, through WordPress's save filter.
+ * <p>Not supported yet, and refused when a fixture asks for them: classic menus, and a case whose {@code $_GET}
+ * differs from its URL's query. A user's description is imported with the user, through WordPress's save filter.
  */
 @ApplicationScoped
 @SiteScopedNativeSql
@@ -143,6 +146,9 @@ public class QuarkWordRenderSide {
     Taxonomies taxonomies;
 
     @Inject
+    BlockPatternRegistry patterns;
+
+    @Inject
     Memberships memberships;
 
     @Inject
@@ -186,6 +192,7 @@ public class QuarkWordRenderSide {
         this.fixtures = fixtures;
         ids.clear();
         unsupported(fixtures);
+        registeredPatterns(fixtures);
         siteId = asSystem(null, () -> site.siteId());
         for (RenderFixtures.PostType type : fixtures.postTypes()) {
             if (asSystem(() -> postTypes.find(type.name()).map(PostTypeDefinition::key))
@@ -392,6 +399,7 @@ public class QuarkWordRenderSide {
             } else if (replace && post.type().equals("post")) {
                 formats.set(id, "standard");
             }
+            templateTerms(id, post);
             if (replace) {
                 for (String key : postMeta.all(id).keySet()) {
                     if (!post.meta().containsKey(key) && !key.startsWith("_")) {
@@ -415,6 +423,24 @@ public class QuarkWordRenderSide {
             asAdmin(() -> featured.set(id, ids.get(post.thumbnailRef().get())));
         } else if (withThumbnail && replace) {
             asAdmin(() -> featured.set(id, 0L));
+        }
+    }
+
+    /**
+     * Writes a template or template part's theme and a template part's area as the WordPress side's
+     * {@code wp_set_object_terms} of the name writes them: each replaces the post's terms of its taxonomy, the term
+     * found by slug or name, or made. A post without a theme or area keeps the one it has. Runs as the caller.
+     */
+    void templateTerms(PostId id, RenderFixtures.Post post) {
+        if (post.theme().isPresent()) {
+            terms.setPostTerms(id, "wp_theme", List.of(TermRef.name(post.theme().get())), false);
+        }
+        if (post.area().isPresent()) {
+            terms.setPostTerms(
+                    id,
+                    "wp_template_part_area",
+                    List.of(TermRef.name(post.area().get())),
+                    false);
         }
     }
 
@@ -548,18 +574,26 @@ public class QuarkWordRenderSide {
     }
 
     private static void unsupported(RenderFixtures fixtures) {
-        List<String> refused = new ArrayList<>();
         if (!fixtures.navMenus().isEmpty()) {
-            refused.add("classic menus");
+            throw new UnsupportedOperationException("the QuarkWord side cannot make these fixtures yet: classic menus");
         }
-        for (RenderFixtures.Post post : fixtures.posts()) {
-            if (post.theme().isPresent() || post.area().isPresent()) {
-                refused.add("the theme or area of " + post.ref());
+    }
+
+    /**
+     * Refuses fixtures whose patterns the application did not register at start-up: {@link ItParityPatterns} registers
+     * the {@code base} fixtures' patterns, and the registry is read once.
+     */
+    private void registeredPatterns(RenderFixtures fixtures) {
+        for (RenderFixtures.Pattern pattern : fixtures.patterns()) {
+            boolean same = patterns.find(pattern.name())
+                    .filter(p ->
+                            p.title().equals(pattern.title()) && p.content().equals(pattern.content()))
+                    .isPresent();
+            if (!same) {
+                throw new IllegalStateException("the fixtures' pattern " + pattern.name()
+                        + " is not registered as given in the test application: ItParityPatterns registers the base"
+                        + " fixtures' patterns");
             }
-        }
-        if (!refused.isEmpty()) {
-            throw new UnsupportedOperationException(
-                    "the QuarkWord side cannot make these fixtures yet: " + String.join(", ", refused));
         }
     }
 

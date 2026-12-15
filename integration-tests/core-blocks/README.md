@@ -53,8 +53,10 @@ Then the same with `-DtestDb=mysql`. The parity runs need php 8.4 with mysqli an
 ## The QuarkWord side
 
 `QuarkWordRenderSide` builds the fixtures through QuarkWord's APIs (options, imported profiles with their descriptions
-and memberships, terms, posts with kept ids, uploads, featured images), as the fixtures' administrator, and renders each
-case through the front module's own route with the case's cookies, preview session and option overrides, its writes made
-before and undone after, and the clock pinned to the second WordPress rendered at. `ProbeBlocks` are the Java twins of
-the harness's probe blocks. Classic menus, template theme and area terms, a case whose `$_GET` differs from its URL and
-a case-level permalink structure are refused with a message until a family needs them.
+and memberships, terms, posts with kept ids, template themes and areas as their terms, uploads, featured images), as the
+fixtures' administrator, and renders each case through the front module's own route with the case's cookies, preview
+session and option overrides, its writes made before and undone after, and the clock pinned to the second WordPress
+rendered at. `ProbeBlocks` are the Java twins of the harness's probe blocks. `ItParityPatterns` registers the `base`
+fixtures' block patterns when the application starts (the pattern registry is read once), and the side refuses fixtures
+with a pattern the application did not register as given. Classic menus, a case whose `$_GET` differs from its URL and a case that both writes and sets its
+own permalink structure are refused with a message until a family needs them.
