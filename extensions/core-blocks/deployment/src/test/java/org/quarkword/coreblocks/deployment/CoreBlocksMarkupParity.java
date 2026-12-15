@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.agroal.api.AgroalDataSource;
+import io.quarkus.agroal.DataSource.DataSourceLiteral;
+import io.quarkus.arc.Arc;
 import io.quarkus.test.QuarkusExtensionTest;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -132,11 +135,43 @@ public final class CoreBlocksMarkupParity {
     /** The test application of {@code theme}'s run, with WordPress's settings for the theme. */
     static QuarkusExtensionTest app(String theme, Class<?> test) {
         return RecordedThemeSettings.install(
-                theme, test, CoreBlocksMarkupParity.class, CoreRenders.class, MarkupArbitraries.class);
+                theme, test, CoreBlocksMarkupParity.class, CoreRenders.class, MarkupArbitraries.class, Jdbc.class);
     }
 
-    /** Runs {@code theme}'s comparison. */
+    /**
+     * Runs {@code theme}'s comparison on a site that WordPress's driver also boots: the main site's {@code home} and
+     * {@code siteurl} are {@code http://example.org} and its name is {@code Test} while it runs, then they are put back.
+     */
     static void run(String theme, BlockRendering rendering, List<ContentFilter> chain) throws Exception {
+        AgroalDataSource dataSource = Arc.container()
+                .select(AgroalDataSource.class, new DataSourceLiteral("quarkword"))
+                .get();
+        Map<String, String> before = new LinkedHashMap<>();
+        for (Map.Entry<String, String> option : DRIVER_SITE.entrySet()) {
+            List<String> row = Jdbc.firstRow(
+                    dataSource, "select value from qw_option where site_id = 1 and name = ?", option.getKey());
+            assertThat(row).as("the main site's %s", option.getKey()).hasSize(1);
+            before.put(option.getKey(), row.get(0));
+        }
+        try {
+            DRIVER_SITE.forEach((name, json) -> siteOption(dataSource, name, json));
+            compare(theme, rendering, chain);
+        } finally {
+            before.forEach((name, json) -> siteOption(dataSource, name, json));
+        }
+    }
+
+    /** The main site's options as WordPress's driver sets them, as JSON texts. */
+    private static final Map<String, String> DRIVER_SITE =
+            Map.of("home", "\"http://example.org\"", "siteurl", "\"http://example.org\"", "blogname", "\"Test\"");
+
+    private static void siteOption(AgroalDataSource dataSource, String name, String json) {
+        String value = TestDb.kind().equals("postgresql") ? "cast(? as json)" : "?";
+        Jdbc.update(
+                dataSource, "update qw_option set value = " + value + " where site_id = 1 and name = ?", json, name);
+    }
+
+    private static void compare(String theme, BlockRendering rendering, List<ContentFilter> chain) throws Exception {
         Optional<List<String>> filter = familyFilter();
         List<MarkupCase> all = allCases();
         List<MarkupCase> cases = new ArrayList<>();
