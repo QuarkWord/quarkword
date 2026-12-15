@@ -341,6 +341,46 @@ class QueryDbTest {
         assertThat(padded("shelf", "category")).containsExactly("A=1", "B=1", "Low=1", "Top=1");
     }
 
+    @Test
+    void paddedCountsOfMoreTermsThanOneStatementBinds() throws Exception {
+        // more result terms than PostgreSQL binds in one statement (65,535); a post whose terms come first and last
+        // by name, on both sides of any split, still counts once at their common parent
+        TermId top = term("region", "Top", null, 0);
+        TermId first = term("region", "Alpha", top, 1);
+        for (int from = 0; from < 70_000; from += 500) {
+            StringBuilder sql =
+                    new StringBuilder("insert into qw_term (site_id, taxonomy, name, slug, description) values ");
+            Object[] params = new Object[500 * 4];
+            for (int k = 0; k < 500; k++) {
+                sql.append(k == 0 ? "" : ", ").append("(?, ?, ?, ?, '')");
+                params[k * 4] = site.value();
+                params[k * 4 + 1] = "region";
+                params[k * 4 + 2] = "Bulk %06d".formatted(from + k);
+                params[k * 4 + 3] = "bulk-%06d".formatted(from + k);
+            }
+            Jdbc.update(dataSource, sql.toString(), params);
+        }
+        TermId last = term("region", "Zulu", top, 1);
+        PostId both = TestData.post(dataSource, site, "post", "publish", "both", "Both");
+        PostId one = TestData.post(dataSource, site, "post", "publish", "one", "One");
+        TestData.assign(dataSource, site, both, first);
+        TestData.assign(dataSource, site, both, last);
+        TestData.assign(dataSource, site, one, first);
+        List<TermSnapshot> padded = Identities.onSite(
+                site,
+                Identities.system(),
+                () -> terms.query(TermQuery.builder()
+                        .taxonomies("region")
+                        .hideEmpty(false)
+                        .padCounts(true)
+                        .build()));
+        assertThat(padded).hasSize(70_003);
+        assertThat(padded.stream()
+                        .filter(term -> !term.name().startsWith("Bulk "))
+                        .map(term -> term.name() + "=" + term.count()))
+                .containsExactly("Alpha=2", "Top=2", "Zulu=1");
+    }
+
     private List<String> padded(String... taxonomies) throws Exception {
         return Identities.onSite(
                         site,

@@ -6,6 +6,7 @@ import jakarta.persistence.TypedQuery;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -15,6 +16,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TaxonomyDefinition;
@@ -28,6 +31,9 @@ import org.quarkword.taxonomy.TermSnapshot;
 /** WordPress's {@code WP_Term_Query}: the query's SQL part, then the hierarchy steps WordPress takes in PHP. */
 @ApplicationScoped
 public class TermQueries {
+
+    /** Term ids one padded-count statement binds, well below the bound-parameter limit of both databases. */
+    private static final int ID_CHUNK = 1000;
 
     @Inject
     TermRepository terms;
@@ -417,26 +423,33 @@ public class TermQueries {
             long[] countedFor = new long[results.size()];
             Arrays.fill(countedFor, -1);
             // the rows come by post: a post walks up from each of its terms and stops at a term it already counted
-            terms.getEntityManager()
-                    .createQuery(
-                            "select a.termId, a.postId from TermAssignmentEntity a, PostEntity p where a.siteId = :site"
-                                    + " and p.siteId = :site and p.id = a.postId and a.termId in :ids"
-                                    + " and p.type in :types and p.status = 'publish' order by a.postId",
-                            Object[].class)
-                    .setParameter("site", TenantIds.param(site))
-                    .setParameter("ids", ids)
-                    .setParameter("types", taxonomy.objectTypes())
-                    .getResultStream()
-                    .forEach(row -> {
-                        long post = (Long) row[1];
-                        Integer at = place.get(TermId.of((Long) row[0]));
-                        int i = at == null ? -1 : at;
-                        while (i >= 0 && countedFor[i] != post) {
-                            countedFor[i] = post;
-                            touched[i]++;
-                            i = parentPlace[i];
-                        }
-                    });
+            Consumer<Object[]> walk = row -> {
+                long post = (Long) row[1];
+                Integer at = place.get(TermId.of((Long) row[0]));
+                int i = at == null ? -1 : at;
+                while (i >= 0 && countedFor[i] != post) {
+                    countedFor[i] = post;
+                    touched[i]++;
+                    i = parentPlace[i];
+                }
+            };
+            if (ids.size() <= ID_CHUNK) {
+                try (Stream<Object[]> rows = assignments(site, ids, taxonomy)) {
+                    rows.forEach(walk);
+                }
+            } else {
+                // the ids in chunks, each well below the drivers' limit on bound parameters; a post's rows from every
+                // chunk brought together again, so it still counts once at each term it reaches
+                List<Object[]> rows = new ArrayList<>();
+                for (int from = 0; from < ids.size(); from += ID_CHUNK) {
+                    try (Stream<Object[]> chunk =
+                            assignments(site, ids.subList(from, Math.min(ids.size(), from + ID_CHUNK)), taxonomy)) {
+                        chunk.forEach(rows::add);
+                    }
+                }
+                rows.sort(Comparator.comparingLong(row -> (Long) row[1]));
+                rows.forEach(walk);
+            }
             for (int i = 0; i < results.size(); i++) {
                 if (touched[i] > 0) {
                     counts.put(results.get(i).id(), touched[i]);
@@ -460,6 +473,20 @@ public class TermQueries {
                                 term.version())
                         : term)
                 .toList();
+    }
+
+    /** The published posts of {@code taxonomy}'s types assigned to the terms {@code ids}, as (term, post) rows by post. */
+    private Stream<Object[]> assignments(SiteId site, List<Long> ids, TaxonomyDefinition taxonomy) {
+        return terms.getEntityManager()
+                .createQuery(
+                        "select a.termId, a.postId from TermAssignmentEntity a, PostEntity p where a.siteId = :site"
+                                + " and p.siteId = :site and p.id = a.postId and a.termId in :ids"
+                                + " and p.type in :types and p.status = 'publish' order by a.postId",
+                        Object[].class)
+                .setParameter("site", TenantIds.param(site))
+                .setParameter("ids", ids)
+                .setParameter("types", taxonomy.objectTypes())
+                .getResultStream();
     }
 
     /**
