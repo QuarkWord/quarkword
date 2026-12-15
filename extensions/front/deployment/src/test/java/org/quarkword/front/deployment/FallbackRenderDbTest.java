@@ -8,12 +8,20 @@ import io.quarkus.test.QuarkusExtensionTest;
 import io.restassured.RestAssured;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import io.vertx.core.Vertx;
+import io.vertx.core.http.HttpClient;
+import io.vertx.core.http.HttpClientOptions;
+import io.vertx.core.http.HttpClientResponse;
+import io.vertx.core.http.HttpMethod;
+import io.vertx.core.http.HttpVersion;
+import io.vertx.core.http.RequestOptions;
 import jakarta.inject.Inject;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,7 +47,7 @@ class FallbackRenderDbTest {
 
     @RegisterExtension
     static final QuarkusExtensionTest app =
-            FrontApp.withBlocksRender(FallbackRenderDbTest.class, StoringOutputFilter.class);
+            FrontApp.withBlocksRender(FallbackRenderDbTest.class, StoringOutputFilter.class, RequestHostProbe.class);
 
     @Inject
     @DataSource("quarkword")
@@ -50,6 +58,9 @@ class FallbackRenderDbTest {
 
     @Inject
     SystemIdentity system;
+
+    @Inject
+    Vertx vertx;
 
     /** The inline style WordPress prints at the start of every page's head. */
     static final String AUTO_SIZES = "<style id=\"wp-img-auto-sizes-contain-inline-css\">\n"
@@ -252,6 +263,42 @@ class FallbackRenderDbTest {
                 .extract()
                 .asString());
         assertThat(wrong).doesNotContain("gallery");
+    }
+
+    @Test
+    void theRenderKnowsTheRequestsHost() {
+        // the Host header as sent, as WordPress's blocks read HTTP_HOST
+        PostId id = post("host", "Host", "<p>at {request-host}</p>");
+        assertThat(content(page("p=" + id.value()))).contains("<p>at " + host + "</p>");
+    }
+
+    @Test
+    void anHttp2RequestNamesItsHostInItsAuthority() throws Exception {
+        // HTTP/2 names the host in :authority and sends no Host header; WordPress's server fills HTTP_HOST from it
+        PostId id = post("authority", "Authority", "<p>at {request-host}</p>");
+        HttpClient client = vertx.createHttpClient(
+                new HttpClientOptions().setProtocolVersion(HttpVersion.HTTP_2).setHttp2ClearTextUpgrade(false));
+        try {
+            HttpClientResponse response = client.request(new RequestOptions()
+                            .setMethod(HttpMethod.GET)
+                            .setHost("localhost")
+                            .setPort(RestAssured.port)
+                            .setURI("/?p=" + id.value()))
+                    .compose(request -> request.send())
+                    .toCompletionStage()
+                    .toCompletableFuture()
+                    .get(10, TimeUnit.SECONDS);
+            String page = response.body()
+                    .toCompletionStage()
+                    .toCompletableFuture()
+                    .get(10, TimeUnit.SECONDS)
+                    .toString();
+            assertThat(response.version()).isEqualTo(HttpVersion.HTTP_2);
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(content(page)).contains("<p>at " + host + "</p>");
+        } finally {
+            client.close().toCompletionStage().toCompletableFuture().get(10, TimeUnit.SECONDS);
+        }
     }
 
     @Test

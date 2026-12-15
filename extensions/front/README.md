@@ -126,7 +126,7 @@ page of a `<!--nextpage-->` post (the posts module's `ContentPages`; `?page=2`, 
 it, which is a 404 anyway), on which the first more tag (`<!--more-->`, `<!--more Read on-->`: its text is dropped)
 becomes `<span id="more-{id}"></span>`, the `core/more` block's delimiters removed first, and the text before it goes
 with `<!--noteaser-->` on a post of one page or on page 1. That text goes through the content filters as the main loop's
-post (WordPress's global post is the post, the request's scheme is the page's, and a post's password counts as given
+post (WordPress's global post is the post, the request's scheme is the page's and its host the one the request named (`Host`, or HTTP/2's `:authority`), and a post's password counts as given
 when the request's post-password cookie unlocks that post, so another post's protected gallery shows to a visitor who
 entered its password), then every `]]>` is written `]]&gt;`. With the blocks-render module in the application these
 filters are WordPress's `the_content` and `the_title` chains, so blocks, shortcodes, embeds, `wpautop`, `wptexturize`,

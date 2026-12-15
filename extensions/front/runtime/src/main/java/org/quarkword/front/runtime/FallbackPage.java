@@ -116,10 +116,15 @@ public class FallbackPage implements FrontRenderer {
 
     /**
      * The rendering of one post: the post as WordPress's global post, in the main loop for the shown post of a
-     * singular page, the request's scheme, and whose password the request's cookie gives.
+     * singular page, the request's scheme and host, and whose password the request's cookie gives.
      */
     private record Rendering(
-            SiteId site, Optional<RenderPost> post, boolean mainLoop, boolean secure, Predicate<PostId> given)
+            SiteId site,
+            Optional<RenderPost> post,
+            boolean mainLoop,
+            boolean secure,
+            Optional<String> requestHost,
+            Predicate<PostId> given)
             implements RenderContext {
 
         @Override
@@ -257,7 +262,27 @@ public class FallbackPage implements FrontRenderer {
 
     /** The rendering of {@code post}, as the main loop's post or not. */
     private Rendering rendering(PostSnapshot post, boolean mainLoop) {
-        return new Rendering(post.site(), Optional.of(post.renderPost()), mainLoop, urls.isSsl(), this::passwordGiven);
+        return new Rendering(
+                post.site(),
+                Optional.of(post.renderPost()),
+                mainLoop,
+                urls.isSsl(),
+                requestHost(),
+                this::passwordGiven);
+    }
+
+    /**
+     * The host the request named ({@code Host}, or HTTP/2's {@code :authority}) with its port when one was given, from
+     * the front end's entry, as PHP's {@code $_SERVER['HTTP_HOST']} holds it; empty without one.
+     */
+    private Optional<String> requestHost() {
+        RoutingContext context = current.getCurrent();
+        if (context != null
+                && context.get(FrontRoute.ENTRY) instanceof FrontRoute.Entry entry
+                && !entry.host().isEmpty()) {
+            return Optional.of(entry.host());
+        }
+        return Optional.empty();
     }
 
     /**
