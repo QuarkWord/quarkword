@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockPattern;
 import org.quarkword.blocks.BlockPatternProvider;
+import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.runtime.Pipeline;
 import org.quarkword.blocksrender.runtime.ScopeAccess;
 import org.quarkword.core.RenderContext;
@@ -33,8 +34,8 @@ import org.quarkword.posts.PostSnapshot;
 /**
  * Two visitors at the same moment, each rendering the site and structure blocks of its own page: the requests meet
  * inside those blocks (a step both reach), so each holds its marks while the other renders. Each request keeps its
- * own seen guards (a synced pattern or a pattern the other request is rendering still renders once here) and shows
- * its own site's structures only. The structure block tasks add their counters and flags here.
+ * own seen guards (a synced pattern, a pattern or a template part the other request is rendering still renders once
+ * here) and shows its own site's structures only. The structure block tasks add their counters and flags here.
  */
 class SiteBlocksIsolationDbTest {
 
@@ -80,6 +81,9 @@ class SiteBlocksIsolationDbTest {
     @Inject
     Pipeline pipeline;
 
+    @Inject
+    ThemeSupports theme;
+
     @AfterEach
     void cleanUp() throws Exception {
         steps.barrier = null;
@@ -88,14 +92,18 @@ class SiteBlocksIsolationDbTest {
 
     @Test
     void twoRequestsShareNoCounterFlagOrGuard() throws Exception {
-        // the same synced pattern and the same pattern in two requests on one site: each request is inside both
-        // while the other is too, and each shows each once, with its nested copy empty
+        // the same synced pattern, the same pattern and the same template part in two requests on one site: each
+        // request is inside each while the other is too, and each shows each once, with its nested copy empty
         PostSnapshot shared = fixtures.syncedPattern("tmp", "publish", "");
         fixtures.update(shared, paragraph("s") + STEP + block(shared));
-        String page = block(shared) + "<!-- wp:pattern {\"slug\":\"qw-test/stepping\"} /-->";
+        String part = "<!-- wp:template-part {\"slug\":\"stepping\"} /-->";
+        fixtures.templatePart(theme.stylesheet(), "stepping", null, paragraph("t") + STEP + part, "publish");
+        String page = block(shared) + "<!-- wp:pattern {\"slug\":\"qw-test/stepping\"} /-->" + part;
         List<String> same = concurrently(List.of(PostFixtures.MAIN, PostFixtures.MAIN), List.of(page, page));
         for (String html : same) {
-            assertThat(html).isEqualTo(P_OPEN + "s</p>" + P_OPEN + "p</p>");
+            assertThat(html)
+                    .isEqualTo(P_OPEN + "s</p>" + P_OPEN + "p</p><div class=\"wp-block-template-part\">" + P_OPEN
+                            + "t</p></div>");
         }
 
         // two sites: each request shows its own site's synced pattern, and nothing for the other site's ref

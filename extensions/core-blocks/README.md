@@ -833,6 +833,26 @@ no-results and total) each build the query from the block context's `query` and 
   WordPress that displays errors prints a "block rendering halted" message. The registered markup gets the
   block-hooks pass the pattern registry runs, is rendered with `do_blocks`, and the rendered markup then gets
   `autoembed`; no shortcode or other content filter runs.
+- `core/template-part` (`TemplatePartRenderer`): `<tag wrapper>content</tag>` for the template part its `slug`
+  names. The `slug` must be a text, and the `theme` the active stylesheet exactly (an absent theme, or one that is no
+  text, is the active stylesheet; `""` or any other text writes nothing). The part is the newest published
+  `wp_template_part` whose `wp_theme` term is named as that theme (by name, ignoring case, whatever the term's slug,
+  as WordPress's query compares it on MySQL; accents and other collation equivalences are not folded) and whose slug
+  is the given one sanitized as a slug from a URL (`../header`, `HEADER` and `" header "` find `header`), with its content after the block-hooks pass for the part and the name of its
+  first area term; else the theme's file part from `TemplatePartFiles` (asked only for a slug that is not empty and
+  passes WordPress's `validate_file`), which no theme provides before the theme engine (D76). A draft, pending,
+  private or trashed part is never used, whoever views; no part writes nothing. The block is guarded for the request
+  by `theme//slug` with the slug as written, only while the part's blocks render: a part holding itself, or a ring
+  of parts, shows each once, and the guarded copy writes nothing (a debug install of WordPress that displays errors
+  prints a message there). The content gets WordPress's block content filters (`shortcode_unautop`,
+  `do_shortcode`, `do_blocks`, `wptexturize`, `convert_smilies`, the content tags in the `template_part_<area>`
+  context, `autoembed`; no `wpautop`), and every `]]>` becomes `]]&gt;`. The area is the part's `header`, `footer` or
+  `navigation-overlay`, anything else `uncategorized`; a header part's media are in the viewport wherever it renders.
+  The tag is the `tagName` when PHP does not call it empty and WordPress's `tag_escape` leaves it unchanged
+  (`section`, `my-tag:x_1`; not `H2` or `h<1`), else `header`, `footer` or `div` for the area. Security note: the tag
+  name is mirrored as WordPress mirrors it, so a saved `tagName` of `script` writes a `<script>` element around the
+  part. Only a user who may edit the site's templates (`edit_theme_options`) saves the block in a template or a
+  part; a site that lets others save template-part blocks in posts should keep in mind that WordPress does the same.
 
 ## Configuration
 
@@ -1041,11 +1061,12 @@ blocks module's, and the oEmbed limit blocks-render's:
   saved attributes and requests built to hurt a page (a megabyte name, tagline or request address, NULs, PHP's casts
   of a level, a logo width or the log-in block's flags, the forms of the logo option) against WordPress's output, each
   render within its bound.
-- The structure blocks have hand tests (`SyncedPatternDbTest`, `PatternTest` and `StructureHooksDbTest`) with
-  values taken from WordPress 7.1.3 runs. `SiteVisibilityDbTest` checks what they show to a visitor, an author and
-  an administrator, `SiteBlocksIsolationDbTest` that two requests rendering the same structures at once keep their
-  guards and sites apart, and `HostileSiteBlocksTest` their saved refs and slugs. `SiteDepthTest` renders synced
-  patterns and patterns that reach themselves cold, beside `PostContentDepthTest` and `ListDepthTest` in the same run.
+- The structure blocks have hand tests (`SyncedPatternDbTest`, `PatternTest`, `TemplatePartDbTest` and
+  `StructureHooksDbTest`) with values taken from WordPress 7.1.3 runs. `SiteVisibilityDbTest` checks what they show
+  to a visitor, an author and an administrator, `SiteBlocksIsolationDbTest` that two requests rendering the same
+  structures at once keep their guards and sites apart, and `HostileSiteBlocksTest` their saved refs, slugs, themes
+  and tag names. `SiteDepthTest` renders synced patterns, patterns and template parts that reach themselves cold,
+  beside `PostContentDepthTest` and `ListDepthTest` in the same run.
 
 ## Differences from WordPress
 
@@ -1121,4 +1142,5 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D68 | (no longer a difference: the block renderer endpoint gives its query string to the renderers, so the calendar reads its `w` as WordPress reads `$_GET['w']`) |
 | D73 | loginout's `displayLoginAsForm` for a visitor renders the log-in link, keeping WordPress's `has-login-form` class; the link follows `redirectToCurrent`, where WordPress's form always returns to the current address (its hidden `redirect_to`). QuarkWord signs users in through its identity provider, never through a front-end password form; WordPress prints `wp_login_form` (a form posting a user name and password to `wp-login.php`). The log-out link carries no `_wpnonce`, where WordPress adds a per-user nonce that its `wp-login.php` checks before it signs the user out. |
 | D75 | A pattern block naming one of WordPress's core patterns (`core/query-standard-posts` and the like) or a theme's pattern renders nothing: neither is registered before the theme engine reads them (rest-wp-v2 D52). WordPress registers its core patterns and the active theme's patterns, and renders them. |
+| D76 | A template part found only as a theme file (`parts/<slug>.html`) renders nothing: no theme's files are read before the theme engine (the `TemplatePartFiles` it provides answers none). WordPress renders the file's blocks in the file's area. A part stored in the database renders as in WordPress, and wins over the file in both. |
 | D77 | A site title or site tagline `level` other than the JSON integer 0 that PHP does not read as an integer from 1 to 6 renders the block's default tag (`h1` for the title, `p` for the tagline), as post titles do (D36); WordPress writes the tag it gets (`<h7>`, `<h-1>`, `<h10>` for `"1e1"`, `<h9223372036854775807>`, `<h-9223372036854775808>` for `9223372036854775808`, and `<h0>` for `"0"`, `0.0`, `-0.0` and `1e400`). |

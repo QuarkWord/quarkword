@@ -171,6 +171,47 @@ public class PostFixtures {
         return create(changes);
     }
 
+    /**
+     * A template part (a {@code wp_template_part} post titled and named {@code slug}) on the main site holding
+     * {@code content}, with {@code status}, of theme {@code theme} and area {@code area} (none when null), both written
+     * as the post's {@code wp_theme} and {@code wp_template_part_area} terms by name, as WordPress's
+     * {@code wp_set_object_terms} writes them. The terms it makes are deleted with the post.
+     */
+    public PostSnapshot templatePart(String theme, String slug, String area, String content, String status)
+            throws Exception {
+        return templatePart(MAIN, theme, slug, area, content, status);
+    }
+
+    /** {@link #templatePart(String, String, String, String, String)} on {@code site}. */
+    public PostSnapshot templatePart(SiteId site, String theme, String slug, String area, String content, String status)
+            throws Exception {
+        PostSnapshot part = create(
+                site,
+                PostChanges.builder()
+                        .type("wp_template_part")
+                        .status(status)
+                        .title(slug)
+                        .slug(slug)
+                        .content(content));
+        named(part, "wp_theme", theme);
+        if (area != null) {
+            named(part, "wp_template_part_area", area);
+        }
+        return part;
+    }
+
+    /** Sets {@code post}'s terms of {@code taxonomy} to the term named {@code name}, made when missing. */
+    private void named(PostSnapshot post, String taxonomy, String name) throws Exception {
+        List<TermId> ids =
+                on(post.site(), () -> terms.setPostTerms(post.id(), taxonomy, List.of(TermRef.name(name)), false));
+        for (TermId id : ids) {
+            TermSnapshot term = on(post.site(), () -> terms.find(id, taxonomy)).orElseThrow();
+            if (createdTerms.stream().noneMatch(made -> made.id().equals(term.id()))) {
+                createdTerms.add(term);
+            }
+        }
+    }
+
     /** Moves {@code post} to the trash. */
     public void trash(PostSnapshot post) throws Exception {
         on(post.site(), () -> posts.trash(post.id()));

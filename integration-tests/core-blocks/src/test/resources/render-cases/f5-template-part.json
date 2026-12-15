@@ -1,0 +1,344 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "template-part-database",
+      "title": "a published header part: texturize and smilies, no wpautop, the area's tag",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "tp-header",
+            "id": 1701,
+            "type": "wp_template_part",
+            "title": "header",
+            "slug": "header",
+            "theme": "qwclassic",
+            "content": "<!-- wp:paragraph --><p>\"Hi\" -- it's :)</p><!-- /wp:paragraph -->\n\nline one\nline two",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "header"
+          }
+        ]
+      },
+      "markup": "<!-- wp:template-part {\"slug\":\"header\"} /-->"
+    },
+    {
+      "id": "template-part-refusals",
+      "title": "no slug, unknown slug, foreign theme, a traversal to a missing part, an empty theme, an empty slug, a slug that is no text; the area attribute is not read",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "tp-plain",
+            "id": 1702,
+            "type": "wp_template_part",
+            "title": "plain",
+            "slug": "plain",
+            "theme": "qwclassic",
+            "content": "<!-- wp:paragraph --><p>p</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "[none]<!-- wp:template-part  /-->[unknown]<!-- wp:template-part {\"slug\":\"nope\"} /-->[foreign]<!-- wp:template-part {\"slug\":\"plain\",\"theme\":\"twentytwentyfive\"} /-->[traversal]<!-- wp:template-part {\"slug\":\"../header\"} /-->[emptytheme]<!-- wp:template-part {\"slug\":\"plain\",\"theme\":\"\"} /-->[emptyslug]<!-- wp:template-part {\"slug\":\"\"} /-->[slug5]<!-- wp:template-part {\"slug\":5} /-->[area]<!-- wp:template-part {\"slug\":\"plain\",\"area\":\"header\"} /-->[end]"
+    },
+    {
+      "id": "template-part-hidden",
+      "title": "draft, private and pending parts, and a published part of another theme: nothing",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "tp-draft",
+            "id": 1703,
+            "type": "wp_template_part",
+            "title": "d",
+            "slug": "d",
+            "theme": "qwclassic",
+            "content": "<p>d</p>",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "header",
+            "status": "draft"
+          },
+          {
+            "ref": "tp-private",
+            "id": 1704,
+            "type": "wp_template_part",
+            "title": "pr",
+            "slug": "pr",
+            "theme": "qwclassic",
+            "content": "<p>pr</p>",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "header",
+            "status": "private"
+          },
+          {
+            "ref": "tp-pending",
+            "id": 1705,
+            "type": "wp_template_part",
+            "title": "pe",
+            "slug": "pe",
+            "theme": "qwclassic",
+            "content": "<p>pe</p>",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "header",
+            "status": "pending"
+          },
+          {
+            "ref": "tp-other",
+            "id": 1706,
+            "type": "wp_template_part",
+            "title": "footer",
+            "slug": "footer",
+            "theme": "twentytwentyfive",
+            "content": "<p>other theme</p>",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "footer"
+          }
+        ]
+      },
+      "markup": "[draft]<!-- wp:template-part {\"slug\":\"d\"} /-->[private]<!-- wp:template-part {\"slug\":\"pr\"} /-->[pending]<!-- wp:template-part {\"slug\":\"pe\"} /-->[other]<!-- wp:template-part {\"slug\":\"footer\"} /-->[end]"
+    },
+    {
+      "id": "template-part-self",
+      "title": "a part holding itself, one holding itself two groups down, a ring of two, and the first again",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "tp-loop",
+            "id": 1707,
+            "type": "wp_template_part",
+            "title": "loop",
+            "slug": "loop",
+            "theme": "qwclassic",
+            "content": "<!-- wp:paragraph --><p>outer</p><!-- /wp:paragraph --><!-- wp:template-part {\"slug\":\"loop\"} /-->",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "footer"
+          },
+          {
+            "ref": "tp-deep",
+            "id": 1708,
+            "type": "wp_template_part",
+            "title": "deep",
+            "slug": "deep",
+            "theme": "qwclassic",
+            "content": "<!-- wp:paragraph --><p>deep</p><!-- /wp:paragraph --><!-- wp:group --><div class=\"wp-block-group\"><!-- wp:group --><div class=\"wp-block-group\"><!-- wp:template-part {\"slug\":\"deep\"} /--></div><!-- /wp:group --></div><!-- /wp:group -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          },
+          {
+            "ref": "tp-ring-a",
+            "id": 1709,
+            "type": "wp_template_part",
+            "title": "ring-a",
+            "slug": "ring-a",
+            "theme": "qwclassic",
+            "content": "<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><!-- wp:template-part {\"slug\":\"ring-b\"} /-->",
+            "dateLocal": "2026-04-10 10:00:00"
+          },
+          {
+            "ref": "tp-ring-b",
+            "id": 1710,
+            "type": "wp_template_part",
+            "title": "ring-b",
+            "slug": "ring-b",
+            "theme": "qwclassic",
+            "content": "<!-- wp:paragraph --><p>b</p><!-- /wp:paragraph --><!-- wp:template-part {\"slug\":\"ring-a\"} /-->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:template-part {\"slug\":\"loop\"} /-->[deep]<!-- wp:template-part {\"slug\":\"deep\"} /-->[ring]<!-- wp:template-part {\"slug\":\"ring-a\"} /-->[again]<!-- wp:template-part {\"slug\":\"loop\"} /-->"
+    },
+    {
+      "id": "template-part-slugs",
+      "title": "slugs sanitized for the query, the guard keyed by the slug as written",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "tp-plain2",
+            "id": 1711,
+            "type": "wp_template_part",
+            "title": "plain",
+            "slug": "plain",
+            "theme": "qwclassic",
+            "content": "<!-- wp:paragraph --><p>p</p><!-- /wp:paragraph --><!-- wp:template-part {\"slug\":\"../plain\"} /-->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "[a]<!-- wp:template-part {\"slug\":\"../plain\"} /-->[b]<!-- wp:template-part {\"slug\":\"PLAIN\"} /-->[c]<!-- wp:template-part {\"slug\":\" plain \"} /-->[d]<!-- wp:template-part {\"slug\":\"pla%69n\"} /-->[e]<!-- wp:template-part {\"slug\":\"Plain\"} /-->[end]"
+    },
+    {
+      "id": "template-part-areas-tags",
+      "title": "the areas' tags, an unknown area, and tagName variants",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "tp-a-plain",
+            "id": 1712,
+            "type": "wp_template_part",
+            "title": "plain",
+            "slug": "plain",
+            "theme": "qwclassic",
+            "content": "<p>p</p>",
+            "dateLocal": "2026-04-10 10:00:00"
+          },
+          {
+            "ref": "tp-a-weird",
+            "id": 1713,
+            "type": "wp_template_part",
+            "title": "weird",
+            "slug": "weird",
+            "theme": "qwclassic",
+            "content": "<p>w</p>",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "sidebar"
+          },
+          {
+            "ref": "tp-a-hd",
+            "id": 1714,
+            "type": "wp_template_part",
+            "title": "hd",
+            "slug": "hd",
+            "theme": "qwclassic",
+            "content": "<p>h</p>",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "header"
+          },
+          {
+            "ref": "tp-a-ft",
+            "id": 1715,
+            "type": "wp_template_part",
+            "title": "ft",
+            "slug": "ft",
+            "theme": "qwclassic",
+            "content": "<p>f</p>",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "footer"
+          },
+          {
+            "ref": "tp-a-ov",
+            "id": 1716,
+            "type": "wp_template_part",
+            "title": "ov",
+            "slug": "ov",
+            "theme": "qwclassic",
+            "content": "<p>o</p>",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "navigation-overlay"
+          }
+        ]
+      },
+      "markup": "[none]<!-- wp:template-part {\"slug\":\"plain\"} /-->[sidebar]<!-- wp:template-part {\"slug\":\"weird\"} /-->[header]<!-- wp:template-part {\"slug\":\"hd\"} /-->[footer]<!-- wp:template-part {\"slug\":\"ft\"} /-->[overlay]<!-- wp:template-part {\"slug\":\"ov\"} /-->[section]<!-- wp:template-part {\"slug\":\"hd\",\"tagName\":\"section\"} /-->[h_lt]<!-- wp:template-part {\"slug\":\"hd\",\"tagName\":\"h<1\"} /-->[H2]<!-- wp:template-part {\"slug\":\"hd\",\"tagName\":\"H2\"} /-->[script]<!-- wp:template-part {\"slug\":\"hd\",\"tagName\":\"script\"} /-->[empty]<!-- wp:template-part {\"slug\":\"hd\",\"tagName\":\"\"} /-->[zero]<!-- wp:template-part {\"slug\":\"hd\",\"tagName\":\"0\"} /-->[img]<!-- wp:template-part {\"slug\":\"hd\",\"tagName\":\"img src=x\"} /-->[nul]<!-- wp:template-part {\"slug\":\"hd\",\"tagName\":\"div\\u0000\"} /-->[custom]<!-- wp:template-part {\"slug\":\"hd\",\"tagName\":\"my-tag:x_1\"} /-->[Section]<!-- wp:template-part {\"slug\":\"hd\",\"tagName\":\"Section\"} /-->[int]<!-- wp:template-part {\"slug\":\"hd\",\"tagName\":5} /-->[wrapper]<!-- wp:template-part {\"slug\":\"hd\",\"className\":\"x\",\"anchor\":\"top\"} /-->[end]"
+    },
+    {
+      "id": "template-part-cdata",
+      "title": "]]> replaced inside a script and outside",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "tp-cdata",
+            "id": 1717,
+            "type": "wp_template_part",
+            "title": "cdata",
+            "slug": "cdata",
+            "theme": "qwclassic",
+            "content": "<!-- wp:html --><script>//<![CDATA[ x ]]></script><!-- /wp:html --><p>a ]]> b</p>",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:template-part {\"slug\":\"cdata\"} /-->"
+    },
+    {
+      "id": "template-part-loading",
+      "title": "loading attributes after the main query, outside the loop: the header part's images in the viewport, the other areas lazy",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "tp-i-header",
+            "id": 1718,
+            "type": "wp_template_part",
+            "title": "header",
+            "slug": "header",
+            "theme": "qwclassic",
+            "content": "<p><img src=\"http://example.org/h1.jpg\" width=\"800\" height=\"600\" alt=\"h1\"><img src=\"http://example.org/h2.jpg\" width=\"800\" height=\"600\" alt=\"h2\"><img src=\"http://example.org/h3.jpg\" width=\"100\" height=\"100\" alt=\"h3\"></p>",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "header"
+          },
+          {
+            "ref": "tp-i-footer",
+            "id": 1719,
+            "type": "wp_template_part",
+            "title": "footer",
+            "slug": "footer",
+            "theme": "qwclassic",
+            "content": "<p><img src=\"http://example.org/f1.jpg\" width=\"800\" height=\"600\" alt=\"f1\"></p>",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "footer"
+          },
+          {
+            "ref": "tp-i-plain",
+            "id": 1720,
+            "type": "wp_template_part",
+            "title": "plain",
+            "slug": "plain",
+            "theme": "qwclassic",
+            "content": "<p><img src=\"http://example.org/u1.jpg\" width=\"800\" height=\"600\" alt=\"u1\"></p>",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:template-part {\"slug\":\"header\"} /-->[f]<!-- wp:template-part {\"slug\":\"footer\"} /-->[u]<!-- wp:template-part {\"slug\":\"plain\"} /-->"
+    },
+    {
+      "id": "template-part-loading-loop",
+      "title": "parts in a single post's content, in the loop: their own content tags give nothing while the_content runs, and the content's pass decides every image",
+      "url": "/?p={id:alpha}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "tp-i-header-loop",
+            "id": 1721,
+            "type": "wp_template_part",
+            "title": "header",
+            "slug": "header",
+            "theme": "qwclassic",
+            "content": "<p><img src=\"http://example.org/h1.jpg\" width=\"800\" height=\"600\" alt=\"h1\"><img src=\"http://example.org/h2.jpg\" width=\"800\" height=\"600\" alt=\"h2\"><img src=\"http://example.org/h3.jpg\" width=\"100\" height=\"100\" alt=\"h3\"></p>",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "header"
+          },
+          {
+            "ref": "tp-i-footer-loop",
+            "id": 1722,
+            "type": "wp_template_part",
+            "title": "footer",
+            "slug": "footer",
+            "theme": "qwclassic",
+            "content": "<p><img src=\"http://example.org/f1.jpg\" width=\"800\" height=\"600\" alt=\"f1\"></p>",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "footer"
+          },
+          {
+            "ref": "tp-i-plain-loop",
+            "id": 1723,
+            "type": "wp_template_part",
+            "title": "plain",
+            "slug": "plain",
+            "theme": "qwclassic",
+            "content": "<p><img src=\"http://example.org/u1.jpg\" width=\"800\" height=\"600\" alt=\"u1\"></p>",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:template-part {\"slug\":\"header\"} /-->[f]<!-- wp:template-part {\"slug\":\"footer\"} /-->[u]<!-- wp:template-part {\"slug\":\"plain\"} /-->",
+      "mode": "the_content"
+    }
+  ]
+}

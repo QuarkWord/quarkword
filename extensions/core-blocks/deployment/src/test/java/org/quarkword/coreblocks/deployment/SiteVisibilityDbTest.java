@@ -15,6 +15,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
+import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.UserId;
 import org.quarkword.lib.wpblocks.Block;
@@ -46,6 +47,9 @@ class SiteVisibilityDbTest {
 
     @Inject
     BlockRendering rendering;
+
+    @Inject
+    ThemeSupports theme;
 
     @AfterEach
     void cleanUp() throws Exception {
@@ -90,6 +94,31 @@ class SiteVisibilityDbTest {
             assertThat(html.html()).as("%s", viewer).isEqualTo(expected);
             assertThat(html.styles()).as("%s", viewer).containsExactly("wp-block-paragraph", "wp-block-block");
         }
+
+        // template parts of the active theme: a published one, a draft and a private one, and another site's
+        // published part of the same theme and slug
+        String stylesheet = theme.stylesheet();
+        fixtures.templatePart(stylesheet, "shown", "header", SitePatterns.paragraph("part"), "publish");
+        fixtures.templatePart(stylesheet, "drafted", "header", SitePatterns.paragraph("draft"), "draft");
+        fixtures.templatePart(stylesheet, "hidden", "header", SitePatterns.paragraph("private"), "private");
+        fixtures.templatePart(other, stylesheet, "remote", "header", SitePatterns.paragraph("remote"), "publish");
+        String parts = "[pub]" + part("shown") + "[draft]" + part("drafted") + "[private]" + part("hidden") + "[other]"
+                + part("remote") + "[end]";
+        String shown = "[pub]<header class=\"wp-block-template-part\"><p class=\"wp-block-paragraph\">part</p>"
+                + "</header>[draft][private][other][end]";
+        for (Optional<UserId> viewer :
+                List.of(Optional.<UserId>empty(), Optional.of(author.id()), Optional.of(admin.id()))) {
+            CoreRenders.Rendered html = render(viewer, parts);
+            assertThat(html.html()).as("%s", viewer).isEqualTo(shown);
+            // the content tags queue their wp-img-auto-sizes-contain style here, in the page's head in WordPress (D6)
+            assertThat(html.styles())
+                    .as("%s", viewer)
+                    .containsExactly("wp-block-paragraph", "wp-img-auto-sizes-contain", "wp-block-template-part");
+        }
+    }
+
+    private static String part(String slug) {
+        return "<!-- wp:template-part {\"slug\":\"" + slug + "\"} /-->";
     }
 
     private static PostChanges.Builder owned(String status, UserId author, String content) {

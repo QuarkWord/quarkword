@@ -83,6 +83,7 @@ import org.quarkword.coreblocks.runtime.blocks.TabPanelRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TabsContextFilter;
 import org.quarkword.coreblocks.runtime.blocks.TabsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TagCloudRenderer;
+import org.quarkword.coreblocks.runtime.blocks.TemplatePartRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TermCountRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TermDescriptionRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TermNameRenderer;
@@ -185,7 +186,8 @@ class CoreBlocksProcessor {
                 SiteLogoRenderer.class,
                 LoginoutRenderer.class,
                 SyncedPatternRenderer.class,
-                PatternRenderer.class);
+                PatternRenderer.class,
+                TemplatePartRenderer.class);
     }
 
     /**

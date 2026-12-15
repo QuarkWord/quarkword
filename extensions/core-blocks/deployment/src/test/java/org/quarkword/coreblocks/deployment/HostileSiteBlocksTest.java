@@ -27,6 +27,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
+import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.runtime.Pipeline;
 import org.quarkword.core.PostId;
 import org.quarkword.coreblocks.deployment.LoginoutRequests.Request;
@@ -87,6 +88,9 @@ class HostileSiteBlocksTest {
 
     @Inject
     PostFixtures fixtures;
+
+    @Inject
+    ThemeSupports theme;
 
     @Inject
     @DataSource("quarkword")
@@ -491,6 +495,52 @@ class HostileSiteBlocksTest {
                     .as("ref %s", ref)
                     .isEqualTo("[end]");
         }
+    }
+
+    @Test
+    void templatePartAttributes() throws Exception {
+        // a template part's slug, theme and tagName as saved values: a megabyte each, a NUL, a tag with an attribute,
+        // and theme casts; within the bound, with WordPress's output
+        fixtures.templatePart(
+                theme.stylesheet(), "plain", null, "<!-- wp:paragraph --><p>p</p><!-- /wp:paragraph -->", "publish");
+        String div = "<div class=\"wp-block-template-part\"><p class=\"wp-block-paragraph\">p</p></div>";
+        // the first part rendered prepares the part query, which costs once per application, not per request
+        assertThat(CoreRenders.doBlocksOnThisThread(rendering, "<!-- wp:template-part {\"slug\":\"plain\"} /-->"))
+                .isEqualTo(div);
+        String megabyteSlug = "<!-- wp:template-part {\"slug\":\"" + "a".repeat(MEGABYTE) + "\"} /-->[end]";
+        assertThat(render("megabyte part slug", megabyteSlug.length(), megabyteSlug))
+                .isEqualTo("[end]");
+        String repeatedSlug = "<!-- wp:template-part {\"slug\":\"" + "plain".repeat(1 << 18) + "\"} /-->[end]";
+        assertThat(render("repeated part slug", repeatedSlug.length(), repeatedSlug))
+                .isEqualTo("[end]");
+        String megabyteTheme =
+                "<!-- wp:template-part {\"slug\":\"plain\",\"theme\":\"" + "a".repeat(MEGABYTE) + "\"} /-->[end]";
+        assertThat(render("megabyte part theme", megabyteTheme.length(), megabyteTheme))
+                .isEqualTo("[end]");
+        // a megabyte tag name that tag_escape keeps is written, as WordPress writes it
+        String megabyteTag =
+                "<!-- wp:template-part {\"slug\":\"plain\",\"tagName\":\"" + "a".repeat(MEGABYTE) + "\"} /-->[end]";
+        assertDigest(
+                render("megabyte part tag", megabyteTag.length(), megabyteTag),
+                2_097_228,
+                "57dff9bb08c0fa95b405fdb5d099cc83");
+        String[] attributes = {
+            "\"slug\":\"pla\\u0000in\"",
+            "\"slug\":\"plain\",\"tagName\":\"img src=x\"",
+            "\"slug\":\"plain\",\"tagName\":\"div\\u0000\"",
+            "\"slug\":\"plain\",\"tagName\":\"div onclick=x\"",
+            "\"slug\":\"plain\",\"theme\":5",
+            "\"slug\":\"plain\",\"theme\":[\"x\"]"
+        };
+        for (String given : attributes) {
+            String markup = "<!-- wp:template-part {" + given + "} /-->[end]";
+            assertThat(render("part " + given, markup.length(), markup))
+                    .as("%s", given)
+                    .isEqualTo(div + "[end]");
+        }
+        String nulTheme =
+                "<!-- wp:template-part {\"slug\":\"plain\",\"theme\":\"" + theme.stylesheet() + "\\u0000\"} /-->[end]";
+        assertThat(render("part theme with a NUL", nulTheme.length(), nulTheme)).isEqualTo("[end]");
     }
 
     // ---- helpers

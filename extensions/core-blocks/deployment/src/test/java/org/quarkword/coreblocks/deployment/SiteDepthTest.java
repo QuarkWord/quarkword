@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
+import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpblocks.WpBlocks;
 import org.quarkword.posts.PostChanges;
@@ -20,8 +21,8 @@ import org.quarkword.posts.PostSnapshot;
 
 /**
  * Site and structure blocks that reach themselves, rendered cold: in a JVM that only interprets ({@code -Xint}, the
- * {@code cold-depth} test run, {@code -Dcold.depth=true}), on a 512 KB stack. Synced patterns and patterns that hold
- * themselves, each other or a ring stop where WordPress 7.1.3's guards stop them (its php runs give the expected
+ * {@code cold-depth} test run, {@code -Dcold.depth=true}), on a 512 KB stack. Synced patterns, patterns and template parts
+ * that hold themselves, each other or a ring stop where WordPress 7.1.3's guards stop them (its php runs give the expected
  * markup, {@code ""} for each guarded copy), never overflow the stack, and stay within {@link Bounded}'s allocation
  * bound and the cold time budget. The default test run skips this class.
  */
@@ -56,6 +57,9 @@ class SiteDepthTest {
 
     @Inject
     BlockRendering rendering;
+
+    @Inject
+    ThemeSupports theme;
 
     @AfterEach
     void cleanUp() throws Exception {
@@ -98,6 +102,50 @@ class SiteDepthTest {
                 + " wp-block-group-is-layout-flow\"></div></div>";
         assertThat(render(block(grouped) + block(grouped)))
                 .isEqualTo(P_OPEN + "g</p>" + group + P_OPEN + "g</p>" + group);
+    }
+
+    @Test
+    void templatePartsReachingThemselvesStopAsWordPressDoes() throws Exception {
+        String stylesheet = theme.stylesheet();
+        String div = "<div class=\"wp-block-template-part\">";
+        String inner = "<div class=\"wp-block-group\"><div class=\"wp-block-group__inner-container is-layout-flow"
+                + " wp-block-group-is-layout-flow\">";
+        // a part holding itself two groups down shows once; a ring of two parts shows a, then b
+        fixtures.templatePart(
+                stylesheet,
+                "deep",
+                null,
+                SitePatterns.paragraph("deep") + "<!-- wp:group --><div class=\"wp-block-group\"><!-- wp:group -->"
+                        + "<div class=\"wp-block-group\">" + part("deep") + "</div><!-- /wp:group --></div>"
+                        + "<!-- /wp:group -->",
+                "publish");
+        fixtures.templatePart(stylesheet, "ring-a", null, SitePatterns.paragraph("a") + part("ring-b"), "publish");
+        fixtures.templatePart(stylesheet, "ring-b", null, SitePatterns.paragraph("b") + part("ring-a"), "publish");
+        assertThat(render(part("deep") + "[ring]" + part("ring-a")))
+                .isEqualTo(div + P_OPEN + "deep</p>" + inner + inner + "</div></div></div></div></div>[ring]" + div
+                        + P_OPEN + "a</p>" + div + P_OPEN + "b</p></div></div>");
+
+        // a part holding a pattern holding a synced pattern that holds the part, entered from the part and from the
+        // synced pattern
+        fixtures.templatePart(
+                stylesheet,
+                "chain",
+                null,
+                SitePatterns.paragraph("t") + "<!-- wp:pattern {\"slug\":\"qw-test/to-block\"} /-->",
+                "publish");
+        PostSnapshot back = fixtures.create(PostChanges.builder()
+                .type("wp_block")
+                .status("publish")
+                .title("Synced")
+                .content(SitePatterns.paragraph("b") + part("chain"))
+                .importId(SitePatterns.TO_BLOCK_REF));
+        assertThat(render(part("chain") + "[block]" + block(back)))
+                .isEqualTo(div + P_OPEN + "t</p>" + P_OPEN + "x</p>" + P_OPEN + "b</p></div>[block]" + P_OPEN + "b</p>"
+                        + div + P_OPEN + "t</p>" + P_OPEN + "x</p></div>");
+    }
+
+    private static String part(String slug) {
+        return "<!-- wp:template-part {\"slug\":\"" + slug + "\"} /-->";
     }
 
     @Test

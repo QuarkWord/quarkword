@@ -1,0 +1,94 @@
+package org.quarkword.coreblocks.runtime.blocks;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+
+/** The template part helpers against WordPress 7.1.3's {@code validate_file}, {@code tag_escape} and area tags. */
+class TemplatePartsTest {
+
+    @Test
+    void validateFileAndTagEscapeAsWordPress() {
+        // the values of WordPress's validate_file and tag_escape from its php run
+        Object[][] validate = {
+            {"", 0},
+            {"header", 0},
+            {"../header", 1},
+            {"../", 1},
+            {"a/../b", 1},
+            {"header/..", 0},
+            {"header/../", 0},
+            {"..header", 0},
+            {"header..", 0},
+            {"c:header", 2},
+            {"C:x", 2},
+            {"a\\..\\b", 1},
+            {"..\\x", 1},
+            {"x/..", 0},
+            {"../a/../b", 1},
+            {"./x", 0},
+            {"/abs", 0},
+            {"a:b", 2},
+            {"a..//", 0},
+            {"x//../", 0},
+            {"php://x", 0},
+            {"../..", 1},
+            {"..../", 0},
+            {"....//", 0},
+            {"a/..\\\\", 0},
+            {"\\\\\\\\..\\\\", 0},
+            {":x", 0},
+            {"x:", 2},
+            {".../", 0},
+            {"a/.../b", 1},
+            {"a\u0000../b", 1},
+            {"a..\\\\", 0},
+            // wp_normalize_path keeps a leading pair of slashes, and a pair after a line feed
+            {"//:x", 0},
+            {"///:x", 0},
+            {"\\\\:x", 0},
+            {"a//:x", 0},
+            {"\n//../x", 1},
+            {"x\n//..//", 0},
+            {"//../x", 1},
+            {"/:x", 2},
+            {"\\\\\\\\..", 0},
+            {"a///..//", 0}
+        };
+        for (Object[] row : validate) {
+            assertThat(TemplateParts.validateFile((String) row[0]))
+                    .as("validate_file %s", row[0])
+                    .isEqualTo(row[1]);
+        }
+        String[][] escape = {
+            {"H2", "h2"},
+            {"script", "script"},
+            {"h<1", "h1"},
+            {"img src=x", "imgsrcx"},
+            {"my-tag:x_1", "my-tag:x_1"},
+            {"div\u0000", "div"},
+            {"\u00e9", ""},
+            {"\u00dc-x", "-x"},
+            {"", ""}
+        };
+        for (String[] row : escape) {
+            assertThat(TemplateParts.tagEscape(row[0]))
+                    .as("tag_escape %s", row[0])
+                    .isEqualTo(row[1]);
+        }
+    }
+
+    @Test
+    void areasAndTheirTags() {
+        assertThat(TemplateParts.knownArea("header")).isEqualTo("header");
+        assertThat(TemplateParts.knownArea("footer")).isEqualTo("footer");
+        assertThat(TemplateParts.knownArea("navigation-overlay")).isEqualTo("navigation-overlay");
+        assertThat(TemplateParts.knownArea("uncategorized")).isEqualTo("uncategorized");
+        assertThat(TemplateParts.knownArea("sidebar")).isEqualTo("uncategorized");
+        assertThat(TemplateParts.knownArea("Header")).isEqualTo("uncategorized");
+        assertThat(TemplateParts.areaTag("header")).isEqualTo("header");
+        assertThat(TemplateParts.areaTag("footer")).isEqualTo("footer");
+        assertThat(TemplateParts.areaTag("navigation-overlay")).isEqualTo("div");
+        assertThat(TemplateParts.areaTag("uncategorized")).isEqualTo("div");
+    }
+}

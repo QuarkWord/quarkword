@@ -195,3 +195,14 @@ loginout-user html D73 the log-out link carries no _wpnonce; WordPress adds the 
 # A pattern naming a core or theme pattern renders nothing before the theme engine registers them.
 patterns-core html D75 core/query-standard-posts renders nothing; WordPress renders its core pattern, a Query of the latest post
 patterns-core styles D75 nothing is rendered, so no style is queued; WordPress queues the styles of its core pattern's blocks
+# A template part found only as a theme file renders nothing before the theme engine reads theme files.
+none html D76 a template part only a theme file holds renders nothing; the cases write database parts only, which render as in WordPress
+# A template part's content tags queue the image sizes fix's style; WordPress enqueues it in the page's head.
+template-part-database styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+template-part-refusals styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+template-part-self styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+template-part-slugs styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+template-part-areas-tags styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+template-part-cdata styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+template-part-loading styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+template-part-loading-loop styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
