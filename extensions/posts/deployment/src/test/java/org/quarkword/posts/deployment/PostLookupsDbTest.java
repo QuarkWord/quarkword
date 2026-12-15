@@ -19,6 +19,7 @@ import org.quarkword.core.SiteId;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostLookups;
 import org.quarkword.posts.PostLookups.DateParts;
+import org.quarkword.posts.PostLookups.TypeAndStatus;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
 
@@ -202,5 +203,39 @@ class PostLookupsDbTest {
                 .contains(moved.id());
         assertThat(onSite(() -> lookups.firstByOldSlugAndDate("post", "old-name", DateParts.of(2025, 0, 0))))
                 .contains(moved.id());
+    }
+
+    @Test
+    void typeAndStatusWhoeverAsks() throws Exception {
+        // a visitor learns the type and status of a draft, private, trashed or published menu, and of a page; a
+        // missing post and another site's post give nothing
+        PostSnapshot draft = post("wp_navigation", "draft", "draft-menu", "2025-11-01 08:00:00");
+        PostSnapshot hidden = post("wp_navigation", "private", "private-menu", "2025-11-01 08:00:00");
+        PostSnapshot trashed = post("wp_navigation", "publish", "old-menu", "2025-11-01 08:00:00");
+        onSite(() -> posts.trash(trashed.id()));
+        PostSnapshot published = post("wp_navigation", "publish", "menu", "2025-11-01 08:00:00");
+        PostSnapshot page = post("page", "publish", "about", "2025-11-01 08:00:00");
+        assertThat(visitor(draft.id())).contains(new TypeAndStatus("wp_navigation", "draft"));
+        assertThat(visitor(hidden.id())).contains(new TypeAndStatus("wp_navigation", "private"));
+        assertThat(visitor(trashed.id())).contains(new TypeAndStatus("wp_navigation", "trash"));
+        assertThat(visitor(published.id())).contains(new TypeAndStatus("wp_navigation", "publish"));
+        assertThat(visitor(page.id())).contains(new TypeAndStatus("page", "publish"));
+        assertThat(visitor(PostId.of(Long.MAX_VALUE))).isEmpty();
+        SiteId other = TestData.site(dataSource);
+        PostSnapshot foreign = Identities.onSite(
+                other,
+                Identities.system(),
+                () -> posts.create(PostChanges.builder()
+                        .type("wp_navigation")
+                        .title("Foreign")
+                        .status("draft")
+                        .build()));
+        assertThat(Identities.onSite(other, Identities.anonymous(), () -> lookups.typeAndStatus(foreign.id())))
+                .contains(new TypeAndStatus("wp_navigation", "draft"));
+        assertThat(visitor(foreign.id())).isEmpty();
+    }
+
+    private Optional<TypeAndStatus> visitor(PostId post) throws Exception {
+        return Identities.onSite(site, Identities.anonymous(), () -> lookups.typeAndStatus(post));
     }
 }

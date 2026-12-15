@@ -26,6 +26,7 @@ import org.quarkword.persistence.runtime.Dialects;
 import org.quarkword.persistence.runtime.TenantIds;
 import org.quarkword.posts.ContentSanitizer;
 import org.quarkword.posts.PostLookups;
+import org.quarkword.posts.PostLookups.TypeAndStatus;
 
 /**
  * The front end's lookups on the current site's rows, read past capabilities. The recorded old slugs and old days
@@ -194,6 +195,20 @@ public class OldSlugLookups implements PostLookups {
                 .filter(row -> oldDateMatches(row, date))
                 .findFirst()
                 .map(row -> PostId.of(row.id));
+    }
+
+    @Override
+    public Optional<TypeAndStatus> typeAndStatus(PostId post) {
+        Objects.requireNonNull(post, "post");
+        return posts.getEntityManager()
+                .createQuery(
+                        "select p.type, p.status from PostEntity p where p.siteId = :site and p.id = :id",
+                        Object[].class)
+                .setParameter("site", TenantIds.param(site.siteId()))
+                .setParameter("id", post.value())
+                .getResultStream()
+                .findFirst()
+                .map(row -> new TypeAndStatus((String) row[0], (String) row[1]));
     }
 
     @Override

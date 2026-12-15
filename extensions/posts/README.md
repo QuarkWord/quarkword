@@ -252,6 +252,12 @@ locks another site's post only when that post was committed in the one statement
 in the reverse race the ordinary save waits for the import's batch to commit, and on MySQL a wait longer than
 `innodb_lock_wait_timeout` fails with error 1205, which is not retried.
 
+`PostLookups.typeAndStatus(post)` gives the stored type and status of a post of the current site, whoever asks, as
+WordPress's `get_post` gives them to a block that names a post by id and checks the status itself, so that such a
+block tells a missing post from a draft, private or trashed one for a visitor as for an administrator (WordPress's
+navigation block shows an empty menu for the first and its fallback for the others). Nothing else of the post is read; a missing post and another site's post
+give nothing. The leak is WordPress's own: its output already tells a missing menu from one that is not published.
+
 `PostLookups.exists(site, title, date, type)` is WordPress's `post_exists(title, '', date, type)`, as the importer
 calls it: a post of the current site, of any status, equal on each argument that is given (an empty text or `"0"` is
 not given, as PHP's `empty()` says; all three missing find nothing), the lowest id of several (D41). The title is

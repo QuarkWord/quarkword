@@ -10,10 +10,10 @@ import org.quarkword.core.SiteId;
 
 /**
  * The lookups WordPress's front end makes when a request found nothing: a post whose slug starts with what the
- * request named, and a post that once had the requested slug or date; and the importer's duplicate check,
- * {@code post_exists}. They read the current site's rows as stored, whoever asks: no capability is checked, and the
- * old slug, old date and duplicate lookups check no status either. Slugs are compared exactly, on the stored
- * (lower-case) form.
+ * request named, and a post that once had the requested slug or date; the importer's duplicate check,
+ * {@code post_exists}; and the type and status of a post a block names by id. They read the current site's rows as
+ * stored, whoever asks: no capability is checked, and the old slug, old date and duplicate lookups check no status
+ * either. Slugs are compared exactly, on the stored (lower-case) form.
  */
 public interface PostLookups {
 
@@ -54,6 +54,23 @@ public interface PostLookups {
             return value.isPresent() && value.getAsInt() <= 0 ? OptionalInt.empty() : value;
         }
     }
+
+    /** A stored post's type and status. */
+    record TypeAndStatus(String type, String status) {
+
+        public TypeAndStatus {
+            Objects.requireNonNull(type, "type");
+            Objects.requireNonNull(status, "status");
+        }
+    }
+
+    /**
+     * The type and status of the post {@code post} of the current site, as stored, whoever asks: what WordPress's
+     * {@code get_post} tells a block that names a post by id (a navigation's {@code ref}) before it checks the status
+     * itself, so that a draft, private or trashed menu, which a visitor may not read, is told apart from a missing one.
+     * Nothing else of the post is read. Empty for a missing post and for a post of another site.
+     */
+    Optional<TypeAndStatus> typeAndStatus(PostId post);
 
     /**
      * The post of one of {@code types} with one of {@code statuses} whose slug starts with {@code prefix} (taken
