@@ -26,7 +26,9 @@ import org.quarkword.lib.wpkses.Kses;
  * that names an attachment ({@code wp-image-N} anywhere in the tag, any ASCII case) gets its width and height from
  * the file name when it has neither, and a srcset and sizes when it has no srcset; then every image gets its loading
  * attributes ({@link LoadingOptimization}) and {@code auto} in front of its sizes when it is lazy, and every iframe
- * without a {@code loading} attribute its loading attribute. The tag is read as WordPress reads it, with substring
+ * without a {@code loading} attribute its loading attribute; content filtered in another context while
+ * {@code the_content}'s {@code do_blocks} step renders ({@link ContentPass#inTheContent()}) gets no loading attributes,
+ * as in WordPress, and is decided by {@code the_content}'s own pass. The tag is read as WordPress reads it, with substring
  * probes: {@code " width=\""} needs a space before it and double quotes, so a line feed before an attribute or single
  * quotes defeat a probe, and the attributes added go right after every {@code <img} of the tag text.
  *
@@ -341,6 +343,15 @@ public class ContentTags {
                 + tag.substring(close + 1);
     }
 
+    /**
+     * Whether media filtered in {@code context} are filtered in another context while {@code the_content}'s
+     * {@code do_blocks} step renders (a template part's content, an excerpt a block filters): WordPress gives them no
+     * loading attributes and leaves them to {@code the_content}'s own content tags, which run after that step.
+     */
+    private static boolean anotherContext(String context) {
+        return !"the_content".equals(context) && ContentPass.inTheContent();
+    }
+
     /** {@code decoding}, then (with both double-quoted dimensions) {@code loading} or {@code fetchpriority}. */
     private String loadingAttributes(RenderScope scope, String tag, String context, boolean mainLoop) {
         String width = quotedAttribute(tag, " width=", true);
@@ -354,7 +365,8 @@ public class ContentTags {
         putPresent(attr, "loading", loadingValue);
         putPresent(attr, "fetchpriority", fetchpriority);
         putPresent(attr, "decoding", decoding);
-        Map<String, String> computed = loading.attributes(scope.contentMedia(), "img", attr, context, false, mainLoop);
+        Map<String, String> computed =
+                loading.attributes(scope.contentMedia(), "img", attr, context, anotherContext(context), mainLoop);
         if (!tag.contains(" src=\"")) {
             return tag;
         }
@@ -451,7 +463,7 @@ public class ContentTags {
             attr.put("height", "100");
         }
         Map<String, String> computed =
-                loading.attributes(scope.contentMedia(), "iframe", attr, context, false, mainLoop);
+                loading.attributes(scope.contentMedia(), "iframe", attr, context, anotherContext(context), mainLoop);
         if (!tag.contains(" src=\"") || !width || !height) {
             return tag;
         }

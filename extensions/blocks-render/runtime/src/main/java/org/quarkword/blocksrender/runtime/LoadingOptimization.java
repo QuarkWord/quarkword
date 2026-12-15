@@ -15,13 +15,19 @@ import org.quarkword.blocksrender.ContentMedia;
  * in and the request's content-media count. In the loop of the main query, the first media of the request (as many
  * as {@link ContentMedia#omitThreshold()}) are taken as in the viewport and the rest lazy; the first in-viewport image
  * of at least {@link ContentMedia#minPriorityPixels()} pixels gets {@code fetchpriority="high"}, once per request.
- * Outside the loop every medium is lazy. An existing {@code loading} or {@code fetchpriority} decides instead and is
- * not counted. The header-template contexts of block themes are not handled yet.
+ * Outside the loop every medium is lazy. In the context of a header template part ({@code template_part_header}) every
+ * medium is taken as in the viewport, in the loop or not, and an image counts only when it has at least
+ * {@link ContentMedia#minPriorityPixels()} pixels (an iframe there is not counted). An existing {@code loading} or
+ * {@code fetchpriority} decides instead and is not counted. The images before the main loop once a classic theme's
+ * {@code get_header} has run, and the {@code get_header_image_tag} context, are not handled yet.
  */
 @ApplicationScoped
 public class LoadingOptimization {
 
     private static final Logger LOG = Logger.getLogger(LoadingOptimization.class);
+
+    /** The content-tags context of a template part of the {@code header} area. */
+    static final String HEADER_CONTEXT = "template_part_header";
 
     private final boolean lazyLoading;
 
@@ -134,7 +140,12 @@ public class LoadingOptimization {
                 default -> {}
             }
         }
-        if (inViewport == null && mainLoop) {
+        boolean countedWhenLarge = false;
+        if (inViewport == null && HEADER_CONTEXT.equals(context)) {
+            // a header part is taken as in the viewport wherever it renders; only a large image counts
+            inViewport = true;
+            countedWhenLarge = img;
+        } else if (inViewport == null && mainLoop) {
             inViewport = media.count() < media.omitThreshold();
             counted = true;
         }
@@ -145,7 +156,8 @@ public class LoadingOptimization {
         } else if (!"low".equals(fetchpriority) && lazyLoadingEnabled(tag, context)) {
             out.put("loading", "lazy");
         }
-        if (!"auto".equals(fetchpriority) && counted) {
+        if (!"auto".equals(fetchpriority)
+                && (counted || (countedWhenLarge && pixels(width, height) >= media.minPriorityPixels()))) {
             media.increment();
         }
         return out;

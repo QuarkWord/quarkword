@@ -123,7 +123,7 @@ none apply_block_hooks D3 a scalar metadata.ignoredHookedBlocks or _wp_ignored_h
 none apply_block_hooks D4 no hooked_block_types, hooked_block and hooked_block_{type} filters: the hooked blocks are the registered types' blockHooks
 none queued D6 registered handles are known but nothing prints <link> or <script> until the assets module; script handles are queued unchecked, addInlineStyle registers an unknown handle and a handle's ?args are dropped
 none supports_call D19 a text, number or list settings argument of fontSizeValue counts as no override; WordPress reads a text as a query string through wp_parse_args
-none content_tags D22 the running hooks are not tracked: content filtered in another context during the_content and the block theme's header contexts are decided by the caller
+none content_tags D22 the running hooks are not tracked: the images before the main loop once a classic theme's get_header has run, and the get_header_image_tag context, are decided by the caller
 none content_tags D23 no content-tag, loading-optimisation, srcset or attachment-image filters; lazy loading is one switch and the threshold a configuration value
 none av_players D36 no audio and video shortcode filters (override, atts, library, class, output, mediaelement fallback, extensions, attached media): the players are WordPress's default markup
 none the_content D42 no embed filters and no handler registration (embed_defaults, embed_oembed_html, oembed_result, wp_embed_register_handler, ...)
