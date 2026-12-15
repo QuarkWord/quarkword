@@ -2,22 +2,35 @@ package org.quarkword.coreblocks.deployment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.BooleanNode;
+import com.fasterxml.jackson.databind.node.DoubleNode;
+import com.fasterxml.jackson.databind.node.IntNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.TextNode;
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
+import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.function.Supplier;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
+import org.quarkword.core.PostId;
+import org.quarkword.media.Media;
+import org.quarkword.media.MediaSnapshot;
+import org.quarkword.media.Upload;
 import org.quarkword.persistence.Options;
 import org.quarkword.persistence.SiteScope;
 import org.quarkword.posts.LinkBuilder;
@@ -58,17 +71,31 @@ class HostileSiteBlocksTest {
     SystemIdentity system;
 
     @Inject
+    Media media;
+
+    @Inject
+    PostFixtures fixtures;
+
+    @Inject
     @DataSource("quarkword")
     AgroalDataSource dataSource;
 
     private final List<Runnable> undo = new ArrayList<>();
 
+    private final List<PostId> uploads = new ArrayList<>();
+
     @AfterEach
-    void cleanUp() {
+    void cleanUp() throws Exception {
         for (int i = undo.size() - 1; i >= 0; i--) {
             undo.get(i).run();
         }
         undo.clear();
+        for (int i = uploads.size() - 1; i >= 0; i--) {
+            PostId id = uploads.get(i);
+            system.call(() -> media.delete(id));
+        }
+        uploads.clear();
+        fixtures.cleanUp();
     }
 
     @Test
@@ -180,7 +207,217 @@ class HostileSiteBlocksTest {
                 "31d6c96562e8f49c0f05d56b3a0a4143");
     }
 
+    @Test
+    void siteLogoWidth() throws Exception {
+        option("blogname", "Test");
+        MediaSnapshot plain = fixtures.image(PostFixtures.MAIN, "plain.jpg", 400, 200, "");
+        String file = logo(plain);
+        // PHP's int and float casts of a saved width, on a file without sizes, in one request: a width WordPress reads
+        // as empty keeps the file's size and the size class; any other rescales, each written as absint leaves it
+        String[][] widths = {
+            {"\"3.7\"", "3", "1"},
+            {"\"1e1\"", "10", "5"},
+            {"\" 7\"", "7", "3"},
+            {"\"7abc\"", null, " fetchpriority=\"high\""},
+            {"-0", null, ""},
+            {"0", null, ""},
+            {"\"120\"", "120", "60"},
+            {"120.9", "120", "60"},
+            {"-120", "120", "60"},
+            {"9223372036854775807", "9223372036854775807", "4611686018427387904"},
+            {"9223372036854775808", "-9223372036854775808", "4611686018427387904"},
+            {"1e400", "0", "0"},
+            {"true", null, ""},
+            {"[120]", null, ""},
+            {"{\"a\":1}", null, ""},
+            {"null", null, ""},
+            {"0.5", "0", "0"},
+            {"1e2", "100", "50"},
+            {"\"0\"", null, ""},
+            {"false", null, ""},
+        };
+        StringBuilder markup = new StringBuilder();
+        StringBuilder expected = new StringBuilder();
+        for (String[] width : widths) {
+            markup.append("<!-- wp:site-logo {\"width\":").append(width[0]).append(",\"isLink\":false} /-->");
+            expected.append(
+                    width[1] == null
+                            ? "<div class=\"is-default-size wp-block-site-logo\"><img width=\"400\" height=\"200\""
+                                    + " src=\"{F}.jpg\" class=\"custom-logo\" alt=\"Test\" decoding=\"async\""
+                                    + width[2]
+                                    + " /></div>"
+                            : "<div class=\"wp-block-site-logo\"><img" + dimensions(width[1], width[2])
+                                    + " src=\"{F}.jpg\" class=\"custom-logo\" alt=\"Test\" decoding=\"async\" /></div>");
+        }
+        assertThat(render("width casts", markup.length(), markup.toString()).replace(file, "{F}"))
+                .isEqualTo(expected.toString());
+        // a megabyte of nines is infinite as a float: PHP's (int) makes the width and the height 0
+        String nines = "<!-- wp:site-logo {\"width\":\"" + "9".repeat(MEGABYTE) + "\",\"isLink\":false} /-->";
+        assertThat(render("width of nines", nines.length(), nines).replace(file, "{F}"))
+                .isEqualTo("<div class=\"wp-block-site-logo\"><img src=\"{F}.jpg\" class=\"custom-logo\" alt=\"Test\""
+                        + " decoding=\"async\" /></div>");
+
+        // the same on a file with sizes: the srcset is written for a written width of at least 1, with the sizes of
+        // that width
+        file = logo(sized("sized.jpg", 400, 200));
+        String srcset = " srcset=\"{F}.jpg 400w, {F}-300x150.jpg 300w\"";
+        String[][] sizedWidths = {
+            {"\"3.7\"", "3", "1", srcset, "3"},
+            {"\"1e1\"", "10", "5", srcset, "10"},
+            {"\" 7\"", "7", "3", srcset, "7"},
+            {"-0", null, " fetchpriority=\"high\"", srcset, "400"},
+            {"0", null, "", srcset, "400"},
+            {"\"0.0\"", "0", "0", null, null},
+            {"120.9", "120", "60", srcset, "120"},
+            {"-120", "120", "60", srcset, "120"},
+            {"9223372036854775807", "9223372036854775807", "4611686018427387904", srcset, "9223372036854775807"},
+            {"9223372036854775808", "-9223372036854775808", "4611686018427387904", null, null},
+            {"1e400", "0", "0", null, null},
+            {"0.5", "0", "0", null, null},
+            {"1e2", "100", "50", srcset, "100"},
+            {"\"1e400\"", "0", "0", null, null},
+            {"\"9223372036854775808\"", "9223372036854775807", "4611686018427387904", srcset, "9223372036854775807"},
+            {"-9223372036854775808", "-9223372036854775808", "4611686018427387904", null, null},
+            {"\"-0\"", "0", "0", null, null},
+            {"1", "1", "0", " srcset=\"{F}.jpg 400w, {F}-300x150.jpg 300w, {F}-150x150.jpg 150w\"", "1"},
+            {"\"7 \"", "7", "3", srcset, "7"},
+        };
+        markup = new StringBuilder();
+        expected = new StringBuilder();
+        for (String[] width : sizedWidths) {
+            markup.append("<!-- wp:site-logo {\"width\":").append(width[0]).append(",\"isLink\":false} /-->");
+            String sizes = width[3] == null
+                    ? ""
+                    : width[3] + " sizes=\"(max-width: " + width[4] + "px) 100vw, " + width[4] + "px\"";
+            expected.append(
+                    width[1] == null
+                            ? "<div class=\"is-default-size wp-block-site-logo\"><img width=\"400\" height=\"200\""
+                                    + " src=\"{F}.jpg\" class=\"custom-logo\" alt=\"Test\" decoding=\"async\""
+                                    + width[2]
+                                    + sizes + " /></div>"
+                            : "<div class=\"wp-block-site-logo\"><img" + dimensions(width[1], width[2])
+                                    + " src=\"{F}.jpg\" class=\"custom-logo\" alt=\"Test\" decoding=\"async\"" + sizes
+                                    + " /></div>");
+        }
+        assertThat(render("width casts with sizes", markup.length(), markup.toString())
+                        .replace(file, "{F}"))
+                .isEqualTo(expected.toString());
+        // the least 64-bit width as the request's first image: the loading attributes see the dimensions before
+        // absint, whose product is positive, so it takes the high priority (a text below the range saturates to it)
+        for (String width : List.of("-9223372036854775808", "\"-9223372036854775809\"")) {
+            String first = "<!-- wp:site-logo {\"width\":" + width + ",\"isLink\":false} /-->";
+            assertThat(render("least width " + width, first.length(), first).replace(file, "{F}"))
+                    .as(width)
+                    .isEqualTo("<div class=\"wp-block-site-logo\"><img width=\"-9223372036854775808\""
+                            + " height=\"4611686018427387904\" src=\"{F}.jpg\" class=\"custom-logo\" alt=\"Test\""
+                            + " decoding=\"async\" fetchpriority=\"high\" /></div>");
+        }
+    }
+
+    @Test
+    void siteLogoOption() throws Exception {
+        option("blogname", "Test");
+        MediaSnapshot plain = fixtures.image(PostFixtures.MAIN, "plain.jpg", 400, 200, "");
+        String file = logo(plain);
+        long id = plain.post().id().value();
+        String shown = "<div class=\"is-default-size wp-block-site-logo\"><img width=\"400\" height=\"200\""
+                + " src=\"{F}.jpg\" class=\"custom-logo\" alt=\"Test\" decoding=\"async\" fetchpriority=\"high\""
+                + " /></div>";
+        JsonNodeFactory json = JsonNodeFactory.instance;
+        // an integer, a float or a numeric text (white space around it, a sign, a fraction, an exponent) whose
+        // (int) is above 0 names the attachment
+        List<JsonNode> naming = List.of(
+                IntNode.valueOf((int) id),
+                DoubleNode.valueOf(id),
+                DoubleNode.valueOf(id + 0.9),
+                TextNode.valueOf(id + ".9"),
+                TextNode.valueOf(id + ".0"),
+                TextNode.valueOf(" " + id),
+                TextNode.valueOf(id + " "),
+                TextNode.valueOf(" " + id + " "),
+                TextNode.valueOf(id + "\n"),
+                TextNode.valueOf("\t" + id),
+                TextNode.valueOf("\u000b" + id),
+                TextNode.valueOf("\f" + id),
+                TextNode.valueOf("+" + id),
+                TextNode.valueOf("0" + id),
+                TextNode.valueOf(id + "e0"),
+                TextNode.valueOf((id * 10) + "e-1"));
+        for (JsonNode value : naming) {
+            rawOption("site_logo", value);
+            assertThat(render("site logo " + value, 8, "<!-- wp:site-logo {\"isLink\":false} /-->")
+                            .replace(file, "{F}"))
+                    .as("site_logo %s", value)
+                    .isEqualTo(shown);
+        }
+        // anything else names nothing
+        List<JsonNode> nothing = List.of(
+                TextNode.valueOf(id + "abc"),
+                IntNode.valueOf(-3),
+                TextNode.valueOf("-" + id),
+                json.arrayNode().add(id),
+                json.objectNode().put("a", id),
+                TextNode.valueOf("0x" + Long.toHexString(id)),
+                TextNode.valueOf("." + id),
+                TextNode.valueOf("\u00a0" + id),
+                TextNode.valueOf(id + "\u0000x"),
+                TextNode.valueOf(""),
+                TextNode.valueOf("0"),
+                IntNode.valueOf(0),
+                DoubleNode.valueOf(0.4),
+                BooleanNode.TRUE,
+                BooleanNode.FALSE,
+                TextNode.valueOf("9223372036854775808"),
+                TextNode.valueOf("1e400"));
+        for (JsonNode value : nothing) {
+            rawOption("site_logo", value);
+            assertThat(render("site logo " + value, 8, "<!-- wp:site-logo {\"isLink\":false} /-->"))
+                    .as("site_logo %s", value)
+                    .isEmpty();
+        }
+        // the id followed by a megabyte of letters
+        rawOption("site_logo", TextNode.valueOf(id + "x".repeat(MEGABYTE)));
+        assertThat(render("megabyte site logo", MEGABYTE, "<!-- wp:site-logo /-->"))
+                .isEmpty();
+    }
+
     // ---- helpers
+
+    /** Makes {@code image} the site's logo; answers its address without the extension. */
+    private String logo(MediaSnapshot image) {
+        rawOption("site_logo", IntNode.valueOf((int) image.post().id().value()));
+        String url = image.url();
+        return url.substring(0, url.lastIndexOf('.'));
+    }
+
+    /** The width and height attributes WordPress writes for these values: none for 0. */
+    private static String dimensions(String width, String height) {
+        return (width.equals("0") ? "" : " width=\"" + width + "\"")
+                + (height.equals("0") ? "" : " height=\"" + height + "\"");
+    }
+
+    /** A JPEG of {@code width} by {@code height} with its generated sizes, uploaded on the main site. */
+    private MediaSnapshot sized(String name, int width, int height) throws Exception {
+        Path source = Files.createTempFile(Path.of("target"), "site-logo", ".jpg");
+        try {
+            ImageIO.write(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "jpg", source.toFile());
+            Upload upload = Upload.builder(name, source)
+                    .declaredType("image/jpeg")
+                    .generateSubSizes(true)
+                    .build();
+            MediaSnapshot image = system.call(() -> media.upload(upload));
+            uploads.add(image.post().id());
+            return image;
+        } finally {
+            Files.deleteIfExists(source);
+        }
+    }
+
+    private void rawOption(String name, JsonNode value) {
+        remember(name);
+        Jdbc.update(dataSource, "delete from qw_option where site_id = 1 and name = ?", name);
+        insertOption(name, value.toString());
+    }
 
     /** {@code markup} rendered without a post or a main query within the bound for {@code size}. */
     private String render(String label, long size, String markup) {

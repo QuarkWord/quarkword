@@ -1,0 +1,150 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "site-logo-none",
+      "title": "the site logo without a logo: nothing",
+      "url": "/",
+      "markup": "<!-- wp:site-logo /-->"
+    },
+    {
+      "id": "site-logo-front",
+      "title": "the site logo on the front page: the attachment's own text, the high priority and aria-current",
+      "url": "/",
+      "options": {
+        "blogname": "Test",
+        "site_logo": "{id:photo}"
+      },
+      "markup": "<!-- wp:site-logo /-->"
+    },
+    {
+      "id": "site-logo-alt-from-name",
+      "title": "a logo without its own text on a single post: the site name as the site shows it",
+      "url": "/?p={id:alpha}",
+      "options": {
+        "blogname": "A &amp; B &lt;b&gt; -- it&#039;s &quot;q&quot; ...",
+        "site_logo": "{id:img-c}"
+      },
+      "markup": "<!-- wp:site-logo /-->"
+    },
+    {
+      "id": "site-logo-width-blank",
+      "title": "a width of 120 and a new tab on a single post",
+      "url": "/?p={id:alpha}",
+      "options": {
+        "blogname": "Test",
+        "site_logo": "{id:photo}"
+      },
+      "markup": "<!-- wp:site-logo {\"width\":120,\"linkTarget\":\"_blank\"} /-->"
+    },
+    {
+      "id": "site-logo-blank-front",
+      "title": "a new tab on the front page, with aria-current",
+      "url": "/",
+      "options": {
+        "blogname": "Test",
+        "site_logo": "{id:img-c}"
+      },
+      "markup": "<!-- wp:site-logo {\"linkTarget\":\"_blank\"} /-->"
+    },
+    {
+      "id": "site-logo-unlinked-paged",
+      "title": "isLink false, then the link, on the second page of the front page: no aria-current",
+      "url": "/?paged=2",
+      "options": {
+        "blogname": "Test",
+        "site_logo": "{id:img-c}"
+      },
+      "markup": "<!-- wp:site-logo {\"isLink\":false} /--><!-- wp:site-logo /-->"
+    },
+    {
+      "id": "site-logo-document",
+      "title": "a logo naming a PDF: nothing",
+      "url": "/",
+      "options": {
+        "site_logo": "{id:doc-pdf}"
+      },
+      "markup": "<!-- wp:site-logo /-->"
+    },
+    {
+      "id": "site-logo-page",
+      "title": "a logo naming a page: nothing",
+      "url": "/",
+      "options": {
+        "site_logo": "{id:plain-host}"
+      },
+      "markup": "<!-- wp:site-logo /-->"
+    },
+    {
+      "id": "site-logo-option-letters",
+      "title": "a logo option of the id followed by letters: nothing",
+      "url": "/",
+      "options": {
+        "site_logo": "{id:photo}abc"
+      },
+      "markup": "<!-- wp:site-logo /-->"
+    },
+    {
+      "id": "site-logo-option-numeric-text",
+      "title": "a logo option of the id with white space around it and a fraction: the attachment",
+      "url": "/",
+      "options": {
+        "blogname": "Test",
+        "site_logo": " {id:img-c}.9 "
+      },
+      "markup": "<!-- wp:site-logo {\"isLink\":false} /-->"
+    },
+    {
+      "id": "site-logo-priority",
+      "title": "two logos and a featured image on a page: one high priority for the request",
+      "url": "/?page_id={id:featured-host}",
+      "options": {
+        "blogname": "Test",
+        "site_logo": "{id:photo}"
+      },
+      "markup": "<!-- wp:site-logo /--><!-- wp:post-featured-image /--><!-- wp:site-logo {\"width\":300} /-->"
+    },
+    {
+      "id": "site-logo-the-content",
+      "title": "a logo in the content of the main post, through the content filters",
+      "url": "/?p={id:alpha}",
+      "mode": "the_content",
+      "options": {
+        "blogname": "Test",
+        "site_logo": "{id:img-c}"
+      },
+      "markup": "<!-- wp:site-logo /-->"
+    },
+    {
+      "id": "site-logo-width-casts",
+      "title": "PHP's casts of a saved width",
+      "url": "/",
+      "options": {
+        "blogname": "Test",
+        "site_logo": "{id:img-c}"
+      },
+      "markup": "<!-- wp:site-logo {\"width\":\"3.7\",\"isLink\":false} /--><!-- wp:site-logo {\"width\":-120,\"isLink\":false} /--><!-- wp:site-logo {\"width\":0.5,\"isLink\":false} /--><!-- wp:site-logo {\"width\":9223372036854775808,\"isLink\":false} /--><!-- wp:site-logo {\"width\":\"0\",\"isLink\":false} /--><!-- wp:site-logo {\"width\":\"7abc\",\"isLink\":false} /--><!-- wp:site-logo {\"width\":1e2,\"isLink\":false} /-->"
+    },
+    {
+      "id": "site-logo-supports",
+      "title": "an alignment, a custom class and an anchor on the logo's wrapper",
+      "url": "/",
+      "options": {
+        "blogname": "Test",
+        "site_logo": "{id:img-c}"
+      },
+      "markup": "<!-- wp:site-logo {\"align\":\"center\",\"className\":\"x y\",\"anchor\":\"lg\"} /--><!-- wp:site-logo {\"width\":150,\"style\":{\"spacing\":{\"margin\":{\"top\":\"4px\"}}}} /-->"
+    },
+    {
+      "id": "site-logo-line-feed-keeps-link",
+      "title": "a site name with a line feed and isLink false on the front page: the link stays, with aria-current and without the new-tab attributes",
+      "url": "/",
+      "options": {
+        "blogname": "A\nB",
+        "site_logo": "{id:img-c}"
+      },
+      "markup": "<!-- wp:site-logo {\"isLink\":false} /--><!-- wp:site-logo {\"isLink\":false,\"linkTarget\":\"_blank\"} /-->"
+    }
+  ]
+}

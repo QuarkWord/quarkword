@@ -782,6 +782,24 @@ no-results and total) each build the query from the block context's `query` and 
   writes, and a value written straight into the database (an import from another tool, direct SQL) is printed with
   its markup. An empty tagline or `0` writes nothing. The tag is `p` for the integer 0 (the default), `h1` to `h6`,
   else `p` (D77); a legacy `textAlign` that is not empty adds `has-text-align-<textAlign>`.
+- `core/site-logo` (`SiteLogoRenderer`): `<div wrapper><a href="<home>/" class="custom-logo-link" rel="home"><img
+  ... /></a></div>`, the image the `site_logo` option names. The option names an attachment when PHP reads it as true
+  and it is a number or a numeric text whose `(int)` is above 0 (`" 7"`, `"7.9"` and `"7e0"` name attachment 7;
+  `"7abc"`, `"-7"`, `true` and a list name none). Nothing is written, and no style queued, when it names nothing or
+  names an attachment of the site that is not an image with a file (a PDF, a page, a deleted attachment). The image
+  is WordPress's `wp_get_attachment_image` at `full` with the class `custom-logo`, the loading attributes of an image
+  that is not lazy-loaded (it takes the request's one high-priority slot when it is large enough, and is not counted
+  among the content's media), and the srcset and sizes of the written dimensions. Its `alt` is the attachment's own
+  text, or the site name as WordPress shows it (texturized and escaped) when that text is empty or `0`. A `width`
+  that is not empty as PHP reads it rescales the image (the height is PHP's `(int)` of the width divided by the
+  file's ratio) and drops the `is-default-size` class. The link carries `aria-current="page"` under the site title's
+  rule; `isLink` false leaves the image alone (except when the image holds a line feed, from a site name or
+  alternative text with one: WordPress's removal pattern stops at the line feed, so the link stays, without the new-tab
+  attributes), and a `linkTarget` of `_blank` adds
+  `aria-label="(Home link, opens in a new tab)" target="_blank"`. A theme whose `custom-logo` support declares
+  `unlink-homepage-logo` gets `<span class="custom-logo-link">` and an empty `alt` on the unpaged front page. The
+  theme's `custom_logo` theme mod, which WordPress reads when the option names nothing, is not read: no theme mods are
+  stored before the theme engine.
 
 ## Configuration
 
@@ -978,9 +996,10 @@ blocks module's, and the oEmbed limit blocks-render's:
   parse into exactly WordPress's tags and attributes. `HostileListBlocksTest` renders term templates over 10,000 tags, archives over thirty years of daily posts, categories lists and dropdowns over a chain of 20,000 categories on a 256 KB thread, tag clouds over 10,000 tags, and calendars over thirty years of daily posts. `LoopPrimingDbTest` counts a loop's statements for 10 and 50 posts and checks that what is primed shows what
   the blocks show without it, and `ListBlocksIsolationDbTest` that two requests on two sites keep their loops apart. `ListDepthTest` renders Query blocks that reach themselves through `core/post-content` cold, beside
   `PostContentDepthTest` in the same run, and latest posts lists that show their own posts in full.
-- The site blocks have hand tests (`SiteTitleTaglineDbTest`, on PostgreSQL and MySQL) with values taken from WordPress
-  7.1.3 runs, and `HostileSiteBlocksTest` checks stored site values and saved attributes built to hurt a page (a
-  megabyte name or tagline, NULs, PHP's casts of a level) against WordPress's output, each render within its bound.
+- The site blocks have hand tests (`SiteTitleTaglineDbTest` and `SiteLogoDbTest`, on PostgreSQL and MySQL) with
+  values taken from WordPress 7.1.3 runs, and `HostileSiteBlocksTest` checks stored site values and saved attributes
+  built to hurt a page (a megabyte name or tagline, NULs, PHP's casts of a level or a logo width, the forms of the
+  logo option) against WordPress's output, each render within its bound.
 
 ## Differences from WordPress
 
