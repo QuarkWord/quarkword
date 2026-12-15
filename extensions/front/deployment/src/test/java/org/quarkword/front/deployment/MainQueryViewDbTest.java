@@ -173,6 +173,8 @@ class MainQueryViewDbTest {
             out.put("pagenum1", view.pagenumLink(1));
             out.put("pagenum2", view.pagenumLink(2));
             out.put("login", view.loginUrl());
+            // the login/out block's current address: the request's scheme and host, then its slashed request URI
+            out.put("logout", view.logoutUrl("http://example.org" + view.requestUri()));
             return out.toString();
         }
 
@@ -519,6 +521,15 @@ class MainQueryViewDbTest {
         assertThat(view.get("postId").asLong()).isEqualTo(cast.alpha());
         assertThat(view.get("pagenum2").asText()).isEqualTo(home + "/?p=" + cast.alpha() + "&#038;paged=2");
         assertThat(view.get("pagenum1").asText()).isEqualTo(home + "/?p=" + cast.alpha());
+    }
+
+    @Test
+    void logoutUrl() throws Exception {
+        JsonNode view = probe("/?p=" + cast.alpha() + "&x=%3Ca%3E");
+        // wp_logout_url(current address) without its nonce, as the login/out block writes it before esc_url
+        assertThat(view.get("logout").asText())
+                .isEqualTo(home + "/wp-login.php?action=logout&redirect_to=http%3A%2F%2Fexample.org%2F%3Fp%3D"
+                        + cast.alpha() + "%26x%3D%253Ca%253E");
     }
 
     @Test
@@ -973,5 +984,9 @@ class MainQueryViewDbTest {
         assertThat(view.get("pagenum2").asText())
                 .isEqualTo(home + "/probe/main-query?context=edit&#038;a%5Bb%5D=1&#038;paged=2");
         assertThat(view.get("login").asText()).isEqualTo(home + "/wp-login.php");
+        assertThat(view.get("logout").asText())
+                .isEqualTo(
+                        home + "/wp-login.php?action=logout&redirect_to=http%3A%2F%2Fexample.org%2Fprobe%2Fmain-query"
+                                + "%3Fcontext%3Dedit%26a%255Bb%255D%3D1");
     }
 }

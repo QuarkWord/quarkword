@@ -3,6 +3,7 @@ package org.quarkword.blocksrender.runtime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
+import org.quarkword.blocksrender.MainQueryView;
 import org.quarkword.core.PostId;
 
 /**
@@ -86,5 +87,19 @@ class DefaultMainQueryViewTest {
                 .isEqualTo("http://example.org/wp-login.php");
         assertThat(DefaultMainQueryView.loginUrl("https://example.org/sub/wp-admin/"))
                 .isEqualTo("https://example.org/sub/wp-login.php");
+    }
+
+    @Test
+    void logoutUrlIsWordPressAddressWithoutItsNonce() {
+        // wp_logout_url(redirect) on WordPress 7.1.3, its _wpnonce argument and esc_html's &amp; left out
+        String login = "http://example.org/wp-login.php";
+        assertThat(MainQueryView.logoutUrlOn(login, "http://example.org/?p=5&x=%3Ca%3E"))
+                .isEqualTo(login + "?action=logout&redirect_to=http%3A%2F%2Fexample.org%2F%3Fp%3D5%26x%3D%253Ca%253E");
+        assertThat(MainQueryView.logoutUrlOn(login, "")).isEqualTo(login + "?action=logout");
+        assertThat(MainQueryView.logoutUrlOn(login, "0")).isEqualTo(login + "?action=logout");
+        assertThat(MainQueryView.logoutUrlOn(login, "http://example.org/a b?c=d e&f=~*"))
+                .isEqualTo(login + "?action=logout&redirect_to=http%3A%2F%2Fexample.org%2Fa+b%3Fc%3Dd+e%26f%3D%7E%2A");
+        assertThat(MainQueryView.logoutUrlOn(login, "http://example.org/\u00e9?a=1#f"))
+                .isEqualTo(login + "?action=logout&redirect_to=http%3A%2F%2Fexample.org%2F%C3%A9%3Fa%3D1%23f");
     }
 }

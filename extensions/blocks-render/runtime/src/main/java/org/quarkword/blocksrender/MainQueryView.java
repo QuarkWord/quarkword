@@ -1,7 +1,9 @@
 package org.quarkword.blocksrender;
 
+import java.util.Objects;
 import java.util.Optional;
 import org.quarkword.core.PostId;
+import org.quarkword.lib.phpurl.PhpUrls;
 
 /**
  * The request's main query and the request facts WordPress's blocks read beside it, as the module that answers the
@@ -35,6 +37,29 @@ public interface MainQueryView {
      * it.
      */
     String loginUrl();
+
+    /**
+     * {@code wp_logout_url(redirect)} as the login/out block uses it, without WordPress's {@code _wpnonce} argument:
+     * {@link #loginUrl()} followed by {@code ?action=logout}, then, unless {@code redirect} is {@code ""} or
+     * {@code "0"}, {@code &redirect_to=} and {@code redirect} as PHP's {@code urlencode} writes its UTF-8 bytes. The
+     * address is not escaped for HTML ({@code &}, not WordPress's {@code &amp;}); the caller escapes it.
+     */
+    String logoutUrl(String redirect);
+
+    /**
+     * The {@link #logoutUrl} every view builds on its own {@code wp_login_url()} {@code loginUrl}: {@code ?action=logout},
+     * then {@code &redirect_to=} and the url-encoded UTF-8 bytes of {@code redirect} unless it is {@code ""} or
+     * {@code "0"}.
+     */
+    static String logoutUrlOn(String loginUrl, String redirect) {
+        Objects.requireNonNull(loginUrl, "loginUrl");
+        Objects.requireNonNull(redirect, "redirect");
+        String logout = loginUrl + "?action=logout";
+        if (redirect.isEmpty() || redirect.equals("0")) {
+            return logout;
+        }
+        return logout + "&redirect_to=" + PhpUrls.urlencode(PhpUrls.bytes(redirect));
+    }
 
     /**
      * Whether the request came back from a wrong password for {@code post}: the visitor's post-password cookie is set

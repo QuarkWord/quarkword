@@ -113,6 +113,11 @@ class RenderChainsContentDbTest {
         }
 
         @Override
+        public String logoutUrl(String redirect) {
+            return loginUrl() + "?action=logout";
+        }
+
+        @Override
         public boolean passwordFormInvalid(PostId post) {
             return false;
         }

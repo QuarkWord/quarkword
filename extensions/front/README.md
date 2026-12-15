@@ -157,8 +157,9 @@ renderer, so the blocks a renderer renders read the page's main query as WordPre
   (`$_GET` empty for a request outside the bounds, whose query is never read, see D4).
 
 `get_pagenum_link` is built from the page's own address, read slashed as WordPress reads it (`Permalinks.paged` too),
-`wp_login_url()` is `FrontUrls.login()`, and the password form's invalid-password notice follows the rule below for
-whichever post the form is for. A request that is not a front-end page (a REST request) gets no main query and no
+`wp_login_url()` is `FrontUrls.login()`, the logout address the login/out block links to is `wp_logout_url(redirect)`
+on it without WordPress's `_wpnonce` argument, and the password form's invalid-password notice follows the rule below
+for whichever post the form is for. A request that is not a front-end page (a REST request) gets no main query and no
 invalid-password notice (blocks-render D49).
 
 The post-password cookie is read for any post through the posts module's `org.quarkword.posts.PostPassCookie`

@@ -24,7 +24,8 @@ import org.quarkword.posts.PostSnapshot;
  * their own. A test sets it at the start of the request's render, before anything reads the scope's current post or
  * main query. Without a query set, the view answers as the default one does in a REST render: no main query. The other
  * answers follow the default view's rules: {@code get_pagenum_link} from {@link #requestUri} (empty unless set),
- * {@code wp_login_url()} from the admin root, and the invalid-password notice for the posts a test names.
+ * {@code wp_login_url()} and the logout address from the admin root, and the invalid-password notice for the posts a
+ * test names.
  */
 @Alternative
 @Priority(1)
@@ -90,6 +91,11 @@ public class TestMainQueries implements MainQueryView {
         String admin = links.admin("");
         String root = admin.endsWith("/wp-admin/") ? admin.substring(0, admin.length() - "wp-admin/".length()) : admin;
         return (root.endsWith("/") ? root : root + "/") + "wp-login.php";
+    }
+
+    @Override
+    public String logoutUrl(String redirect) {
+        return MainQueryView.logoutUrlOn(loginUrl(), redirect);
     }
 
     @Override

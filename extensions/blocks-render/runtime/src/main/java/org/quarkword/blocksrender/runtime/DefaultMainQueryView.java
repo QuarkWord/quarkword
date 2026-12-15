@@ -20,7 +20,8 @@ import org.quarkword.posts.LinkBuilder;
 /**
  * The main-query view while no module answers the request's main query (a REST render, a job): no main query, as in
  * WordPress's REST requests; {@code get_pagenum_link} built from the request's own address (the REST route's, for a
- * REST render; an empty one outside an HTTP request); {@code wp_login_url()} in the admin's scheme; no
+ * REST render; an empty one outside an HTTP request); {@code wp_login_url()} and the logout address in the admin's
+ * scheme; no
  * invalid-password notice (a difference from WordPress, which applies its referrer and cookie rule in REST requests
  * too).
  */
@@ -56,6 +57,11 @@ public class DefaultMainQueryView implements MainQueryView {
     @Override
     public String loginUrl() {
         return loginUrl(links.admin(""));
+    }
+
+    @Override
+    public String logoutUrl(String redirect) {
+        return MainQueryView.logoutUrlOn(loginUrl(), redirect);
     }
 
     @Override

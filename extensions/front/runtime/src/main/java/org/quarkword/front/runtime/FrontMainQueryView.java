@@ -39,7 +39,8 @@ import org.quarkword.posts.runtime.PostRepository;
  * computed from the options and the queried object, as WordPress computes it), the queried object, the main query's
  * variables, the shown post as WordPress's global post, the request URI and its query string as {@code $_GET} (empty
  * for a request outside the front end's bounds, whose query is never read); {@code get_pagenum_link} from the page's
- * own address; {@code wp_login_url()} in the login scheme; and the invalid-password notice by the front end's rule.
+ * own address; {@code wp_login_url()} and the logout address in the login scheme; and the invalid-password notice by
+ * the front end's rule.
  * Outside a front-end page (a REST request) it answers as WordPress's REST requests do: no main query, and {@code
  * get_pagenum_link} from the request's own address.
  */
@@ -83,6 +84,12 @@ public class FrontMainQueryView implements MainQueryView {
     @Override
     public String loginUrl() {
         return urls.login();
+    }
+
+    /** {@code wp_logout_url(redirect)} on {@link FrontUrls#login()}, without its nonce. */
+    @Override
+    public String logoutUrl(String redirect) {
+        return MainQueryView.logoutUrlOn(urls.login(), redirect);
     }
 
     @Override
