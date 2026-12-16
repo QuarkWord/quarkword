@@ -531,6 +531,15 @@ public class ScopeRenderChains implements RenderChains {
         return ScopeAccess.run(() -> autoEmbed.apply(content, chainContext()));
     }
 
+    @Override
+    public String expandShortcodes(String content) {
+        Objects.requireNonNull(content, "content");
+        return ScopeAccess.run(() -> {
+            RenderContext ctx = chainContext();
+            return doShortcode.apply(shortcodeUnautop.apply(content, ctx), ctx);
+        });
+    }
+
     /** The render context a content step runs in here: the scope's current post, the outer request's rest. */
     private static RenderContext chainContext() {
         RenderScope scope = ScopeAccess.current();

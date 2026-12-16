@@ -195,6 +195,15 @@ public interface RenderChains {
     String autoembed(String content);
 
     /**
+     * {@code do_shortcode(shortcode_unautop(content))} for the scope's current post, each as the content chain's own
+     * step does it and nothing else, as navigation runs them over its overlay template part before it parses the part:
+     * a shortcode alone in a paragraph loses the paragraph, shortcodes inside HTML comments (block delimiters) are left
+     * alone and those in attribute values run, as {@code do_shortcode} runs them. Content the shortcode parser refuses
+     * is passed on as given.
+     */
+    String expandShortcodes(String content);
+
+    /**
      * WordPress's {@code _wp_apply_block_content_filters(content, contentTagsContext)}, for the scope's current post:
      * {@code shortcode_unautop}, {@code do_shortcode}, {@code do_blocks}, {@code wptexturize}, {@code convert_smilies},
      * {@code wp_filter_content_tags} in the given context, then {@code autoembed}, each as the content chain's own step

@@ -357,6 +357,10 @@ the application's chain beans:
   only `[embed]` is expanded (an embed the oEmbed service does not answer becomes a link to its URL), every other
   shortcode is kept as written. `autoembed(content)` is the content chain's autoembed step on its own. Both run for
   the scope's current post and write the oEmbed cache changes when they end.
+- `expandShortcodes(content)` is `do_shortcode(shortcode_unautop(content))` for the scope's current post, the two
+  content chain steps and nothing else, which navigation runs over its overlay template part before parsing it: a
+  shortcode alone in a paragraph loses the paragraph, shortcodes inside block delimiters are left alone and those in
+  attribute values run, as `do_shortcode` runs them.
 
 ### Loop items and the post data
 

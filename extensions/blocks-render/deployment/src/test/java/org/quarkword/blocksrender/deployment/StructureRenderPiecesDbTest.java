@@ -303,6 +303,22 @@ class StructureRenderPiecesDbTest {
     }
 
     @Test
+    void expandShortcodesUnautopsThenRunsShortcodes() throws Exception {
+        // WordPress's do_shortcode(shortcode_unautop(s)): the block delimiter keeps its shortcode, a lone shortcode
+        // loses its paragraph, one with text or an unknown one keeps it, an attribute value's runs
+        String in = "<!-- wp:paragraph {\"x\":\"[caption]a[/caption]\"} --><p>[caption]p[/caption]</p>"
+                + "<!-- /wp:paragraph -->\n<p>x [caption]q[/caption]</p>\n<p>[nope]</p>\n<p>[caption]h[/caption]</p>\n"
+                + "<span title=\"[caption]t[/caption]\">s</span>";
+        String out = inRequest(() -> {
+            pipeline.doBlocks("", new Site());
+            return chains.expandShortcodes(in);
+        });
+        assertThat(out)
+                .isEqualTo("<!-- wp:paragraph {\"x\":\"[caption]a[/caption]\"} -->p<!-- /wp:paragraph -->\n<p>x q</p>\n"
+                        + "<p>[nope]</p>\nh\n<span title=\"t\">s</span>");
+    }
+
+    @Test
     void noTemplatePartFilesByDefault() {
         assertThat(files.find("qwclassic", "header")).isEmpty();
         assertThat(files.find("twentytwentyfive", "header")).isEmpty();
