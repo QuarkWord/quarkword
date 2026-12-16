@@ -19,12 +19,24 @@ final class HomeLinks {
      * without a main query, as in a REST render.
      */
     static boolean current(RenderScope scope, SiteOptions options) {
+        return current(scope, options, false);
+    }
+
+    /**
+     * The home link block's rule: {@link #current(RenderScope, SiteOptions)} on any page of the request, so a later
+     * page of the front page or of the blog home is current too.
+     */
+    static boolean currentOnAnyPage(RenderScope scope, SiteOptions options) {
+        return current(scope, options, true);
+    }
+
+    private static boolean current(RenderScope scope, SiteOptions options, boolean anyPage) {
         Optional<MainQuery> found = scope.mainQuery();
         if (found.isEmpty()) {
             return false;
         }
         MainQuery query = found.get();
-        if (query.is("is_paged")) {
+        if (!anyPage && query.is("is_paged")) {
             return false;
         }
         if (query.is("is_front_page")) {
@@ -34,7 +46,7 @@ final class HomeLinks {
     }
 
     /** {@code get_queried_object_id()}: the queried post's, term's or user's id, 0 for a post type or none. */
-    private static long queriedId(MainQuery query) {
+    static long queriedId(MainQuery query) {
         if (query.queried().isEmpty()) {
             return 0;
         }

@@ -896,6 +896,32 @@ no-results and total) each build the query from the block context's `query` and 
   (D78 describes how the discarded render reaches the first one). Security note: a custom overlay colour or a saved
   custom colour holding `;` adds its declarations to the inline style when the style sanitiser keeps them, as in
   WordPress (see blocks-render).
+- `core/page-list` (`PageListRenderer`): the site's published pages as nested lists, `<ul wrapper>` around
+  `<li class="wp-block-pages-list__item…">` items, each holding its children in
+  `<ul class="wp-block-navigation__submenu-container">`. The pages are read once per block, without their bodies, by
+  `menu_order` then title; a page under an unpublished, missing or looping parent is dropped with its subtree, and
+  only published pages show, to every viewer. There is no cap on the number of pages or the depth, as in WordPress:
+  the list is built and written without recursion, in time and memory linear in the pages. The inner
+  `core/page-list-item` blocks are never rendered. A `parentPageID` other than the integer 0 lists that page's
+  children only, looked up as a PHP array key (`7`, `7.0` and `"7"` name page 7; `"07"`, `" 7"`, `"0"` and `0.0` name
+  none). An item is `current-menu-item` (with `aria-current="page"` on its link) when its id is the queried object's
+  id, whatever its kind, its listed parents are then `current-menu-ancestor`, and the `page_on_front` page is
+  `menu-item-home`. Titles go through `wp_kses_post` (an empty or `"0"` title is `(no title)`). In a navigation
+  (the context has `showSubmenuIcon`) the items get `wp-block-navigation-item` and the mode's class, a page with
+  children gets the hover toggle when `showSubmenuIcon` is set, and in click mode it is a toggle button followed by
+  the chevron; toggles are labelled with the raw title stripped of its tags. Nested items (below the first level, or
+  anywhere inside a submenu, where the list has no wrapper) carry the navigation's overlay colours, a custom one in an
+  attribute-escaped `style`; the wrapper carries its text and background colours (named ones in kebab case).
+- `core/home-link` (`HomeLinkRenderer`): `<li wrapper><a class="wp-block-home-link__content
+  wp-block-navigation-item__content" href="…" rel="home" …>label</a></li>` linking to the home address without a
+  trailing slash; the label through `wp_kses_post` or `Home` when PHP calls it empty, a description PHP calls not
+  empty in its span; `target="_blank"` for an `opensInNewTab` of exactly `true`. It is current (`current-menu-item`,
+  `aria-current="page"`) on the front page and on the blog home that is not the posts page, on any of their pages.
+  The wrapper takes the navigation's `textColor` and `backgroundColor` as given, else its `style.color` custom
+  colours inline.
+- `core/navigation-overlay-close` (`NavigationOverlayCloseRenderer`): `<button wrapper type="button">` with the close
+  icon unless `displayMode` is exactly `text`, the `text` (through `wp_kses_post`, `Close` when PHP calls it empty)
+  when the mode is `text` or `both`, and `aria-label="Close"` when no text shows.
 
 ## Limits
 
@@ -1124,6 +1150,13 @@ blocks module's, and the oEmbed limit blocks-render's:
   mode, the overlay colours and the colour switch, standalone and with a navigation's context, and the render cases
   of `f5-submenu.json` (standalone submenus). `SiteBlocksIsolationDbTest` checks that each request keeps its own colour
   switch, and `HostileSiteBlocksTest` a megabyte label in each mode and submenus nested 40 deep.
+- Page lists, home links and the overlay close button have hand tests (`PageListDbTest` and
+  `HomeLinkOverlayCloseDbTest`) with values taken from WordPress 7.1.3 runs: the page tree, the current page and its
+  ancestors, `parentPageID` and PHP's casts of it, titles, each navigation mode, the overlay and wrapper colours, and
+  the home link's current rule. They have the markup families `home-link` and `navigation-overlay-close` (hand cases)
+  and the render cases of `f5-page-list.json`. `SiteVisibilityDbTest` checks which pages each viewer sees, and
+  `HostileSiteBlocksTest` long titles, labels and texts, NULs, PHP's casts, and 10,000 pages in chains 2,000 deep
+  (written on a 256 KB thread, with the same statements as for 100 pages).
 
 ## Differences from WordPress
 

@@ -38,6 +38,7 @@ import org.quarkword.coreblocks.runtime.blocks.GalleryContextFilter;
 import org.quarkword.coreblocks.runtime.blocks.GalleryDataFilter;
 import org.quarkword.coreblocks.runtime.blocks.GalleryRenderer;
 import org.quarkword.coreblocks.runtime.blocks.HeadingRenderer;
+import org.quarkword.coreblocks.runtime.blocks.HomeLinkRenderer;
 import org.quarkword.coreblocks.runtime.blocks.IconRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ImageLightboxFilter;
 import org.quarkword.coreblocks.runtime.blocks.ImageRenderer;
@@ -47,7 +48,9 @@ import org.quarkword.coreblocks.runtime.blocks.ListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.LoginoutRenderer;
 import org.quarkword.coreblocks.runtime.blocks.MediaTextRenderer;
 import org.quarkword.coreblocks.runtime.blocks.NavigationLinkRenderer;
+import org.quarkword.coreblocks.runtime.blocks.NavigationOverlayCloseRenderer;
 import org.quarkword.coreblocks.runtime.blocks.NavigationSubmenuRenderer;
+import org.quarkword.coreblocks.runtime.blocks.PageListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PatternRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PlaylistShortcode;
 import org.quarkword.coreblocks.runtime.blocks.PostAuthorBiographyRenderer;
@@ -193,6 +196,9 @@ class CoreBlocksProcessor {
                 TemplatePartRenderer.class,
                 NavigationLinkRenderer.class,
                 NavigationSubmenuRenderer.class,
+                PageListRenderer.class,
+                HomeLinkRenderer.class,
+                NavigationOverlayCloseRenderer.class,
                 QueriedProperties.class);
     }
 

@@ -4558,5 +4558,53 @@
     "family": "navigation-link",
     "markup": "<!-- wp:navigation-link {\"label\":\"cls\",\"className\":\"c1\",\"fontSize\":\"large\",\"opensInNewTab\":true,\"url\":\"/c\"} /-->",
     "content": false
+  },
+  {
+    "id": "qwclassic/navigation-overlay-close-modes",
+    "title": "navigation-overlay-close: the icon with its label, the text through wp_kses_post, both, an unknown mode, a text PHP calls empty, the supports",
+    "theme": "qwclassic",
+    "family": "navigation-overlay-close",
+    "markup": "<!-- wp:navigation-overlay-close /--><!-- wp:navigation-overlay-close {\"displayMode\":\"text\",\"text\":\"Shut <b>it</b><script>x</script>\"} /--><!-- wp:navigation-overlay-close {\"displayMode\":\"both\"} /--><!-- wp:navigation-overlay-close {\"displayMode\":\"bogus\",\"text\":\"T\"} /--><!-- wp:navigation-overlay-close {\"displayMode\":\"text\",\"text\":\"0\"} /--><!-- wp:navigation-overlay-close {\"className\":\"c1\",\"anchor\":\"anc\",\"textColor\":\"base\",\"backgroundColor\":\"contrast\",\"fontSize\":\"large\",\"style\":{\"spacing\":{\"padding\":\"10px\"},\"typography\":{\"fontSize\":\"20px\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/home-link-without-query",
+    "title": "home-link without a main query: the default label, a label and description through wp_kses_post, a new tab, values PHP calls empty, the supports",
+    "theme": "qwclassic",
+    "family": "home-link",
+    "markup": "<!-- wp:home-link /--><!-- wp:home-link {\"label\":\"<b>Start</b><script>x</script>\",\"opensInNewTab\":true,\"description\":\"d <i>i</i>\"} /--><!-- wp:home-link {\"label\":\"0\",\"description\":\"0\",\"opensInNewTab\":1} /--><!-- wp:home-link {\"className\":\"c1\",\"anchor\":\"anc\",\"fontSize\":\"large\",\"textColor\":\"base\",\"style\":{\"typography\":{\"lineHeight\":\"2\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "lb/navigation-overlay-close-modes",
+    "title": "navigation-overlay-close: the icon with its label, the text through wp_kses_post, both, an unknown mode, a text PHP calls empty, the supports",
+    "theme": "lb",
+    "family": "navigation-overlay-close",
+    "markup": "<!-- wp:navigation-overlay-close /--><!-- wp:navigation-overlay-close {\"displayMode\":\"text\",\"text\":\"Shut <b>it</b><script>x</script>\"} /--><!-- wp:navigation-overlay-close {\"displayMode\":\"both\"} /--><!-- wp:navigation-overlay-close {\"displayMode\":\"bogus\",\"text\":\"T\"} /--><!-- wp:navigation-overlay-close {\"displayMode\":\"text\",\"text\":\"0\"} /--><!-- wp:navigation-overlay-close {\"className\":\"c1\",\"anchor\":\"anc\",\"textColor\":\"base\",\"backgroundColor\":\"contrast\",\"fontSize\":\"large\",\"style\":{\"spacing\":{\"padding\":\"10px\"},\"typography\":{\"fontSize\":\"20px\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "lb/home-link-without-query",
+    "title": "home-link without a main query: the default label, a label and description through wp_kses_post, a new tab, values PHP calls empty, the supports",
+    "theme": "lb",
+    "family": "home-link",
+    "markup": "<!-- wp:home-link /--><!-- wp:home-link {\"label\":\"<b>Start</b><script>x</script>\",\"opensInNewTab\":true,\"description\":\"d <i>i</i>\"} /--><!-- wp:home-link {\"label\":\"0\",\"description\":\"0\",\"opensInNewTab\":1} /--><!-- wp:home-link {\"className\":\"c1\",\"anchor\":\"anc\",\"fontSize\":\"large\",\"textColor\":\"base\",\"style\":{\"typography\":{\"lineHeight\":\"2\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "lbtop/navigation-overlay-close-modes",
+    "title": "navigation-overlay-close: the icon with its label, the text through wp_kses_post, both, an unknown mode, a text PHP calls empty, the supports",
+    "theme": "lbtop",
+    "family": "navigation-overlay-close",
+    "markup": "<!-- wp:navigation-overlay-close /--><!-- wp:navigation-overlay-close {\"displayMode\":\"text\",\"text\":\"Shut <b>it</b><script>x</script>\"} /--><!-- wp:navigation-overlay-close {\"displayMode\":\"both\"} /--><!-- wp:navigation-overlay-close {\"displayMode\":\"bogus\",\"text\":\"T\"} /--><!-- wp:navigation-overlay-close {\"displayMode\":\"text\",\"text\":\"0\"} /--><!-- wp:navigation-overlay-close {\"className\":\"c1\",\"anchor\":\"anc\",\"textColor\":\"base\",\"backgroundColor\":\"contrast\",\"fontSize\":\"large\",\"style\":{\"spacing\":{\"padding\":\"10px\"},\"typography\":{\"fontSize\":\"20px\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "lbtop/home-link-without-query",
+    "title": "home-link without a main query: the default label, a label and description through wp_kses_post, a new tab, values PHP calls empty, the supports",
+    "theme": "lbtop",
+    "family": "home-link",
+    "markup": "<!-- wp:home-link /--><!-- wp:home-link {\"label\":\"<b>Start</b><script>x</script>\",\"opensInNewTab\":true,\"description\":\"d <i>i</i>\"} /--><!-- wp:home-link {\"label\":\"0\",\"description\":\"0\",\"opensInNewTab\":1} /--><!-- wp:home-link {\"className\":\"c1\",\"anchor\":\"anc\",\"fontSize\":\"large\",\"textColor\":\"base\",\"style\":{\"typography\":{\"lineHeight\":\"2\"}}} /-->",
+    "content": false
   }
 ]

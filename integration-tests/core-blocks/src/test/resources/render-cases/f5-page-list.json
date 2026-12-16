@@ -1,0 +1,223 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "page-list-tree",
+      "title": "the page tree: a private parent drops its subtree, a draft is absent, menu order then title, a title with markup, an untitled page, the viewed page current with its parents as ancestors, the front page's home item",
+      "url": "/?page_id={id:pl-deep}",
+      "options": {
+        "show_on_front": "page",
+        "page_on_front": "{id:other}"
+      },
+      "markup": "<!-- wp:page-list /-->",
+      "writes": {
+        "posts": [
+          {
+            "ref": "pl-secret",
+            "id": 1730,
+            "type": "page",
+            "title": "Secret",
+            "dateLocal": "2026-04-10 10:00:00",
+            "status": "private",
+            "menuOrder": 2
+          },
+          {
+            "ref": "pl-hidden",
+            "id": 1731,
+            "type": "page",
+            "title": "Hidden child",
+            "dateLocal": "2026-04-10 10:00:00",
+            "parentRef": "pl-secret"
+          },
+          {
+            "ref": "pl-draft",
+            "id": 1732,
+            "type": "page",
+            "title": "Draft",
+            "dateLocal": "2026-04-10 10:00:00",
+            "status": "draft"
+          },
+          {
+            "ref": "pl-html",
+            "id": 1733,
+            "type": "page",
+            "title": "A <em>\"quoted\"</em> & <script>x</script> page",
+            "dateLocal": "2026-04-10 10:00:00",
+            "menuOrder": 3
+          },
+          {
+            "ref": "pl-untitled",
+            "id": 1734,
+            "type": "page",
+            "title": "",
+            "dateLocal": "2026-04-10 10:00:00",
+            "slug": "untitled",
+            "menuOrder": 4
+          },
+          {
+            "ref": "pl-deep",
+            "id": 1735,
+            "type": "page",
+            "title": "Deep",
+            "dateLocal": "2026-04-10 10:00:00",
+            "parentRef": "childa"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-list-front-page",
+      "title": "the static front page viewed: current, with aria-current, and the home item linking to the home address",
+      "url": "/",
+      "options": {
+        "show_on_front": "page",
+        "page_on_front": "{id:parent}",
+        "page_for_posts": "{id:other}"
+      },
+      "markup": "<!-- wp:page-list /-->"
+    },
+    {
+      "id": "page-list-posts-page",
+      "title": "the posts page viewed: it is the queried object, so it is current",
+      "url": "/?page_id={id:other}",
+      "options": {
+        "show_on_front": "page",
+        "page_on_front": "{id:parent}",
+        "page_for_posts": "{id:other}"
+      },
+      "markup": "<!-- wp:page-list /-->"
+    },
+    {
+      "id": "page-list-no-query-match",
+      "title": "a category archive and a single post mark no page",
+      "url": "/?cat={id:news}",
+      "markup": "<!-- wp:page-list /-->"
+    },
+    {
+      "id": "page-list-parent-page",
+      "title": "parentPageID: a page's subtree (its first level not nested), a leaf, and values the integer schema refuses or that name no page",
+      "url": "/",
+      "markup": "[0]<!-- wp:page-list {\"parentPageID\":\"{id:parent}\"} /-->[1]<!-- wp:page-list {\"parentPageID\":\"{id:childa}\"} /-->[2]<!-- wp:page-list {\"parentPageID\":\"7abc\"} /-->[3]<!-- wp:page-list {\"parentPageID\":\"0\"} /-->[4]<!-- wp:page-list {\"parentPageID\":\"1e1\"} /-->[5]<!-- wp:page-list {\"parentPageID\":-0} /-->[6]<!-- wp:page-list {\"parentPageID\":0.0} /-->[7]<!-- wp:page-list {\"parentPageID\":true} /-->[8]<!-- wp:page-list {\"parentPageID\":[1]} /-->[9]<!-- wp:page-list {\"parentPageID\":-1} /-->[end]"
+    },
+    {
+      "id": "page-list-titles",
+      "title": "titles through wp_kses_post with no title filters and no texturize",
+      "url": "/",
+      "markup": "<!-- wp:page-list /-->",
+      "writes": {
+        "posts": [
+          {
+            "ref": "pl-tom",
+            "id": 1736,
+            "type": "page",
+            "title": "Tom's \"page\" -- & more",
+            "dateLocal": "2026-04-10 10:00:00",
+            "menuOrder": 1
+          },
+          {
+            "ref": "pl-hostile",
+            "id": 1737,
+            "type": "page",
+            "title": "<b>Bold</b> <script>alert(1)</script><img src=x onerror=y> &amp; &lt;x&gt;",
+            "dateLocal": "2026-04-10 10:00:00",
+            "menuOrder": 2
+          },
+          {
+            "ref": "pl-quote",
+            "id": 1738,
+            "type": "page",
+            "title": "\"><svg onload=x>",
+            "dateLocal": "2026-04-10 10:00:00",
+            "menuOrder": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-list-in-submenu",
+      "title": "inside a submenu: no wrapper and every item nested; inside a navigation link: the wrapper is kept",
+      "url": "/",
+      "markup": "<!-- wp:navigation-submenu {\"label\":\"Pages\",\"url\":\"/p\"} --><!-- wp:page-list /--><!-- /wp:navigation-submenu --><!-- wp:navigation-link {\"label\":\"L\",\"url\":\"/l\"} --><!-- wp:page-list /--><!-- /wp:navigation-link -->"
+    },
+    {
+      "id": "page-list-administrator",
+      "title": "an administrator, who may read the private page, sees only published pages reached from the top level",
+      "url": "/",
+      "asUser": "alice",
+      "markup": "<!-- wp:page-list /-->",
+      "writes": {
+        "posts": [
+          {
+            "ref": "pl-priv",
+            "id": 1739,
+            "type": "page",
+            "title": "Private",
+            "dateLocal": "2026-04-10 10:00:00",
+            "status": "private"
+          },
+          {
+            "ref": "pl-priv-kid",
+            "id": 1740,
+            "type": "page",
+            "title": "Under private",
+            "dateLocal": "2026-04-10 10:00:00",
+            "parentRef": "pl-priv"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-list-supports",
+      "title": "the block's own supports on the wrapper; page-list-item inner blocks are not rendered",
+      "url": "/",
+      "markup": "<!-- wp:page-list {\"className\":\"c1 c2\",\"anchor\":\"anc\",\"fontSize\":\"large\",\"textColor\":\"accent-1\",\"style\":{\"typography\":{\"lineHeight\":\"2\"}}} /--><!-- wp:page-list --><!-- wp:page-list-item {\"id\":5,\"label\":\"Ghost\",\"link\":\"/ghost\"} /--><!-- /wp:page-list -->"
+    },
+    {
+      "id": "home-link-front",
+      "title": "home-link on the blog front page: the default label, current, a description, a new tab",
+      "url": "/",
+      "markup": "<!-- wp:home-link /--><!-- wp:home-link {\"label\":\"<b>Start</b><script>x</script>\",\"opensInNewTab\":true,\"description\":\"d <i>i</i>\",\"className\":\"c1\"} /-->"
+    },
+    {
+      "id": "home-link-single",
+      "title": "home-link on a single post: not current; labels and descriptions PHP calls empty",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:home-link {\"label\":\"<b>Start</b><script>x</script>\",\"opensInNewTab\":true,\"description\":\"d <i>i</i>\"} /--><!-- wp:home-link {\"label\":\"0\",\"description\":\"0\"} /--><!-- wp:home-link {\"label\":\" \",\"description\":\" \"} /-->"
+    },
+    {
+      "id": "home-link-paged",
+      "title": "home-link on the second page of the blog front page: still current",
+      "url": "/?paged=2",
+      "markup": "<!-- wp:home-link /-->"
+    },
+    {
+      "id": "home-link-static-front",
+      "title": "home-link on a static front page: current",
+      "url": "/",
+      "options": {
+        "show_on_front": "page",
+        "page_on_front": "{id:parent}",
+        "page_for_posts": "{id:other}"
+      },
+      "markup": "<!-- wp:home-link /-->"
+    },
+    {
+      "id": "home-link-posts-page",
+      "title": "home-link on the posts page: not current",
+      "url": "/?page_id={id:other}",
+      "options": {
+        "show_on_front": "page",
+        "page_on_front": "{id:parent}",
+        "page_for_posts": "{id:other}"
+      },
+      "markup": "<!-- wp:home-link /-->"
+    },
+    {
+      "id": "navigation-overlay-close-modes",
+      "title": "navigation-overlay-close: the icon, the text through wp_kses_post, both, an unknown mode, an empty text, supports",
+      "url": "/",
+      "markup": "<!-- wp:navigation-overlay-close /--><!-- wp:navigation-overlay-close {\"displayMode\":\"text\",\"text\":\"Shut <b>it</b><script>x</script>\"} /--><!-- wp:navigation-overlay-close {\"displayMode\":\"both\"} /--><!-- wp:navigation-overlay-close {\"displayMode\":\"bogus\",\"text\":\"T\"} /--><!-- wp:navigation-overlay-close {\"displayMode\":\"text\",\"text\":\"0\"} /--><!-- wp:navigation-overlay-close {\"className\":\"c1\",\"anchor\":\"anc\",\"textColor\":\"base\",\"style\":{\"spacing\":{\"padding\":\"10px\"}}} /-->"
+    }
+  ]
+}

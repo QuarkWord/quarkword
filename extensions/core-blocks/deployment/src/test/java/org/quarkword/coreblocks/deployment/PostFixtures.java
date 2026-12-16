@@ -126,6 +126,17 @@ public class PostFixtures {
         return PostChanges.builder().type("page").status("publish").title(title).content(content);
     }
 
+    /** A page's changes: {@code title}, under {@code parent} (0 for none), at {@code menuOrder}, with {@code status}. */
+    public static PostChanges.Builder page(String title, long parent, int menuOrder, String status) {
+        PostChanges.Builder page = PostChanges.builder()
+                .type("page")
+                .status(status)
+                .title(title)
+                .content("")
+                .menuOrder(menuOrder);
+        return parent == 0 ? page : page.parent(parent);
+    }
+
     /** A new user with {@code displayName} (stored as WordPress's save filters store it) and {@code email}. */
     public UserProfile user(String displayName, Optional<String> email) throws Exception {
         return user(displayName, email, "");

@@ -81,9 +81,10 @@ public final class CoreBlocksMarkupParity {
      * comparisons the known differences cover, which do not count) less 1. The full run was green with 198,945
      * comparisons on qwclassic (425 hand cases and the fourteen generated families, 30 comparisons covered), 554 on lb
      * (80 hand cases, six covered) and 341 on lbtop (49 hand cases, two covered). Raise them with the cases added:
-     * the navigation-link family adds 14,035 on qwclassic (5 hand cases and 2,000 generated) and 7 each on lb and lbtop.
+     * the navigation-link family adds 14,035 on qwclassic (5 hand cases and 2,000 generated) and 7 each on lb and lbtop;
+     * the home-link and navigation-overlay-close families add 14 on each theme (one hand case each).
      */
-    static final Map<String, Integer> MIN_COMPARISONS = Map.of("qwclassic", 212_979, "lb", 560, "lbtop", 347);
+    static final Map<String, Integer> MIN_COMPARISONS = Map.of("qwclassic", 212_993, "lb", 574, "lbtop", 361);
 
     /** The generated families, by name, in run order. */
     static final Map<String, Supplier<Gen<String>>> FAMILIES = families();

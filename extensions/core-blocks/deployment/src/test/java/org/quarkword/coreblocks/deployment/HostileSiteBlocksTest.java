@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
+import io.quarkus.hibernate.orm.PersistenceUnit;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
 import java.awt.image.BufferedImage;
@@ -22,9 +23,13 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 import javax.imageio.ImageIO;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -103,6 +108,10 @@ class HostileSiteBlocksTest {
     @Inject
     @DataSource("quarkword")
     AgroalDataSource dataSource;
+
+    @Inject
+    @PersistenceUnit("quarkword")
+    SessionFactory sessions;
 
     private final List<Runnable> undo = new ArrayList<>();
 
@@ -734,6 +743,240 @@ class HostileSiteBlocksTest {
         assertThat(html.split("has-child", -1)).hasSize(16);
     }
 
+    @Test
+    void pageListValues() throws Exception {
+        // a title of 60,000 markup characters (about the most a title column holds) as a link, beside a hover
+        // toggle labelled with it, and as a click toggle; WordPress's output (length and MD5)
+        PostSnapshot big = fixtures.create(PostFixtures.page("x", 0, 0, "publish"));
+        Jdbc.update(
+                dataSource,
+                "update qw_post set title = ? where id = ?",
+                "a<b>&\"'".repeat(8_572).substring(0, 60_000),
+                id(big));
+        PostSnapshot kid = fixtures.create(PostFixtures.page("k", id(big), 0, "publish"));
+        Map<String, PostSnapshot> pages = Map.of("big", big, "k", kid);
+        String list = "<!-- wp:page-list /-->";
+        // warm: the application parses the listing's query once, on its first use
+        CoreRenders.doBlocksOnThisThread(rendering, list);
+        assertDigest(
+                placeholders(render("page list, a long title", 60_000, list), pages),
+                94_627,
+                "e7a34ec07ac436b811cde600f7f782d8");
+        assertDigest(
+                placeholders(inContext("page list, a long title, hover", list, "{\"showSubmenuIcon\":true}"), pages),
+                249_405,
+                "767eb8a04ffc544a7e42936c4c79dbd3");
+        assertDigest(
+                placeholders(
+                        inContext(
+                                "page list, a long title, click",
+                                list,
+                                "{\"showSubmenuIcon\":true,\"submenuVisibility\":\"click\"}"),
+                        pages),
+                249_372,
+                "412096cf3b90b9a339d0a6c5710df9a7");
+    }
+
+    @Test
+    void pageListParentCasts() throws Exception {
+        // PHP's casts of parentPageID: what the integer schema refuses is the whole list; what it keeps names a
+        // page as a PHP array key, and these name none (pages 7, 3 and 1 of WordPress's run have children)
+        Map<String, PostSnapshot> pages = new LinkedHashMap<>();
+        pages.put("top", fixtures.create(PostFixtures.page("Top", 0, 0, "publish")));
+        for (String[] page : new String[][] {
+            {"p7", "k7", "Seven", "Kid of seven"},
+            {"p3", "k3", "Three", "Kid of three"},
+            {"p1", "k1", "One", "Kid of one"}
+        }) {
+            PostSnapshot parent = fixtures.create(PostFixtures.page(page[2], 0, 0, "publish"));
+            pages.put(page[0], parent);
+            pages.put(page[1], fixtures.create(PostFixtures.page(page[3], id(parent), 0, "publish")));
+        }
+        assertThat(placeholders(render("parentPageID casts", 1_000, casts("page-list", "parentPageID", "")), pages))
+                .isEqualTo(X_PARENT);
+    }
+
+    @Test
+    void homeLinkAndOverlayCloseValues() throws Exception {
+        // PHP's casts of the labels, the new tab flag and the mode (the schema keeps text only, and booleans for
+        // the flag); NULs dropped by wp_kses_post; megabyte labels, descriptions and texts within the bound, with
+        // WordPress's output (length and MD5)
+        assertThat(placeholders(render("home-link labels", 1_000, casts("home-link", "label", "")), Map.of()))
+                .isEqualTo(X_HOME_LABEL);
+        assertThat(placeholders(render("home-link tabs", 1_000, casts("home-link", "opensInNewTab", "")), Map.of()))
+                .isEqualTo(X_HOME_TAB);
+        assertThat(placeholders(
+                        render("home-link descriptions", 1_000, casts("home-link", "description", "")), Map.of()))
+                .isEqualTo(X_HOME_DESC);
+        assertThat(render("close modes", 1_000, casts("navigation-overlay-close", "displayMode", "")))
+                .isEqualTo(X_CLOSE_MODE);
+        assertThat(render("close texts", 1_000, casts("navigation-overlay-close", "text", "\"displayMode\":\"both\",")))
+                .isEqualTo(X_CLOSE_TEXT);
+        String megabyte = "a<b>&\"'".repeat(131_072);
+        ObjectNode label = JsonNodeFactory.instance.objectNode();
+        label.put("label", megabyte);
+        label.put("description", megabyte);
+        String home = "<!-- wp:home-link " + label + " /-->";
+        assertDigest(
+                placeholders(render("megabyte home-link", home.length(), home), Map.of()),
+                2_883_807,
+                "183571c9845434decc43d9280caa22da");
+        ObjectNode text = JsonNodeFactory.instance.objectNode();
+        text.put("displayMode", "both");
+        text.put("text", megabyte);
+        String close = "<!-- wp:navigation-overlay-close " + text + " /-->";
+        assertDigest(
+                render("megabyte close text", close.length(), close), 1_442_156, "606a61581b3df225b92716361a4c6cb9");
+    }
+
+    @Test
+    void nulsInPageListHomeLinkAndOverlayClose() throws Exception {
+        PostSnapshot page = fixtures.create(PostFixtures.page("a\u0000<i>b</i>\u0000", 0, 0, "publish"));
+        PostSnapshot kid = fixtures.create(PostFixtures.page("nk", id(page), 0, "publish"));
+        String markup = "[0]<!-- wp:home-link {\"label\":\"a\\u0000<b>b</b>\\u0000\",\"description\":\"\\u0000d\"} /-->"
+                + "[1]<!-- wp:navigation-overlay-close {\"displayMode\":\"text\",\"text\":\"\\u0000t\\u0000\"} /-->"
+                + "[2]<!-- wp:page-list /-->[end]";
+        String html = render("NULs", 1_000, markup)
+                + "[click]"
+                + inContext(
+                        "NULs, click",
+                        "<!-- wp:page-list /-->",
+                        "{\"showSubmenuIcon\":true,\"submenuVisibility\":\"click\"}");
+        assertThat(placeholders(html, Map.of("n", page, "nk", kid))).isEqualTo(X_NUL);
+    }
+
+    @Test
+    void tenThousandPagesTwoThousandDeep() throws Exception {
+        // five chains of 2,000 pages, each page the parent of the next: the tree is built and written without
+        // recursion, on a 256 KB thread; what it writes and allocates grows linearly with the pages, and it runs the
+        // same statements as for five chains of 20 (one read of the pages, without their bodies)
+        Statistics statistics = sessions.getStatistics();
+        statistics.setStatisticsEnabled(true);
+        String list = "<!-- wp:page-list /-->";
+        try {
+            insertChains(100);
+            String small = CoreRenders.doBlocksOnThisThread(rendering, list);
+            long start = statistics.getPrepareStatementCount();
+            assertThat(CoreRenders.doBlocksOnThisThread(rendering, list)).isEqualTo(small);
+            long smallStatements = statistics.getPrepareStatementCount() - start;
+            assertThat(count(small, "<li class=\"wp-block-pages-list__item")).isEqualTo(100);
+            deleteChains();
+            insertChains(10_000);
+            String warm = CoreRenders.doBlocksOnThisThread(rendering, list);
+            start = statistics.getPrepareStatementCount();
+            String html = Bounded.boundedOnStack(
+                    "page list, 10,000 pages 2,000 deep",
+                    warm.length(),
+                    256 * 1024,
+                    () -> CoreRenders.doBlocksOnThisThread(rendering, list));
+            long statements = statistics.getPrepareStatementCount() - start;
+            assertThat(html).isEqualTo(warm);
+            assertThat(statements).isEqualTo(smallStatements).isBetween(1L, 6L);
+            assertThat(count(html, "<li class=\"wp-block-pages-list__item")).isEqualTo(10_000);
+            assertThat(count(html, "<li class=\"wp-block-pages-list__item has-child"))
+                    .isEqualTo(5 * 1_999);
+            assertThat(count(html, "</ul></li>")).isEqualTo(5 * 1_999);
+            assertThat(html)
+                    .startsWith("<ul class=\"wp-block-page-list\"><li class=\"wp-block-pages-list__item has-child\">"
+                            + "<a class=\"wp-block-pages-list__item__link\" href=\"")
+                    .contains(">Deep page 01999</a></li>" + "</ul></li>".repeat(1_999)
+                            + "<li class=\"wp-block-pages-list__item has-child\">")
+                    .endsWith(">Deep page 09999</a></li>" + "</ul></li>".repeat(1_999) + "</ul>");
+            assertThat((long) html.length()).isLessThan(10_000L * 300L);
+        } finally {
+            statistics.setStatisticsEnabled(false);
+            deleteChains();
+        }
+    }
+
+    /**
+     * The main site's published pages {@code Deep page <n>} for {@code n} below {@code pages} (five digits, slug
+     * {@code pl-deep-<n>}), in five chains: each page but the first of its chain is a child of the one before.
+     */
+    private void insertChains(int pages) {
+        boolean postgresql = TestDb.kind().equals("postgresql");
+        int chain = pages / 5;
+        String digit = "(select 0 as i union all select 1 union all select 2 union all select 3 union all select 4"
+                + " union all select 5 union all select 6 union all select 7 union all select 8 union all select 9)";
+        String numbers = "(select a.i + 10 * b.i + 100 * c.i + 1000 * d.i + 10000 * e.i as n from " + digit
+                + " a cross join " + digit + " b cross join " + digit + " c cross join " + digit + " d cross join "
+                + digit + " e) numbers where n < " + pages;
+        String padded = postgresql ? "lpad(cast(n as varchar), 5, '0')" : "lpad(n, 5, '0')";
+        String now = postgresql ? "now()" : "utc_timestamp(6)";
+        Jdbc.update(
+                dataSource,
+                "insert into qw_post (site_id, type, status, slug, title, content, excerpt, created_at, modified_at,"
+                        + " published_at, comment_status, ping_status, guid) select 1, 'page', 'publish',"
+                        + " concat('pl-deep-', " + padded + "), concat('Deep page ', " + padded + "), '', '', " + now
+                        + ", " + now + ", " + now + ", 'closed', 'closed', concat('pl-deep-guid-', n) from " + numbers);
+        Jdbc.update(
+                dataSource,
+                postgresql
+                        ? "update qw_post c set parent_id = p.id from qw_post p where c.site_id = 1 and p.site_id = 1"
+                                + " and c.slug like 'pl-deep-%' and mod(cast(substring(c.slug from 9) as int), " + chain
+                                + ") <> 0 and p.slug = concat('pl-deep-', lpad(cast(cast(substring(c.slug from 9)"
+                                + " as int) - 1 as varchar), 5, '0'))"
+                        : "update qw_post c join qw_post p on p.site_id = c.site_id and p.slug = concat('pl-deep-',"
+                                + " lpad(cast(substring(c.slug, 9) as signed) - 1, 5, '0')) set c.parent_id = p.id"
+                                + " where c.site_id = 1 and c.slug like 'pl-deep-%' and mod(cast(substring(c.slug, 9)"
+                                + " as signed), " + chain + ") <> 0");
+    }
+
+    private void deleteChains() {
+        Jdbc.update(dataSource, "update qw_post set parent_id = null where site_id = 1 and slug like 'pl-deep-%'");
+        Jdbc.update(dataSource, "delete from qw_post where site_id = 1 and slug like 'pl-deep-%'");
+    }
+
+    private static int count(String text, String part) {
+        int count = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length())) {
+            count++;
+        }
+        return count;
+    }
+
+    /** One block of {@code name} per PHP cast of {@code attribute}, each after its key in brackets. */
+    private static String casts(String name, String attribute, String more) {
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put("s37", "\"3.7\"");
+        values.put("e1", "\"1e1\"");
+        values.put("sp7", "\" 7\"");
+        values.put("abc", "\"7abc\"");
+        values.put("neg0", "-0");
+        values.put("max", "9223372036854775807");
+        values.put("max1", "9223372036854775808");
+        values.put("inf", "1e400");
+        values.put("true", "true");
+        values.put("list", "[1]");
+        values.put("obj", "{\"a\":1}");
+        StringBuilder out = new StringBuilder();
+        values.forEach((key, value) -> out.append('[')
+                .append(key)
+                .append("]<!-- wp:")
+                .append(name)
+                .append(" {")
+                .append(more)
+                .append('"')
+                .append(attribute)
+                .append("\":")
+                .append(value)
+                .append("} /-->"));
+        return out.append("[end]").toString();
+    }
+
+    /** {@code html} with the home address written {@code {home}} and each page's id as {@code {<name>}}. */
+    private String placeholders(String html, Map<String, PostSnapshot> pages) {
+        String out = html.replace(CoreRenders.inRequest(scope -> links.home()).html(), "{home}");
+        for (Map.Entry<String, PostSnapshot> page : pages.entrySet()) {
+            out = out.replace("page_id=" + id(page.getValue()) + "\"", "page_id={" + page.getKey() + "}\"");
+        }
+        return out;
+    }
+
+    private static long id(PostSnapshot post) {
+        return post.id().value();
+    }
+
     /**
      * Each top-level block of {@code markup} rendered with {@code context} (JSON) as a navigation makes it available,
      * in one request on this thread, within the bound for {@code markup}'s size.
@@ -870,4 +1113,287 @@ class HostileSiteBlocksTest {
                 name,
                 json);
     }
+
+    // ---- WordPress's output for the page list, home link and overlay close cases
+
+    /** WordPress's output. */
+    private static final String X_PARENT =
+            "[s37]<ul class=\"wp-block-page-list\"><li class=\"wp-block-pages-list__item has-child\"><a class=\"wp"
+                    + "-block-pages-list__item__link\" href=\"{home}/?page_id={p1}\">One</a><ul class=\"wp-block-navigation"
+                    + "__submenu-container\"><li class=\"wp-block-pages-list__item \"><a class=\"wp-block-pages-list__item_"
+                    + "_link\" href=\"{home}/?page_id={k1}\">Kid of one</a></li></ul></li><li class=\"wp-block-pages-list__"
+                    + "item has-child\"><a class=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={p7}\">Seven</a>"
+                    + "<ul class=\"wp-block-navigation__submenu-container\"><li class=\"wp-block-pages-list__item \"><a cla"
+                    + "ss=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={k7}\">Kid of seven</a></li></ul></li>"
+                    + "<li class=\"wp-block-pages-list__item has-child\"><a class=\"wp-block-pages-list__item__link\" href="
+                    + "\"{home}/?page_id={p3}\">Three</a><ul class=\"wp-block-navigation__submenu-container\"><li class=\"wp"
+                    + "-block-pages-list__item \"><a class=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={k3}\""
+                    + ">Kid of three</a></li></ul></li><li class=\"wp-block-pages-list__item\"><a class=\"wp-block-pages-l"
+                    + "ist__item__link\" href=\"{home}/?page_id={top}\">Top</a></li></ul>"
+                    + "[e1]"
+                    + "[sp7]"
+                    + "[abc]<ul class=\"wp-block-page-list\"><li class=\"wp-block-pages-list__item has-child\"><a class=\"wp"
+                    + "-block-pages-list__item__link\" href=\"{home}/?page_id={p1}\">One</a><ul class=\"wp-block-navigation"
+                    + "__submenu-container\"><li class=\"wp-block-pages-list__item \"><a class=\"wp-block-pages-list__item_"
+                    + "_link\" href=\"{home}/?page_id={k1}\">Kid of one</a></li></ul></li><li class=\"wp-block-pages-list__"
+                    + "item has-child\"><a class=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={p7}\">Seven</a>"
+                    + "<ul class=\"wp-block-navigation__submenu-container\"><li class=\"wp-block-pages-list__item \"><a cla"
+                    + "ss=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={k7}\">Kid of seven</a></li></ul></li>"
+                    + "<li class=\"wp-block-pages-list__item has-child\"><a class=\"wp-block-pages-list__item__link\" href="
+                    + "\"{home}/?page_id={p3}\">Three</a><ul class=\"wp-block-navigation__submenu-container\"><li class=\"wp"
+                    + "-block-pages-list__item \"><a class=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={k3}\""
+                    + ">Kid of three</a></li></ul></li><li class=\"wp-block-pages-list__item\"><a class=\"wp-block-pages-l"
+                    + "ist__item__link\" href=\"{home}/?page_id={top}\">Top</a></li></ul>"
+                    + "[neg0]<ul class=\"wp-block-page-list\"><li class=\"wp-block-pages-list__item has-child\"><a class=\"w"
+                    + "p-block-pages-list__item__link\" href=\"{home}/?page_id={p1}\">One</a><ul class=\"wp-block-navigatio"
+                    + "n__submenu-container\"><li class=\"wp-block-pages-list__item \"><a class=\"wp-block-pages-list__item"
+                    + "__link\" href=\"{home}/?page_id={k1}\">Kid of one</a></li></ul></li><li class=\"wp-block-pages-list_"
+                    + "_item has-child\"><a class=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={p7}\">Seven</a"
+                    + "><ul class=\"wp-block-navigation__submenu-container\"><li class=\"wp-block-pages-list__item \"><a cl"
+                    + "ass=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={k7}\">Kid of seven</a></li></ul></li"
+                    + "><li class=\"wp-block-pages-list__item has-child\"><a class=\"wp-block-pages-list__item__link\" href"
+                    + "=\"{home}/?page_id={p3}\">Three</a><ul class=\"wp-block-navigation__submenu-container\"><li class=\"w"
+                    + "p-block-pages-list__item \"><a class=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={k3}"
+                    + "\">Kid of three</a></li></ul></li><li class=\"wp-block-pages-list__item\"><a class=\"wp-block-pages-"
+                    + "list__item__link\" href=\"{home}/?page_id={top}\">Top</a></li></ul>"
+                    + "[max]"
+                    + "[max1]"
+                    + "[inf]"
+                    + "[true]<ul class=\"wp-block-page-list\"><li class=\"wp-block-pages-list__item has-child\"><a class=\"w"
+                    + "p-block-pages-list__item__link\" href=\"{home}/?page_id={p1}\">One</a><ul class=\"wp-block-navigatio"
+                    + "n__submenu-container\"><li class=\"wp-block-pages-list__item \"><a class=\"wp-block-pages-list__item"
+                    + "__link\" href=\"{home}/?page_id={k1}\">Kid of one</a></li></ul></li><li class=\"wp-block-pages-list_"
+                    + "_item has-child\"><a class=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={p7}\">Seven</a"
+                    + "><ul class=\"wp-block-navigation__submenu-container\"><li class=\"wp-block-pages-list__item \"><a cl"
+                    + "ass=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={k7}\">Kid of seven</a></li></ul></li"
+                    + "><li class=\"wp-block-pages-list__item has-child\"><a class=\"wp-block-pages-list__item__link\" href"
+                    + "=\"{home}/?page_id={p3}\">Three</a><ul class=\"wp-block-navigation__submenu-container\"><li class=\"w"
+                    + "p-block-pages-list__item \"><a class=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={k3}"
+                    + "\">Kid of three</a></li></ul></li><li class=\"wp-block-pages-list__item\"><a class=\"wp-block-pages-"
+                    + "list__item__link\" href=\"{home}/?page_id={top}\">Top</a></li></ul>"
+                    + "[list]<ul class=\"wp-block-page-list\"><li class=\"wp-block-pages-list__item has-child\"><a class=\"w"
+                    + "p-block-pages-list__item__link\" href=\"{home}/?page_id={p1}\">One</a><ul class=\"wp-block-navigatio"
+                    + "n__submenu-container\"><li class=\"wp-block-pages-list__item \"><a class=\"wp-block-pages-list__item"
+                    + "__link\" href=\"{home}/?page_id={k1}\">Kid of one</a></li></ul></li><li class=\"wp-block-pages-list_"
+                    + "_item has-child\"><a class=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={p7}\">Seven</a"
+                    + "><ul class=\"wp-block-navigation__submenu-container\"><li class=\"wp-block-pages-list__item \"><a cl"
+                    + "ass=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={k7}\">Kid of seven</a></li></ul></li"
+                    + "><li class=\"wp-block-pages-list__item has-child\"><a class=\"wp-block-pages-list__item__link\" href"
+                    + "=\"{home}/?page_id={p3}\">Three</a><ul class=\"wp-block-navigation__submenu-container\"><li class=\"w"
+                    + "p-block-pages-list__item \"><a class=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={k3}"
+                    + "\">Kid of three</a></li></ul></li><li class=\"wp-block-pages-list__item\"><a class=\"wp-block-pages-"
+                    + "list__item__link\" href=\"{home}/?page_id={top}\">Top</a></li></ul>"
+                    + "[obj]<ul class=\"wp-block-page-list\"><li class=\"wp-block-pages-list__item has-child\"><a class=\"wp"
+                    + "-block-pages-list__item__link\" href=\"{home}/?page_id={p1}\">One</a><ul class=\"wp-block-navigation"
+                    + "__submenu-container\"><li class=\"wp-block-pages-list__item \"><a class=\"wp-block-pages-list__item_"
+                    + "_link\" href=\"{home}/?page_id={k1}\">Kid of one</a></li></ul></li><li class=\"wp-block-pages-list__"
+                    + "item has-child\"><a class=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={p7}\">Seven</a>"
+                    + "<ul class=\"wp-block-navigation__submenu-container\"><li class=\"wp-block-pages-list__item \"><a cla"
+                    + "ss=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={k7}\">Kid of seven</a></li></ul></li>"
+                    + "<li class=\"wp-block-pages-list__item has-child\"><a class=\"wp-block-pages-list__item__link\" href="
+                    + "\"{home}/?page_id={p3}\">Three</a><ul class=\"wp-block-navigation__submenu-container\"><li class=\"wp"
+                    + "-block-pages-list__item \"><a class=\"wp-block-pages-list__item__link\" href=\"{home}/?page_id={k3}\""
+                    + ">Kid of three</a></li></ul></li><li class=\"wp-block-pages-list__item\"><a class=\"wp-block-pages-l"
+                    + "ist__item__link\" href=\"{home}/?page_id={top}\">Top</a></li></ul>"
+                    + "[end]";
+
+    /** WordPress's output. */
+    private static final String X_HOME_LABEL =
+            "[s37]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >3.7</a></li>"
+                    + "[e1]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conten"
+                    + "t wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >1e1</a></li>"
+                    + "[sp7]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" > 7</a></li>"
+                    + "[abc]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >7abc</a></li>"
+                    + "[neg0]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__cont"
+                    + "ent wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[max]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[max1]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__cont"
+                    + "ent wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[inf]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[true]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__cont"
+                    + "ent wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[list]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__cont"
+                    + "ent wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[obj]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[end]";
+
+    /** WordPress's output. */
+    private static final String X_HOME_TAB =
+            "[s37]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[e1]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conten"
+                    + "t wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[sp7]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[abc]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[neg0]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__cont"
+                    + "ent wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[max]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[max1]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__cont"
+                    + "ent wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[inf]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[true]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__cont"
+                    + "ent wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\"  target=\"_blank\">Home</a></li>"
+                    + "[list]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__cont"
+                    + "ent wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[obj]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[end]";
+
+    /** WordPress's output. */
+    private static final String X_HOME_DESC =
+            "[s37]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home<span class=\"wp-block-naviga"
+                    + "tion-item__description\">3.7</span></a></li>"
+                    + "[e1]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conten"
+                    + "t wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home<span class=\"wp-block-navigat"
+                    + "ion-item__description\">1e1</span></a></li>"
+                    + "[sp7]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home<span class=\"wp-block-naviga"
+                    + "tion-item__description\"> 7</span></a></li>"
+                    + "[abc]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home<span class=\"wp-block-naviga"
+                    + "tion-item__description\">7abc</span></a></li>"
+                    + "[neg0]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__cont"
+                    + "ent wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[max]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[max1]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__cont"
+                    + "ent wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[inf]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[true]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__cont"
+                    + "ent wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[list]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__cont"
+                    + "ent wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[obj]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__conte"
+                    + "nt wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >Home</a></li>"
+                    + "[end]";
+
+    /** WordPress's output. */
+    private static final String X_CLOSE_MODE =
+            "[s37]<button class=\"wp-block-navigation-overlay-close\" type=\"button\" aria-label=\"Close\" ><svg xm"
+                    + "lns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" f"
+                    + "ocusable=\"false\"><path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5"
+                    + "-6.6 6.5 6.6 1.1-1z\" /></svg></button>"
+                    + "[e1]<button class=\"wp-block-navigation-overlay-close\" type=\"button\" aria-label=\"Close\" ><svg xml"
+                    + "ns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" fo"
+                    + "cusable=\"false\"><path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5-"
+                    + "6.6 6.5 6.6 1.1-1z\" /></svg></button>"
+                    + "[sp7]<button class=\"wp-block-navigation-overlay-close\" type=\"button\" aria-label=\"Close\" ><svg xm"
+                    + "lns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" f"
+                    + "ocusable=\"false\"><path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5"
+                    + "-6.6 6.5 6.6 1.1-1z\" /></svg></button>"
+                    + "[abc]<button class=\"wp-block-navigation-overlay-close\" type=\"button\" aria-label=\"Close\" ><svg xm"
+                    + "lns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" f"
+                    + "ocusable=\"false\"><path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5"
+                    + "-6.6 6.5 6.6 1.1-1z\" /></svg></button>"
+                    + "[neg0]<button class=\"wp-block-navigation-overlay-close\" type=\"button\" aria-label=\"Close\" ><svg x"
+                    + "mlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" "
+                    + "focusable=\"false\"><path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6."
+                    + "5-6.6 6.5 6.6 1.1-1z\" /></svg></button>"
+                    + "[max]<button class=\"wp-block-navigation-overlay-close\" type=\"button\" aria-label=\"Close\" ><svg xm"
+                    + "lns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" f"
+                    + "ocusable=\"false\"><path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5"
+                    + "-6.6 6.5 6.6 1.1-1z\" /></svg></button>"
+                    + "[max1]<button class=\"wp-block-navigation-overlay-close\" type=\"button\" aria-label=\"Close\" ><svg x"
+                    + "mlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" "
+                    + "focusable=\"false\"><path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6."
+                    + "5-6.6 6.5 6.6 1.1-1z\" /></svg></button>"
+                    + "[inf]<button class=\"wp-block-navigation-overlay-close\" type=\"button\" aria-label=\"Close\" ><svg xm"
+                    + "lns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" f"
+                    + "ocusable=\"false\"><path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5"
+                    + "-6.6 6.5 6.6 1.1-1z\" /></svg></button>"
+                    + "[true]<button class=\"wp-block-navigation-overlay-close\" type=\"button\" aria-label=\"Close\" ><svg x"
+                    + "mlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" "
+                    + "focusable=\"false\"><path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6."
+                    + "5-6.6 6.5 6.6 1.1-1z\" /></svg></button>"
+                    + "[list]<button class=\"wp-block-navigation-overlay-close\" type=\"button\" aria-label=\"Close\" ><svg x"
+                    + "mlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" "
+                    + "focusable=\"false\"><path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6."
+                    + "5-6.6 6.5 6.6 1.1-1z\" /></svg></button>"
+                    + "[obj]<button class=\"wp-block-navigation-overlay-close\" type=\"button\" aria-label=\"Close\" ><svg xm"
+                    + "lns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" f"
+                    + "ocusable=\"false\"><path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5"
+                    + "-6.6 6.5 6.6 1.1-1z\" /></svg></button>"
+                    + "[end]";
+
+    /** WordPress's output. */
+    private static final String X_CLOSE_TEXT =
+            "[s37]<button class=\"wp-block-navigation-overlay-close\" type=\"button\"  ><svg xmlns=\"http://www.w3"
+                    + ".org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><"
+                    + "path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5-6.6 6.5 6.6 1.1-1"
+                    + "z\" /></svg><span class=\"wp-block-navigation-overlay-close__text\">3.7</span></button>"
+                    + "[e1]<button class=\"wp-block-navigation-overlay-close\" type=\"button\"  ><svg xmlns=\"http://www.w3."
+                    + "org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><p"
+                    + "ath d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5-6.6 6.5 6.6 1.1-1z"
+                    + "\" /></svg><span class=\"wp-block-navigation-overlay-close__text\">1e1</span></button>"
+                    + "[sp7]<button class=\"wp-block-navigation-overlay-close\" type=\"button\"  ><svg xmlns=\"http://www.w3"
+                    + ".org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><"
+                    + "path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5-6.6 6.5 6.6 1.1-1"
+                    + "z\" /></svg><span class=\"wp-block-navigation-overlay-close__text\"> 7</span></button>"
+                    + "[abc]<button class=\"wp-block-navigation-overlay-close\" type=\"button\"  ><svg xmlns=\"http://www.w3"
+                    + ".org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><"
+                    + "path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5-6.6 6.5 6.6 1.1-1"
+                    + "z\" /></svg><span class=\"wp-block-navigation-overlay-close__text\">7abc</span></button>"
+                    + "[neg0]<button class=\"wp-block-navigation-overlay-close\" type=\"button\"  ><svg xmlns=\"http://www.w"
+                    + "3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\">"
+                    + "<path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5-6.6 6.5 6.6 1.1-"
+                    + "1z\" /></svg><span class=\"wp-block-navigation-overlay-close__text\">Close</span></button>"
+                    + "[max]<button class=\"wp-block-navigation-overlay-close\" type=\"button\"  ><svg xmlns=\"http://www.w3"
+                    + ".org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><"
+                    + "path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5-6.6 6.5 6.6 1.1-1"
+                    + "z\" /></svg><span class=\"wp-block-navigation-overlay-close__text\">Close</span></button>"
+                    + "[max1]<button class=\"wp-block-navigation-overlay-close\" type=\"button\"  ><svg xmlns=\"http://www.w"
+                    + "3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\">"
+                    + "<path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5-6.6 6.5 6.6 1.1-"
+                    + "1z\" /></svg><span class=\"wp-block-navigation-overlay-close__text\">Close</span></button>"
+                    + "[inf]<button class=\"wp-block-navigation-overlay-close\" type=\"button\"  ><svg xmlns=\"http://www.w3"
+                    + ".org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><"
+                    + "path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5-6.6 6.5 6.6 1.1-1"
+                    + "z\" /></svg><span class=\"wp-block-navigation-overlay-close__text\">Close</span></button>"
+                    + "[true]<button class=\"wp-block-navigation-overlay-close\" type=\"button\"  ><svg xmlns=\"http://www.w"
+                    + "3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\">"
+                    + "<path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5-6.6 6.5 6.6 1.1-"
+                    + "1z\" /></svg><span class=\"wp-block-navigation-overlay-close__text\">Close</span></button>"
+                    + "[list]<button class=\"wp-block-navigation-overlay-close\" type=\"button\"  ><svg xmlns=\"http://www.w"
+                    + "3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\">"
+                    + "<path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5-6.6 6.5 6.6 1.1-"
+                    + "1z\" /></svg><span class=\"wp-block-navigation-overlay-close__text\">Close</span></button>"
+                    + "[obj]<button class=\"wp-block-navigation-overlay-close\" type=\"button\"  ><svg xmlns=\"http://www.w3"
+                    + ".org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><"
+                    + "path d=\"M13 11.8l6.1-6.3-1.1-1-6.1 6.2-6.1-6.2-1.1 1 6.1 6.3-6.5 6.7 1.1 1 6.5-6.6 6.5 6.6 1.1-1"
+                    + "z\" /></svg><span class=\"wp-block-navigation-overlay-close__text\">Close</span></button>"
+                    + "[end]";
+
+    /** WordPress's output. */
+    private static final String X_NUL =
+            "[0]<li class=\"wp-block-navigation-item wp-block-home-link\"><a class=\"wp-block-home-link__content"
+                    + " wp-block-navigation-item__content\" href=\"{home}\" rel=\"home\" >a<b>b</b><span class=\"wp-block-nav"
+                    + "igation-item__description\">d</span></a></li>"
+                    + "[1]<button class=\"wp-block-navigation-overlay-close\" type=\"button\"  ><span class=\"wp-block-navig"
+                    + "ation-overlay-close__text\">t</span></button>"
+                    + "[2]<ul class=\"wp-block-page-list\"><li class=\"wp-block-pages-list__item has-child\"><a class=\"wp-b"
+                    + "lock-pages-list__item__link\" href=\"{home}/?page_id={n}\">a<i>b</i></a><ul class=\"wp-block-navigat"
+                    + "ion__submenu-container\"><li class=\"wp-block-pages-list__item \"><a class=\"wp-block-pages-list__it"
+                    + "em__link\" href=\"{home}/?page_id={nk}\">nk</a></li></ul></li></ul>"
+                    + "[end]"
+                    + "[click]<ul class=\"wp-block-page-list\"><li class=\"wp-block-pages-list__item has-child wp-block-na"
+                    + "vigation-item open-on-click\"><button aria-label=\"ab submenu\" class=\" wp-block-navigation-item__c"
+                    + "ontent wp-block-navigation-submenu__toggle\" aria-expanded=\"false\">a<i>b</i></button><span class="
+                    + "\"wp-block-page-list__submenu-icon wp-block-navigation__submenu-icon\"><svg xmlns=\"http://www.w3.o"
+                    + "rg/2000/svg\" width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" fill=\"none\" aria-hidden=\"true\" focusable"
+                    + "=\"false\"><path d=\"M1.50002 4L6.00002 8L10.5 4\" stroke-width=\"1.5\"></path></svg></span><ul class="
+                    + "\"wp-block-navigation__submenu-container\"><li class=\"wp-block-pages-list__item wp-block-navigatio"
+                    + "n-item open-on-click \"><a class=\"wp-block-pages-list__item__link wp-block-navigation-item__conte"
+                    + "nt\" href=\"{home}/?page_id={nk}\">nk</a></li></ul></li></ul>";
 }

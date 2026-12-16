@@ -20,6 +20,7 @@ import org.quarkword.core.SiteId;
 import org.quarkword.core.UserId;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpblocks.WpBlocks;
+import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.security.QuarkWordPrincipal;
@@ -50,6 +51,9 @@ class SiteVisibilityDbTest {
 
     @Inject
     ThemeSupports theme;
+
+    @Inject
+    LinkBuilder links;
 
     @AfterEach
     void cleanUp() throws Exception {
@@ -151,6 +155,41 @@ class SiteVisibilityDbTest {
             CoreRenders.Rendered html = render(viewer, markup);
             assertThat(html.html()).as("%s", viewer).isEqualTo(shown);
             assertThat(html.styles()).as("%s", viewer).containsExactly("wp-block-navigation-link");
+        }
+    }
+
+    @Test
+    void pageListShowsPublishedPagesOnly() throws Exception {
+        // the author's published, protected, private and draft pages, a published page under the private one, and
+        // another site's published page: the list holds this site's published pages reached from the top level,
+        // the protected one with its title, the same for a visitor, the author who may read the others and an
+        // administrator
+        UserProfile author = fixtures.user("List Author", Optional.empty());
+        fixtures.member(PostFixtures.MAIN, author.id(), "author");
+        UserProfile admin = fixtures.user("List Admin", Optional.empty());
+        fixtures.member(PostFixtures.MAIN, admin.id(), "administrator");
+        PostSnapshot published =
+                fixtures.create(PostFixtures.page("Published", "").author(author.id()));
+        PostSnapshot locked =
+                fixtures.create(PostFixtures.page("Locked", "").password("pw").author(author.id()));
+        PostSnapshot privateOne = fixtures.create(
+                PostFixtures.page("Private", "").status("private").author(author.id()));
+        fixtures.create(
+                PostFixtures.page("Under private", "").parent(privateOne.id()).author(author.id()));
+        fixtures.create(PostFixtures.page("Draft", "").status("draft").author(author.id()));
+        SiteId other = fixtures.site("Other list site");
+        fixtures.create(other, PostFixtures.page("Elsewhere", ""));
+        String home = CoreRenders.inRequest(scope -> links.home()).html();
+        String shown = "<ul class=\"wp-block-page-list\"><li class=\"wp-block-pages-list__item\"><a"
+                + " class=\"wp-block-pages-list__item__link\" href=\"" + home + "/?page_id="
+                + locked.id().value()
+                + "\">Locked</a></li><li class=\"wp-block-pages-list__item\"><a class=\"wp-block-pages-list__item__link\""
+                + " href=\"" + home + "/?page_id=" + published.id().value() + "\">Published</a></li></ul>";
+        for (Optional<UserId> viewer :
+                List.of(Optional.<UserId>empty(), Optional.of(author.id()), Optional.of(admin.id()))) {
+            CoreRenders.Rendered html = render(viewer, "<!-- wp:page-list /-->");
+            assertThat(html.html()).as("%s", viewer).isEqualTo(shown);
+            assertThat(html.styles()).as("%s", viewer).containsExactly("wp-block-page-list");
         }
     }
 
