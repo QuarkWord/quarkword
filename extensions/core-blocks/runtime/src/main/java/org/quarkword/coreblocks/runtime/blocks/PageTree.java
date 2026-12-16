@@ -69,6 +69,16 @@ final class PageTree {
         return parents.containsKey(page);
     }
 
+    /** Whether a kept page has a parent: the tree is more than its top level. */
+    boolean nested() {
+        for (Long parent : children.keySet()) {
+            if (parent != 0L) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** WordPress's {@code get_post_ancestors} of a kept page, within the tree: its parents up to the top level. */
     Set<Long> ancestorsOf(long page) {
         Set<Long> ancestors = new LinkedHashSet<>();

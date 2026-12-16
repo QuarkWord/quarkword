@@ -89,7 +89,7 @@ playlist-after-a-lightbox-in-the-content footer D31 the templates come after the
 # The comparison's footer holds only what a render adds to wp_footer; WordPress hooks the duotone filters when it loads.
 none footer D32 the lightbox overlay prints before the duotone SVG filters; WordPress prints the duotone filters first, and the comparison's footer aspect does not hold them
 # The interactivity directives are processed by neither side of the comparison: the harness renders with WordPress's processing off.
-none html D33 the directives are not processed on the server, so tab panels carry no hidden and accordion toggles no aria-expanded, and a Query's router region sets no core/router url state, queues no router animation style and prints no router loading bar in the footer; WordPress processes them while it renders the page
+none html D33 the directives are not processed on the server, so tab panels carry no hidden, accordion toggles no aria-expanded and navigation submenu toggles keep aria-expanded="false", and a Query's router region sets no core/router url state, queues no router animation style and prints no router loading bar in the footer; WordPress processes them while it renders the page
 # A gallery of attached media reads only a post the viewer may read, with its password given where it has one.
 none html D34 a gallery of attached media shows no images of a post the viewer may not read or whose password the request has not given; WordPress lists the attached images of any post the context names
 
@@ -207,9 +207,20 @@ template-part-cdata styles D6 wp-img-auto-sizes-contain is queued when a templat
 template-part-loading styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 template-part-loading-loop styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 navigation-markup-template-parts styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+navigation-interactivity-part-in-menu styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+navigation-interactivity-part-in-own-blocks styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+navigation-interactivity-kept-render-flag styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+navigation-interactivity-module-order-nested styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 navigation-inline-synced-loop html D78 the navigation in the loop item is named "x"; WordPress's discarded render of the inline navigation's blocks counted that name once, so it writes "x 2"
 none html D78 a navigation, a navigation link or a submenu renders its inner blocks once, where WordPress renders them twice and keeps the second output; that shows where the discarded render takes a request-wide counter (a wp_unique_id id, the first image's loading attributes, a nested navigation's name), and no case puts such a block inside one
 submenu-colours-switch-miss html D78 the colour switch goes on before an inner submenu whose only child is an empty HTML block renders, so its item carries its colours; WordPress's discarded render finds no submenu there
+navigation-interactivity-part-in-own-blocks html D78 the navigation in the template part is named "Inner"; WordPress's discarded render of the outer navigation's blocks counted that name once, so it writes "Inner 2"
+navigation-interactivity-guarded-inner scriptModules D78 nothing sets the "has submenus" flag, so the next navigation queues no module; WordPress's discarded render of the guarded navigation's blocks renders the navigation inside it, whose submenu sets the flag
+navigation-interactivity-module-order-own html D78 the accordion item inside the navigation takes accordion-item-1; WordPress's discarded render of the navigation's blocks took that id first, so it writes accordion-item-2
+navigation-interactivity-kept-render-flag html D78 the navigation in the template part is named "Inner"; WordPress's discarded render of the outer navigation's blocks counted that name once, so it writes "Inner 2"
+navigation-interactivity-module-order-nested scriptModules D78 the inner navigation is interactive in the one render, so it queues the navigation's module before the accordion's; WordPress's discarded render queues the accordion's first, while the inner navigation is not yet interactive
+navigation-interactivity-module-order-nested html D78 the accordion item inside the navigation takes accordion-item-1 and the template part's navigation is named "Inner"; WordPress's discarded render of the navigation's blocks took that id and counted that name first, so it writes accordion-item-2 and "Inner 2"
+navigation-interactivity-module-order-plain html D78 the accordion item inside the navigation takes accordion-item-1; WordPress's discarded render of the navigation's blocks took that id first, so it writes accordion-item-2
 # A navigation without a menu renders the page list and writes nothing; WordPress creates its menu during the page view.
 none html D69 the page shows the same page list; WordPress's created menu is rolled back after each case, so only the stored row differs, which no case compares
 # A navigation naming a published post of another type writes nothing; WordPress writes that post's blocks in it.
@@ -221,6 +232,8 @@ navigation-markup-names-other-type html D70 a page as ref writes nothing (its ti
 navigation-markup-names-other-type styles D70 the page's navigation writes nothing, so the paragraph's style is not queued and the navigation's is queued after the link's
 navigation-markup-names-global html D70 a ref of 0 and a null or 0 navigationMenuId name the post being viewed, so those navigations write nothing (their names still count); WordPress writes the post's blocks (none: its content is free text) in empty <nav>s
 navigation-markup-names-global styles D70 the first navigations write nothing, so the navigation's style is queued after the link's
+navigation-interactivity-other-type html D70 a page holding a submenu as ref writes nothing (its submenu still sets the flag); WordPress writes the page's submenu, walked, in a <nav> named by the title
+navigation-interactivity-other-type styles D70 the page's navigation writes nothing, so its submenu's and link's styles are not queued first
 none html D79 a link reading another site's capabilities or user level needs an author with a role on a second site, which render cases cannot write
 none html D80 a submenu's saved style.color of a text, a number or true with a custom overlay colour stops WordPress's page, which the harness refuses
 none html D81 a navigation's saved textDecoration of a list or an object stops WordPress's page in its typographic filter, which the harness refuses

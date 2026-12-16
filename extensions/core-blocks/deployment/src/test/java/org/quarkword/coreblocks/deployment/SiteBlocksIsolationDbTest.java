@@ -46,6 +46,7 @@ class SiteBlocksIsolationDbTest {
             SiteBlocksIsolationDbTest.class,
             SiteBlocksIsolationDbTest.SteppingPatterns.class,
             NavigationExpected.class,
+            SubmenuExpected.class,
             ListBlocksIsolationDbTest.Types.class,
             ListBlocksIsolationDbTest.Steps.class,
             ListBlocksIsolationDbTest.StepRenderer.class,
@@ -158,6 +159,23 @@ class SiteBlocksIsolationDbTest {
                 List.of(PostFixtures.MAIN, PostFixtures.MAIN), List.of(unnamed + STEP + unnamed, STEP + unnamed));
         assertThat(named.get(0)).isEqualTo(responsive("", 1) + responsive(" aria-label=\" 2\"", 2));
         assertThat(named.get(1)).isEqualTo(responsive("", 1));
+
+        // the sticky "has submenus" flag: one request writes a navigation with a submenu before the step, so its
+        // navigation after the step walks the submenu a synced pattern gives it; the other's flag is still unset
+        PostSnapshot synced = fixtures.syncedPattern(
+                "<!-- wp:navigation-submenu {\"label\":\"Q\",\"url\":\"https://example.com/Q\"} -->" + menuLink("d")
+                        + "<!-- /wp:navigation-submenu -->",
+                "publish",
+                "");
+        String first = "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"First\"} -->"
+                + "<!-- wp:navigation-submenu {\"label\":\"P\",\"url\":\"https://example.com/P\"} -->" + menuLink("c")
+                + "<!-- /wp:navigation-submenu --><!-- /wp:navigation -->";
+        String second = "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"Second\"} -->" + block(synced)
+                + "<!-- /wp:navigation -->";
+        List<String> flags = concurrently(
+                List.of(PostFixtures.MAIN, PostFixtures.MAIN), List.of(first + STEP + second, STEP + second));
+        assertThat(flags.get(0)).isEqualTo(SubmenuExpected.STICKY_SYNCED_SUBMENU);
+        assertThat(flags.get(1)).isEqualTo(SubmenuExpected.SYNCED_SUBMENU_SECOND);
     }
 
     /** WordPress's unnamed responsive navigation without icons, its name attribute {@code label}, modal {@code modal}. */

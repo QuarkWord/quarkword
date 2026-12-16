@@ -1071,6 +1071,26 @@ class HostileSiteBlocksTest {
         assertDigest(html, 9_227_845, "35017f1f70eb85c0528507c791f644a7");
     }
 
+    @Test
+    void twoThousandSubmenus() throws Exception {
+        // 2,000 sibling submenus in a hover navigation: one forward walk decorates every item, toggle and list, as
+        // WordPress writes them, in time and allocation linear in the navigation's output (the unit here: WordPress
+        // writes about 8.6 bytes of it per byte of this markup)
+        String submenu = "<!-- wp:navigation-submenu {\"label\":\"P\",\"url\":\"https://example.com/P\"} -->"
+                + menuLink("c") + "<!-- /wp:navigation-submenu -->";
+        String hover = "<!-- wp:navigation {\"overlayMenu\":\"never\"} -->" + submenu.repeat(2_000)
+                + "<!-- /wp:navigation -->";
+        assertDigest(render("two thousand submenus", 3_030_157, hover), 3_030_157, "fa774974e85dedcace840fe6db1bacbe");
+        // responsive without submenu icons: the cursor runs past every later item looking for a toggle, so only the
+        // first item is decorated
+        String cursor = "<!-- wp:navigation {\"showSubmenuIcon\":false,\"hasIcon\":false} -->" + submenu.repeat(2_000)
+                + "<!-- /wp:navigation -->";
+        assertDigest(
+                render("two thousand submenus without toggles", 994_060, cursor),
+                994_060,
+                "e0bdd014c1483c6460d3f669b46839d0");
+    }
+
     /**
      * The navigations of {@link #navigationRefCasts}: for each attribute and value, its key in brackets, then what
      * {@code outcomes} names for it (one letter per value, in order); the global post writes nothing.

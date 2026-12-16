@@ -61,13 +61,18 @@ import org.quarkword.taxonomy.Terms;
  *       navigation's own classes and style ({@link NavigationMarkup}) first: a list opens before such an output,
  *       closes before one without (an empty one included) and at the end.
  *   <li>A responsive navigation ({@link NavigationMarkup#responsive}) writes the navigation's directives on the
- *       {@code <nav>}, queues the navigation's script module and writes the responsive container, whose
+ *       {@code <nav>} and writes the responsive container, whose
  *       {@code modal-N} id is taken after the blocks have rendered. Its {@code overlay} attribute ({@code slug} or
  *       {@code theme//slug}, the active theme only) names a template part ({@link TemplateParts#find}) whose content,
  *       after {@code shortcode_unautop} and {@code do_shortcode}, is parsed: its blocks with a name render with the
  *       navigation's attributes as their context, every navigation among them at any depth as a non-responsive one
  *       inside the overlay. When that output is not empty as PHP reads it, it is written in the container instead of
  *       the overlay colours.
+ *   <li>An interactive navigation ({@link NavigationInteractivity}: responsive, or with submenus that open on click or
+ *       show their icon) queues the navigation's script module; with submenus, its list markup gets the submenu
+ *       directives ({@link SubmenuDirectives}). A menu's or the fallback's submenus are read before its blocks render,
+ *       the block's own blocks' both before and after they render (WordPress reads them between its two renders),
+ *       so a navigation among them sees the flag their submenus set, and one that has submenus counts.
  * </ul>
  */
 @ApplicationScoped
@@ -132,13 +137,16 @@ public class NavigationRenderer implements BlockRenderer {
         boolean responsive = NavigationMarkup.responsive(attributes);
         if (sources instanceof NavigationSources.Nothing nothing) {
             // WordPress writes the post in the navigation, after its nesting guard: a post whose blocks hold a
-            // navigation writes nothing there either; otherwise its name and its modal id are taken all the same
-            if (nothing.refPost()
-                    .map(post -> NavigationSources.holdsNavigation(
-                            renders.parseBlocks(renders.applyBlockHooks(post.content(), post))))
-                    .orElse(false)) {
+            // navigation writes nothing there either; otherwise its submenus (the request's flag), its script module,
+            // its name and its modal id are taken all the same
+            List<Block> postBlocks = nothing.refPost()
+                    .map(post -> renders.parseBlocks(renders.applyBlockHooks(post.content(), post)))
+                    .orElse(List.of());
+            if (NavigationSources.holdsNavigation(postBlocks)) {
                 return "";
             }
+            interactive(
+                    attributes, NavigationInteractivity.of(scope).hasSubmenus(postBlocks, posts), responsive, scope);
             String name = name(saved, nothing.refPost(), scope);
             if (!withinOverlay) {
                 NavigationNames.of(scope).unique(name);
@@ -176,7 +184,28 @@ public class NavigationRenderer implements BlockRenderer {
         list.put("class", "wp-block-navigation__container " + classes);
         list.put("style", styles);
         String container = wrapper.attributes(list);
+        // a menu's or the fallback's submenus are read before its blocks render; WordPress has rendered the block's
+        // own blocks once already when it reads them (core-blocks D78), so their own submenus set the flag before the
+        // render here, and the flag a navigation among them sets counts too: they are read again after it
+        NavigationInteractivity interactivity = NavigationInteractivity.of(scope);
+        boolean hasSubmenus = false;
+        boolean interactive = false;
+        if (!inline) {
+            hasSubmenus = interactivity.hasSubmenus(blocks, posts);
+            interactive = interactive(attributes, hasSubmenus, responsive, scope);
+        } else {
+            // WordPress reads the own blocks' submenus between its two renders of them, so the render it keeps (the
+            // one here) already sees the flag they set: a navigation nested among them is interactive by it
+            interactivity.hasSubmenus(blocks, posts);
+        }
         String inner = inner(context, blocks, inline, attributes, container);
+        if (inline) {
+            hasSubmenus = interactivity.hasSubmenus(blocks, posts);
+            interactive = interactive(attributes, hasSubmenus, responsive, scope);
+        }
+        if (hasSubmenus && interactive) {
+            inner = SubmenuDirectives.add(inner, NavigationInteractivity.hover(attributes));
+        }
         Map<String, String> nav = new LinkedHashMap<>();
         nav.put("class", classes);
         nav.put("style", styles);
@@ -186,7 +215,6 @@ public class NavigationRenderer implements BlockRenderer {
         String tag = withinOverlay ? "div" : "nav";
         StringBuilder out = new StringBuilder("<").append(tag).append(' ').append(wrapper.attributes(nav));
         if (responsive) {
-            scope.assets().enqueueScriptModule(NavigationMarkup.VIEW_MODULE);
             String modalId = scope.uniqueId("modal-");
             Optional<NavigationMarkup.Overlay> overlay = overlay(attributes);
             out.append(NavigationMarkup.NAV_DIRECTIVES)
@@ -196,6 +224,16 @@ public class NavigationRenderer implements BlockRenderer {
             out.append('>').append(inner);
         }
         return out.append("</").append(tag).append('>').toString();
+    }
+
+    /** Whether the navigation is interactive; an interactive one queues the navigation's script module. */
+    private static boolean interactive(
+            ObjectNode attributes, boolean hasSubmenus, boolean responsive, RenderScope scope) {
+        boolean interactive = NavigationInteractivity.interactive(attributes, hasSubmenus, responsive);
+        if (interactive) {
+            scope.assets().enqueueScriptModule(NavigationMarkup.VIEW_MODULE);
+        }
+        return interactive;
     }
 
     /**
