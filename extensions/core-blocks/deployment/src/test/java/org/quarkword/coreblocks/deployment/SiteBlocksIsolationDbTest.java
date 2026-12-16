@@ -160,6 +160,22 @@ class SiteBlocksIsolationDbTest {
         assertThat(named.get(0)).isEqualTo(responsive("", 1) + responsive(" aria-label=\" 2\"", 2));
         assertThat(named.get(1)).isEqualTo(responsive("", 1));
 
+        // the layout class takes its number from the request's wp_unique_id sequence: one request writes a navigation
+        // with a breakpoint layout before the step and one after it (wp-block-navigation-2); the other writes its
+        // first after the step (wp-block-navigation-1)
+        String layout = "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"L\",\"style\":{\"@mobile\":"
+                + "{\"layout\":{\"orientation\":\"vertical\"}}}} -->" + menuLink("a") + "<!-- /wp:navigation -->";
+        List<String> layouts = concurrently(
+                List.of(PostFixtures.MAIN, PostFixtures.MAIN), List.of(layout + STEP + layout, STEP + layout));
+        assertThat(layouts.get(0))
+                .contains(
+                        "wp-block-navigation-is-layout-flex wp-block-navigation-1\" aria-label=\"L\"",
+                        "wp-block-navigation-is-layout-flex wp-block-navigation-2\" aria-label=\"L 2\"")
+                .doesNotContain("wp-block-navigation-3");
+        assertThat(layouts.get(1))
+                .contains("wp-block-navigation-is-layout-flex wp-block-navigation-1\" aria-label=\"L\"")
+                .doesNotContain("wp-block-navigation-2");
+
         // the sticky "has submenus" flag: one request writes a navigation with a submenu before the step, so its
         // navigation after the step walks the submenu a synced pattern gives it; the other's flag is still unset
         PostSnapshot synced = fixtures.syncedPattern(

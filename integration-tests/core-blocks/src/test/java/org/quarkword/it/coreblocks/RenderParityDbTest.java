@@ -65,7 +65,7 @@ class RenderParityDbTest {
      * {@code f5-submenu.json} 189 (1 covered), the 15 of {@code f5-page-list.json} 150, and the 71 of
      * {@code f5-navigation.json} 687 (23 covered).
      */
-    static final int MIN_COMPARISONS = 12112;
+    static final int MIN_COMPARISONS = 12320;
 
     static final Path CASES = RenderParityRun.CASE_FOLDERS.get(0);
 

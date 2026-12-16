@@ -47,10 +47,12 @@ import org.quarkword.coreblocks.runtime.blocks.LatestPostsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.LoginoutRenderer;
 import org.quarkword.coreblocks.runtime.blocks.MediaTextRenderer;
+import org.quarkword.coreblocks.runtime.blocks.NavigationContainerFilter;
 import org.quarkword.coreblocks.runtime.blocks.NavigationLinkRenderer;
 import org.quarkword.coreblocks.runtime.blocks.NavigationOverlayCloseRenderer;
 import org.quarkword.coreblocks.runtime.blocks.NavigationRenderer;
 import org.quarkword.coreblocks.runtime.blocks.NavigationSubmenuRenderer;
+import org.quarkword.coreblocks.runtime.blocks.NavigationTypographyFilter;
 import org.quarkword.coreblocks.runtime.blocks.PageListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PatternRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PlaylistShortcode;
@@ -201,6 +203,8 @@ class CoreBlocksProcessor {
                 HomeLinkRenderer.class,
                 NavigationOverlayCloseRenderer.class,
                 NavigationRenderer.class,
+                NavigationTypographyFilter.class,
+                NavigationContainerFilter.class,
                 QueriedProperties.class);
     }
 

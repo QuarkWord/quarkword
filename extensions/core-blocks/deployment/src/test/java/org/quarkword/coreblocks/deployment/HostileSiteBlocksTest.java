@@ -39,6 +39,7 @@ import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.runtime.Pipeline;
 import org.quarkword.core.PostId;
+import org.quarkword.coreblocks.deployment.CoreRenders.Rendered;
 import org.quarkword.coreblocks.deployment.LoginoutRequests.Request;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpblocks.WpBlocks;
@@ -65,6 +66,7 @@ class HostileSiteBlocksTest {
             CoreRenders.class,
             Bounded.class,
             NavigationExpected.class,
+            NavigationFiltersExpected.class,
             TestMainQueries.class,
             LoginoutRequests.class,
             SitePatterns.class,
@@ -1069,6 +1071,98 @@ class HostileSiteBlocksTest {
                 + menuLink("x") + "<!-- /wp:navigation -->";
         String html = render("megabyte navigation label", markup.length(), markup);
         assertDigest(html, 9_227_845, "35017f1f70eb85c0528507c791f644a7");
+    }
+
+    @Test
+    void navigationFilterValues() {
+        // PHP's casts in the typography keys pass the back-compat filter as saved (only a matching preset prefix is
+        // stripped); in a breakpoint's layout each is compared exactly, so each gives the default property; a NUL in a
+        // preset value, a declaration after one and a quote in a text decoration come out as WordPress writes them
+        assertFiltered(
+                "typography casts",
+                NavigationFiltersExpected.H_TYPO_CASTS_IN,
+                NavigationFiltersExpected.H_TYPO_CASTS_HTML,
+                NavigationFiltersExpected.H_TYPO_CASTS_CSS);
+        assertFiltered(
+                "typography values",
+                NavigationFiltersExpected.TY_CASTS_IN,
+                NavigationFiltersExpected.TY_CASTS_HTML,
+                NavigationFiltersExpected.TY_CASTS_CSS);
+        assertFiltered(
+                "layout casts",
+                NavigationFiltersExpected.H_LAYOUT_CASTS_IN,
+                NavigationFiltersExpected.H_LAYOUT_CASTS_HTML,
+                NavigationFiltersExpected.H_LAYOUT_CASTS_CSS);
+        assertFiltered(
+                "justification casts",
+                NavigationFiltersExpected.H_JUSTIFY_CASTS_IN,
+                NavigationFiltersExpected.H_JUSTIFY_CASTS_HTML,
+                NavigationFiltersExpected.H_JUSTIFY_CASTS_CSS);
+        // a list, an object or a nested list in the font style, weight, transform and decoration stops WordPress's
+        // page in the navigation's typographic filter (D81): each value is left out, the font size kept on the nav
+        // and its list, and no decoration class written
+        String lists = "<!-- wp:navigation {\"overlayMenu\":\"never\",\"style\":{\"typography\":{\"fontSize\":\"12px\","
+                + "\"fontStyle\":[\"italic\"],\"fontWeight\":{\"a\":\"b\"},\"textTransform\":[[]],"
+                + "\"textDecoration\":[\"x\"]}}} -->" + menuLink("a") + "<!-- /wp:navigation -->";
+        String html = filtered("typography lists", lists).html();
+        assertThat(html)
+                .startsWith("<nav style=\"font-size:12px\" class=\"wp-block-navigation is-layout-flex"
+                        + " wp-block-navigation-is-layout-flex\"><ul style=\"font-size:12px\""
+                        + " class=\"wp-block-navigation__container wp-block-navigation\">")
+                .doesNotContain("has-text-decoration")
+                .doesNotContain("font-style")
+                .doesNotContain("font-weight")
+                .doesNotContain("text-transform");
+    }
+
+    @Test
+    void megabyteFilterValues() throws Exception {
+        // a preset font style and a breakpoint orientation of about a megabyte each (the style written stripped, the
+        // orientation naming the default), and a preset text decoration of about a megabyte
+        String styled = "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"big\",\"style\":{\"typography\":"
+                + "{\"fontStyle\":\"var:preset|font-style|" + "a".repeat(1_000_000) + "\"},\"@mobile\":{\"layout\":"
+                + "{\"orientation\":\"" + "v".repeat(1_000_000) + "\"}}}} -->" + menuLink("a")
+                + "<!-- /wp:navigation -->";
+        Rendered big = filtered("megabyte style and orientation", styled);
+        assertDigest(big.html(), 2_000_523, "220bb77427c54de2f2a564dcfd48c20a");
+        assertThat(big.supportCss())
+                .endsWith("@media (width <= 480px){.wp-block-navigation.wp-block-navigation-1,"
+                        + ".wp-block-navigation.wp-block-navigation__container.wp-block-navigation-1{"
+                        + "--navigation-layout-justification-setting:flex-start;--navigation-layout-direction:row;"
+                        + "--navigation-layout-wrap:wrap;--navigation-layout-justify:flex-start;"
+                        + "--navigation-layout-align:center;}}");
+        String decorated = "<!-- wp:navigation {\"overlayMenu\":\"never\",\"style\":{\"typography\":"
+                + "{\"textDecoration\":\"var:preset|text-decoration|" + "a".repeat(1_000_000) + "\"}}} -->"
+                + menuLink("a") + "<!-- /wp:navigation -->";
+        assertThat(decorated.length()).isEqualTo(1_000_213);
+        assertDigest(
+                filtered("megabyte text decoration", decorated).html(), 2_000_399, "1b6c25b16e78d309ef3aca8e2fa3b984");
+    }
+
+    @Test
+    void twentyThousandContainersStayLinear() throws Exception {
+        // 20,000 containers in custom HTML under a navigation with a states class and a breakpoint layout: one forward
+        // pass gives each the layout class and the states class, in time and allocation linear in the markup
+        String markup = "<!-- wp:navigation {\"overlayMenu\":\"never\",\"className\":\"wp-states-deadbeef\","
+                + "\"style\":{\"@mobile\":{\"layout\":{\"orientation\":\"vertical\"}}}} -->" + menuLink("a")
+                + "<!-- wp:html -->" + "<ul class=\"wp-block-navigation__container\">C</ul>".repeat(20_000)
+                + "<!-- /wp:html --><!-- /wp:navigation -->";
+        assertThat(markup.length()).isEqualTo(980_265);
+        Rendered rendered = filtered("twenty thousand containers", markup);
+        assertDigest(rendered.html(), 1_800_487, "6d44422a8e1e6a87b75f783da35d2c4f");
+    }
+
+    /** {@code markup} rendered without a post within the bound for its size, its markup and styles as WordPress's. */
+    private void assertFiltered(String label, String markup, String html, String css) {
+        Rendered rendered = filtered(label, markup);
+        assertThat(rendered.html()).isEqualTo(html);
+        assertThat(rendered.supportCss()).isEqualTo(css);
+    }
+
+    /** {@code markup} rendered without a post or a main query within the bound for its size, with its styles. */
+    private Rendered filtered(String label, String markup) {
+        return Bounded.bounded(
+                label, markup.length(), () -> CoreRenders.doBlocksRenderedOnThisThread(rendering, markup));
     }
 
     @Test

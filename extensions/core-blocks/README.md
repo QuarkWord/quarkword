@@ -1009,6 +1009,26 @@ no-results and total) each build the query from the block context's `query` and 
   in WordPress; custom HTML among the blocks is walked the same way. A page list's items with children are walked as
   submenus are.
 
+  Two filters of WordPress's run around every navigation, its own blocks' included:
+  - Before it renders (`NavigationTypographyFilter`, third of the block data filters at priority 10): in
+    `style.typography`, a `fontStyle`, `fontWeight`, `textDecoration` or `textTransform` that is text starting with
+    its own preset prefix (`var:preset|font-style|` and so on, compared exactly) loses the prefix, and a text decoration
+    that is then `strikethrough` becomes `line-through`. Other values (numbers, booleans, other prefixes, other keys)
+    are left as saved. A non-empty list or object in one of the four keys stops WordPress's page there; it is left as
+    saved here and the supports leave it out (D81).
+  - After every block support (`NavigationContainerFilter`, priority 11): for each viewport breakpoint (`@mobile`,
+    then `@tablet`) whose saved style has a `layout` that is a non-empty object or list, the saved `layout` merged
+    with that one (the breakpoint's keys win) gives `--navigation-layout-justification-setting`, `-direction`,
+    `-wrap`, `-justify` and `-align`, stored in the `block-supports` styles under
+    `.wp-block-navigation.C,.wp-block-navigation.wp-block-navigation__container.C` in the breakpoint's media query.
+    Each value is compared exactly: `justifyContent` `left`, `right`, `center` or `space-between` (anything else as
+    `left`), `orientation` `vertical` (anything else a row) and `flexWrap` `nowrap`. `C` is `wp-block-navigation-<n>`,
+    taken from the request's `wp_unique_id` sequence (the one `modal-<n>` uses) at the first such breakpoint, and is
+    added to the `<nav>`. Then every later element whose class holds `wp-block-navigation__container` gets `C` and the
+    navigation's states class (the first `wp-states-<8 lowercase hex digits>` in the `<nav>`'s class, as a whole word;
+    not added where the element holds one already), up to the first element of a navigation that is not a container,
+    where the walk stops. A navigation that writes nothing takes no id; one with neither class is left as written.
+
 ## Limits
 
 - QuarkWord stores no user website or first and last names (rest-wp-v2 D9). A navigation link whose `kind` names
@@ -1262,6 +1282,12 @@ blocks module's, and the oEmbed limit blocks-render's:
   overlay parts, posts of other types and guarded navigations) and the order of the script modules;
   `SubmenuDirectivesTest` the walk itself and a bound over 20,000 items side by side and nested on a small stack,
   `SiteBlocksIsolationDbTest` that each request keeps its own flag, and `HostileSiteBlocksTest` 2,000 submenus.
+  `NavigationFiltersDbTest` holds the two filters' hand tests, with values from WordPress 7.1.3 runs: the preset
+  prefixes of each key and their shapes, which states class is read and where it is copied, the layout properties of
+  each breakpoint and their shapes, the ids, and a navigation left as written; `CoreFilterOrderTest` checks their
+  places, `SiteBlocksIsolationDbTest` that each request numbers its own layout classes, and `HostileSiteBlocksTest`
+  PHP's casts in both, megabyte values and 20,000 containers. The render cases `navigation-filters-*` include every
+  mobile layout of the four layout keys.
 
 ## Differences from WordPress
 
@@ -1344,4 +1370,4 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D78 | The blocks inside a navigation (its own inner blocks), a navigation link and a navigation submenu are rendered once. WordPress renders them twice and keeps the second output, so its work doubles with each level of nesting: a link inside 15 nested links or submenus is rendered 32,768 times. QuarkWord's output differs only where the discarded render leaves a trace: an id from `wp_unique_id` (a search inside a navigation, a link or a submenu, and every such id after it on the page), the first image's `fetchpriority` and the lazy-loading count, the name counter of a navigation nested in them, the order of the script modules when a navigation nested in a navigation's own blocks becomes interactive by them (it queues the navigation's module before the modules of the blocks after it, which WordPress's discarded render queued first), the request's "has submenus" flag that a navigation nested in a navigation stopped by its nesting guard sets (WordPress renders that navigation in the discarded render, so later navigations count as having submenus; QuarkWord renders nothing there), and the submenu colour switch. The discarded render also puts each published synced pattern's blocks into the `core/block`s of the navigation's own blocks, in place of their saved inner blocks, before its nesting guard looks at them; QuarkWord looks into those synced patterns the same way (not under a post template, a comment template or a comments block, which WordPress renders from copies, and not into patterns or template parts), so a navigation they hold stops the navigation as in WordPress. WordPress gives the submenu block colour support for the rest of the request once a submenu with a submenu has rendered, so every later submenu writes its own colours on its item as well as on its list; its discarded render switches that on before the kept one, so the first coloured submenu inside a link or a submenu gets them too. A navigation whose blocks come from a menu (its `ref`) but that also has saved inner blocks, which the editor never saves but an import or hand-edited content can, is a further case: WordPress still renders those inner blocks once and discards them, so their traces show (a nested navigation's "has submenus" flag and the module it queues for later navigations, their styles, names and ids), while QuarkWord never renders them. QuarkWord keeps the switch per request and, before a link or a submenu renders its inner blocks (or writes nothing), switches it on when a submenu among them would: one with a label, that renders, and with an inner block that is a link or submenu with a label that renders, or a block of another kind. It differs only for that other kind of block when it writes nothing (an empty HTML block): QuarkWord switches the support on there, WordPress does not. |
 | D79 | On an author archive, a navigation link whose `kind` names another site's per-site capability or level key (`wp_2_capabilities`, `wp_2_user_level`, or `wp_capabilities` and `wp_user_level` on a site other than the first) is never current, so no site's render reads the user's membership of another site. WordPress reads those keys from the network's user meta, so the link is current when the author has a role there. The rendering site's own keys follow its membership as in WordPress. |
 | D80 | A navigation submenu inside a navigation with a custom overlay colour (`customOverlayTextColor` or `customOverlayBackgroundColor`), whose saved `style.color` is a text, a number or `true`, writes the overlay colour on its list as if it had no `style.color`. WordPress cannot write the overlay colour into such a value and stops the page with a fatal error. A `style.color` of `false`, null or a list is written into, as in WordPress. |
-| D81 | A navigation whose saved `style.typography.textDecoration` is a list or an object writes no `has-text-decoration-*` class. WordPress's typographic back-compat filter for the navigation stops the page with a fatal error (a type error in `strncmp`) on such a value. |
+| D81 | A navigation whose saved `style.typography.fontStyle`, `fontWeight`, `textTransform` or `textDecoration` is a non-empty list or object (nested values included) renders with that value left out: no `has-text-decoration-*` class for a text decoration, no declaration for the others, and the navigation's other supports kept. WordPress's typographic back-compat filter for the navigation stops the page with a fatal error (a type error in `strncmp`) on such a value, even for a navigation that writes nothing; an empty list passes. |

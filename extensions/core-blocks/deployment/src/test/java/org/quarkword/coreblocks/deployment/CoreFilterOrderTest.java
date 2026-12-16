@@ -39,6 +39,7 @@ import org.quarkword.core.WordPressPriority;
  *                          block_core_tabs_provide_context
  * render_block_core/image: wp_restore_image_outer_container, WP_Duotone::restore_image_outer_container; while a
  *                          lightbox image renders, block_core_image_render_lightbox at 15
+ * render_block at 11:      block_core_navigation_add_support_classes_to_container (its only callback)
  * </pre>
  *
  * The beans run in {@code @Priority} order, the higher first.
@@ -79,11 +80,13 @@ class CoreFilterOrderTest {
         Map<String, Integer> data = beans(BlockDataFilter.class, null);
         assertThat(data.get("GalleryDataFilter")).isEqualTo(WordPressPriority.of(10, 0));
         assertThat(data.get("LatestPostsCategoriesFilter")).isEqualTo(WordPressPriority.of(10, 1));
+        assertThat(data.get("NavigationTypographyFilter")).isEqualTo(WordPressPriority.of(10, 2));
         assertThat(data.get("QueryEnhancedPagination")).isEqualTo(WordPressPriority.of(10, 3));
         assertThat(data.keySet())
                 .containsExactly(
                         "GalleryDataFilter",
                         "LatestPostsCategoriesFilter",
+                        "NavigationTypographyFilter",
                         "QueryEnhancedPagination",
                         "ElementsDataFilter",
                         "ParentLayoutDataFilter",
@@ -108,6 +111,10 @@ class CoreFilterOrderTest {
                 .containsExactly(
                         Map.entry("Closing", WordPressPriority.of(10, 0)),
                         Map.entry("QueryStyleFilter", WordPressPriority.of(WordPressPriority.MAX_PRIORITY, 0)));
+
+        // the navigation's support classes, the only callback at 11, after every block support at 10
+        Map<String, Integer> navigation = beans(BlockOutputFilter.class, "core/navigation");
+        assertThat(navigation).containsExactly(Map.entry("NavigationContainerFilter", WordPressPriority.of(11, 0)));
     }
 
     @Test
