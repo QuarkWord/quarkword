@@ -206,6 +206,7 @@ template-part-areas-tags styles D6 wp-img-auto-sizes-contain is queued when a te
 template-part-cdata styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 template-part-loading styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 template-part-loading-loop styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+navigation-markup-template-parts styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 navigation-inline-synced-loop html D78 the navigation in the loop item is named "x"; WordPress's discarded render of the inline navigation's blocks counted that name once, so it writes "x 2"
 none html D78 a navigation, a navigation link or a submenu renders its inner blocks once, where WordPress renders them twice and keeps the second output; that shows where the discarded render takes a request-wide counter (a wp_unique_id id, the first image's loading attributes, a nested navigation's name), and no case puts such a block inside one
 submenu-colours-switch-miss html D78 the colour switch goes on before an inner submenu whose only child is an empty HTML block renders, so its item carries its colours; WordPress's discarded render finds no submenu there
@@ -216,5 +217,10 @@ navigation-ref-other-types html D70 a page, a post and a synced pattern as ref w
 navigation-ref-other-types styles D70 nothing is written, so no style is queued; WordPress queues the navigation's and the paragraph's
 navigation-global-post html D70 a ref of 0 and a null navigationMenuId name the post being viewed, so nothing is written; WordPress writes the post's blocks (none: its content is free text) in an empty <nav>
 navigation-global-post styles D70 nothing is written, so no style is queued; WordPress queues the navigation's
+navigation-markup-names-other-type html D70 a page as ref writes nothing (its title still counts as a name); WordPress writes the page's paragraph in a <nav> named by the title
+navigation-markup-names-other-type styles D70 the page's navigation writes nothing, so the paragraph's style is not queued and the navigation's is queued after the link's
+navigation-markup-names-global html D70 a ref of 0 and a null or 0 navigationMenuId name the post being viewed, so those navigations write nothing (their names still count); WordPress writes the post's blocks (none: its content is free text) in empty <nav>s
+navigation-markup-names-global styles D70 the first navigations write nothing, so the navigation's style is queued after the link's
 none html D79 a link reading another site's capabilities or user level needs an author with a role on a second site, which render cases cannot write
 none html D80 a submenu's saved style.color of a text, a number or true with a custom overlay colour stops WordPress's page, which the harness refuses
+none html D81 a navigation's saved textDecoration of a list or an object stops WordPress's page in its typographic filter, which the harness refuses

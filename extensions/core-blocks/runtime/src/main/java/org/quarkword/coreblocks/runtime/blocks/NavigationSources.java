@@ -237,7 +237,7 @@ final class NavigationSources {
     }
 
     /** The post a {@code ref} names, as {@code get_post} reads a saved value; empty when it names none. */
-    private static Optional<PostId> named(JsonNode ref, RenderScope scope) {
+    static Optional<PostId> named(JsonNode ref, RenderScope scope) {
         if (!PhpValues.truthy(ref)) {
             return scope.currentPost().map(RenderPost::id);
         }

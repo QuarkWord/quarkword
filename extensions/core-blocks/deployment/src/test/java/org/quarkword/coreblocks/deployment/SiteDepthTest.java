@@ -243,6 +243,31 @@ class SiteDepthTest {
         assertThat(html).isEqualTo(reached.toString());
     }
 
+    @Test
+    void anOverlayPartReachingItselfStopsAtTheRenderDepth() throws Exception {
+        // an overlay part holding a navigation that its legacy isResponsive keeps responsive and that names the same
+        // part: WordPress renders the part inside itself until it runs out of memory; the request's render depth
+        // stops the chain (blocks-render D11), with no stack overflow
+        fixtures.templatePart(
+                theme.stylesheet(),
+                "ring",
+                "navigation-overlay",
+                "<!-- wp:navigation {\"isResponsive\":true,\"overlay\":\"ring\",\"ariaLabel\":\"in\"} -->"
+                        + "<!-- wp:navigation-link {\"label\":\"r\",\"url\":\"https://example.com/r\"} /-->"
+                        + "<!-- /wp:navigation -->",
+                "publish");
+        // the work grows with the render depth, not the markup: each level looks the part up and writes a container,
+        // so the bound is taken for 50,000 units
+        String html = render(
+                "<!-- wp:navigation {\"overlay\":\"ring\"} --><!-- wp:navigation-link"
+                        + " {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- /wp:navigation -->",
+                50_000);
+        assertThat(count(html, "wp-block-navigation__overlay-container")).isEqualTo(OVERLAYS_REACHED);
+    }
+
+    /** How many overlay parts of a ring the request's render depth lets render. */
+    private static final int OVERLAYS_REACHED = 15;
+
     /** How many synced patterns of a chain the request's render depth lets render. */
     private static final int REACHED = 15;
 
@@ -260,6 +285,11 @@ class SiteDepthTest {
 
     /** {@code markup} without a post, cold on a 512 KB stack, within the bound for its length (a warm render first). */
     private String render(String markup) {
+        return render(markup, Math.max(markup.length(), 1_000));
+    }
+
+    /** {@link #render(String)} within the bound for {@code size}. */
+    private String render(String markup, int size) {
         Supplier<String> work = () -> CoreRenders.inRequestOnThisThread(scope -> {
                     StringBuilder out = new StringBuilder();
                     for (Block block : WpBlocks.parse(markup)) {
@@ -269,8 +299,7 @@ class SiteDepthTest {
                 })
                 .html();
         String warm = work.get();
-        String measured = Bounded.boundedOnStack(
-                "structure reaching itself", Math.max(markup.length(), 1_000), STACK, COLD_LIMIT, work);
+        String measured = Bounded.boundedOnStack("structure reaching itself", size, STACK, COLD_LIMIT, work);
         assertThat(measured).isEqualTo(warm);
         return measured;
     }

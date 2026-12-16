@@ -64,6 +64,7 @@ class HostileSiteBlocksTest {
             HostileSiteBlocksTest.class,
             CoreRenders.class,
             Bounded.class,
+            NavigationExpected.class,
             TestMainQueries.class,
             LoginoutRequests.class,
             SitePatterns.class,
@@ -937,6 +938,137 @@ class HostileSiteBlocksTest {
                 content.length(),
                 "<!-- wp:navigation {\"ref\":" + menu.id().value() + ",\"overlayMenu\":\"never\"} /-->");
         assertDigest(html, 1_048_975, "bc4e5e1a465452972d87894c467ba504");
+    }
+
+    @Test
+    void navigationMarkupValues() throws Exception {
+        // customFontSize written as PHP writes it as text (a list or an object as "Array", where PHP warns, the
+        // output still well-formed); a legacy isResponsive as PHP reads it; the non-attribute styles list as "Array";
+        // a NUL dropped by the style sanitiser
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put("f37", "\"3.7\"");
+        values.put("e", "\"1e1\"");
+        values.put("sp", "\" 7\"");
+        values.put("tail", "\"7abc\"");
+        values.put("neg0", "-0");
+        values.put("max", "9223372036854775807");
+        values.put("over", "9223372036854775808");
+        values.put("inf", "1e400");
+        values.put("true", "true");
+        values.put("obj", "{\"a\":1}");
+        values.put("nul", "\"7\\u0000\"");
+        String link = menuLink("a");
+        StringBuilder markup = new StringBuilder();
+        for (Map.Entry<String, String> value : values.entrySet()) {
+            markup.append("[cfs-")
+                    .append(value.getKey())
+                    .append("]<!-- wp:navigation {\"overlayMenu\":\"never\"," + "\"ariaLabel\":\"cfs-")
+                    .append(value.getKey())
+                    .append("\",\"customFontSize\":")
+                    .append(value.getValue())
+                    .append("} -->")
+                    .append(link)
+                    .append("<!-- /wp:navigation -->");
+        }
+        for (Map.Entry<String, String> value : values.entrySet()) {
+            markup.append("[resp-")
+                    .append(value.getKey())
+                    .append("]<!-- wp:navigation {\"overlayMenu\":\"never\","
+                            + "\"hasIcon\":false,\"ariaLabel\":\"resp-")
+                    .append(value.getKey())
+                    .append("\",\"isResponsive\":")
+                    .append(value.getValue())
+                    .append("} -->")
+                    .append(link)
+                    .append("<!-- /wp:navigation -->");
+        }
+        markup.append(
+                        "[list]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"list\",\"customFontSize\":[1]}"
+                                + " -->")
+                .append(link)
+                .append("<!-- /wp:navigation -->[styles]<!-- wp:navigation"
+                        + " {\"overlayMenu\":\"never\",\"ariaLabel\":\"styles\",\"styles\":[\"a\"]} -->")
+                .append(link)
+                .append("<!-- /wp:navigation -->");
+        // a list or an object textDecoration stops WordPress's page (its typographic filter); no class (D81)
+        markup.append("[dec-list]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"dec-list\","
+                        + "\"style\":{\"typography\":{\"textDecoration\":[\"u\"]}}} -->")
+                .append(link)
+                .append("<!-- /wp:navigation -->[dec-object]<!-- wp:navigation {\"overlayMenu\":\"never\","
+                        + "\"ariaLabel\":\"dec-object\",\"style\":{\"typography\":"
+                        + "{\"textDecoration\":{\"a\":\"u\"}}}} -->")
+                .append(link)
+                .append("<!-- /wp:navigation -->[end]");
+        String[] sizes = {
+            "3.7", "1e1", " 7", "7abc", "0", "9223372036854775807", "9.2233720368548E+18", "INF", "1", "Array", "7"
+        };
+        StringBuilder expected = new StringBuilder();
+        int i = 0;
+        for (String key : values.keySet()) {
+            String style = "style=\"font-size: " + sizes[i++] + "px\" ";
+            expected.append("[cfs-")
+                    .append(key)
+                    .append("]<nav ")
+                    .append(style)
+                    .append(NavigationExpected.PLAIN)
+                    .append(" aria-label=\"cfs-")
+                    .append(key)
+                    .append("\"><ul ")
+                    .append(style)
+                    .append("class=\"wp-block-navigation__container wp-block-navigation\" aria-label=\"cfs-")
+                    .append(key)
+                    .append("\">")
+                    .append(NavigationExpected.item("a"))
+                    .append("</ul></nav>");
+        }
+        int modal = 1;
+        for (String key : values.keySet()) {
+            String label = "resp-" + key;
+            expected.append('[').append(label).append(']');
+            if (key.equals("neg0")) {
+                expected.append(NavigationExpected.named(label, label, NavigationExpected.item("a")));
+                continue;
+            }
+            expected.append(NavigationExpected.container(
+                    NavigationExpected.RESPONSIVE_CLASS + " aria-label=\"" + label + "\"",
+                    NavigationExpected.OPEN_TEXT,
+                    "Menu",
+                    "",
+                    modal++,
+                    NavigationExpected.CLOSE_TEXT,
+                    NavigationExpected.ul("is-responsive ", label, "a"),
+                    ""));
+        }
+        expected.append("[list]<nav style=\"font-size: Arraypx\" ")
+                .append(NavigationExpected.PLAIN)
+                .append(" aria-label=\"list\"><ul style=\"font-size: Arraypx\" class=\"wp-block-navigation__container"
+                        + " wp-block-navigation\" aria-label=\"list\">")
+                .append(NavigationExpected.item("a"))
+                .append("</ul></nav>[styles]<nav style=\"Array\" ")
+                .append(NavigationExpected.PLAIN)
+                .append(" aria-label=\"styles\"><ul style=\"Array\" class=\"wp-block-navigation__container"
+                        + " wp-block-navigation\" aria-label=\"styles\">")
+                .append(NavigationExpected.item("a"))
+                .append("</ul></nav>");
+        for (String key : List.of("dec-list", "dec-object")) {
+            expected.append('[')
+                    .append(key)
+                    .append(']')
+                    .append(NavigationExpected.named(key, key, NavigationExpected.item("a")));
+        }
+        expected.append("[end]");
+        assertThat(render("navigation markup values", markup.length(), markup.toString()))
+                .isEqualTo(expected.toString());
+    }
+
+    @Test
+    void megabyteNavigationLabel() throws Exception {
+        // a label of about a megabyte, written attribute-escaped on the nav and its list, as WordPress writes it
+        String label = "a<\\\"&'".repeat(209_715);
+        String markup = "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"" + label + "\"} -->"
+                + menuLink("x") + "<!-- /wp:navigation -->";
+        String html = render("megabyte navigation label", markup.length(), markup);
+        assertDigest(html, 9_227_845, "35017f1f70eb85c0528507c791f644a7");
     }
 
     /**

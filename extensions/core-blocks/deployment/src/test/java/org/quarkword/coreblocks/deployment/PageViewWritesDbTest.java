@@ -165,9 +165,9 @@ class PageViewWritesDbTest {
                 1_000L * NAVIGATION_UNITS,
                 () -> CoreRenders.doBlocksOnThisThread(rendering, thousand));
         int thousandStatements = SqlStatements.stop().size();
-        assertThat(html).isEqualTo(warm).isEqualTo(tenHtml.repeat(100));
-        // the first is WordPress's; WordPress also names each later one by its counter (" 2", " 3", ...)
-        assertThat(tenHtml).startsWith(FALLBACK_NAV + FALLBACK_NAV.substring(0, 4));
+        // as WordPress writes them: the first unnamed, each later one named by the counter of the empty name
+        assertThat(tenHtml).isEqualTo(fallbacks(10));
+        assertThat(html).isEqualTo(warm).isEqualTo(fallbacks(1_000));
         assertThat(tenStatements).isEqualTo(10 * NAVIGATION_STATEMENTS);
         assertThat(thousandStatements).isEqualTo(1_000 * NAVIGATION_STATEMENTS);
     }
@@ -188,6 +188,16 @@ class PageViewWritesDbTest {
                     + " wp-block-navigation-link\"><a class=\"wp-block-navigation-item__content\" "
                     + " href=\"https://example.com/FB\"><span class=\"wp-block-navigation-item__label\">FB</span></a></li>"
                     + "</ul></nav>";
+
+    /** {@code count} navigations showing the fallback menu FB, the n-th from the second on named {@code " n"}. */
+    private static String fallbacks(int count) {
+        StringBuilder out = new StringBuilder(FALLBACK_NAV);
+        String open = "wp-block-navigation-is-layout-flex\"";
+        for (int n = 2; n <= count; n++) {
+            out.append(FALLBACK_NAV.replace(open, open + " aria-label=\" " + n + "\""));
+        }
+        return out.toString();
+    }
 
     private static String ref(PostSnapshot menu) {
         return "<!-- wp:navigation {\"ref\":" + menu.id().value() + ",\"overlayMenu\":\"never\"} /-->";

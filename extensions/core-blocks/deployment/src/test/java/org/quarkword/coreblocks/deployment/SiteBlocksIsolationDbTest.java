@@ -36,7 +36,8 @@ import org.quarkword.posts.PostSnapshot;
  * Two visitors at the same moment, each rendering the site and structure blocks of its own page: the requests meet
  * inside those blocks (a step both reach), so each holds its marks while the other renders. Each request keeps its
  * own seen guards (a synced pattern, a pattern or a template part the other request is rendering still renders once
- * here) and shows its own site's structures only. The structure block tasks add their counters and flags here.
+ * here), its own navigation name counter and modal ids, and shows its own site's structures only. The structure
+ * block tasks add their counters and flags here.
  */
 class SiteBlocksIsolationDbTest {
 
@@ -44,6 +45,7 @@ class SiteBlocksIsolationDbTest {
     static final QuarkusExtensionTest app = CoreBlocksApp.with(
             SiteBlocksIsolationDbTest.class,
             SiteBlocksIsolationDbTest.SteppingPatterns.class,
+            NavigationExpected.class,
             ListBlocksIsolationDbTest.Types.class,
             ListBlocksIsolationDbTest.Steps.class,
             ListBlocksIsolationDbTest.StepRenderer.class,
@@ -148,6 +150,30 @@ class SiteBlocksIsolationDbTest {
                 List.of(fallback + STEP + menuRef(betaMenu), fallback + STEP + menuRef(mainMenu)));
         assertThat(menus.get(0)).isEqualTo(menuNav("a", "main") + EMPTY_NAV);
         assertThat(menus.get(1)).isEqualTo(menuNav("a", "beta") + EMPTY_NAV);
+
+        // the name counter and the modal ids: one request writes an unnamed responsive navigation before the step and
+        // one after it (" 2", modal-2); the other writes its first after the step (no name, modal-1)
+        String unnamed = "<!-- wp:navigation {\"hasIcon\":false} -->" + menuLink("a") + "<!-- /wp:navigation -->";
+        List<String> named = concurrently(
+                List.of(PostFixtures.MAIN, PostFixtures.MAIN), List.of(unnamed + STEP + unnamed, STEP + unnamed));
+        assertThat(named.get(0)).isEqualTo(responsive("", 1) + responsive(" aria-label=\" 2\"", 2));
+        assertThat(named.get(1)).isEqualTo(responsive("", 1));
+    }
+
+    /** WordPress's unnamed responsive navigation without icons, its name attribute {@code label}, modal {@code modal}. */
+    private static String responsive(String label, int modal) {
+        return NavigationExpected.container(
+                NavigationExpected.RESPONSIVE_CLASS + label,
+                NavigationExpected.OPEN_TEXT,
+                "Menu",
+                "",
+                modal,
+                NavigationExpected.CLOSE_TEXT,
+                "<ul class=\"wp-block-navigation__container is-responsive wp-block-navigation\"><li"
+                        + " class=\"wp-block-navigation-item wp-block-navigation-link\"><a"
+                        + " class=\"wp-block-navigation-item__content\"  href=\"https://example.com/a\"><span"
+                        + " class=\"wp-block-navigation-item__label\">a</span></a></li></ul>",
+                "");
     }
 
     /** WordPress's navigation labelled {@code b} with no blocks. */
