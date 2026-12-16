@@ -3,10 +3,12 @@ package org.quarkword.coreblocks.deployment;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.BooleanNode;
 import com.fasterxml.jackson.databind.node.DoubleNode;
 import com.fasterxml.jackson.databind.node.IntNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
@@ -27,10 +29,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
+import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.runtime.Pipeline;
 import org.quarkword.core.PostId;
 import org.quarkword.coreblocks.deployment.LoginoutRequests.Request;
+import org.quarkword.lib.wpblocks.Block;
+import org.quarkword.lib.wpblocks.WpBlocks;
 import org.quarkword.media.Media;
 import org.quarkword.media.MediaSnapshot;
 import org.quarkword.media.Upload;
@@ -67,6 +72,9 @@ class HostileSiteBlocksTest {
 
     @Inject
     Pipeline pipeline;
+
+    @Inject
+    BlockRenders renders;
 
     @Inject
     TestMainQueries queries;
@@ -681,6 +689,75 @@ class HostileSiteBlocksTest {
                 "nested links", nested.length(), 512 * 1024, () -> CoreRenders.doBlocksOnThisThread(rendering, nested));
         assertDigest(html, 6_678, "8fa44355d6f4631983e13fae9dd89587");
         assertThat(html.split("has-child", -1)).hasSize(16);
+    }
+
+    @Test
+    void navigationSubmenuValues() throws Exception {
+        // a megabyte label, alone and in the toggle's label of the hover and click modes, within the bound, with
+        // WordPress's output (length and MD5)
+        String label = "<!-- wp:navigation-submenu {\"label\":\"" + "<b>x</b>".repeat(131_072)
+                + "\",\"url\":\"/x\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /-->"
+                + "<!-- /wp:navigation-submenu -->";
+        assertDigest(
+                render("megabyte submenu label", label.length(), label), 1_049_033, "b798f955c2783741c67217a203d50209");
+        assertDigest(
+                inContext("megabyte submenu label, hover", label, "{\"showSubmenuIcon\":true}"),
+                1_180_466,
+                "ca7a1ebd2071b4f33d46d1b2bc769203");
+        assertDigest(
+                inContext("megabyte submenu label, click", label, "{\"submenuVisibility\":\"click\"}"),
+                1_180_456,
+                "7c0e7183b0973cf4bc7697fecc375abc");
+    }
+
+    @Test
+    void deeplyNestedSubmenusStayLinear() throws Exception {
+        // submenus nested 40 deep, each holding the next and a leaf link, inside a navigation's context: the inner
+        // blocks render once per level and the colour switch's look-ahead visits each block a bounded number of
+        // times, so the work is linear, on a 512 KB thread (WordPress renders them twice per level, 2^40 renders,
+        // and never finishes). Each level re-enters the pipeline, so the request's render depth lets 15 levels show
+        // their inner blocks. QuarkWord's own output, pinned.
+        String leaf = navigationLink("\"leaf\"", "\"/l\"");
+        String chain = leaf;
+        for (int i = 0; i < 40; i++) {
+            chain = "<!-- wp:navigation-submenu {\"label\":\"s" + i + "\",\"url\":\"/s\",\"textColor\":\"base\"} -->"
+                    + chain + leaf + "<!-- /wp:navigation-submenu -->";
+        }
+        String nested = chain;
+        String html = Bounded.boundedOnStack(
+                "nested submenus",
+                nested.length(),
+                512 * 1024,
+                () -> CoreRenders.inRequestOnThisThread(scope -> contextHere(nested, "{\"showSubmenuIcon\":true}"))
+                        .html());
+        assertDigest(html, 13_540, "0a6382118c07048af499abe938605a27");
+        assertThat(html.split("has-child", -1)).hasSize(16);
+    }
+
+    /**
+     * Each top-level block of {@code markup} rendered with {@code context} (JSON) as a navigation makes it available,
+     * in one request on this thread, within the bound for {@code markup}'s size.
+     */
+    private String inContext(String label, String markup, String context) {
+        return Bounded.bounded(
+                label,
+                markup.length(),
+                () -> CoreRenders.inRequestOnThisThread(scope -> contextHere(markup, context))
+                        .html());
+    }
+
+    private String contextHere(String markup, String context) {
+        ObjectNode values;
+        try {
+            values = (ObjectNode) new ObjectMapper().readTree(context);
+        } catch (Exception e) {
+            throw new IllegalArgumentException(context, e);
+        }
+        StringBuilder out = new StringBuilder();
+        for (Block block : WpBlocks.parse(markup)) {
+            out.append(block.name() == null ? block.innerHtml() : renders.render(block, values, true));
+        }
+        return out.toString();
     }
 
     private static final String LINK_LI = "<li class=\"wp-block-navigation-item wp-block-navigation-link\">";

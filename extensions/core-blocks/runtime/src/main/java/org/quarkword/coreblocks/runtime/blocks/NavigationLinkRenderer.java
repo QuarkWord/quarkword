@@ -24,7 +24,9 @@ import org.quarkword.posts.LinkBuilder;
  *       as PHP reads it ({@code ""}, {@code "0"}), its inner blocks included.
  *   <li>The inner blocks are rendered once, in order, with the context they get from this block; the item has a
  *       submenu when their output is not empty once PHP's {@code trim} has run. WordPress renders them twice and keeps
- *       the second output, so counters the first render advanced differ (core-blocks D78).
+ *       the second output, so counters the first render advanced differ (core-blocks D78); the submenu colour switch
+ *       its first render may turn on is kept ({@link SubmenuColors#noteDiscardedRender}), even when the link itself
+ *       writes nothing.
  *   <li>The wrapper's extra classes are {@code wp-block-navigation-item}, then {@code has-child} with a submenu and
  *       {@code current-menu-item} when {@link NavigationItems#active} holds.
  *   <li>The link has {@code href} when {@code url} is set (even to {@code ""}): the URL after
@@ -69,8 +71,11 @@ public class NavigationLinkRenderer implements BlockRenderer {
 
     @Override
     public String render(BlockRenderContext context) {
-        ObjectNode attributes = context.attributes();
         RenderScope scope = renders.scope();
+        context.block()
+                .ifPresent(block ->
+                        SubmenuColors.noteDiscardedRender(block.parsedBlock().innerBlocks(), scope));
+        ObjectNode attributes = context.attributes();
         if (!NavigationItems.shouldRender(attributes, scope)) {
             return "";
         }

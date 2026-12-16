@@ -47,6 +47,7 @@ import org.quarkword.coreblocks.runtime.blocks.ListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.LoginoutRenderer;
 import org.quarkword.coreblocks.runtime.blocks.MediaTextRenderer;
 import org.quarkword.coreblocks.runtime.blocks.NavigationLinkRenderer;
+import org.quarkword.coreblocks.runtime.blocks.NavigationSubmenuRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PatternRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PlaylistShortcode;
 import org.quarkword.coreblocks.runtime.blocks.PostAuthorBiographyRenderer;
@@ -191,6 +192,7 @@ class CoreBlocksProcessor {
                 PatternRenderer.class,
                 TemplatePartRenderer.class,
                 NavigationLinkRenderer.class,
+                NavigationSubmenuRenderer.class,
                 QueriedProperties.class);
     }
 

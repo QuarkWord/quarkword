@@ -876,6 +876,26 @@ no-results and total) each build the query from the block context's `query` and 
   `rel` added; `rel` and `title` attribute-escaped when set, the legacy `nofollow` as `rel="nofollow"`; the label and
   a non-empty `description` through `wp_kses_post`. Security note: a link's URL is checked only by `esc_url`, as in
   WordPress, so an editor's link may lead anywhere a plain `<a href>` may.
+- `core/navigation-submenu` (`NavigationSubmenuRenderer`): `<li wrapper>` holding the item, then the submenu in
+  `<ul wrapper>`. It hides as a navigation link does (a post type's `id` naming no published post, read as `get_post`
+  reads it; an empty `label`), renders its inner blocks once (D78) and is current by the same rule. When the
+  submenu's HTML holds the text `current-menu-item` anywhere but at its very start, `current-menu-ancestor` is added
+  last, once, to every element of the item before its list whose classes include `wp-block-navigation-item`: the
+  `<li>`, and any such element a label or description keeps through `wp_kses_post`. The
+  mode comes from the navigation's context: a set `openSubmenusOnClick` (click when PHP calls it not empty, else
+  hover), else `submenuVisibility` compared exactly, else hover. In click mode the item is a toggle `<button>` with the
+  label and description and no URL, and the chevron follows when there is a submenu. Otherwise it is a link (`href`
+  only for a `url` PHP calls not empty, through `esc_url` without `maybe_urldecode`, then the link's `aria-current`,
+  `target`, `rel` and `title`), followed by a toggle button with the chevron when there is a submenu and
+  `showSubmenuIcon` is set. Both toggles are labelled `"<label> submenu"`, the label after `wp_kses_post` and
+  `wp_strip_all_tags`. The item's extra classes are `wp-block-navigation-item`, then `has-child`, `open-on-click`,
+  `open-on-hover-click` (hover with the icon), `open-always` and `current-menu-item`. The list has the block's support
+  attributes and colours, plus the colours of its attributes with the navigation's overlay colours in place of the
+  block's own (each overlay key the context has, even as null). Writing a submenu switches the colour support on for
+  the rest of the request, as WordPress does to the block type: later submenus write their colours on the item too
+  (D78 describes how the discarded render reaches the first one). Security note: a custom overlay colour or a saved
+  custom colour holding `;` adds its declarations to the inline style when the style sanitiser keeps them, as in
+  WordPress (see blocks-render).
 
 ## Limits
 
@@ -1100,6 +1120,10 @@ blocks module's, and the oEmbed limit blocks-render's:
   values taken from WordPress 7.1.3 runs, the markup family `navigation-link` (hand cases, and 2,000 generated custom
   links on `qwclassic`) and the render cases of `f5-navigation-link.json`. `SiteVisibilityDbTest` checks which post
   links each viewer sees, and `HostileSiteBlocksTest` their saved URLs, labels and ids, and links nested 40 deep.
+- Navigation submenus have hand tests (`NavigationSubmenuDbTest`) with values taken from WordPress 7.1.3 runs: each
+  mode, the overlay colours and the colour switch, standalone and with a navigation's context, and the render cases
+  of `f5-submenu.json` (standalone submenus). `SiteBlocksIsolationDbTest` checks that each request keeps its own colour
+  switch, and `HostileSiteBlocksTest` a megabyte label in each mode and submenus nested 40 deep.
 
 ## Differences from WordPress
 
@@ -1177,5 +1201,6 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D75 | A pattern block naming one of WordPress's core patterns (`core/query-standard-posts` and the like) or a theme's pattern renders nothing: neither is registered before the theme engine reads them (rest-wp-v2 D52). WordPress registers its core patterns and the active theme's patterns, and renders them. |
 | D76 | A template part found only as a theme file (`parts/<slug>.html`) renders nothing: no theme's files are read before the theme engine (the `TemplatePartFiles` it provides answers none). WordPress renders the file's blocks in the file's area. A part stored in the database renders as in WordPress, and wins over the file in both. |
 | D77 | A site title or site tagline `level` other than the JSON integer 0 that PHP does not read as an integer from 1 to 6 renders the block's default tag (`h1` for the title, `p` for the tagline), as post titles do (D36); WordPress writes the tag it gets (`<h7>`, `<h-1>`, `<h10>` for `"1e1"`, `<h9223372036854775807>`, `<h-9223372036854775808>` for `9223372036854775808`, and `<h0>` for `"0"`, `0.0`, `-0.0` and `1e400`). |
-| D78 | The blocks inside a navigation link are rendered once. WordPress renders them twice and keeps the second output, so its work doubles with each level of nesting: a link inside 15 nested links is rendered 32,768 times. QuarkWord's output differs only where the discarded render takes a request-wide counter: an id from `wp_unique_id` (a search inside a link, and every such id after it on the page), and the first image's `fetchpriority` and the lazy-loading count. |
+| D78 | The blocks inside a navigation link and a navigation submenu are rendered once. WordPress renders them twice and keeps the second output, so its work doubles with each level of nesting: a link inside 15 nested links or submenus is rendered 32,768 times. QuarkWord's output differs only where the discarded render leaves a trace: an id from `wp_unique_id` (a search inside a link or a submenu, and every such id after it on the page), the first image's `fetchpriority` and the lazy-loading count, and the submenu colour switch. WordPress gives the submenu block colour support for the rest of the request once a submenu with a submenu has rendered, so every later submenu writes its own colours on its item as well as on its list; its discarded render switches that on before the kept one, so the first coloured submenu inside a link or a submenu gets them too. QuarkWord keeps the switch per request and, before a link or a submenu renders its inner blocks (or writes nothing), switches it on when a submenu among them would: one with a label, that renders, and with an inner block that is a link or submenu with a label that renders, or a block of another kind. It differs only for that other kind of block when it writes nothing (an empty HTML block): QuarkWord switches the support on there, WordPress does not. |
 | D79 | On an author archive, a navigation link whose `kind` names another site's per-site capability or level key (`wp_2_capabilities`, `wp_2_user_level`, or `wp_capabilities` and `wp_user_level` on a site other than the first) is never current, so no site's render reads the user's membership of another site. WordPress reads those keys from the network's user meta, so the link is current when the author has a role there. The rendering site's own keys follow its membership as in WordPress. |
+| D80 | A navigation submenu inside a navigation with a custom overlay colour (`customOverlayTextColor` or `customOverlayBackgroundColor`), whose saved `style.color` is a text, a number or `true`, writes the overlay colour on its list as if it had no `style.color`. WordPress cannot write the overlay colour into such a value and stops the page with a fatal error. A `style.color` of `false`, null or a list is written into, as in WordPress. |

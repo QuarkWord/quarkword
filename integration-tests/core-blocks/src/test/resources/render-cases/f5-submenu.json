@@ -1,0 +1,121 @@
+{
+ "fixtures": "base",
+ "theme": "qwclassic",
+ "cases": [
+  {
+   "id": "submenu-attributes",
+   "title": "labels and descriptions through kses, javascript: and double-encoded URLs (no decoding), empty, \"0\" and missing URLs, title, rel, legacy nofollow, a new tab, spaces in a URL, a childless submenu",
+   "url": "/",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"<strong>Bold</strong> <script>x</script><img src=x onerror=y>\",\"url\":\"javascript:alert(1)\",\"title\":\"T \\\"q\\\" <b>\",\"rel\":\"nofollow \\\"x\\\"\",\"opensInNewTab\":true,\"description\":\"<em>D</em><script>z</script>\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"enc\",\"url\":\"https://example.com/a%2Fb?q=a%2520b\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"empty\",\"url\":\"\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"zero\",\"url\":\"0\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"nourl\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"leaf\",\"url\":\"/leaf\"} /--><!-- wp:navigation-submenu {\"label\":\"nf\",\"nofollow\":true,\"url\":\"/nf\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"rel0\",\"rel\":\"0\",\"title\":\"\",\"url\":\"/r0\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"d0\",\"description\":\"0\",\"url\":\"/d0\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"spaces\",\"url\":\"/a b\",\"description\":\" \"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu -->"
+  },
+  {
+   "id": "submenu-labels",
+   "title": "empty, \"0\", missing, numeric and boolean labels write nothing, their children included; a space is a label",
+   "url": "/",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"\",\"url\":\"/e\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"0\",\"url\":\"/z\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"url\":\"/m\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":5,\"url\":\"/n\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":true,\"url\":\"/t\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\" \",\"url\":\"/s\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu -->"
+  },
+  {
+   "id": "submenu-children",
+   "title": "children that render nothing, white space and saved HTML make no submenu; a nested submenu; current-menu-ancestor by substring, not from the description",
+   "url": "/",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"hidden\",\"url\":\"/h\"} --><!-- wp:navigation-link {\"label\":\"D\",\"kind\":\"post-type\",\"id\":{id:golf},\"url\":\"/d\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"ws\",\"url\":\"/w\"} -->\n  \n<!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"p\",\"url\":\"/p\"} --><p> </p>\n<!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"nest\",\"url\":\"/n\"} --><!-- wp:navigation-submenu {\"label\":\"inner\",\"url\":\"/i\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"anc\",\"url\":\"/a\"} --><!-- wp:navigation-link {\"label\":\"about current-menu-item\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"anc2\",\"url\":\"/a2\",\"description\":\"current-menu-item\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu -->"
+  },
+  {
+   "id": "submenu-hidden",
+   "title": "a post-type submenu renders only for a published post: draft, private and missing ones are hidden with their children; a custom one with a draft's id renders",
+   "url": "/",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"page\",\"kind\":\"post-type\",\"type\":\"page\",\"id\":{id:parent},\"url\":\"/1\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"draft\",\"kind\":\"post-type\",\"id\":{id:golf},\"url\":\"/2\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"private\",\"type\":\"post\",\"id\":{id:foxtrot},\"url\":\"/3\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"missing\",\"kind\":\"post-type\",\"id\":999999,\"url\":\"/4\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"protected\",\"type\":\"post\",\"id\":{id:echo},\"url\":\"/5\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"custom\",\"kind\":\"custom\",\"id\":{id:golf},\"url\":\"/6\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"neg\",\"kind\":\"post-type\",\"id\":-1,\"url\":\"/7\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu -->"
+  },
+  {
+   "id": "submenu-hidden-admin",
+   "title": "the same submenus for an administrator: the private post is still hidden",
+   "url": "/",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"page\",\"kind\":\"post-type\",\"type\":\"page\",\"id\":{id:parent},\"url\":\"/1\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"draft\",\"kind\":\"post-type\",\"id\":{id:golf},\"url\":\"/2\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"private\",\"type\":\"post\",\"id\":{id:foxtrot},\"url\":\"/3\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"missing\",\"kind\":\"post-type\",\"id\":999999,\"url\":\"/4\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"protected\",\"type\":\"post\",\"id\":{id:echo},\"url\":\"/5\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"custom\",\"kind\":\"custom\",\"id\":{id:golf},\"url\":\"/6\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"neg\",\"kind\":\"post-type\",\"id\":-1,\"url\":\"/7\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu -->",
+   "asUser": "alice"
+  },
+  {
+   "id": "submenu-current-page",
+   "title": "on a page: id 0 is the global post; the page's submenu is current; a submenu holding the current link is its ancestor; a taxonomy kind with the page's number is not current",
+   "url": "/?page_id={id:parent}",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"zero\",\"kind\":\"post-type\",\"id\":0,\"url\":\"/z\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"cur\",\"kind\":\"post-type\",\"type\":\"page\",\"id\":{id:parent},\"url\":\"/c\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"curleaf\",\"kind\":\"post-type\",\"type\":\"page\",\"id\":{id:parent},\"url\":\"/cl\"} /--><!-- wp:navigation-submenu {\"label\":\"parent\",\"url\":\"/p\"} --><!-- wp:navigation-link {\"label\":\"child\",\"kind\":\"post-type\",\"type\":\"page\",\"id\":{id:parent},\"url\":\"/ch\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"both\",\"kind\":\"post-type\",\"type\":\"page\",\"id\":{id:parent},\"url\":\"/b\"} --><!-- wp:navigation-link {\"label\":\"child\",\"kind\":\"post-type\",\"type\":\"page\",\"id\":{id:parent},\"url\":\"/ch\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"tax\",\"kind\":\"taxonomy\",\"id\":{id:parent},\"url\":\"/t\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu -->"
+  },
+  {
+   "id": "submenu-supports",
+   "title": "a class name, an anchor and typography on the item and on its list; the ancestor class after them, once",
+   "url": "/",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"cls\",\"className\":\"c1 c2\",\"anchor\":\"anc\",\"url\":\"/c\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"font\",\"fontSize\":\"large\",\"style\":{\"typography\":{\"lineHeight\":\"2\",\"fontSize\":\"20px\"}},\"url\":\"/f\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"leafcls\",\"className\":\"c3\",\"anchor\":\"a2\",\"url\":\"/l\"} /--><!-- wp:navigation-submenu {\"label\":\"b\",\"url\":\"/b\",\"className\":\"current-menu-ancestor\"} --><!-- wp:navigation-link {\"label\":\"x current-menu-item\",\"url\":\"/x\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"c\",\"url\":\"/c\",\"anchor\":\"z\",\"fontSize\":\"large\"} --><!-- wp:navigation-link {\"label\":\"x current-menu-item\",\"url\":\"/x\"} /--><!-- /wp:navigation-submenu -->"
+  },
+  {
+   "id": "submenu-colours-later",
+   "title": "the colour support is switched on by a submenu with a submenu: the first coloured submenu has its colours on its list only, later ones on their item too",
+   "url": "/",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"A\",\"url\":\"/a\",\"textColor\":\"accent-1\",\"backgroundColor\":\"base\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"B\",\"url\":\"/b\",\"textColor\":\"accent-1\",\"backgroundColor\":\"base\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"C\",\"url\":\"/c\",\"style\":{\"color\":{\"text\":\"#123456\",\"background\":\"#abcdef\"}}} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu -->"
+  },
+  {
+   "id": "submenu-colours-plain-first",
+   "title": "a plain submenu switches the support on for a later coloured one; a childless submenu and one whose only child is hidden do not",
+   "url": "/",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"X\",\"url\":\"/x\"} /--><!-- wp:navigation-submenu {\"label\":\"H\",\"url\":\"/h\"} --><!-- wp:navigation-link {\"label\":\"D\",\"kind\":\"post-type\",\"id\":{id:golf},\"url\":\"/d\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"C\",\"url\":\"/c\",\"textColor\":\"accent-1\",\"backgroundColor\":\"base\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"A\",\"url\":\"/a\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"B\",\"url\":\"/b\",\"textColor\":\"accent-1\",\"backgroundColor\":\"base\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu -->"
+  },
+  {
+   "id": "submenu-colours-nested",
+   "title": "the discarded first render of a submenu or a link switches the support on before the kept one: the first coloured submenu inside one has its colours on its item",
+   "url": "/",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"A\",\"url\":\"/a\"} --><!-- wp:navigation-submenu {\"label\":\"B\",\"url\":\"/b\"} --><!-- wp:navigation-submenu {\"label\":\"C\",\"url\":\"/c\",\"textColor\":\"accent-1\",\"backgroundColor\":\"base\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"D\",\"url\":\"/d\",\"style\":{\"color\":{\"text\":\"#123456\",\"background\":\"#abcdef\"}}} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation-submenu --><!-- wp:navigation-link {\"label\":\"L\",\"url\":\"/l\"} --><!-- wp:navigation-submenu {\"label\":\"E\",\"url\":\"/e\",\"textColor\":\"accent-1\",\"backgroundColor\":\"base\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation-link -->"
+  },
+  {
+   "id": "submenu-colours-in-a-link",
+   "title": "a coloured submenu inside a navigation link has its colours on its item; the link's own item has none",
+   "url": "/",
+   "markup": "<!-- wp:navigation-link {\"label\":\"L\",\"url\":\"/l\",\"textColor\":\"accent-1\"} --><!-- wp:navigation-submenu {\"label\":\"B\",\"url\":\"/b\",\"textColor\":\"accent-1\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"M\",\"url\":\"/m\",\"textColor\":\"accent-1\"} /-->"
+  },
+  {
+   "id": "submenu-colours-silent-parents",
+   "title": "a hidden link, an empty-label link and an empty-label submenu holding a submenu still switch the support on through their discarded render",
+   "url": "/",
+   "markup": "<!-- wp:navigation-link {\"label\":\"H\",\"kind\":\"post-type\",\"id\":{id:golf},\"url\":\"/h\"} --><!-- wp:navigation-submenu {\"label\":\"B\",\"url\":\"/b\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation-link --><!-- wp:navigation-submenu {\"label\":\"C\",\"url\":\"/c\",\"textColor\":\"accent-1\",\"backgroundColor\":\"base\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu -->"
+  },
+  {
+   "id": "submenu-colours-silent-parents-2",
+   "title": "an empty-label submenu holding a submenu switches the support on",
+   "url": "/",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"\",\"url\":\"/h\"} --><!-- wp:navigation-submenu {\"label\":\"B\",\"url\":\"/b\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"C\",\"url\":\"/c\",\"textColor\":\"accent-1\",\"backgroundColor\":\"base\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu -->"
+  },
+  {
+   "id": "submenu-colours-silent-children",
+   "title": "a submenu inside that writes nothing (an empty label, a hidden post), or whose only child writes nothing, switches nothing on before its parent finishes",
+   "url": "/",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"A\",\"url\":\"/a\"} --><!-- wp:navigation-submenu {\"label\":\"\",\"url\":\"/b\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"A2\",\"url\":\"/a2\"} --><!-- wp:navigation-submenu {\"label\":\"B\",\"kind\":\"post-type\",\"id\":{id:golf},\"url\":\"/b\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"A3\",\"url\":\"/a3\"} --><!-- wp:navigation-submenu {\"label\":\"B3\",\"url\":\"/b3\",\"textColor\":\"accent-1\",\"backgroundColor\":\"base\"} --><!-- wp:navigation-link {\"label\":\"D\",\"kind\":\"post-type\",\"id\":{id:golf},\"url\":\"/d\"} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation-submenu -->"
+  },
+  {
+   "id": "submenu-colours-silent-children-2",
+   "title": "a coloured submenu whose only child has an empty label, inside a plain one, then a coloured one",
+   "url": "/",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"A\",\"url\":\"/a\"} --><!-- wp:navigation-submenu {\"label\":\"B\",\"url\":\"/b\",\"textColor\":\"accent-1\"} --><!-- wp:navigation-link {\"label\":\"\",\"url\":\"/x\"} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"C\",\"url\":\"/c\",\"textColor\":\"accent-1\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu -->"
+  },
+  {
+   "id": "submenu-colours-other-child",
+   "title": "a coloured submenu whose only child is a paragraph, inside a plain one: the discarded render switches the support on before it",
+   "url": "/",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"P\",\"url\":\"/p\"} --><!-- wp:navigation-submenu {\"label\":\"Q\",\"url\":\"/q\",\"textColor\":\"accent-1\"} --><!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- /wp:navigation-submenu --><!-- /wp:navigation-submenu -->"
+  },
+  {
+   "id": "submenu-colours-values",
+   "title": "with the support on: empty colour slugs, an injected declaration, a class name, an anchor and a font size on a later item; the ancestor class after the colours",
+   "url": "/",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"A\",\"url\":\"/a\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"B\",\"url\":\"/b\",\"textColor\":\"\",\"backgroundColor\":\"0\"} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"C\",\"url\":\"/c\",\"style\":{\"color\":{\"text\":\"\",\"background\":\"red;position:fixed\"}}} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"D\",\"url\":\"/d\",\"className\":\"x\",\"anchor\":\"y\",\"fontSize\":\"large\",\"textColor\":\"accent-1\",\"style\":{\"color\":{\"background\":\"#abcdef\"}}} --><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"E\",\"url\":\"/e\",\"textColor\":\"accent-1\",\"backgroundColor\":\"base\"} --><!-- wp:navigation-link {\"label\":\"x current-menu-item\",\"url\":\"/x\"} /--><!-- /wp:navigation-submenu -->"
+  },
+  {
+   "id": "submenu-colours-switch-miss",
+   "title": "a coloured submenu whose only child is an empty HTML block, inside a plain submenu: WordPress leaves its item without colours",
+   "url": "/",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"A\",\"url\":\"/a\"} --><!-- wp:navigation-submenu {\"label\":\"B\",\"url\":\"/b\",\"textColor\":\"accent-1\"} --><!-- wp:html --><!-- /wp:html --><!-- /wp:navigation-submenu --><!-- /wp:navigation-submenu -->"
+  },
+  {
+   "id": "submenu-ancestor-items",
+   "title": "current-menu-ancestor on every element of the item with the class wp-block-navigation-item, a label's and a description's spans included; not for a match at the very start of the submenu's HTML, but for one after it",
+   "url": "/",
+   "markup": "<!-- wp:navigation-submenu {\"label\":\"<span class=\\\"wp-block-navigation-item\\\">s</span>\",\"url\":\"/a\",\"description\":\"<span class=\\\"wp-block-navigation-item\\\">d</span>\"} --><!-- wp:navigation-link {\"label\":\"x current-menu-item\",\"url\":\"/x\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"B\",\"url\":\"/b\"} --><!-- wp:html -->current-menu-item<!-- /wp:html --><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"C\",\"url\":\"/c\"} --><!-- wp:html --> current-menu-item<!-- /wp:html --><!-- /wp:navigation-submenu -->"
+  }
+ ]
+}

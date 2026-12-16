@@ -106,6 +106,19 @@ class SiteBlocksIsolationDbTest {
                             + "t</p></div>");
         }
 
+        // the submenu colour switch: one request switches it on before the step, so its coloured submenu after the
+        // step carries its colours on its item; the other renders the same coloured submenu after the step with its
+        // own switch still off
+        String child = "<!-- wp:navigation-link {\"label\":\"c\",\"url\":\"/c\"} /-->";
+        String plain = "<!-- wp:navigation-submenu {\"label\":\"A\",\"url\":\"/a\"} -->" + child
+                + "<!-- /wp:navigation-submenu -->";
+        String coloured = "<!-- wp:navigation-submenu {\"label\":\"B\",\"url\":\"/b\",\"textColor\":\"accent-1\","
+                + "\"backgroundColor\":\"base\"} -->" + child + "<!-- /wp:navigation-submenu -->";
+        List<String> colours = concurrently(
+                List.of(PostFixtures.MAIN, PostFixtures.MAIN), List.of(plain + STEP + coloured, STEP + coloured));
+        assertThat(colours.get(0)).isEqualTo(PLAIN_THEN_COLOURED);
+        assertThat(colours.get(1)).isEqualTo(COLOURED_FIRST);
+
         // two sites: each request shows its own site's synced pattern, and nothing for the other site's ref
         SiteId beta = fixtures.site("beta structures");
         PostSnapshot mainOwn = fixtures.syncedPattern(paragraph("main") + STEP, "publish", "");
@@ -122,6 +135,14 @@ class SiteBlocksIsolationDbTest {
         assertThat(sitesHtml.get(0)).isEqualTo(P_OPEN + "main</p>");
         assertThat(sitesHtml.get(1)).isEqualTo(P_OPEN + "beta</p>");
     }
+
+    /** WordPress's output for a plain submenu, then a coloured one: the switch is on for the second. */
+    private static final String PLAIN_THEN_COLOURED =
+            "<li class=\"wp-block-navigation-item has-child wp-block-navigation-submenu\"><a class=\"wp-block-navigation-item__content\" href=\"/a\"><span class=\"wp-block-navigation-item__label\">A</span></a><ul class=\"wp-block-navigation__submenu-container wp-block-navigation-submenu\"><li class=\"wp-block-navigation-item wp-block-navigation-link\"><a class=\"wp-block-navigation-item__content\"  href=\"/c\"><span class=\"wp-block-navigation-item__label\">c</span></a></li></ul></li><li class=\"wp-block-navigation-item has-child wp-block-navigation-submenu has-text-color has-accent-1-color has-background has-base-background-color\"><a class=\"wp-block-navigation-item__content\" href=\"/b\"><span class=\"wp-block-navigation-item__label\">B</span></a><ul class=\"wp-block-navigation__submenu-container has-text-color has-accent-1-color has-background has-base-background-color wp-block-navigation-submenu\"><li class=\"wp-block-navigation-item wp-block-navigation-link\"><a class=\"wp-block-navigation-item__content\"  href=\"/c\"><span class=\"wp-block-navigation-item__label\">c</span></a></li></ul></li>";
+
+    /** WordPress's output for a coloured submenu first in its request: no colours on its item. */
+    private static final String COLOURED_FIRST =
+            "<li class=\"wp-block-navigation-item has-child wp-block-navigation-submenu\"><a class=\"wp-block-navigation-item__content\" href=\"/b\"><span class=\"wp-block-navigation-item__label\">B</span></a><ul class=\"wp-block-navigation__submenu-container has-text-color has-accent-1-color has-background has-base-background-color wp-block-navigation-submenu\"><li class=\"wp-block-navigation-item wp-block-navigation-link\"><a class=\"wp-block-navigation-item__content\"  href=\"/c\"><span class=\"wp-block-navigation-item__label\">c</span></a></li></ul></li>";
 
     private static String paragraph(String text) {
         return "<!-- wp:paragraph --><p>" + text + "</p><!-- /wp:paragraph -->";
