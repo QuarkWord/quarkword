@@ -29,15 +29,16 @@ import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
 import org.quarkword.persistence.SiteScope;
+import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostSnapshot;
 
 /**
  * Two visitors at the same moment, each rendering the site and structure blocks of its own page: the requests meet
- * inside those blocks (a step both reach), so each holds its marks while the other renders. Each request keeps its
- * own seen guards (a synced pattern, a pattern or a template part the other request is rendering still renders once
- * here), its own navigation name counter and modal ids, and shows its own site's structures only. The structure
- * block tasks add their counters and flags here.
+ * inside those blocks (a step both reach), so each holds its marks while the other renders. Each request keeps its own
+ * seen guards (a synced pattern, a pattern or a template part the other request is rendering still renders once here),
+ * its own navigation name counter and its own id sequence (modal ids and search input ids), and shows its own site's
+ * structures only. The structure block tasks add their counters and flags here.
  */
 class SiteBlocksIsolationDbTest {
 
@@ -47,6 +48,8 @@ class SiteBlocksIsolationDbTest {
             SiteBlocksIsolationDbTest.SteppingPatterns.class,
             NavigationExpected.class,
             SubmenuExpected.class,
+            SearchExpected.class,
+            CoreRenders.class,
             ListBlocksIsolationDbTest.Types.class,
             ListBlocksIsolationDbTest.Steps.class,
             ListBlocksIsolationDbTest.StepRenderer.class,
@@ -87,6 +90,9 @@ class SiteBlocksIsolationDbTest {
 
     @Inject
     ThemeSupports theme;
+
+    @Inject
+    LinkBuilder links;
 
     @AfterEach
     void cleanUp() throws Exception {
@@ -192,6 +198,21 @@ class SiteBlocksIsolationDbTest {
                 List.of(PostFixtures.MAIN, PostFixtures.MAIN), List.of(first + STEP + second, STEP + second));
         assertThat(flags.get(0)).isEqualTo(SubmenuExpected.STICKY_SYNCED_SUBMENU);
         assertThat(flags.get(1)).isEqualTo(SubmenuExpected.SYNCED_SUBMENU_SECOND);
+
+        // one wp_unique_id sequence per request, shared by the navigations' modals and the search inputs: one request
+        // writes a responsive navigation before the step and a search and a second navigation after it (modal-1,
+        // wp-block-search__input-2, modal-3); the other writes its search after the step (wp-block-search__input-1)
+        String nav = "<!-- wp:navigation {\"hasIcon\":false} --><!-- wp:navigation-link {\"label\":\"A\",\"url\":"
+                + "\"/a\"} /--><!-- /wp:navigation -->";
+        String search = "<!-- wp:search /-->";
+        String two = "<!-- wp:navigation {\"hasIcon\":false,\"ariaLabel\":\"Two\"} --><!-- wp:navigation-link"
+                + " {\"label\":\"B\",\"url\":\"/b\"} /--><!-- /wp:navigation -->";
+        assertThat(nav + search + two).isEqualTo(SearchExpected.T_BETWEEN_NAVIGATIONS_IN);
+        List<String> ids = concurrently(
+                List.of(PostFixtures.MAIN, PostFixtures.MAIN), List.of(nav + STEP + search + two, STEP + search));
+        String home = CoreRenders.inRequest(scope -> links.home()).html();
+        assertThat(ids.get(0)).isEqualTo(SearchExpected.T_BETWEEN_NAVIGATIONS_HTML.replace("{home}", home));
+        assertThat(ids.get(1)).isEqualTo(SearchExpected.T_DEFAULTS_HTML.replace("{home}", home));
     }
 
     /** WordPress's unnamed responsive navigation without icons, its name attribute {@code label}, modal {@code modal}. */

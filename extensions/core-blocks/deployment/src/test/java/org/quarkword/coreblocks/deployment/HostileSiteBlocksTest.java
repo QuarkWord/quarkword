@@ -67,6 +67,7 @@ class HostileSiteBlocksTest {
             Bounded.class,
             NavigationExpected.class,
             NavigationFiltersExpected.class,
+            SearchExpected.class,
             TestMainQueries.class,
             LoginoutRequests.class,
             SitePatterns.class,
@@ -1071,6 +1072,83 @@ class HostileSiteBlocksTest {
                 + menuLink("x") + "<!-- /wp:navigation -->";
         String html = render("megabyte navigation label", markup.length(), markup);
         assertDigest(html, 9_227_845, "35017f1f70eb85c0528507c791f644a7");
+    }
+
+    @Test
+    void searchValues() throws Exception {
+        // PHP's casts of each attribute as the schema and the callback read them: a width cut to its integer, a
+        // number too large saturating, infinity as 0; texts the schema drops; flags PHP calls true or false; a
+        // position the form classes do not know; query entries of every scalar; a radius PHP calls numeric gets px
+        assertThat(placeholders(render("search width casts", 2_000, SearchExpected.H_WIDTH_IN), Map.of()))
+                .isEqualTo(SearchExpected.H_WIDTH_HTML);
+        assertThat(placeholders(render("search label casts", 2_000, SearchExpected.H_LABEL_IN), Map.of()))
+                .isEqualTo(SearchExpected.H_LABEL_HTML);
+        assertThat(placeholders(render("search button text casts", 2_000, SearchExpected.H_BUTTON_IN), Map.of()))
+                .isEqualTo(SearchExpected.H_BUTTON_HTML);
+        assertThat(placeholders(render("search placeholder casts", 2_000, SearchExpected.H_PLACEHOLDER_IN), Map.of()))
+                .isEqualTo(SearchExpected.H_PLACEHOLDER_HTML);
+        assertThat(placeholders(render("search showLabel casts", 2_000, SearchExpected.H_SHOW_IN), Map.of()))
+                .isEqualTo(SearchExpected.H_SHOW_HTML);
+        assertThat(placeholders(render("search icon casts", 2_000, SearchExpected.H_ICON_IN), Map.of()))
+                .isEqualTo(SearchExpected.H_ICON_HTML);
+        assertThat(placeholders(render("search position casts", 2_000, SearchExpected.H_POSITION_IN), Map.of()))
+                .isEqualTo(SearchExpected.H_POSITION_HTML);
+        assertThat(placeholders(render("search query casts", 2_000, SearchExpected.H_QUERY_IN), Map.of()))
+                .isEqualTo(SearchExpected.H_QUERY_HTML);
+        assertThat(placeholders(render("search radius casts", 2_000, SearchExpected.H_RADIUS_IN), Map.of()))
+                .isEqualTo(SearchExpected.H_RADIUS_HTML);
+        // NULs: dropped by wp_kses_post and wp_strip_all_tags, kept in attribute values as WordPress keeps them
+        assertThat(placeholders(render("search NULs", 1_000, SearchExpected.H_NUL_IN), Map.of()))
+                .isEqualTo(SearchExpected.H_NUL_HTML);
+        // values that break out of an attribute come out escaped; a value holding a declaration keeps it where the
+        // style sanitiser keeps it, as in WordPress; a hostile query key is escaped
+        assertThat(placeholders(render("search injections", 1_000, SearchExpected.H_INJECT_IN), Map.of()))
+                .isEqualTo(SearchExpected.H_INJECT_HTML);
+        assertThat(placeholders(render("search hidden keys", 1_000, SearchExpected.T_HIDDEN_IN), Map.of()))
+                .isEqualTo(SearchExpected.T_HIDDEN_HTML);
+    }
+
+    @Test
+    void searchValuesWordPressFailsOnAreLeftOut() throws Exception {
+        // values that stop WordPress's page with a type error in str_contains are left out (D82), and the block
+        // renders as WordPress renders it without them: a border side's colour saved as a non-empty list or object,
+        // and, with the button inside, a radius corner saved as an empty list or object
+        String side = "<!-- wp:search {\"style\":{\"border\":{\"width\":\"1px\",\"top\":{\"color\":[\"x\"],"
+                + "\"width\":\"2px\"},\"left\":{\"color\":{\"a\":1}}}}} /-->";
+        assertThat(placeholders(render("search side colour lists", 1_000, side), Map.of()))
+                .isEqualTo(SearchExpected.H_SIDE_TWIN_HTML);
+        for (String empty : List.of("[]", "{}")) {
+            String corner = "<!-- wp:search {\"buttonPosition\":\"button-inside\",\"style\":{\"border\":{\"radius\":"
+                    + "{\"topLeft\":" + empty + ",\"bottomRight\":\"2px\"}}}} /-->";
+            assertThat(placeholders(render("search empty corner " + empty, 1_000, corner), Map.of()))
+                    .isEqualTo(SearchExpected.H_CORNER_TWIN_HTML);
+        }
+    }
+
+    @Test
+    void searchCorners() throws Exception {
+        // a corner already holding a radius preset variable gets the wrapper's calc() with the button inside (a single
+        // radius does not); corner names are attribute-escaped before the style sanitiser, so an entity's ';' splits
+        // them as in WordPress; a non-empty list corner prints Array
+        assertThat(placeholders(render("search corners", 2_000, SearchExpected.H_CORNERS_IN), Map.of()))
+                .isEqualTo(SearchExpected.H_CORNERS_HTML);
+    }
+
+    @Test
+    void megabyteSearch() throws Exception {
+        // a label, a placeholder, a button text and a query value of about a megabyte each, within the bound, with
+        // WordPress's output (length and MD5)
+        String megabyte = "a<b>&\"'".repeat(131_072);
+        ObjectNode attributes = JsonNodeFactory.instance.objectNode();
+        attributes.put("label", megabyte);
+        attributes.put("placeholder", megabyte);
+        attributes.put("buttonText", megabyte);
+        attributes.putObject("query").put("k", megabyte);
+        String markup = "<!-- wp:search " + attributes + " /-->";
+        assertDigest(
+                placeholders(render("megabyte search", markup.length(), markup), Map.of()),
+                SearchExpected.H_MEGABYTE_LENGTH,
+                SearchExpected.H_MEGABYTE_MD5);
     }
 
     @Test

@@ -1744,6 +1744,270 @@ public final class MarkupArbitraries {
     }
 
     /**
+     * Search blocks, one to three: every text attribute empty, {@code "0"}, a space, with markup, quotes, references
+     * or a NUL, or of a type the schema drops; flags as booleans, numbers and texts; each button position, an empty,
+     * unknown or differently cased one; hidden query entries of each scalar type and a hostile key; the tag names;
+     * widths and units that PHP casts; and the colour, typography and border values (named, custom, preset, numeric,
+     * per side and per corner, corner names that need escaping, and values that would add a declaration) on each element the button position puts
+     * them on.
+     */
+    public static Gen<String> search() {
+        Gen<String> text = elements(
+                "\"\"",
+                "\"0\"",
+                "\" \"",
+                "\"Find\"",
+                "\"<b>x</b><script>y</script>z\"",
+                "\"a &amp; b & c\"",
+                "\"\\\"q\\\" 'a' <x>\"",
+                "\"a\\u0000b\"",
+                "\"\\u00e9 \\u2028\"",
+                "5",
+                "true",
+                "null");
+        Gen<String> flag = elements("true", "false", "0", "1", "\"0\"", "\"1\"", "\"true\"", "\"\"", "null", "2");
+        Gen<String> position = elements(
+                "\"button-outside\"",
+                "\"button-inside\"",
+                "\"button-inside\"",
+                "\"no-button\"",
+                "\"button-only\"",
+                "\"button-only\"",
+                "\"\"",
+                "\"0\"",
+                "\"bogus\"",
+                "\"Button-Only\"",
+                "5",
+                "null");
+        Gen<String> query = elements(
+                "{}",
+                "{\"post_type\":\"page\"}",
+                "{\"post_type\":\"page\",\"x\\\"y\":\"<v>\"}",
+                "[\"a\",\"b\"]",
+                "{\"n\":5,\"t\":true,\"f\":false,\"z\":null,\"d\":1.5}",
+                "\"x\"",
+                "{\"a&amp;b\":\"c&d \\u00e9\",\"k\":\"a\\u0000b\"}",
+                "[]");
+        Gen<String> tagName = elements("\"\"", "\"search\"", "\"search\"", "\"div\"", "\"SEARCH\"", "\"0\"", "5");
+        Gen<String> width = elements(
+                "50", "50.7", "0", "-5", "\"50\"", "\"abc\"", "1e1", "0.5", "120", "9223372036854775807", "\" 7\"");
+        Gen<String> unit =
+                elements("\"%\"", "\"px\"", "\"em\"", "\"\"", "\"0\"", "\"\\\"><x\"", "\"px;color:red\"", "7", "\"%\"");
+        Gen<String> radius = elements(
+                "\"8px\"",
+                "\"0\"",
+                "\"0px\"",
+                "8",
+                "1.5",
+                "\"00\"",
+                "\" 4px\"",
+                "\".5em\"",
+                "\"abc\"",
+                "\"-3px\"",
+                "\"1e1\"",
+                "\"var:preset|border-radius|small-One\"",
+                "\"var:preset|border-radius|\"",
+                "\"1px;color:red\"",
+                "\"\\\"><x\"",
+                "true",
+                "[\"x\"]",
+                "[]",
+                "{}",
+                "{\"topLeft\":\"1px\",\"bottomRight\":\"0px\"}",
+                "{\"topLeft\":\"var:preset|border-radius|md\",\"topRight\":null}",
+                "{\"TopLeft\":\"2px\",\"foo\":\"1px\",\"bottomLeft\":\"0\"}",
+                "{\"topLeft\":5,\"topRight\":false,\"bottomLeft\":\"\",\"bottomRight\":\"-2px\"}",
+                "{\"topRight\":\"0var:preset|border-radius|x\",\"bottomLeft\":\"abc\"}",
+                "{\"topLeft\":\"var(--wp--preset--border-radius--md)\",\"topRight\":\"0\"}",
+                "{\"a&color:red\":\"1px\",\"x'y\":\"2px\",\"b<c\":\"3px\"}");
+        Gen<String> borderValue = elements(
+                "\"2px\"",
+                "2",
+                "\"#f00\"",
+                "\"dashed\"",
+                "\"var:preset|color|accent-1\"",
+                "\"xvar:preset|color|a|b\"",
+                "\"1px;position:fixed\"",
+                "\"\\\"><x\"",
+                "\"a&b\"",
+                "true",
+                "\"0\"",
+                "0",
+                "\"\"");
+        Gen<String> side = random -> {
+            StringBuilder out = new StringBuilder("{");
+            for (String property : List.of("width", "color", "style")) {
+                if (random.nextInt(2) == 0) {
+                    out.append(out.length() > 1 ? "," : "")
+                            .append('"')
+                            .append(property)
+                            .append("\":")
+                            .append(borderValue.next(random));
+                }
+            }
+            return out.append('}').toString();
+        };
+        Gen<String> border = random -> {
+            List<String> parts = new ArrayList<>();
+            for (String property : List.of("width", "color", "style")) {
+                if (random.nextInt(3) == 0) {
+                    parts.add("\"" + property + "\":" + borderValue.next(random));
+                }
+            }
+            for (String name : List.of("top", "right", "bottom", "left")) {
+                if (random.nextInt(4) == 0) {
+                    parts.add("\"" + name + "\":" + (random.nextInt(8) == 0 ? "\"1px\"" : side.next(random)));
+                }
+            }
+            if (random.nextInt(2) == 0) {
+                parts.add("\"radius\":" + radius.next(random));
+            }
+            return "{" + String.join(",", parts) + "}";
+        };
+        Gen<String> named =
+                elements("\"accent-1\"", "\"base\"", "\"\"", "\"a b\\\"c\"", "\"Small One\"", "\"x&amp;y\"");
+        Gen<String> colour = elements(
+                "\"#fff\"",
+                "\"#000\"",
+                "\"var:preset|color|base\"",
+                "\"linear-gradient(red,blue)\"",
+                "\"red;position:fixed\"",
+                "\"\\\"><x\"",
+                "5",
+                "0",
+                "\"0\"",
+                "\"\"");
+        Gen<String> typographyValue = elements(
+                "\"20px\"",
+                "20",
+                "\"1.5rem\"",
+                "\"var:preset|font-size|large\"",
+                "true",
+                "\"0\"",
+                "\"serif\"",
+                "\"\\\"><x\"",
+                "\"700\"",
+                "1.5",
+                "\"italic\"",
+                "\"uppercase\"",
+                "\"underline\"",
+                "\"x;y:z\"",
+                "\"\\\"a&b\"",
+                "0");
+        Gen<String> typography = random -> {
+            List<String> parts = new ArrayList<>();
+            for (String key : List.of(
+                    "fontSize",
+                    "fontFamily",
+                    "letterSpacing",
+                    "fontWeight",
+                    "fontStyle",
+                    "lineHeight",
+                    "textTransform",
+                    "textDecoration")) {
+                if (random.nextInt(4) == 0) {
+                    parts.add("\"" + key + "\":" + typographyValue.next(random));
+                }
+            }
+            return "{" + String.join(",", parts) + "}";
+        };
+        Gen<String> style = random -> {
+            int kind = random.nextInt(12);
+            if (kind == 0) {
+                return "\"x\"";
+            }
+            if (kind == 1) {
+                return "{\"border\":\"x\",\"typography\":\"y\",\"color\":\"z\"}";
+            }
+            List<String> parts = new ArrayList<>();
+            if (random.nextInt(2) == 0) {
+                parts.add("\"border\":" + border.next(random));
+            }
+            if (random.nextInt(2) == 0) {
+                List<String> colours = new ArrayList<>();
+                for (String key : List.of("text", "background", "gradient")) {
+                    if (random.nextInt(2) == 0) {
+                        colours.add("\"" + key + "\":" + colour.next(random));
+                    }
+                }
+                parts.add("\"color\":{" + String.join(",", colours) + "}");
+            }
+            if (random.nextInt(2) == 0) {
+                parts.add("\"typography\":" + typography.next(random));
+            }
+            if (random.nextInt(6) == 0) {
+                parts.add("\"spacing\":{\"margin\":{\"top\":\"10px\"}}");
+            }
+            return "{" + String.join(",", parts) + "}";
+        };
+        Gen<String> attributes = random -> {
+            List<String> parts = new ArrayList<>();
+            if (random.nextInt(3) == 0) {
+                parts.add("\"label\":" + text.next(random));
+            }
+            if (random.nextInt(4) == 0) {
+                parts.add("\"showLabel\":" + flag.next(random));
+            }
+            if (random.nextInt(4) == 0) {
+                parts.add("\"placeholder\":" + text.next(random));
+            }
+            if (random.nextInt(3) == 0) {
+                parts.add("\"buttonText\":" + text.next(random));
+            }
+            if (random.nextInt(3) != 0) {
+                parts.add("\"buttonPosition\":" + position.next(random));
+            }
+            if (random.nextInt(3) == 0) {
+                parts.add("\"buttonUseIcon\":" + flag.next(random));
+            }
+            if (random.nextInt(5) == 0) {
+                parts.add("\"query\":" + query.next(random));
+            }
+            if (random.nextInt(5) == 0) {
+                parts.add("\"tagName\":" + tagName.next(random));
+            }
+            if (random.nextInt(4) == 0) {
+                parts.add("\"width\":" + width.next(random));
+                if (random.nextInt(5) != 0) {
+                    parts.add("\"widthUnit\":" + unit.next(random));
+                }
+            }
+            if (random.nextInt(5) == 0) {
+                parts.add("\"textColor\":" + named.next(random));
+            }
+            if (random.nextInt(5) == 0) {
+                parts.add("\"backgroundColor\":" + named.next(random));
+            }
+            if (random.nextInt(7) == 0) {
+                parts.add("\"gradient\":" + named.next(random));
+            }
+            if (random.nextInt(5) == 0) {
+                parts.add("\"borderColor\":" + named.next(random));
+            }
+            if (random.nextInt(5) == 0) {
+                parts.add("\"fontSize\":" + named.next(random));
+            }
+            if (random.nextInt(7) == 0) {
+                parts.add("\"fontFamily\":" + named.next(random));
+            }
+            if (random.nextInt(2) == 0) {
+                parts.add("\"style\":" + style.next(random));
+            }
+            if (random.nextInt(8) == 0) {
+                parts.add("\"className\":\"c1 c2\",\"anchor\":\"an\"");
+            }
+            if (random.nextInt(8) == 0) {
+                parts.add("\"align\":"
+                        + elements("\"center\"", "\"left\"", "\"wide\"").next(random));
+            }
+            return parts.isEmpty() ? "" : " {" + String.join(",", parts) + "}";
+        };
+        Gen<String> block = random -> "<!-- wp:search" + attributes.next(random) + " /-->";
+        Gen<String> between = elements("", "", "\n", "<p>free</p>");
+        return lists(block, 1, 3).flatMap(blocks -> random -> String.join(between.next(random), blocks));
+    }
+
+    /**
      * One to three blocks of {@code name}, each void, empty or with a {@code body}, with free text or line breaks
      * between them.
      */

@@ -1029,6 +1029,46 @@ no-results and total) each build the query from the block context's `query` and 
     not added where the element holds one already), up to the first element of a navigation that is not a container,
     where the walk stops. A navigation that writes nothing takes no id; one with neither class is left as written.
 
+- `core/search` (`SearchRenderer`, with `SearchStyles`): WordPress's search form,
+  `<form role="search" method="get" action="<home>/" …>`, or `<search …><form method="get" action="<home>/">` when
+  `tagName` is `search`, or is empty while the theme declares the `html5` kind `search-element` (no other name counts).
+  - The input's id, `wp-block-search__input-<n>`, comes from the request's `wp_unique_id` sequence (the one
+    navigation's `modal-<n>` uses), taken first. The label's `for` names it.
+  - A missing `label` or `buttonText` is "Search". The label is `label` through `wp_kses_post`, or "Search" when PHP
+    calls it empty. It is a screen-reader text unless `showLabel` is set and the label is not empty.
+  - The input's value is the main query's search as the query left it (unslashed, without line breaks); its
+    placeholder is `placeholder`. Both are attribute-escaped as the tag processor escapes them (`'` as `&apos;`).
+  - Each `query` entry (an object's keys, or a list's indexes) adds a hidden input, key and value attribute-escaped,
+    scalars as PHP writes them.
+  - The button, left out for `no-button`, holds `buttonText` through `wp_kses_post` (nothing when PHP calls it
+    empty), or WordPress's search icon for `buttonUseIcon`. Its `aria-label` is `buttonText` without its tags.
+  - `button-only` queues `@wordpress/block-library/search/view` and writes WordPress's directives and context on the
+    form, `aria-hidden` and `tabindex="-1"` on the input, and `type="button"`, "Expand search field",
+    `aria-expanded="false"` and WordPress's `aria-controls` (`wp-block-search__input-wp-block-search__input-<n>`) on
+    the button. They are not processed on the server (D33).
+  - The form's classes name the position (`wp-block-search__button-inside`, `-outside`, `wp-block-search__no-button`,
+    or `wp-block-search__button-only` with `wp-block-search__searchfield-hidden`; an unknown position none) and, for a
+    position other than `no-button` that PHP does not call empty, `wp-block-search__icon-button` or `-text-button`.
+    They come before the wrapper's own classes.
+  - The colour, typography and border supports skip the wrapper, so the renderer writes them on the inner elements.
+    - Colours (named colours as saved, custom ones inline) go on the button, or on the input without one.
+    - Font size and family classes and the typography styles go on the label (classes only when it shows), the
+      input and the button. The font size goes through fluid typography.
+    - The text decoration goes on the button, and on the label unless `showLabel` is exactly `false`.
+    - Borders (whole and per side, a side's colour preset as its variable) go on the input and the button, or on the
+      inside wrapper with the button inside.
+    - The radius (a number or a numeric text gets `px`, a preset its variable) goes on the input and the button; with
+      the button inside, the wrapper also gets each radius 4px larger in a `calc()`, when PHP reads it as a non-zero
+      integer (a corner holding a radius preset variable counts, whether saved so or converted from a preset).
+      Corner names are attribute-escaped, as the values are.
+    - The width (`width` cut to an integer, then `widthUnit`) goes on the inside wrapper.
+    - Each element's declarations pass through `safecss_filter_attr`.
+  - Security note: a saved colour, border, width unit or typography value holding `;` adds its declarations to the
+    element's style where the style sanitiser keeps them, as in WordPress (see "Security notes"). Markup in any value
+    is escaped.
+  - A border side's colour saved as a non-empty list or object, and with the button inside a radius corner saved
+    as an empty list or object, are left out (D82).
+
 ## Limits
 
 - QuarkWord stores no user website or first and last names (rest-wp-v2 D9). A navigation link whose `kind` names
@@ -1178,6 +1218,12 @@ blocks module's, and the oEmbed limit blocks-render's:
   `wp-login.php` must check `redirect_to` against the site's own host, as the post-password action does, and a cache
   must key on `Host`. The log-out link carries no nonce: the sign-out it leads to must not act on a
   plain `GET` without its own check.
+- **The search block writes what it is given, escaped.** The search term from the request is written back as the
+  input's value, attribute-escaped, so `"><script>` stays text. Saved labels and button texts pass `wp_kses_post`, and
+  every other value is escaped. Like the navigation's colours, the search block's saved colours, borders, width unit
+  and typography values go through `safecss_filter_attr` as WordPress writes them, so a value holding `;` can add a
+  declaration the sanitiser allows (`color: red;position:fixed`), where "Saved CSS values add no declaration" does
+  not hold; the site-wide hardening of such values is still to come.
 - **Hostile saved markup stays bounded.** Every renderer that reads saved markup or attributes is tested against
   megabyte content, 100,000 repeated elements, 500-deep nesting and hostile attribute values, within 10 seconds and a
   bounded allocation, and none recurses once per element.
@@ -1288,6 +1334,13 @@ blocks module's, and the oEmbed limit blocks-render's:
   places, `SiteBlocksIsolationDbTest` that each request numbers its own layout classes, and `HostileSiteBlocksTest`
   PHP's casts in both, megabyte values and 20,000 containers. The render cases `navigation-filters-*` include every
   mobile layout of the four layout keys.
+- The search block has hand tests (`SearchDbTest`) with values taken from WordPress 7.1.3 runs: the defaults, the
+  search as the input's value, `button-only`, the hidden entries, the search element with and without the theme's
+  support, empty texts, each position, the width, radius, borders, colours and typography, and the ids of two
+  searches. It has the markup family `search` (hand cases on the three themes, and 2,000 generated blocks on
+  `qwclassic`) and the render cases of `f5-search.json` (search results pages among them).
+  `SiteBlocksIsolationDbTest` checks that each request numbers its own inputs with its navigations' modals, and
+  `HostileSiteBlocksTest` PHP's casts of each attribute, NULs, breaking values and a megabyte of each text.
 
 ## Differences from WordPress
 
@@ -1325,7 +1378,7 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D30 | A track's `type` is the attachment's stored type and its icon the stored type's kind (`audio.svg` or `video.svg`). WordPress takes the type from the file URL's extension through its default type list (`wp_get_mime_types`) and the icon from the stored file's extension first. The media module stores the type its allowed types give the file name's extension, so they differ for a file URL that does not end in the file's extension, and for an extension that `quarkword.media.allowed-types` maps to another type than WordPress's default list. |
 | D31 | The playlist templates are added to the footer markup when the first playlist renders, after any footer markup added before them (the lightbox overlay). WordPress prints them at `wp_footer` priority 0, before the overlay. |
 | D32 | On a classic theme's page, the lightbox overlay is printed before the duotone SVG filters in the footer. WordPress prints the duotone filters first (`WP_Duotone::output_footer_assets`, hooked to `wp_footer` at priority 10 when WordPress loads), then the overlay (hooked at priority 10 when the first lightbox image renders), whatever the blocks' order. |
-| D33 | The interactivity directives are not processed on the server: tab panels carry no `hidden` and accordion toggles no `aria-expanded` (nor do closed accordion panels carry `hidden`), and a navigation's submenu toggles keep `aria-expanded="false"`, so without JavaScript every panel shows; and an interactive Query's router region (`data-wp-router-region`) adds no `core/router` `url` state, queues no `wp-interactivity-router-animations` style and prints no router loading bar (`wp-interactivity-router-loading-bar`) in the footer. WordPress processes them while it renders the page (`wp_interactivity_process_directives`), so every tab panel is `hidden` until the view module shows the active one, each submenu toggle loses the `aria-expanded` its directive binds to a value the server does not know, and a router region sets `core/router` `url` to the page's own address, queues the animation style and prints the loading bar's `<div>` at the end of the page (`wp_footer`). To be retired when the interactivity module processes the directives. |
+| D33 | The interactivity directives are not processed on the server: tab panels carry no `hidden` and accordion toggles no `aria-expanded` (nor do closed accordion panels carry `hidden`), and a navigation's submenu toggles keep `aria-expanded="false"`, so without JavaScript every panel shows; the button-only search's button keeps its `aria-label`, `aria-controls` and `type="button"` and its input its `tabindex="-1"`; and an interactive Query's router region (`data-wp-router-region`) adds no `core/router` `url` state, queues no `wp-interactivity-router-animations` style and prints no router loading bar (`wp-interactivity-router-loading-bar`) in the footer. WordPress processes them while it renders the page (`wp_interactivity_process_directives`), so every tab panel is `hidden` until the view module shows the active one, each submenu toggle loses the `aria-expanded` its directive binds to a value the server does not know, the button-only search's button loses its `aria-label`, `aria-controls` and `type` and its input its `tabindex` the same way, and a router region sets `core/router` `url` to the page's own address, queues the animation style and prints the loading bar's `<div>` at the end of the page (`wp_footer`). To be retired when the interactivity module processes the directives. |
 | D34 | A gallery of attached media shows the images of a post only when the viewer may read that post (not a draft or a private post of another author) and, when the post has a password, the request gave it; otherwise it renders nothing. WordPress lists the attached images of any post the context names, so a protected post's images show in a loop without its password. QuarkWord reads them as the `[gallery]` and `[playlist]` shortcodes, the footnotes block (D15) and featured images (D16) read theirs. |
 | D35 | Through `the_content`, a block attribute holding a number beyond the double range (`1e400`) is written `null` when the block-hooks pass re-serialises the post, and the block's other attributes are kept (blocks-render's D5, lib-wp-blocks's D11): a lightbox image keeps its lightbox, and a gallery of attached media its images. WordPress cannot encode the number, so that pass drops every attribute of the block: the image renders without its lightbox and the gallery as an empty static one. `do_blocks` alone gives the same output as WordPress. |
 | D36 | A post title `level` that PHP does not read as the integer 0 or as an integer from 1 to 6 renders the default `h2`; WordPress writes the tag name it gets (`<h7>`, `<h-1>`, and `<h0>` for `"0"` or `0.0`). |
@@ -1371,3 +1424,4 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D79 | On an author archive, a navigation link whose `kind` names another site's per-site capability or level key (`wp_2_capabilities`, `wp_2_user_level`, or `wp_capabilities` and `wp_user_level` on a site other than the first) is never current, so no site's render reads the user's membership of another site. WordPress reads those keys from the network's user meta, so the link is current when the author has a role there. The rendering site's own keys follow its membership as in WordPress. |
 | D80 | A navigation submenu inside a navigation with a custom overlay colour (`customOverlayTextColor` or `customOverlayBackgroundColor`), whose saved `style.color` is a text, a number or `true`, writes the overlay colour on its list as if it had no `style.color`. WordPress cannot write the overlay colour into such a value and stops the page with a fatal error. A `style.color` of `false`, null or a list is written into, as in WordPress. |
 | D81 | A navigation whose saved `style.typography.fontStyle`, `fontWeight`, `textTransform` or `textDecoration` is a non-empty list or object (nested values included) renders with that value left out: no `has-text-decoration-*` class for a text decoration, no declaration for the others, and the navigation's other supports kept. WordPress's typographic back-compat filter for the navigation stops the page with a fatal error (a type error in `strncmp`) on such a value, even for a navigation that writes nothing; an empty list passes. |
+| D82 | A search block whose saved border colour for one side (`style.border.top.color`, `right`, `bottom` or `left`) is a non-empty list or object renders with that side's colour left out; with the button inside (`buttonPosition` `button-inside`), a radius corner (`style.border.radius.topLeft` and the like) saved as an empty list or object is left out of the input, the button and the wrapper. The block's other styles are kept. WordPress stops the page with a fatal error (a type error in `str_contains`) on such a value; an empty side colour writes nothing in both, and an empty corner outside the button writes `Array` in both. |

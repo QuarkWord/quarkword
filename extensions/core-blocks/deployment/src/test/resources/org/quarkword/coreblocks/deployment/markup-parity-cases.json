@@ -4606,5 +4606,101 @@
     "family": "home-link",
     "markup": "<!-- wp:home-link /--><!-- wp:home-link {\"label\":\"<b>Start</b><script>x</script>\",\"opensInNewTab\":true,\"description\":\"d <i>i</i>\"} /--><!-- wp:home-link {\"label\":\"0\",\"description\":\"0\",\"opensInNewTab\":1} /--><!-- wp:home-link {\"className\":\"c1\",\"anchor\":\"anc\",\"fontSize\":\"large\",\"textColor\":\"base\",\"style\":{\"typography\":{\"lineHeight\":\"2\"}}} /-->",
     "content": false
+  },
+  {
+    "id": "qwclassic/search-positions",
+    "title": "search: each button position, with the text or the icon, the expandable form's directives and module, a position the form classes do not know",
+    "theme": "qwclassic",
+    "family": "search",
+    "markup": "<!-- wp:search /--><!-- wp:search {\"buttonPosition\":\"button-inside\",\"buttonUseIcon\":true} /--><!-- wp:search {\"buttonPosition\":\"no-button\"} /--><!-- wp:search {\"buttonPosition\":\"button-only\",\"buttonUseIcon\":true} /--><!-- wp:search {\"buttonPosition\":\"button-only\"} /--><!-- wp:search {\"buttonPosition\":\"bogus\"} /--><!-- wp:search {\"buttonPosition\":\"\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/search-texts",
+    "title": "search: markup in the label and the button text, a hidden label, empty texts, the placeholder escaped, hidden query entries with a hostile key",
+    "theme": "qwclassic",
+    "family": "search",
+    "markup": "<!-- wp:search {\"label\":\"Find <b>it</b><script>x</script>\",\"showLabel\":false,\"placeholder\":\"Type \\\"here\\\" <now> 'q'\",\"buttonText\":\"<em>Go</em>\"} /--><!-- wp:search {\"label\":\"\",\"buttonText\":\"\"} /--><!-- wp:search {\"label\":\"0\",\"buttonText\":\"0\"} /--><!-- wp:search {\"query\":{\"post_type\":\"page\",\"x\\\"y\":\"<v>\",\"n\":5,\"t\":true}} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/search-tags",
+    "title": "search: the search element by tag name, a div and other names keep the form",
+    "theme": "qwclassic",
+    "family": "search",
+    "markup": "<!-- wp:search {\"tagName\":\"search\",\"className\":\"c\",\"anchor\":\"an\"} /--><!-- wp:search {\"tagName\":\"div\",\"align\":\"center\"} /--><!-- wp:search {\"tagName\":\"search\",\"buttonPosition\":\"button-only\"} /--><!-- wp:search {\"tagName\":\"0\"} /-->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/search-styles",
+    "title": "search: named and custom colours, font size and family, typography, border and radius on the input, the button and the inside wrapper, the width",
+    "theme": "qwclassic",
+    "family": "search",
+    "markup": "<!-- wp:search {\"textColor\":\"base\",\"backgroundColor\":\"contrast\",\"fontSize\":\"large\",\"fontFamily\":\"x\",\"borderColor\":\"base\",\"style\":{\"border\":{\"radius\":\"8px\",\"width\":\"2px\"},\"typography\":{\"fontSize\":\"2rem\",\"lineHeight\":\"2\",\"textDecoration\":\"underline\"}},\"width\":50,\"widthUnit\":\"%\"} /--><!-- wp:search {\"buttonPosition\":\"button-inside\",\"style\":{\"border\":{\"radius\":{\"topLeft\":\"4px\",\"bottomRight\":\"var:preset|border-radius|md\"},\"color\":\"#f00\",\"top\":{\"color\":\"var:preset|color|base\"}},\"color\":{\"text\":\"#fff\",\"gradient\":\"linear-gradient(red,blue)\"},\"typography\":{\"fontSize\":\"20px\"}}} /--><!-- wp:search {\"buttonPosition\":\"no-button\",\"textColor\":\"base\",\"style\":{\"color\":{\"background\":\"#000\"},\"border\":{\"radius\":8,\"style\":\"dashed\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "lb/search-positions",
+    "title": "search: each button position, with the text or the icon, the expandable form's directives and module, a position the form classes do not know",
+    "theme": "lb",
+    "family": "search",
+    "markup": "<!-- wp:search /--><!-- wp:search {\"buttonPosition\":\"button-inside\",\"buttonUseIcon\":true} /--><!-- wp:search {\"buttonPosition\":\"no-button\"} /--><!-- wp:search {\"buttonPosition\":\"button-only\",\"buttonUseIcon\":true} /--><!-- wp:search {\"buttonPosition\":\"button-only\"} /--><!-- wp:search {\"buttonPosition\":\"bogus\"} /--><!-- wp:search {\"buttonPosition\":\"\"} /-->",
+    "content": false
+  },
+  {
+    "id": "lb/search-texts",
+    "title": "search: markup in the label and the button text, a hidden label, empty texts, the placeholder escaped, hidden query entries with a hostile key",
+    "theme": "lb",
+    "family": "search",
+    "markup": "<!-- wp:search {\"label\":\"Find <b>it</b><script>x</script>\",\"showLabel\":false,\"placeholder\":\"Type \\\"here\\\" <now> 'q'\",\"buttonText\":\"<em>Go</em>\"} /--><!-- wp:search {\"label\":\"\",\"buttonText\":\"\"} /--><!-- wp:search {\"label\":\"0\",\"buttonText\":\"0\"} /--><!-- wp:search {\"query\":{\"post_type\":\"page\",\"x\\\"y\":\"<v>\",\"n\":5,\"t\":true}} /-->",
+    "content": false
+  },
+  {
+    "id": "lb/search-tags",
+    "title": "search: the search element by tag name, a div and other names keep the form",
+    "theme": "lb",
+    "family": "search",
+    "markup": "<!-- wp:search {\"tagName\":\"search\",\"className\":\"c\",\"anchor\":\"an\"} /--><!-- wp:search {\"tagName\":\"div\",\"align\":\"center\"} /--><!-- wp:search {\"tagName\":\"search\",\"buttonPosition\":\"button-only\"} /--><!-- wp:search {\"tagName\":\"0\"} /-->",
+    "content": false
+  },
+  {
+    "id": "lb/search-styles",
+    "title": "search: named and custom colours, font size and family, typography, border and radius on the input, the button and the inside wrapper, the width",
+    "theme": "lb",
+    "family": "search",
+    "markup": "<!-- wp:search {\"textColor\":\"base\",\"backgroundColor\":\"contrast\",\"fontSize\":\"large\",\"fontFamily\":\"x\",\"borderColor\":\"base\",\"style\":{\"border\":{\"radius\":\"8px\",\"width\":\"2px\"},\"typography\":{\"fontSize\":\"2rem\",\"lineHeight\":\"2\",\"textDecoration\":\"underline\"}},\"width\":50,\"widthUnit\":\"%\"} /--><!-- wp:search {\"buttonPosition\":\"button-inside\",\"style\":{\"border\":{\"radius\":{\"topLeft\":\"4px\",\"bottomRight\":\"var:preset|border-radius|md\"},\"color\":\"#f00\",\"top\":{\"color\":\"var:preset|color|base\"}},\"color\":{\"text\":\"#fff\",\"gradient\":\"linear-gradient(red,blue)\"},\"typography\":{\"fontSize\":\"20px\"}}} /--><!-- wp:search {\"buttonPosition\":\"no-button\",\"textColor\":\"base\",\"style\":{\"color\":{\"background\":\"#000\"},\"border\":{\"radius\":8,\"style\":\"dashed\"}}} /-->",
+    "content": false
+  },
+  {
+    "id": "lbtop/search-positions",
+    "title": "search: each button position, with the text or the icon, the expandable form's directives and module, a position the form classes do not know",
+    "theme": "lbtop",
+    "family": "search",
+    "markup": "<!-- wp:search /--><!-- wp:search {\"buttonPosition\":\"button-inside\",\"buttonUseIcon\":true} /--><!-- wp:search {\"buttonPosition\":\"no-button\"} /--><!-- wp:search {\"buttonPosition\":\"button-only\",\"buttonUseIcon\":true} /--><!-- wp:search {\"buttonPosition\":\"button-only\"} /--><!-- wp:search {\"buttonPosition\":\"bogus\"} /--><!-- wp:search {\"buttonPosition\":\"\"} /-->",
+    "content": false
+  },
+  {
+    "id": "lbtop/search-texts",
+    "title": "search: markup in the label and the button text, a hidden label, empty texts, the placeholder escaped, hidden query entries with a hostile key",
+    "theme": "lbtop",
+    "family": "search",
+    "markup": "<!-- wp:search {\"label\":\"Find <b>it</b><script>x</script>\",\"showLabel\":false,\"placeholder\":\"Type \\\"here\\\" <now> 'q'\",\"buttonText\":\"<em>Go</em>\"} /--><!-- wp:search {\"label\":\"\",\"buttonText\":\"\"} /--><!-- wp:search {\"label\":\"0\",\"buttonText\":\"0\"} /--><!-- wp:search {\"query\":{\"post_type\":\"page\",\"x\\\"y\":\"<v>\",\"n\":5,\"t\":true}} /-->",
+    "content": false
+  },
+  {
+    "id": "lbtop/search-tags",
+    "title": "search: the search element by tag name, a div and other names keep the form",
+    "theme": "lbtop",
+    "family": "search",
+    "markup": "<!-- wp:search {\"tagName\":\"search\",\"className\":\"c\",\"anchor\":\"an\"} /--><!-- wp:search {\"tagName\":\"div\",\"align\":\"center\"} /--><!-- wp:search {\"tagName\":\"search\",\"buttonPosition\":\"button-only\"} /--><!-- wp:search {\"tagName\":\"0\"} /-->",
+    "content": false
+  },
+  {
+    "id": "lbtop/search-styles",
+    "title": "search: named and custom colours, font size and family, typography, border and radius on the input, the button and the inside wrapper, the width",
+    "theme": "lbtop",
+    "family": "search",
+    "markup": "<!-- wp:search {\"textColor\":\"base\",\"backgroundColor\":\"contrast\",\"fontSize\":\"large\",\"fontFamily\":\"x\",\"borderColor\":\"base\",\"style\":{\"border\":{\"radius\":\"8px\",\"width\":\"2px\"},\"typography\":{\"fontSize\":\"2rem\",\"lineHeight\":\"2\",\"textDecoration\":\"underline\"}},\"width\":50,\"widthUnit\":\"%\"} /--><!-- wp:search {\"buttonPosition\":\"button-inside\",\"style\":{\"border\":{\"radius\":{\"topLeft\":\"4px\",\"bottomRight\":\"var:preset|border-radius|md\"},\"color\":\"#f00\",\"top\":{\"color\":\"var:preset|color|base\"}},\"color\":{\"text\":\"#fff\",\"gradient\":\"linear-gradient(red,blue)\"},\"typography\":{\"fontSize\":\"20px\"}}} /--><!-- wp:search {\"buttonPosition\":\"no-button\",\"textColor\":\"base\",\"style\":{\"color\":{\"background\":\"#000\"},\"border\":{\"radius\":8,\"style\":\"dashed\"}}} /-->",
+    "content": false
   }
 ]

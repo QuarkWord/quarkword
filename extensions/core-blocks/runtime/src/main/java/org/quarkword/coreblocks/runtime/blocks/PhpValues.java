@@ -78,6 +78,13 @@ public final class PhpValues {
         return org.quarkword.core.runtime.PhpValues.toPhpString(value);
     }
 
+    /** PHP's {@code is_numeric} of a decoded JSON value: a number, or a numeric text. */
+    public static boolean isNumeric(JsonNode value) {
+        return value != null
+                && (value.isNumber()
+                        || (value.isTextual() && org.quarkword.core.runtime.PhpValues.isNumeric(value.textValue())));
+    }
+
     /**
      * PHP's {@code (float)} of a string: its leading number after white space (space, tab, line feed, carriage
      * return, vertical tab, form feed), an optional sign, digits with an optional fraction and an optional exponent;

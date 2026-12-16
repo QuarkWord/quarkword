@@ -1,0 +1,84 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "search-defaults",
+      "title": "the search block with its defaults on the front page: the form to the home address, the label and the button",
+      "url": "/",
+      "markup": "<!-- wp:search /-->"
+    },
+    {
+      "id": "search-results-query",
+      "title": "on a search results page: the search, with quotes and markup, as the input's value; markup in the label, the button text and the placeholder",
+      "url": "/?s=a+%22b%22+%3Cc%3E",
+      "markup": "<!-- wp:search {\"label\":\"Find <b>it</b><script>x</script>\",\"showLabel\":false,\"placeholder\":\"Type \\\"here\\\" <now>\",\"buttonText\":\"<em>Go</em>\"} /-->"
+    },
+    {
+      "id": "search-results-slashes",
+      "title": "a search holding a quote, a backslash and an apostrophe: the value unslashed, the apostrophe as &apos;",
+      "url": "/?s=a%22b%5Cc%27d",
+      "markup": "<!-- wp:search /-->"
+    },
+    {
+      "id": "search-results-hostile",
+      "title": "a search that would close the attribute and open a script: escaped",
+      "url": "/?s=%22%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E",
+      "markup": "<!-- wp:search /-->"
+    },
+    {
+      "id": "search-results-line-break",
+      "title": "a search with a line break and a tab",
+      "url": "/?s=a%0Ab%09c",
+      "markup": "<!-- wp:search /-->"
+    },
+    {
+      "id": "search-results-array",
+      "title": "a search given as an array",
+      "url": "/?s[]=x",
+      "markup": "<!-- wp:search /-->"
+    },
+    {
+      "id": "search-results-long",
+      "title": "a search longer than WordPress searches for",
+      "url": "/?s=abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+      "markup": "<!-- wp:search /-->"
+    },
+    {
+      "id": "search-on-a-post",
+      "title": "on a single post: no search, an empty value",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:search {\"buttonPosition\":\"button-inside\"} /-->"
+    },
+    {
+      "id": "search-positions",
+      "title": "each button position: inside with the icon, none, button-only with the icon and with the text (the directives, the context and the view module)",
+      "url": "/",
+      "markup": "<!-- wp:search {\"buttonPosition\":\"button-inside\",\"buttonUseIcon\":true} /--><!-- wp:search {\"buttonPosition\":\"no-button\"} /--><!-- wp:search {\"buttonPosition\":\"button-only\",\"buttonUseIcon\":true} /--><!-- wp:search {\"buttonPosition\":\"button-only\"} /-->"
+    },
+    {
+      "id": "search-hidden-and-tags",
+      "title": "hidden query entries with a hostile key, a width of 50%, the div and search tag names",
+      "url": "/",
+      "markup": "<!-- wp:search {\"query\":{\"post_type\":\"page\",\"x\\\"y\":\"<v>\"},\"width\":50,\"widthUnit\":\"%\",\"tagName\":\"div\"} /--><!-- wp:search {\"tagName\":\"search\"} /-->"
+    },
+    {
+      "id": "search-empty-texts",
+      "title": "an empty label and button text; colours and a radius with the button inside",
+      "url": "/",
+      "markup": "<!-- wp:search {\"label\":\"\",\"buttonText\":\"\",\"style\":{\"color\":{\"text\":\"#fff\",\"background\":\"#000\"},\"border\":{\"radius\":\"8px\"}},\"buttonPosition\":\"button-inside\"} /-->"
+    },
+    {
+      "id": "search-styles",
+      "title": "named colours, font size and family, borders and typography on each element, without a button too",
+      "url": "/",
+      "markup": "<!-- wp:search {\"textColor\":\"t\",\"borderColor\":\"x\",\"fontSize\":\"small\",\"fontFamily\":\"f\",\"buttonUseIcon\":true,\"style\":{\"border\":{\"radius\":\"2px\",\"width\":\"1px\"},\"color\":{\"text\":\"#1\"},\"typography\":{\"lineHeight\":\"2\",\"textDecoration\":\"underline\"}}} /--><!-- wp:search {\"buttonPosition\":\"no-button\",\"textColor\":\"t\",\"borderColor\":\"x\",\"fontSize\":\"small\",\"style\":{\"border\":{\"radius\":\"2px\",\"width\":\"1px\"},\"color\":{\"text\":\"#1\"},\"typography\":{\"lineHeight\":\"2\"}},\"width\":30,\"widthUnit\":\"px\"} /-->"
+    },
+    {
+      "id": "search-between-navigations",
+      "title": "a responsive navigation, a search and another navigation share one id sequence: modal-1, the second input id, modal-3",
+      "url": "/",
+      "markup": "<!-- wp:navigation {\"hasIcon\":false} --><!-- wp:navigation-link {\"label\":\"A\",\"url\":\"/a\"} /--><!-- /wp:navigation --><!-- wp:search /--><!-- wp:navigation {\"hasIcon\":false,\"ariaLabel\":\"Two\"} --><!-- wp:navigation-link {\"label\":\"B\",\"url\":\"/b\"} /--><!-- /wp:navigation -->"
+    }
+  ]
+}

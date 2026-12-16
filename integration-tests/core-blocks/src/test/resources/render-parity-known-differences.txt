@@ -89,7 +89,7 @@ playlist-after-a-lightbox-in-the-content footer D31 the templates come after the
 # The comparison's footer holds only what a render adds to wp_footer; WordPress hooks the duotone filters when it loads.
 none footer D32 the lightbox overlay prints before the duotone SVG filters; WordPress prints the duotone filters first, and the comparison's footer aspect does not hold them
 # The interactivity directives are processed by neither side of the comparison: the harness renders with WordPress's processing off.
-none html D33 the directives are not processed on the server, so tab panels carry no hidden, accordion toggles no aria-expanded and navigation submenu toggles keep aria-expanded="false", and a Query's router region sets no core/router url state, queues no router animation style and prints no router loading bar in the footer; WordPress processes them while it renders the page
+none html D33 the directives are not processed on the server, so tab panels carry no hidden, accordion toggles no aria-expanded and navigation submenu toggles keep aria-expanded="false", the button-only search keeps its button's aria-label, aria-controls and type and its input's tabindex, and a Query's router region sets no core/router url state, queues no router animation style and prints no router loading bar in the footer; WordPress processes them while it renders the page
 # A gallery of attached media reads only a post the viewer may read, with its password given where it has one.
 none html D34 a gallery of attached media shows no images of a post the viewer may not read or whose password the request has not given; WordPress lists the attached images of any post the context names
 
@@ -239,3 +239,4 @@ navigation-interactivity-other-type styles D70 the page's navigation writes noth
 none html D79 a link reading another site's capabilities or user level needs an author with a role on a second site, which render cases cannot write
 none html D80 a submenu's saved style.color of a text, a number or true with a custom overlay colour stops WordPress's page, which the harness refuses
 none html D81 a navigation's saved fontStyle, fontWeight, textTransform or textDecoration of a non-empty list or object stops WordPress's page in its typographic filter, which the harness refuses
+none html D82 a search's saved border colour for one side of a non-empty list or object, or a radius corner of an empty list or object with the button inside, stops WordPress's page with a type error, which the harness refuses
