@@ -83,9 +83,10 @@ public final class CoreBlocksMarkupParity {
      * (80 hand cases, six covered) and 341 on lbtop (49 hand cases, two covered). Raise them with the cases added:
      * the navigation-link family adds 14,035 on qwclassic (5 hand cases and 2,000 generated) and 7 each on lb and lbtop;
      * the home-link and navigation-overlay-close families add 14 on each theme (one hand case each); the search family
-     * adds 14,028 on qwclassic (4 hand cases and 2,000 generated) and 28 each on lb and lbtop (4 hand cases).
+     * adds 14,028 on qwclassic (4 hand cases and 2,000 generated) and 28 each on lb and lbtop (4 hand cases); the
+     * social-link family adds the same (4 hand cases on each theme, 2,000 generated on qwclassic).
      */
-    static final Map<String, Integer> MIN_COMPARISONS = Map.of("qwclassic", 227_021, "lb", 602, "lbtop", 389);
+    static final Map<String, Integer> MIN_COMPARISONS = Map.of("qwclassic", 241_049, "lb", 630, "lbtop", 417);
 
     /** The generated families, by name, in run order. */
     static final Map<String, Supplier<Gen<String>>> FAMILIES = families();
@@ -134,6 +135,7 @@ public final class CoreBlocksMarkupParity {
         families.put("post-date", MarkupArbitraries::postDate);
         families.put("navigation-link", MarkupArbitraries::navigationLink);
         families.put("search", MarkupArbitraries::search);
+        families.put("social-link", MarkupArbitraries::socialLink);
         return families;
     }
 

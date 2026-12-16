@@ -39,6 +39,7 @@ import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.runtime.Pipeline;
 import org.quarkword.core.PostId;
+import org.quarkword.coreblocks.SocialServices;
 import org.quarkword.coreblocks.deployment.CoreRenders.Rendered;
 import org.quarkword.coreblocks.deployment.LoginoutRequests.Request;
 import org.quarkword.lib.wpblocks.Block;
@@ -68,6 +69,7 @@ class HostileSiteBlocksTest {
             NavigationExpected.class,
             NavigationFiltersExpected.class,
             SearchExpected.class,
+            SocialLinkExpected.class,
             TestMainQueries.class,
             LoginoutRequests.class,
             SitePatterns.class,
@@ -109,6 +111,9 @@ class HostileSiteBlocksTest {
 
     @Inject
     ThemeSupports theme;
+
+    @Inject
+    SocialServices services;
 
     @Inject
     @DataSource("quarkword")
@@ -1149,6 +1154,57 @@ class HostileSiteBlocksTest {
                 placeholders(render("megabyte search", markup.length(), markup), Map.of()),
                 SearchExpected.H_MEGABYTE_LENGTH,
                 SearchExpected.H_MEGABYTE_MD5);
+    }
+
+    @Test
+    void socialLinkValues() throws Exception {
+        // PHP's casts of each attribute as the schema and the callback read them: texts the schema drops (a url that
+        // is not text renders nothing, a service that is not text is "Icon"); NULs kept where WordPress keeps them
+        assertThat(render("social link url casts", 2_000, SocialLinkExpected.T_CAST_URL_IN))
+                .isEqualTo(SocialLinkExpected.icons(SocialLinkExpected.T_CAST_URL_HTML, services));
+        assertThat(render("social link service casts", 2_000, SocialLinkExpected.T_CAST_SERVICE_IN))
+                .isEqualTo(SocialLinkExpected.icons(SocialLinkExpected.T_CAST_SERVICE_HTML, services));
+        assertThat(render("social link label casts", 2_000, SocialLinkExpected.T_CAST_LABEL_IN))
+                .isEqualTo(SocialLinkExpected.icons(SocialLinkExpected.T_CAST_LABEL_HTML, services));
+        assertThat(render("social link rel casts", 2_000, SocialLinkExpected.T_CAST_REL_IN))
+                .isEqualTo(SocialLinkExpected.icons(SocialLinkExpected.T_CAST_REL_HTML, services));
+        assertThat(render("social link context casts", 2_000, SocialLinkExpected.T_CTX_CASTS_IN))
+                .isEqualTo(SocialLinkExpected.icons(SocialLinkExpected.T_CTX_CASTS_HTML, services));
+        // a service, a url, a label and a rel that would close their attribute or open an element come out escaped;
+        // script addresses are emptied by esc_url; an e-mail address holding an apostrophe is a mailto link whose
+        // apostrophe is a reference
+        String inject = render("social link injections", 1_000, SocialLinkExpected.H_INJECT_IN);
+        assertThat(SocialLinkExpected.decoded(inject))
+                .isEqualTo(SocialLinkExpected.decoded(
+                        SocialLinkExpected.icons(SocialLinkExpected.H_INJECT_HTML, services)));
+        assertThat(inject.replaceFirst("href=\"mailto:[^\"]*\"", ""))
+                .isEqualTo(SocialLinkExpected.icons(SocialLinkExpected.H_INJECT_HTML, services)
+                        .replaceFirst("href=\"mailto:[^\"]*\"", ""));
+    }
+
+    @Test
+    void megabyteSocialLink() throws Exception {
+        // a label, a service, a rel and a url of about a megabyte each inside social-links with a new tab and visible
+        // labels, within the bound, with WordPress's output (length and MD5)
+        ObjectNode attributes = JsonNodeFactory.instance.objectNode();
+        attributes.put("label", "a<b>&\"'".repeat(131_072));
+        attributes.put("service", "ab \"c ".repeat(174_763));
+        attributes.put("rel", "a<b>&\"'".repeat(131_072));
+        attributes.put("url", "example.com/" + "a b&c\"".repeat(174_763));
+        String markup = "<!-- wp:social-links {\"openInNewTab\":true,\"showLabels\":true} --><ul class=\"wp-block-"
+                + "social-links\"><!-- wp:social-link " + attributes + " /--></ul><!-- /wp:social-links -->";
+        assertDigest(
+                render("megabyte social link", markup.length(), markup),
+                SocialLinkExpected.H_MEGABYTE_LENGTH,
+                SocialLinkExpected.H_MEGABYTE_MD5);
+        // an e-mail address of about a megabyte: its encoding grows the address at most six times, within the bound;
+        // decoded, WordPress's output (length and MD5)
+        String mail =
+                "<!-- wp:social-link {\"url\":\"" + "a.".repeat(524_288) + "b@example.com\",\"service\":\"mail\"} /-->";
+        assertDigest(
+                SocialLinkExpected.decoded(render("megabyte e-mail link", mail.length(), mail)),
+                SocialLinkExpected.H_MEGABYTE_MAIL_LENGTH,
+                SocialLinkExpected.H_MEGABYTE_MAIL_MD5);
     }
 
     @Test

@@ -2008,6 +2008,165 @@ public final class MarkupArbitraries {
     }
 
     /**
+     * Social links as saved content holds them: one to three {@code core/social-links} blocks of one to three links, or
+     * a link on its own, with services the table knows and does not know (keys in other cases, quotes, NULs, values the
+     * schema drops), urls with and without a scheme (relative, protocol-relative, fragments, script and data schemes,
+     * host and port pairs parse_url reads without a scheme), e-mail addresses that is_email accepts or refuses, labels
+     * PHP trims or calls empty, rels, and the container's new tab, visible labels and icon colours as PHP reads them.
+     * No address has a local part ending in a line feed: WordPress keeps that line feed or drops it at random, so the
+     * hand tests cover it.
+     */
+    public static Gen<String> socialLink() {
+        Gen<String> service = elements(
+                "\"wordpress\"",
+                "\"mail\"",
+                "\"github\"",
+                "\"x\"",
+                "\"chain\"",
+                "\"share\"",
+                "\"fivehundredpx\"",
+                "\"nope\"",
+                "\"WordPress\"",
+                "\"Icon\"",
+                "\"\"",
+                "\"x\\\" onmouseover=\\\"y\"",
+                "\"a b  c\"",
+                "\"<b>s</b>\"",
+                "\"a\\u0000b\"",
+                "5",
+                "true",
+                "null");
+        Gen<String> url = elements(
+                "\"https://wordpress.org\"",
+                "\"example.com/me\"",
+                "\"example.com/a b?c=d&e=<f>\"",
+                "\"//a.example/c\"",
+                "\"#top\"",
+                "\"#\"",
+                "\"/path\"",
+                "\"?x=1\"",
+                "\"javascript:alert(1)\"",
+                "\"JaVaScRiPt:x\"",
+                "\"  javascript:x\"",
+                "\"data:text/html,<b>x</b>\"",
+                "\"mailto:a@b.co\"",
+                "\"Mailto:a@b.co\"",
+                "\"tel:+123\"",
+                "\"skype:me\"",
+                "\"feed:x\"",
+                "\"localhost:80\"",
+                "\"localhost:8x\"",
+                "\"a:1\"",
+                "\"a:b\"",
+                "\"0:x\"",
+                "\":x\"",
+                "\"http:///a\"",
+                "\"HTTPS://A.EXAMPLE\"",
+                "\"a@example.com\"",
+                "\"first.last+tag@example.co\"",
+                "\"o'neil@example.com\"",
+                "\"a&b@example.com\"",
+                "\"a%40b@example.com\"",
+                "\"\\n@example.com\"",
+                "\"a\\n\\n@example.com\"",
+                "\" a@example.com\"",
+                "\"a@b\"",
+                "\"a@b.c\"",
+                "\"a@@b.co\"",
+                "\"\\u00e4@example.com\"",
+                "\"a.b/\\\"><x>\"",
+                "\"x.com/a\\u0000b\"",
+                "\"ex\\u00e4mple.com/\\u00e9\"",
+                "\"0\"",
+                "\"\"",
+                "\" \"",
+                "5",
+                "null");
+        Gen<String> label = elements(
+                "\"\"",
+                "\"0\"",
+                "\" 0 \"",
+                "\"   \"",
+                "\"  Hi  \"",
+                "\"<b>Me</b>\"",
+                "\"a &amp; b & c\"",
+                "\"\\\"q\\\" 'a'\"",
+                "\"a\\u0000b\"",
+                "\"\\t\\u00a0x\\u00a0\"",
+                "5",
+                "null");
+        Gen<String> rel = elements(
+                "\"\"", "\"me\"", "\"  me  \"", "\"0\"", "\"  \"", "\"me\\\" x=\\\"y\"", "\"<x>&'\"", "5", "null");
+        Gen<String> flag = elements(
+                "true", "false", "0", "1", "\"0\"", "\"1\"", "\"true\"", "\"false\"", "\"\"", "\"x\"", "null", "2");
+        Gen<String> colourName = elements("\"base\"", "\"accent-1\"", "\"\"", "\"a b\"", "\"c\\\"d\"", "5", "null");
+        Gen<String> colourValue = elements(
+                "\"#fff\"",
+                "\"#000\"",
+                "\"\"",
+                "\" red \"",
+                "\"red;\"",
+                "\"red;x:y\"",
+                "\"red;position:fixed\"",
+                "\"\\\"><x\"",
+                "\"var(--wp--preset--color--base)\"",
+                "5");
+        Gen<String> link = random -> {
+            List<String> parts = new ArrayList<>();
+            if (random.nextInt(8) != 0) {
+                parts.add("\"url\":" + url.next(random));
+            }
+            if (random.nextInt(8) != 0) {
+                parts.add("\"service\":" + service.next(random));
+            }
+            if (random.nextInt(3) == 0) {
+                parts.add("\"label\":" + label.next(random));
+            }
+            if (random.nextInt(4) == 0) {
+                parts.add("\"rel\":" + rel.next(random));
+            }
+            if (random.nextInt(8) == 0) {
+                parts.add("\"className\":\"c1 c2\",\"anchor\":\"an\"");
+            }
+            return "<!-- wp:social-link" + (parts.isEmpty() ? "" : " {" + String.join(",", parts) + "}") + " /-->";
+        };
+        Gen<String> container = random -> {
+            List<String> parts = new ArrayList<>();
+            if (random.nextInt(2) == 0) {
+                parts.add("\"openInNewTab\":" + flag.next(random));
+            }
+            if (random.nextInt(2) == 0) {
+                parts.add("\"showLabels\":" + flag.next(random));
+            }
+            if (random.nextInt(4) == 0) {
+                parts.add("\"iconColor\":" + colourName.next(random));
+            }
+            if (random.nextInt(4) == 0) {
+                parts.add("\"iconColorValue\":" + colourValue.next(random));
+            }
+            if (random.nextInt(4) == 0) {
+                parts.add("\"iconBackgroundColor\":" + colourName.next(random));
+            }
+            if (random.nextInt(4) == 0) {
+                parts.add("\"iconBackgroundColorValue\":" + colourValue.next(random));
+            }
+            StringBuilder out = new StringBuilder("<!-- wp:social-links");
+            if (!parts.isEmpty()) {
+                out.append(" {").append(String.join(",", parts)).append('}');
+            }
+            out.append(" --><ul class=\"wp-block-social-links\">");
+            int links = 1 + random.nextInt(3);
+            for (int i = 0; i < links; i++) {
+                out.append(link.next(random));
+            }
+            return out.append("</ul><!-- /wp:social-links -->").toString();
+        };
+        Gen<String> block = random -> random.nextInt(4) == 0 ? link.next(random) : container.next(random);
+        Gen<String> between = elements("", "", "\n", "<p>free</p>");
+        return lists(block, 1, 3).flatMap(blocks -> random -> String.join(between.next(random), blocks));
+    }
+
+    /**
      * One to three blocks of {@code name}, each void, empty or with a {@code body}, with free text or line breaks
      * between them.
      */

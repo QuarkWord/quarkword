@@ -87,6 +87,7 @@ import org.quarkword.coreblocks.runtime.blocks.ShortcodeBlockRenderer;
 import org.quarkword.coreblocks.runtime.blocks.SiteLogoRenderer;
 import org.quarkword.coreblocks.runtime.blocks.SiteTaglineRenderer;
 import org.quarkword.coreblocks.runtime.blocks.SiteTitleRenderer;
+import org.quarkword.coreblocks.runtime.blocks.SocialLinkRenderer;
 import org.quarkword.coreblocks.runtime.blocks.SyncedPatternRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TabListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TabPanelRenderer;
@@ -207,6 +208,7 @@ class CoreBlocksProcessor {
                 NavigationTypographyFilter.class,
                 NavigationContainerFilter.class,
                 SearchRenderer.class,
+                SocialLinkRenderer.class,
                 QueriedProperties.class);
     }
 

@@ -1069,6 +1069,29 @@ no-results and total) each build the query from the block context's `query` and 
   - A border side's colour saved as a non-empty list or object, and with the button inside a radius corner saved
     as an empty list or object, are left out (D82).
 
+- `core/social-link` (`SocialLinkRenderer`, with `AntiSpamBot`): WordPress's social link,
+  `<li …><a href="<url>" class="wp-block-social-link-anchor"><icon><span class="wp-block-social-link-label">…</span></a></li>`,
+  or nothing for a `url` PHP calls empty (`""`, `"0"`, or a value the schema drops).
+  - An address `is_email` accepts becomes a `mailto:` link, as WordPress's `antispambot` writes it: each character as
+    it is or as a decimal character reference, drawn at random from a generator of the request's own, and the `@`
+    always as a reference. A local part ending in one line feed counts, as in WordPress (lib-wp-kses's own check
+    refuses it). Then the url gets `https://` in front when `parse_url` reads no scheme in it (so `localhost:80` and
+    `/path` get one) and it does not start with `//` or `#`. As in WordPress, that check also runs on the `mailto:`
+    link: an address starting with one to five digits and a `/`, both drawn as they are, is read as the host `mailto`
+    with a port, so the link becomes `https://mailto:1/…`. The url then goes through `esc_url`, which drops a line
+    feed, `{`, `}`, `` ` `` or `^` of the address that was drawn as it is, as in WordPress.
+  - The icon and the name are the service's in the services table of the WordPress core data, keyed exactly; a service
+    the table does not know gets the share icon and its name ("Share Icon"). A missing `service` is `Icon`. WordPress
+    lets a plugin change the table through a filter; QuarkWord has no such extension point yet.
+  - The text is `label` with PHP's `trim`, or the name when that leaves it empty or `0`, HTML-escaped. It is a
+    screen-reader text unless the context's `showLabels` is set (as PHP reads it).
+  - The wrapper's classes are `wp-social-link wp-social-link-<service>` (the service as saved, attribute-escaped),
+    then `has-<iconColor>-color` and `has-<iconBackgroundColor>-background-color` for the context's names as given
+    (an empty one too); its style is the context's `iconColorValue` and `iconBackgroundColorValue` as `color` and
+    `background-color`, through the wrapper's style sanitiser.
+  - With the context's `openInNewTab`, the link gets `rel` (the saved `rel` and `noopener nofollow`, trimmed) and
+    `target="_blank"`, before its `href`; otherwise a saved `rel` that is not empty is set, trimmed.
+
 ## Limits
 
 - QuarkWord stores no user website or first and last names (rest-wp-v2 D9). A navigation link whose `kind` names
@@ -1224,6 +1247,10 @@ blocks module's, and the oEmbed limit blocks-render's:
   and typography values go through `safecss_filter_attr` as WordPress writes them, so a value holding `;` can add a
   declaration the sanitiser allows (`color: red;position:fixed`), where "Saved CSS values add no declaration" does
   not hold; the site-wide hardening of such values is still to come.
+- **Social links write e-mail addresses as WordPress does.** A social link whose url is an e-mail address writes it
+  in a `mailto:` link, each character encoded at random (which only slows naive harvesters). The address is not run
+  through `sanitize_email`, as in WordPress, but the link passes `esc_url`, so a quote or an angle bracket in it never
+  leaves the attribute. Every other saved value of the block is escaped.
 - **Hostile saved markup stays bounded.** Every renderer that reads saved markup or attributes is tested against
   megabyte content, 100,000 repeated elements, 500-deep nesting and hostile attribute values, within 10 seconds and a
   bounded allocation, and none recurses once per element.
@@ -1341,6 +1368,13 @@ blocks module's, and the oEmbed limit blocks-render's:
   `qwclassic`) and the render cases of `f5-search.json` (search results pages among them).
   `SiteBlocksIsolationDbTest` checks that each request numbers its own inputs with its navigations' modals, and
   `HostileSiteBlocksTest` PHP's casts of each attribute, NULs, breaking values and a megabyte of each text.
+- The social link has hand tests (`SocialLinkTest`) with values taken from WordPress 7.1.3 runs: links inside
+  social-links with each context value, service names and labels, urls with and without a scheme, e-mail addresses,
+  `rel` with and without a new tab, the block supports, and two links to one address in one request. Markup holding
+  an e-mail link is compared with its character references decoded, and the encoding's shape is checked on its own. It
+  has the markup family `social-link` (hand cases on the three themes, and 2,000 generated blocks on `qwclassic`) and
+  the render cases of `f5-social-link.json`. `HostileSiteBlocksTest` checks PHP's casts of each attribute and context
+  value, breaking values, a megabyte of each text and an e-mail address of a megabyte.
 
 ## Differences from WordPress
 
