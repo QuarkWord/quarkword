@@ -922,6 +922,35 @@ no-results and total) each build the query from the block context's `query` and 
 - `core/navigation-overlay-close` (`NavigationOverlayCloseRenderer`): `<button wrapper type="button">` with the close
   icon unless `displayMode` is exactly `text`, the `text` (through `wp_kses_post`, `Close` when PHP calls it empty)
   when the mode is `text` or `both`, and `aria-label="Close"` when no text shows.
+- `core/navigation` (`NavigationRenderer`): `<nav wrapper>` around its blocks. The blocks come from:
+  - a menu (a `wp_navigation` post) its `ref` names; a legacy `navigationMenuId`, when present (even as null), takes
+    the place of `ref`. The value is read as WordPress's `get_post` reads it: a number or numeric text by its `(int)`,
+    and one PHP calls empty (`0`, `"0"`, `""`, false, null) names the page's global post. The post's type and status
+    are read as stored, whoever views. A value naming no post gives the navigation with no blocks (no fallback); a
+    menu that is not published (draft, pending, scheduled, private or trashed, even for an administrator who may read
+    it) gives the fallback; a published post of another type, the global post included, writes nothing (D70). A
+    published menu's free text between blocks is dropped, after the block-hooks pass for the menu; a protected menu
+    is read as any other, as in WordPress;
+  - else the block's own inner blocks;
+  - else the fallback: the newest published menu (by date, then by id), whose blocks are read as a menu's, or, when it
+    holds no block or there is none, a page list (with the block hooks of the menu WordPress would create). A page
+    view writes nothing (D69).
+
+  A navigation whose blocks hold a `core/navigation` at any depth writes nothing (WordPress's only nesting guard): a
+  menu naming itself, or a navigation inside another's own blocks. For its own inner blocks a navigation held by a
+  synced pattern among them counts too, as WordPress's first render of those blocks puts each published synced
+  pattern's blocks in place of the `core/block`'s saved inner blocks: a navigation among the saved inner blocks of a
+  block that expands no longer counts, and a synced pattern under a post template, a comment template or a comments
+  block is not expanded (WordPress renders those from copies). Patterns and template parts are not expanded. A
+  navigation in a synced pattern in a menu is stopped by the synced pattern's own guard. The posts a menu's
+  post-type links and submenus name are read in one go before the blocks render, so a menu's reads do not grow with
+  its links. Its own inner blocks render once (D78) with the context the pipeline gives them; a menu's blocks and the
+  fallback's render with the navigation's attributes as their only context (legacy `rgbTextColor` and
+  `rgbBackgroundColor`, when set, standing for the custom colours unless a named colour is set), so a post block in a
+  menu sees no post, as in WordPress. Each output of a `core/site-title`, `core/site-logo` or `core/social-links` that
+  is not empty is wrapped in `<li class="wp-block-navigation-item">`, and outputs holding an `<li>` tag anywhere are
+  grouped in `<ul wrapper>` lists with the class `wp-block-navigation__container` first: an output without one (a
+  paragraph, an item that writes nothing) closes the list.
 
 ## Limits
 
@@ -1157,6 +1186,14 @@ blocks module's, and the oEmbed limit blocks-render's:
   and the render cases of `f5-page-list.json`. `SiteVisibilityDbTest` checks which pages each viewer sees, and
   `HostileSiteBlocksTest` long titles, labels and texts, NULs, PHP's casts, and 10,000 pages in chains 2,000 deep
   (written on a 256 KB thread, with the same statements as for 100 pages).
+- Navigations have hand tests (`NavigationSourcesDbTest`) with values taken from WordPress 7.1.3 runs: `ref` and
+  `navigationMenuId`, each status, posts of other types, a menu's free text, the block's own blocks and their lists,
+  the context of a menu's blocks, legacy colours, the fallback and the nesting guard, synced patterns included; and the
+  render cases of `f5-navigation.json`. `PageViewWritesDbTest` checks that a page view without a menu sends no write
+  and that a menu of 5,000 post-type links sends the statements of a menu of 50. `StructureHooksDbTest` checks the
+  block hooks of menus and of the fallback, `SiteVisibilityDbTest` which menus each viewer sees,
+  `SiteBlocksIsolationDbTest` that two requests on two sites use their own menus, `HostileSiteBlocksTest` PHP's casts
+  of `ref` and `navigationMenuId` and a megabyte menu, and `SiteDepthTest` menus that reach themselves, cold.
 
 ## Differences from WordPress
 
@@ -1230,10 +1267,12 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D66 | A calendar month (the block's `month` and `year` attributes under a permalink structure that holds `%year%` and `%monthnum%`, or the request's `year` and `monthnum`) which, after the month's overflow, lies past the whole months of PHP's `mktime` range (before February -292,277,022,657 or after November 292,277,026,596: `mktime` wraps from 5 December 292,277,026,596 and on all of January -292,277,022,657) is not used: the request's month, or the current one, is shown. There PHP's integer timestamp silently wraps and WordPress draws a month of the wrapped year (the year 9223372036854775807 draws March -0001). |
 | D67 | (no longer a difference: date links write the year as given, as WordPress does) |
 | D68 | (no longer a difference: the block renderer endpoint gives its query string to the renderers, so the calendar reads its `w` as WordPress reads `$_GET['w']`) |
+| D69 | A navigation without a usable menu renders the page list on the page view and writes nothing. WordPress, finding no published `wp_navigation` post, creates one titled "Navigation" holding the page list during the page view, even for a visitor (its `post_author` 0), and later page views read it; a QuarkWord page view never writes it. The page shows the same blocks; the difference is the stored post. |
+| D70 | A navigation whose `ref` (or `navigationMenuId`) names a published post that is not a `wp_navigation` (a page, a post, a synced pattern, an attachment, or the page's global post when the value is `0`) writes nothing. WordPress writes that post's blocks inside the `<nav>`, with its title as the name, so a menu block can show any published post's content where a menu belongs. A missing post and a menu that is not published behave as in WordPress. |
 | D73 | loginout's `displayLoginAsForm` for a visitor renders the log-in link, keeping WordPress's `has-login-form` class; the link follows `redirectToCurrent`, where WordPress's form always returns to the current address (its hidden `redirect_to`). QuarkWord signs users in through its identity provider, never through a front-end password form; WordPress prints `wp_login_form` (a form posting a user name and password to `wp-login.php`). The log-out link carries no `_wpnonce`, where WordPress adds a per-user nonce that its `wp-login.php` checks before it signs the user out. |
 | D75 | A pattern block naming one of WordPress's core patterns (`core/query-standard-posts` and the like) or a theme's pattern renders nothing: neither is registered before the theme engine reads them (rest-wp-v2 D52). WordPress registers its core patterns and the active theme's patterns, and renders them. |
 | D76 | A template part found only as a theme file (`parts/<slug>.html`) renders nothing: no theme's files are read before the theme engine (the `TemplatePartFiles` it provides answers none). WordPress renders the file's blocks in the file's area. A part stored in the database renders as in WordPress, and wins over the file in both. |
 | D77 | A site title or site tagline `level` other than the JSON integer 0 that PHP does not read as an integer from 1 to 6 renders the block's default tag (`h1` for the title, `p` for the tagline), as post titles do (D36); WordPress writes the tag it gets (`<h7>`, `<h-1>`, `<h10>` for `"1e1"`, `<h9223372036854775807>`, `<h-9223372036854775808>` for `9223372036854775808`, and `<h0>` for `"0"`, `0.0`, `-0.0` and `1e400`). |
-| D78 | The blocks inside a navigation link and a navigation submenu are rendered once. WordPress renders them twice and keeps the second output, so its work doubles with each level of nesting: a link inside 15 nested links or submenus is rendered 32,768 times. QuarkWord's output differs only where the discarded render leaves a trace: an id from `wp_unique_id` (a search inside a link or a submenu, and every such id after it on the page), the first image's `fetchpriority` and the lazy-loading count, and the submenu colour switch. WordPress gives the submenu block colour support for the rest of the request once a submenu with a submenu has rendered, so every later submenu writes its own colours on its item as well as on its list; its discarded render switches that on before the kept one, so the first coloured submenu inside a link or a submenu gets them too. QuarkWord keeps the switch per request and, before a link or a submenu renders its inner blocks (or writes nothing), switches it on when a submenu among them would: one with a label, that renders, and with an inner block that is a link or submenu with a label that renders, or a block of another kind. It differs only for that other kind of block when it writes nothing (an empty HTML block): QuarkWord switches the support on there, WordPress does not. |
+| D78 | The blocks inside a navigation (its own inner blocks), a navigation link and a navigation submenu are rendered once. WordPress renders them twice and keeps the second output, so its work doubles with each level of nesting: a link inside 15 nested links or submenus is rendered 32,768 times. QuarkWord's output differs only where the discarded render leaves a trace: an id from `wp_unique_id` (a search inside a navigation, a link or a submenu, and every such id after it on the page), the first image's `fetchpriority` and the lazy-loading count, the name counter of a navigation nested in them, and the submenu colour switch. The discarded render also puts each published synced pattern's blocks into the `core/block`s of the navigation's own blocks, in place of their saved inner blocks, before its nesting guard looks at them; QuarkWord looks into those synced patterns the same way (not under a post template, a comment template or a comments block, which WordPress renders from copies, and not into patterns or template parts), so a navigation they hold stops the navigation as in WordPress. WordPress gives the submenu block colour support for the rest of the request once a submenu with a submenu has rendered, so every later submenu writes its own colours on its item as well as on its list; its discarded render switches that on before the kept one, so the first coloured submenu inside a link or a submenu gets them too. QuarkWord keeps the switch per request and, before a link or a submenu renders its inner blocks (or writes nothing), switches it on when a submenu among them would: one with a label, that renders, and with an inner block that is a link or submenu with a label that renders, or a block of another kind. It differs only for that other kind of block when it writes nothing (an empty HTML block): QuarkWord switches the support on there, WordPress does not. |
 | D79 | On an author archive, a navigation link whose `kind` names another site's per-site capability or level key (`wp_2_capabilities`, `wp_2_user_level`, or `wp_capabilities` and `wp_user_level` on a site other than the first) is never current, so no site's render reads the user's membership of another site. WordPress reads those keys from the network's user meta, so the link is current when the author has a role there. The rendering site's own keys follow its membership as in WordPress. |
 | D80 | A navigation submenu inside a navigation with a custom overlay colour (`customOverlayTextColor` or `customOverlayBackgroundColor`), whose saved `style.color` is a text, a number or `true`, writes the overlay colour on its list as if it had no `style.color`. WordPress cannot write the overlay colour into such a value and stops the page with a fatal error. A `style.color` of `false`, null or a list is written into, as in WordPress. |

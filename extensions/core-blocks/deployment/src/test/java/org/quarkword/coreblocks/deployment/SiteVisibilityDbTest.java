@@ -8,6 +8,7 @@ import io.quarkus.security.runtime.QuarkusPrincipal;
 import io.quarkus.security.runtime.QuarkusSecurityIdentity;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -30,7 +31,7 @@ import org.quarkword.security.UserProfile;
  * What the site and structure blocks show to a visitor, an author and an administrator on one page, on both
  * databases, as WordPress 7.1.3 shows it (its php runs): only what is published and readable, never a draft, private,
  * protected or trashed structure (even to an administrator who may read it), never a post of another type in its
- * place, and nothing of another site. The structure block tasks add their blocks here.
+ * place, no other menu than the fallback for a menu that is not published, and nothing of another site. The structure block tasks add their blocks here.
  */
 class SiteVisibilityDbTest {
 
@@ -191,6 +192,79 @@ class SiteVisibilityDbTest {
             assertThat(html.html()).as("%s", viewer).isEqualTo(shown);
             assertThat(html.styles()).as("%s", viewer).containsExactly("wp-block-page-list");
         }
+    }
+
+    @Test
+    void navigationRefsShowPublishedMenusOnly() throws Exception {
+        // the author's published, private, draft and trashed menus, and another site's published menu: the published
+        // one shows its links; the others give the fallback (the newest published menu), even to the author and an
+        // administrator who may read them; another site's menu is no post here, so the navigation has no blocks
+        UserProfile author = fixtures.user("Menu Author", Optional.empty());
+        fixtures.member(PostFixtures.MAIN, author.id(), "author");
+        UserProfile admin = fixtures.user("Menu Admin", Optional.empty());
+        fixtures.member(PostFixtures.MAIN, admin.id(), "administrator");
+        menu(PostFixtures.MAIN, "FB", "publish", "2026-01-01", author.id());
+        PostSnapshot published = menu(PostFixtures.MAIN, "M", "publish", "2025-01-01", author.id());
+        PostSnapshot privateOne = menu(PostFixtures.MAIN, "private", "private", "2024-01-01", author.id());
+        PostSnapshot draft = menu(PostFixtures.MAIN, "draft", "draft", "2024-01-01", author.id());
+        PostSnapshot trashed = menu(PostFixtures.MAIN, "trash", "publish", "2024-01-01", author.id());
+        fixtures.trash(trashed);
+        SiteId other = fixtures.site("Other menu site");
+        PostSnapshot elsewhere =
+                fixtures.navigation(other, "", menuLink("elsewhere"), "publish", Instant.parse("2024-01-01T00:00:00Z"));
+        String markup = menuRef("menu", published)
+                + menuRef("private", privateOne)
+                + menuRef("draft", draft)
+                + menuRef("trash", trashed)
+                + menuRef("missing", elsewhere);
+        String expected = menuNav("menu", menuItem("M")) + menuNav("private", menuItem("FB"))
+                + menuNav("draft", menuItem("FB")) + menuNav("trash", menuItem("FB"))
+                + "<nav class=\"wp-block-navigation is-layout-flex wp-block-navigation-is-layout-flex\""
+                + " aria-label=\"missing\"></nav>";
+        for (Optional<UserId> viewer :
+                List.of(Optional.<UserId>empty(), Optional.of(author.id()), Optional.of(admin.id()))) {
+            CoreRenders.Rendered html = render(viewer, markup);
+            assertThat(html.html()).as("%s", viewer).isEqualTo(expected);
+            assertThat(html.styles())
+                    .as("%s", viewer)
+                    .containsExactly("wp-block-navigation-link", "wp-block-navigation");
+        }
+    }
+
+    private PostSnapshot menu(SiteId site, String label, String status, String day, UserId author) throws Exception {
+        return fixtures.create(
+                site,
+                PostChanges.builder()
+                        .type("wp_navigation")
+                        .status(status)
+                        .title("")
+                        .content(menuLink(label))
+                        .author(author)
+                        .dateGmt(Instant.parse(day + "T00:00:00Z")));
+    }
+
+    private static String menuLink(String label) {
+        return "<!-- wp:navigation-link {\"label\":\"" + label + "\",\"url\":\"https://example.com/" + label
+                + "\"} /-->";
+    }
+
+    private static String menuRef(String label, PostSnapshot menu) {
+        return "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"" + label + "\",\"ref\":"
+                + menu.id().value() + "} /-->";
+    }
+
+    /** WordPress's navigation labelled {@code label} holding {@code items} in its container list. */
+    private static String menuNav(String label, String items) {
+        return "<nav class=\"wp-block-navigation is-layout-flex wp-block-navigation-is-layout-flex\" aria-label=\""
+                + label + "\"><ul class=\"wp-block-navigation__container wp-block-navigation\" aria-label=\"" + label
+                + "\">" + items + "</ul></nav>";
+    }
+
+    /** WordPress's item of {@link #menuLink}. */
+    private static String menuItem(String label) {
+        return "<li class=\"wp-block-navigation-item wp-block-navigation-link\"><a"
+                + " class=\"wp-block-navigation-item__content\"  href=\"https://example.com/" + label + "\"><span"
+                + " class=\"wp-block-navigation-item__label\">" + label + "</span></a></li>";
     }
 
     private static String navigationLink(String label, PostSnapshot page) {

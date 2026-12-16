@@ -100,6 +100,30 @@ public class SyncedPatternRenderer implements BlockRenderer {
     }
 
     /**
+     * The synced pattern a {@code core/block} saved with {@code ref} expands into when it renders now: the published
+     * {@code wp_block} without a password that {@code ref} names (read as {@link #render} reads it), while no synced
+     * pattern of the same {@code ref} is rendering; empty when the block would write nothing. WordPress's render puts
+     * the pattern's blocks into the block it renders, where a navigation rendering its blocks a second time sees them.
+     */
+    static Optional<PostSnapshot> expands(JsonNode ref, RenderScope scope) {
+        if (ref == null || !PhpValues.truthy(ref)) {
+            return Optional.empty();
+        }
+        Optional<PostSnapshot> post = post(scope, ref);
+        if (post.isEmpty()
+                || !post.get().type().equals("wp_block")
+                || !post.get().status().equals("publish")
+                || !post.get().password().isEmpty()) {
+            return Optional.empty();
+        }
+        Optional<String> key = PostContentRenderer.guardKey(ref);
+        if (key.isEmpty() || scope.guarded(GUARD, key.get(), () -> Boolean.TRUE).isEmpty()) {
+            return Optional.empty();
+        }
+        return post;
+    }
+
+    /**
      * WordPress's {@code get_post(ref)} for a {@code ref} PHP does not call empty: a number or a numeric text read as
      * PHP's {@code (int)}, the post of that id when it is above 0 and the viewer may read it; empty for anything else.
      */

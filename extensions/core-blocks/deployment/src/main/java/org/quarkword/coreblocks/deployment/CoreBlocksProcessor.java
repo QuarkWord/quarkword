@@ -49,6 +49,7 @@ import org.quarkword.coreblocks.runtime.blocks.LoginoutRenderer;
 import org.quarkword.coreblocks.runtime.blocks.MediaTextRenderer;
 import org.quarkword.coreblocks.runtime.blocks.NavigationLinkRenderer;
 import org.quarkword.coreblocks.runtime.blocks.NavigationOverlayCloseRenderer;
+import org.quarkword.coreblocks.runtime.blocks.NavigationRenderer;
 import org.quarkword.coreblocks.runtime.blocks.NavigationSubmenuRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PageListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PatternRenderer;
@@ -199,6 +200,7 @@ class CoreBlocksProcessor {
                 PageListRenderer.class,
                 HomeLinkRenderer.class,
                 NavigationOverlayCloseRenderer.class,
+                NavigationRenderer.class,
                 QueriedProperties.class);
     }
 

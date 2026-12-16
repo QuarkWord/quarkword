@@ -7,6 +7,7 @@ import io.quarkus.arc.ManagedContext;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -134,6 +135,42 @@ class SiteBlocksIsolationDbTest {
                 concurrently(List.of(PostFixtures.MAIN, beta), List.of(both, block(betaOwn) + block(mainOwn)));
         assertThat(sitesHtml.get(0)).isEqualTo(P_OPEN + "main</p>");
         assertThat(sitesHtml.get(1)).isEqualTo(P_OPEN + "beta</p>");
+
+        // two sites' menus: each request's fallback is its own site's newest menu, and the other site's menu is no
+        // post there, so that navigation has no blocks
+        PostSnapshot mainMenu =
+                fixtures.navigation("", menuLink("main"), "publish", Instant.parse("2026-01-01T00:00:00Z"));
+        PostSnapshot betaMenu =
+                fixtures.navigation(beta, "", menuLink("beta"), "publish", Instant.parse("2026-01-01T00:00:00Z"));
+        String fallback = "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"a\"} /-->";
+        List<String> menus = concurrently(
+                List.of(PostFixtures.MAIN, beta),
+                List.of(fallback + STEP + menuRef(betaMenu), fallback + STEP + menuRef(mainMenu)));
+        assertThat(menus.get(0)).isEqualTo(menuNav("a", "main") + EMPTY_NAV);
+        assertThat(menus.get(1)).isEqualTo(menuNav("a", "beta") + EMPTY_NAV);
+    }
+
+    /** WordPress's navigation labelled {@code b} with no blocks. */
+    private static final String EMPTY_NAV =
+            "<nav class=\"wp-block-navigation is-layout-flex wp-block-navigation-is-layout-flex\" aria-label=\"b\"></nav>";
+
+    private static String menuLink(String label) {
+        return "<!-- wp:navigation-link {\"label\":\"" + label + "\",\"url\":\"https://example.com/" + label
+                + "\"} /-->";
+    }
+
+    private static String menuRef(PostSnapshot menu) {
+        return "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"b\",\"ref\":"
+                + menu.id().value() + "} /-->";
+    }
+
+    /** WordPress's navigation labelled {@code label} holding a link to {@code https://example.com/<link>}. */
+    private static String menuNav(String label, String link) {
+        return "<nav class=\"wp-block-navigation is-layout-flex wp-block-navigation-is-layout-flex\" aria-label=\""
+                + label + "\"><ul class=\"wp-block-navigation__container wp-block-navigation\" aria-label=\"" + label
+                + "\"><li class=\"wp-block-navigation-item wp-block-navigation-link\"><a"
+                + " class=\"wp-block-navigation-item__content\"  href=\"https://example.com/" + link + "\"><span"
+                + " class=\"wp-block-navigation-item__label\">" + link + "</span></a></li></ul></nav>";
     }
 
     /** WordPress's output for a plain submenu, then a coloured one: the switch is on for the second. */

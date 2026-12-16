@@ -6,6 +6,7 @@ import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
 import java.lang.management.ManagementFactory;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.OptionalLong;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
@@ -21,9 +22,9 @@ import org.quarkword.posts.PostSnapshot;
 
 /**
  * Site and structure blocks that reach themselves, rendered cold: in a JVM that only interprets ({@code -Xint}, the
- * {@code cold-depth} test run, {@code -Dcold.depth=true}), on a 512 KB stack. Synced patterns, patterns and template parts
- * that hold themselves, each other or a ring stop where WordPress 7.1.3's guards stop them (its php runs give the expected
- * markup, {@code ""} for each guarded copy), never overflow the stack, and stay within {@link Bounded}'s allocation
+ * {@code cold-depth} test run, {@code -Dcold.depth=true}), on a 512 KB stack. Synced patterns, patterns, template parts
+ * and navigation menus that hold themselves, each other or a ring stop where WordPress 7.1.3's guards stop them (its
+ * php runs give the expected markup, {@code ""} for each guarded copy), never overflow the stack, and stay within {@link Bounded}'s allocation
  * bound and the cold time budget. The default test run skips this class.
  */
 @EnabledIf("cold")
@@ -142,6 +143,78 @@ class SiteDepthTest {
         assertThat(render(part("chain") + "[block]" + block(back)))
                 .isEqualTo(div + P_OPEN + "t</p>" + P_OPEN + "x</p>" + P_OPEN + "b</p></div>[block]" + P_OPEN + "b</p>"
                         + div + P_OPEN + "t</p>" + P_OPEN + "x</p></div>");
+    }
+
+    @Test
+    void menusReachingThemselvesStopAsWordPressDoes() throws Exception {
+        // a menu holding a synced pattern that holds a navigation of the same menu: entered from the navigation, the
+        // menu shows, then the pattern with its navigation and the menu's link, where the synced pattern's guard stops
+        // the ring; entered from the synced pattern, the same from there
+        PostSnapshot ring = menu("tmp");
+        PostSnapshot sync = fixtures.syncedPattern(
+                SitePatterns.paragraph("s")
+                        + navigation("ring-inner", "\"ref\":" + ring.id().value()),
+                "publish",
+                "");
+        fixtures.update(ring, menuLink("r") + block(sync));
+        assertThat(render(navigation("synced", "\"ref\":" + ring.id().value())))
+                .isEqualTo(nav(
+                        "synced",
+                        list(
+                                "synced",
+                                item("r") + P_OPEN + "s</p>" + nav("ring-inner", list("ring-inner", item("r"))))));
+        assertThat(render(block(sync))).isEqualTo(P_OPEN + "s</p>" + nav("ring-inner", list("ring-inner", item("r"))));
+
+        // a menu naming itself, an inline navigation inside another, one deep in a submenu's group, and a menu holding
+        // a group holding a navigation: nothing
+        PostSnapshot self = menu("tmp");
+        fixtures.update(
+                self,
+                menuLink("s") + navigation("selfref", "\"ref\":" + self.id().value()));
+        PostSnapshot grouped = menu(menuLink("g") + "<!-- wp:group --><div class=\"wp-block-group\">"
+                + navigation("in-group", "") + "</div><!-- /wp:group -->");
+        assertThat(render("[self]" + navigation("self", "\"ref\":" + self.id().value()) + "[inline]"
+                        + "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"inline\"} -->" + menuLink("a")
+                        + navigation("inner", "") + "<!-- /wp:navigation -->[deep]"
+                        + "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"deep\"} -->"
+                        + "<!-- wp:navigation-submenu {\"label\":\"S\",\"url\":\"/s\"} --><!-- wp:group --><div"
+                        + " class=\"wp-block-group\">" + navigation("deeper", "") + "</div><!-- /wp:group -->"
+                        + "<!-- /wp:navigation-submenu --><!-- /wp:navigation -->[grouped]"
+                        + navigation("grouped", "\"ref\":" + grouped.id().value()) + "[end]"))
+                .isEqualTo("[self][inline][deep][grouped][end]");
+    }
+
+    private PostSnapshot menu(String content) throws Exception {
+        return fixtures.navigation("", content, "publish", Instant.parse("2024-01-01T00:00:00Z"));
+    }
+
+    private static String navigation(String label, String more) {
+        return "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"" + label + "\""
+                + (more.isEmpty() ? "" : "," + more) + "} /-->";
+    }
+
+    private static String menuLink(String label) {
+        return "<!-- wp:navigation-link {\"label\":\"" + label + "\",\"url\":\"https://example.com/" + label
+                + "\"} /-->";
+    }
+
+    /** WordPress's navigation labelled {@code label} around {@code inner}. */
+    private static String nav(String label, String inner) {
+        return "<nav class=\"wp-block-navigation is-layout-flex wp-block-navigation-is-layout-flex\" aria-label=\""
+                + label + "\">" + inner + "</nav>";
+    }
+
+    /** WordPress's container list labelled {@code label} around {@code items}. */
+    private static String list(String label, String items) {
+        return "<ul class=\"wp-block-navigation__container wp-block-navigation\" aria-label=\"" + label + "\">" + items
+                + "</ul>";
+    }
+
+    /** WordPress's item of {@link #menuLink}. */
+    private static String item(String label) {
+        return "<li class=\"wp-block-navigation-item wp-block-navigation-link\"><a"
+                + " class=\"wp-block-navigation-item__content\"  href=\"https://example.com/" + label + "\"><span"
+                + " class=\"wp-block-navigation-item__label\">" + label + "</span></a></li>";
     }
 
     private static String part(String slug) {

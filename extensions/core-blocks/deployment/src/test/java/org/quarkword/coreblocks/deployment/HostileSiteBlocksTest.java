@@ -21,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -843,6 +844,147 @@ class HostileSiteBlocksTest {
                         "<!-- wp:page-list /-->",
                         "{\"showSubmenuIcon\":true,\"submenuVisibility\":\"click\"}");
         assertThat(placeholders(html, Map.of("n", page, "nk", kid))).isEqualTo(X_NUL);
+    }
+
+    @Test
+    void navigationRefCasts() throws Exception {
+        // ref and the legacy navigationMenuId as PHP reads them, against the published menu M, with the newest
+        // published menu FB as the fallback: ref passes the attribute schema only as a number or a numeric text
+        // (anything else is dropped, so the fallback), navigationMenuId is never checked; a numeric value names the
+        // post of its (int), none for 0 or less (the navigation then has no blocks); a value PHP calls empty names the
+        // global post: none without a main query, and on a post's page the post, whose content WordPress writes in
+        // the navigation where QuarkWord writes nothing
+        fixtures.navigation("", menuLink("FB"), "publish", Instant.parse("2026-01-01T00:00:00Z"));
+        PostSnapshot menu = fixtures.navigation("", menuLink("M"), "publish", Instant.parse("2025-01-01T00:00:00Z"));
+        PostSnapshot hello = fixtures.create(
+                PostFixtures.post("Hello world!", "<!-- wp:paragraph --><p>Welcome</p>" + "<!-- /wp:paragraph -->"));
+        long m = menu.id().value();
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put("int", Long.toString(m));
+        values.put("str", "\"" + m + "\"");
+        values.put("frac", "\"" + m + ".7\"");
+        values.put("float", m + ".9");
+        values.put("sp", "\" " + m + "\"");
+        values.put("tail", "\"" + m + "abc\"");
+        values.put("neg0", "0");
+        values.put("negz", "-0");
+        values.put("max", "9223372036854775807");
+        values.put("big", "\"9223372036854775808\"");
+        values.put("true", "true");
+        values.put("false", "false");
+        values.put("null", "null");
+        values.put("list", "[" + m + "]");
+        values.put("obj", "{\"a\":" + m + "}");
+        values.put("nul", "\"" + m + "\\u0000\"");
+        values.put("empty", "\"\"");
+        values.put("zero", "0");
+        values.put("szero", "\"0\"");
+        values.put("neg", "-3");
+        values.put("exp", "\"" + m + "e0\"");
+        values.put("expfrac", "\"" + m + "0e-1\"");
+        values.put("hex", "\"0x1\"");
+        values.put("plus", "\"+" + m + "\"");
+        values.put("lead0", "\"0" + m + "\"");
+        values.put("trail", "\"" + m + " \"");
+        values.put("inf", "1e400");
+        StringBuilder markup = new StringBuilder();
+        for (String attribute : List.of("ref", "navigationMenuId")) {
+            values.forEach((key, value) -> markup.append('[')
+                    .append(attribute)
+                    .append('-')
+                    .append(key)
+                    .append("]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"")
+                    .append(attribute)
+                    .append('-')
+                    .append(key)
+                    .append("\",\"")
+                    .append(attribute)
+                    .append("\":")
+                    .append(value)
+                    .append("} /-->"));
+        }
+        markup.append("[end]");
+        // what WordPress shows for each value, in order: M, the fallback (F), no blocks (E), the global post (G)
+        String refs = "MMMMMFEEEEFFFFFFFEEEMMFMMME";
+        String menuIds = "MMMMMEEEEEEEEEEEEEEEMMEMMME";
+        String refsOnAPost = "MMMMMFGGEEFFFFFFFGGEMMFMMME";
+        String menuIdsOnAPost = "MMMMMEGGEEEGGEEEGGGEMMEMMME";
+        // 54 short navigations whose reads do not grow with any saved value: no allocation bound (the megabyte menu
+        // and the 5,000-link menu are the bounded cases)
+        assertThat(CoreRenders.doBlocksOnThisThread(rendering, markup.toString()))
+                .isEqualTo(casts(values, refs, menuIds));
+        String onAPost = CoreRenders.inRequest(scope -> {
+                    queries.set(TestMainQueries.singular(hello));
+                    StringBuilder out = new StringBuilder();
+                    for (Block block : WpBlocks.parse(markup.toString())) {
+                        out.append(rendering.render(
+                                block, java.util.OptionalLong.of(hello.id().value())));
+                    }
+                    return out.toString();
+                })
+                .html();
+        assertThat(onAPost).isEqualTo(casts(values, refsOnAPost, menuIdsOnAPost));
+    }
+
+    @Test
+    void megabyteMenu() throws Exception {
+        // a menu of a megabyte paragraph and a link, through a navigation: as WordPress writes it
+        String content = "<!-- wp:paragraph --><p>" + "abcdefghi ".repeat(104_858) + "</p><!-- /wp:paragraph -->"
+                + menuLink("end");
+        PostSnapshot menu = fixtures.navigation("", content, "publish", Instant.parse("2024-01-01T00:00:00Z"));
+        String html = render(
+                "megabyte menu",
+                content.length(),
+                "<!-- wp:navigation {\"ref\":" + menu.id().value() + ",\"overlayMenu\":\"never\"} /-->");
+        assertDigest(html, 1_048_975, "bc4e5e1a465452972d87894c467ba504");
+    }
+
+    /**
+     * The navigations of {@link #navigationRefCasts}: for each attribute and value, its key in brackets, then what
+     * {@code outcomes} names for it (one letter per value, in order); the global post writes nothing.
+     */
+    private static String casts(Map<String, String> values, String refs, String menuIds) {
+        StringBuilder out = new StringBuilder();
+        List<String> keys = new ArrayList<>(values.keySet());
+        for (String attribute : List.of("ref", "navigationMenuId")) {
+            String outcomes = attribute.equals("ref") ? refs : menuIds;
+            for (int i = 0; i < keys.size(); i++) {
+                String label = attribute + "-" + keys.get(i);
+                out.append('[').append(label).append(']');
+                switch (outcomes.charAt(i)) {
+                    case 'M' -> out.append(menuNav(label, menuItem("M")));
+                    case 'F' -> out.append(menuNav(label, menuItem("FB")));
+                    case 'E' ->
+                        out.append(NAV_OPEN)
+                                .append(" aria-label=\"")
+                                .append(label)
+                                .append("\"></nav>");
+                    default -> {}
+                }
+            }
+        }
+        return out.append("[end]").toString();
+    }
+
+    private static final String NAV_OPEN =
+            "<nav class=\"wp-block-navigation is-layout-flex wp-block-navigation-is-layout-flex\"";
+
+    /** WordPress's navigation labelled {@code label} holding {@code items} in its container list. */
+    private static String menuNav(String label, String items) {
+        return NAV_OPEN + " aria-label=\"" + label + "\"><ul class=\"wp-block-navigation__container"
+                + " wp-block-navigation\" aria-label=\"" + label + "\">" + items + "</ul></nav>";
+    }
+
+    /** WordPress's item for {@link #menuLink}. */
+    private static String menuItem(String label) {
+        return LINK_LI + LINK_A + " href=\"https://example.com/" + label + "\">" + LINK_LABEL + label
+                + "</span></a></li>";
+    }
+
+    /** A navigation link labelled {@code label} to {@code https://example.com/<label>}. */
+    private static String menuLink(String label) {
+        return "<!-- wp:navigation-link {\"label\":\"" + label + "\",\"url\":\"https://example.com/" + label
+                + "\"} /-->";
     }
 
     @Test

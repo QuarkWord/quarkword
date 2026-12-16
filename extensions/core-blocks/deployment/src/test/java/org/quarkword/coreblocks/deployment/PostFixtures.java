@@ -211,6 +211,27 @@ public class PostFixtures {
         return part;
     }
 
+    /**
+     * A navigation menu (a {@code wp_navigation} post) on the main site titled {@code title}, holding {@code content},
+     * with {@code status}, dated {@code date}.
+     */
+    public PostSnapshot navigation(String title, String content, String status, Instant date) throws Exception {
+        return navigation(MAIN, title, content, status, date);
+    }
+
+    /** {@link #navigation(String, String, String, Instant)} on {@code site}. */
+    public PostSnapshot navigation(SiteId site, String title, String content, String status, Instant date)
+            throws Exception {
+        return create(
+                site,
+                PostChanges.builder()
+                        .type("wp_navigation")
+                        .status(status)
+                        .title(title)
+                        .content(content)
+                        .dateGmt(date));
+    }
+
     /** Sets {@code post}'s terms of {@code taxonomy} to the term named {@code name}, made when missing. */
     private void named(PostSnapshot post, String taxonomy, String name) throws Exception {
         List<TermId> ids =

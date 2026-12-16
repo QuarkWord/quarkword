@@ -1,0 +1,769 @@
+{
+ "fixtures": "base",
+ "theme": "qwclassic",
+ "cases": [
+  {
+   "id": "navigation-refs",
+   "title": "ref rules: a missing post (no blocks, no fallback), the published menu, a draft, private, pending, scheduled and protected menu and a draft page (the fallback, the newest published menu), and no ref (the fallback)",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "nav-fb",
+      "id": 1801,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"FB\",\"url\":\"https://example.com/FB\"} /-->",
+      "dateLocal": "2026-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-m",
+      "id": 1802,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"M\",\"url\":\"https://example.com/M\"} /-->",
+      "dateLocal": "2025-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-draft",
+      "id": 1803,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"draft\",\"url\":\"https://example.com/draft\"} /-->",
+      "dateLocal": "2024-01-01 00:00:00",
+      "status": "draft"
+     },
+     {
+      "ref": "nav-private",
+      "id": 1804,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"private\",\"url\":\"https://example.com/private\"} /-->",
+      "dateLocal": "2024-01-01 00:00:00",
+      "status": "private"
+     },
+     {
+      "ref": "nav-pending",
+      "id": 1805,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"pending\",\"url\":\"https://example.com/pending\"} /-->",
+      "dateLocal": "2024-01-01 00:00:00",
+      "status": "pending"
+     },
+     {
+      "ref": "nav-future",
+      "id": 1806,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"future\",\"url\":\"https://example.com/future\"} /-->",
+      "dateLocal": "2030-01-01 00:00:00",
+      "status": "future"
+     },
+     {
+      "ref": "nav-locked",
+      "id": 1807,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"locked\",\"url\":\"https://example.com/locked\"} /-->",
+      "dateLocal": "2024-01-01 00:00:00",
+      "password": "pw"
+     }
+    ]
+   },
+   "markup": "[missing]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"missing\",\"ref\":999999} /-->[menu]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"menu\",\"ref\":{id:nav-m}} /-->[draft]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"draft\",\"ref\":{id:nav-draft}} /-->[private]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"private\",\"ref\":{id:nav-private}} /-->[pending]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"pending\",\"ref\":{id:nav-pending}} /-->[future]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"future\",\"ref\":{id:nav-future}} /-->[locked]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"locked\",\"ref\":{id:nav-locked}} /-->[dpage]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"dpage\",\"ref\":{id:playlist-draft}} /-->[fallback]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"fallback\"} /-->[end]"
+  },
+  {
+   "id": "navigation-ref-other-types",
+   "title": "a ref naming a published page, a post and a synced pattern: nothing; WordPress writes their content in the navigation",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "nav-synced",
+      "id": 1808,
+      "type": "wp_block",
+      "title": "Synced",
+      "content": "<!-- wp:paragraph --><p>synced</p><!-- /wp:paragraph -->",
+      "dateLocal": "2024-01-01 00:00:00"
+     }
+    ]
+   },
+   "markup": "[page]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"page\",\"ref\":{id:parent}} /-->[post]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"post\",\"ref\":{id:alpha}} /-->[block]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"block\",\"ref\":{id:nav-synced}} /-->[end]"
+  },
+  {
+   "id": "navigation-legacy-menu-id",
+   "title": "navigationMenuId takes the place of ref, and is used without one",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "nav-fb",
+      "id": 1809,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"FB\",\"url\":\"https://example.com/FB\"} /-->",
+      "dateLocal": "2026-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-m",
+      "id": 1810,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"M\",\"url\":\"https://example.com/M\"} /-->",
+      "dateLocal": "2025-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-draft",
+      "id": 1811,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"draft\",\"url\":\"https://example.com/draft\"} /-->",
+      "dateLocal": "2024-01-01 00:00:00",
+      "status": "draft"
+     }
+    ]
+   },
+   "markup": "[missing-over-menu]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"missing-over-menu\",\"ref\":{id:nav-m},\"navigationMenuId\":999999} /-->[menu-over-missing]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"menu-over-missing\",\"ref\":999999,\"navigationMenuId\":{id:nav-m}} /-->[draft-over-menu]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"draft-over-menu\",\"ref\":{id:nav-m},\"navigationMenuId\":{id:nav-draft}} /-->[menuid]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"menuid\",\"navigationMenuId\":{id:nav-m}} /-->[end]"
+  },
+  {
+   "id": "navigation-ref-casts",
+   "title": "ref and navigationMenuId values PHP casts: ref passes the attribute schema only as a number or numeric text, navigationMenuId is never checked",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "nav-fb",
+      "id": 1812,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"FB\",\"url\":\"https://example.com/FB\"} /-->",
+      "dateLocal": "2026-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-m",
+      "id": 1813,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"M\",\"url\":\"https://example.com/M\"} /-->",
+      "dateLocal": "2025-01-01 00:00:00"
+     }
+    ]
+   },
+   "markup": "[ref-int]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-int\",\"ref\":{id:nav-m}} /-->[ref-str]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-str\",\"ref\":\"{id:nav-m}\"} /-->[ref-frac]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-frac\",\"ref\":\"{id:nav-m}.7\"} /-->[ref-float]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-float\",\"ref\":{id:nav-m}.9} /-->[ref-sp]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-sp\",\"ref\":\" {id:nav-m}\"} /-->[ref-tail]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-tail\",\"ref\":\"{id:nav-m}abc\"} /-->[ref-max]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-max\",\"ref\":9223372036854775807} /-->[ref-big]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-big\",\"ref\":\"9223372036854775808\"} /-->[ref-true]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-true\",\"ref\":true} /-->[ref-list]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-list\",\"ref\":[{id:nav-m}]} /-->[ref-obj]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-obj\",\"ref\":{\"a\":{id:nav-m}}} /-->[ref-nul]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-nul\",\"ref\":\"{id:nav-m}\\u0000\"} /-->[ref-neg]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-neg\",\"ref\":-3} /-->[ref-hex]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-hex\",\"ref\":\"0x1\"} /-->[ref-plus]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-plus\",\"ref\":\"+{id:nav-m}\"} /-->[ref-lead0]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-lead0\",\"ref\":\"0{id:nav-m}\"} /-->[ref-trail]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-trail\",\"ref\":\"{id:nav-m} \"} /-->[ref-exp]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-exp\",\"ref\":\"{id:nav-m}e0\"} /-->[ref-inf]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-inf\",\"ref\":1e400} /-->[navigationMenuId-int]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-int\",\"navigationMenuId\":{id:nav-m}} /-->[navigationMenuId-str]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-str\",\"navigationMenuId\":\"{id:nav-m}\"} /-->[navigationMenuId-frac]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-frac\",\"navigationMenuId\":\"{id:nav-m}.7\"} /-->[navigationMenuId-float]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-float\",\"navigationMenuId\":{id:nav-m}.9} /-->[navigationMenuId-sp]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-sp\",\"navigationMenuId\":\" {id:nav-m}\"} /-->[navigationMenuId-tail]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-tail\",\"navigationMenuId\":\"{id:nav-m}abc\"} /-->[navigationMenuId-max]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-max\",\"navigationMenuId\":9223372036854775807} /-->[navigationMenuId-big]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-big\",\"navigationMenuId\":\"9223372036854775808\"} /-->[navigationMenuId-true]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-true\",\"navigationMenuId\":true} /-->[navigationMenuId-list]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-list\",\"navigationMenuId\":[{id:nav-m}]} /-->[navigationMenuId-obj]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-obj\",\"navigationMenuId\":{\"a\":{id:nav-m}}} /-->[navigationMenuId-nul]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-nul\",\"navigationMenuId\":\"{id:nav-m}\\u0000\"} /-->[navigationMenuId-neg]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-neg\",\"navigationMenuId\":-3} /-->[navigationMenuId-hex]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-hex\",\"navigationMenuId\":\"0x1\"} /-->[navigationMenuId-plus]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-plus\",\"navigationMenuId\":\"+{id:nav-m}\"} /-->[navigationMenuId-lead0]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-lead0\",\"navigationMenuId\":\"0{id:nav-m}\"} /-->[navigationMenuId-trail]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-trail\",\"navigationMenuId\":\"{id:nav-m} \"} /-->[navigationMenuId-exp]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-exp\",\"navigationMenuId\":\"{id:nav-m}e0\"} /-->[navigationMenuId-inf]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"navigationMenuId-inf\",\"navigationMenuId\":1e400} /-->[end]"
+  },
+  {
+   "id": "navigation-self-guard",
+   "title": "a menu naming itself, an inline navigation inside another, one deep in a submenu's group, a menu holding a group holding a navigation: nothing; a link after them",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "nav-self",
+      "id": 1814,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"s\",\"url\":\"https://example.com/s\"} /--><!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"selfref\",\"ref\":{id:nav-self}} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-grouped",
+      "id": 1815,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"g\",\"url\":\"https://example.com/g\"} /--><!-- wp:group --><div class=\"wp-block-group\"><!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"in-group\"} /--></div><!-- /wp:group -->",
+      "dateLocal": "2024-01-01 00:00:00"
+     }
+    ]
+   },
+   "markup": "[self]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"self\",\"ref\":{id:nav-self}} /-->[inline]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"inline\"} --><!-- wp:navigation-link {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"inner\"} /--><!-- /wp:navigation -->[deep]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"deep\"} --><!-- wp:navigation-submenu {\"label\":\"S\",\"url\":\"/s\"} --><!-- wp:group --><div class=\"wp-block-group\"><!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"deeper\"} /--></div><!-- /wp:group --><!-- /wp:navigation-submenu --><!-- /wp:navigation -->[grouped]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"grouped\",\"ref\":{id:nav-grouped}} /-->[after]<!-- wp:navigation-link {\"label\":\"after\",\"url\":\"https://example.com/after\"} /-->[end]"
+  },
+  {
+   "id": "navigation-fallback-newest",
+   "title": "no ref: the newest published menu, over an older one and newer draft, private and pending ones; of two on one date, the higher id",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "nav-old",
+      "id": 1816,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"old\",\"url\":\"https://example.com/old\"} /-->",
+      "dateLocal": "2025-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-tie-low",
+      "id": 1817,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"tieLow\",\"url\":\"https://example.com/tieLow\"} /-->",
+      "dateLocal": "2026-02-01 00:00:00"
+     },
+     {
+      "ref": "nav-tie-high",
+      "id": 1818,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"tieHigh\",\"url\":\"https://example.com/tieHigh\"} /-->",
+      "dateLocal": "2026-02-01 00:00:00"
+     },
+     {
+      "ref": "nav-n-draft",
+      "id": 1819,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"draft\",\"url\":\"https://example.com/draft\"} /-->",
+      "dateLocal": "2026-03-01 00:00:00",
+      "status": "draft"
+     },
+     {
+      "ref": "nav-n-private",
+      "id": 1820,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"private\",\"url\":\"https://example.com/private\"} /-->",
+      "dateLocal": "2026-03-01 00:00:00",
+      "status": "private"
+     },
+     {
+      "ref": "nav-n-pending",
+      "id": 1821,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"pending\",\"url\":\"https://example.com/pending\"} /-->",
+      "dateLocal": "2026-03-01 00:00:00",
+      "status": "pending"
+     }
+    ]
+   },
+   "markup": "<!-- wp:navigation {\"overlayMenu\":\"never\"} /-->"
+  },
+  {
+   "id": "navigation-fallback-pages",
+   "title": "no menu at all: the page list of the menu WordPress creates during the page view (rolled back after the case), in two navigations; QuarkWord writes nothing",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "childa",
+      "id": 1016,
+      "type": "page",
+      "title": "Child A",
+      "dateLocal": "2025-01-02 09:00:00",
+      "parentRef": "parent",
+      "menuOrder": 2,
+      "status": "draft"
+     },
+     {
+      "ref": "childb",
+      "id": 1017,
+      "type": "page",
+      "title": "Child B",
+      "dateLocal": "2025-01-03 09:00:00",
+      "parentRef": "parent",
+      "menuOrder": 1,
+      "status": "draft"
+     }
+    ]
+   },
+   "markup": "[one]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"one\"} /-->[two]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"two\"} /-->[end]"
+  },
+  {
+   "id": "navigation-fallback-blank",
+   "title": "the newest menu holds only white space: the page list",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "childa",
+      "id": 1016,
+      "type": "page",
+      "title": "Child A",
+      "dateLocal": "2025-01-02 09:00:00",
+      "parentRef": "parent",
+      "menuOrder": 2,
+      "status": "draft"
+     },
+     {
+      "ref": "childb",
+      "id": 1017,
+      "type": "page",
+      "title": "Child B",
+      "dateLocal": "2025-01-03 09:00:00",
+      "parentRef": "parent",
+      "menuOrder": 1,
+      "status": "draft"
+     },
+     {
+      "ref": "nav-blank",
+      "id": 1822,
+      "type": "wp_navigation",
+      "title": "",
+      "content": " \n ",
+      "dateLocal": "2026-01-01 00:00:00"
+     }
+    ]
+   },
+   "markup": "<!-- wp:navigation {\"overlayMenu\":\"never\"} /-->"
+  },
+  {
+   "id": "navigation-fallback-free",
+   "title": "the newest menu holds only free text: the page list; then the free text of a menu with a link is dropped",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "childa",
+      "id": 1016,
+      "type": "page",
+      "title": "Child A",
+      "dateLocal": "2025-01-02 09:00:00",
+      "parentRef": "parent",
+      "menuOrder": 2,
+      "status": "draft"
+     },
+     {
+      "ref": "childb",
+      "id": 1017,
+      "type": "page",
+      "title": "Child B",
+      "dateLocal": "2025-01-03 09:00:00",
+      "parentRef": "parent",
+      "menuOrder": 1,
+      "status": "draft"
+     },
+     {
+      "ref": "nav-free",
+      "id": 1823,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<p>only free</p>",
+      "dateLocal": "2026-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-mixed",
+      "id": 1824,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<p>x</p><!-- wp:navigation-link {\"label\":\"L\",\"url\":\"https://example.com/L\"} /--> y",
+      "dateLocal": "2020-01-01 00:00:00"
+     }
+    ]
+   },
+   "markup": "<!-- wp:navigation {\"overlayMenu\":\"never\"} /-->[ref]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"mixed\",\"ref\":{id:nav-mixed}} /-->"
+  },
+  {
+   "id": "navigation-fallback-holds-navigation",
+   "title": "the newest menu holds a navigation: nothing",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "nav-holds",
+      "id": 1825,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"L\",\"url\":\"https://example.com/L\"} /--><!-- wp:navigation {\"overlayMenu\":\"never\"} /-->",
+      "dateLocal": "2026-01-01 00:00:00"
+     }
+    ]
+   },
+   "markup": "<!-- wp:navigation {\"overlayMenu\":\"never\"} /-->"
+  },
+  {
+   "id": "navigation-menu-content",
+   "title": "a menu's free text is dropped; a menu of only free text, white space, nothing or \"0\" has no blocks",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "nav-free",
+      "id": 1826,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "free <b>x</b>\n<!-- wp:navigation-link {\"label\":\"A\",\"url\":\"https://example.com/A\"} /-->\n<p>between</p>\n<!-- wp:paragraph --><p>para</p><!-- /wp:paragraph --> tail",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-onlyfree",
+      "id": 1827,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<p>only free</p>",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-blank",
+      "id": 1828,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "  \n\t ",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-empty",
+      "id": 1829,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-zero",
+      "id": 1830,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "0",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-zeroish",
+      "id": 1831,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"Z\",\"url\":\"https://example.com/Z\"} /-->0<!-- wp:navigation-link {\"label\":\"Y\",\"url\":\"https://example.com/Y\"} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     }
+    ]
+   },
+   "markup": "[free]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"free\",\"ref\":{id:nav-free}} /-->[onlyfree]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"onlyfree\",\"ref\":{id:nav-onlyfree}} /-->[blank]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"blank\",\"ref\":{id:nav-blank}} /-->[empty]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"empty\",\"ref\":{id:nav-empty}} /-->[zero]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"zero\",\"ref\":{id:nav-zero}} /-->[zeroish]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"zeroish\",\"ref\":{id:nav-zeroish}} /-->[end]"
+  },
+  {
+   "id": "navigation-inline",
+   "title": "the block's own blocks; a ref wins over them, even a missing one; free text alone gives the fallback; a paragraph, a hidden link and an empty site logo close the list, the site title is wrapped in an item",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "nav-fb",
+      "id": 1832,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"FB\",\"url\":\"https://example.com/FB\"} /-->",
+      "dateLocal": "2026-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-m",
+      "id": 1833,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"M\",\"url\":\"https://example.com/M\"} /-->",
+      "dateLocal": "2025-01-01 00:00:00"
+     }
+    ]
+   },
+   "markup": "[inline]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"inline\"} --><!-- wp:navigation-link {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- wp:navigation-link {\"label\":\"b\",\"url\":\"https://example.com/b\"} /--><!-- /wp:navigation -->[ref-and-inline]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref-and-inline\",\"ref\":{id:nav-m}} --><!-- wp:navigation-link {\"label\":\"inl\",\"url\":\"https://example.com/inl\"} /--><!-- /wp:navigation -->[missing-and-inline]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"missing-and-inline\",\"ref\":999999} --><!-- wp:navigation-link {\"label\":\"inl\",\"url\":\"https://example.com/inl\"} /--><!-- /wp:navigation -->[free-only]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"free-only\"} --> <p>free</p> <!-- /wp:navigation -->[split]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"split\"} --><!-- wp:navigation-link {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- wp:paragraph --><p>p</p><!-- /wp:paragraph --><!-- wp:navigation-link {\"label\":\"b\",\"url\":\"https://example.com/b\"} /--><!-- wp:navigation-link {\"label\":\"hidden\",\"kind\":\"post-type\",\"type\":\"page\",\"id\":{id:playlist-draft},\"url\":\"/h\"} /--><!-- wp:navigation-link {\"label\":\"c\",\"url\":\"https://example.com/c\"} /--><!-- wp:site-title /--><!-- wp:site-logo /--><!-- wp:navigation-link {\"label\":\"d\",\"url\":\"https://example.com/d\"} /--><!-- /wp:navigation -->[end]"
+  },
+  {
+   "id": "navigation-context",
+   "title": "on a post: a menu's blocks see the navigation's attributes and no post, the block's own blocks see the post",
+   "url": "/?p={id:alpha}",
+   "writes": {
+    "posts": [
+     {
+      "ref": "childa",
+      "id": 1016,
+      "type": "page",
+      "title": "Child A",
+      "dateLocal": "2025-01-02 09:00:00",
+      "parentRef": "parent",
+      "menuOrder": 2,
+      "status": "draft"
+     },
+     {
+      "ref": "childb",
+      "id": 1017,
+      "type": "page",
+      "title": "Child B",
+      "dateLocal": "2025-01-03 09:00:00",
+      "parentRef": "parent",
+      "menuOrder": 1,
+      "status": "draft"
+     },
+     {
+      "ref": "nav-ctx",
+      "id": 1834,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:post-title /--><!-- wp:page-list /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     }
+    ]
+   },
+   "markup": "[ref]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ref\",\"ref\":{id:nav-ctx},\"submenuVisibility\":\"click\"} /-->[inline]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"inline\",\"submenuVisibility\":\"always\"} --><!-- wp:post-title /--><!-- wp:page-list /--><!-- /wp:navigation -->[end]"
+  },
+  {
+   "id": "navigation-synced-ring",
+   "title": "a menu holding a synced pattern that holds a navigation of that menu: the synced pattern's guard stops the ring",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "nav-ring",
+      "id": 1835,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"r\",\"url\":\"https://example.com/r\"} /--><!-- wp:block {\"ref\":{id:nav-ring-block}} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-ring-block",
+      "id": 1836,
+      "type": "wp_block",
+      "title": "S",
+      "content": "<!-- wp:paragraph --><p>s</p><!-- /wp:paragraph --><!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"ring-inner\",\"ref\":{id:nav-ring}} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     }
+    ]
+   },
+   "markup": "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"synced\",\"ref\":{id:nav-ring}} /-->"
+  },
+  {
+   "id": "navigation-inline-synced",
+   "title": "an inline navigation holding a synced pattern that holds a navigation writes nothing (WordPress's first render of its blocks puts the pattern's blocks in them); a draft, protected or missing one does not stop it",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "nav-leaf",
+      "id": 1837,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"leaf\",\"url\":\"https://example.com/leaf\"} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-sync",
+      "id": 1838,
+      "type": "wp_block",
+      "title": "S",
+      "content": "<!-- wp:group --><div class=\"wp-block-group\"><!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"x\",\"ref\":{id:nav-leaf}} /--></div><!-- /wp:group -->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-plain",
+      "id": 1839,
+      "type": "wp_block",
+      "title": "P",
+      "content": "<!-- wp:paragraph --><p>plain</p><!-- /wp:paragraph -->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-outer",
+      "id": 1840,
+      "type": "wp_block",
+      "title": "O",
+      "content": "<!-- wp:paragraph --><p>o</p><!-- /wp:paragraph --><!-- wp:block {\"ref\":{id:nav-sync}} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-dsync",
+      "id": 1841,
+      "type": "wp_block",
+      "title": "D",
+      "status": "draft",
+      "content": "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"d\",\"ref\":{id:nav-leaf}} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-psync",
+      "id": 1842,
+      "type": "wp_block",
+      "title": "L",
+      "password": "pw",
+      "content": "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"l\",\"ref\":{id:nav-leaf}} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-holder",
+      "id": 1843,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- wp:block {\"ref\":{id:nav-sync}} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     }
+    ]
+   },
+   "markup": "[sync]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"o-sync\"} --><!-- wp:navigation-link {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- wp:block {\"ref\":{id:nav-sync}} /--><!-- /wp:navigation -->[plain]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"o-plain\"} --><!-- wp:navigation-link {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- wp:block {\"ref\":{id:nav-plain}} /--><!-- /wp:navigation -->[nested]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"o-nested\"} --><!-- wp:navigation-link {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- wp:block {\"ref\":{id:nav-outer}} /--><!-- /wp:navigation -->[draft]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"o-draft\"} --><!-- wp:navigation-link {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- wp:block {\"ref\":{id:nav-dsync}} /--><!-- /wp:navigation -->[protected]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"o-protected\"} --><!-- wp:navigation-link {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- wp:block {\"ref\":{id:nav-psync}} /--><!-- /wp:navigation -->[submenu]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"o-submenu\"} --><!-- wp:navigation-link {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- wp:navigation-submenu {\"label\":\"S\",\"url\":\"/s\"} --><!-- wp:block {\"ref\":{id:nav-sync}} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation -->[missing]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"o-missing\"} --><!-- wp:navigation-link {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- wp:block {\"ref\":999999} /--><!-- /wp:navigation -->[end]"
+  },
+  {
+   "id": "navigation-synced-in-menu",
+   "title": "the same synced pattern in a menu: its navigation renders inside the menu's",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "nav-leaf",
+      "id": 1837,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"leaf\",\"url\":\"https://example.com/leaf\"} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-sync",
+      "id": 1838,
+      "type": "wp_block",
+      "title": "S",
+      "content": "<!-- wp:group --><div class=\"wp-block-group\"><!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"x\",\"ref\":{id:nav-leaf}} /--></div><!-- /wp:group -->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-plain",
+      "id": 1839,
+      "type": "wp_block",
+      "title": "P",
+      "content": "<!-- wp:paragraph --><p>plain</p><!-- /wp:paragraph -->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-outer",
+      "id": 1840,
+      "type": "wp_block",
+      "title": "O",
+      "content": "<!-- wp:paragraph --><p>o</p><!-- /wp:paragraph --><!-- wp:block {\"ref\":{id:nav-sync}} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-dsync",
+      "id": 1841,
+      "type": "wp_block",
+      "title": "D",
+      "status": "draft",
+      "content": "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"d\",\"ref\":{id:nav-leaf}} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-psync",
+      "id": 1842,
+      "type": "wp_block",
+      "title": "L",
+      "password": "pw",
+      "content": "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"l\",\"ref\":{id:nav-leaf}} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-holder",
+      "id": 1843,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- wp:block {\"ref\":{id:nav-sync}} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     }
+    ]
+   },
+   "markup": "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"r\",\"ref\":{id:nav-holder}} /-->"
+  },
+  {
+   "id": "navigation-global-post",
+   "title": "on a post, a ref of 0 and a navigationMenuId of null name the global post: nothing; WordPress writes the post's blocks (none: its content is free text) in an empty navigation",
+   "url": "/?p={id:alpha}",
+   "markup": "[zero]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"zero\",\"ref\":0} /-->[null]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"null\",\"navigationMenuId\":null} /-->[end]"
+  },
+  {
+   "id": "navigation-inline-synced-saved-inner",
+   "title": "a synced pattern's blocks take the place of the block's saved inner blocks: a navigation saved inside a published pattern's block does not stop the inline navigation, one inside a draft's does; a private synced pattern is not expanded",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "nav-leaf2",
+      "id": 1844,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"leaf\",\"url\":\"https://example.com/leaf\"} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-sync2",
+      "id": 1845,
+      "type": "wp_block",
+      "title": "S",
+      "content": "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"x\",\"ref\":{id:nav-leaf2}} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-psync2",
+      "id": 1846,
+      "type": "wp_block",
+      "title": "Pv",
+      "status": "private",
+      "content": "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"pv\",\"ref\":{id:nav-leaf2}} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-plainp",
+      "id": 1847,
+      "type": "wp_block",
+      "title": "PP",
+      "content": "<!-- wp:paragraph --><p>pp</p><!-- /wp:paragraph -->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-draftp",
+      "id": 1848,
+      "type": "wp_block",
+      "title": "DP",
+      "status": "draft",
+      "content": "<!-- wp:paragraph --><p>dp</p><!-- /wp:paragraph -->",
+      "dateLocal": "2024-01-01 00:00:00"
+     }
+    ]
+   },
+   "markup": "[expanded]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"o-expanded\"} --><!-- wp:navigation-link {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- wp:block {\"ref\":{id:nav-plainp}} --><!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"saved\"} /--><!-- /wp:block --><!-- /wp:navigation -->[kept]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"o-kept\"} --><!-- wp:navigation-link {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- wp:block {\"ref\":{id:nav-draftp}} --><!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"saved2\"} /--><!-- /wp:block --><!-- /wp:navigation -->[private]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"o-private\"} --><!-- wp:navigation-link {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- wp:block {\"ref\":{id:nav-psync2}} /--><!-- /wp:navigation -->[end]"
+  },
+  {
+   "id": "navigation-inline-synced-loop",
+   "title": "a synced pattern holding a navigation inside a query loop's post template is not expanded (WordPress renders the template from copies), so the inline navigation renders",
+   "url": "/",
+   "writes": {
+    "posts": [
+     {
+      "ref": "nav-leaf2",
+      "id": 1844,
+      "type": "wp_navigation",
+      "title": "",
+      "content": "<!-- wp:navigation-link {\"label\":\"leaf\",\"url\":\"https://example.com/leaf\"} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-sync2",
+      "id": 1845,
+      "type": "wp_block",
+      "title": "S",
+      "content": "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"x\",\"ref\":{id:nav-leaf2}} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-psync2",
+      "id": 1846,
+      "type": "wp_block",
+      "title": "Pv",
+      "status": "private",
+      "content": "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"pv\",\"ref\":{id:nav-leaf2}} /-->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-plainp",
+      "id": 1847,
+      "type": "wp_block",
+      "title": "PP",
+      "content": "<!-- wp:paragraph --><p>pp</p><!-- /wp:paragraph -->",
+      "dateLocal": "2024-01-01 00:00:00"
+     },
+     {
+      "ref": "nav-draftp",
+      "id": 1848,
+      "type": "wp_block",
+      "title": "DP",
+      "status": "draft",
+      "content": "<!-- wp:paragraph --><p>dp</p><!-- /wp:paragraph -->",
+      "dateLocal": "2024-01-01 00:00:00"
+     }
+    ]
+   },
+   "markup": "[ptpl]<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"o-ptpl\"} --><!-- wp:navigation-link {\"label\":\"a\",\"url\":\"https://example.com/a\"} /--><!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":1,\"postType\":\"post\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:block {\"ref\":{id:nav-sync2}} /--><!-- /wp:post-template --></div><!-- /wp:query --><!-- /wp:navigation -->[end]"
+  }
+ ]
+}
