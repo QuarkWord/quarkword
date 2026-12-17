@@ -315,7 +315,7 @@ public final class BuiltInPostTypes {
                         "create_posts"))
                 .mapMetaCap(true)
                 .supports(List.of("title", "editor", "revisions"))
-                .showInRest(false)
+                .showInRest(true)
                 .restBase("navigation")
                 .noQueryVar()
                 .rewrite(false)

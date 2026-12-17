@@ -264,6 +264,26 @@ not given, as PHP's `empty()` says; all three missing find nothing), the lowest 
 compared as a save by the caller stores it (trimmed, filtered when the caller's saves are), ignoring case; the date is
 the post's local date in the site's zone, to the second.
 
+### The fallback navigation menu
+
+`NavigationFallbacks` is the menu WordPress falls back to when a navigation names none.
+`mostRecentPublished()` is the newest published `wp_navigation` of the current site, by date and then by the highest
+id (WordPress orders by date alone and leaves a tie to its database), read as anyone may read a published menu; a
+draft, pending, scheduled, private or trashed menu is never answered, whoever asks. The navigation block of the
+core-blocks module renders it, and its page list when there is none.
+
+`ensure(author)` is WordPress's fallback for a writer: the newest published menu, else a new published
+`wp_navigation` titled "Navigation", slug `navigation` (made unique as any slug is: `navigation-2` past a draft that
+holds it), content `<!-- wp:page-list /-->`, authored by `author` (an empty author is no author, as WordPress's
+page-view creation writes). It is saved through `Posts.create` with every rule of a save. The caller needs the menus'
+`create_posts` and `publish_posts` (both `edit_theme_options`), and their `edit_others_posts` for an author other than
+the caller; a refusal comes before any lock or write and leaves the caller's transaction usable. Concurrent calls
+on one site create one menu: after the unlocked read finds none, the call takes the author's profile lock and the
+site's post lock, reads again, and creates only when it still finds none, so every caller answers the same menu.
+WordPress creates this menu during the first page view of a navigation without a menu, for any visitor; QuarkWord
+never writes during a page view (core-blocks D69), so the menu is created only by the REST fallback route
+(rest-wp-v2) and at the end of an import (import-wxr).
+
 ### Import writes
 
 `PostImports` makes the writes WordPress's importer makes below `wp_insert_post`. Each needs the `import` capability on
@@ -295,8 +315,8 @@ there is no write for it.
 
 The built-in types are `post`, `page`, `attachment`, `wp_block`, and the four types that store what the site editor
 writes: `wp_template`, `wp_template_part`, `wp_global_styles` and `wp_navigation`, with WordPress's labels, flags,
-supports and capabilities (all but `wp_global_styles`'s reading need `edit_theme_options`). Those four are not shown in
-REST yet (D43). The built-in statuses are WordPress's twelve
+supports and capabilities (all but `wp_global_styles`'s reading need `edit_theme_options`). `wp_navigation` is shown in
+REST at `navigation`, as in WordPress; the other three are not yet (D43). The built-in statuses are WordPress's twelve
 (`publish`, `future`, `draft`, `pending`, `private`, `trash`, `auto-draft`, `inherit` and the four `request-*`
 statuses). Register a type with `@PostType` on any application class, or from an extension with core's
 `PostTypeBuildItem`, which takes every argument; register a status with `PostStatusBuildItem`. Arguments not given take
@@ -627,7 +647,7 @@ for a save. A lock refresh therefore takes the site's post lock for a moment eve
 | D40 | `PostLookups.exists` (`post_exists`) compares the title as given, so a title with a backslash is found; WordPress strips the backslash from the title it compares and never finds such a post, so its importer inserts it again on every run. The title comparison ignores case but not accents or other collation equivalences (`ß` and `ss`, full-width letters), and the type is compared exactly; WordPress's default MySQL collation ignores all of these. |
 | D41 | Of several posts `PostLookups.exists` matches, the lowest id is returned. WordPress's query has no order: it returns the first row of MySQL's plan, often by status, then date, then id, so which post it names can change with the table's size and statistics. |
 | D42 | `PostImports` writes need the `import` capability; WordPress's `add_post_meta`, `stick_post` and its importer's SQL backfills check nothing. With `skipIdentical`, `addMeta` leaves out a row whose key already holds an equal value, so importing a file again into a post it finds does not double the post's meta; WordPress's importer adds every row again. |
-| D43 | `wp_template`, `wp_template_part`, `wp_global_styles` and `wp_navigation` are registered with `show_in_rest` off until QuarkWord serves their routes: `/wp/v2/types` does not list them and there is no `/wp/v2/templates`, `/wp/v2/template-parts`, `/wp/v2/global-styles` or `/wp/v2/navigation`, which WordPress serves. |
+| D43 | `wp_template`, `wp_template_part` and `wp_global_styles` are registered with `show_in_rest` off until QuarkWord serves their routes: `/wp/v2/types` does not list them and there is no `/wp/v2/templates`, `/wp/v2/template-parts` or `/wp/v2/global-styles`, which WordPress serves. (`wp_navigation`, once in this row, is shown in REST at `/wp/v2/navigation`, as in WordPress.) |
 | D44 | Adjacent posts compare the stored GMT dates, so two posts dated within the hour a daylight-saving change repeats can be ordered differently from WordPress, which compares local date texts. Archive and calendar counts group by the local date the site's current zone gives (see D3), with the zone's offsets written into the statement, so MySQL needs no time-zone tables. A limit of 0 lists no group, as WordPress lists none, but without WordPress's database error. |
 | D45 | A seeded random order (`orderby` holding `RAND(n)`) is random in QuarkWord: the same seed gives a different order on each query, where WordPress's MySQL `RAND(n)` gives the same order every time. A seed would need a per-database form (PostgreSQL seeds its generator per session, not per expression), and a repeatable random order serves no reader. |
 

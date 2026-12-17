@@ -28,8 +28,8 @@ import org.quarkword.security.MetaCapabilityNames;
 
 /**
  * The types WordPress registers to store navigation menus, templates, template parts and global styles: registered
- * with WordPress 7.1.3's arguments (the expected values are its {@code get_post_type_object} for each type), and
- * left out of the REST API.
+ * with WordPress 7.1.3's arguments (the expected values are its {@code get_post_type_object} for each type); the
+ * navigation menus are shown in the REST API, as WordPress shows them, the other three are left out of it.
  */
 class CoreStorageTypesDbTest {
 
@@ -69,15 +69,15 @@ class CoreStorageTypesDbTest {
     }
 
     @Test
-    void typesAreRegisteredButNotInRest() throws Exception {
+    void typesAreRegisteredAndOnlyMenusAreInRest() throws Exception {
         JsonNode wordpress = wordpress();
         SoftAssertions soft = new SoftAssertions();
         for (String key : KEYS) {
             JsonNode expected = wordpress.get(key);
             PostTypeDefinition type = types.find(key).orElseThrow();
             soft.assertThat(type.builtIn()).as(key).isTrue();
-            // registered for storage only until the REST routes for these types exist
-            soft.assertThat(type.showInRest()).as(key).isFalse();
+            // navigation menus have their REST routes; the others are stored only until theirs exist
+            soft.assertThat(type.showInRest()).as(key).isEqualTo(key.equals("wp_navigation"));
             soft.assertThat(type.restBase())
                     .as(key)
                     .contains(expected.get("rest_base").textValue());
