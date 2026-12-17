@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -34,6 +33,10 @@ class ElementsTest {
         SupportTestBlocks.extra = JSON.createObjectNode();
     }
 
+    /**
+     * The recorded items this module renders alone. Item 171 nests a {@code core/site-title}, which only the core blocks
+     * module renders (README D1); that module's {@code ElementsWithCoreBlocksTest} compares it with WordPress.
+     */
     static Stream<Integer> items() {
         return Stream.concat(
                 Stream.of(30), Stream.concat(IntStream.rangeClosed(86, 100).boxed(), Stream.of(170)));
@@ -63,17 +66,6 @@ class ElementsTest {
                 .properties()
                 .forEach(e -> inline.put(e.getKey(), e.getValue().asText()));
         assertThat(page.inline()).as("BT-G" + g + " inline styles").isEqualTo(inline);
-    }
-
-    @Test
-    @Disabled(
-            "core/site-title renders through its own renderer (bt-171), which blocks-render does not have and the core"
-                    + " blocks module does not provide yet")
-    void dynamicBlocksInsideAnElementsGroupAreUnaffected() {
-        assertRecorded(
-                171,
-                SupportsPipelines.page(
-                        THEME, ReaderItems.readerD(171).path("markup").asText()));
     }
 
     private static String dyn(String className, String style) {
