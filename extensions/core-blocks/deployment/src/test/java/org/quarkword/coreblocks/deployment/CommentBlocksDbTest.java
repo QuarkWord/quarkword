@@ -2,6 +2,8 @@ package org.quarkword.coreblocks.deployment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.agroal.api.AgroalDataSource;
+import io.quarkus.agroal.DataSource;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
 import java.util.List;
@@ -102,6 +104,10 @@ class CommentBlocksDbTest {
 
     @Inject
     LinkBuilder links;
+
+    @Inject
+    @DataSource("quarkword")
+    AgroalDataSource dataSource;
 
     private String home;
 
@@ -464,6 +470,37 @@ class CommentBlocksDbTest {
         for (String cast : List.of("1", "true", "[1]", "{\"a\":1}", "null", "1e400")) {
             assertEmpty(render("<!-- wp:rss {\"feedURL\":" + cast + "} /-->", none(), null));
         }
+    }
+
+    @Test
+    void rssOnASiteAddressApartFromItsHome() throws Exception {
+        String home = home();
+        String site = home + "/wp";
+        List<String> row =
+                Jdbc.firstRow(dataSource, "select value from qw_option where site_id = 1 and name = 'siteurl'");
+        assertThat(row).as("the main site's siteurl").hasSize(1);
+        siteUrl("\"" + site + "\"");
+        try {
+            assertThat(CoreRenders.inRequest(scope -> links.siteUrl()).html()).isEqualTo(site);
+            // the site address, with trailing slashes and backslashes, and the home address: WordPress's notice
+            for (String own : List.of(site, site + "/", site + "\\\\/", home)) {
+                Rendered rendered = render("<!-- wp:rss {\"feedURL\":\"" + own + "\"} /-->", none(), null);
+                assertThat(rendered.html()).as(own).isEqualTo(OWN_SITE);
+                assertThat(rendered.styles()).as(own).containsExactly("wp-block-rss");
+            }
+            // another letter case, scheme or path: WordPress fetches it, QuarkWord writes nothing (README D72)
+            for (String other : List.of(home + "/WP", site.replaceFirst("^http:", "https:"), site + "/feed")) {
+                assertEmpty(render("<!-- wp:rss {\"feedURL\":\"" + other + "\"} /-->", none(), null));
+            }
+        } finally {
+            siteUrl(row.get(0));
+        }
+    }
+
+    private void siteUrl(String json) {
+        String value = TestDb.kind().equals("postgresql") ? "cast(? as json)" : "?";
+        Jdbc.update(
+                dataSource, "update qw_option set value = " + value + " where site_id = 1 and name = 'siteurl'", json);
     }
 
     @Test

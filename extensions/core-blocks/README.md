@@ -1367,7 +1367,9 @@ blocks module's, and the oEmbed limit blocks-render's:
   and MySQL) with values taken from WordPress 7.1.3 runs, and `HostileSiteBlocksTest` checks stored site values,
   saved attributes and requests built to hurt a page (a megabyte name, tagline or request address, NULs, PHP's casts
   of a level, a logo width or the log-in block's flags, the forms of the logo option) against WordPress's output, each
-  render within its bound.
+  render within its bound. `ElementsWithCoreBlocksTest` renders the site title and a navigation link with the block
+  supports blocks-render compares without them (a group's element colours around them, the title's own element colours
+  and wrapper attributes, a link's `:hover` state), with the values of WordPress 7.1.3 runs.
 - The structure blocks have hand tests (`SyncedPatternDbTest`, `PatternTest`, `TemplatePartDbTest` and
   `StructureHooksDbTest`) with values taken from WordPress 7.1.3 runs. `SiteVisibilityDbTest` checks what they show
   to a visitor, an author and an administrator, `SiteBlocksIsolationDbTest` that two requests rendering the same
@@ -1441,10 +1443,10 @@ blocks module's, and the oEmbed limit blocks-render's:
   and styles of WordPress 7.1.3 runs on a site whose posts are closed to comments: the full tree, each block alone
   with attributes and saved markup, a protected post, no post, the count's `textAlign` casts and supports and its
   items in a post template, the comment pagination's content, layouts and password check, latest comments' flags,
-  text setting and casts, the blocks each one renders inside it, rss on its own address and elsewhere, and posts open
-  to comments (D71). They have the render cases of `f5-comments.json`. `HostileSiteBlocksTest` checks a megabyte of
-  saved markup and class names on each block that writes nothing, the count, latest comments and the pagination,
-  and megabyte and NUL rss addresses.
+  text setting and casts, the blocks each one renders inside it, rss on its own address (the home or the site
+  address, on a site where the two differ too) and elsewhere, and posts open to comments (D71). They have the render
+  cases of `f5-comments.json`. `HostileSiteBlocksTest` checks a megabyte of saved markup and class names on each block
+  that writes nothing, the count, latest comments and the pagination, and megabyte and NUL rss addresses.
 
 ## Differences from WordPress
 
