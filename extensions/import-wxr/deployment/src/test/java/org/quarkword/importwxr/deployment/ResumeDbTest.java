@@ -150,15 +150,18 @@ class ResumeDbTest {
         // the attachment's file is stored and its post written; the node dies before the batch commits. Here another
         // worker's claim makes the batch fail in its place, so the file stays as a dead process leaves it.
         AtomicReference<ImportId> running = new AtomicReference<>();
+        AtomicBoolean claimed = new AtomicBoolean();
         AtomicBoolean died = new AtomicBoolean();
         List<String> filesWhenItDied = new ArrayList<>();
         probe.whenAdded(created -> {
-            if (created.post().title().equals("Att 20") && died.compareAndSet(false, true)) {
+            if (created.post().title().equals("Att 20") && claimed.compareAndSet(false, true)) {
                 filesWhenItDied.addAll(AttachmentWorld.files(site));
                 Jdbc.update(
                         dataSource,
                         "update qw_import_job set version = version + 1 where id = ?",
                         running.get().value());
+                // set last, so the test thread sees the file list once it sees the flag
+                died.set(true);
             }
         });
         List<String> temporaryBefore = temporaryFiles();
