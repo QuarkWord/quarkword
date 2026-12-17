@@ -21,7 +21,8 @@ import org.junit.jupiter.params.provider.MethodSource;
  * README, the front-end scenarios' file ({@code wp-front-parity-known-differences.txt}) with the front extension's.
  * Every label an entry uses is a row of the table, so an entry never cites a difference the README does not explain,
  * and every row is used by at least one entry (a scenario that shows it, or a {@code none} line saying why none can),
- * so the file is complete. Reads the files only: no application, no database.
+ * so the file is complete. A row that reads "(no longer a difference: ...)" keeps its label and must not be used.
+ * Reads the files only: no application, no database.
  */
 class KnownDifferenceLabelsTest {
 
@@ -36,6 +37,8 @@ class KnownDifferenceLabelsTest {
     static final Path README_FRONT = Path.of("..", "..", "extensions", "front", "README.md");
 
     static final String TABLE = "## Differences from WordPress";
+
+    static final String RETIRED = "(no longer a difference";
 
     static Stream<Arguments> pairs() {
         return Stream.of(Arguments.of(KNOWN, README), Arguments.of(KNOWN_FRONT, README_FRONT));
@@ -68,7 +71,10 @@ class KnownDifferenceLabelsTest {
         return new ArrayList<>(labels);
     }
 
-    /** The first cell of each row of the differences table, from its heading to the next heading. */
+    /**
+     * The first cell of each current row of the differences table, from its heading to the next heading: a retired row
+     * is left out.
+     */
     static List<String> readmeLabels(List<String> lines) {
         List<String> labels = new ArrayList<>();
         boolean inTable = false;
@@ -81,7 +87,7 @@ class KnownDifferenceLabelsTest {
                 continue;
             }
             int end = line.indexOf(" |", 2);
-            if (end > 2) {
+            if (end > 2 && !line.substring(end + 2).strip().startsWith(RETIRED)) {
                 labels.add(line.substring(2, end).strip());
             }
         }
