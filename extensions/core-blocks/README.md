@@ -306,10 +306,12 @@ stored parents' slugs, as WordPress's does, whoever may read those parents.
   holds a `core/nextpage` block, with `]]>` written `]]&gt;`, then through the `the_content` filters, in a `div` (or the
   `tagName` `main`, `section` or `article`, in any case) with the class `entry-content`. Nothing is written without a
   context `postId`, without a global post, or when the result is empty or `0`. The block is guarded per request by
-  its context `postId`, read as a PHP array key, as WordPress's static guard is: a post-content block nested in one
-  for the same id writes nothing, so a post holding the block shows its content once; siblings render in full, and a
+  the post id PHP's `(int)` reads from its context `postId` (`5`, `"5"`, `" 5"`, `"05"` and `"5.0"` are one key,
+  where WordPress's static guard keys the value as a PHP array key and tells the texts apart, blocks-render D11): a
+  post-content block nested in one for the same id writes nothing, so a post holding the block shows its content once; siblings render in full, and a
   plain `the_content` pass over such a post is not guarded, so its content shows twice there, as in WordPress. A
-  chain of posts showing one another stops at the first post seen again, or at the request's render depth (blocks-render's D11). A
+  chain of posts showing one another stops at the first post seen again, or at the request's render depth (blocks-render's D11);
+  past the request's render budget (D11 too) the block writes nothing. A
   `postId` that is a list or an object, which no core block provides and on which WordPress stops the page, writes
   nothing (D46).
 - `core/post-excerpt` (`PostExcerptRenderer`): `get_the_excerpt` of the context post, asked for at 101 words (and
@@ -819,10 +821,11 @@ no-results and total) each build the query from the block context's `query` and 
   numeric text by its integer part (`"7.9"`, `" 7"`, `7.9` and `"7e0"` name post 7), and nothing else. A missing
   post, one the viewer may not read, a post of another type, and a synced pattern that is not published or has a
   password write nothing, whoever views (an administrator who may read a private one included). The block is guarded
-  by its `ref` for the request, as a PHP array key reads it (`7`, `"7"` and `7.9` are one key, `" 7"` and `"7.9"`
-  others): a synced pattern holding itself, or a ring of them, shows each once, and the guarded copy writes
-  nothing (WordPress prints a "block rendering halted" message there only on a debug install that displays
-  errors). The stored content gets its
+  for the request by the post id its `ref` names (`7`, `"7"`, `" 7"`, `"07"`, `"7.0"` and `7.9` are one key; WordPress
+  keys the `ref` as a PHP array key, so there a synced pattern holding its own id spelled another way renders once
+  more per spelling, blocks-render D11): a synced pattern holding itself, or a ring of them, shows each once, and the
+  guarded copy writes nothing (WordPress prints a "block rendering halted" message there only on a debug install that
+  displays errors). Past the request's render budget (blocks-render D11) the pattern's blocks render as nothing. The stored content gets its
   `[embed]` shortcodes (and no other shortcode), then `autoembed`, then the block-hooks pass for the post; its parsed
   blocks then replace the block's inner blocks and render, not dynamic, with the context available to the block
   (`pattern/overrides` from its `content`, which no block reads before block bindings are processed). No
@@ -845,7 +848,7 @@ no-results and total) each build the query from the block context's `query` and 
   private or trashed part is never used, whoever views; no part writes nothing. The block is guarded for the request
   by `theme//slug` with the slug as written, only while the part's blocks render: a part holding itself, or a ring
   of parts, shows each once, and the guarded copy writes nothing (a debug install of WordPress that displays errors
-  prints a message there). The content gets WordPress's block content filters (`shortcode_unautop`,
+  prints a message there); past the request's render budget (blocks-render D11) the block writes nothing. The content gets WordPress's block content filters (`shortcode_unautop`,
   `do_shortcode`, `do_blocks`, `wptexturize`, `convert_smilies`, the content tags in the `template_part_<area>`
   context, `autoembed`; no `wpautop`), and every `]]>` becomes `]]&gt;`. The area is the part's `header`, `footer` or
   `navigation-overlay`, anything else `uncategorized`; a header part's media are in the viewport wherever it renders.
@@ -939,6 +942,9 @@ no-results and total) each build the query from the block context's `query` and 
     view writes nothing (D69): the posts module's `NavigationFallbacks` creates that "Navigation" menu, for the REST
     route `/wp-block-editor/v1/navigation-fallback` (a user who may create menus, as the editor asks when it opens a
     navigation without one) and at the end of an import.
+
+  A navigation whose blocks come from a post (its menu, or the fallback's menu or page list) writes nothing past the
+  request's render budget (blocks-render D11).
 
   A navigation whose blocks hold a `core/navigation` at any depth writes nothing (WordPress's only nesting guard): a
   menu naming itself, or a navigation inside another's own blocks. For its own inner blocks a navigation held by a
@@ -1220,7 +1226,10 @@ blocks module's, and the oEmbed limit blocks-render's:
   WordPress's `tag_escape` leaves it unchanged, as WordPress writes it, so a saved `script` or `style` puts the part
   inside that element. Any author can save a template-part block with `tagName` `script` in a post, since the block
   attribute filter keeps a plain `script` as WordPress's does; the tag wraps only the site's own part, which a user who
-  may edit the site's templates (`edit_theme_options`) writes.
+  may edit the site's templates (`edit_theme_options`) writes. What lands inside the element is the part's rendered
+  content, including what its dynamic blocks print (a post content, a post title or a query loop shows posts that
+  authors wrote), so a part saved with such a tag can put author-written markup inside a `script`, `style`,
+  `textarea` or similar element, as in WordPress.
 - **Navigation links lead where their editors point.** A navigation link's or submenu's `url` passes `esc_url` (after
   `maybe_urldecode` for a link), so `javascript:`, `data:` and `vbscript:` give an empty `href` and a quote never ends
   the attribute, but any `http`, `https`, `mailto` or relative address is kept. Labels and descriptions pass
@@ -1232,7 +1241,9 @@ blocks module's, and the oEmbed limit blocks-render's:
   page list without creating the "Navigation" menu WordPress creates during a page view (D69), so a visitor's request
   never writes. Synced patterns, patterns, template parts and navigations that reach themselves (a menu naming itself,
   a part including itself, a pattern ring) stop at WordPress's guards, and every chain stops at the request's render
-  depth on a worker thread, interpreted too.
+  depth on a worker thread, interpreted too. Structures that hold the same stored blocks many times over (a synced
+  pattern holding several references to another, on many levels) stop at the request's render budget (blocks-render
+  D11), where WordPress renders every copy until PHP's memory or time limit stops the request.
 - **Cover backgrounds fetch as WordPress does, through the outbound checks.** A cover's embedded video asks the oEmbed
   provider on every page view that renders it, as WordPress asks, but only an allow-listed provider of the oembed
   module, through the outbound module's address checks (no loopback, private, link-local or metadata address), time
@@ -1548,7 +1559,7 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D67 | (no longer a difference: date links write the year as given, as WordPress does) |
 | D68 | (no longer a difference: the block renderer endpoint gives its query string to the renderers, so the calendar reads its `w` as WordPress reads `$_GET['w']`) |
 | D69 | A navigation without a usable menu renders the page list on the page view and writes nothing. WordPress, finding no published `wp_navigation` post, creates one titled "Navigation" holding the page list during the page view, even for a visitor (its `post_author` 0), and later page views read it; a QuarkWord page view never writes it. The page shows the same blocks; the difference is the stored post. QuarkWord creates that menu in two places only: the REST route `/wp-block-editor/v1/navigation-fallback`, for a user who may create menus (as WordPress's route does), and the end of an import (import-wxr D70), where WordPress's importer creates none. |
-| D70 | A navigation whose `ref` (or `navigationMenuId`) names a published post that is not a `wp_navigation` (a page, a post, a synced pattern, an attachment, or the page's global post when the value is `0`) writes nothing. WordPress writes that post's blocks inside the `<nav>`, with its title as the name, so a menu block can show any published post's content where a menu belongs. Unless the post's blocks hold a navigation (WordPress's nesting guard then writes nothing there either), the navigation's own name is counted and, when it is responsive, its own modal id taken, as in WordPress; the ids the post's own blocks would take in WordPress (a search block's, for example) are not. A missing post and a menu that is not published behave as in WordPress. |
+| D70 | A navigation whose `ref` (or `navigationMenuId`) names a published post that is not a `wp_navigation` (a page, a post, a synced pattern, an attachment, or the page's global post when the value is one PHP calls empty: `0`, `"0"`, `""`, false or null) writes nothing. WordPress writes that post's blocks inside the `<nav>`, with its title as the name, so a menu block can show any published post's content where a menu belongs. Unless the post's blocks hold a navigation (WordPress's nesting guard then writes nothing there either), the navigation's own name is counted, the post's submenus set the request's "has submenus" flag (and an interactive navigation queues its script module) and, when it is responsive, its own modal id is taken, as in WordPress; the ids the post's own blocks would take in WordPress (a search block's, for example) are not. A missing post and a menu that is not published behave as in WordPress. |
 | D71 | Every post counts as closed to comments, with no comments: QuarkWord stores no comments before the comments module. A post whose comments are open renders nothing for `core/comments` and its blocks, the comment form block, the comments link and the hidden legacy `core/post-comments`, where WordPress writes the comment form (posting to `wp-comments-post.php`), a "No comments" link and the legacy block's form. post-comments-count writes `0` and latest-comments "No comments to show." on both. |
 | D72 | The rss block writes nothing, as QuarkWord fetches no outbound feed in this version; WordPress fetches the feed and lists its items, or writes an error notice visitors see when the fetch fails or the feed is empty. A `feedURL` that is the site's own address writes WordPress's notice on both, as no fetch is involved. |
 | D73 | loginout's `displayLoginAsForm` for a visitor renders the log-in link, keeping WordPress's `has-login-form` class; the link follows `redirectToCurrent`, where WordPress's form always returns to the current address (its hidden `redirect_to`). QuarkWord signs users in through its identity provider, never through a front-end password form; WordPress prints `wp_login_form` (a form posting a user name and password to `wp-login.php`). The log-out link carries no `_wpnonce`, where WordPress adds a per-user nonce that its `wp-login.php` checks before it signs the user out. |

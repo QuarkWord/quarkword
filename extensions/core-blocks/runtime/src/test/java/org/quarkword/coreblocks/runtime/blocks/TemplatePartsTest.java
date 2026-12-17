@@ -2,7 +2,16 @@ package org.quarkword.coreblocks.runtime.blocks;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.quarkus.security.ForbiddenException;
+import io.quarkus.security.UnauthorizedException;
+import java.lang.reflect.Proxy;
+import java.util.Optional;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
+import org.quarkword.blocksrender.BlockRenders;
+import org.quarkword.blocksrender.TemplatePartFiles;
+import org.quarkword.posts.Posts;
+import org.quarkword.taxonomy.Terms;
 
 /** The template part helpers against WordPress 7.1.3's {@code validate_file}, {@code tag_escape} and area tags. */
 class TemplatePartsTest {
@@ -90,5 +99,41 @@ class TemplatePartsTest {
         assertThat(TemplateParts.areaTag("footer")).isEqualTo("footer");
         assertThat(TemplateParts.areaTag("navigation-overlay")).isEqualTo("div");
         assertThat(TemplateParts.areaTag("uncategorized")).isEqualTo("div");
+    }
+
+    @Test
+    void aReadTheViewerMayNotMakeIsNoPart() {
+        // the published-part query refused (as Posts refuses a viewer who may not read the type): no database part,
+        // and the file lookup decides, as RenderScope.post reads a post it may not read
+        for (RuntimeException refusal :
+                new RuntimeException[] {new ForbiddenException(), new UnauthorizedException()}) {
+            Posts posts = proxy(Posts.class, method -> {
+                if (method.equals("query")) {
+                    throw refusal;
+                }
+                throw new UnsupportedOperationException(method);
+            });
+            TemplatePartFiles files = proxy(TemplatePartFiles.class, method -> {
+                if (method.equals("find")) {
+                    return Optional.empty();
+                }
+                throw new UnsupportedOperationException(method);
+            });
+            Terms terms = proxy(Terms.class, method -> {
+                throw new UnsupportedOperationException(method);
+            });
+            BlockRenders renders = proxy(BlockRenders.class, method -> {
+                throw new UnsupportedOperationException(method);
+            });
+            assertThat(TemplateParts.find(
+                            "quarkword", "header", new TemplateParts.Sources(posts, terms, files, renders)))
+                    .as(refusal.getClass().getSimpleName())
+                    .isEmpty();
+        }
+    }
+
+    private static <T> T proxy(Class<T> type, Function<String, Object> answer) {
+        return type.cast(Proxy.newProxyInstance(
+                type.getClassLoader(), new Class<?>[] {type}, (self, method, args) -> answer.apply(method.getName())));
     }
 }
