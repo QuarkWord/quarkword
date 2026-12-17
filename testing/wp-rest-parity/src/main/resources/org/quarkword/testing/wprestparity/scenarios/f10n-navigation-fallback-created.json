@@ -1,0 +1,50 @@
+{
+  "id": "f10n",
+  "rule": "the navigation fallback on a site without a published menu (/wp-block-editor/v1/navigation-fallback): the administrator's request creates the published menu \"Navigation\" with the page list as its content, authored by the caller, its slug made unique past a draft menu holding \"navigation\"; a second request answers the same menu; the menu then shows in the edit and anonymous lists and in the fallback's _embed",
+  "setup": [
+    {
+      "post": "p:draft",
+      "as": "alice",
+      "type": "wp_navigation",
+      "status": "draft",
+      "title": "f10n Draft menu",
+      "fields": {
+        "content": "<!-- wp:paragraph --><p>f10n draft text</p><!-- /wp:paragraph -->",
+        "date_gmt": "2025-03-10T09:00:00",
+        "slug": "navigation"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/navigation"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp-block-editor/v1/navigation-fallback"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp-block-editor/v1/navigation-fallback"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/navigation?context=edit&status=publish,draft"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/navigation"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp-block-editor/v1/navigation-fallback?_embed"
+    }
+  ]
+}

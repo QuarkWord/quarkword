@@ -494,6 +494,31 @@ class NormalizerTest {
     }
 
     @Test
+    void navigationMenuIdsArePosts() {
+        Normalizer.Refs refs = Normalizer.Refs.of(Map.of("p:menu", 4L, "u:carol", 4L, "r:v1", 4L));
+        // the fallback's answer names a menu: its id and its self link are posts
+        assertThat(normalizer
+                        .body(
+                                json("{\"id\":4,\"_links\":{\"self\":[{\"embeddable\":true,\"href\":"
+                                        + "\"http://localhost/s/wp-json/wp/v2/navigation/4\"}]}}"),
+                                refs,
+                                "/s/",
+                                Normalizer.Kind.ofTarget("/wp-json/wp-block-editor/v1/navigation-fallback?_embed"))
+                        .toString())
+                .isEqualTo("{\"id\":\"p:menu\",\"_links\":{\"self\":[{\"embeddable\":true,\"href\":"
+                        + "\"http://{host}{site}/wp-json/wp/v2/navigation/p:menu\"}]}}");
+        // a menu of a list: its type tells a post, whatever the route
+        assertThat(normalizer
+                        .body(
+                                json("[{\"id\":4,\"type\":\"wp_navigation\"}]"),
+                                refs,
+                                "/s/",
+                                Normalizer.Kind.ofTarget("/wp-json/wp/v2/navigation"))
+                        .toString())
+                .isEqualTo("[{\"id\":\"p:menu\",\"type\":\"wp_navigation\"}]");
+    }
+
+    @Test
     void aPlainRestUrlsRouteIdsAreNormalised() {
         // a front page's Link header on a site with plain permalinks names the REST route in rest_route
         assertThat(normalizer.header(

@@ -1,0 +1,196 @@
+{
+  "id": "f10",
+  "rule": "navigation menus (/wp/v2/navigation, the posts routes of wp_navigation) and the navigation fallback (/wp-block-editor/v1/navigation-fallback): anonymous reads of the published menus only (a list, an item, a draft and a private menu refused), the embed context with its raw title and content, the edit context for the administrator and its refusal for an editor (the type's capabilities are edit_theme_options), the type at /wp/v2/types/wp_navigation, a menu's revisions, a create by the administrator and its refusal for an editor, OPTIONS of the collection; the fallback and the edit-context list refused to an anonymous caller and to every role without edit_theme_options (the contributor, who may edit posts, included), answering the newest published menu by date (a newer draft ignored) with its embeddable self link, _embed, OPTIONS, and the wp-block-editor/v1 namespace index",
+  "setup": [
+    {
+      "post": "p:old",
+      "as": "alice",
+      "type": "wp_navigation",
+      "status": "publish",
+      "title": "f10 Old menu",
+      "fields": {
+        "content": "<!-- wp:navigation-link {\"label\":\"Home\",\"url\":\"http://example.org/\",\"kind\":\"custom\"} /-->",
+        "date_gmt": "2025-01-10T09:00:00",
+        "slug": "f10-old-menu"
+      }
+    },
+    {
+      "post": "p:new",
+      "as": "alice",
+      "type": "wp_navigation",
+      "status": "publish",
+      "title": "f10 New menu",
+      "fields": {
+        "content": "<!-- wp:paragraph --><p>f10 menu text</p><!-- /wp:paragraph -->",
+        "date_gmt": "2025-02-10T09:00:00",
+        "slug": "f10-new-menu"
+      }
+    },
+    {
+      "post": "p:draft",
+      "as": "alice",
+      "type": "wp_navigation",
+      "status": "draft",
+      "title": "f10 Draft menu",
+      "fields": {
+        "content": "<!-- wp:paragraph --><p>f10 draft text</p><!-- /wp:paragraph -->",
+        "date_gmt": "2025-03-10T09:00:00"
+      }
+    },
+    {
+      "post": "p:private",
+      "as": "alice",
+      "type": "wp_navigation",
+      "status": "private",
+      "title": "f10 Private menu",
+      "fields": {
+        "content": "<!-- wp:paragraph --><p>f10 private text</p><!-- /wp:paragraph -->",
+        "date_gmt": "2025-01-20T09:00:00",
+        "slug": "f10-private-menu"
+      }
+    },
+    {
+      "revision": "r:v1",
+      "as": "alice",
+      "post": "p:new",
+      "title": "f10 New menu",
+      "content": "<!-- wp:paragraph --><p>f10 menu text, revised</p><!-- /wp:paragraph -->"
+    }
+  ],
+  "requests": [
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/navigation"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/navigation/{p:old}"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/navigation/{p:draft}"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/navigation/{p:private}"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/navigation/{p:old}?context=embed"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/navigation?context=edit&status=publish,draft,private"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/navigation/{p:old}?context=edit"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/navigation?context=edit"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/navigation/{p:private}"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/types/wp_navigation"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/types/wp_navigation?context=edit"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/navigation/{p:new}/revisions/{r:v1}"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp-block-editor/v1/navigation-fallback"
+    },
+    {
+      "as": "erin",
+      "method": "GET",
+      "target": "/wp-json/wp-block-editor/v1/navigation-fallback"
+    },
+    {
+      "as": "carol",
+      "method": "GET",
+      "target": "/wp-json/wp-block-editor/v1/navigation-fallback"
+    },
+    {
+      "as": "bob",
+      "method": "GET",
+      "target": "/wp-json/wp-block-editor/v1/navigation-fallback"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp-block-editor/v1/navigation-fallback"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp-block-editor/v1/navigation-fallback?context=edit"
+    },
+    {
+      "as": "alice",
+      "method": "GET",
+      "target": "/wp-json/wp-block-editor/v1/navigation-fallback?_embed"
+    },
+    {
+      "as": "alice",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp-block-editor/v1/navigation-fallback"
+    },
+    {
+      "as": "anonymous",
+      "method": "GET",
+      "target": "/wp-json/wp-block-editor/v1"
+    },
+    {
+      "as": "alice",
+      "method": "OPTIONS",
+      "target": "/wp-json/wp/v2/navigation"
+    },
+    {
+      "as": "bob",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/navigation",
+      "contentType": "application/json",
+      "body": "{\"title\":\"f10 Bob menu\",\"status\":\"publish\"}"
+    },
+    {
+      "as": "alice",
+      "method": "POST",
+      "target": "/wp-json/wp/v2/navigation",
+      "contentType": "application/json",
+      "body": "{\"title\":\"f10 Alice menu\",\"status\":\"draft\",\"content\":\"<!-- wp:paragraph --><p>f10 created</p><!-- /wp:paragraph -->\"}"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp-block-editor/v1/navigation-fallback"
+    },
+    {
+      "as": "dave",
+      "method": "GET",
+      "target": "/wp-json/wp/v2/navigation?context=edit"
+    }
+  ]
+}

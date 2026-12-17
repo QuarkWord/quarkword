@@ -71,6 +71,8 @@ f06-themes.json
 f07-oembed.json
 f08-media-url.json
 f09-editor-preload.json
+f10-navigation.json
+f10n-navigation-fallback-created.json
 # The front-end scenarios ("front": true): page requests, compared by status and headers.
 fr01-plain-mode.json
 fr02-default-structure.json

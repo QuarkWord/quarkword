@@ -352,7 +352,9 @@ subdirectory site `/<id>/` on each side, with the five users and their roles the
   follow: `f01` synced patterns (`/wp/v2/blocks`), `f02` pattern categories (`/wp/v2/wp_pattern_category`), `f03`
   block types (with the block-supports probes), `f04` the block renderer, `f05` block patterns and their categories,
   `f06` the themes routes on the harness theme, `f07` the oEmbed proxy's offline answers (`*.invalid` hosts, embed
-  handlers, the site's own URL), `f08` URL-mode upload refusals, `f09` the editor route's preload map. The front-end
+  handlers, the site's own URL), `f08` URL-mode upload refusals, `f09` the editor route's preload map, `f10`
+  navigation menus (`/wp/v2/navigation`) and the navigation fallback (`/wp-block-editor/v1/navigation-fallback`) on a
+  site with menus, `f10n` the fallback creating its "Navigation" menu on a site without a published one. The front-end
   scenarios follow: `fr01` plain mode, `fr02` the default structure's singles, pages and archives, `fr03` the plain to
   pretty canonical redirects, `fr04` date archives, `fr05` paging and nextpage with a static front page, `fr06` old
   slugs, old dates and the 404 guess, `fr07` and `fr07p` attachments with attachment pages off and on, `fr08` author

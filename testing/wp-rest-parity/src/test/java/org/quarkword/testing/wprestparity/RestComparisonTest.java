@@ -115,7 +115,7 @@ class RestComparisonTest {
 
     @Test
     void theQuarkWordOnlyNamespaceIsItsOwnAspect() {
-        String wp = "{\"namespaces\":[\"wp-block-editor/v1\",\"wp/v2\",\"wp-site-health/v1\"],\"routes\":{}}";
+        String wp = "{\"namespaces\":[\"wp-abilities/v1\",\"wp/v2\",\"wp-site-health/v1\"],\"routes\":{}}";
         assertThat(aspects(
                         "/wp-json/",
                         wp,
@@ -123,7 +123,7 @@ class RestComparisonTest {
                         Map.of(),
                         Map.of()))
                 .containsExactlyInAnyOrder(
-                        "req1:body:wp-only:/namespaces/wp-block-editor~1v1",
+                        "req1:body:wp-only:/namespaces/wp-abilities~1v1",
                         "req1:body:wp-only:/namespaces/wp-site-health~1v1",
                         "req1:body:qw-only:/namespaces/quarkword~1v1");
         // any other namespace QuarkWord lists still differs

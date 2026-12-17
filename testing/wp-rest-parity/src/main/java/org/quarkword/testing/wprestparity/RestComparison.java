@@ -308,8 +308,7 @@ public final class RestComparison {
     }
 
     /** The namespaces WordPress serves and QuarkWord does not serve yet. */
-    public static final Set<String> NOT_SERVED_NAMESPACES =
-            Set.of("wp-site-health/v1", "wp-block-editor/v1", "wp-abilities/v1");
+    public static final Set<String> NOT_SERVED_NAMESPACES = Set.of("wp-site-health/v1", "wp-abilities/v1");
 
     /** The namespaces only QuarkWord serves: the editor's lock, preview and draft routes. */
     public static final Set<String> QUARKWORD_ONLY_NAMESPACES = Set.of("quarkword/v1");
@@ -332,7 +331,6 @@ public final class RestComparison {
             "/wp/v2/templates",
             "/wp/v2/template-parts",
             "/wp/v2/global-styles",
-            "/wp/v2/navigation",
             "/wp/v2/font-families",
             "/wp/v2/font-collections",
             "/wp/v2/menus",

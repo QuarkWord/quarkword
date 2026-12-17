@@ -73,7 +73,6 @@ d15 req5:body* D5 _jsonp=a-b: WordPress rest_callback_invalid, QuarkWord rest_ca
 
 # D6: the index and a namespace's index list only the namespaces and routes QuarkWord serves.
 * req*:body:wp-only:*/namespaces/wp-site-health~1v1 D6 a namespace QuarkWord does not serve yet
-* req*:body:wp-only:*/namespaces/wp-block-editor~1v1 D6 a namespace QuarkWord does not serve yet
 * req*:body:wp-only:*/namespaces/wp-abilities~1v1 D6 a namespace QuarkWord does not serve yet
 * req*:body:wp-only:*/routes/~1batch~1v1* D6 routes QuarkWord does not serve yet
 * req*:body:wp-only:*/routes/~1oembed~11.0~1embed* D6 the oEmbed embed route (the local embed of a post) is not served yet
@@ -87,7 +86,6 @@ d15 req5:body* D5 _jsonp=a-b: WordPress rest_callback_invalid, QuarkWord rest_ca
 * req*:body:wp-only:*/routes/~1wp~1v2~1templates* D6 routes QuarkWord does not serve yet
 * req*:body:wp-only:*/routes/~1wp~1v2~1template-parts* D6 routes QuarkWord does not serve yet
 * req*:body:wp-only:*/routes/~1wp~1v2~1global-styles* D6 routes QuarkWord does not serve yet
-* req*:body:wp-only:*/routes/~1wp~1v2~1navigation* D6 routes QuarkWord does not serve yet
 * req*:body:wp-only:*/routes/~1wp~1v2~1font-families* D6 routes QuarkWord does not serve yet
 * req*:body:wp-only:*/routes/~1wp~1v2~1font-collections* D6 routes QuarkWord does not serve yet
 * req*:body:wp-only:*/routes/~1wp~1v2~1menus* D6 routes QuarkWord does not serve yet
@@ -113,7 +111,6 @@ d15 req5:body* D5 _jsonp=a-b: WordPress rest_callback_invalid, QuarkWord rest_ca
 * req*:body:*/wp_template D8 type not registered in QuarkWord
 * req*:body:*/wp_template_part D8 type not registered in QuarkWord
 * req*:body:*/wp_global_styles D8 type not registered in QuarkWord
-* req*:body:*/wp_navigation D8 type not registered in QuarkWord
 * req*:body:*/wp_font_family D8 type not registered in QuarkWord
 * req*:body:*/wp_font_face D8 type not registered in QuarkWord
 * req*:body:*/nav_menu D8 taxonomy not registered in QuarkWord
@@ -364,6 +361,12 @@ f03 req8:body* D50 the whole collection: WordPress lists its core block types to
 # D51 (f04): without the core-blocks module, no renderer for the core blocks WordPress renders on the server.
 f04 req26:status D51 core/archives: WordPress renders it on the server (200); without the core-blocks module QuarkWord registers no renderer for it (404 block_invalid)
 f04 req26:body* D51 core/archives: WordPress's archives list; QuarkWord's block_invalid
+# D51 (f10): a navigation menu's content renders its navigation-link block on WordPress's side only.
+f10 req1:body:/1/content/rendered D51 the menu's navigation link: WordPress renders the core block, QuarkWord without the core-blocks module renders nothing
+f10 req2:body:/content/rendered D51 the menu's navigation link: WordPress renders the core block, QuarkWord without the core-blocks module renders nothing
+f10 req5:body:/content/rendered D51 the menu's navigation link (embed context): WordPress renders the core block, QuarkWord without the core-blocks module renders nothing
+f10 req6:body:/3/content/rendered D51 the menu's navigation link (edit context): WordPress renders the core block, QuarkWord without the core-blocks module renders nothing
+f10 req7:body:/content/rendered D51 the menu's navigation link (edit context): WordPress renders the core block, QuarkWord without the core-blocks module renders nothing
 # D52, D53 (f05): no core, theme or wordpress.org patterns; the core pattern categories with QuarkWord's descriptions.
 none * D52 f05 turns WordPress's core patterns off and uses a theme without patterns, and the harness has no network for wordpress.org's, so both sides list the test patterns only
 f05 req8:body:/*/description D53 the core pattern categories: WordPress's descriptions; QuarkWord's own

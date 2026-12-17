@@ -250,8 +250,8 @@ class RestParityDbTest {
 
     /**
      * Creates the scenario's site, runs its setup and sends its requests. An item a request created (a 201 answer with
-     * an id, or an {@code _envelope} answer whose status is 201) becomes the ref {@code <kind>:new-req<n>}, so later
-     * answers name it the same way on both sides.
+     * an id, an {@code _envelope} answer whose status is 201, or the navigation fallback's 200 naming a menu no post
+     * ref names) becomes the ref {@code <kind>:new-req<n>}, so later answers name it the same way on both sides.
      */
     static Run run(Side side, RestScenario scenario) throws Exception {
         Side.ScenarioSite site = side.newSite(scenario.id());
@@ -266,6 +266,9 @@ class RestParityDbTest {
             if (exchange.status() == 200 && answer.path("status").asInt() == 201 && answer.has("headers")) {
                 // an _envelope answer: the created item is its body
                 answer = answer.path("body");
+            } else if (exchange.status() == 200 && fallbackMenu(call.target(), answer, refs)) {
+                // the navigation fallback answers 200 whether it found its menu or created it: a menu no ref names
+                // was created by this request
             } else if (exchange.status() != 201) {
                 answer = com.fasterxml.jackson.databind.node.MissingNode.getInstance();
             }
@@ -278,6 +281,27 @@ class RestParityDbTest {
             }
         }
         return new Run(refs, exchanges);
+    }
+
+    /**
+     * Whether {@code answer} is the navigation fallback's answer naming a menu that no post ref of {@code refs} names:
+     * the route's answer is 200 whether the menu was found or created.
+     */
+    static boolean fallbackMenu(String target, JsonNode answer, Map<String, Long> refs) {
+        int query = target.indexOf('?');
+        String route = query < 0 ? target : target.substring(0, query);
+        if (!route.endsWith("/wp-block-editor/v1/navigation-fallback")
+                || !answer.path("id").isIntegralNumber()) {
+            return false;
+        }
+        long id = answer.path("id").longValue();
+        for (Map.Entry<String, Long> ref : refs.entrySet()) {
+            boolean post = ref.getKey().startsWith("p:") || ref.getKey().startsWith("m:");
+            if (post && ref.getValue() == id) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Writes both sides' answers to {@code target/rest-parity/<id>.json}, for reading a difference. */

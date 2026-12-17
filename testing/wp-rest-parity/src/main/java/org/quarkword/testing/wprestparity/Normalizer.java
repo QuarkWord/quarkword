@@ -177,7 +177,8 @@ public final class Normalizer {
             Map.entry("include", Kind.ANY),
             Map.entry("exclude", Kind.ANY));
     private static final Set<String> USER_HINTS = Set.of("avatar_urls", "username", "roles", "registered_date");
-    private static final Set<String> POST_TYPES = Set.of("post", "page", "book", "attachment", "wp_block");
+    private static final Set<String> POST_TYPES =
+            Set.of("post", "page", "book", "attachment", "wp_block", "wp_navigation");
     private static final Set<String> TAXONOMIES = Set.of("category", "post_tag", "wp_pattern_category");
     private static final Set<String> DATE_KEYS = Set.of("date", "date_gmt", "modified", "modified_gmt");
 
@@ -831,7 +832,9 @@ public final class Normalizer {
                 || route.contains("/wp/v2/pages")
                 || route.contains("/wp/v2/media")
                 || route.contains("/wp/v2/books")
-                || route.contains("/wp/v2/blocks")) {
+                || route.contains("/wp/v2/blocks")
+                || route.contains("/wp/v2/navigation")
+                || route.contains("/wp-block-editor/v1/navigation-fallback")) {
             return Kind.POST;
         }
         return Kind.ANY;
@@ -932,7 +935,7 @@ public final class Normalizer {
         return switch (segment) {
             case "users" -> Kind.USER;
             case "categories", "tags", "wp_pattern_category" -> Kind.TERM;
-            case "posts", "pages", "media", "blocks", "books" -> Kind.POST;
+            case "posts", "pages", "media", "blocks", "books", "navigation" -> Kind.POST;
             case "revisions", "autosaves" -> Kind.REVISION;
             default -> null;
         };
