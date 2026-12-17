@@ -495,7 +495,11 @@ class HostileFileDbTest {
 
     /** No post, map row, term or user the job made, and no spooled file left for it. */
     private void nothingWritten(JsonNode job) {
-        assertThat(Jdbc.count(dataSource, "select count(*) from qw_post")).isZero();
+        // nothing of the file: the only post is the site's fallback navigation menu, made when the import ends
+        assertThat(Jdbc.count(
+                        dataSource,
+                        "select count(*) from qw_post where not (type = 'wp_navigation' and title = 'Navigation')"))
+                .isZero();
         assertThat(Jdbc.count(dataSource, "select count(*) from qw_import_map")).isZero();
         assertThat(Jdbc.count(
                         dataSource,

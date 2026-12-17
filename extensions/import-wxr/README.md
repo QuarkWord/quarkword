@@ -80,6 +80,15 @@ Items for when those are left out), each with its meta, terms, format and sticky
 wait (parents, featured images, term parents) and rewrite the texts (attachment URLs and the ids in blocks), and the
 terms are counted again.
 
+At the end of the recount, in a batch of its own, the site gets its fallback navigation menu when it then has no
+published one (the posts module's `NavigationFallbacks.ensure`, as the job's user and authored by that user): the
+published `wp_navigation` "Navigation", slug `navigation` made unique, holding a page list. WordPress's importer
+creates no menu; WordPress creates this one the first time a navigation without a menu is viewed, which a QuarkWord
+page view never does (core-blocks D69), so an imported site gets it here, and the block editor's fallback route
+answers it. A site with a published menu, the export's or its own, gets none, nor does a job that fails or is
+cancelled. An importing user without `edit_theme_options` (a custom role given `import`) gets no fallback menu: the job
+ends as usual and the site has no menu until an administrator's editor asks the fallback route for one.
+
 Left out and counted as skipped: comments, the items and terms of classic menus (`nav_menu_item`, `nav_menu`),
 `revision` items, auto-drafts, and items and terms of types and taxonomies the site does not have (those with a
 problem). The report lists them by kind.

@@ -151,8 +151,30 @@ public final class ItemWorld {
         return lines;
     }
 
-    /** The site's posts by id, in id order. */
+    /**
+     * The site's posts by id, in id order, without the fallback navigation menu a whole import makes when it ends
+     * ({@link #fallbackMenu}): what the export's items left, as WordPress's importer leaves them.
+     */
     public static Map<Long, Post> posts(AgroalDataSource dataSource, SiteId site) {
+        Map<Long, Post> posts = everyPost(dataSource, site);
+        posts.values().removeIf(ItemWorld::fallbackMenu);
+        return posts;
+    }
+
+    /**
+     * Whether {@code post} is the fallback navigation menu an import makes when the site has no published menu: the
+     * published {@code wp_navigation} "Navigation" holding a page list.
+     */
+    public static boolean fallbackMenu(Post post) {
+        return post.type().equals("wp_navigation")
+                && post.status().equals("publish")
+                && post.title().equals("Navigation")
+                && post.slug().startsWith("navigation")
+                && post.content().equals("<!-- wp:page-list /-->");
+    }
+
+    /** Every post of the site by id, in id order, the fallback navigation menu included. */
+    public static Map<Long, Post> everyPost(AgroalDataSource dataSource, SiteId site) {
         Map<Long, Post> posts = new LinkedHashMap<>();
         for (Object[] row : Jdbc.rows(
                 dataSource,

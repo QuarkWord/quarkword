@@ -1,9 +1,12 @@
 package org.quarkword.importwxr.runtime;
 
+import io.quarkus.security.ForbiddenException;
+import io.quarkus.security.UnauthorizedException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.TreeSet;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteId;
@@ -11,6 +14,7 @@ import org.quarkword.core.TermId;
 import org.quarkword.importwxr.ImportConfig;
 import org.quarkword.importwxr.ImportId;
 import org.quarkword.importwxr.ImportPhase;
+import org.quarkword.posts.NavigationFallbacks;
 import org.quarkword.taxonomy.TermCounting;
 
 /**
@@ -37,6 +41,13 @@ import org.quarkword.taxonomy.TermCounting;
  * <p>A job that fails or is cancelled recounts the same terms on its way out ({@link ImportAbortHook}), as the
  * system, from nothing but its map rows: what its committed batches did is counted, though the job never reached
  * this phase.
+ *
+ * <p>The phase ends with the site's fallback navigation menu ({@link NavigationFallbacks#ensure}), in a batch of its
+ * own, as the job's user and authored by that user: the newest published menu is kept, and a site that has none, the
+ * export's included, gets the published "Navigation" menu holding a page list. WordPress creates that menu the first
+ * time a navigation without a menu is viewed; QuarkWord never writes during a page view, so an imported site gets it
+ * here. A job whose user may not create menus leaves the site without one, as WordPress's importer creates none. A
+ * failed or cancelled job creates none either.
  */
 @ApplicationScoped
 public class RecountStep implements ImportStep, ImportAbortHook {
@@ -55,6 +66,9 @@ public class RecountStep implements ImportStep, ImportAbortHook {
 
     @Inject
     ImportConfig config;
+
+    @Inject
+    NavigationFallbacks fallbacks;
 
     /** Runs a read in a transaction of its own. */
     @FunctionalInterface
@@ -80,6 +94,7 @@ public class RecountStep implements ImportStep, ImportAbortHook {
             long after = context.position();
             List<TermId> terms = context.batch(after, () -> next(context.site(), assigned, sources, after, size));
             if (terms.isEmpty()) {
+                fallbackMenu(context);
                 return;
             }
             context.batch(terms.get(terms.size() - 1).value(), () -> {
@@ -88,6 +103,18 @@ public class RecountStep implements ImportStep, ImportAbortHook {
                 return null;
             });
         }
+    }
+
+    /** The site's fallback navigation menu, found or created as the job's user (see the class). */
+    private void fallbackMenu(ImportContext context) {
+        context.batch(context.position(), () -> {
+            try {
+                fallbacks.ensure(Optional.of(context.user()));
+            } catch (ForbiddenException | UnauthorizedException refused) {
+                // refused before any write: the site stays without a menu, as after WordPress's importer
+            }
+            return null;
+        });
     }
 
     @Override
