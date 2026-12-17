@@ -3,10 +3,11 @@
 WordPress's HTML tag processor (`WP_HTML_Tag_Processor`) for plain Java: a cursor that walks the tags and other
 tokens of an HTML text, reads and changes their attributes and classes, bookmarks positions and seeks back to them,
 and gives the text back with every change applied, with the output of WordPress 7.1.3, odd cases included. It covers
-the part of the HTML API that WordPress's block supports and core blocks use; the full HTML processor (the tree
-builder) is not included. The processor is a mutable cursor owned by one caller; the query, span and token types are
-immutable values. Every entry point runs without regular expressions, in time linear in its input (details under
-[Performance and safety](#performance-and-safety)). URL escaping and character-reference decoding come from
+the part of the HTML API that WordPress's block supports and core blocks use. Of the full HTML processor (the tree
+builder) it has only the part that block bindings need: `RichTextReplacement` finds a bound element and where it
+ends, implied closers included. The processor is a mutable cursor owned by one caller; the query, span and token
+types are immutable values. Every entry point runs without regular expressions, in time linear in its input (details
+under [Performance and safety](#performance-and-safety)). URL escaping and character-reference decoding come from
 `quarkword-lib-wp-kses` (`esc_url` and `WP_HTML_Decoder`).
 
 ## Coordinates
@@ -130,6 +131,12 @@ copy("<img src=\"javascript:alert(1)\" alt=\"A &amp; B\" loading=lazy hidden SRC
 - **Tokens other than tags.** `nextToken()` visits text, comments, the doctype and the other token kinds too;
   `tokenType()` and `tokenName()` say which (`TokenType.TEXT` and `"#text"`, a tag's name for a tag, `"html"` for a
   doctype). The button block walks tokens this way to look at a tag's content.
+- **Rich text of a bound attribute.** The block renderer replaces a bound rich-text attribute with
+  `RichTextReplacement.replace(html, List.of("h1", "h2", "h3", "h4", "h5", "h6"), value, innerBlockStarts)`. The
+  element is the first opening tag of the first name that has one, wherever it is nested. Its content up to its own
+  end tag, or up to the first inner block inside it, becomes `value`. An element closed implicitly gets the value and
+  then the element again, and markup WordPress's HTML processor stops on leaves the HTML as it is, all as in
+  WordPress. A `</p>` with no open `p` is a `p` element to WordPress: bound as `p`, the HTML before it is replaced.
 - **A different URI attribute list or protocol list.** `new HtmlTagProcessor(html, kses)` takes a `Kses` built with
   `uriAttributes(...)` or `protocols(...)`; the default is `Kses.wordPress()`.
 
@@ -166,6 +173,7 @@ copy("<img src=\"javascript:alert(1)\" alt=\"A &amp; B\" loading=lazy hidden SRC
 | `HtmlSpan(start, length)`, `end()` | `WP_HTML_Span` (`start`, `length`), in chars |
 | `TokenType` | the `#tag`, `#text`, `#comment`, `#doctype`, `#funky-comment`, `#presumptuous-tag`, `#processing-instruction` and `#cdata-section` token types |
 | `HtmlElements.isVoid(tagName)` | `WP_HTML_Processor::is_void($tag_name)` |
+| `RichTextReplacement.replace(html, tagNames, value, innerBlockStarts)` | `WP_Block`'s rich-text replacement of a bound attribute: `WP_HTML_Processor::create_fragment`, the selector search and the content replacement up to the element's closer or first inner block |
 | `HtmlDecoder.decodeAttribute(text)`, `decodeText(text)` (lib-wp-kses) | `WP_HTML_Decoder::decode_attribute`, `decode_text_node`, as `get_attribute` and the text reads use them |
 | `Kses.escUrl(url)` (lib-wp-kses) | `esc_url($url)`, as `set_attribute` applies it to URI attributes |
 | `Kses.uriAttributes()` (lib-wp-kses) | `wp_kses_uri_attributes()` |
@@ -181,8 +189,14 @@ and class name of a `TagQuery`, where `null` means no restriction. No input thro
   read in the tests only).
 - `get_comment_type`, `get_full_comment_text`, `get_doctype_info`, `change_parsing_namespace`,
   `subdivide_text_appropriately`, the `get_qualified_*` methods, `serialize` and `normalize`.
-- The full HTML processor (`WP_HTML_Processor`: the tree builder with implied closers and namespaces,
-  `create_fragment`, `get_breadcrumbs`), apart from its static `is_void`, which the layout support uses.
+- The full HTML processor (`WP_HTML_Processor`: `create_fragment`, `next_tag` over the tree, `get_breadcrumbs`,
+  `get_current_depth`, serialization), apart from its static `is_void`, which the layout support uses, and the walk
+  inside `RichTextReplacement`. That walk follows the tree-building rules for flow content in a `body` fragment: void
+  and raw-text elements, the start tags that close an open `p`, list items, headings, buttons, links, forms, ruby, the
+  formatting elements that close in order, implied end tags, and the `p` that a `</p>` with no open `p` creates. It
+  stops, leaving the HTML unchanged, on tables, `select`, `option`, `optgroup`, `template`, `svg`, `math` and `nobr`,
+  and on the end tag of a formatting element that is no longer open or is out of scope, which it does not handle
+  yet.
 
 ## Behavior worth knowing
 
@@ -254,8 +268,9 @@ Each is listed in `src/test/resources/wp-parity-skip.txt`. D4 is unused.
 
 `HtmlTagProcessor` is a mutable cursor with queued edits and bookmarks: one caller owns it, and it is not thread-safe.
 Make one per text to process, typically inside one block render. The input string is never changed, so it may be
-shared. `TagQuery`, `HtmlSpan` and `TokenType` are immutable and thread-safe; `HtmlElements` is stateless. The library
-has no static mutable state: the one shared default is `Kses.wordPress()`, which is immutable.
+shared. `TagQuery`, `HtmlSpan` and `TokenType` are immutable and thread-safe; `HtmlElements` and
+`RichTextReplacement` are stateless. The library has no static mutable state: the one shared default is
+`Kses.wordPress()`, which is immutable.
 
 ## Performance and safety
 
@@ -269,6 +284,11 @@ has no static mutable state: the one shared default is `Kses.wordPress()`, which
   number of replacements.
 - A read of the class value (`getAttribute("class")`, `hasClass`, `classList`) after a queued class change rebuilds
   that value, linear in the number of classes, as WordPress does; read it once per tag after editing.
+- `RichTextReplacement` walks the input once per tag name it tries. Each open element records the nearest special
+  element, scope boundary and heading below it, and the open elements and active formatting elements are indexed by
+  name, so no token scans the stack: the walk is linear. Deep stacks with many end tags that close nothing, list
+  items in a deep list or links after many open formatting elements are quadratic in WordPress (3,000 of them take
+  from one second to over two minutes there) and take milliseconds here, with the same output.
 - Three shapes are quadratic in WordPress and linear here, with the same output: a script whose closer candidates
   each end in an attribute name that runs to the end of the input (`</script x="b</script>" c` repeated), which
   WordPress rescans from each candidate; `has_class` and class queries over a value with tens of thousands of classes,
