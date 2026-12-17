@@ -138,7 +138,8 @@ class UsersDbTest {
                 .statusCode(400)
                 .body(
                         "data.params.has_published_posts",
-                        equalTo("has_published_posts[0] is not one of post, page, attachment, and wp_block."));
+                        equalTo(
+                                "has_published_posts[0] is not one of post, page, attachment, wp_block, and wp_navigation."));
         // an empty list keeps the restriction, whether sent as JSON or as an empty query value
         for (Response empty : List.of(
                 Http.as(null)
@@ -739,7 +740,7 @@ class UsersDbTest {
         assertThat(collection.at("/endpoints/0/args/has_published_posts").toString())
                 .isEqualTo("{\"description\":\"Limit result set to users who have published posts.\","
                         + "\"type\":[\"boolean\",\"array\"],\"items\":{\"type\":\"string\",\"enum\":{\"post\":\"post\","
-                        + "\"page\":\"page\",\"attachment\":\"attachment\",\"wp_block\":\"wp_block\"}},"
+                        + "\"page\":\"page\",\"attachment\":\"attachment\",\"wp_block\":\"wp_block\",\"wp_navigation\":\"wp_navigation\"}},"
                         + "\"required\":false}");
         assertThat(fieldNames(collection.at("/endpoints/1/args")))
                 .containsExactly(

@@ -283,7 +283,40 @@ final class PostSchema {
             terms.putObject("items").put("type", "integer");
             contexts(terms, VIEW_EDIT);
         }
+        if (type.key().equals(NAVIGATION)) {
+            embeddedMenu(properties);
+        }
         return schema;
+    }
+
+    /** The navigation menus' type, whose schema WordPress widens for the editor's embedded fallback. */
+    static final String NAVIGATION = "wp_navigation";
+
+    /**
+     * WordPress's schema change for navigation menus: the {@code embed} context added to the status, to the content
+     * with its raw text, rendered text and block version, and to the raw title, so that an embedded menu (the
+     * fallback's) carries them.
+     */
+    private static void embeddedMenu(ObjectNode properties) {
+        addEmbed(properties.get("status"));
+        ObjectNode content = (ObjectNode) properties.get("content");
+        if (content != null) {
+            addEmbed(content);
+            JsonNode contentProperties = content.get("properties");
+            addEmbed(contentProperties.get("raw"));
+            addEmbed(contentProperties.get("rendered"));
+            addEmbed(contentProperties.get("block_version"));
+        }
+        JsonNode title = properties.get("title");
+        if (title != null) {
+            addEmbed(title.get("properties").get("raw"));
+        }
+    }
+
+    private static void addEmbed(JsonNode property) {
+        if (property instanceof ObjectNode object && object.get("context") instanceof ArrayNode list) {
+            list.add("embed");
+        }
     }
 
     /**
@@ -658,9 +691,14 @@ final class PostSchema {
         return new Arg(name, schema, false, Optional.empty(), Arg.Phase.VALIDATE, sanitize);
     }
 
-    /** The item GET's arguments in WordPress's order: context, excerpt_length, password. */
+    /**
+     * The item GET's arguments in WordPress's order: context, excerpt_length (only for a type whose schema has an
+     * excerpt, so not for navigation menus), password.
+     */
     static List<Arg> itemArgs(PostRoutes routes) {
-        return List.of(Paging.contextArg(routes.schema()), excerptLengthArg(), passwordArg());
+        return routes.has("excerpt")
+                ? List.of(Paging.contextArg(routes.schema()), excerptLengthArg(), passwordArg())
+                : List.of(Paging.contextArg(routes.schema()), passwordArg());
     }
 
     /** The item route's {@code id}: an integer, checked while the arguments are sanitized. */

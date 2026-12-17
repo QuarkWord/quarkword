@@ -106,6 +106,12 @@ class IndexDbTest {
                         "/wp/v2/blocks/(?P<parent>[\\d]+)/revisions/(?P<id>[\\d]+)",
                         "/wp/v2/blocks/(?P<id>[\\d]+)/autosaves",
                         "/wp/v2/blocks/(?P<parent>[\\d]+)/autosaves/(?P<id>[\\d]+)",
+                        "/wp/v2/navigation",
+                        "/wp/v2/navigation/(?P<id>[\\d]+)",
+                        "/wp/v2/navigation/(?P<parent>[\\d]+)/revisions",
+                        "/wp/v2/navigation/(?P<parent>[\\d]+)/revisions/(?P<id>[\\d]+)",
+                        "/wp/v2/navigation/(?P<id>[\\d]+)/autosaves",
+                        "/wp/v2/navigation/(?P<parent>[\\d]+)/autosaves/(?P<id>[\\d]+)",
                         "/wp/v2/types",
                         "/wp/v2/types/(?P<type>[\\w-]+)");
         assertThat(routes.get(routes.indexOf("/qw-test/v1") + 1)).startsWith("/qw-test/v1/");
@@ -120,10 +126,11 @@ class IndexDbTest {
                 .isGreaterThan(routes.indexOf("/wp/v2/taxonomies/(?P<taxonomy>[\\w-]+)"));
         // REST verification list item 19: gmt_offset is the JSON string "0" on a fresh site (type-strict)
         assertThat(index.get("gmt_offset")).isEqualTo(TextNode.valueOf("0"));
-        // namespaces lists the oEmbed namespace first (WordPress registers it before wp/v2), then wp/v2, the test
-        // namespace and the locks' namespace in registration order (the two at order 1000 by class name)
+        // namespaces lists the oEmbed namespace first (WordPress registers it before wp/v2), then wp/v2, the block
+        // editor's namespace of the navigation fallback, the test namespace and the locks' namespace in registration
+        // order (the two at order 1000 by class name)
         assertThat(index.get("namespaces").toString())
-                .isEqualTo("[\"oembed/1.0\",\"wp/v2\",\"qw-test/v1\",\"quarkword/v1\"]");
+                .isEqualTo("[\"oembed/1.0\",\"wp/v2\",\"wp-block-editor/v1\",\"qw-test/v1\",\"quarkword/v1\"]");
         // the route data as WordPress describes the index routes (REST verification list item 19)
         assertThat(index.at("/routes/~1").toString())
                 .isEqualTo("{\"namespace\":\"\",\"methods\":[\"GET\"],\"endpoints\":[{\"methods\":[\"GET\"],"
@@ -255,6 +262,12 @@ class IndexDbTest {
                         "/wp/v2/blocks/(?P<parent>[\\d]+)/revisions/(?P<id>[\\d]+)",
                         "/wp/v2/blocks/(?P<id>[\\d]+)/autosaves",
                         "/wp/v2/blocks/(?P<parent>[\\d]+)/autosaves/(?P<id>[\\d]+)",
+                        "/wp/v2/navigation",
+                        "/wp/v2/navigation/(?P<id>[\\d]+)",
+                        "/wp/v2/navigation/(?P<parent>[\\d]+)/revisions",
+                        "/wp/v2/navigation/(?P<parent>[\\d]+)/revisions/(?P<id>[\\d]+)",
+                        "/wp/v2/navigation/(?P<id>[\\d]+)/autosaves",
+                        "/wp/v2/navigation/(?P<parent>[\\d]+)/autosaves/(?P<id>[\\d]+)",
                         "/wp/v2/types",
                         "/wp/v2/types/(?P<type>[\\w-]+)",
                         "/wp/v2/statuses",
