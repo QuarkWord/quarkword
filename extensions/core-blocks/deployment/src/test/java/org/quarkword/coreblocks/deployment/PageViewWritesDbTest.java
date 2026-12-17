@@ -13,19 +13,30 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
+import org.quarkword.persistence.SiteScope;
 import org.quarkword.posts.LinkBuilder;
+import org.quarkword.posts.NavigationFallbacks;
 import org.quarkword.posts.PostSnapshot;
+import org.quarkword.security.SystemIdentity;
 
 /**
  * A page view never writes, and a navigation's reads do not grow with its links, on both databases. Without any
  * menu, WordPress creates its "Navigation" menu during the page view and renders the page list it holds; QuarkWord
  * renders the same page list and sends no write (core-blocks D69). A menu's post-type links are read in one go, as
  * WordPress primes them, so a menu of 5,000 links to 50 pages sends as many statements as one of 50 links. Expected
- * markup comes from WordPress 7.1.3's php runs.
+ * markup comes from WordPress 7.1.3's php runs. The menu is written only by the fallback service the REST fallback
+ * route and the import call, once however many callers ask at the same moment, and the page then shows the same
+ * blocks.
  */
 class PageViewWritesDbTest {
 
@@ -54,6 +65,15 @@ class PageViewWritesDbTest {
     @Inject
     @DataSource("quarkword")
     AgroalDataSource dataSource;
+
+    @Inject
+    NavigationFallbacks fallbacks;
+
+    @Inject
+    SiteScope sites;
+
+    @Inject
+    SystemIdentity system;
 
     @AfterEach
     void cleanUp() throws Exception {
@@ -93,6 +113,54 @@ class PageViewWritesDbTest {
         assertThat(Jdbc.firstRow(dataSource, "select count(*) from qw_post where type = 'wp_navigation'")
                         .get(0))
                 .isEqualTo("0");
+    }
+
+    @Test
+    void onlyTheFallbackServiceWritesTheMenuOnce() throws Exception {
+        fixtures.create(PostFixtures.page("About", 0, 0, "publish"));
+        String navigation = "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"one\"} /-->";
+        String before = CoreRenders.doBlocksOnThisThread(rendering, navigation);
+        assertThat(menus()).isEqualTo("0");
+        // the writer the REST fallback route and the import call, by two callers at the same moment: one menu
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<PostSnapshot>> calls = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                calls.add(pool.submit(() -> {
+                    start.await();
+                    return sites.call(PostFixtures.MAIN, () -> system.call(() -> fallbacks.ensure(Optional.empty())));
+                }));
+            }
+            start.countDown();
+            PostSnapshot first = calls.get(0).get(60, TimeUnit.SECONDS);
+            PostSnapshot second = calls.get(1).get(60, TimeUnit.SECONDS);
+            assertThat(second.id()).isEqualTo(first.id());
+            assertThat(first.title()).isEqualTo("Navigation");
+            assertThat(menus()).isEqualTo("1");
+            // the page view reads the menu, writes nothing, and shows the page list it showed before
+            SqlStatements.start();
+            String after = CoreRenders.doBlocksOnThisThread(rendering, navigation);
+            List<String> statements = SqlStatements.stop();
+            assertThat(after).isEqualTo(before);
+            assertThat(statements).isNotEmpty().noneMatch(PageViewWritesDbTest::writes);
+        } finally {
+            pool.shutdownNow();
+            Jdbc.update(dataSource, "delete from qw_post where type = 'wp_navigation'");
+        }
+    }
+
+    private String menus() {
+        return Jdbc.firstRow(dataSource, "select count(*) from qw_post where type = 'wp_navigation'")
+                .get(0);
+    }
+
+    private static boolean writes(String sql) {
+        String verb = sql.stripLeading().toLowerCase(Locale.ROOT);
+        return verb.startsWith("insert")
+                || verb.startsWith("update")
+                || verb.startsWith("delete")
+                || verb.startsWith("merge");
     }
 
     @Test

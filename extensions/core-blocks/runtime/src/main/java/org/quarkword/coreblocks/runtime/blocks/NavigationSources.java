@@ -21,11 +21,9 @@ import org.quarkword.core.PostId;
 import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
 import org.quarkword.lib.wpblocks.Block;
-import org.quarkword.posts.OrderKey;
+import org.quarkword.posts.NavigationFallbacks;
 import org.quarkword.posts.PostLookups;
-import org.quarkword.posts.PostQuery;
 import org.quarkword.posts.PostSnapshot;
-import org.quarkword.posts.Posts;
 
 /**
  * Where a navigation's blocks come from, as WordPress decides it before it writes the navigation.
@@ -112,7 +110,7 @@ final class NavigationSources {
             ObjectNode attributes,
             RenderScope scope,
             BlockRenders renders,
-            Posts posts,
+            NavigationFallbacks fallbacks,
             PostLookups lookups) {
         if (attributes.has("ref")) {
             Optional<PostId> id = named(attributes.get("ref"), scope);
@@ -139,7 +137,7 @@ final class NavigationSources {
                 return new Blocks(inline, true, Optional.empty());
             }
         }
-        return new Blocks(fallback(renders, posts), false, Optional.empty());
+        return new Blocks(fallback(renders, fallbacks), false, Optional.empty());
     }
 
     /**
@@ -249,20 +247,12 @@ final class NavigationSources {
     }
 
     /** The newest published menu's blocks, else the page list (see the class). */
-    private static List<Block> fallback(BlockRenders renders, Posts posts) {
-        List<PostSnapshot> newest = posts.query(PostQuery.builder()
-                        .types(MENU_TYPE)
-                        .statuses("publish")
-                        .orderBy(OrderKey.DATE, false)
-                        .orderBy(OrderKey.ID, false)
-                        .perPage(1)
-                        .noFoundRows(true)
-                        .build())
-                .posts();
+    private static List<Block> fallback(BlockRenders renders, NavigationFallbacks fallbacks) {
+        Optional<PostSnapshot> newest = fallbacks.mostRecentPublished();
         if (newest.isEmpty()) {
             return menuBlocks(WOULD_BE_CREATED, PAGE_LIST, renders);
         }
-        PostSnapshot menu = newest.get(0);
+        PostSnapshot menu = newest.get();
         String content = named(renders.parseBlocks(menu.content())).isEmpty() ? PAGE_LIST : menu.content();
         return menuBlocks(menu, content, renders);
     }

@@ -27,6 +27,7 @@ import org.quarkword.blocksrender.supports.BlockWrapper;
 import org.quarkword.core.PostId;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wphtml.HtmlTagProcessor;
+import org.quarkword.posts.NavigationFallbacks;
 import org.quarkword.posts.PostLookups;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
@@ -88,6 +89,7 @@ public class NavigationRenderer implements BlockRenderer {
     private final BlockRenders renders;
     private final BlockWrapper wrapper;
     private final Posts posts;
+    private final NavigationFallbacks fallbacks;
     private final PostLookups lookups;
     private final RenderChains chains;
     private final ThemeSupports theme;
@@ -98,6 +100,7 @@ public class NavigationRenderer implements BlockRenderer {
             BlockRenders renders,
             BlockWrapper wrapper,
             Posts posts,
+            NavigationFallbacks fallbacks,
             PostLookups lookups,
             RenderChains chains,
             ThemeSupports theme,
@@ -106,6 +109,7 @@ public class NavigationRenderer implements BlockRenderer {
         this.renders = Objects.requireNonNull(renders, "renders");
         this.wrapper = Objects.requireNonNull(wrapper, "wrapper");
         this.posts = Objects.requireNonNull(posts, "posts");
+        this.fallbacks = Objects.requireNonNull(fallbacks, "fallbacks");
         this.lookups = Objects.requireNonNull(lookups, "lookups");
         this.chains = Objects.requireNonNull(chains, "chains");
         this.theme = Objects.requireNonNull(theme, "theme");
@@ -132,7 +136,8 @@ public class NavigationRenderer implements BlockRenderer {
         SubmenuColors.noteDiscardedRender(own, scope);
         ObjectNode saved = context.attributes();
         ObjectNode attributes = NavigationSources.context(saved);
-        NavigationSources.Sources sources = NavigationSources.of(context, attributes, scope, renders, posts, lookups);
+        NavigationSources.Sources sources =
+                NavigationSources.of(context, attributes, scope, renders, fallbacks, lookups);
         boolean withinOverlay = PhpValues.truthy(attributes.get(WITHIN_OVERLAY));
         boolean responsive = NavigationMarkup.responsive(attributes);
         if (sources instanceof NavigationSources.Nothing nothing) {
