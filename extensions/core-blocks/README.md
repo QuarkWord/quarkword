@@ -936,7 +936,9 @@ no-results and total) each build the query from the block context's `query` and 
   - else the block's own inner blocks;
   - else the fallback: the newest published menu (by date, then by id), whose blocks are read as a menu's, or, when it
     holds no block or there is none, a page list (with the block hooks of the menu WordPress would create). A page
-    view writes nothing (D69).
+    view writes nothing (D69): the posts module's `NavigationFallbacks` creates that "Navigation" menu, for the REST
+    route `/wp-block-editor/v1/navigation-fallback` (a user who may create menus, as the editor asks when it opens a
+    navigation without one) and at the end of an import.
 
   A navigation whose blocks hold a `core/navigation` at any depth writes nothing (WordPress's only nesting guard): a
   menu naming itself, or a navigation inside another's own blocks. For its own inner blocks a navigation held by a
@@ -1214,6 +1216,23 @@ blocks module's, and the oEmbed limit blocks-render's:
   save filter escapes it on every QuarkWord write path, so only a value written straight into the database (direct
   SQL, or a migration that bypasses the option writes) can carry markup or a script onto every page that shows it.
   The site title is escaped when printed, whatever is stored.
+- **A template part's tag is the one saved.** A template part block's `tagName` is written as the element's name when
+  WordPress's `tag_escape` leaves it unchanged, as WordPress writes it, so a saved `script` or `style` puts the part
+  inside that element. Any author can save a template-part block with `tagName` `script` in a post, since the block
+  attribute filter keeps a plain `script` as WordPress's does; the tag wraps only the site's own part, which a user who
+  may edit the site's templates (`edit_theme_options`) writes.
+- **Navigation links lead where their editors point.** A navigation link's or submenu's `url` passes `esc_url` (after
+  `maybe_urldecode` for a link), so `javascript:`, `data:` and `vbscript:` give an empty `href` and a quote never ends
+  the attribute, but any `http`, `https`, `mailto` or relative address is kept. Labels and descriptions pass
+  `wp_kses_post`, and a submenu's label reaches its toggle's `aria-label` escaped. A navigation's menu (its `ref`) is
+  read only when it is a published `wp_navigation`; a draft, private or trashed menu gives the fallback for every
+  viewer, the administrator included, and a link to a post or page that is not published is left out for every
+  viewer, as in WordPress.
+- **A page view writes no menu, and structures stop where WordPress stops.** A navigation without a menu renders the
+  page list without creating the "Navigation" menu WordPress creates during a page view (D69), so a visitor's request
+  never writes. Synced patterns, patterns, template parts and navigations that reach themselves (a menu naming itself,
+  a part including itself, a pattern ring) stop at WordPress's guards, and every chain stops at the request's render
+  depth on a worker thread, interpreted too.
 - **Cover backgrounds fetch as WordPress does, through the outbound checks.** A cover's embedded video asks the oEmbed
   provider on every page view that renders it, as WordPress asks, but only an allow-listed provider of the oembed
   module, through the outbound module's address checks (no loopback, private, link-local or metadata address), time
@@ -1353,9 +1372,9 @@ blocks module's, and the oEmbed limit blocks-render's:
   runs. `PostBlocksVisibilityDbTest` checks what each post block shows of a post the viewer may not read,
   `HostilePostAttributesTest` their hostile attributes, and `PostBlocksIsolationDbTest` that two requests' avatars and
   featured images stay apart. `PostContentDepthTest` renders posts that reach themselves through `core/post-content`
-  cold: with `-Dcold.depth=true` it runs with `ListDepthTest`, and no other class, in a JVM that only interprets
-  (`-Xint`), on a 512 KB thread; CI runs both on both databases and requires both reports. The hostile-input classes
-  run in the default run only: interpreted, several of their cases take longer than their bound.
+  cold: with `-Dcold.depth=true` it runs with `ListDepthTest` and `SiteDepthTest`, and no other class, in a JVM that
+  only interprets (`-Xint`), on a 512 KB thread; CI runs the three on both databases and requires the three reports. The
+  hostile-input classes run in the default run only: interpreted, several of their cases take longer than their bound.
 - The query blocks have hand tests (`QueryDbTest`, `PostTemplateDbTest`, `BlockQueriesDbTest`, `QueryPaginationDbTest`, `QueryPaginationNumbersDbTest`, `QueryNoResultsTotalDbTest`, `QueryTitleDbTest`, `TermBlocksDbTest`, `LatestPostsDbTest`, `ArchivesDbTest`, `CategoriesDbTest`, `TagCloudDbTest`, `CalendarDbTest` with its clock pinned to each php run's second, on PostgreSQL and MySQL) with values
   taken from WordPress 7.1.3 runs. `ListVisibilityDbTest` checks what the lists show to a visitor, an author, an
   editor and an administrator, and `HostileQueryContextDbTest` the saved query contexts and requests built to hurt a
@@ -1369,13 +1388,15 @@ blocks module's, and the oEmbed limit blocks-render's:
   of a level, a logo width or the log-in block's flags, the forms of the logo option) against WordPress's output, each
   render within its bound. `ElementsWithCoreBlocksTest` renders the site title and a navigation link with the block
   supports blocks-render compares without them (a group's element colours around them, the title's own element colours
-  and wrapper attributes, a link's `:hover` state), with the values of WordPress 7.1.3 runs.
+  and wrapper attributes, a link's `:hover` state), with the values of WordPress 7.1.3 runs. They have the render
+  cases of `f5-site-text.json`, `f5-site-logo.json` and `f5-loginout.json`.
 - The structure blocks have hand tests (`SyncedPatternDbTest`, `PatternTest`, `TemplatePartDbTest` and
   `StructureHooksDbTest`) with values taken from WordPress 7.1.3 runs. `SiteVisibilityDbTest` checks what they show
   to a visitor, an author and an administrator, `SiteBlocksIsolationDbTest` that two requests rendering the same
   structures at once keep their guards and sites apart, and `HostileSiteBlocksTest` their saved refs, slugs, themes
   and tag names. `SiteDepthTest` renders synced patterns, patterns and template parts that reach themselves cold,
-  beside `PostContentDepthTest` and `ListDepthTest` in the same run.
+  beside `PostContentDepthTest` and `ListDepthTest` in the same run. They have the render cases of `f5-patterns.json`
+  (with three patterns the fixtures register) and `f5-template-part.json` (database parts).
 - Navigation links have hand tests (`NavigationLinkDbTest`, and `NavigationUrlsTest` for `maybe_urldecode`) with
   values taken from WordPress 7.1.3 runs, the markup family `navigation-link` (hand cases, and 2,000 generated custom
   links on `qwclassic`) and the render cases of `f5-navigation-link.json`. `SiteVisibilityDbTest` checks which post
@@ -1447,6 +1468,12 @@ blocks module's, and the oEmbed limit blocks-render's:
   address, on a site where the two differ too) and elsewhere, and posts open to comments (D71). They have the render
   cases of `f5-comments.json`. `HostileSiteBlocksTest` checks a megabyte of saved markup and class names on each block
   that writes nothing, the count, latest comments and the pagination, and megabyte and NUL rss addresses.
+- A whole classic page is compared too (`f5-page.json`), on the front page and on a single post: a header part (site
+  logo, title and tagline, a responsive navigation of a menu holding a home link, a submenu and the page list, and a
+  search), a synced pattern and a registered pattern, latest comments and the comments tree, and a footer part (two
+  unnamed navigations, social links with an e-mail address, and the log-in link), so the request's counters, names
+  and queued modules are compared across the blocks of one page; and the site title, a navigation falling back to
+  the page list and a search on a search results page, which the native application test renders too.
 
 ## Differences from WordPress
 
@@ -1520,11 +1547,12 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D66 | A calendar month (the block's `month` and `year` attributes under a permalink structure that holds `%year%` and `%monthnum%`, or the request's `year` and `monthnum`) which, after the month's overflow, lies past the whole months of PHP's `mktime` range (before February -292,277,022,657 or after November 292,277,026,596: `mktime` wraps from 5 December 292,277,026,596 and on all of January -292,277,022,657) is not used: the request's month, or the current one, is shown. There PHP's integer timestamp silently wraps and WordPress draws a month of the wrapped year (the year 9223372036854775807 draws March -0001). |
 | D67 | (no longer a difference: date links write the year as given, as WordPress does) |
 | D68 | (no longer a difference: the block renderer endpoint gives its query string to the renderers, so the calendar reads its `w` as WordPress reads `$_GET['w']`) |
-| D69 | A navigation without a usable menu renders the page list on the page view and writes nothing. WordPress, finding no published `wp_navigation` post, creates one titled "Navigation" holding the page list during the page view, even for a visitor (its `post_author` 0), and later page views read it; a QuarkWord page view never writes it. The page shows the same blocks; the difference is the stored post. |
+| D69 | A navigation without a usable menu renders the page list on the page view and writes nothing. WordPress, finding no published `wp_navigation` post, creates one titled "Navigation" holding the page list during the page view, even for a visitor (its `post_author` 0), and later page views read it; a QuarkWord page view never writes it. The page shows the same blocks; the difference is the stored post. QuarkWord creates that menu in two places only: the REST route `/wp-block-editor/v1/navigation-fallback`, for a user who may create menus (as WordPress's route does), and the end of an import (import-wxr D70), where WordPress's importer creates none. |
 | D70 | A navigation whose `ref` (or `navigationMenuId`) names a published post that is not a `wp_navigation` (a page, a post, a synced pattern, an attachment, or the page's global post when the value is `0`) writes nothing. WordPress writes that post's blocks inside the `<nav>`, with its title as the name, so a menu block can show any published post's content where a menu belongs. Unless the post's blocks hold a navigation (WordPress's nesting guard then writes nothing there either), the navigation's own name is counted and, when it is responsive, its own modal id taken, as in WordPress; the ids the post's own blocks would take in WordPress (a search block's, for example) are not. A missing post and a menu that is not published behave as in WordPress. |
 | D71 | Every post counts as closed to comments, with no comments: QuarkWord stores no comments before the comments module. A post whose comments are open renders nothing for `core/comments` and its blocks, the comment form block, the comments link and the hidden legacy `core/post-comments`, where WordPress writes the comment form (posting to `wp-comments-post.php`), a "No comments" link and the legacy block's form. post-comments-count writes `0` and latest-comments "No comments to show." on both. |
 | D72 | The rss block writes nothing, as QuarkWord fetches no outbound feed in this version; WordPress fetches the feed and lists its items, or writes an error notice visitors see when the fetch fails or the feed is empty. A `feedURL` that is the site's own address writes WordPress's notice on both, as no fetch is involved. |
 | D73 | loginout's `displayLoginAsForm` for a visitor renders the log-in link, keeping WordPress's `has-login-form` class; the link follows `redirectToCurrent`, where WordPress's form always returns to the current address (its hidden `redirect_to`). QuarkWord signs users in through its identity provider, never through a front-end password form; WordPress prints `wp_login_form` (a form posting a user name and password to `wp-login.php`). The log-out link carries no `_wpnonce`, where WordPress adds a per-user nonce that its `wp-login.php` checks before it signs the user out. |
+| D74 | (no longer a difference: reserved and never used; the log-in and log-out links keep WordPress's `wp-login.php` addresses, D73) |
 | D75 | A pattern block naming one of WordPress's core patterns (`core/query-standard-posts` and the like) or a theme's pattern renders nothing: neither is registered before the theme engine reads them (rest-wp-v2 D52). WordPress registers its core patterns and the active theme's patterns, and renders them. |
 | D76 | A template part found only as a theme file (`parts/<slug>.html`) renders nothing: no theme's files are read before the theme engine (the `TemplatePartFiles` it provides answers none). WordPress renders the file's blocks in the file's area. A part stored in the database renders as in WordPress, and wins over the file in both. |
 | D77 | A site title or site tagline `level` other than the JSON integer 0 that PHP does not read as an integer from 1 to 6 renders the block's default tag (`h1` for the title, `p` for the tagline), as post titles do (D36); WordPress writes the tag it gets (`<h7>`, `<h-1>`, `<h10>` for `"1e1"`, `<h9223372036854775807>`, `<h-9223372036854775808>` for `9223372036854775808`, and `<h0>` for `"0"`, `0.0`, `-0.0` and `1e400`). |
