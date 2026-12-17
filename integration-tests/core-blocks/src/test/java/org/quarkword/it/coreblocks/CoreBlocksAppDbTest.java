@@ -18,9 +18,10 @@ import org.junit.jupiter.api.Test;
  * as in WordPress), of the markup comparison (a heading, an icon and a static gallery render as WordPress 7.1.3
  * renders them on a classic theme: the html, the queued styles and the gallery's gap rule), of the singular render
  * parity run (a post title and a time to read), of the base render parity run's full list page (a search title, a tag
- * cloud and a terms query's names and counts) and of the render depth rule (each re-entry costs 32 of the 512 levels,
- * so the block renders 16 times). The application has a database of its own, so that the tags the list blocks show are
- * only those the render makes: the render parity run builds its fixtures in the default one.
+ * cloud and a terms query's names and counts, and its site title, menu-less navigation and search on a search
+ * results page) and of the render depth rule (each re-entry costs 32 of the 512 levels, so the block renders 16
+ * times). The application has a database of its own, so that the tags the list blocks show are only those the render
+ * makes: the render parity run builds its fixtures in the default one.
  */
 @QuarkusTest
 @TestProfile(CoreBlocksAppDbTest.Profile.class)
@@ -145,6 +146,35 @@ class CoreBlocksAppDbTest {
 
     private static long tagId(JsonPath lists, String name) {
         return lists.getLong("tags." + name);
+    }
+
+    /**
+     * A site title, a navigation without a menu and a search, on a search that found nothing, over one published page:
+     * the html WordPress 7.1.3 renders for the same markup on the base render parity's search results page (its
+     * {@code page-site-search} case), with this site's address and name and its one page, which the navigation's
+     * fallback lists without children (so it queues no view module).
+     */
+    @Test
+    void coreSiteBlocksRender() {
+        JsonPath site = ok("/it/core-blocks/render/site");
+        String home = "http://localhost";
+        String html =
+                "<h1 class=\"wp-block-site-title\"><a href=\"" + home + "\" target=\"_self\" rel=\"home\">QuarkWord</a>"
+                        + "</h1><nav class=\"wp-block-navigation is-layout-flex wp-block-navigation-is-layout-flex\"><ul"
+                        + " class=\"wp-block-navigation__container wp-block-navigation\"><ul class=\"wp-block-page-list\"><li"
+                        + " class=\"wp-block-pages-list__item wp-block-navigation-item open-on-hover-click\"><a"
+                        + " class=\"wp-block-pages-list__item__link wp-block-navigation-item__content\" href=\"" + home
+                        + "/sample-page/\">Sample Page</a></li></ul></ul></nav><form role=\"search\" method=\"get\" action=\""
+                        + home
+                        + "/\" class=\"wp-block-search__button-outside wp-block-search__text-button wp-block-search\" ><label"
+                        + " class=\"wp-block-search__label\" for=\"wp-block-search__input-1\" >Search</label><div"
+                        + " class=\"wp-block-search__inside-wrapper\" ><input class=\"wp-block-search__input\""
+                        + " id=\"wp-block-search__input-1\" placeholder=\"\" value=\"nothing-matches\" type=\"search\" name=\"s\""
+                        + " required /><button aria-label=\"Search\" class=\"wp-block-search__button wp-element-button\""
+                        + " type=\"submit\" >Search</button></div></form>";
+        assertThat(site.getString("html")).isEqualTo(html);
+        assertThat(site.getList("styles", String.class))
+                .containsExactly("wp-block-site-title", "wp-block-page-list", "wp-block-navigation", "wp-block-search");
     }
 
     @Test

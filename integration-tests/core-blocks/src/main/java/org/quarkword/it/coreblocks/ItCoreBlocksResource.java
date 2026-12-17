@@ -45,7 +45,8 @@ import org.quarkword.taxonomy.Terms;
  * It reads nothing from the request but the name of a fixed markup. The post blocks render for a draft post the
  * resource creates as the system, which also reads it, and deletes after the render: a draft shows in no listing. The
  * list blocks render on a search for {@value #SEARCH} as the request's main query, over three tags and three published
- * posts the resource creates as the system and deletes after the render.
+ * posts the resource creates as the system and deletes after the render. The site blocks render on the same search,
+ * over one published page the resource creates as the system and deletes after the render.
  */
 @Path("/it/core-blocks")
 @Produces(MediaType.APPLICATION_JSON)
@@ -91,7 +92,17 @@ public class ItCoreBlocksResource {
                     + " class=\"wp-block-terms-query\"><!-- wp:term-template --><!-- wp:term-name {\"isLink\":true} /--><!--"
                     + " wp:term-count /--><!-- /wp:term-template --></div><!-- /wp:terms-query -->";
 
-    /** The search of the list blocks' main query. */
+    /**
+     * The site blocks: a site title, a navigation with no menu (it falls back to the page list, writing nothing) and a
+     * search.
+     */
+    static final String SITE =
+            "<!-- wp:site-title /--><!-- wp:navigation {\"overlayMenu\":\"never\"} /--><!--" + " wp:search /-->";
+
+    /** The title of the page the site blocks' page list shows. */
+    static final String PAGE_TITLE = "Sample Page";
+
+    /** The search of the list and site blocks' main query. */
     static final String SEARCH = "nothing-matches";
 
     /** The tags of the list blocks, by name, each with the number of published posts given it (3, 1 and 2). */
@@ -192,6 +203,9 @@ public class ItCoreBlocksResource {
         if (name.equals("lists")) {
             return outsideTheRequest(this::lists);
         }
+        if (name.equals("site")) {
+            return outsideTheRequest(this::site);
+        }
         throw new NotFoundException();
     }
 
@@ -224,18 +238,7 @@ public class ItCoreBlocksResource {
                 }
                 terms.setPostTerms(post.id(), "post_tag", tags, false);
             }
-            mainQuery.set(new MainQuery(
-                    List.of(),
-                    0,
-                    0,
-                    0,
-                    0,
-                    Set.of("is_search"),
-                    Optional.empty(),
-                    Map.of("s", SEARCH),
-                    Optional.empty(),
-                    "/?s=" + SEARCH,
-                    Map.of("s", SEARCH)));
+            mainQuery.set(searchQuery());
             Map<String, Object> out =
                     rendered(pipeline.doBlocks(LISTS, new Rendering(site.siteId(), Optional.empty())));
             out.put("tags", ids);
@@ -246,6 +249,43 @@ public class ItCoreBlocksResource {
             }
             ids.values().forEach(id -> terms.delete(TermId.of(id), "post_tag"));
         }
+    }
+
+    /**
+     * The site blocks on a search for {@value #SEARCH} that found nothing, over one published page titled
+     * {@value #PAGE_TITLE}: the html, the queued styles and the support styles, and the page's id.
+     */
+    private Map<String, Object> site() {
+        PostSnapshot page = posts.create(PostChanges.builder()
+                .type("page")
+                .status("publish")
+                .title(PAGE_TITLE)
+                .content("A page.")
+                .build());
+        try {
+            mainQuery.set(searchQuery());
+            Map<String, Object> out = rendered(pipeline.doBlocks(SITE, new Rendering(site.siteId(), Optional.empty())));
+            out.put("page", page.id().value());
+            return out;
+        } finally {
+            posts.delete(page.id(), true);
+        }
+    }
+
+    /** A search for {@value #SEARCH} that found nothing, as the request's main query. */
+    private static MainQuery searchQuery() {
+        return new MainQuery(
+                List.of(),
+                0,
+                0,
+                0,
+                0,
+                Set.of("is_search"),
+                Optional.empty(),
+                Map.of("s", SEARCH),
+                Optional.empty(),
+                "/?s=" + SEARCH,
+                Map.of("s", SEARCH));
     }
 
     /** The html with what the render left in this request's scope: the queued styles and the support styles. */

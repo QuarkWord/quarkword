@@ -89,7 +89,7 @@ playlist-after-a-lightbox-in-the-content footer D31 the templates come after the
 # The comparison's footer holds only what a render adds to wp_footer; WordPress hooks the duotone filters when it loads.
 none footer D32 the lightbox overlay prints before the duotone SVG filters; WordPress prints the duotone filters first, and the comparison's footer aspect does not hold them
 # The interactivity directives are processed by neither side of the comparison: the harness renders with WordPress's processing off.
-none html D33 the directives are not processed on the server, so tab panels carry no hidden, accordion toggles no aria-expanded and navigation submenu toggles keep aria-expanded="false", the button-only search keeps its button's aria-label, aria-controls and type and its input's tabindex, and a Query's router region sets no core/router url state, queues no router animation style and prints no router loading bar in the footer; WordPress processes them while it renders the page
+none html D33 the directives are not processed on the server, so tab panels carry no hidden, accordion toggles no aria-expanded and navigation submenu toggles keep aria-expanded="false", the button-only search keeps its button's aria-label, aria-controls and type and its input's tabindex, a playlist track keeps its "Play" text, and a Query's router region sets no core/router url state, queues no router animation style and prints no router loading bar in the footer; WordPress processes them while it renders the page
 # A gallery of attached media reads only a post the viewer may read, with its password given where it has one.
 none html D34 a gallery of attached media shows no images of a post the viewer may not read or whose password the request has not given; WordPress lists the attached images of any post the context names
 
@@ -207,6 +207,8 @@ template-part-cdata styles D6 wp-img-auto-sizes-contain is queued when a templat
 template-part-loading styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 template-part-loading-loop styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 navigation-markup-template-parts styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+page-site-home styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+page-site-single styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 navigation-interactivity-part-in-menu styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 navigation-interactivity-part-in-own-blocks styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
 navigation-interactivity-kept-render-flag styles D6 wp-img-auto-sizes-contain is queued when a template part's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)

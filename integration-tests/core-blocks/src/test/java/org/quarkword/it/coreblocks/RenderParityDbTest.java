@@ -45,29 +45,24 @@ class RenderParityDbTest {
     static final List<String> ASPECTS = RenderParityRun.ASPECTS;
 
     /**
-     * The green count less 1. The full run was green with 1,154 comparisons before the query families: every aspect of
-     * every case, less the comparisons the known differences cover (they do not count), that is the 27 cases of
-     * {@code f1-groundwork.json}, the 4 of {@code f2-text.json}, the 10 of {@code f2-media.json}, the 7 of
-     * {@code f2-image.json}, the 7 of
-     * {@code f2-gallery.json}, the 12 of {@code f2-cover.json}, the 13 of {@code f2-media-text.json}, the 11 of
-     * {@code f2-footnotes.json}, the 11 of {@code f2-playlist.json} and the 19 of {@code f2-mixed.json} times the 10
-     * aspects, less 56 covered. Each family's file raises it by its own cases times the aspects, less those covered:
-     * the 65 cases of {@code f4-post-template.json} add 648 (2 covered), the 45 of
-     * {@code f4-query.json} 450, the 84 of {@code f4-pagination.json} 840, the 86 of {@code f4-numbers.json} 858
-     * (2 covered), the 110 of {@code f4-no-results-total.json} 1,097 (3 covered), the 168 of
-     * {@code f4-query-title.json} 1,669 (11 covered), the 61 of {@code f4-terms.json} 607 (3 covered), the 41 of
-     * {@code f4-latest-posts.json} 398 (12 covered), the 77 of {@code f4-archives.json} 769 (1 covered), the 38 of
-     * {@code f4-categories.json} 378 (2 covered), the 20 of {@code f4-tag-cloud.json} 199 (1 covered), the 125 of
-     * {@code f4-calendar.json} 1,246 (4 covered), the 4 of {@code f4-page.json} 40, the 24 of
-     * {@code f5-site-text.json} 238 (2 covered), the 15 of {@code f5-site-logo.json} 149 (1 covered), the 6 of
-     * {@code f5-loginout.json} 58 (2 covered), the 12 of {@code f5-patterns.json} 117 (3 covered), the 9 of
-     * {@code f5-template-part.json} 82 (8 covered), the 9 of {@code f5-navigation-link.json} 90, the 19 of
-     * {@code f5-submenu.json} 189 (1 covered), the 15 of {@code f5-page-list.json} 150, the 71 of
-     * {@code f5-navigation.json} 687 (23 covered), the 13 of {@code f5-search.json} 130, the 8 of
-     * {@code f5-social-link.json} 80, the 12 of {@code f5-playlist.json} 119 (1 covered), and the 31 of
-     * {@code f5-comments.json} 306 (4 covered).
+     * The green count less 1. The full run was green with 12,984 comparisons: every aspect of every case, less the
+     * comparisons the known differences cover (they do not count). By case file, its cases times the 10 aspects less
+     * those covered: {@code f1-groundwork.json} 27 cases, 269 (1 covered); {@code f2-cover.json} 12, 118 (2);
+     * {@code f2-footnotes.json} 11, 108 (2); {@code f2-gallery.json} 7, 69 (1); {@code f2-image.json} 7, 68 (2);
+     * {@code f2-media-text.json} 13, 128 (2); {@code f2-media.json} 10, 98 (2); {@code f2-mixed.json} 19, 163 (27);
+     * {@code f2-playlist.json} 11, 95 (15); {@code f2-text.json} 4, 38 (2); {@code f4-archives.json} 77, 769 (1);
+     * {@code f4-calendar.json} 125, 1,246 (4); {@code f4-categories.json} 38, 378 (2); {@code f4-latest-posts.json}
+     * 41, 398 (12); {@code f4-no-results-total.json} 110, 1,097 (3); {@code f4-numbers.json} 86, 858 (2);
+     * {@code f4-page.json} 4, 40; {@code f4-pagination.json} 84, 840; {@code f4-post-template.json} 65, 648 (2);
+     * {@code f4-query-title.json} 168, 1,669 (11); {@code f4-query.json} 45, 450; {@code f4-tag-cloud.json} 20, 199
+     * (1); {@code f4-terms.json} 61, 607 (3); {@code f5-comments.json} 31, 306 (4); {@code f5-loginout.json} 6, 58
+     * (2); {@code f5-navigation-link.json} 9, 90; {@code f5-navigation.json} 92, 895 (25); {@code f5-page-list.json}
+     * 15, 150; {@code f5-page.json} 3, 28 (2); {@code f5-patterns.json} 12, 117 (3); {@code f5-playlist.json} 12, 119
+     * (1); {@code f5-search.json} 13, 130; {@code f5-site-logo.json} 15, 149 (1); {@code f5-site-text.json} 24, 238
+     * (2); {@code f5-social-link.json} 8, 80; {@code f5-submenu.json} 19, 189 (1); {@code f5-template-part.json} 9, 82
+     * (8). A new case file raises it by its own cases times the aspects, less those covered.
      */
-    static final int MIN_COMPARISONS = 12955;
+    static final int MIN_COMPARISONS = 12983;
 
     static final Path CASES = RenderParityRun.CASE_FOLDERS.get(0);
 

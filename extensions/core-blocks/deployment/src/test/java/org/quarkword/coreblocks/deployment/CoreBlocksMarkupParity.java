@@ -78,17 +78,22 @@ public final class CoreBlocksMarkupParity {
 
     /**
      * The comparisons each theme's full run must make: its green count (every aspect of every case, less the
-     * comparisons the known differences cover, which do not count) less 1. The full run was green with 198,945
-     * comparisons on qwclassic (425 hand cases and the fourteen generated families, 30 comparisons covered), 554 on lb
-     * (80 hand cases, six covered) and 341 on lbtop (49 hand cases, two covered). Raise them with the cases added:
-     * the navigation-link family adds 14,035 on qwclassic (5 hand cases and 2,000 generated) and 7 each on lb and lbtop;
-     * the home-link and navigation-overlay-close families add 14 on each theme (one hand case each); the search family
-     * adds 14,028 on qwclassic (4 hand cases and 2,000 generated) and 28 each on lb and lbtop (4 hand cases); the
-     * social-link family adds the same (4 hand cases on each theme, 2,000 generated on qwclassic); the playlist block's
-     * cases add 14,027 on qwclassic and 27 each on lb and lbtop (4 hand cases on each theme, one comparison covered, and
-     * 2,000 generated on qwclassic).
+     * comparisons the known differences cover, which do not count) less 1. The full run was green with 255,098
+     * comparisons on qwclassic, 679 on lb and 466 on lbtop, seven aspects a case. On qwclassic: 447 hand cases (tabs 75,
+     * accordion 70, gallery 62, button 61, icon 42, file 38, lightbox 24, image 17, post-date 9, paragraph, heading and
+     * navigation-link 5 each, details 5, playlist 5, search 4, social-link 4, cover 4, shortcode 3, site-title 3,
+     * media-text 2, and footnotes, list, home-link and navigation-overlay-close 1 each) and the eighteen generated
+     * families of 2,000 cases each (paragraph, heading, list, details, shortcode, button, file, icon, image, lightbox,
+     * gallery, accordion, tabs, post-date, navigation-link, search, social-link and playlist), 31 comparisons covered.
+     * On lb: 98 hand cases (button 25, gallery 8, lightbox 6, heading, icon and playlist 5 each, details, file, image,
+     * paragraph, search and social-link 4 each, accordion, site-title and tabs 3 each, cover, media-text and shortcode 2
+     * each, and footnotes, list, home-link, navigation-link and navigation-overlay-close 1 each), 7 covered. On lbtop:
+     * 67 hand cases (button 8, heading and playlist 5 each, icon, details, file, paragraph, search and social-link 4
+     * each, accordion, site-title and tabs 3 each, cover, gallery, image, media-text and shortcode 2 each, and
+     * footnotes, lightbox, list, home-link, navigation-link and navigation-overlay-close 1 each), 3 covered. Raise them
+     * with the cases added.
      */
-    static final Map<String, Integer> MIN_COMPARISONS = Map.of("qwclassic", 255_076, "lb", 657, "lbtop", 444);
+    static final Map<String, Integer> MIN_COMPARISONS = Map.of("qwclassic", 255_097, "lb", 678, "lbtop", 465);
 
     /** The generated families, by name, in run order. */
     static final Map<String, Supplier<Gen<String>>> FAMILIES = families();

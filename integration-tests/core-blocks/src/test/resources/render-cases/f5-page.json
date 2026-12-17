@@ -1,0 +1,158 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "page-site-home",
+      "title": "a classic page on the front page: a header part (site logo, title and tagline, a responsive navigation of a menu with a home link, a submenu and the page list, a search), a synced pattern and a registered pattern, latest comments and the comments tree, a footer part (two unnamed navigations, social links with an e-mail address, log in); the pages flat",
+      "url": "/",
+      "options": {
+        "blogname": "Test",
+        "blogdescription": "Just a \"test\" site",
+        "site_logo": "{id:photo}"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "pg-header",
+            "id": 1951,
+            "type": "wp_template_part",
+            "title": "header",
+            "slug": "header",
+            "theme": "qwclassic",
+            "content": "<!-- wp:group {\"align\":\"full\",\"layout\":{\"type\":\"flex\",\"justifyContent\":\"space-between\"}} --><div class=\"wp-block-group alignfull\"><!-- wp:site-logo {\"width\":64} /--><!-- wp:site-title {\"level\":0} /--><!-- wp:site-tagline /--><!-- wp:navigation {\"ref\":{id:pg-menu},\"overlayBackgroundColor\":\"base\",\"overlayTextColor\":\"contrast\",\"layout\":{\"type\":\"flex\",\"justifyContent\":\"right\"}} /--><!-- wp:search {\"label\":\"Search\",\"showLabel\":false,\"buttonText\":\"Search\"} /--></div><!-- /wp:group -->",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "header"
+          },
+          {
+            "ref": "pg-footer",
+            "id": 1952,
+            "type": "wp_template_part",
+            "title": "footer",
+            "slug": "footer",
+            "theme": "qwclassic",
+            "content": "<!-- wp:group {\"layout\":{\"type\":\"flex\",\"justifyContent\":\"space-between\"}} --><div class=\"wp-block-group\"><!-- wp:navigation {\"overlayMenu\":\"never\",\"layout\":{\"type\":\"flex\",\"orientation\":\"vertical\"}} --><!-- wp:navigation-link {\"label\":\"Blog\",\"url\":\"#\"} /--><!-- wp:navigation-link {\"label\":\"About\",\"url\":\"#\"} /--><!-- /wp:navigation -->\n\n<!-- wp:navigation {\"overlayMenu\":\"never\",\"layout\":{\"type\":\"flex\",\"orientation\":\"vertical\"}} --><!-- wp:navigation-link {\"label\":\"Events\",\"url\":\"#\"} /--><!-- wp:navigation-link {\"label\":\"Shop\",\"url\":\"#\"} /--><!-- /wp:navigation --><!-- wp:social-links --><ul class=\"wp-block-social-links\"><!-- wp:social-link {\"url\":\"https://wordpress.org\",\"service\":\"wordpress\"} /--><!-- wp:social-link {\"url\":\"mailto:hello@example.com\",\"service\":\"mail\"} /--><!-- wp:social-link {\"url\":\"hello@example.com\",\"service\":\"mail\",\"label\":\"Write\"} /--></ul><!-- /wp:social-links --><!-- wp:loginout /--></div><!-- /wp:group -->",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "footer"
+          },
+          {
+            "ref": "pg-menu",
+            "id": 1953,
+            "type": "wp_navigation",
+            "title": "Main",
+            "content": "<!-- wp:home-link {\"label\":\"Home\"} /--><!-- wp:navigation-submenu {\"label\":\"More\",\"url\":\"https://example.com/more\"} --><!-- wp:navigation-link {\"label\":\"About\",\"type\":\"page\",\"id\":{id:other},\"kind\":\"post-type\",\"url\":\"/?page_id={id:other}\"} /--><!-- wp:navigation-link {\"label\":\"Elsewhere\",\"url\":\"https://example.com/elsewhere\",\"kind\":\"custom\"} /--><!-- /wp:navigation-submenu --><!-- wp:page-list /-->",
+            "dateLocal": "2024-01-01 00:00:00"
+          },
+          {
+            "ref": "pg-synced",
+            "id": 1954,
+            "type": "wp_block",
+            "title": "Synced",
+            "content": "<!-- wp:paragraph --><p>\"Synced\" -- in the page :)</p><!-- /wp:paragraph --><!-- wp:navigation-link {\"label\":\"Synced link\",\"url\":\"https://example.com/synced\"} /-->",
+            "dateLocal": "2026-04-10 10:00:00"
+          },
+          {
+            "ref": "childa",
+            "id": 1016,
+            "type": "page",
+            "title": "Child A",
+            "dateLocal": "2025-01-02 09:00:00",
+            "parentRef": "parent",
+            "menuOrder": 2,
+            "status": "draft"
+          },
+          {
+            "ref": "childb",
+            "id": 1017,
+            "type": "page",
+            "title": "Child B",
+            "dateLocal": "2025-01-03 09:00:00",
+            "parentRef": "parent",
+            "menuOrder": 1,
+            "status": "draft"
+          }
+        ]
+      },
+      "markup": "<!-- wp:template-part {\"slug\":\"header\",\"tagName\":\"header\"} /--><!-- wp:group {\"tagName\":\"main\"} --><main class=\"wp-block-group\"><!-- wp:block {\"ref\":{id:pg-synced}} /--><!-- wp:pattern {\"slug\":\"qw-test/greeting\"} /--><!-- wp:latest-comments /--><!-- wp:comments --><div class=\"wp-block-comments\"><!-- wp:comments-title /--><!-- wp:comment-template --><!-- wp:comment-author-name /--><!-- wp:comment-content /--><!-- /wp:comment-template --><!-- wp:comments-pagination --><!-- wp:comments-pagination-previous /--><!-- wp:comments-pagination-numbers /--><!-- wp:comments-pagination-next /--><!-- /wp:comments-pagination --><!-- wp:post-comments-form /--></div><!-- /wp:comments --></main><!-- /wp:group --><!-- wp:template-part {\"slug\":\"footer\",\"tagName\":\"footer\"} /-->"
+    },
+    {
+      "id": "page-site-single",
+      "title": "the same page on a single post: the title links home without aria-current, the log-in link returns to the post",
+      "url": "/?p={id:alpha}",
+      "options": {
+        "blogname": "Test",
+        "blogdescription": "Just a \"test\" site",
+        "site_logo": "{id:photo}"
+      },
+      "writes": {
+        "posts": [
+          {
+            "ref": "pg-header",
+            "id": 1951,
+            "type": "wp_template_part",
+            "title": "header",
+            "slug": "header",
+            "theme": "qwclassic",
+            "content": "<!-- wp:group {\"align\":\"full\",\"layout\":{\"type\":\"flex\",\"justifyContent\":\"space-between\"}} --><div class=\"wp-block-group alignfull\"><!-- wp:site-logo {\"width\":64} /--><!-- wp:site-title {\"level\":0} /--><!-- wp:site-tagline /--><!-- wp:navigation {\"ref\":{id:pg-menu},\"overlayBackgroundColor\":\"base\",\"overlayTextColor\":\"contrast\",\"layout\":{\"type\":\"flex\",\"justifyContent\":\"right\"}} /--><!-- wp:search {\"label\":\"Search\",\"showLabel\":false,\"buttonText\":\"Search\"} /--></div><!-- /wp:group -->",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "header"
+          },
+          {
+            "ref": "pg-footer",
+            "id": 1952,
+            "type": "wp_template_part",
+            "title": "footer",
+            "slug": "footer",
+            "theme": "qwclassic",
+            "content": "<!-- wp:group {\"layout\":{\"type\":\"flex\",\"justifyContent\":\"space-between\"}} --><div class=\"wp-block-group\"><!-- wp:navigation {\"overlayMenu\":\"never\",\"layout\":{\"type\":\"flex\",\"orientation\":\"vertical\"}} --><!-- wp:navigation-link {\"label\":\"Blog\",\"url\":\"#\"} /--><!-- wp:navigation-link {\"label\":\"About\",\"url\":\"#\"} /--><!-- /wp:navigation -->\n\n<!-- wp:navigation {\"overlayMenu\":\"never\",\"layout\":{\"type\":\"flex\",\"orientation\":\"vertical\"}} --><!-- wp:navigation-link {\"label\":\"Events\",\"url\":\"#\"} /--><!-- wp:navigation-link {\"label\":\"Shop\",\"url\":\"#\"} /--><!-- /wp:navigation --><!-- wp:social-links --><ul class=\"wp-block-social-links\"><!-- wp:social-link {\"url\":\"https://wordpress.org\",\"service\":\"wordpress\"} /--><!-- wp:social-link {\"url\":\"mailto:hello@example.com\",\"service\":\"mail\"} /--><!-- wp:social-link {\"url\":\"hello@example.com\",\"service\":\"mail\",\"label\":\"Write\"} /--></ul><!-- /wp:social-links --><!-- wp:loginout /--></div><!-- /wp:group -->",
+            "dateLocal": "2026-04-10 10:00:00",
+            "area": "footer"
+          },
+          {
+            "ref": "pg-menu",
+            "id": 1953,
+            "type": "wp_navigation",
+            "title": "Main",
+            "content": "<!-- wp:home-link {\"label\":\"Home\"} /--><!-- wp:navigation-submenu {\"label\":\"More\",\"url\":\"https://example.com/more\"} --><!-- wp:navigation-link {\"label\":\"About\",\"type\":\"page\",\"id\":{id:other},\"kind\":\"post-type\",\"url\":\"/?page_id={id:other}\"} /--><!-- wp:navigation-link {\"label\":\"Elsewhere\",\"url\":\"https://example.com/elsewhere\",\"kind\":\"custom\"} /--><!-- /wp:navigation-submenu --><!-- wp:page-list /-->",
+            "dateLocal": "2024-01-01 00:00:00"
+          },
+          {
+            "ref": "pg-synced",
+            "id": 1954,
+            "type": "wp_block",
+            "title": "Synced",
+            "content": "<!-- wp:paragraph --><p>\"Synced\" -- in the page :)</p><!-- /wp:paragraph --><!-- wp:navigation-link {\"label\":\"Synced link\",\"url\":\"https://example.com/synced\"} /-->",
+            "dateLocal": "2026-04-10 10:00:00"
+          },
+          {
+            "ref": "childa",
+            "id": 1016,
+            "type": "page",
+            "title": "Child A",
+            "dateLocal": "2025-01-02 09:00:00",
+            "parentRef": "parent",
+            "menuOrder": 2,
+            "status": "draft"
+          },
+          {
+            "ref": "childb",
+            "id": 1017,
+            "type": "page",
+            "title": "Child B",
+            "dateLocal": "2025-01-03 09:00:00",
+            "parentRef": "parent",
+            "menuOrder": 1,
+            "status": "draft"
+          }
+        ]
+      },
+      "markup": "<!-- wp:template-part {\"slug\":\"header\",\"tagName\":\"header\"} /--><!-- wp:group {\"tagName\":\"main\"} --><main class=\"wp-block-group\"><!-- wp:block {\"ref\":{id:pg-synced}} /--><!-- wp:pattern {\"slug\":\"qw-test/greeting\"} /--><!-- wp:latest-comments /--><!-- wp:comments --><div class=\"wp-block-comments\"><!-- wp:comments-title /--><!-- wp:comment-template --><!-- wp:comment-author-name /--><!-- wp:comment-content /--><!-- /wp:comment-template --><!-- wp:comments-pagination --><!-- wp:comments-pagination-previous /--><!-- wp:comments-pagination-numbers /--><!-- wp:comments-pagination-next /--><!-- /wp:comments-pagination --><!-- wp:post-comments-form /--></div><!-- /wp:comments --></main><!-- /wp:group --><!-- wp:template-part {\"slug\":\"footer\",\"tagName\":\"footer\"} /-->"
+    },
+    {
+      "id": "page-site-search",
+      "title": "a site title, a navigation falling back to the page list, and a search, on a search that found nothing (the shape the native application test pins)",
+      "url": "/?s=nothing-matches",
+      "markup": "<!-- wp:site-title /--><!-- wp:navigation {\"overlayMenu\":\"never\"} /--><!-- wp:search /-->"
+    }
+  ]
+}
