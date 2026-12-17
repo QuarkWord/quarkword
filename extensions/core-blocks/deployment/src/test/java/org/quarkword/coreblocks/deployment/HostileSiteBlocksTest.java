@@ -1563,6 +1563,92 @@ class HostileSiteBlocksTest {
     }
 
     @Test
+    void megabyteCommentBlocks() throws Exception {
+        // the blocks that write nothing, each with a class name of a megabyte and a megabyte of saved text ending in a
+        // NUL: nothing, within the bound
+        String text = "a<b>&\"'".repeat(131_072);
+        StringBuilder empty = new StringBuilder();
+        for (String block : List.of(
+                "comments",
+                "comments-title",
+                "comment-template",
+                "comments-pagination-previous",
+                "comments-pagination-next",
+                "comments-pagination-numbers",
+                "comment-author-name",
+                "comment-content",
+                "comment-date",
+                "comment-edit-link",
+                "comment-reply-link",
+                "post-comments-form",
+                "post-comments-link",
+                "post-comments")) {
+            empty.append("<!-- wp:")
+                    .append(block)
+                    .append(" {\"className\":\"")
+                    .append("k".repeat(MEGABYTE))
+                    .append("\"} -->")
+                    .append(text)
+                    .append('\u0000')
+                    .append("<!-- /wp:")
+                    .append(block)
+                    .append(" -->");
+        }
+        String markup = empty.toString();
+        assertThat(render("megabyte empty comment blocks", markup.length(), markup))
+                .isEmpty();
+        // a count with a class name and a textAlign of a megabyte each, for a post
+        String count = "<!-- wp:post-comments-count {\"className\":\"" + "k".repeat(MEGABYTE) + "\",\"textAlign\":\""
+                + "a".repeat(MEGABYTE) + "\"} /-->";
+        assertDigest(
+                Bounded.bounded(
+                        "megabyte comment count",
+                        count.length(),
+                        () -> CoreRenders.doBlocksOnThisThread(rendering, count, CoreRenders.contentPost(""))),
+                2_097_218,
+                "548e7d502c66395f978dfc1f03fedd23");
+        // latest comments with a class name of a megabyte
+        String latest = "<!-- wp:latest-comments {\"className\":\"" + "k".repeat(MEGABYTE) + "\"} /-->";
+        assertDigest(
+                render("megabyte latest comments", latest.length(), latest),
+                1_048_688,
+                "303b1bfc9e3da822573a05ef1ff09548");
+        // comment pagination holding a megabyte of text
+        String pagination = "<!-- wp:comments-pagination -->" + text + "<!-- /wp:comments-pagination -->";
+        assertDigest(
+                render("megabyte comment pagination", pagination.length(), pagination),
+                917_644,
+                "9c56e78675476a7afbcda9bf1dce4a92");
+        // and a NUL in it, kept
+        assertThat(render(
+                        "comment pagination NUL",
+                        1_000,
+                        "<!-- wp:comments-pagination -->a\u0000b<!-- /wp:comments-pagination -->"))
+                .isEqualTo("<nav class=\"wp-block-comments-pagination is-layout-flex"
+                        + " wp-block-comments-pagination-is-layout-flex\" aria-label=\"Comments pagination\">a\u0000b"
+                        + "</nav>");
+    }
+
+    @Test
+    void megabyteRssAddresses() throws Exception {
+        String home = CoreRenders.inRequest(scope -> links.home()).html();
+        // the site's own address followed by a megabyte of slashes is still its own: WordPress's notice, within the
+        // bound
+        String own = "<!-- wp:rss {\"feedURL\":\"" + home + "/".repeat(MEGABYTE) + "\"} /-->";
+        assertThat(render("rss own address and a megabyte of slashes", own.length(), own))
+                .isEqualTo("<div class=\"components-placeholder\"><div class=\"notice notice-error\">Adding an RSS"
+                        + " feed to this site\u2019s homepage is not supported, as it could lead to a loop that slows"
+                        + " down your site. Try using another block, like the <strong>Latest Posts</strong> block, to"
+                        + " list posts from the site.</div></div>");
+        // a megabyte address elsewhere, and the own address with a NUL before its slash: nothing (no fetch);
+        // WordPress fetches and prints an error notice
+        String other = "<!-- wp:rss {\"feedURL\":\"https://example.com/" + "a".repeat(MEGABYTE) + "\"} /-->";
+        assertThat(render("rss megabyte address", other.length(), other)).isEmpty();
+        assertThat(render("rss NUL", 1_000, "<!-- wp:rss {\"feedURL\":\"" + home + "\\u0000/\"} /-->"))
+                .isEmpty();
+    }
+
+    @Test
     void tenThousandPagesTwoThousandDeep() throws Exception {
         // five chains of 2,000 pages, each page the parent of the next: the tree is built and written without
         // recursion, on a 256 KB thread; what it writes and allocates grows linearly with the pages, and it runs the

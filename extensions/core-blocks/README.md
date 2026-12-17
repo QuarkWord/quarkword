@@ -5,8 +5,9 @@ WordPress's core block types for QuarkWord. The module registers every core bloc
 renderers the data they print (the icon library, the social link services, the playlist templates), and tells the
 render pipeline which style handles WordPress registers. It renders the content blocks as WordPress renders them:
 heading, list, details, shortcode, button, file, video, icon, image with its lightbox, gallery, cover, media-text,
-accordion, tabs and footnotes, the `[playlist]` shortcode and the playlist block. The other dynamic core blocks (the
-post, query, site and navigation blocks) are not rendered yet.
+accordion, tabs and footnotes, the `[playlist]` shortcode and the playlist block. It also renders the post, query,
+site, structure and navigation blocks, and the comment blocks, latest comments and rss as a site without comments or
+feeds.
 
 ## Installation
 
@@ -1115,6 +1116,28 @@ no-results and total) each build the query from the block context's `query` and 
     tracks, `waveformStyle`, `showPlayButtonArtwork` and the labels. After it, the first elements of class
     `wp-block-playlist-track__button`, one per track, get the track's context in order. The directives are not
     processed on the server yet (D33).
+- **The comment blocks, latest comments and rss.** QuarkWord stores no comments and fetches no feeds yet (the comments
+  module comes after 1.0), so every post counts as closed to comments with none (D71), and these blocks write what
+  WordPress writes for such a site:
+  - `core/comments` (with or without `legacy`), `comments-title`, `comment-template`, the comment's own blocks
+    (`comment-author-name`, `comment-content`, `comment-date`, `comment-edit-link`, `comment-reply-link`),
+    `comments-pagination-previous`, `-next` and `-numbers`, `post-comments-form` and `post-comments-link` write
+    nothing, whatever their attributes and saved markup. `core/comments` and `comment-template` never render their
+    inner blocks, as WordPress's types say; the others render them first, so those take their ids, and what they
+    queued is taken back with the empty output. The previous-page link would link back from a comment page after the
+    first, which the front end answers with 404 (front D3), so no page it renders shows one.
+  - `core/post-comments`, the hidden legacy block, is not registered (D2) and writes nothing either.
+  - `comments-pagination` writes `<nav … aria-label="Comments pagination">` around its content when that content is
+    not empty (after PHP's `trim`, nothing or `0`) and the global post's password is not required; its links write
+    nothing, so only other saved content shows, as in WordPress.
+  - `post-comments-count` writes `<div …>0</div>` when the block context sets `postId`, with
+    `has-text-align-<textAlign>` (PHP's string of the saved value), and nothing without it.
+  - `latest-comments` writes `<div …>No comments to show.</div>` with `has-avatars`, `has-dates`, `has-excerpts`
+    (unless the comment text is `none`, from `displayContent` or the older `displayExcerpt`, which decides when set)
+    and `no-comments`.
+  - `rss` writes nothing (D72), except for a `feedURL` that is the site's own `home_url()` or `site_url()` once its
+    trailing slashes and backslashes are dropped: there it writes WordPress's notice that a feed of the site's own
+    homepage is not supported, as WordPress does without any fetch.
 
 ## Limits
 
@@ -1414,13 +1437,21 @@ blocks module's, and the oEmbed limit blocks-render's:
   each text, 20,000 tracks, 100,000 unclosed figure openings, 100,000 button-class elements and 50,000 back-references
   to a figure tag of 100 KB;
   `SiteBlocksIsolationDbTest` checks that each request numbers its own playlists.
+- The comment blocks, latest comments and rss have hand tests (`CommentBlocksDbTest`, both databases) with the html
+  and styles of WordPress 7.1.3 runs on a site whose posts are closed to comments: the full tree, each block alone
+  with attributes and saved markup, a protected post, no post, the count's `textAlign` casts and supports and its
+  items in a post template, the comment pagination's content, layouts and password check, latest comments' flags,
+  text setting and casts, the blocks each one renders inside it, rss on its own address and elsewhere, and posts open
+  to comments (D71). They have the render cases of `f5-comments.json`. `HostileSiteBlocksTest` checks a megabyte of
+  saved markup and class names on each block that writes nothing, the count, latest comments and the pagination,
+  and megabyte and NUL rss addresses.
 
 ## Differences from WordPress
 
 | Label | Difference |
 |---|---|
 | D1 | Without the WordPress core data on the class path no core block type is registered: core blocks render as blocks of unregistered types, their renderers are inactive (the module's block filters still run, as WordPress's hooks run for an unregistered type), and `/wp/v2/block-types` lists no core type. WordPress always registers its core types. |
-| D2 | `core/post-comments` is not registered. WordPress registers this hidden legacy block in PHP, without a `block.json` (php: style handles `wp-block-post-comments`, `wp-block-buttons` and `wp-block-button`, a render callback, API version 1). The core data holds only the types that have a `block.json`. |
+| D2 | `core/post-comments` is not registered. WordPress registers this hidden legacy block in PHP, without a `block.json` (php: style handles `wp-block-post-comments`, `wp-block-buttons` and `wp-block-button`, a render callback, API version 1). The core data holds only the types that have a `block.json`. The block still writes nothing, as WordPress writes it for a closed post (D71), but as an unregistered block it renders the blocks it holds first, so those take ids from the request's counters (a search inside it takes `wp-block-search__input-1`, and the next search `-2`) and leave other request state they set, such as an image lightbox's interactivity state, where WordPress never renders them. |
 | D3 | (no longer a difference: `CoreIcons.svg` gives each icon after `wp_kses` with the icon registry's SVG allow-list, as WordPress's icon registry holds it) |
 | D4 | (no longer a difference: the core types register in WordPress's order, which the core data records) |
 | D5 | The style registry holds the core block handles, the shared block library handles and `wp-mediaelement`, not every default style WordPress registers (php: 305 after `init` on a classic theme), so another WordPress default handle that a third-party renderer enqueues is dropped. A site that forces separate core block asset loading on or off (`should_load_separate_core_block_assets`) is not modelled. |
@@ -1489,6 +1520,8 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D68 | (no longer a difference: the block renderer endpoint gives its query string to the renderers, so the calendar reads its `w` as WordPress reads `$_GET['w']`) |
 | D69 | A navigation without a usable menu renders the page list on the page view and writes nothing. WordPress, finding no published `wp_navigation` post, creates one titled "Navigation" holding the page list during the page view, even for a visitor (its `post_author` 0), and later page views read it; a QuarkWord page view never writes it. The page shows the same blocks; the difference is the stored post. |
 | D70 | A navigation whose `ref` (or `navigationMenuId`) names a published post that is not a `wp_navigation` (a page, a post, a synced pattern, an attachment, or the page's global post when the value is `0`) writes nothing. WordPress writes that post's blocks inside the `<nav>`, with its title as the name, so a menu block can show any published post's content where a menu belongs. Unless the post's blocks hold a navigation (WordPress's nesting guard then writes nothing there either), the navigation's own name is counted and, when it is responsive, its own modal id taken, as in WordPress; the ids the post's own blocks would take in WordPress (a search block's, for example) are not. A missing post and a menu that is not published behave as in WordPress. |
+| D71 | Every post counts as closed to comments, with no comments: QuarkWord stores no comments before the comments module. A post whose comments are open renders nothing for `core/comments` and its blocks, the comment form block, the comments link and the hidden legacy `core/post-comments`, where WordPress writes the comment form (posting to `wp-comments-post.php`), a "No comments" link and the legacy block's form. post-comments-count writes `0` and latest-comments "No comments to show." on both. |
+| D72 | The rss block writes nothing, as QuarkWord fetches no outbound feed in this version; WordPress fetches the feed and lists its items, or writes an error notice visitors see when the fetch fails or the feed is empty. A `feedURL` that is the site's own address writes WordPress's notice on both, as no fetch is involved. |
 | D73 | loginout's `displayLoginAsForm` for a visitor renders the log-in link, keeping WordPress's `has-login-form` class; the link follows `redirectToCurrent`, where WordPress's form always returns to the current address (its hidden `redirect_to`). QuarkWord signs users in through its identity provider, never through a front-end password form; WordPress prints `wp_login_form` (a form posting a user name and password to `wp-login.php`). The log-out link carries no `_wpnonce`, where WordPress adds a per-user nonce that its `wp-login.php` checks before it signs the user out. |
 | D75 | A pattern block naming one of WordPress's core patterns (`core/query-standard-posts` and the like) or a theme's pattern renders nothing: neither is registered before the theme engine reads them (rest-wp-v2 D52). WordPress registers its core patterns and the active theme's patterns, and renders them. |
 | D76 | A template part found only as a theme file (`parts/<slug>.html`) renders nothing: no theme's files are read before the theme engine (the `TemplatePartFiles` it provides answers none). WordPress renders the file's blocks in the file's area. A part stored in the database renders as in WordPress, and wins over the file in both. |

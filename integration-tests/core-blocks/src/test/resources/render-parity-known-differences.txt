@@ -11,7 +11,7 @@
 # The run's application holds the core data, so the difference of an application without it cannot show here.
 none html D1 without the WordPress core data no core block type is registered and core blocks render as unregistered; this application has the data (its own tests cover the other case)
 # The hidden legacy block that WordPress registers without a block.json.
-none html D2 core/post-comments is not registered; no core renderer exists yet to compare
+comments-legacy-inner html D2 the unregistered legacy block renders the count and the search it holds before writing nothing, so the search after it is the second; WordPress never renders them, so that search is the first
 # The style registry holds the core block handles only; no renderer of the run enqueues another default handle.
 none styles D5 a WordPress default style handle outside the core block handles is dropped when a third-party renderer enqueues it; no renderer of the run does
 # The image sizes fix's inline style is queued by the first content filter here, first in the page's head in WordPress.
@@ -242,3 +242,9 @@ none html D81 a navigation's saved fontStyle, fontWeight, textTransform or textD
 none html D82 a search's saved border colour for one side of a non-empty list or object, or a radius corner of an empty list or object with the button inside, stops WordPress's page with a type error, which the harness refuses
 # A waveform value's back-reference to the whole match writes the figure tag attribute-escaped; WordPress writes it raw.
 playlist-backreference html D83 the waveform values' $0, \0, ${0}, $1, \1, $01 and ${1} write the figure tag attribute-escaped; WordPress writes it raw inside the attribute
+# Every post counts as closed to comments; the harness writes every post closed on both sides.
+none html D71 a post open to comments renders the comment blocks, the form and the comments link as a closed post does; the harness writes every post closed, so the open case is pinned by hand tests
+# The rss block fetches no feed; WordPress fetches it and writes an error notice when the fetch fails.
+rss-elsewhere html D72 rss naming another address writes nothing; WordPress fetches the feed and writes its error notice
+rss-elsewhere styles D72 nothing is written, so the rss style is not queued
+comments-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)

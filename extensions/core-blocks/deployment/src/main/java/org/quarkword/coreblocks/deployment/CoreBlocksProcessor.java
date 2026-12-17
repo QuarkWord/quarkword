@@ -29,6 +29,8 @@ import org.quarkword.coreblocks.runtime.blocks.BreadcrumbsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ButtonRenderer;
 import org.quarkword.coreblocks.runtime.blocks.CalendarRenderer;
 import org.quarkword.coreblocks.runtime.blocks.CategoriesRenderer;
+import org.quarkword.coreblocks.runtime.blocks.CommentBlocksRenderer;
+import org.quarkword.coreblocks.runtime.blocks.CommentsPaginationRenderer;
 import org.quarkword.coreblocks.runtime.blocks.CoverEmbed;
 import org.quarkword.coreblocks.runtime.blocks.CoverRenderer;
 import org.quarkword.coreblocks.runtime.blocks.DetailsFilter;
@@ -42,6 +44,7 @@ import org.quarkword.coreblocks.runtime.blocks.HomeLinkRenderer;
 import org.quarkword.coreblocks.runtime.blocks.IconRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ImageLightboxFilter;
 import org.quarkword.coreblocks.runtime.blocks.ImageRenderer;
+import org.quarkword.coreblocks.runtime.blocks.LatestCommentsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.LatestPostsCategoriesFilter;
 import org.quarkword.coreblocks.runtime.blocks.LatestPostsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ListRenderer;
@@ -62,6 +65,8 @@ import org.quarkword.coreblocks.runtime.blocks.PostAuthorBiographyRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostAuthorNameRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostAuthorRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostAuthors;
+import org.quarkword.coreblocks.runtime.blocks.PostCommentsCountRenderer;
+import org.quarkword.coreblocks.runtime.blocks.PostCommentsFilter;
 import org.quarkword.coreblocks.runtime.blocks.PostContentRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostDataBinding;
 import org.quarkword.coreblocks.runtime.blocks.PostDateRenderer;
@@ -84,6 +89,7 @@ import org.quarkword.coreblocks.runtime.blocks.QueryStyleFilter;
 import org.quarkword.coreblocks.runtime.blocks.QueryTitleRenderer;
 import org.quarkword.coreblocks.runtime.blocks.QueryTotalRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ReadMoreRenderer;
+import org.quarkword.coreblocks.runtime.blocks.RssRenderer;
 import org.quarkword.coreblocks.runtime.blocks.SearchRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ShortcodeBlockRenderer;
 import org.quarkword.coreblocks.runtime.blocks.SiteLogoRenderer;
@@ -213,6 +219,24 @@ class CoreBlocksProcessor {
                 SocialLinkRenderer.class,
                 PlaylistRenderer.class,
                 PlaylistTrackRenderer.class,
+                CommentBlocksRenderer.Comments.class,
+                CommentBlocksRenderer.CommentTemplate.class,
+                CommentBlocksRenderer.CommentsTitle.class,
+                CommentBlocksRenderer.CommentsPaginationPrevious.class,
+                CommentBlocksRenderer.CommentsPaginationNext.class,
+                CommentBlocksRenderer.CommentsPaginationNumbers.class,
+                CommentBlocksRenderer.CommentAuthorName.class,
+                CommentBlocksRenderer.CommentContent.class,
+                CommentBlocksRenderer.CommentDate.class,
+                CommentBlocksRenderer.CommentEditLink.class,
+                CommentBlocksRenderer.CommentReplyLink.class,
+                CommentBlocksRenderer.PostCommentsForm.class,
+                CommentBlocksRenderer.PostCommentsLink.class,
+                CommentsPaginationRenderer.class,
+                PostCommentsCountRenderer.class,
+                PostCommentsFilter.class,
+                LatestCommentsRenderer.class,
+                RssRenderer.class,
                 QueriedProperties.class);
     }
 
