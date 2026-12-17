@@ -2167,6 +2167,173 @@ public final class MarkupArbitraries {
     }
 
     /**
+     * Playlists as saved content holds them: one to three {@code core/playlist} blocks (sometimes with a search block,
+     * which shares their id counter, or a track on its own) of none to four tracks, with ids PHP calls empty or not
+     * (numeric texts, floats, values the schema drops), sources of each scheme, texts holding markup, entities,
+     * white space, NULs and {@code "0"}, images and their alternative texts, lengths, the playlist's image flag, waveform
+     * style and artwork flag as PHP reads them, waveform colours and gradients holding quotes, back-references to
+     * groups the pattern does not have and backslashes, and saved markup with and without a figure (the figure text in
+     * an attribute, upper case, a caption, an element of the button class). No waveform value refers back to the whole
+     * match: QuarkWord escapes that tag where WordPress writes it raw (README D83), which the hand case covers.
+     */
+    public static Gen<String> playlist() {
+        Gen<String> id = elements(
+                "1",
+                "7",
+                "7",
+                "42",
+                "0",
+                "\"0\"",
+                "\"3.7\"",
+                "\"7abc\"",
+                "\" 7\"",
+                "1.5",
+                "-3",
+                "true",
+                "null",
+                "\"0.0\"");
+        Gen<String> source = elements(
+                "\"https://example.org/a.mp3\"",
+                "\"https://example.org/a b.mp3?x=1&y=2\"",
+                "\"/rel/a.mp3\"",
+                "\"a.mp3\"",
+                "\"//example.org/a\"",
+                "\"javascript:alert(1)\"",
+                "\"data:audio/mp3,xx\"",
+                "\"ftp://example.org/a\"",
+                "\"https://example.org/x\\u0000y\"",
+                "\"https://example.org/a\\\"b<c>\"",
+                "\"\"",
+                "\"0\"",
+                "5");
+        Gen<String> text = elements(
+                "\"Song\"",
+                "\"Song <b>A</b>\"",
+                "\"<b></b>\"",
+                "\" <i>x</i> \"",
+                "\"a &amp; b & c \\\"q\\\" 's'\"",
+                "\"<script>z</script>w\"",
+                "\"\"",
+                "\"0\"",
+                "\"  \"",
+                "\"a\\nb\\tc\"",
+                "\"a\\u0000b\"",
+                "\"\\u00e9t\\u00e9\"",
+                "5",
+                "null");
+        Gen<String> image = elements(
+                "\"https://example.org/a.jpg\"",
+                "\"javascript:x\"",
+                "\"https://example.org/i\\\"x.jpg\"",
+                "\"rel/i.jpg\"",
+                "\"\"",
+                "\"0\"",
+                "true");
+        Gen<String> flag = elements(
+                "true", "false", "0", "1", "\"0\"", "\"1\"", "\"true\"", "\"false\"", "\"\"", "\"x\"", "null", "2");
+        Gen<String> style = elements(
+                "\"bars\"", "\"mirror\"", "\"line\"", "\"blocks\"", "\"dots\"", "\"seekbar\"", "\"nope\"", "\"\"", "5");
+        Gen<String> waveform = elements(
+                "\"red\"",
+                "\"var(--wp--preset--color--base)\"",
+                "\"a\\\"b<c>&d\"",
+                "\"' onmouseover='y\"",
+                "\"0\"",
+                "\"\"",
+                "\" \"",
+                "\"x\\u0000y\"",
+                "\"$2|\\\\3|${4}|$99\"",
+                "\"$$|$|$a|${a}|${1\"",
+                "\"\\\\\\\\|\\\\$0|\\\\${1}\"",
+                "\"x\\\\\"",
+                "\"%1$s\"",
+                "5");
+        Gen<String> track = random -> {
+            List<String> parts = new ArrayList<>();
+            if (random.nextInt(6) != 0) {
+                parts.add("\"id\":" + id.next(random));
+            }
+            if (random.nextInt(5) != 0) {
+                parts.add("\"src\":" + source.next(random));
+            }
+            for (String name : List.of("title", "artist", "album", "length", "imageAlt")) {
+                if (random.nextInt(2) == 0) {
+                    parts.add("\"" + name + "\":" + text.next(random));
+                }
+            }
+            if (random.nextInt(2) == 0) {
+                parts.add("\"image\":" + image.next(random));
+            }
+            if (random.nextInt(10) == 0) {
+                parts.add("\"className\":\"c1\"");
+            }
+            return "<!-- wp:playlist-track" + (parts.isEmpty() ? "" : " {" + String.join(",", parts) + "}") + " /-->";
+        };
+        Gen<String> opening = elements(
+                "<figure class=\"wp-block-playlist\">",
+                "<figure class=\"wp-block-playlist\">",
+                "<figure class=\"wp-block-playlist alignwide\" id=\"an\">",
+                "<div class=\"wp-block-playlist\">",
+                "<FIGURE class=\"wp-block-playlist\">",
+                "<p title=\"<figure>\">x</p><figure class=\"wp-block-playlist\">",
+                "<figure\nclass=\"wp-block-playlist\" data-a=\">\">");
+        Gen<String> playlistBlock = random -> {
+            List<String> parts = new ArrayList<>();
+            if (random.nextInt(4) == 0) {
+                parts.add("\"showImages\":" + flag.next(random));
+            }
+            if (random.nextInt(6) == 0) {
+                parts.add("\"showArtists\":" + flag.next(random));
+            }
+            if (random.nextInt(4) == 0) {
+                parts.add("\"waveformStyle\":" + style.next(random));
+            }
+            if (random.nextInt(4) == 0) {
+                parts.add("\"showPlayButtonArtwork\":" + flag.next(random));
+            }
+            for (String name : List.of(
+                    "waveformColor", "waveformGradient", "waveformBackgroundColor", "waveformBackgroundGradient")) {
+                if (random.nextInt(5) == 0) {
+                    parts.add("\"" + name + "\":" + waveform.next(random));
+                }
+            }
+            String open = opening.next(random);
+            StringBuilder out = new StringBuilder("<!-- wp:playlist");
+            if (!parts.isEmpty()) {
+                out.append(" {").append(String.join(",", parts)).append('}');
+            }
+            out.append(" -->").append(open);
+            if (random.nextInt(8) == 0) {
+                out.append(
+                        "<!-- wp:html --><button class=\"wp-block-playlist-track__button\">h</button><!-- /wp:html -->");
+            }
+            out.append(random.nextInt(4) == 0 ? "<ol>" : "<ol class=\"wp-block-playlist__tracklist\">");
+            int tracks = random.nextInt(5);
+            for (int i = 0; i < tracks; i++) {
+                out.append(track.next(random));
+            }
+            out.append("</ol>");
+            if (random.nextInt(4) == 0) {
+                out.append("<figcaption class=\"wp-element-caption\">Cap</figcaption>");
+            }
+            out.append(open.startsWith("<div") ? "</div>" : open.startsWith("<FIGURE") ? "</FIGURE>" : "</figure>");
+            return out.append("<!-- /wp:playlist -->").toString();
+        };
+        Gen<String> block = random -> {
+            int kind = random.nextInt(10);
+            if (kind == 0) {
+                return "<!-- wp:search /-->";
+            }
+            if (kind == 1) {
+                return track.next(random);
+            }
+            return playlistBlock.next(random);
+        };
+        Gen<String> between = elements("", "", "\n", "<p>free</p>");
+        return lists(block, 1, 3).flatMap(blocks -> random -> String.join(between.next(random), blocks));
+    }
+
+    /**
      * One to three blocks of {@code name}, each void, empty or with a {@code body}, with free text or line breaks
      * between them.
      */

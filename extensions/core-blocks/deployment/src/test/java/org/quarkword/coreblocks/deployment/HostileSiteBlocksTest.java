@@ -70,6 +70,7 @@ class HostileSiteBlocksTest {
             NavigationFiltersExpected.class,
             SearchExpected.class,
             SocialLinkExpected.class,
+            PlaylistExpected.class,
             TestMainQueries.class,
             LoginoutRequests.class,
             SitePatterns.class,
@@ -1205,6 +1206,200 @@ class HostileSiteBlocksTest {
                 SocialLinkExpected.decoded(render("megabyte e-mail link", mail.length(), mail)),
                 SocialLinkExpected.H_MEGABYTE_MAIL_LENGTH,
                 SocialLinkExpected.H_MEGABYTE_MAIL_MD5);
+    }
+
+    @Test
+    void playlistValues() throws Exception {
+        // PHP's casts of each track attribute and of the playlist's attributes as the schema and the callbacks read
+        // them: an id counts when PHP does not call it empty (numeric texts included), other texts the schema drops
+        // are missing; NULs are kept in the markup's texts and removed from the state's
+        for (String[] c : new String[][] {
+            {PlaylistExpected.CAST_ID_IN, PlaylistExpected.CAST_ID_HTML, PlaylistExpected.CAST_ID_STATE},
+            {PlaylistExpected.CAST_SRC_IN, PlaylistExpected.CAST_SRC_HTML, PlaylistExpected.CAST_SRC_STATE},
+            {PlaylistExpected.CAST_TITLE_IN, PlaylistExpected.CAST_TITLE_HTML, PlaylistExpected.CAST_TITLE_STATE},
+            {PlaylistExpected.CAST_ARTIST_IN, PlaylistExpected.CAST_ARTIST_HTML, PlaylistExpected.CAST_ARTIST_STATE},
+            {PlaylistExpected.CAST_ALBUM_IN, PlaylistExpected.CAST_ALBUM_HTML, PlaylistExpected.CAST_ALBUM_STATE},
+            {PlaylistExpected.CAST_LENGTH_IN, PlaylistExpected.CAST_LENGTH_HTML, PlaylistExpected.CAST_LENGTH_STATE},
+            {PlaylistExpected.CAST_IMAGE_IN, PlaylistExpected.CAST_IMAGE_HTML, PlaylistExpected.CAST_IMAGE_STATE},
+            {
+                PlaylistExpected.CAST_IMAGEALT_IN,
+                PlaylistExpected.CAST_IMAGEALT_HTML,
+                PlaylistExpected.CAST_IMAGEALT_STATE
+            },
+            {
+                PlaylistExpected.CAST_WAVEFORMSTYLE_IN,
+                PlaylistExpected.CAST_WAVEFORMSTYLE_HTML,
+                PlaylistExpected.CAST_WAVEFORMSTYLE_STATE
+            },
+            {
+                PlaylistExpected.CAST_WAVEFORMCOLOR_IN,
+                PlaylistExpected.CAST_WAVEFORMCOLOR_HTML,
+                PlaylistExpected.CAST_WAVEFORMCOLOR_STATE
+            },
+            {
+                PlaylistExpected.CAST_SHOWPLAYBUTTONARTWORK_IN,
+                PlaylistExpected.CAST_SHOWPLAYBUTTONARTWORK_HTML,
+                PlaylistExpected.CAST_SHOWPLAYBUTTONARTWORK_STATE
+            },
+            {
+                PlaylistExpected.CAST_SHOWIMAGES_IN,
+                PlaylistExpected.CAST_SHOWIMAGES_HTML,
+                PlaylistExpected.CAST_SHOWIMAGES_STATE
+            },
+            // values that would close their attribute or open an element come out escaped; script and data
+            // addresses are emptied by esc_url; the state's texts lose their tags
+            {PlaylistExpected.INJECT_IN, PlaylistExpected.INJECT_HTML, PlaylistExpected.INJECT_STATE},
+            {PlaylistExpected.NULS_IN, PlaylistExpected.NULS_HTML, PlaylistExpected.NULS_STATE}
+        }) {
+            String markup = PlaylistExpected.markup(c[0]);
+            Rendered rendered = Bounded.bounded(
+                    "playlist casts", 2_000, () -> CoreRenders.doBlocksRenderedOnThisThread(rendering, markup));
+            assertThat(rendered.html()).as(c[0]).isEqualTo(PlaylistExpected.html(c[1]));
+            assertPlaylistState(rendered, c[2]);
+        }
+    }
+
+    @Test
+    void megabytePlaylist() throws Exception {
+        // a megabyte of each text and address of a track, and of two waveform values (one of back-references to
+        // other groups and backslashes), within the bound, with WordPress's output and state (lengths and MD5s)
+        String text = "a<b>&\\\"' ".repeat(131_072);
+        String markup = "<!-- wp:playlist {\"waveformColor\":\"" + text + "\",\"waveformGradient\":\""
+                + "x$2\\\\".repeat(262_144) + "\"} --><figure class=\"wp-block-playlist\"><ol"
+                + " class=\"wp-block-playlist__tracklist\"><!-- wp:playlist-track {\"id\":1,\"src\":\"https://e.org/"
+                + "a b&c\\\"".repeat(174_763) + "\",\"title\":\"" + text + "\",\"artist\":\"" + text + "\",\"album\":\""
+                + text + "\",\"length\":\"" + text + "\",\"image\":\"https://e.org/" + "i j&k\\\"".repeat(174_763)
+                + "\",\"imageAlt\":\"" + text + "\"} /--></ol></figure><!-- /wp:playlist -->";
+        assertThat(markup.length()).isEqualTo(PlaylistExpected.MEGABYTE_TEXTS_IN_LENGTH);
+        assertPlaylistDigest(
+                "megabyte playlist",
+                markup,
+                PlaylistExpected.MEGABYTE_TEXTS_LENGTH,
+                PlaylistExpected.MEGABYTE_TEXTS_MD5,
+                PlaylistExpected.MEGABYTE_TEXTS_STATE_FIELDS);
+
+        // 20,000 tracks with every text: one pass over the markup, every button reached once
+        StringBuilder tracks = new StringBuilder();
+        for (int i = 0; i < 20_000; i++) {
+            tracks.append("<!-- wp:playlist-track {\"id\":")
+                    .append(i + 1)
+                    .append(",\"src\":\"https://example.org/music/track-")
+                    .append(i)
+                    .append(".mp3\",\"title\":\"Track number ")
+                    .append(i)
+                    .append("\",\"artist\":\"The artist\",\"album\":\"The album\",\"length\":\"3:21\",\"image\":")
+                    .append("\"https://example.org/covers/")
+                    .append(i)
+                    .append(".jpg\",\"imageAlt\":\"Cover ")
+                    .append(i)
+                    .append("\"} /-->");
+        }
+        String many = "<!-- wp:playlist --><figure class=\"wp-block-playlist\"><ol"
+                + " class=\"wp-block-playlist__tracklist\">" + tracks + "</ol></figure><!-- /wp:playlist -->";
+        assertThat(many.length()).isEqualTo(PlaylistExpected.MANY_TRACKS_IN_LENGTH);
+        assertPlaylistDigest(
+                "twenty thousand tracks",
+                many,
+                PlaylistExpected.MANY_TRACKS_LENGTH,
+                PlaylistExpected.MANY_TRACKS_MD5,
+                PlaylistExpected.MANY_TRACKS_STATE_FIELDS);
+
+        // 100,000 figure openings without a closing bracket: no player, found in one pass
+        String figures = "<!-- wp:playlist -->" + "<figure ".repeat(100_000)
+                + "<!-- wp:playlist-track {\"id\":1,\"src\":\"https://e.org/a.mp3\"} /--><!-- /wp:playlist -->";
+        assertThat(figures.length()).isEqualTo(PlaylistExpected.MANY_FIGURES_IN_LENGTH);
+        assertPlaylistDigest(
+                "unclosed figures",
+                figures,
+                PlaylistExpected.MANY_FIGURES_LENGTH,
+                PlaylistExpected.MANY_FIGURES_MD5,
+                PlaylistExpected.MANY_FIGURES_STATE_FIELDS);
+
+        // 100,000 elements of the button class before 1,000 tracks: only the first 1,000 get a context
+        String buttons = "<!-- wp:playlist --><figure class=\"wp-block-playlist\"><!-- wp:html -->"
+                + "<i class=\"wp-block-playlist-track__button\"></i>".repeat(100_000) + "<!-- /wp:html -->"
+                + "<!-- wp:playlist-track {\"id\":1,\"src\":\"x\"} /-->".repeat(1_000)
+                + "</figure><!-- /wp:playlist -->";
+        assertThat(buttons.length()).isEqualTo(PlaylistExpected.MANY_BUTTONS_IN_LENGTH);
+        assertPlaylistDigest(
+                "button-class elements",
+                buttons,
+                PlaylistExpected.MANY_BUTTONS_LENGTH,
+                PlaylistExpected.MANY_BUTTONS_MD5,
+                PlaylistExpected.MANY_BUTTONS_STATE_FIELDS);
+    }
+
+    @Test
+    void playlistBackReferencesStayBounded() throws Exception {
+        // a figure tag of about 100 KB and a waveform colour of 50,000 back-references to it would write about 5 GB;
+        // WordPress runs out of memory there (a fatal error, so it gives no output to compare). QuarkWord leaves that
+        // value out past its budget and keeps the others (README D83): the markup is WordPress's for the same
+        // playlist without that waveform colour, its length and MD5
+        String markup = "<!-- wp:playlist {\"waveformColor\":\"" + "$1".repeat(50_000)
+                + "\",\"waveformGradient\":\"red\"} --><figure class=\"wp-block-playlist\" data-x=\""
+                + "a".repeat(100_000) + "\"><ol class=\"wp-block-playlist__tracklist\"><!-- wp:playlist-track"
+                + " {\"id\":1,\"src\":\"https://e.org/a.mp3\"} /--></ol></figure><!-- /wp:playlist -->";
+        assertThat(markup.length()).isEqualTo(200_250);
+        Rendered rendered = Bounded.bounded(
+                "playlist back-references",
+                markup.length(),
+                () -> CoreRenders.doBlocksRenderedOnThisThread(rendering, markup));
+        assertDigest(rendered.html(), 101_197, "8d07a4dcc39e385a8daa5e84cfba7549");
+    }
+
+    /** The render's {@code core/playlist} state is WordPress's ({@code ""}: none). */
+    private static void assertPlaylistState(Rendered rendered, String state) throws Exception {
+        if (state.isEmpty()) {
+            assertThat(rendered.interactivityState()).doesNotContainKey("core/playlist");
+            return;
+        }
+        assertThat((JsonNode) rendered.interactivityState().get("core/playlist"))
+                .isEqualTo(new ObjectMapper().readTree(PlaylistExpected.state(state)));
+    }
+
+    /**
+     * {@code markup} renders within the bound to WordPress's html (length and MD5) and state: each state value's
+     * length and MD5 by {@code playlist.track.key}, or, past 40 values, their count and the MD5 of that map as PHP's
+     * {@code json_encode} writes it.
+     */
+    private void assertPlaylistDigest(String label, String markup, int length, String md5, String fields)
+            throws Exception {
+        Rendered rendered = Bounded.bounded(
+                label, markup.length(), () -> CoreRenders.doBlocksRenderedOnThisThread(rendering, markup));
+        assertDigest(rendered.html(), length, md5);
+        StringBuilder json = new StringBuilder("{");
+        ObjectNode map = JsonNodeFactory.instance.objectNode();
+        JsonNode playlists = rendered.interactivityState().get("core/playlist").get("playlists");
+        for (Map.Entry<String, JsonNode> playlist : playlists.properties()) {
+            for (Map.Entry<String, JsonNode> track :
+                    playlist.getValue().get("tracks").properties()) {
+                for (Map.Entry<String, JsonNode> value : track.getValue().properties()) {
+                    byte[] bytes = value.getValue().textValue().getBytes(StandardCharsets.UTF_8);
+                    String key = playlist.getKey() + "." + track.getKey() + "." + value.getKey();
+                    String hash = HexFormat.of()
+                            .formatHex(MessageDigest.getInstance("MD5").digest(bytes));
+                    map.putArray(key).add(bytes.length).add(hash);
+                    json.append(json.length() == 1 ? "" : ",")
+                            .append('"')
+                            .append(key)
+                            .append("\":[")
+                            .append(bytes.length)
+                            .append(",\"")
+                            .append(hash)
+                            .append("\"]");
+                }
+            }
+        }
+        json.append('}');
+        JsonNode expected = new ObjectMapper().readTree(fields);
+        if (expected.has("count")) {
+            byte[] bytes = json.toString().getBytes(StandardCharsets.UTF_8);
+            assertThat(map.size()).isEqualTo(expected.get("count").intValue());
+            assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("MD5").digest(bytes)))
+                    .isEqualTo(expected.get("md5").textValue());
+        } else {
+            assertThat((JsonNode) map).isEqualTo(expected);
+        }
     }
 
     @Test

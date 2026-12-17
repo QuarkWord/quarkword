@@ -55,7 +55,9 @@ import org.quarkword.coreblocks.runtime.blocks.NavigationSubmenuRenderer;
 import org.quarkword.coreblocks.runtime.blocks.NavigationTypographyFilter;
 import org.quarkword.coreblocks.runtime.blocks.PageListRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PatternRenderer;
+import org.quarkword.coreblocks.runtime.blocks.PlaylistRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PlaylistShortcode;
+import org.quarkword.coreblocks.runtime.blocks.PlaylistTrackRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostAuthorBiographyRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostAuthorNameRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostAuthorRenderer;
@@ -209,6 +211,8 @@ class CoreBlocksProcessor {
                 NavigationContainerFilter.class,
                 SearchRenderer.class,
                 SocialLinkRenderer.class,
+                PlaylistRenderer.class,
+                PlaylistTrackRenderer.class,
                 QueriedProperties.class);
     }
 

@@ -5,8 +5,8 @@ WordPress's core block types for QuarkWord. The module registers every core bloc
 renderers the data they print (the icon library, the social link services, the playlist templates), and tells the
 render pipeline which style handles WordPress registers. It renders the content blocks as WordPress renders them:
 heading, list, details, shortcode, button, file, video, icon, image with its lightbox, gallery, cover, media-text,
-accordion, tabs and footnotes, and the `[playlist]` shortcode. The other dynamic core blocks (the post, query, site
-and navigation blocks, and the playlist block) are not rendered yet.
+accordion, tabs and footnotes, the `[playlist]` shortcode and the playlist block. The other dynamic core blocks (the
+post, query, site and navigation blocks) are not rendered yet.
 
 ## Installation
 
@@ -266,7 +266,7 @@ finds by itself; nothing needs configuring.
   or the type's icon without one. The first playlist of a request that shows tracks queues the style
   `wp-mediaelement` and the script `wp-playlist` and adds WordPress's playlist templates to the footer (D31); the
   player itself is the scripts' work. There is no `post_playlist` filter and no feed form. The `core/playlist` block
-  is not rendered yet.
+  is described below.
 - `core/details` (`DetailsFilter`, WordPress's `render_block_core/details` at priority 10): in a block that is closed
   when the page loads, every `img` gets `fetchpriority="low"`. It reads the saved `showContent` as saved, so a value
   the schema rejects still counts by PHP's truthiness.
@@ -1092,6 +1092,30 @@ no-results and total) each build the query from the block context's `query` and 
   - With the context's `openInNewTab`, the link gets `rel` (the saved `rel` and `noopener nofollow`, trimmed) and
     `target="_blank"`, before its `href`; otherwise a saved `rel` that is not empty is set, trimmed.
 
+- `core/playlist` (`PlaylistRenderer`) and `core/playlist-track` (`PlaylistTrackRenderer`): WordPress's playlist
+  block, from its saved markup and its tracks' own attributes (no attachment is read, so it needs no media).
+  - A track whose `id` PHP calls empty (missing, `0`, `"0"`, `0.0`, or a value the schema drops) writes nothing.
+    Otherwise it writes `<li …><button …>` with the image (when `image` is set and the context's `showImages` is
+    missing or true as PHP reads it), the title ("Unknown title" when empty), the artist and the length ("Duration:"
+    for screen readers) when set, each escaped, and a screen-reader "Play". The context's `showArtists` changes
+    nothing in the markup, as in WordPress.
+  - The playlist first takes its id `playlist-N` from the request's `wp_unique_id` counter (shared with the navigation
+    modals and the search inputs), even when it then writes nothing. Its tracks are its own `core/playlist-track`
+    blocks with an id, numbered `track-0`, `track-1`, … in order. Without one it writes nothing and queues nothing.
+  - Otherwise it queues `@wordpress/block-library/playlist/view` and adds each track to the interactivity state
+    `core/playlist` under `playlists.<id>.tracks`: the source and the image through `esc_url`, the texts without tags,
+    and an aria label that names the artist and the album only when both are set.
+  - It puts WordPress's waveform player element right after the first `<figure` text of its markup up to the next `>`,
+    wherever that text stands (as WordPress's regular expression finds it, so inside an attribute or a comment too),
+    with the waveform colours and gradients that are set as `data-waveform-player-*` attributes. A back-reference in
+    those values is read as `preg_replace` reads it: one to a group the pattern does not have writes nothing, and a
+    backslash before a backslash or a dollar is dropped; one to the whole match writes the figure tag escaped, and a
+    value whose references would pass the larger of 16 MiB and 64 × the markup is left out, with a warning (D83).
+  - The first `figure` element gets `data-wp-interactive="core/playlist"` and a `data-wp-context` with the id, the
+    tracks, `waveformStyle`, `showPlayButtonArtwork` and the labels. After it, the first elements of class
+    `wp-block-playlist-track__button`, one per track, get the track's context in order. The directives are not
+    processed on the server yet (D33).
+
 ## Limits
 
 - QuarkWord stores no user website or first and last names (rest-wp-v2 D9). A navigation link whose `kind` names
@@ -1251,6 +1275,12 @@ blocks module's, and the oEmbed limit blocks-render's:
   in a `mailto:` link, each character encoded at random (which only slows naive harvesters). The address is not run
   through `sanitize_email`, as in WordPress, but the link passes `esc_url`, so a quote or an angle bracket in it never
   leaves the attribute. Every other saved value of the block is escaped.
+- **Playlist waveform values stay inside their attribute.** WordPress inserts the waveform player with `preg_replace`,
+  so a waveform colour or gradient holding `$1` (or `$0`, `\1`, `${1}`) writes the playlist's figure tag there raw:
+  its quotes end the attribute and its own attributes land on the player element. QuarkWord writes that tag
+  attribute-escaped (D83); every other saved value of the block is escaped as WordPress escapes it. Each such
+  reference repeats the whole figure tag, so a long tag and many references grow quadratically: past the larger of
+  16 MiB and 64 × the markup the value is left out, where WordPress runs out of memory.
 - **Hostile saved markup stays bounded.** Every renderer that reads saved markup or attributes is tested against
   megabyte content, 100,000 repeated elements, 500-deep nesting and hostile attribute values, within 10 seconds and a
   bounded allocation, and none recurses once per element.
@@ -1375,6 +1405,15 @@ blocks module's, and the oEmbed limit blocks-render's:
   has the markup family `social-link` (hand cases on the three themes, and 2,000 generated blocks on `qwclassic`) and
   the render cases of `f5-social-link.json`. `HostileSiteBlocksTest` checks PHP's casts of each attribute and context
   value, breaking values, a megabyte of each text and an e-mail address of a megabyte.
+- The playlist block has hand tests (`PlaylistBlockTest`) with the markup, state, script modules and styles of
+  WordPress 7.1.3 runs: tracks with and without ids, texts, images, lengths and sources, the image flag, the waveform
+  attributes and back-references, figures in each place the player's expression finds them, the button contexts,
+  nested tracks and playlists, and the id counter shared with a search. It has the markup family `playlist` (hand
+  cases on the three themes, and 2,000 generated blocks on `qwclassic`) and the render cases of `f5-playlist.json`.
+  `HostileSiteBlocksTest` checks PHP's casts of each attribute and context value, breaking values, NULs, a megabyte of
+  each text, 20,000 tracks, 100,000 unclosed figure openings, 100,000 button-class elements and 50,000 back-references
+  to a figure tag of 100 KB;
+  `SiteBlocksIsolationDbTest` checks that each request numbers its own playlists.
 
 ## Differences from WordPress
 
@@ -1412,7 +1451,7 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D30 | A track's `type` is the attachment's stored type and its icon the stored type's kind (`audio.svg` or `video.svg`). WordPress takes the type from the file URL's extension through its default type list (`wp_get_mime_types`) and the icon from the stored file's extension first. The media module stores the type its allowed types give the file name's extension, so they differ for a file URL that does not end in the file's extension, and for an extension that `quarkword.media.allowed-types` maps to another type than WordPress's default list. |
 | D31 | The playlist templates are added to the footer markup when the first playlist renders, after any footer markup added before them (the lightbox overlay). WordPress prints them at `wp_footer` priority 0, before the overlay. |
 | D32 | On a classic theme's page, the lightbox overlay is printed before the duotone SVG filters in the footer. WordPress prints the duotone filters first (`WP_Duotone::output_footer_assets`, hooked to `wp_footer` at priority 10 when WordPress loads), then the overlay (hooked at priority 10 when the first lightbox image renders), whatever the blocks' order. |
-| D33 | The interactivity directives are not processed on the server: tab panels carry no `hidden` and accordion toggles no `aria-expanded` (nor do closed accordion panels carry `hidden`), and a navigation's submenu toggles keep `aria-expanded="false"`, so without JavaScript every panel shows; the button-only search's button keeps its `aria-label`, `aria-controls` and `type="button"` and its input its `tabindex="-1"`; and an interactive Query's router region (`data-wp-router-region`) adds no `core/router` `url` state, queues no `wp-interactivity-router-animations` style and prints no router loading bar (`wp-interactivity-router-loading-bar`) in the footer. WordPress processes them while it renders the page (`wp_interactivity_process_directives`), so every tab panel is `hidden` until the view module shows the active one, each submenu toggle loses the `aria-expanded` its directive binds to a value the server does not know, the button-only search's button loses its `aria-label`, `aria-controls` and `type` and its input its `tabindex` the same way, and a router region sets `core/router` `url` to the page's own address, queues the animation style and prints the loading bar's `<div>` at the end of the page (`wp_footer`). To be retired when the interactivity module processes the directives. |
+| D33 | The interactivity directives are not processed on the server: tab panels carry no `hidden` and accordion toggles no `aria-expanded` (nor do closed accordion panels carry `hidden`), and a navigation's submenu toggles keep `aria-expanded="false"`, so without JavaScript every panel shows; the button-only search's button keeps its `aria-label`, `aria-controls` and `type="button"` and its input its `tabindex="-1"`; a playlist track's screen-reader text keeps "Play"; and an interactive Query's router region (`data-wp-router-region`) adds no `core/router` `url` state, queues no `wp-interactivity-router-animations` style and prints no router loading bar (`wp-interactivity-router-loading-bar`) in the footer. WordPress processes them while it renders the page (`wp_interactivity_process_directives`), so every tab panel is `hidden` until the view module shows the active one, each submenu toggle loses the `aria-expanded` its directive binds to a value the server does not know, the button-only search's button loses its `aria-label`, `aria-controls` and `type` and its input its `tabindex` the same way, a playlist track's screen-reader text is emptied (its `data-wp-text` binds a state value the server does not know), and a router region sets `core/router` `url` to the page's own address, queues the animation style and prints the loading bar's `<div>` at the end of the page (`wp_footer`). To be retired when the interactivity module processes the directives. |
 | D34 | A gallery of attached media shows the images of a post only when the viewer may read that post (not a draft or a private post of another author) and, when the post has a password, the request gave it; otherwise it renders nothing. WordPress lists the attached images of any post the context names, so a protected post's images show in a loop without its password. QuarkWord reads them as the `[gallery]` and `[playlist]` shortcodes, the footnotes block (D15) and featured images (D16) read theirs. |
 | D35 | Through `the_content`, a block attribute holding a number beyond the double range (`1e400`) is written `null` when the block-hooks pass re-serialises the post, and the block's other attributes are kept (blocks-render's D5, lib-wp-blocks's D11): a lightbox image keeps its lightbox, and a gallery of attached media its images. WordPress cannot encode the number, so that pass drops every attribute of the block: the image renders without its lightbox and the gallery as an empty static one. `do_blocks` alone gives the same output as WordPress. |
 | D36 | A post title `level` that PHP does not read as the integer 0 or as an integer from 1 to 6 renders the default `h2`; WordPress writes the tag name it gets (`<h7>`, `<h-1>`, and `<h0>` for `"0"` or `0.0`). |
@@ -1459,3 +1498,4 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D80 | A navigation submenu inside a navigation with a custom overlay colour (`customOverlayTextColor` or `customOverlayBackgroundColor`), whose saved `style.color` is a text, a number or `true`, writes the overlay colour on its list as if it had no `style.color`. WordPress cannot write the overlay colour into such a value and stops the page with a fatal error. A `style.color` of `false`, null or a list is written into, as in WordPress. |
 | D81 | A navigation whose saved `style.typography.fontStyle`, `fontWeight`, `textTransform` or `textDecoration` is a non-empty list or object (nested values included) renders with that value left out: no `has-text-decoration-*` class for a text decoration, no declaration for the others, and the navigation's other supports kept. WordPress's typographic back-compat filter for the navigation stops the page with a fatal error (a type error in `strncmp`) on such a value, even for a navigation that writes nothing; an empty list passes. |
 | D82 | A search block whose saved border colour for one side (`style.border.top.color`, `right`, `bottom` or `left`) is a non-empty list or object renders with that side's colour left out; with the button inside (`buttonPosition` `button-inside`), a radius corner (`style.border.radius.topLeft` and the like) saved as an empty list or object is left out of the input, the button and the wrapper. The block's other styles are kept. WordPress stops the page with a fatal error (a type error in `str_contains`) on such a value; an empty side colour writes nothing in both, and an empty corner outside the button writes `Array` in both. |
+| D83 | A playlist whose saved waveform colour or gradient (`waveformColor`, `waveformGradient`, `waveformBackgroundColor` or `waveformBackgroundGradient`) holds a back-reference to the whole match of WordPress's pattern (`$0`, `$1`, `\0`, `\1`, `${0}`, `${1}`, or their two-digit forms (`$01`, `\01`, `${01}` and the like)) writes the playlist's first `<figure…>` tag there attribute-escaped. WordPress inserts the waveform player with `preg_replace`, so it writes that tag raw inside the attribute: its quotes end the attribute and the figure's own attributes land on the player element, so content saved by a user without `unfiltered_html` (kses keeps both values) can put an event handler such as `onclick` on that element. When the values' references would write more than the larger of 16 MiB and 64 × the playlist's markup, in characters, each value that would pass that budget is left out whole, with a warning: WordPress builds the expansion however large it is, so a long figure tag and many references run it out of memory (a fatal error). Other back-references and backslashes are read as WordPress reads them. |

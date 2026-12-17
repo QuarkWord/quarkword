@@ -37,8 +37,8 @@ import org.quarkword.posts.PostSnapshot;
  * Two visitors at the same moment, each rendering the site and structure blocks of its own page: the requests meet
  * inside those blocks (a step both reach), so each holds its marks while the other renders. Each request keeps its own
  * seen guards (a synced pattern, a pattern or a template part the other request is rendering still renders once here),
- * its own navigation name counter and its own id sequence (modal ids and search input ids), and shows its own site's
- * structures only. The structure block tasks add their counters and flags here.
+ * its own navigation name counter and its own id sequence (modal ids, search input ids and playlist ids), and shows its
+ * own site's structures only. The structure block tasks add their counters and flags here.
  */
 class SiteBlocksIsolationDbTest {
 
@@ -49,6 +49,7 @@ class SiteBlocksIsolationDbTest {
             NavigationExpected.class,
             SubmenuExpected.class,
             SearchExpected.class,
+            PlaylistExpected.class,
             CoreRenders.class,
             ListBlocksIsolationDbTest.Types.class,
             ListBlocksIsolationDbTest.Steps.class,
@@ -213,6 +214,21 @@ class SiteBlocksIsolationDbTest {
         String home = CoreRenders.inRequest(scope -> links.home()).html();
         assertThat(ids.get(0)).isEqualTo(SearchExpected.T_BETWEEN_NAVIGATIONS_HTML.replace("{home}", home));
         assertThat(ids.get(1)).isEqualTo(SearchExpected.T_DEFAULTS_HTML.replace("{home}", home));
+
+        // the playlists take their ids from the same per-request sequence: one request writes a playlist before the
+        // step and a search and a second playlist after it (playlist-1, wp-block-search__input-2, playlist-3); the
+        // other writes its playlist after the step (playlist-1)
+        String playlist = PlaylistExpected.markup(PlaylistExpected.ONE_IN);
+        String twoTracks = PlaylistExpected.markup("{open}{tid}{tid}{close}");
+        assertThat(playlist + search + twoTracks)
+                .isEqualTo(PlaylistExpected.markup(PlaylistExpected.BETWEEN_SEARCH_IN));
+        List<String> playlists = concurrently(
+                List.of(PostFixtures.MAIN, PostFixtures.MAIN),
+                List.of(playlist + STEP + search + twoTracks, STEP + playlist));
+        assertThat(playlists.get(0))
+                .isEqualTo(PlaylistExpected.html(PlaylistExpected.BETWEEN_SEARCH_HTML)
+                        .replace("{home}", home));
+        assertThat(playlists.get(1)).isEqualTo(PlaylistExpected.html(PlaylistExpected.ONE_HTML));
     }
 
     /** WordPress's unnamed responsive navigation without icons, its name attribute {@code label}, modal {@code modal}. */

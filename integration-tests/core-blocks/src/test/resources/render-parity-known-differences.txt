@@ -240,3 +240,5 @@ none html D79 a link reading another site's capabilities or user level needs an 
 none html D80 a submenu's saved style.color of a text, a number or true with a custom overlay colour stops WordPress's page, which the harness refuses
 none html D81 a navigation's saved fontStyle, fontWeight, textTransform or textDecoration of a non-empty list or object stops WordPress's page in its typographic filter, which the harness refuses
 none html D82 a search's saved border colour for one side of a non-empty list or object, or a radius corner of an empty list or object with the button inside, stops WordPress's page with a type error, which the harness refuses
+# A waveform value's back-reference to the whole match writes the figure tag attribute-escaped; WordPress writes it raw.
+playlist-backreference html D83 the waveform values' $0, \0, ${0}, $1, \1, $01 and ${1} write the figure tag attribute-escaped; WordPress writes it raw inside the attribute
