@@ -61,6 +61,21 @@ class LoginoutDbTest {
                         + "%23f\">Log in</a></div>");
     }
 
+    /**
+     * {@code loginout}, {@code login_url} and {@code logout_url} have no hook point here, so the block
+     * writes WordPress's own addresses, as WordPress writes them without a filter (php); the log-out link's shape is
+     * {@link #loggedIn}'s.
+     */
+    @Test
+    void onlyTheBlocksOwnAddressesApply() {
+        assertThat(render(
+                        Request.visitor("/?p=5"),
+                        "<!-- wp:loginout /--><!-- wp:loginout {\"redirectToCurrent\":false} /-->"))
+                .isEqualTo("<div class=\"logged-out wp-block-loginout\"><a href=\"http://example.org/wp-login.php"
+                        + "?redirect_to=http%3A%2F%2Fexample.org%2F%3Fp%3D5\">Log in</a></div><div class=\"logged-out"
+                        + " wp-block-loginout\"><a href=\"http://example.org/wp-login.php\">Log in</a></div>");
+    }
+
     @Test
     void loggedIn() {
         assertThat(render(Request.user("/hello/"), "<!-- wp:loginout /-->"))

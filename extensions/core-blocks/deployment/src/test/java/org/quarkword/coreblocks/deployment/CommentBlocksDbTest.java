@@ -275,6 +275,21 @@ class CommentBlocksDbTest {
                         + " class=\"a\u0000b wp-block-post-comments-count\">0</div>");
     }
 
+    /**
+     * {@code widget_comments_args} has no hook point here, so only the block's own attributes choose the
+     * comments; with none to show, the block writes WordPress's notice, as WordPress writes it without a filter (php).
+     */
+    @Test
+    void onlyTheBlocksOwnArgumentsApply() throws Exception {
+        PostSnapshot post = fixtures.create(PostFixtures.post("Hello", "<p>body</p>"));
+        Optional<MainQuery> single = Optional.of(TestMainQueries.singular(post));
+        assertThat(html(
+                        "<!-- wp:latest-comments /--><!-- wp:latest-comments {\"commentsToShow\":1} /-->",
+                        single,
+                        post))
+                .isEqualTo(NO_COMMENTS + NO_COMMENTS);
+    }
+
     @Test
     void latestComments() throws Exception {
         PostSnapshot post = fixtures.create(PostFixtures.post("Hello", "<p>body</p>"));

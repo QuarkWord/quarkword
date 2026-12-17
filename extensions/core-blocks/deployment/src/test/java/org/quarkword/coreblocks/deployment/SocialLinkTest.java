@@ -68,6 +68,28 @@ class SocialLinkTest {
                 .isEqualTo(expected(SocialLinkExpected.T_SUPPORTS_HTML));
     }
 
+    /**
+     * {@code block_core_social_link_get_services} has no hook point here, so only WordPress's own services
+     * table applies: a known service gets its icon and name, another the share icon, as WordPress writes them without
+     * a filter (php).
+     */
+    @Test
+    void onlyTheBlocksOwnServicesApply() {
+        String markup = "<!-- wp:social-links --><ul class=\"wp-block-social-links\"><!-- wp:social-link"
+                + " {\"url\":\"https://example.com/x\",\"service\":\"x\"} /--><!-- wp:social-link"
+                + " {\"url\":\"https://example.com/n\",\"service\":\"not-a-service\"} /--></ul><!-- /wp:social-links -->";
+        assertThat(render(markup).html())
+                .isEqualTo(
+                        expected(
+                                "<ul class=\"wp-block-social-links is-layout-flex wp-block-social-links-is-layout-flex\">"
+                                        + "<li class=\"wp-social-link wp-social-link-x wp-block-social-link\"><a"
+                                        + " href=\"https://example.com/x\" class=\"wp-block-social-link-anchor\">{icon:x}<span"
+                                        + " class=\"wp-block-social-link-label screen-reader-text\">X</span></a></li><li"
+                                        + " class=\"wp-social-link wp-social-link-not-a-service wp-block-social-link\"><a"
+                                        + " href=\"https://example.com/n\" class=\"wp-block-social-link-anchor\">{icon:share}<span"
+                                        + " class=\"wp-block-social-link-label screen-reader-text\">Share Icon</span></a></li></ul>"));
+    }
+
     @Test
     void emailEncoded() {
         // an address is_email accepts becomes a mailto: link of its characters, each as it is or as a reference; the

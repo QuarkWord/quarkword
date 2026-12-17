@@ -3,17 +3,23 @@ package org.quarkword.coreblocks.deployment;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.quarkus.test.QuarkusExtensionTest;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.lang.management.ManagementFactory;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.blocks.BlockInstance;
 import org.quarkword.blocks.BlockRendering;
+import org.quarkword.blocksrender.BlockPreRender;
+import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpblocks.WpBlocks;
@@ -38,7 +44,8 @@ class SiteDepthTest {
             SitePatterns.class,
             PostFixtures.class,
             PostFixtures.Provisioner.class,
-            Jdbc.class);
+            Jdbc.class,
+            ParagraphRenders.class);
 
     private static final long STACK = 512 * 1024;
 
@@ -219,6 +226,95 @@ class SiteDepthTest {
 
     private static String part(String slug) {
         return "<!-- wp:template-part {\"slug\":\"" + slug + "\"} /-->";
+    }
+
+    @Test
+    void aPartPatternSyncedPatternNavigationAndMenuChainStopsAsWordPressDoes() throws Exception {
+        // a template part holding a pattern holding a synced pattern holding a navigation whose menu holds the same
+        // synced pattern, entered from the part, the synced pattern and the menu: the synced pattern's guard writes
+        // "" for its copy in the menu, as WordPress's php runs show; each paragraph renders once per copy shown, so
+        // no stored content is parsed and rendered a second time
+        PostSnapshot menu = fixtures.navigation(
+                "",
+                "<!-- wp:navigation-link {\"label\":\"m\",\"url\":\"https://example.com/m\"} /-->"
+                        + "<!-- wp:block {\"ref\":" + SitePatterns.TO_BLOCK_REF + "} /-->",
+                "publish",
+                Instant.parse("2026-01-01T00:00:00Z"));
+        PostSnapshot synced = fixtures.create(PostChanges.builder()
+                .type("wp_block")
+                .status("publish")
+                .title("Synced")
+                .content(SitePatterns.paragraph("b") + "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":"
+                        + "\"chain\",\"ref\":" + menu.id().value() + "} /-->")
+                .importId(SitePatterns.TO_BLOCK_REF));
+        fixtures.templatePart(
+                theme.stylesheet(),
+                "five",
+                null,
+                SitePatterns.paragraph("t") + "<!-- wp:pattern {\"slug\":\"qw-test/to-block\"} /-->",
+                "publish");
+        String chainNav = "<nav class=\"wp-block-navigation is-layout-flex wp-block-navigation-is-layout-flex\""
+                + " aria-label=\"chain\"><ul class=\"wp-block-navigation__container wp-block-navigation\""
+                + " aria-label=\"chain\">" + MENU_LINK + "</ul></nav>";
+        ParagraphRenders.COUNT.set(0);
+        assertThat(render(part("five")))
+                .isEqualTo("<div class=\"wp-block-template-part\">" + P_OPEN + "t</p>" + P_OPEN + "x</p>" + P_OPEN
+                        + "b</p>" + chainNav + "</div>");
+        // rendered twice (warm, then measured), three paragraphs each
+        assertThat(ParagraphRenders.COUNT.get()).isEqualTo(6);
+        ParagraphRenders.COUNT.set(0);
+        assertThat(render(block(synced))).isEqualTo(P_OPEN + "b</p>" + chainNav);
+        assertThat(ParagraphRenders.COUNT.get()).isEqualTo(2);
+        ParagraphRenders.COUNT.set(0);
+        assertThat(render("<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"menu\",\"ref\":"
+                        + menu.id().value() + "} /-->"))
+                .isEqualTo("<nav class=\"wp-block-navigation is-layout-flex wp-block-navigation-is-layout-flex\""
+                        + " aria-label=\"menu\"><ul class=\"wp-block-navigation__container wp-block-navigation\""
+                        + " aria-label=\"menu\">" + MENU_LINK + P_OPEN + "b</p>" + chainNav + "</ul></nav>");
+        assertThat(ParagraphRenders.COUNT.get()).isEqualTo(2);
+    }
+
+    @Test
+    void aSyncedPatternNamingItselfInANavigationLinkLabelIsText() throws Exception {
+        // a synced pattern whose navigation link's label is the markup of a block naming the same pattern: the label
+        // is kept as text (an HTML comment, as kses keeps it) and never parsed as blocks, as WordPress writes it (php)
+        PostSnapshot self = fixtures.syncedPattern("tmp", "publish", "");
+        long id = self.id().value();
+        fixtures.update(
+                self,
+                SitePatterns.paragraph("l") + "<!-- wp:navigation {\"overlayMenu\":\"never\",\"ariaLabel\":\"l\"} -->"
+                        + "<!-- wp:navigation-link {\"label\":\"\\u003c!\\u002d\\u002d wp:block {\\u0022ref\\u0022:"
+                        + id + "} /\\u002d\\u002d\\u003e\",\"url\":\"https://example.com/l\"} /-->"
+                        + "<!-- /wp:navigation -->");
+        assertThat(render(block(self)))
+                .isEqualTo(P_OPEN + "l</p><nav class=\"wp-block-navigation is-layout-flex"
+                        + " wp-block-navigation-is-layout-flex\" aria-label=\"l\"><ul"
+                        + " class=\"wp-block-navigation__container wp-block-navigation\" aria-label=\"l\"><li"
+                        + " class=\"wp-block-navigation-item wp-block-navigation-link\"><a"
+                        + " class=\"wp-block-navigation-item__content\"  href=\"https://example.com/l\"><span"
+                        + " class=\"wp-block-navigation-item__label\"><!-- wp:block {\"ref\":" + id
+                        + "} /--></span></a></li></ul></nav>");
+    }
+
+    /** The menu link {@code m} as WordPress writes it. */
+    private static final String MENU_LINK = "<li class=\"wp-block-navigation-item wp-block-navigation-link\"><a"
+            + " class=\"wp-block-navigation-item__content\"  href=\"https://example.com/m\"><span"
+            + " class=\"wp-block-navigation-item__label\">m</span></a></li>";
+
+    /** Counts the paragraph renders the pipeline runs, for the chain's single-render check. */
+    @ApplicationScoped
+    public static class ParagraphRenders implements BlockPreRender {
+
+        static final AtomicInteger COUNT = new AtomicInteger();
+
+        @Override
+        public Optional<String> preRender(
+                Optional<String> previous, Block parsed, Optional<BlockInstance> parent, RenderScope scope) {
+            if ("core/paragraph".equals(parsed.name())) {
+                COUNT.incrementAndGet();
+            }
+            return previous;
+        }
     }
 
     @Test

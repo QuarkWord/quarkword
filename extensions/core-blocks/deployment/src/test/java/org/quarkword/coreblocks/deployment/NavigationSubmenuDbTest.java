@@ -393,6 +393,10 @@ class NavigationSubmenuDbTest {
                 .isEqualTo(C_OVERLAY_HOSTILE);
     }
 
+    /**
+     * The known difference D80: a saved {@code style.color} WordPress cannot write the custom overlay colour into
+     * counts as absent, where WordPress stops the page. Pins QuarkWord's output.
+     */
     @Test
     void anUnwritableStyleColourCountsAsAbsent() {
         // a saved style.color WordPress cannot write the custom overlay into (a text, a number or true) stops its

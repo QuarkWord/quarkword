@@ -365,6 +365,10 @@ class TemplatePartDbTest {
         assertThat(styles(html)).containsExactly("wp-block-html", "wp-block-template-part");
     }
 
+    /**
+     * The known difference D76: a part only a theme file holds renders nothing, where WordPress renders the file's
+     * blocks. Pins QuarkWord's output.
+     */
     @Test
     void filePartAbsent() throws Exception {
         // a part only a theme file holds renders nothing while no theme engine answers

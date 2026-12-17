@@ -272,6 +272,60 @@ class NavigationSourcesDbTest {
         assertThat(inline).contains("<ul class=\"wp-block-page-list\">" + items + "</ul>");
     }
 
+    /**
+     * WordPress's {@code block_core_navigation_render_inner_blocks} filter has no hook point here, so only
+     * the block's own inner blocks render, as WordPress writes them without a filter (php).
+     */
+    @Test
+    void onlyTheBlocksOwnInnerBlocksRender() throws Exception {
+        assertThat(render(Optional.empty(), Optional.empty(), inline("own", "", linkBlock("a") + linkBlock("b")))
+                        .html())
+                .isEqualTo(nav("own", list("own", link("a") + link("b"))));
+    }
+
+    /**
+     * {@code block_core_navigation_render_fallback} and {@code wp_navigation_should_create_fallback} have
+     * no hook point here, classic menus (which WordPress's fallback turns into a menu) are not stored, and the
+     * {@code __unstableLocation} attribute (the Gutenberg plugin's) is not read. With no menu the fallback is the page
+     * list, as WordPress writes it on a site without a classic menu (php), and no menu is written (D69); with a
+     * published menu, a navigation naming a location shows the newest menu, as WordPress's (php).
+     */
+    @Test
+    void onlyTheFallbackItFindsRenders() throws Exception {
+        pages();
+        assertThat(render(
+                                Optional.empty(),
+                                Optional.empty(),
+                                navs("fb", "", "loc", "\"__unstableLocation\":\"primary\""))
+                        .html())
+                .isEqualTo(expected("[fb]" + nav("fb", list("fb", pageList("open-on-hover-click"))) + "[loc]"
+                        + nav("loc", list("loc", pageList("open-on-hover-click"))) + "[end]"));
+        assertThat(menuRows()).isEqualTo("0");
+        menu(linkBlock("FB"), "publish", "2026-01-01");
+        assertThat(render(Optional.empty(), Optional.empty(), navs("loc", "\"__unstableLocation\":\"primary\""))
+                        .html())
+                .isEqualTo("[loc]" + nav("loc", list("loc", link("FB"))) + "[end]");
+    }
+
+    /**
+     * {@code block_core_navigation_listable_blocks} has no hook point here, so only the site title, the
+     * site logo and the social links are wrapped in an item; empty social links write nothing, as WordPress writes
+     * them without a filter (php).
+     */
+    @Test
+    void onlyTheListedBlocksAreWrapped() throws Exception {
+        option("blogname", "Test");
+        String markup = inline("listed", "", "<!-- wp:site-title /-->" + linkBlock("a") + "<!-- wp:social-links /-->");
+        assertThat(render(Optional.empty(), Optional.empty(), markup).html())
+                .isEqualTo(expected(nav(
+                        "listed",
+                        list(
+                                "listed",
+                                "<li class=\"wp-block-navigation-item\"><h1 class=\"wp-block-site-title\"><a"
+                                        + " href=\"{home}\" target=\"_self\" rel=\"home\">Test</a></h1></li>"
+                                        + link("a")))));
+    }
+
     @Test
     void fallbackPageListWritesNothing() throws Exception {
         // no menu: a page list, for a visitor and an administrator, twice in one page, and no menu is written

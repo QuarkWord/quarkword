@@ -220,6 +220,24 @@ class NavigationLinkDbTest {
                 .isEqualTo(shown);
     }
 
+    /**
+     * {@code render_block_core_navigation_link_allowed_post_status} has no hook point here, so a link to a
+     * post renders only when the post is published, even for an administrator, as WordPress writes it without a
+     * filter (php).
+     */
+    @Test
+    void onlyPublishedPostsAreLinked() throws Exception {
+        PostSnapshot pub = fixtures.create(PostFixtures.page("Pub", ""));
+        PostSnapshot dra = fixtures.create(PostFixtures.page("Dra", "").status("draft"));
+        PostSnapshot pri = fixtures.create(PostFixtures.page("Pri", "").status("private"));
+        String markup = link("pub", "\"kind\":\"post-type\",\"type\":\"page\",\"id\":" + id(pub), "/1")
+                + link("dra", "\"kind\":\"post-type\",\"type\":\"page\",\"id\":" + id(dra), "/2")
+                + link("pri", "\"kind\":\"post-type\",\"type\":\"page\",\"id\":" + id(pri), "/3");
+        assertThat(render(Optional.of(administrator()), Optional.empty(), markup)
+                        .html())
+                .isEqualTo(plain("pub", "/1"));
+    }
+
     @Test
     void anEmptyIdIsTheGlobalPost() throws Exception {
         // get_post of 0 is the global post: on a published page 0 and -0 render, -1 does not; with no global post 0
@@ -482,6 +500,10 @@ class NavigationLinkDbTest {
                 List.of("wp_capabilities", "roles", "caps", "allcaps", "user_level"));
     }
 
+    /**
+     * The known difference D79: another site's per-site capability and level keys are never current, where WordPress
+     * reads the membership they hold. Pins QuarkWord's output.
+     */
     @Test
     void anotherSitesCapabilitiesAreNotRead() throws Exception {
         // the per-site keys of the site that renders follow its membership; another site's are never current, even
