@@ -41,7 +41,9 @@ import org.quarkword.taxonomy.Terms;
  *   <li>The blocks come from {@link NavigationSources}: a menu its {@code ref} names, its own inner blocks, or the
  *       fallback, which writes nothing to the database. A {@code ref} naming a published post of another type writes
  *       nothing at all (its name is still counted, unless the post's blocks hold a navigation, which WordPress's
- *       guard stops); one naming no post writes the navigation with no blocks.
+ *       guard stops); one naming no post writes the navigation with no blocks. Past the request's render budget
+ *       ({@link BlockRenders#withinRenderBudget}, blocks-render D11) a navigation whose blocks come from a post (a menu
+ *       or the fallback) writes nothing.
  *   <li>A navigation whose blocks hold a {@code core/navigation} at any depth writes nothing and counts no name
  *       (WordPress's only nesting guard), so a menu naming itself and an inline navigation inside another stop there.
  *       For its own inner blocks, a navigation inside a synced pattern among them counts too
@@ -168,6 +170,10 @@ public class NavigationRenderer implements BlockRenderer {
             blocks = found.blocks();
             inline = found.inline();
             refPost = found.refPost();
+        }
+        if (!inline && !renders.withinRenderBudget()) {
+            // a menu read from a post, past the request's render budget (blocks-render D11)
+            return "";
         }
         boolean nested = inline
                 ? NavigationSources.holdsNavigationOnceRendered(blocks, scope, renders)

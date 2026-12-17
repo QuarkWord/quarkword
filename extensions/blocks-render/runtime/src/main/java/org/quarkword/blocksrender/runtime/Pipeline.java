@@ -83,6 +83,7 @@ public class Pipeline {
     private final BlockTypes types;
     private final FilterSet filters;
     private final ParseOptions parseOptions;
+    private final RenderBudget budget;
 
     @Inject
     public Pipeline(
@@ -92,18 +93,28 @@ public class Pipeline {
             @All List<InstanceHandle<BlockContextFilter>> context,
             @All List<InstanceHandle<BlockOutputFilter>> output,
             BlocksRenderConfig config) {
-        this(BlockTypes.of(registry), fromBeans(preRender, data, context, output), parseOptions(config.maxDepth()));
+        this(
+                BlockTypes.of(registry),
+                fromBeans(preRender, data, context, output),
+                parseOptions(config.maxDepth()),
+                RenderBudget.of(config.maxBlocks(), config.maxOutput()));
     }
 
-    /** The pipeline with the parser's own nesting cap, 1,024 levels. */
+    /** The pipeline with the parser's own nesting cap, 1,024 levels, and the default render budget. */
     Pipeline(BlockTypes types, FilterSet filters) {
         this(types, filters, ParseOptions.DEFAULTS);
     }
 
+    /** The pipeline with the default render budget. */
     Pipeline(BlockTypes types, FilterSet filters, ParseOptions parseOptions) {
+        this(types, filters, parseOptions, RenderBudget.DEFAULTS);
+    }
+
+    Pipeline(BlockTypes types, FilterSet filters, ParseOptions parseOptions, RenderBudget budget) {
         this.types = Objects.requireNonNull(types, "types");
         this.filters = Objects.requireNonNull(filters, "filters");
         this.parseOptions = Objects.requireNonNull(parseOptions, "parseOptions");
+        this.budget = Objects.requireNonNull(budget, "budget");
     }
 
     /**
@@ -134,10 +145,16 @@ public class Pipeline {
         return parseOptions.maxDepth();
     }
 
+    /** The request's render budget: the block renders and the re-entered characters one request may take. */
+    RenderBudget budget() {
+        return budget;
+    }
+
     /**
      * Runs a render that may have been started from inside a running render: at the top of the request as it is;
      * otherwise with {@link #REENTRY_LEVELS} levels taken for its duration (the block render itself takes the last
-     * one), or {@code ""} without running it when they would go past the limit.
+     * one), or {@code ""} without running it when they would go past the limit, or when the request has used its
+     * render budget ({@link RenderBudget}); the characters it writes count against that budget.
      */
     String reentered(RequestRenderScope scope, Supplier<String> work) {
         if (scope.renderDepth() == 0) {
@@ -146,13 +163,19 @@ public class Pipeline {
         if (scope.atDepthLimit(maxDepth(), REENTRY_LEVELS)) {
             return "";
         }
+        if (scope.pastBudget(budget)) {
+            return "";
+        }
         int reserved = REENTRY_LEVELS - 1;
         scope.takeLevels(reserved);
+        String out;
         try {
-            return work.get();
+            out = work.get();
         } finally {
             scope.releaseLevels(reserved);
         }
+        scope.countOutput(out.length());
+        return out;
     }
 
     /**
@@ -321,6 +344,7 @@ public class Pipeline {
         if (scope.atDepthLimit(maxDepth(), 1)) {
             return "";
         }
+        scope.countBlock();
         scope.takeLevels(1);
         try {
             return renderTopLevelAtItsLevel(parsed, scope);
@@ -353,6 +377,7 @@ public class Pipeline {
         if (scope.atDepthLimit(maxDepth(), 1)) {
             return "";
         }
+        scope.countBlock();
         scope.takeLevels(1);
         try {
             return renderInnerAtItsLevel(parent, inner, scope);

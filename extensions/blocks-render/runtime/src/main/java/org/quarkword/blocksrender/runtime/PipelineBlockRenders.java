@@ -69,6 +69,11 @@ public class PipelineBlockRenders implements BlockRenders {
     }
 
     @Override
+    public boolean withinRenderBudget() {
+        return ScopeAccess.run(() -> !ScopeAccess.currentImpl().pastBudget(pipeline.budget()));
+    }
+
+    @Override
     public List<Block> parseBlocks(String content) {
         Objects.requireNonNull(content, "content");
         return ScopeAccess.run(() -> pipeline.parseBlocks(content, ScopeAccess.currentImpl()));

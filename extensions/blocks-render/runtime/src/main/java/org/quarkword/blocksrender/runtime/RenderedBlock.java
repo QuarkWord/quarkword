@@ -226,6 +226,7 @@ final class RenderedBlock implements BlockInstance {
         if (scope.atDepthLimit(pipeline.maxDepth(), 1)) {
             return "";
         }
+        scope.countBlock();
         scope.takeLevels(1);
         try {
             return renderAtItsLevel(scope, dynamic);

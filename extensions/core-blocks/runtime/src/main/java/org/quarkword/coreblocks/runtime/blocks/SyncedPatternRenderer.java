@@ -30,9 +30,12 @@ import org.quarkword.posts.PostSnapshot;
  *   <li>The block is guarded by its {@code ref} for the request ({@link RenderScope#guarded}), before the status is
  *       checked: while a synced pattern is rendering, a {@code core/block} nested in it with the same {@code ref}
  *       writes nothing, so a pattern holding itself, or a ring of patterns, shows each once. The key is the
- *       {@code ref} as a PHP array key reads it ({@code 7}, {@code "7"} and {@code 7.9} are one key, {@code " 7"}
- *       and {@code "7.9"} others). The guarded copy writes {@code ""}; WordPress prints a "block rendering
- *       halted" message there only on a debug install that displays errors.
+ *       post id the {@code ref} names ({@link PostContentRenderer#guardKey}: {@code 7}, {@code "7"}, {@code " 7"},
+ *       {@code "07"}, {@code "7.0"} and {@code 7.9} are one key; WordPress's array key tells the texts apart, so
+ *       there a pattern holding its own id spelled another way renders once more per spelling, blocks-render D11).
+ *       The guarded copy writes {@code ""}; WordPress prints a "block rendering halted" message there only on a
+ *       debug install that displays errors. Past the request's render budget (blocks-render D11) the pattern's
+ *       blocks, a render started inside this one, give {@code ""}.
  *   <li>Only a published post without a password is shown: a draft, pending, scheduled, private (even to an
  *       administrator who may read it), trashed or protected synced pattern writes nothing.
  *   <li>The content is the post's stored content with its {@code [embed]} shortcodes expanded (no other shortcode),

@@ -173,23 +173,23 @@ class PostContentDbTest {
         assertThat(theContent)
                 .isEqualTo("\n<p class=\"wp-block-paragraph\">Before.</p>\n\n\n" + SELF_ONCE
                         + "\n\n\n<p class=\"wp-block-paragraph\">After.</p>\n");
-        // the id is a PHP array key: the text of the same id is the same key, so the inner block (whose context
-        // names the global post by its integer id) is held
-        assertThat(withContext(self, "<!-- wp:post-content /-->", JSON.textNode(Long.toString(id))))
-                .isEqualTo(SELF_ONCE);
-        // a text with a leading zero, or a fraction, is another key: the content shows once more inside
-        String twice = "<div" + WRAPPER + "\n<p class=\"wp-block-paragraph\">Before.</p>\n\n\n" + SELF_ONCE
-                + "\n\n\n<p class=\"wp-block-paragraph\">After.</p>\n</div>";
-        assertThat(withContext(self, "<!-- wp:post-content /-->", JSON.textNode("0" + id)))
-                .isEqualTo(twice);
-        assertThat(withContext(self, "<!-- wp:post-content /-->", JSON.textNode(id + "x")))
-                .isEqualTo(twice);
+        // the key is the post id PHP's (int) reads: every spelling of the id is the same key, so the inner block
+        // (whose context names the global post by its integer id) is held. WordPress keys the id as a PHP array key,
+        // where " n", "0n" and "n.0" are other keys, so there the content shows once more inside (php, blocks-render
+        // D11)
+        for (String text : List.of(Long.toString(id), " " + id, "0" + id, id + ".0", id + "x")) {
+            assertThat(withContext(self, "<!-- wp:post-content /-->", JSON.textNode(text)))
+                    .as(text)
+                    .isEqualTo(SELF_ONCE);
+        }
         // a float is read as its integer part, a fraction included
         assertThat(withContext(self, "<!-- wp:post-content /-->", JSON.numberNode(id + 0.0)))
                 .isEqualTo(SELF_ONCE);
         assertThat(withContext(self, "<!-- wp:post-content /-->", JSON.numberNode(id + 0.5)))
                 .isEqualTo(SELF_ONCE);
-        // true is the key 1, another key
+        // true is the id 1, another post: the content shows once more inside
+        String twice = "<div" + WRAPPER + "\n<p class=\"wp-block-paragraph\">Before.</p>\n\n\n" + SELF_ONCE
+                + "\n\n\n<p class=\"wp-block-paragraph\">After.</p>\n</div>";
         assertThat(withContext(self, "<!-- wp:post-content /-->", JSON.booleanNode(true)))
                 .isEqualTo(twice);
     }

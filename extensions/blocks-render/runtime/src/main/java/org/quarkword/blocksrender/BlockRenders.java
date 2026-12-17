@@ -133,6 +133,16 @@ public interface BlockRenders {
     void setupPostData(RenderPost previous);
 
     /**
+     * Whether the request may still start a render from inside a running render: false once it has used its render
+     * budget ({@code quarkword.blocks-render.max-blocks} block renders, or {@code quarkword.blocks-render.max-output}
+     * characters written by renders started from inside a render), with the request's one warning. Past it every such
+     * render gives {@code ""}, so a synced pattern or a post content block, whose stored content renders that way,
+     * writes {@code ""}; a renderer that writes a wrapper around stored content it renders (a template part, a
+     * navigation's menu) asks first and writes {@code ""} itself, wrapper and all.
+     */
+    boolean withinRenderBudget();
+
+    /**
      * The render scope of the running request, the one every render of this request shares (WordPress's per-request
      * statics and globals): the request's scope inside a request context, else the scope of the outermost render or
      * {@code ScopeAccess.run} this call is nested in. Renderers, block filters and shortcode handlers reach the

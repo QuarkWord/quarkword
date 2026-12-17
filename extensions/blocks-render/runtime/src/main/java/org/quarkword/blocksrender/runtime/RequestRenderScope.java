@@ -83,6 +83,9 @@ public class RequestRenderScope implements RenderScope {
     private Optional<Block> blockToRender = Optional.empty();
     private int renderDepth;
     private boolean depthLimitWarned;
+    private long blocksRendered;
+    private long outputWritten;
+    private boolean budgetWarned;
     private final List<ObjectNode> contextLayers = new ArrayList<>();
     private final Supplier<SiteId> site;
     private final Supplier<String> viewer;
@@ -303,6 +306,45 @@ public class RequestRenderScope implements RenderScope {
     /** Gives back levels {@link #takeLevels} took. */
     void releaseLevels(int levels) {
         renderDepth -= levels;
+    }
+
+    /** Counts one block render of this request against its render budget. */
+    void countBlock() {
+        blocksRendered++;
+    }
+
+    /** Counts the characters a render started from inside a running render wrote against the render budget. */
+    void countOutput(int characters) {
+        outputWritten += characters;
+    }
+
+    /** How many block renders this request has run. */
+    long blocksRendered() {
+        return blocksRendered;
+    }
+
+    /** How many characters the renders started from inside a running render have written in this request. */
+    long outputWritten() {
+        return outputWritten;
+    }
+
+    /**
+     * Whether this request has used {@code budget}: as many block renders as it allows, or as many re-entered
+     * characters; true with the one warning of the request, and then the re-entered render asked for gives
+     * {@code ""}.
+     */
+    boolean pastBudget(RenderBudget budget) {
+        if (blocksRendered < budget.maxBlocks() && outputWritten < budget.maxOutput()) {
+            return false;
+        }
+        if (!budgetWarned) {
+            budgetWarned = true;
+            LOG.warnf(
+                    "QuarkWord: block rendering stopped at the request's render budget (%d of %d blocks, %d of %d"
+                            + " characters): renders started from inside a render write nothing from here on",
+                    blocksRendered, budget.maxBlocks(), outputWritten, budget.maxOutput());
+        }
+        return true;
     }
 
     /** The context layers of the running inner renders, outermost first; the pipeline applies them in this order. */

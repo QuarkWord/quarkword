@@ -43,6 +43,26 @@ public interface BlocksRenderConfig {
     @WithDefault("512")
     int maxDepth();
 
+    /**
+     * How many block renders one request may run before a render started from inside a running render (a synced
+     * pattern's blocks, a post content block's content, a template part, a navigation's menu, a post template's item)
+     * gives {@code ""}, with one warning per request. Every block render counts, wherever it starts. With
+     * {@link #maxOutput()} it bounds the work and the memory of content that holds the same stored blocks many times
+     * over (a synced pattern holding several references to another, and so on), which the depth limit alone does not:
+     * six references on each of twelve levels would render about two billion blocks. Content of the top-level call
+     * (a post's own content) always renders in full.
+     */
+    @WithDefault("100000")
+    long maxBlocks();
+
+    /**
+     * How many characters the renders started from inside a running render may write in one request before the next
+     * such render gives {@code ""}, with the same one warning as {@link #maxBlocks()}. A nested render's characters
+     * count again in each such render around it.
+     */
+    @WithDefault("67108864")
+    long maxOutput();
+
     /** What the active theme declares, for the default {@link ThemeSupports} bean. */
     Theme theme();
 

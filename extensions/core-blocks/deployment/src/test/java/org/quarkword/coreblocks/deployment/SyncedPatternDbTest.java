@@ -157,20 +157,35 @@ class SyncedPatternDbTest {
     }
 
     @Test
-    void guardKeysAreReadAsPhpArrayKeys() throws Exception {
-        // the pattern holds a block of its own ref as an integer: an outer ref PHP stores as the same key (the text of
-        // the integer, a float truncated) stops it; one stored as another key (leading space, a fraction in text)
-        // lets it render once more
+    void guardKeysAreThePostIdTheRefNames() throws Exception {
+        // the pattern holds a block of its own ref as an integer: every outer ref naming the same post (its text, a
+        // leading space or zero, a fraction, a plus) is the same key, so the inner block writes nothing. WordPress keys
+        // the ref as a PHP array key: there an outer " n", "0n", "n.0" or "+n" is another key than the inner n, so
+        // the pattern renders once more (php: two paragraphs) (blocks-render D11)
         PostSnapshot self = fixtures.syncedPattern("tmp", "publish", "");
         long n = self.id().value();
         fixtures.update(self, SitePatterns.paragraph("s") + "<!-- wp:block {\"ref\":" + n + "} /-->");
         String once = P_OPEN + "s</p>";
+        for (String outer : List.of(
+                Long.toString(n),
+                "\"" + n + "\"",
+                "\" " + n + "\"",
+                "\"0" + n + "\"",
+                n + ".9",
+                "\"" + n + ".9\"",
+                n + ".0",
+                "\"" + n + ".0\"",
+                "\"+" + n + "\"")) {
+            assertThat(render(ref(outer)).html()).as(outer).isEqualTo(once);
+        }
+        // the pattern holding its own id spelled four ways: once; WordPress renders each spelling once more inside
+        // every other (php: sixteen paragraphs)
+        fixtures.update(
+                self,
+                SitePatterns.paragraph("s") + "<!-- wp:block {\"ref\":\"" + n + "\"} /--><!-- wp:block {\"ref\":\" " + n
+                        + "\"} /--><!-- wp:block {\"ref\":\"0" + n + "\"} /--><!-- wp:block {\"ref\":\"" + n
+                        + ".0\"} /-->");
         assertThat(render(ref(Long.toString(n))).html()).isEqualTo(once);
-        assertThat(render(ref("\"" + n + "\"")).html()).isEqualTo(once);
-        assertThat(render(ref("\" " + n + "\"")).html()).isEqualTo(once + once);
-        assertThat(render(ref(n + ".9")).html()).isEqualTo(once);
-        assertThat(render(ref("\"" + n + ".9\"")).html()).isEqualTo(once + once);
-        assertThat(render(ref(n + ".0")).html()).isEqualTo(once);
     }
 
     @Test

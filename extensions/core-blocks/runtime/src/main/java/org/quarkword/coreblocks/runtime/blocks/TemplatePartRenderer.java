@@ -30,7 +30,8 @@ import org.quarkword.taxonomy.Terms;
  *   <li>The block is guarded for the request by {@code theme//slug}, with the slug as written, held only while the
  *       part's blocks render: while a part renders, a template-part block nested in it with the same key writes
  *       nothing, so a part holding itself, or a ring of parts, shows each once. The guarded copy writes {@code ""};
- *       WordPress prints a message there only on a debug install that displays errors.
+ *       WordPress prints a message there only on a debug install that displays errors. Past the request's render
+ *       budget ({@link BlockRenders#withinRenderBudget}, blocks-render D11) the block writes nothing, wrapper and all.
  *   <li>The content goes through WordPress's block content filters ({@code shortcode_unautop}, {@code do_shortcode},
  *       {@code do_blocks}, {@code wptexturize}, {@code convert_smilies}, the content tags in the
  *       {@code template_part_<area>} context, {@code autoembed}; no {@code wpautop}), and every {@code ]]>} becomes
@@ -55,6 +56,7 @@ public class TemplatePartRenderer implements BlockRenderer {
     private final RenderChains chains;
     private final ThemeSupports theme;
     private final TemplateParts.Sources sources;
+    private final BlockRenders renders;
 
     @Inject
     public TemplatePartRenderer(
@@ -69,6 +71,7 @@ public class TemplatePartRenderer implements BlockRenderer {
         this.chains = Objects.requireNonNull(chains, "chains");
         this.theme = Objects.requireNonNull(theme, "theme");
         this.sources = new TemplateParts.Sources(posts, terms, files, renders);
+        this.renders = renders;
     }
 
     @Override
@@ -85,7 +88,7 @@ public class TemplatePartRenderer implements BlockRenderer {
         String stylesheet = theme.stylesheet();
         JsonNode given = context.attributes().get("theme");
         String partTheme = given != null && given.isTextual() ? given.textValue() : stylesheet;
-        if (!partTheme.equals(stylesheet)) {
+        if (!partTheme.equals(stylesheet) || !renders.withinRenderBudget()) {
             return "";
         }
         Optional<TemplateParts.Part> part = TemplateParts.find(partTheme, slug.textValue(), sources);

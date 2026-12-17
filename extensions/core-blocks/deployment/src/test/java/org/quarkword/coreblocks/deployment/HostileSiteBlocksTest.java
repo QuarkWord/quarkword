@@ -755,6 +755,56 @@ class HostileSiteBlocksTest {
     }
 
     @Test
+    void aWideTreeOfSyncedPatternsStopsAtTheRenderBudget() throws Exception {
+        // twelve levels of synced patterns, each holding six references to the next, the last a paragraph: WordPress
+        // renders all 6^12 (about 2.2 billion) paragraphs, until PHP's memory or time limit stops that one request
+        // (php: five levels of four render all 1,024). The request's render budget (blocks-render D11) stops the
+        // synced patterns here once the default quarkword.blocks-render.max-blocks block renders have run, so the
+        // page keeps the paragraphs rendered before. The work grows with the budget, not with the markup: the bound
+        // is taken for FANOUT_UNITS units.
+        PostSnapshot next = fixtures.syncedPattern(SitePatterns.paragraph("x"), "publish", "");
+        for (int level = 0; level < 12; level++) {
+            next = fixtures.syncedPattern(
+                    ("<!-- wp:block {\"ref\":" + next.id().value() + "} /-->").repeat(6), "publish", "");
+        }
+        String top = "<!-- wp:block {\"ref\":" + next.id().value() + "} /-->";
+        String html = render("a wide tree of synced patterns", FANOUT_UNITS, top);
+        String paragraph = "<p class=\"wp-block-paragraph\">x</p>";
+        int paragraphs = html.length() / paragraph.length();
+        assertThat(html).isEqualTo(paragraph.repeat(paragraphs));
+        assertThat(paragraphs).isBetween(10_000, 100_000);
+    }
+
+    /**
+     * The bound's units for the synced pattern tree: its render allocates about 11 KB per block render (about 2.2 GB at
+     * 200,000 block renders), so at the default budget of 100,000 about 1.1 GB, within 10,000,000 units (2 GB).
+     */
+    private static final long FANOUT_UNITS = 10_000_000;
+
+    @Test
+    void twoThousandNestedSubmenuItemsAreWalkedOnASmallStack() throws Exception {
+        // a navigation holding a submenu and an HTML block of 2,000 submenu items nested in one another: the nesting is
+        // markup, not blocks, so it is within the render depth, and the directive walk decorates every item, toggle and
+        // list in one forward pass on a 512 KB thread. QuarkWord's own output, counted.
+        String item = "<li class=\"wp-block-navigation-item has-child wp-block-navigation-submenu\"><button"
+                + " class=\"wp-block-navigation-submenu__toggle\">t</button><ul"
+                + " class=\"wp-block-navigation__submenu-container wp-block-navigation-submenu\">";
+        String nested = item.repeat(2_000) + "</ul></li>".repeat(2_000);
+        String markup = "<!-- wp:navigation {\"overlayMenu\":\"never\"} --><!-- wp:navigation-submenu {\"label\":\"P\","
+                + "\"url\":\"https://example.com/P\"} -->" + menuLink("c")
+                + "<!-- /wp:navigation-submenu --><!-- wp:html -->"
+                + "<ul>" + nested + "</ul><!-- /wp:html --><!-- /wp:navigation -->";
+        String html = Bounded.boundedOnStack(
+                "two thousand nested submenu items",
+                markup.length(),
+                512 * 1024,
+                () -> CoreRenders.doBlocksOnThisThread(rendering, markup));
+        assertThat(count(html, "data-wp-on--pointerenter=")).isEqualTo(2_001);
+        assertThat(count(html, "data-wp-bind--aria-expanded=")).isEqualTo(2_001);
+        assertThat(count(html, "data-wp-on--focus=")).isEqualTo(2_001);
+    }
+
+    @Test
     void pageListValues() throws Exception {
         // a title of 60,000 markup characters (about the most a title column holds) as a link, beside a hover
         // toggle labelled with it, and as a click toggle; WordPress's output (length and MD5)

@@ -26,8 +26,9 @@ import org.quarkword.posts.PostSnapshot;
  *   <li>The block is guarded by its context {@code postId} for the request ({@link RenderScope#guarded}): while a
  *       post-content block for that id is rendering, a post-content block nested in it for the same id writes nothing,
  *       so a post holding the block shows its content once, with the inner block empty. Siblings render in full, and
- *       the content rendered by a plain {@code the_content} call is not guarded. The key is the id as a PHP array key
- *       reads it ({@code 5} and {@code "5"} are one key, {@code "05"} another); an id that is a list or an object, on
+ *       the content rendered by a plain {@code the_content} call is not guarded. The key is the post id PHP's
+ *       {@code (int)} reads from the value ({@link #guardKey}: {@code 5}, {@code "5"} and {@code "05"} are one key;
+ *       WordPress's array key tells {@code "05"} apart, blocks-render D11); an id that is a list or an object, on
  *       which WordPress stops the page, writes nothing.
  *   <li>The content is {@code get_the_content()} without a post ({@link RenderChains#getTheContent()}: the shown
  *       page of the post data's post, the more tag as the query that set it up decides it, or the global post's
@@ -102,52 +103,17 @@ public class PostContentRenderer implements BlockRenderer {
     }
 
     /**
-     * The context {@code postId} as a PHP array key, in one text per key: an integer, or a text holding PHP's decimal
-     * form of one, as its decimal form; a float truncated; {@code true} 1 and {@code false} 0; any other text as
-     * itself, marked so that it never equals an integer's form. Empty for a list or an object, which PHP refuses as a
-     * key.
+     * The guard key of a context {@code postId} or a synced pattern's {@code ref}: the post id PHP reads from it with
+     * its {@code (int)} cast, in decimal, so every spelling of one id is one key ({@code 7}, {@code "7"},
+     * {@code " 7"}, {@code "07"}, {@code "7.0"}, {@code "+7"} and {@code 7.9} are all {@code 7}). WordPress keys its
+     * guards by the value as a PHP array key, where those spellings are different keys, so content holding them
+     * renders again once per spelling (blocks-render D11). Empty for a list or an object, which PHP refuses as a key.
      */
     static Optional<String> guardKey(JsonNode id) {
         if (id.isContainerNode()) {
             return Optional.empty();
         }
-        if (id.isTextual()) {
-            String text = id.textValue();
-            return Optional.of(phpIntegerKey(text) ? text : "s:" + text);
-        }
-        if (id.isBoolean()) {
-            return Optional.of(id.booleanValue() ? "1" : "0");
-        }
-        if (PhpValues.isInt(id)) {
-            return Optional.of(Long.toString(id.longValue()));
-        }
         return Optional.of(Long.toString(PhpValues.toLong(id)));
-    }
-
-    /**
-     * Whether PHP stores the text {@code key} as an integer key: an optional {@code -}, then {@code 0} alone or a
-     * digit 1–9 followed by digits, within the 64-bit range, and not {@code -0}.
-     */
-    private static boolean phpIntegerKey(String key) {
-        int start = key.startsWith("-") ? 1 : 0;
-        if (key.length() == start || key.length() - start > 19) {
-            return false;
-        }
-        for (int i = start; i < key.length(); i++) {
-            char c = key.charAt(i);
-            if (c < '0' || c > '9') {
-                return false;
-            }
-        }
-        if (key.charAt(start) == '0') {
-            return key.length() == 1;
-        }
-        try {
-            Long.parseLong(key);
-            return true;
-        } catch (NumberFormatException e) {
-            return false;
-        }
     }
 
     /** The wrapper's tag for {@code tagName}: one of the four allowed names in lower case, else {@code div}. */
