@@ -71,9 +71,8 @@ import org.quarkword.testing.wpscenario.WordPressTree;
  * extension's DbTests cover it. On the main export's sites, filler posts are created first until WordPress's site gives
  * one the id 10, which the export's attachment 10 names, so the id collision is compared. Both sites are then
  * read through WordPress's REST API in the edit context, as alice: the posts, pages, media, synced patterns and
- * navigation menus of the import (each item, and the listing of each route but the menus', which QuarkWord does not
- * serve yet: its menus are read through the test application and cut to the fields both sides answer), the
- * categories, tags and {@code genre} terms, and the users.
+ * navigation menus of the import (each item, and the listing of each route), the categories, tags and {@code genre}
+ * terms, and the users.
  *
  * <p>Items are paired by their id in the export (WordPress's {@code processed_posts}, QuarkWord's import map), an item
  * without one by its type and title; terms by taxonomy and slug; users by login. Ids then become those refs
@@ -122,16 +121,6 @@ class ImportParityDbTest {
             new Options("nofetch", false, false, false),
             new Options("again", true, true, true));
 
-    /**
-     * WordPress's route of navigation menus, which QuarkWord's REST API does not serve yet: QuarkWord's
-     * menus are read through the test application's {@code /<site>/it/posts/<id>}, which answers the fields of
-     * {@link #NAVIGATION_FIELDS}, and WordPress's answers are cut to the same fields; no listing is compared.
-     */
-    static final String NAVIGATION = "navigation";
-
-    static final List<String> NAVIGATION_FIELDS =
-            List.of("id", "date_gmt", "slug", "status", "type", "title/raw", "content/raw");
-
     /** The options of the uncompared first import of each export: no downloads. */
     static final Options WARM_UP = new Options("first", false, false, false);
 
@@ -141,7 +130,7 @@ class ImportParityDbTest {
             "page", "pages",
             "attachment", "media",
             "wp_block", "blocks",
-            "wp_navigation", NAVIGATION);
+            "wp_navigation", "navigation");
 
     /** The statuses a listing asks for, besides a route's default. */
     static final String STATUSES = "publish,future,draft,pending,private";
@@ -567,9 +556,6 @@ class ImportParityDbTest {
             RestClient wordpress, RestClient quarkword, String path, Map<String, Long> wpRefs, Map<String, Long> qwRefs)
             throws Exception {
         for (Map.Entry<String, String> route : ROUTES.entrySet()) {
-            if (route.getValue().equals(NAVIGATION)) {
-                continue;
-            }
             Map<String, Long> wp = unmapped(wordpress, path, route.getValue(), wpRefs);
             Map<String, Long> qw = unmapped(quarkword, path, route.getValue(), qwRefs);
             int n = 0;
@@ -631,7 +617,7 @@ class ImportParityDbTest {
     private static String statusParameter(String route) {
         return switch (route) {
             case "media" -> "&status=inherit,private,trash";
-            case "blocks", "posts", "pages" -> "&status=" + STATUSES;
+            case "blocks", "navigation", "posts", "pages" -> "&status=" + STATUSES;
             default -> "";
         };
     }
@@ -652,9 +638,6 @@ class ImportParityDbTest {
         ObjectNode dump = object();
         // the listings: which items and terms each route holds, by ref, in the route's order
         for (String route : ROUTES.values()) {
-            if (route.equals(NAVIGATION)) {
-                continue;
-            }
             listing(
                     run,
                     caseId,
@@ -679,8 +662,8 @@ class ImportParityDbTest {
             if (route == null) {
                 continue;
             }
-            JsonNode wp = read(wordpress, false, path, route, wpRefs.get(ref), wpRefs, started, Kind.of(ref));
-            JsonNode qw = read(quarkword, true, path, route, qwRefs.get(ref), qwRefs, started, Kind.of(ref));
+            JsonNode wp = read(wordpress, path, route, wpRefs.get(ref), wpRefs, started, Kind.of(ref));
+            JsonNode qw = read(quarkword, path, route, qwRefs.get(ref), qwRefs, started, Kind.of(ref));
             dump.set(ref, object().<ObjectNode>set("wordpress", wp).set("quarkword", qw));
             if (wp.isTextual() && qw.isTextual()) {
                 throw new IllegalStateException(caseId + ": neither side answers " + route + "/" + ref + " (WordPress "
@@ -737,42 +720,17 @@ class ImportParityDbTest {
 
     /** One object read in the edit context and normalised; an absent ref is the status it answers. */
     private JsonNode read(
-            RestClient client,
-            boolean quarkword,
-            String path,
-            String route,
-            Long id,
-            Map<String, Long> refs,
-            Instant started,
-            Kind kind)
+            RestClient client, String path, String route, Long id, Map<String, Long> refs, Instant started, Kind kind)
             throws Exception {
         if (id == null) {
             return TextNode.valueOf("<absent>");
         }
-        String target = route.equals(NAVIGATION) && quarkword
-                ? path + "it/posts/" + id
-                : path + "wp-json/wp/v2/" + route + "/" + id + "?context=edit";
+        String target = path + "wp-json/wp/v2/" + route + "/" + id + "?context=edit";
         Exchange answer = client.send(local(RestCall.get("alice", target)));
         if (answer.status() != 200) {
             return TextNode.valueOf("<status " + answer.status() + ">");
         }
         JsonNode body = answer.json();
-        if (route.equals(NAVIGATION)) {
-            ObjectNode cut = object();
-            for (String field : NAVIGATION_FIELDS) {
-                JsonNode value = body.at("/" + field);
-                if (!value.isMissingNode()) {
-                    cut.set(field.replace('/', '_'), value);
-                }
-            }
-            if (cut.has("title_raw")) {
-                cut.putObject("title").set("raw", cut.remove("title_raw"));
-            }
-            if (cut.has("content_raw")) {
-                cut.putObject("content").set("raw", cut.remove("content_raw"));
-            }
-            body = cut;
-        }
         return normalise(body, refs, path, started, kind.normalizer);
     }
 

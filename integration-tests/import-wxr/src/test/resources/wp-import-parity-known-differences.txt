@@ -44,6 +44,8 @@ main/* posts/p:112/date D46 the local date follows the GMT date here; WordPress 
 main/* posts/p:112/modified D46 the modification date is stored as the post's date, which follows the GMT date here
 main/* blocks/p:113/date D46 the local date follows the GMT date here; WordPress stores the export's local text
 main/* blocks/p:113/modified D46 the modification date is stored as the post's date, which follows the GMT date here
+main/* navigation/p:114/date D46 the local date follows the GMT date here; WordPress stores the export's local text
+main/* navigation/p:114/modified D46 the modification date is stored as the post's date, which follows the GMT date here
 main/* posts/p:115/date D46 the local date follows the GMT date here; WordPress stores the export's local text
 main/* posts/p:115/modified D46 the modification date is stored as the post's date, which follows the GMT date here
 main/* posts/p:116/date D46 the local date follows the GMT date here; WordPress stores the export's local text
@@ -236,3 +238,7 @@ none * D66 no export nests elements that deep
 none * D67 no name in the exports is that long
 none * D68 no export lists that many authors and terms
 none * D69 no attachment of the exports has alternative text that holds a tag
+
+# The fallback navigation menu. An export without a published navigation menu leaves the site without one, so the
+# import ends by creating the "Navigation" menu; WordPress's importer creates none.
+f2/* navigation/list D70 the import creates the fallback "Navigation" menu holding a page list, which WordPress's importer does not

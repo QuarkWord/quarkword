@@ -213,9 +213,8 @@ the main export; Europe/Paris and a post holding the slug `same` for the second)
 side is the test application with the network turned on by a test profile; each export is first imported once into a
 site of it that is not compared, so every compared import gives new ids there (keeping free ids is covered by the
 import extension's DbTests, not here). Both sites are then read through
-REST in the edit context: the posts, pages, media, synced patterns and navigation menus of the export (QuarkWord does
-not serve `/wp/v2/navigation` yet: its menus are read through the test application, cut to the fields both answer),
-the listings of those routes, the categories, tags and `genre` terms, and the users. Items are paired by their export
+REST in the edit context: the posts, pages, media, synced patterns and navigation menus of the export, the listings
+of those routes, the categories, tags and `genre` terms, and the users. Items are paired by their export
 id through each side's map (WordPress's `processed_posts`, QuarkWord's import map), items without one by type and
 title, terms by taxonomy and slug, users by login; ids become refs (`Normalizer`, plus the ids inside content), the
 old site's host becomes `old.invalid`, dates of the run `{now}`, and `_links` and rendered fields are left out; raw
