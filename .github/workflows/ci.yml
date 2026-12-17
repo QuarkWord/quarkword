@@ -158,14 +158,15 @@ jobs:
           ${{ matrix.java == 21 && '-DquarkwordKeycloakDir=$GITHUB_WORKSPACE/.quarkword-keycloak -DrequireKeycloakProvider=true -Dcold.depth=true' || '' }}
       - name: Check that the cold depth tests ran
         if: matrix.java == 21
-        # -Dcold.depth=true adds a run of PostContentDepthTest and ListDepthTest alone in an interpreting JVM (-Xint) to
-        # the core blocks' tests, once per database: it builds the application and renders cold, a few minutes. The
-        # default run writes a skipped report for each class first; the cold run's reports replace them. The bounded
-        # hostile-input cases stay in the default run: cold, several take longer than their bound.
+        # -Dcold.depth=true adds a run of PostContentDepthTest, ListDepthTest and SiteDepthTest alone in an interpreting
+        # JVM (-Xint) to the core blocks' tests, once per database: it builds the application and renders cold, a few
+        # minutes. The default run writes a skipped report for each class first; the cold run's reports replace them.
+        # The bounded hostile-input cases stay in the default run: cold, several take longer than their bound.
         run: >-
           bash .github/scripts/require-tests-ran.sh
           extensions/core-blocks/deployment/target/surefire-reports/TEST-org.quarkword.coreblocks.deployment.PostContentDepthTest.xml
           extensions/core-blocks/deployment/target/surefire-reports/TEST-org.quarkword.coreblocks.deployment.ListDepthTest.xml
+          extensions/core-blocks/deployment/target/surefire-reports/TEST-org.quarkword.coreblocks.deployment.SiteDepthTest.xml
       - name: WordPress parity on MySQL
         if: matrix.java == 21 && matrix.db == 'mysql'
         # the upstream modules have none of the named tests, hence failIfNoSpecifiedTests=false; the reports, removed
