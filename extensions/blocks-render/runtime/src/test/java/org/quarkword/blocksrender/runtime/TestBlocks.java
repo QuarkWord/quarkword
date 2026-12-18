@@ -15,6 +15,7 @@ import org.quarkword.blocks.BlockRenderContext;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockSupports;
 import org.quarkword.blocks.BlockType;
+import org.quarkword.blocksrender.BlockBindingSource;
 import org.quarkword.blocksrender.BlockContextFilter;
 import org.quarkword.blocksrender.BlockDataFilter;
 import org.quarkword.blocksrender.BlockOutputFilter;
@@ -25,7 +26,9 @@ import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteId;
 import org.quarkword.lib.wpblocks.Block;
+import org.quarkword.lib.wpblocks.ParseOptions;
 import org.quarkword.lib.wpkses.Kses;
+import org.quarkword.testing.wpcoreblocks.CoreBlockFixtures;
 
 /**
  * The Java side of the harness block types of {@code src/test/php/test-blocks.php} (the render-pipeline recording's
@@ -588,6 +591,69 @@ final class TestBlocks {
         return BlockType.builder("test/bigconsumer")
                 .usesContext(List.of("test/big"))
                 .build();
+    }
+
+    // --- WordPress's core block types with bindings sources ---------------------------------------------------
+
+    /** Every WordPress core block type, as WordPress registers them all; built once. */
+    private static final class CoreTypes {
+        static final List<BlockType> ALL = CoreBlockFixtures.all().blockTypes();
+
+        private CoreTypes() {}
+    }
+
+    /**
+     * {@code test/repeat}: its renderer skips its inner blocks and renders the first one ten times through
+     * {@code BlockInstance.render()}, each a render started from inside a render, as a loop renders its items.
+     */
+    static BlockType repeat() {
+        return BlockType.builder("test/repeat").build();
+    }
+
+    /**
+     * The core types with test renderers: {@code core/post-date} (a supported block whose bound {@code datetime} has no
+     * HTML source) writes its {@code datetime} attribute and its context, and {@link #repeat()}.
+     */
+    static BlockTypes coreTypes() {
+        Map<String, BlockType> types = new LinkedHashMap<>();
+        for (BlockType type : CoreTypes.ALL) {
+            types.put(type.name(), type);
+        }
+        types.put("test/repeat", repeat());
+        Map<String, BlockRenderer> renderers = new LinkedHashMap<>();
+        add(
+                renderers,
+                "core/post-date",
+                false,
+                c -> "<time ctx='" + c.blockContext() + "'>" + c.attributes().get("datetime") + "</time>");
+        add(renderers, "test/repeat", true, c -> {
+            BlockInstance inner = c.block().orElseThrow().innerBlocks().get(0);
+            StringBuilder out = new StringBuilder();
+            for (int i = 0; i < 10; i++) {
+                out.append(inner.render());
+            }
+            return out.toString();
+        });
+        Map<String, ObjectNode> attributes = new LinkedHashMap<>();
+        types.forEach((name, type) -> attributes.put(name, BlockSupports.attributes(type)));
+        return new BlockTypes(
+                name -> Optional.ofNullable(types.get(name)),
+                name -> Optional.ofNullable(renderers.get(name)),
+                type -> attributes.get(type.name()).deepCopy());
+    }
+
+    /** A pipeline over {@link #coreTypes()} with {@code sources}, WordPress's paragraph class filter and no other. */
+    static Pipeline pipelineWithCoreTypes(List<BlockBindingSource> sources) {
+        return pipelineWithCoreTypes(sources, List.of(), RenderBudget.DEFAULTS);
+    }
+
+    /**
+     * A pipeline over {@link #coreTypes()} with {@code sources}, the {@code extra} filters (first in their lists) and
+     * WordPress's paragraph class filter, within {@code budget}.
+     */
+    static Pipeline pipelineWithCoreTypes(List<BlockBindingSource> sources, List<Object> extra, RenderBudget budget) {
+        return new Pipeline(
+                coreTypes(), filters(List.of(), extra), ParseOptions.DEFAULTS, budget, BindingSources.of(sources));
     }
 
     /** {@link #types()} plus {@code extra} types without renderers. */

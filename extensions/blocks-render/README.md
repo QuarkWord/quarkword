@@ -470,6 +470,61 @@ plain output filter; `@ForBlock("")` names the free text. The module ships WordP
 `ParagraphClassFilter` (`wp-block-paragraph` on a paragraph's first `<p>`) and `TemplateContextFilter` (no post
 context for a `wp_template` post).
 
+### Block bindings
+
+A block's `metadata.bindings` binds its attributes to sources, as WordPress's block bindings do. When a block of a
+supported type renders, the pipeline asks each bound attribute's source for its value before the inner blocks and the
+renderer run, in the order of the bindings, and merges the values over the prepared attributes: the renderer and the
+output filters see them in `BlockInstance.attributes()` (and `BlockRenderContext.attributes()`), while the parsed
+block keeps the saved values. The supported attributes are WordPress 7.1.3's fixed table: `core/paragraph`,
+`core/heading` and `core/list-item` `content`; `core/image` `id`, `url`, `title`, `alt` and `caption`; `core/button`
+`url`, `text`, `linkTarget` and `rel`; `core/post-date` `datetime`; `core/navigation-link` and
+`core/navigation-submenu` `url`. A binding on any other attribute, of an unknown source (names are exact), or of a
+block of any other type does nothing. A `__default` binding of `core/pattern-overrides` stands for every supported
+attribute of its block that has no binding of its own.
+
+A source is a `BlockBindingSource` bean, WordPress's `register_block_bindings_source`:
+
+```java
+@ApplicationScoped
+public class GreetingSource implements BlockBindingSource {
+
+    @Override
+    public String name() {
+        return "acme/greeting";
+    }
+
+    @Override
+    public String label() {
+        return "Greeting";
+    }
+
+    @Override
+    public List<String> usesContext() {
+        return List.of("postId");
+    }
+
+    @Override
+    public BindingValue value(BindingCall call) {
+        return BindingValue.text("Hello");
+    }
+}
+```
+
+A block bound with `{"metadata":{"bindings":{"datetime":{"source":"acme/greeting"}}}}` then renders with
+`datetime` `"Hello"` (`ReadmeExampleTest`). `BindingCall` holds the binding's `args` (a non-empty map, or a non-empty
+list as a map keyed `"0"`, `"1"`, ... as PHP passes it; otherwise empty), the block instance (its saved attributes,
+and its context with the source's `usesContext` keys copied from the available context: they stay on the block, so its
+renderer and output filters see them too) and the attribute's name. `BindingValue` is the PHP-typed answer: `NONE` (or
+`null`) keeps the saved value; a text, integer, float or boolean replaces it, `""` and `false` included; a list or a
+map (`BindingValue.of` of a JSON container), and a source that throws (a checked exception included), keep it too,
+with one warning per request whose stack trace goes to the server log only (D52). Each value a source gives counts
+against the request's `max-output` budget, at the top level too; past the budget no source is called and every binding
+keeps its saved value (D11). A source bean answers every request at once, so it must be thread-safe, and it is
+`@ApplicationScoped`, `@Singleton` or `@Dependent`: the names, labels and context keys are read once, when the
+application starts, and checked then (D53). Without the core blocks module no source is registered, so every binding
+keeps its saved value.
+
 ### Block supports: the wrapper path
 
 A dynamic block's renderer writes WordPress's `get_block_wrapper_attributes` through the `BlockWrapper` bean
@@ -1052,7 +1107,7 @@ theme module's (M3g). Outside a request and outside `ScopeAccess.run` both are e
 | `quarkword.blocks-render.lazy-loading` | `true` | `wp_lazy_loading_enabled`, for every context. |
 | `quarkword.blocks-render.max-depth` | `512` | How deep blocks may nest in parsed content (1 to 1,024), and the render depth of one request: a nested block takes one level, a re-entry from a renderer or a block filter 32. Deeper content is left as stored, and a render past the request's depth gives `""` (D11). |
 | `quarkword.blocks-render.max-blocks` | `100000` | How many block renders one request may run, however started (at least 1). Once they are used, a render started from inside a render (a synced pattern, a post content block, a template part, a navigation's menu, a post template's item) gives `""`, with one warning per request (D11). |
-| `quarkword.blocks-render.max-output` | `67108864` | How many characters the renders started from inside a render may write in one request (at least 1), a nested one's counted again in each such render around it; past it, as for `max-blocks` (D11). |
+| `quarkword.blocks-render.max-output` | `67108864` | How many characters the renders started from inside a render may write in one request (at least 1), a nested one's counted again in each such render around it, and the block bindings values count too; past it, as for `max-blocks`, and no bindings source is called (D11). |
 | `quarkword.blocks-render.embed.max-fetches` | `20` | oEmbed provider exchanges one request may start for the content's embeds (D41). With the core blocks module, the cover's embedded video backgrounds are counted apart against the same number, so a request starts at most twice this many exchanges, each within `quarkword.oembed.timeout`. |
 | `quarkword.blocks-render.theme.html5` | `comment-form,comment-list,search-form,gallery,caption,style,script` | The theme's `html5` support. |
 | `quarkword.blocks-render.theme.responsive-embeds` | `true` | `responsive-embeds`. |
@@ -1336,7 +1391,7 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D8 | `wp_add_inline_style` cuts a wrapping `<style>` tag out of CSS that holds `</style>` with a backtracking regular expression; on about 1.6 MB of `</style>` followed by `<style>x` repeats PCRE gives up (backtrack limit) and WordPress silently drops the whole inline CSS. QuarkWord's linear scan keeps the CSS, cut as the expression would have cut it. A size artefact of PCRE, not a rule; 160 KB of the same shape is kept by both. |
 | D9 | (no longer a difference: the core block types carry WordPress's style handles and the style registry knows the handles WordPress registers, so the queued handles match WordPress) |
 | D10 | `wpautop` whose output would exceed the configured limit (lib-wp-formatting's `AutopOptions`, 16 MB or 64 × the input by default): WordPress builds the paragraphs however long it takes (about 10 s for 85 KB of such text) and runs out of memory, failing the page, only on larger text; QuarkWord's `AutopFilter` (and `ExcerptAutopFilter` on `the_excerpt`) passes the step's input on without paragraphs, logs a warning, and the rest of the chain runs; the same holds for `TrimExcerptFilter` when the excerpt generation hits that limit, which passes the stored excerpt on. |
-| D11 | A post whose blocks nest more than `quarkword.blocks-render.max-depth` levels deep (default 512, at most lib-wp-blocks's parse cap of 1,024), or that holds more than a million blocks (the parser's other limit); the block-hooks wrapper takes one level, so a post exactly that deep renders through `do_blocks` but not through the hooks pass: WordPress's parser has no limit; QuarkWord's `BlockHooksFilter`, `DoBlocksFilter` and `ExcerptBlocks` each leave the content as stored, with a warning, and the wpautop guard still applies to it. The bound is a deliberate safety bound, as WordPress has no limit: the default keeps a render within a 1 MB thread stack; the parity harness parses to 1,024 levels. Renderer re-entry: every block render of a request, however started (the pipeline, a renderer's `Pipeline.doBlocks`, `BlockInstance.render`, `BlockRenders`), counts against one request-wide depth of `max-depth` levels, one per nested block and 32 per re-entry from a renderer or a block filter; a render past it gives `""` with one warning per request, and a renderer's `doBlocks` renders content the parser refuses as `""`: WordPress has no such limit (its own guards against a post rendering itself come with the renderers that need them). Render budget: one request runs at most `quarkword.blocks-render.max-blocks` block renders (default 100,000), however started, and the renders started from inside a render write at most `quarkword.blocks-render.max-output` characters (default 67,108,864; a nested render's characters count again in each such render around it); once either is used up, every render started from inside a render gives `""`, and a synced pattern, a post content block, a template part, and a navigation whose blocks come from a post write `""` themselves, wrapper and all, with one warning per request. The top-level call's own blocks still render. WordPress has no such budget: content that holds the same stored blocks many times over (six synced patterns on each of twelve levels, each holding the next, would render about two billion blocks) runs until PHP's memory or time limit stops that one request, where in QuarkWord it would take the heap and the processors every site shares. With the core blocks module, the guards against content rendering itself key a synced pattern's `ref` and a post content block's context `postId` by the post id PHP's `(int)` reads (`7`, `"7"`, `" 7"`, `"07"`, `"7.0"` and `"+7"` are one key); WordPress keys them by the value as a PHP array key, so a synced pattern holding its own id spelled another way renders once more per spelling there (one holding four spellings nests sixteen copies) and once in QuarkWord. |
+| D11 | A post whose blocks nest more than `quarkword.blocks-render.max-depth` levels deep (default 512, at most lib-wp-blocks's parse cap of 1,024), or that holds more than a million blocks (the parser's other limit); the block-hooks wrapper takes one level, so a post exactly that deep renders through `do_blocks` but not through the hooks pass: WordPress's parser has no limit; QuarkWord's `BlockHooksFilter`, `DoBlocksFilter` and `ExcerptBlocks` each leave the content as stored, with a warning, and the wpautop guard still applies to it. The bound is a deliberate safety bound, as WordPress has no limit: the default keeps a render within a 1 MB thread stack; the parity harness parses to 1,024 levels. Renderer re-entry: every block render of a request, however started (the pipeline, a renderer's `Pipeline.doBlocks`, `BlockInstance.render`, `BlockRenders`), counts against one request-wide depth of `max-depth` levels, one per nested block and 32 per re-entry from a renderer or a block filter; a render past it gives `""` with one warning per request, and a renderer's `doBlocks` renders content the parser refuses as `""`: WordPress has no such limit (its own guards against a post rendering itself come with the renderers that need them). Render budget: one request runs at most `quarkword.blocks-render.max-blocks` block renders (default 100,000), however started, and the renders started from inside a render write at most `quarkword.blocks-render.max-output` characters (default 67,108,864; a nested render's characters count again in each such render around it); once either is used up, every render started from inside a render gives `""`, and a synced pattern, a post content block, a template part, and a navigation whose blocks come from a post write `""` themselves, wrapper and all, with one warning per request. The top-level call's own blocks still render. Every block bindings value a source gives counts against `max-output` too, wherever its block renders, the top level included (inside a render started from inside a render it counts again with that render's characters); once the budget is used up, no bindings source is called and each binding keeps its saved value, under the same one warning. WordPress has no such budget: content that holds the same stored blocks many times over (six synced patterns on each of twelve levels, each holding the next, would render about two billion blocks) runs until PHP's memory or time limit stops that one request, where in QuarkWord it would take the heap and the processors every site shares. With the core blocks module, the guards against content rendering itself key a synced pattern's `ref` and a post content block's context `postId` by the post id PHP's `(int)` reads (`7`, `"7"`, `" 7"`, `"07"`, `"7.0"` and `"+7"` are one key); WordPress keys them by the value as a PHP array key, so a synced pattern holding its own id spelled another way renders once more per spelling there (one holding four spellings nests sixteen copies) and once in QuarkWord. |
 | D12 | Shortcode handlers that expand their content more than 64 levels deep (lib-wp-shortcode's `ShortcodeOptions.maxDepth`): WordPress has no limit; QuarkWord's `DoShortcodeFilter` leaves the content as it arrived at that step, with a warning. |
 | D13 | There is no `block_default_classname` filter: the generated wrapper class of a dynamic block is always `wp-block-` plus the block name (`/` as `-`, a leading `core-` dropped), where a WordPress plugin can rename or remove it through that filter. QuarkWord offers no SPI for that; a type without `supports.className` gets no generated class in both. |
 | D14 | The allowed blocks of a generated excerpt are WordPress's constants: there are no `excerpt_allowed_blocks` and `excerpt_allowed_wrapper_blocks` filters, so a plugin cannot add a block type to excerpts (QuarkWord offers no SPI for that yet). |
@@ -1377,3 +1432,5 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D49 | A REST render never shows the password form's invalid-password notice: WordPress applies its rule (the `wp-postpass_` cookie set and the referrer equal to the post's permalink) in REST requests too, but QuarkWord's REST requests have no front-end page whose referrer and cookie the main-query view reads, so the default view (and the front module's view outside a front-end page) answers no notice. |
 | D50 | The render pipeline processes no block bindings (`metadata.bindings`): WordPress's `WP_Block::process_block_bindings` replaces each bound attribute of a supported block with its source's value before the render callback runs (`core/post-meta`, `core/pattern-overrides`, `core/post-data`, `core/term-data`). The core blocks module's post date reads its own `core/post-data` binding, as WordPress's post date also does; every other binding keeps the saved attribute. |
 | D51 | A password-protected post's content never shows through another post's blocks: after a post loop nested in a loop item, WordPress's `get_the_content()` without a post (post-content, post-time-to-read) shows the content of the post data's post (the main query's current post, or, in a REST request with no main query, the last loop item's post), even when that post's password is required and the visitor has not given it, because it checks the password of the global post only. QuarkWord shows that post's own password form instead, as its own page shows it, and post-time-to-read counts the form's words (security). |
+| D52 | A binding source value WordPress cannot print stops the page there with a PHP error: a list or a map (a meta value stored as an array, a pattern override that is a list, a plugin's array), an object, or a source that throws. QuarkWord keeps the saved attribute, as for a source that has no value, and logs one warning per request. |
+| D53 | Binding sources are CDI beans registered at start-up: a name that breaks WordPress's rule (`namespace/name` in lower-case letters, digits and hyphens), a blank label, a context-key list (`usesContext`) that is null, holds a null key or cannot be read, or a name two beans share stops the start-up with a message naming the beans; the context keys are read once there. WordPress refuses such a registration with a notice and keeps the first source of the name. There is no run-time `unregister`. |

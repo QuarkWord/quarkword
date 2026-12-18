@@ -22,7 +22,10 @@ public interface BlockInstance {
     /**
      * The attributes the renderer receives: the parsed ones validated against the type's schema (invalid values
      * dropped, nothing coerced) with the type's non-null defaults added, or the parsed ones unchanged for an
-     * unregistered name. Prepared once, the first time they are read, and never recomputed; a copy per call.
+     * unregistered name. Prepared once, the first time they are read, and never recomputed; once a render has processed
+     * the block's bindings (WordPress's {@code process_block_bindings}), the bound values are merged over them, so the
+     * renderer and the output filters see the bound values while the parsed block keeps the saved ones. A copy per
+     * call.
      */
     ObjectNode attributes();
 

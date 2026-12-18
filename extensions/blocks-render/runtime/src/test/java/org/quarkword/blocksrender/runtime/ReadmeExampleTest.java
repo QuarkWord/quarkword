@@ -18,6 +18,9 @@ import org.quarkword.blocks.BlockInstance;
 import org.quarkword.blocks.BlockRenderContext;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockType;
+import org.quarkword.blocksrender.BindingCall;
+import org.quarkword.blocksrender.BindingValue;
+import org.quarkword.blocksrender.BlockBindingSource;
 import org.quarkword.blocksrender.BlockOutputFilter;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.ForBlock;
@@ -116,6 +119,47 @@ class ReadmeExampleTest {
             }
             return "<ul>" + items + "</ul>";
         }
+    }
+
+    // README "Block bindings": a source of your own
+    @ApplicationScoped
+    public static class GreetingSource implements BlockBindingSource {
+
+        @Override
+        public String name() {
+            return "acme/greeting";
+        }
+
+        @Override
+        public String label() {
+            return "Greeting";
+        }
+
+        @Override
+        public List<String> usesContext() {
+            return List.of("postId");
+        }
+
+        @Override
+        public BindingValue value(BindingCall call) {
+            return BindingValue.text("Hello");
+        }
+    }
+
+    @Test
+    void theSourceGivesABoundAttributeItsValue() throws IOException {
+        Pipeline pipeline = TestBlocks.pipelineWithCoreTypes(List.of(new GreetingSource()));
+        String markup =
+                "<!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"acme/greeting\"}}}} /-->";
+        // the test renderer of core/post-date writes its datetime attribute and its context
+        assertThat(ScopeAccess.run(() -> pipeline.doBlocks(markup, TestBlocks.Context.of(7, "post"))))
+                .isEqualTo("<time ctx='{\"postId\":7,\"postType\":\"post\"}'>\"Hello\"</time>");
+        // the README prints this source and this binding
+        String readme = Files.readString(KnownDifferenceLabelsTest.README, StandardCharsets.UTF_8);
+        assertThat(readme)
+                .contains("public class GreetingSource implements BlockBindingSource")
+                .contains("return BindingValue.text(\"Hello\");")
+                .contains("{\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"acme/greeting\"}}}}");
     }
 
     @Test

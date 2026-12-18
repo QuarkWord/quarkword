@@ -36,7 +36,8 @@ import org.quarkword.lib.wpblocks.WpBlocks;
 /**
  * WordPress's block render pipeline: {@code do_blocks} parses the content and renders each top-level block (free
  * text between blocks included) through {@code render_block}, which runs the pre-render, data and context filters,
- * builds the block instance with its context, renders the inner blocks and the renderer, enqueues the type's assets
+ * builds the block instance with its context, processes its bindings ({@link BlockBindings}), renders the inner
+ * blocks and the renderer, enqueues the type's assets
  * and runs the output filters. A parsed tree first loses the {@code 0} chunks WordPress's parser drops. Everything
  * happens in the current render scope ({@link ScopeAccess}); outside a request each top-level call gets a fresh one.
  */
@@ -84,6 +85,7 @@ public class Pipeline {
     private final FilterSet filters;
     private final ParseOptions parseOptions;
     private final RenderBudget budget;
+    private final BlockBindings bindings;
 
     @Inject
     public Pipeline(
@@ -92,12 +94,14 @@ public class Pipeline {
             @All List<InstanceHandle<BlockDataFilter>> data,
             @All List<InstanceHandle<BlockContextFilter>> context,
             @All List<InstanceHandle<BlockOutputFilter>> output,
-            BlocksRenderConfig config) {
+            BlocksRenderConfig config,
+            BindingSources bindingSources) {
         this(
                 BlockTypes.of(registry),
                 fromBeans(preRender, data, context, output),
                 parseOptions(config.maxDepth()),
-                RenderBudget.of(config.maxBlocks(), config.maxOutput()));
+                RenderBudget.of(config.maxBlocks(), config.maxOutput()),
+                bindingSources);
     }
 
     /** The pipeline with the parser's own nesting cap, 1,024 levels, and the default render budget. */
@@ -110,11 +114,22 @@ public class Pipeline {
         this(types, filters, parseOptions, RenderBudget.DEFAULTS);
     }
 
+    /** The pipeline with no block bindings source. */
     Pipeline(BlockTypes types, FilterSet filters, ParseOptions parseOptions, RenderBudget budget) {
+        this(types, filters, parseOptions, budget, BindingSources.none());
+    }
+
+    Pipeline(
+            BlockTypes types,
+            FilterSet filters,
+            ParseOptions parseOptions,
+            RenderBudget budget,
+            BindingSources bindingSources) {
         this.types = Objects.requireNonNull(types, "types");
         this.filters = Objects.requireNonNull(filters, "filters");
         this.parseOptions = Objects.requireNonNull(parseOptions, "parseOptions");
         this.budget = Objects.requireNonNull(budget, "budget");
+        this.bindings = new BlockBindings(Objects.requireNonNull(bindingSources, "bindingSources"), budget);
     }
 
     /**
@@ -143,6 +158,11 @@ public class Pipeline {
      */
     int maxDepth() {
         return parseOptions.maxDepth();
+    }
+
+    /** The block bindings processor over the registered sources. */
+    BlockBindings bindings() {
+        return bindings;
     }
 
     /** The request's render budget: the block renders and the re-entered characters one request may take. */

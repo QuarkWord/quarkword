@@ -21,7 +21,9 @@ import org.quarkword.lib.wpformatting.Formatting;
 /**
  * One block while the pipeline renders it, WordPress's {@code WP_Block}. The pipeline changes its parsed block and
  * context through the data and context filters and refreshes what depends on them; the attributes are prepared once,
- * the first time they are read, and kept.
+ * the first time they are read, and kept. Each render first processes the block's bindings ({@link BlockBindings}):
+ * their values are merged over the prepared attributes ({@link #renderAttributes()}), which the renderer, the output
+ * filters and {@link #attributes()} see from then on, while the children's context keeps the prepared values.
  *
  * <p>The context maps are the block's own, but the values in them are shared: a provided attribute's node is the same
  * object in the provider's prepared attributes, in every consumer's context and in every child's available context,
@@ -42,6 +44,9 @@ final class RenderedBlock implements BlockInstance {
     private ObjectNode availableContext;
     private ObjectNode context = NODES.objectNode();
     private ObjectNode attributes;
+
+    /** The prepared attributes with the bound values merged in, once a render computed any; null until then. */
+    private ObjectNode bound;
 
     /** The parsed block {@link #attributes} were prepared from (a later data filter may replace the parsed block). */
     private Block preparedFrom;
@@ -150,9 +155,18 @@ final class RenderedBlock implements BlockInstance {
         return Optional.ofNullable(type);
     }
 
+    /**
+     * The attributes the block renders with: the prepared ones, with the values its bindings computed merged in key
+     * order once a render processed them (PHP's {@code array_merge}: a bound key keeps its place, a new one follows),
+     * and the expanded {@code metadata} of a {@code __default} binding. Read only.
+     */
+    ObjectNode renderAttributes() {
+        return bound == null ? preparedAttributes() : bound;
+    }
+
     @Override
     public ObjectNode attributes() {
-        return preparedAttributes().deepCopy();
+        return renderAttributes().deepCopy();
     }
 
     @Override
@@ -192,6 +206,30 @@ final class RenderedBlock implements BlockInstance {
      */
     ObjectNode contextForFilters() {
         return shallowCopy(context);
+    }
+
+    /**
+     * Copies the keys of {@code keys} that the available context holds into the block's own context, as WordPress does
+     * for a bindings source's {@code uses_context}; a key the available context lacks is not added. The children's
+     * context is not changed.
+     */
+    void copyAvailableContext(List<String> keys) {
+        for (String key : keys) {
+            if (availableContext.has(key)) {
+                context.set(key, availableContext.get(key));
+            }
+        }
+    }
+
+    /** Merges what the bindings computed into the attributes the block renders with. */
+    private void merge(BlockBindings.Computed computed) {
+        if (computed.isEmpty()) {
+            return;
+        }
+        ObjectNode merged = shallowCopy(renderAttributes());
+        computed.metadata().ifPresent(metadata -> merged.set("metadata", metadata));
+        computed.values().forEach((attribute, value) -> merged.set(attribute, value.node()));
+        bound = merged;
     }
 
     /** The context as a filter left it; refreshing is the pipeline's call. */
@@ -269,6 +307,7 @@ final class RenderedBlock implements BlockInstance {
 
     /** The render of a block whose level the caller has taken. */
     String renderAtItsLevel(RequestRenderScope scope, boolean dynamic) {
+        merge(pipeline.bindings().process(this, scope));
         CollectedAssets assets = scope.assets();
         AssetCollector.Snapshot snapshot = assets.snapshot();
         BlockRenderer renderer =
@@ -329,14 +368,15 @@ final class RenderedBlock implements BlockInstance {
                 .map(post -> OptionalLong.of(post.id().value()))
                 .orElse(OptionalLong.empty());
         BlockRenderContext call =
-                new BlockRenderContext(name, preparedAttributes(), postId, content, context, Optional.of(this));
+                new BlockRenderContext(name, renderAttributes(), postId, content, context, Optional.of(this));
         return scope.withPost(scope.currentPost(), () -> {
             Optional<Block> previous = scope.blockToRender();
             scope.blockToRender(Optional.of(parsed));
             ObjectNode prepared = preparedAttributes();
             if (type != null && preparedFrom == parsed) {
                 // the wrapper supports prepare the same attributes for the same parsed block and type: they read these
-                // (not when a data filter replaced the parsed block after they were prepared)
+                // (not when a data filter replaced the parsed block after they were prepared); bound values never
+                // reach them, as WordPress's wrapper reads the parsed block
                 PreparedAttributes.keep(scope, parsed, type, prepared);
             }
             try {

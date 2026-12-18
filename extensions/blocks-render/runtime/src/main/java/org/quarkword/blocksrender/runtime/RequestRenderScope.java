@@ -341,7 +341,8 @@ public class RequestRenderScope implements RenderScope {
             budgetWarned = true;
             LOG.warnf(
                     "QuarkWord: block rendering stopped at the request's render budget (%d of %d blocks, %d of %d"
-                            + " characters): renders started from inside a render write nothing from here on",
+                            + " characters): renders started from inside a render write nothing, and no block bindings"
+                            + " source is called, from here on",
                     blocksRendered, budget.maxBlocks(), outputWritten, budget.maxOutput());
         }
         return true;

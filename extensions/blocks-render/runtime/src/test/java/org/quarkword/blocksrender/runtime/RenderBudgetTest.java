@@ -101,7 +101,8 @@ class RenderBudgetTest {
         });
         assertThat(budgetWarnings())
                 .containsExactly("QuarkWord: block rendering stopped at the request's render budget (3 of 3 blocks,"
-                        + " 24 of 1000 characters): renders started from inside a render write nothing from here on");
+                        + " 24 of 1000 characters): renders started from inside a render write nothing, and no block"
+                        + " bindings source is called, from here on");
     }
 
     @Test

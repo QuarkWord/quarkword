@@ -9,6 +9,7 @@ import io.quarkus.deployment.builditem.FeatureBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.NativeImageResourceBuildItem;
 import java.util.List;
 import org.quarkword.blocks.BlockRendering;
+import org.quarkword.blocksrender.BlockBindingSource;
 import org.quarkword.blocksrender.BlockContextFilter;
 import org.quarkword.blocksrender.BlockDataFilter;
 import org.quarkword.blocksrender.BlockOutputFilter;
@@ -65,7 +66,8 @@ class BlocksRenderProcessor {
     /**
      * The chain beans, the block filter beans and the shortcode providers are looked up as {@code @All} lists, the
      * render scope through the container, the block rendering by the callers of the blocks SPI, the render API, chains,
-     * main-query view and template part files by renderers in other modules, so none of them may be removed as unused.
+     * main-query view and template part files by renderers in other modules, and the block bindings sources as an
+     * {@code @All} list too, so none of them may be removed as unused.
      */
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
@@ -80,6 +82,7 @@ class BlocksRenderProcessor {
                 BlockDataFilter.class,
                 BlockContextFilter.class,
                 BlockOutputFilter.class,
+                BlockBindingSource.class,
                 BlockRendering.class,
                 BlockRenders.class,
                 RenderChains.class,
