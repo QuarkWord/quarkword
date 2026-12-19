@@ -107,6 +107,15 @@ class BlockBindingsCdiDbTest {
                         + "<a href=\"https://saved.example/\" data-ctx='{}'>Other</a>");
     }
 
+    @Test
+    void aCustomSourceFillsAParagraph() throws Exception {
+        String markup =
+                "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"acme/greeting\"}}}} -->"
+                        + "<p>Saved</p><!-- /wp:paragraph -->";
+        assertThat(inRequest(() -> pipeline.doBlocks(markup, new ForPost(Optional.empty()))))
+                .isEqualTo("<p class=\"wp-block-paragraph\">Hello</p>");
+    }
+
     /** Runs {@code work} on a new thread inside a new request context, as one HTTP request would. */
     static <T> T inRequest(Supplier<T> work) throws Exception {
         AtomicReference<T> result = new AtomicReference<>();

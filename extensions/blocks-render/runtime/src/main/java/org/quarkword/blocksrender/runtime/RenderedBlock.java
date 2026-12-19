@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -23,7 +24,9 @@ import org.quarkword.lib.wpformatting.Formatting;
  * context through the data and context filters and refreshes what depends on them; the attributes are prepared once,
  * the first time they are read, and kept. Each render first processes the block's bindings ({@link BlockBindings}):
  * their values are merged over the prepared attributes ({@link #renderAttributes()}), which the renderer, the output
- * filters and {@link #attributes()} see from then on, while the children's context keeps the prepared values.
+ * filters and {@link #attributes()} see from then on, while the children's context keeps the prepared values. Once the
+ * inner blocks have rendered, the values are written into the block's markup ({@link BoundHtml}), which the renderer
+ * then receives.
  *
  * <p>The context maps are the block's own, but the values in them are shared: a provided attribute's node is the same
  * object in the provider's prepared attributes, in every consumer's context and in every child's available context,
@@ -256,9 +259,10 @@ final class RenderedBlock implements BlockInstance {
 
     /**
      * Renders the block: the inner content with the inner blocks rendered in place (unless a dynamic renderer skips
-     * them), the renderer when the block is dynamic, the type's assets enqueued, the output filters, and the assets
-     * taken back when the result is white space only. The render takes one level of the request's render depth for
-     * its duration; at the pipeline's depth limit it renders {@code ""} and nothing else runs.
+     * them) and the bound values written into it, the renderer when the block is dynamic, the type's assets
+     * enqueued, the output filters, and the assets taken back when the result is white space only. The render takes
+     * one level of the request's render depth for its duration; at the pipeline's depth limit it renders {@code ""}
+     * and nothing else runs.
      */
     String render(RequestRenderScope scope, boolean dynamic) {
         if (scope.atDepthLimit(pipeline.maxDepth(), 1)) {
@@ -307,14 +311,20 @@ final class RenderedBlock implements BlockInstance {
 
     /** The render of a block whose level the caller has taken. */
     String renderAtItsLevel(RequestRenderScope scope, boolean dynamic) {
-        merge(pipeline.bindings().process(this, scope));
+        BlockBindings.Computed computed = pipeline.bindings().process(this, scope);
+        merge(computed);
         CollectedAssets assets = scope.assets();
         AssetCollector.Snapshot snapshot = assets.snapshot();
         BlockRenderer renderer =
                 dynamic && name != null && type != null ? types.renderer(name).orElse(null) : null;
         String content = "";
         if (renderer == null || !renderer.skipInnerBlocks()) {
-            content = renderInnerContent(scope);
+            InnerBlockStarts starts = computed.isEmpty() ? null : new InnerBlockStarts();
+            content = renderInnerContent(scope, starts);
+            if (starts != null && type != null && !content.isEmpty() && !content.equals("0")) {
+                // PHP's empty(): saved markup of "" or "0" is not replaced
+                content = BoundHtml.apply(content, computed, types.attributes(type), starts.toArray());
+            }
         }
         if (renderer != null) {
             content = callRenderer(renderer, content, scope);
@@ -343,7 +353,11 @@ final class RenderedBlock implements BlockInstance {
         return content;
     }
 
-    private String renderInnerContent(RequestRenderScope scope) {
+    /**
+     * The inner content with the inner blocks rendered in place; where each inner block's markup starts is added to
+     * {@code starts} when it is not null.
+     */
+    private String renderInnerContent(RequestRenderScope scope, InnerBlockStarts starts) {
         if (innerContent.isEmpty()) {
             return "";
         }
@@ -357,10 +371,30 @@ final class RenderedBlock implements BlockInstance {
             if (chunk != null) {
                 out.append(chunk);
             } else if (index < inner.size()) {
+                if (starts != null) {
+                    starts.add(out.length());
+                }
                 out.append(pipeline.renderInner(this, inner.get(index++), scope));
             }
         }
         return out.toString();
+    }
+
+    /** Where the inner blocks' markup starts in the inner content, in characters, ascending. */
+    private static final class InnerBlockStarts {
+        private int[] offsets = new int[4];
+        private int size;
+
+        void add(int offset) {
+            if (size == offsets.length) {
+                offsets = Arrays.copyOf(offsets, size * 2);
+            }
+            offsets[size++] = offset;
+        }
+
+        int[] toArray() {
+            return Arrays.copyOf(offsets, size);
+        }
     }
 
     private String callRenderer(BlockRenderer renderer, String content, RequestRenderScope scope) {
