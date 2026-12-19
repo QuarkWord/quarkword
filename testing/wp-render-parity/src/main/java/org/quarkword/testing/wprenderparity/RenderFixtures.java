@@ -28,8 +28,8 @@ import org.quarkword.testing.wprestparity.MediaFixtures;
  * custom post types and taxonomies, users (one may be deleted), terms, posts of the core and custom types (posts,
  * pages, synced patterns, navigation posts, templates and template parts), attachments uploaded from
  * {@link MediaFixtures} files (images, a PDF, audio and video), classic navigation menus, options, the permalink
- * structure, the time zone and block patterns registered on every request. A post's sticky flag, password, format and
- * featured image are fields of the post.
+ * structure, the time zone, and block patterns and post meta keys registered on every request. A post's sticky flag,
+ * password, format and featured image are fields of the post.
  *
  * <p>Every object has a {@code ref}, a name unique across the whole file. Posts, attachments and menu items carry an
  * explicit {@code id} from {@value #FIRST_ID} to {@value #LAST_ID} (WordPress's {@code import_id}, QuarkWord's import
@@ -78,7 +78,8 @@ public record RenderFixtures(
         String timezone,
         List<PostType> postTypes,
         List<Taxonomy> taxonomies,
-        List<Pattern> patterns) {
+        List<Pattern> patterns,
+        List<MetaKey> metaKeys) {
 
     /** The smallest explicit post id: WordPress's install creates posts below it, which both sides delete. */
     public static final long FIRST_ID = 1001;
@@ -91,6 +92,9 @@ public record RenderFixtures(
     public static final long QUARKWORD_FIRST_USER_ID = 601;
     public static final long QUARKWORD_FIRST_TERM_ID = 4001;
     public static final long QUARKWORD_FIRST_TERM_TAXONOMY_ID = 5001;
+
+    /** The value types a fixture meta key may have: the scalar types of a registered meta key. */
+    public static final List<String> META_TYPES = List.of("string", "boolean", "integer", "number");
 
     /** The comment and ping status of every post and attachment, and the site's defaults for both. */
     public static final String COMMENT_STATUS = "closed";
@@ -317,6 +321,21 @@ public record RenderFixtures(
      */
     public record Pattern(String name, String title, String content) {}
 
+    /**
+     * A post meta key both sides register on every request, after the post types, as WordPress's
+     * {@code register_meta('post', key, args)} registers one with these arguments ({@code object_subtype},
+     * {@code type}, {@code single}, {@code show_in_rest} and, when present, {@code default}) and QuarkWord's
+     * {@code MetaKeyProvider} with the same. {@code subtype} is a post type, or "" for every type. Registering a key
+     * registers no value: values are a post's {@code meta}.
+     */
+    public record MetaKey(
+            String key,
+            String subtype,
+            String type,
+            boolean single,
+            boolean showInRest,
+            Optional<JsonNode> defaultValue) {}
+
     /** A classic navigation menu (a {@code nav_menu} term), assigned to the theme's {@code locations}. */
     public record NavMenu(String ref, String name, List<String> locations, List<MenuItem> items) {}
 
@@ -342,6 +361,7 @@ public record RenderFixtures(
         postTypes = List.copyOf(postTypes);
         taxonomies = List.copyOf(taxonomies);
         patterns = List.copyOf(patterns);
+        metaKeys = List.copyOf(metaKeys);
     }
 
     /**
@@ -464,6 +484,31 @@ public record RenderFixtures(
             patterns.add(pattern);
             p.end();
         }
+        Set<String> subtypes = new HashSet<>(POST_TYPES);
+        postTypes.forEach(t -> subtypes.add(t.name()));
+        subtypes.add("");
+        List<MetaKey> metaKeys = new ArrayList<>();
+        for (FixtureJson k : root.objects("metaKeys")) {
+            MetaKey key = readMetaKey(k, subtypes);
+            for (MetaKey other : metaKeys) {
+                if (!other.key().equals(key.key())) {
+                    continue;
+                }
+                if (other.subtype().equals(key.subtype())) {
+                    throw FixtureJson.fail(
+                            k.where("key"),
+                            key.key() + " is registered twice for "
+                                    + (key.subtype().isEmpty() ? "every type" : key.subtype()));
+                }
+                if (other.subtype().isEmpty() || key.subtype().isEmpty()) {
+                    throw FixtureJson.fail(
+                            k.where("key"),
+                            key.key() + " is registered for every type and for "
+                                    + (key.subtype().isEmpty() ? other.subtype() : key.subtype()));
+                }
+            }
+            metaKeys.add(key);
+        }
         RenderFixtures fixtures = new RenderFixtures(
                 users,
                 terms,
@@ -475,10 +520,55 @@ public record RenderFixtures(
                 root.text("timezone"),
                 postTypes,
                 taxonomies,
-                patterns);
+                patterns,
+                metaKeys);
         root.end();
         fixtures.check(source);
         return fixtures;
+    }
+
+    /**
+     * Reads one meta key: {@code key} (not empty and not {@code "0"}), and optionally {@code subtype} (one of
+     * {@code subtypes}; "" for every type, the default), {@code type} (one of {@link #META_TYPES}; string),
+     * {@code single} (false), {@code showInRest} (false) and {@code default} (a value of the key's type), WordPress's
+     * defaults for {@code register_meta}.
+     */
+    private static MetaKey readMetaKey(FixtureJson k, Set<String> subtypes) {
+        String key = k.text("key");
+        if (key.isEmpty() || key.equals("0")) {
+            throw k.failAt("key", "must not be empty or \"0\"");
+        }
+        String subtype = k.text("subtype", "");
+        if (!subtypes.contains(subtype)) {
+            throw k.failAt("subtype", "must be \"\" or a post type, not " + subtype);
+        }
+        String type = k.text("type", "string");
+        if (!META_TYPES.contains(type)) {
+            throw k.failAt("type", "must be one of " + String.join(", ", META_TYPES));
+        }
+        boolean single = k.bool("single", false);
+        boolean showInRest = k.bool("showInRest", false);
+        Optional<JsonNode> value = k.optValue("default");
+        value.ifPresent(v -> {
+            boolean typed = switch (type) {
+                case "boolean" -> v.isBoolean();
+                case "integer" -> v.isIntegralNumber() && v.canConvertToLong();
+                case "number" -> v.isNumber();
+                default -> v.isTextual();
+            };
+            if (!typed) {
+                throw k.failAt(
+                        "default",
+                        switch (type) {
+                            case "boolean" -> "must be true or false";
+                            case "integer" -> "must be an integer";
+                            case "number" -> "must be a number";
+                            default -> "must be a string";
+                        });
+            }
+        });
+        k.end();
+        return new MetaKey(key, subtype, type, single, showInRest, value);
     }
 
     /** Reads one post; posts without an author belong to {@code admin}. */

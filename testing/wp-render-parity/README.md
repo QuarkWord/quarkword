@@ -31,6 +31,7 @@ file is loaded, with the path of the value.
 | `attachments` | `ref`, `id`, `fixture`, `fileName`, `dateLocal`; optional `title`, `alt`, `caption`, `description`, `authorRef`, `parentRef`, `tags` (ID3 frames of an mp3). |
 | `navMenus` | Classic menus: `ref`, `name`, optional `locations` and `items` (`ref`, `id`, `url` or `objectRef`, optional `title`, `parentRef`). |
 | `patterns` | Block patterns registered on every request: `name` (`<namespace>/<name>`, each part of a-z, 0-9, `_` and `-`; unique), `title`, `content` (block markup, without `{id:<ref>}` placeholders). |
+| `metaKeys` | Post meta keys registered on every request, after the post types: `key` (not empty, not `0`); optional `subtype` (a post type, or `""` for every type, the default), `type` (`string`, the default, `boolean`, `integer` or `number`), `single` (false), `showInRest` (false), `default` (a value of the key's type). A key registered twice for one type, or both for every type and for one type, is refused, as QuarkWord refuses it. The keys hold no values: those are a post's `meta`. |
 
 A post has `ref`, `id` and `dateLocal` (`yyyy-MM-dd HH:mm:ss`, local time), and optionally:
 
@@ -92,6 +93,10 @@ The fixture sets:
 
   It registers three patterns: `qw-test/greeting` (a paragraph `"Hi" -- :)`), and `qw-test/ring-a` and
   `qw-test/ring-b`, each a paragraph (`a`, `b`) followed by a pattern block of the other.
+
+  It registers eight string meta keys, none with a stored value: `qw_pub`, `qw_hidden` (not in REST), `_qw_prot`
+  (protected), `qw_url`, `qw_multi` (not single) and `qw_dflt` (default `Def`) for posts, `qw_pageonly` for pages
+  and `qw_every` for every type. All but `qw_hidden` are shown in REST, and all but `qw_multi` are single.
 - `singular`: a site in `Europe/Paris` with dated permalinks, users and terms whose names hold markup, posts around
   one main post (featured image, adjacent posts, more and next-page markers, a protected and a private post, a post
   with no author, a dangling featured image), a page tree and two attachments. The author `bob` has a description
@@ -183,7 +188,9 @@ Set-up, each step a php process (`src/main/resources/org/quarkword/testing/wpren
 
 The custom post types and taxonomies are registered on every request by the harness's must-use plugin
 (`qw-render-mu.php`), from a file the site writes beside it, with WordPress's defaults plus the fixture's arguments.
-The fixtures' patterns are registered the same way, with `register_block_pattern` and only their title and content.
+The fixtures' patterns are registered the same way, with `register_block_pattern` and only their title and content,
+and so are the fixtures' meta keys, with `register_meta('post', key, args)` and only their subtype, type, single,
+REST flag and default.
 
 `render(case)` runs `render-case.php` in a fresh php process, so every per-request static (`wp_unique_id`, the
 recursion guards) starts fresh. The request (`REQUEST_URI`, `$_GET`, `$_COOKIE`) is set before WordPress boots; the
@@ -235,6 +242,15 @@ the QuarkWord side has their twins.
   escaped, for the post of the context's `postId` (else the global post; an empty `div` without one):
   `get_the_title()`, `post_password_required()` as `1` or `0`, `get_the_password_form()` and `get_the_excerpt()`;
   then for the main query `get_pagenum_link(2)` and `paginate_links()` with its defaults (empty when it gives nothing).
+
+### The echo binding source
+
+Both sides register a block bindings source of the harness's own on every request, whatever the case's options:
+`qw-test/echo`, labelled `Echo`. It gives its arguments' `v` (`{"source":"qw-test/echo","args":{"v":"New"}}`), as
+JSON decodes it: a string, a number or a boolean is written into the bound attribute; `null`, or no `v`, keeps the
+saved value. A case binds it to compare how a bound value reaches the saved markup with values JSON can carry. On the
+QuarkWord side it is a test bean of the comparison's application; the core blocks' markup comparison registers the
+same source on both of its sides.
 
 ## Running the tests
 

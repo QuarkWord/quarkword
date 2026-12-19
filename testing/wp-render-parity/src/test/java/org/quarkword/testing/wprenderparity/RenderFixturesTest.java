@@ -531,6 +531,78 @@ class RenderFixturesTest {
     }
 
     @Test
+    void metaKeysAreRead() throws Exception {
+        String two = """
+                {"timezone":"UTC","permalinkStructure":"",
+                 "users":[{"ref":"a","login":"a","role":"administrator","displayName":"A"}],
+                 "metaKeys":[{"key":"qw_one","subtype":"post","type":"string","single":true,"showInRest":true,
+                              "default":"Def"},
+                             {"key":"qw_two","subtype":""}]}
+                """;
+        RenderFixtures f = RenderFixtures.parse(two, "two");
+        assertThat(f.metaKeys())
+                .containsExactly(
+                        new RenderFixtures.MetaKey(
+                                "qw_one", "post", "string", true, true, Optional.of(JSON.readTree("\"Def\""))),
+                        new RenderFixtures.MetaKey("qw_two", "", "string", false, false, Optional.empty()));
+        assertThat(RenderFixtures.parse("""
+                {"timezone":"UTC","permalinkStructure":"",
+                 "users":[{"ref":"a","login":"a","role":"administrator","displayName":"A"}]}
+                """, "none").metaKeys()).isEmpty();
+
+        refused(two, "/metaKeys/0/key", null, "test.metaKeys[0].key: is required", k -> k.remove("key"));
+        refused(two, "/metaKeys/0/key", "", "test.metaKeys[0].key: must not be empty or \"0\"");
+        refused(two, "/metaKeys/0/key", "0", "test.metaKeys[0].key: must not be empty or \"0\"");
+        refused(two, "/metaKeys/0/key", 5, "test.metaKeys[0].key: must be a string");
+        refused(two, "/metaKeys/0/type", "array", "test.metaKeys[0].type: must be one of");
+        refused(two, "/metaKeys/0/type", "text", "test.metaKeys[0].type: must be one of");
+        refused(two, "/metaKeys/0/subtype", "book", "test.metaKeys[0].subtype: must be \"\" or a post type");
+        refused(two, "/metaKeys/0/single", "yes", "test.metaKeys[0].single: must be true or false");
+        refused(two, "/metaKeys/0/single", 1, "test.metaKeys[0].single: must be true or false");
+        refused(two, "/metaKeys/0/showInRest", "true", "test.metaKeys[0].showInRest: must be true or false");
+        refused(two, "/metaKeys/0/default", List.of("a"), "test.metaKeys[0].default: must be a string");
+        refused(two, "/metaKeys/0/default", 5, "test.metaKeys[0].default: must be a string");
+        refused(two, "/metaKeys/0/label", "x", "test.metaKeys[0]: unknown key label");
+        refused(two, "/metaKeys", "x", "test.metaKeys: must be an array of objects");
+        // a key registered twice for one type, or both for every type and for one type, as QuarkWord refuses it
+        refused(
+                two,
+                "/metaKeys/1/key",
+                "qw_one",
+                "test.metaKeys[1].key: qw_one is registered for every type and for post");
+        refused(two, "/metaKeys/1/key", null, "test.metaKeys[1].key: qw_one is registered twice for post", k -> {
+            k.put("key", "qw_one");
+            k.put("subtype", "post");
+        });
+        refused(two, "/metaKeys/0/key", null, "test.metaKeys[1].key: qw_two is registered twice for every type", k -> {
+            k.put("key", "qw_two");
+            k.put("subtype", "");
+        });
+    }
+
+    @Test
+    void baseMetaKeys() {
+        assertThat(RenderFixtures.load("base").metaKeys())
+                .extracting(
+                        RenderFixtures.MetaKey::key,
+                        RenderFixtures.MetaKey::subtype,
+                        RenderFixtures.MetaKey::single,
+                        RenderFixtures.MetaKey::showInRest,
+                        k -> k.defaultValue().map(JsonNode::textValue).orElse(null))
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("qw_pub", "post", true, true, null),
+                        org.assertj.core.groups.Tuple.tuple("qw_hidden", "post", true, false, null),
+                        org.assertj.core.groups.Tuple.tuple("_qw_prot", "post", true, true, null),
+                        org.assertj.core.groups.Tuple.tuple("qw_pageonly", "page", true, true, null),
+                        org.assertj.core.groups.Tuple.tuple("qw_every", "", true, true, null),
+                        org.assertj.core.groups.Tuple.tuple("qw_url", "post", true, true, null),
+                        org.assertj.core.groups.Tuple.tuple("qw_multi", "post", false, true, null),
+                        org.assertj.core.groups.Tuple.tuple("qw_dflt", "post", true, true, "Def"));
+        assertThat(RenderFixtures.load("base").metaKeys())
+                .allMatch(k -> k.type().equals("string"));
+    }
+
+    @Test
     void basePatterns() {
         assertThat(RenderFixtures.load("base").patterns())
                 .containsExactly(

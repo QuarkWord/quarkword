@@ -5,9 +5,9 @@
  *
  * Plugin Name: QuarkWord render harness
  * Description: The render parity harness's must-use plugin (QuarkWord test code, written for this harness). Loaded in
- * every process of a render site: it registers the fixtures' custom post types, taxonomies and block patterns, turns
- * interactivity directive processing off, applies a render case's request settings, and registers the harness's probe
- * blocks when the case's options ask for them.
+ * every process of a render site: it registers the fixtures' custom post types, taxonomies, block patterns and post
+ * meta keys and the harness's echo binding source, turns interactivity directive processing off, applies a render
+ * case's request settings, and registers the harness's probe blocks when the case's options ask for them.
  */
 
 // Harness rule: directives stay as the blocks emit them (QuarkWord does not process them either).
@@ -19,7 +19,8 @@ add_filter( 'pre_wp_mail', '__return_false' );
 /*
  * The fixtures' custom post types and taxonomies, from qw-render-types.json beside this plugin's folder, registered
  * on every request with WordPress's defaults plus the fixture's arguments; then the fixtures' block patterns, each
- * with register_block_pattern and only its title and content.
+ * with register_block_pattern and only its title and content; then the fixtures' post meta keys, each with
+ * register_meta and only its subtype, type, single, show_in_rest and (when given) default.
  */
 add_action(
 	'init',
@@ -64,8 +65,41 @@ add_action(
 				)
 			);
 		}
+		foreach ( $types['metaKeys'] as $k ) {
+			$args = array(
+				'object_subtype' => $k['subtype'],
+				'type'           => $k['type'],
+				'single'         => $k['single'],
+				'show_in_rest'   => $k['showInRest'],
+			);
+			if ( array_key_exists( 'default', $k ) ) {
+				$args['default'] = $k['default'];
+			}
+			if ( ! register_meta( 'post', $k['key'], $args ) ) {
+				throw new RuntimeException( 'register_meta refused the fixture meta key ' . $k['key'] );
+			}
+		}
 	},
 	0
+);
+
+/*
+ * The harness's binding source qw-test/echo (label Echo), registered on every request: it gives its arguments' v when
+ * the key is there (null, the saved value, otherwise), as the QuarkWord side's twin does.
+ */
+add_action(
+	'init',
+	static function () {
+		register_block_bindings_source(
+			'qw-test/echo',
+			array(
+				'label'              => 'Echo',
+				'get_value_callback' => static function ( $args ) {
+					return array_key_exists( 'v', $args ) ? $args['v'] : null;
+				},
+			)
+		);
+	}
 );
 
 /*

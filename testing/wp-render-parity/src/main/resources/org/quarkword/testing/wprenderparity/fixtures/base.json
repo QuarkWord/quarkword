@@ -430,6 +430,65 @@
       "dateLocal": "2026-04-08 10:00:00"
     }
   ],
+  "metaKeys": [
+    {
+      "key": "qw_pub",
+      "subtype": "post",
+      "type": "string",
+      "single": true,
+      "showInRest": true
+    },
+    {
+      "key": "qw_hidden",
+      "subtype": "post",
+      "type": "string",
+      "single": true,
+      "showInRest": false
+    },
+    {
+      "key": "_qw_prot",
+      "subtype": "post",
+      "type": "string",
+      "single": true,
+      "showInRest": true
+    },
+    {
+      "key": "qw_pageonly",
+      "subtype": "page",
+      "type": "string",
+      "single": true,
+      "showInRest": true
+    },
+    {
+      "key": "qw_every",
+      "subtype": "",
+      "type": "string",
+      "single": true,
+      "showInRest": true
+    },
+    {
+      "key": "qw_url",
+      "subtype": "post",
+      "type": "string",
+      "single": true,
+      "showInRest": true
+    },
+    {
+      "key": "qw_multi",
+      "subtype": "post",
+      "type": "string",
+      "single": false,
+      "showInRest": true
+    },
+    {
+      "key": "qw_dflt",
+      "subtype": "post",
+      "type": "string",
+      "single": true,
+      "showInRest": true,
+      "default": "Def"
+    }
+  ],
   "patterns": [
     {
       "name": "qw-test/greeting",

@@ -85,6 +85,12 @@ final class FixtureJson {
         return v == null || v.isNull() ? null : v;
     }
 
+    /** The value at {@code key} as it is, a copy; absent or {@code null} is empty. */
+    Optional<JsonNode> optValue(String key) {
+        JsonNode v = value(key);
+        return v == null ? Optional.empty() : Optional.of(v.deepCopy());
+    }
+
     boolean has(String key) {
         return node.has(key);
     }

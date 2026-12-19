@@ -472,6 +472,16 @@ public final class WordPressRenderSite implements AutoCloseable {
                 o.put("title", p.title());
                 o.put("content", p.content());
             }
+            ArrayNode metaKeys = types.putArray("metaKeys");
+            for (RenderFixtures.MetaKey k : fixtures.metaKeys()) {
+                ObjectNode o = metaKeys.addObject();
+                o.put("key", k.key());
+                o.put("subtype", k.subtype());
+                o.put("type", k.type());
+                o.put("single", k.single());
+                o.put("showInRest", k.showInRest());
+                k.defaultValue().ifPresent(v -> o.set("default", v));
+            }
             Files.writeString(content.resolve("qw-render-types.json"), JSON.writeValueAsString(types));
         } catch (IOException e) {
             throw new UncheckedIOException("cannot prepare the run folder " + runDir, e);

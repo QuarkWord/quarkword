@@ -344,6 +344,24 @@ class WordPressRenderSiteDbTest {
     }
 
     @Test
+    void fixtureMetaKeysAndTheEchoSourceAreRegistered() {
+        RenderResult r = results.get("fixture-bindings");
+        // php: the echo source writes its v and keeps the saved text without one; the meta source reads a key
+        // registered for the post's type and shown in REST (its stored value, an empty one, or the declared default)
+        // and keeps the saved text of a key hidden from REST, registered for pages only, or not registered
+        assertThat(r.html())
+                .isEqualTo("<p class=\"wp-block-paragraph\">New</p>"
+                        + "<p class=\"wp-block-paragraph\">Kept</p>"
+                        + "<p class=\"wp-block-paragraph\">Pub value</p>"
+                        + "<p class=\"wp-block-paragraph\">Saved hidden</p>"
+                        + "<p class=\"wp-block-paragraph\">Saved pageonly</p>"
+                        + "<p class=\"wp-block-paragraph\"></p>"
+                        + "<p class=\"wp-block-paragraph\">Def</p>"
+                        + "<p class=\"wp-block-paragraph\">Saved nokey</p>");
+        assertThat(r.notices()).isEmpty();
+    }
+
+    @Test
     void idsFollowTheHarnessRanges() {
         Map<String, Long> ids = site.ids();
         assertThat(ids).containsEntry("alice", 501L).containsEntry("uncategorized", 2001L);
