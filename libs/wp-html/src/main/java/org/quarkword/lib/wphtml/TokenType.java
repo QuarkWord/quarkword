@@ -12,7 +12,7 @@ public enum TokenType {
     /** {@code </>}. */
     PRESUMPTUOUS_TAG("#presumptuous-tag"),
     PROCESSING_INSTRUCTION("#processing-instruction"),
-    /** Only in foreign content, which the tag processor never enters on its own. */
+    /** Only in foreign content, which the tag processor never enters on its own; the rich-text walk reads it there. */
     CDATA_SECTION("#cdata-section");
 
     private final String wordPressName;

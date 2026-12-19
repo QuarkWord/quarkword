@@ -137,6 +137,8 @@ copy("<img src=\"javascript:alert(1)\" alt=\"A &amp; B\" loading=lazy hidden SRC
   end tag, or up to the first inner block inside it, becomes `value`. An element closed implicitly gets the value and
   then the element again, and markup WordPress's HTML processor stops on leaves the HTML as it is, all as in
   WordPress. A `</p>` with no open `p` is a `p` element to WordPress: bound as `p`, the HTML before it is replaced.
+  The same holds for the `tbody`, `tr` or `colgroup` a table part implies. Tables, `select`, `template`, `svg` and
+  `math` are read as WordPress's processor reads them.
 - **A different URI attribute list or protocol list.** `new HtmlTagProcessor(html, kses)` takes a `Kses` built with
   `uriAttributes(...)` or `protocols(...)`; the default is `Kses.wordPress()`.
 
@@ -191,12 +193,21 @@ and class name of a `TagQuery`, where `null` means no restriction. No input thro
   `subdivide_text_appropriately`, the `get_qualified_*` methods, `serialize` and `normalize`.
 - The full HTML processor (`WP_HTML_Processor`: `create_fragment`, `next_tag` over the tree, `get_breadcrumbs`,
   `get_current_depth`, serialization), apart from its static `is_void`, which the layout support uses, and the walk
-  inside `RichTextReplacement`. That walk follows the tree-building rules for flow content in a `body` fragment: void
-  and raw-text elements, the start tags that close an open `p`, list items, headings, buttons, links, forms, ruby, the
-  formatting elements that close in order, implied end tags, and the `p` that a `</p>` with no open `p` creates. It
-  stops, leaving the HTML unchanged, on tables, `select`, `option`, `optgroup`, `template`, `svg`, `math` and `nobr`,
-  and on the end tag of a formatting element that is no longer open or is out of scope, which it does not handle
-  yet.
+  inside `RichTextReplacement`. That walk follows the tree-building rules of a `body` fragment as WordPress's
+  processor does, tables, `select`, `template` and SVG and MathML content included. Like WordPress, it does not
+  support, and leaves the HTML unchanged on:
+  - `plaintext`;
+  - a formatting element that would have to be reopened after it was closed implicitly;
+  - the adoption agency's steps for misnested formatting around a special element (a "furthest block"), and the end
+    tag of a formatting element that has no entry to adopt;
+  - a `</form>` whose form is not the current node;
+  - anything a table would move out of itself ("foster parenting"): text other than whitespace, or a tag a table
+    cannot hold;
+  - an `<a>` that takes the bound element itself, an earlier out-of-scope `a`, out of the middle of the stack;
+  - an `<a>` that takes an earlier `a` out of the middle of the stack below the bound element, when the element that
+    then ends WordPress's walk has another name (see "Tree-building details").
+
+  As in WordPress, the "Noah's Ark" limit on identical formatting elements is not applied.
 
 ## Behavior worth knowing
 
@@ -251,6 +262,16 @@ All of it is WordPress's behavior, reproduced on purpose:
   instruction's target, as written, is its `getTag()`; `tokenName()` is the tag name for a tag, `html` for a doctype
   and the WordPress type name (`#text`, `#comment`, ...) for the rest. Tag names in queries compare ASCII
   case-insensitively, class names exactly.
+- **Tree-building details,** each as WordPress's HTML processor has it (`RichTextReplacement` follows it, and some
+  differ from the HTML standard): `select` bounds every scope (the parsing of customizable selects); `button` bounds
+  the scope that `</li>` looks in; the tokenizer reads raw text and CDATA sections by the namespace of the current
+  node, HTML at an SVG or MathML integration point; `</br>` acts as `<br>` inside a template too; a table text's
+  leading whitespace is a text of its own; a token the tree builder ignores is passed over, so an element it
+  closed is noticed at the next token; and the bound element is followed by its depth. When an `<a>` takes an
+  earlier, out-of-scope `a` out of the middle of the stack below the bound element, the stack shrinks under it, so
+  WordPress's walk ends at the pop of the element one level above it (one more per such removal). If that element has
+  the bound element's name, the content is replaced as for its own end tag (a real closer) or an implied one;
+  otherwise the HTML is kept.
 
 ## Differences from WordPress
 
@@ -285,8 +306,11 @@ shared. `TagQuery`, `HtmlSpan` and `TokenType` are immutable and thread-safe; `H
 - A read of the class value (`getAttribute("class")`, `hasClass`, `classList`) after a queued class change rebuilds
   that value, linear in the number of classes, as WordPress does; read it once per tag after editing.
 - `RichTextReplacement` walks the input once per tag name it tries. Each open element records the nearest special
-  element, scope boundary and heading below it, and the open elements and active formatting elements are indexed by
-  name, so no token scans the stack: the walk is linear. Deep stacks with many end tags that close nothing, list
+  element, scope boundaries, heading, HTML element and mode-setting element below it, and the open elements and
+  active formatting elements are indexed by name, so no token scans the stack: the walk is linear. The one element
+  taken out of the middle of the stack (an `a` out of scope) has the records above it rebuilt, at most once per
+  element. Nested tables, templates, selects and SVG or MathML elements with end tags that close nothing are linear
+  too; several of these are quadratic or worse in WordPress. Deep stacks with many end tags that close nothing, list
   items in a deep list or links after many open formatting elements are quadratic in WordPress (3,000 of them take
   from one second to over two minutes there) and take milliseconds here, with the same output.
 - Three shapes are quadratic in WordPress and linear here, with the same output: a script whose closer candidates

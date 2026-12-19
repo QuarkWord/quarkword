@@ -26,7 +26,9 @@ public final class RichTextReplacement {
      * <p>A {@code </p>} with no open {@code p} creates a {@code p} element with no opening tag. As the element of
      * {@code p}, it is replaced from the start of the HTML: the result is {@code value}, then the HTML from that
      * {@code </p>} (or from the first of {@code innerBlockStarts} before it). When it is the HTML's first element and
-     * the first name finds nothing, the later names are not tried and the HTML comes back unchanged.
+     * the first name finds nothing, the later names are not tried and the HTML comes back unchanged. The
+     * {@code tbody}, {@code tr} or {@code colgroup} that a table part implies has no opening tag either, and is
+     * replaced from the start of the HTML in the same way.
      *
      * <p>What is replaced:
      *
@@ -41,12 +43,15 @@ public final class RichTextReplacement {
      * </ul>
      *
      * <p>The HTML comes back unchanged when it has no tag, when no name finds an element, when the element found is
-     * void or raw text ({@code br}, {@code img}, {@code textarea}: it has no content to replace), and when the walk meets
+     * void, raw text or a self-closing SVG or MathML element ({@code br}, {@code img}, {@code textarea},
+     * {@code <g/>}: it has no content to replace), and when the walk meets
      * markup WordPress's HTML processor stops on before the element is closed, while any of the names is searched
      * ({@code plaintext}, a formatting element that would have to be reopened, a stray end tag of a formatting
      * element, misnested formatting around a special element, a {@code </form>} whose form is not the current
-     * node). It also comes back unchanged for tables, {@code select}, {@code option}, {@code optgroup}, {@code template},
-     * {@code svg}, {@code math} and {@code nobr} met during the walk, which are not handled yet.
+     * node, anything a table would move out of itself, an {@code <a>} that takes the element itself out of the middle
+     * of the stack, and one that takes an earlier {@code a} out from below it when the element one level above it
+     * then closes under another name). Tables, {@code select}, {@code template}
+     * and SVG and MathML content are read as WordPress's processor reads them.
      *
      * @param html the block's HTML
      * @param tagNames the element names to try, in order

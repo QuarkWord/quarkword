@@ -22,6 +22,12 @@ final class Scanner {
     static final int INCOMPLETE = 2;
 
     final String doc;
+    /**
+     * Whether tokens are read as foreign content (inside SVG or MathML, outside an integration point): no element's
+     * content is raw text there, and {@code <![CDATA[} opens a CDATA section that ends at {@code ]]>}. The tag
+     * processor never sets it; the walk of {@link FragmentWalk} sets it before each token.
+     */
+    boolean foreignContent;
 
     TokenType type;
     CommentType commentType;
@@ -144,6 +150,17 @@ final class Scanner {
 
     private boolean bang(int k) {
         int len = doc.length();
+        if (foreignContent && doc.startsWith("<![CDATA[", k)) {
+            int close = doc.indexOf("]]>", k + 9);
+            if (close < 0) {
+                return false;
+            }
+            type = TokenType.CDATA_SECTION;
+            tokenEnd = close + 3;
+            textStart = k + 9;
+            textEnd = close;
+            return true;
+        }
         if (doc.startsWith("<!--", k)) {
             int p = k + 4;
             int q = p;
@@ -321,7 +338,7 @@ final class Scanner {
         }
         type = TokenType.TAG;
         tokenEnd = gt + 1;
-        if (isCloser) {
+        if (isCloser || foreignContent) {
             return true;
         }
         int kind = SpecialElements.kindOf(doc, nameStart, nameLength);
