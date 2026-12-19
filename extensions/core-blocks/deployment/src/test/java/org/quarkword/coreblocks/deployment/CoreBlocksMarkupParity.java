@@ -150,7 +150,13 @@ public final class CoreBlocksMarkupParity {
     /** The test application of {@code theme}'s run, with WordPress's settings for the theme. */
     static QuarkusExtensionTest app(String theme, Class<?> test) {
         return RecordedThemeSettings.install(
-                theme, test, CoreBlocksMarkupParity.class, CoreRenders.class, MarkupArbitraries.class, Jdbc.class);
+                theme,
+                test,
+                CoreBlocksMarkupParity.class,
+                CoreRenders.class,
+                MarkupArbitraries.class,
+                Jdbc.class,
+                EchoBindingSource.class);
     }
 
     /**

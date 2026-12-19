@@ -43,6 +43,21 @@ $GLOBALS['QW_ABSPATH'] = $argv[1];
 require __DIR__ . '/boot.php';
 add_filter('interactivity_process_directives', '__return_false');
 
+/*
+ * The comparison's binding source qw-test/echo (label Echo), registered once before the cases, so every case's child
+ * has it: it gives its arguments' v when the key is there (null, the saved value, otherwise), as the QuarkWord side's
+ * twin does.
+ */
+register_block_bindings_source(
+    'qw-test/echo',
+    array(
+        'label' => 'Echo',
+        'get_value_callback' => static function ($args) {
+            return array_key_exists('v', $args) ? $args['v'] : null;
+        },
+    )
+);
+
 const QW_JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION
     | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR;
 
