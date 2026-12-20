@@ -181,14 +181,11 @@ class SiteLogoDbTest {
         assertThat(everything).isEmpty();
     }
 
-    /**
-     * The theme's {@code custom_logo} theme mod, which WordPress reads when the {@code site_logo} option is
-     * not set, is not stored before the theme engine, so without the option the block writes nothing, as WordPress
-     * writes it with neither (php).
-     */
+    /** Without the {@code site_logo} option and without a {@code custom_logo} theme mod the block writes nothing. */
     @Test
-    void withoutTheSiteLogoOptionNoThemeModIsRead() throws Exception {
+    void withoutTheSiteLogoOptionOrTheThemeModNothingIsWritten() throws Exception {
         noOption("site_logo");
+        noOption("theme_mods_quarkword");
         Rendered none = render("<!-- wp:site-logo /-->", home(0));
         assertThat(none.html()).isEmpty();
         assertThat(none.styles()).isEmpty();

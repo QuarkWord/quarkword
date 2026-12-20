@@ -21,6 +21,7 @@ import org.quarkword.blocksrender.runtime.LoadingOptimization;
 import org.quarkword.blocksrender.supports.BlockWrapper;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteOptions;
+import org.quarkword.core.theme.ThemeMods;
 import org.quarkword.lib.wpformatting.Formatting;
 import org.quarkword.lib.wpformatting.Texturize;
 import org.quarkword.lib.wpkses.Kses;
@@ -31,14 +32,14 @@ import org.quarkword.posts.LinkBuilder;
  * {@code <div wrapper><a href="HOME/" class="custom-logo-link" rel="home"><img ... /></a></div>}.
  *
  * <ul>
- *   <li>The logo is the attachment the {@code site_logo} option names. The option names one when PHP reads it as true
- *       and it is an integer, a float or a numeric text ({@code is_numeric}: white space around it, a sign, a fraction
- *       or an exponent allowed), whose PHP {@code (int)} is above 0: {@code " 7"}, {@code "7.9"} and {@code "7e0"}
- *       name attachment 7; {@code "7abc"}, {@code "-7"}, {@code "0x7"}, {@code true}, a list and an object name none.
- *       The theme's {@code custom_logo} theme mod, which WordPress reads when the option names nothing, is not read:
- *       no theme mods are stored before the theme engine. The option is a site setting, not a post, so no viewer
- *       check applies: an attachment of the current site shows whoever asks, as in WordPress.
- *   <li>Nothing is written, and no style is queued, when the option names nothing, or names an attachment that does not
+ *   <li>The logo is the attachment the {@code custom_logo} theme mod names ({@link ThemeMods#get(String)}): the
+ *       {@code site_logo} option whenever that option exists, whatever it holds ({@code ""} included), else the mod
+ *       stored for the active theme. The value names one when PHP reads it as true and it is an integer, a float or a
+ *       numeric text ({@code is_numeric}: white space around it, a sign, a fraction or an exponent allowed), whose PHP
+ *       {@code (int)} is above 0: {@code " 7"}, {@code "7.9"} and {@code "7e0"} name attachment 7; {@code "7abc"},
+ *       {@code "-7"}, {@code "0x7"}, {@code true}, a list and an object name none. The logo is a site setting, not a
+ *       post, so no viewer check applies: an attachment of the current site shows whoever asks, as in WordPress.
+ *   <li>Nothing is written, and no style is queued, when the mod names nothing, or names an attachment that does not
  *       exist on the site, is not an image (its type is not {@code image/...}: a PDF, even with a preview) or has no
  *       image file.
  *   <li>The image is {@code wp_get_attachment_image(id, 'full')} with the attributes {@code get_custom_logo} gives:
@@ -56,8 +57,8 @@ import org.quarkword.posts.LinkBuilder;
  *       each is written as WordPress's {@code absint} leaves it ({@code -120} writes 120; a width whose {@code (int)} is
  *       the least 64-bit integer stays negative). A file without stored dimensions is not rescaled.
  *   <li>The link is {@code <a href="home_url('/')" class="custom-logo-link" rel="home">}, with
- *       {@code aria-current="page"} when {@link HomeLinks#current} holds. When the theme declares the
- *       {@code custom-logo} argument {@code unlink-homepage-logo} ({@code ThemeSupports.has("custom-logo",
+ *       {@code aria-current="page"} when {@link HomeLinks#current} holds. When the theme's {@code custom-logo}
+ *       setting {@code unlink-homepage-logo} is true as PHP reads it ({@code ThemeSupports.support("custom-logo",
  *       "unlink-homepage-logo")}), the unpaged front page writes {@code <span class="custom-logo-link">} instead.
  *       A falsy {@code isLink} writes the image without the link, except when the image holds a line feed (in its
  *       alternative text), where WordPress's removal pattern fails and the link stays, {@code aria-current} included
@@ -86,6 +87,7 @@ public class SiteLogoRenderer implements BlockRenderer {
     private final ThemeSupports theme;
     private final LinkBuilder links;
     private final SiteContext site;
+    private final ThemeMods mods;
     private final Kses kses = Kses.wordPress();
 
     @Inject
@@ -96,7 +98,8 @@ public class SiteLogoRenderer implements BlockRenderer {
             LoadingOptimization loading,
             ThemeSupports theme,
             LinkBuilder links,
-            SiteContext site) {
+            SiteContext site,
+            ThemeMods mods) {
         this.renders = Objects.requireNonNull(renders, "renders");
         this.wrapper = Objects.requireNonNull(wrapper, "wrapper");
         this.media = Objects.requireNonNull(media, "media");
@@ -104,6 +107,7 @@ public class SiteLogoRenderer implements BlockRenderer {
         this.theme = Objects.requireNonNull(theme, "theme");
         this.links = Objects.requireNonNull(links, "links");
         this.site = Objects.requireNonNull(site, "site");
+        this.mods = Objects.requireNonNull(mods, "mods");
     }
 
     @Override
@@ -114,7 +118,7 @@ public class SiteLogoRenderer implements BlockRenderer {
     @Override
     public String render(BlockRenderContext context) {
         SiteOptions options = site.options();
-        long id = logoId(options.get("site_logo").orElse(null));
+        long id = logoId(mods.get("custom_logo").orElse(null));
         if (id <= 0) {
             return "";
         }
@@ -130,7 +134,9 @@ public class SiteLogoRenderer implements BlockRenderer {
         ObjectNode attributes = context.attributes();
         JsonNode width = attributes.get("width");
         boolean rescaled = PhpValues.truthy(width);
-        boolean unlinked = theme.has("custom-logo", "unlink-homepage-logo") && unpagedFrontPage(scope);
+        boolean unlinked = PhpValues.truthy(
+                        theme.support("custom-logo", "unlink-homepage-logo").orElse(null))
+                && unpagedFrontPage(scope);
         String img = image(view.get(), shown.get(), rescaled ? width : null, alt(view.get(), unlinked, options), scope);
         String html;
         if (unlinked) {
@@ -160,8 +166,8 @@ public class SiteLogoRenderer implements BlockRenderer {
     }
 
     /**
-     * The attachment id the {@code site_logo} option names, as WordPress reads it: a value PHP reads as true that is a
-     * number or a numeric text, by its PHP {@code (int)}; 0 for anything else.
+     * The attachment id the {@code custom_logo} theme mod names, as WordPress reads it: a value PHP reads as true that
+     * is a number or a numeric text, by its PHP {@code (int)}; 0 for anything else.
      */
     static long logoId(JsonNode value) {
         if (!PhpValues.truthy(value)) {

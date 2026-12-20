@@ -887,8 +887,8 @@ no-results and total) each build the query from the block context's `query` and 
   its markup. An empty tagline or `0` writes nothing. The tag is `p` for the integer 0 (the default), `h1` to `h6`,
   else `p` (D77); a legacy `textAlign` that is not empty adds `has-text-align-<textAlign>`.
 - `core/site-logo` (`SiteLogoRenderer`): `<div wrapper><a href="<home>/" class="custom-logo-link" rel="home"><img
-  ... /></a></div>`, the image the `site_logo` option names. The option names an attachment when PHP reads it as true
-  and it is a number or a numeric text whose `(int)` is above 0 (`" 7"`, `"7.9"` and `"7e0"` name attachment 7;
+  ... /></a></div>`, the image the `custom_logo` theme mod names (see below). It names an attachment when PHP reads it
+  as true and it is a number or a numeric text whose `(int)` is above 0 (`" 7"`, `"7.9"` and `"7e0"` name attachment 7;
   `"7abc"`, `"-7"`, `true` and a list name none). Nothing is written, and no style queued, when it names nothing or
   names an attachment of the site that is not an image with a file (a PDF, a page, a deleted attachment). The image
   is WordPress's `wp_get_attachment_image` at `full` with the class `custom-logo`, the loading attributes of an image
@@ -901,9 +901,9 @@ no-results and total) each build the query from the block context's `query` and 
   alternative text with one: WordPress's removal pattern stops at the line feed, so the link stays, without the new-tab
   attributes), and a `linkTarget` of `_blank` adds
   `aria-label="(Home link, opens in a new tab)" target="_blank"`. A theme whose `custom-logo` support declares
-  `unlink-homepage-logo` gets `<span class="custom-logo-link">` and an empty `alt` on the unpaged front page. The
-  theme's `custom_logo` theme mod, which WordPress reads when the option names nothing, is not read: no theme mods are
-  stored before the theme engine.
+  `unlink-homepage-logo` true as PHP reads it gets `<span class="custom-logo-link">` and an empty `alt` on the unpaged
+  front page. The logo is the `custom_logo` theme mod as WordPress reads it: the `site_logo` option whenever that option
+  exists, whatever it holds, else the mod stored for the active theme; either is read as an attachment id.
 - `core/loginout` (`LoginoutRenderer`): `<div wrapper><a href="...">Log in</a></div>` for a visitor and the same with
   `Log out` for a logged-in user, the wrapper's extra class `logged-out` or `logged-in`. The link returns to the
   current URL, which WordPress builds from the request: `https://` on a secure request, else `http://`, then the host
