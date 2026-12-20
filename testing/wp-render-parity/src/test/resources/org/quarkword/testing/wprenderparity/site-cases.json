@@ -175,12 +175,15 @@
               "qw_pub": "Pub value",
               "qw_hidden": "Hidden value",
               "qw_pageonly": "Page value",
-              "qw_nokey": "No key value"
+              "qw_nokey": "No key value",
+              "_qw_prot": "Prot value",
+              "qw_multi": "Multi value",
+              "qw_url": "https://e.com/u"
             }
           }
         ]
       },
-      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>Old</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{}}}}} --><p>Kept</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved pub</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_hidden\"}}}}} --><p>Saved hidden</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pageonly\"}}}}} --><p>Saved pageonly</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved every</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_dflt\"}}}}} --><p>Saved dflt</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_nokey\"}}}}} --><p>Saved nokey</p><!-- /wp:paragraph -->"
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>Old</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{}}}}} --><p>Kept</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved pub</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_hidden\"}}}}} --><p>Saved hidden</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pageonly\"}}}}} --><p>Saved pageonly</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved every</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_dflt\"}}}}} --><p>Saved dflt</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_nokey\"}}}}} --><p>Saved nokey</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"_qw_prot\"}}}}} --><p>Saved prot</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_multi\"}}}}} --><p>Saved multi</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_url\"}}}}} --><p>Saved url</p><!-- /wp:paragraph -->"
     }
   ]
 }

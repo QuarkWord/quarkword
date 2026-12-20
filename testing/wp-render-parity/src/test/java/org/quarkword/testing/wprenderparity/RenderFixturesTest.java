@@ -2,6 +2,7 @@ package org.quarkword.testing.wprenderparity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.groups.Tuple.tuple;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -590,14 +591,14 @@ class RenderFixturesTest {
                         RenderFixtures.MetaKey::showInRest,
                         k -> k.defaultValue().map(JsonNode::textValue).orElse(null))
                 .containsExactly(
-                        org.assertj.core.groups.Tuple.tuple("qw_pub", "post", true, true, null),
-                        org.assertj.core.groups.Tuple.tuple("qw_hidden", "post", true, false, null),
-                        org.assertj.core.groups.Tuple.tuple("_qw_prot", "post", true, true, null),
-                        org.assertj.core.groups.Tuple.tuple("qw_pageonly", "page", true, true, null),
-                        org.assertj.core.groups.Tuple.tuple("qw_every", "", true, true, null),
-                        org.assertj.core.groups.Tuple.tuple("qw_url", "post", true, true, null),
-                        org.assertj.core.groups.Tuple.tuple("qw_multi", "post", false, true, null),
-                        org.assertj.core.groups.Tuple.tuple("qw_dflt", "post", true, true, "Def"));
+                        tuple("qw_pub", "post", true, true, null),
+                        tuple("qw_hidden", "post", true, false, null),
+                        tuple("_qw_prot", "post", true, true, null),
+                        tuple("qw_pageonly", "page", true, true, null),
+                        tuple("qw_every", "", true, true, null),
+                        tuple("qw_url", "post", true, true, null),
+                        tuple("qw_multi", "post", false, true, null),
+                        tuple("qw_dflt", "post", true, true, "Def"));
         assertThat(RenderFixtures.load("base").metaKeys())
                 .allMatch(k -> k.type().equals("string"));
     }

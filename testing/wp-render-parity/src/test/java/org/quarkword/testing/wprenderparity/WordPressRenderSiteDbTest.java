@@ -348,7 +348,8 @@ class WordPressRenderSiteDbTest {
         RenderResult r = results.get("fixture-bindings");
         // php: the echo source writes its v and keeps the saved text without one; the meta source reads a key
         // registered for the post's type and shown in REST (its stored value, an empty one, or the declared default)
-        // and keeps the saved text of a key hidden from REST, registered for pages only, or not registered
+        // and keeps the saved text of a key hidden from REST, registered for pages only, not registered, or protected;
+        // a key that is not single reads its first value
         assertThat(r.html())
                 .isEqualTo("<p class=\"wp-block-paragraph\">New</p>"
                         + "<p class=\"wp-block-paragraph\">Kept</p>"
@@ -357,7 +358,10 @@ class WordPressRenderSiteDbTest {
                         + "<p class=\"wp-block-paragraph\">Saved pageonly</p>"
                         + "<p class=\"wp-block-paragraph\"></p>"
                         + "<p class=\"wp-block-paragraph\">Def</p>"
-                        + "<p class=\"wp-block-paragraph\">Saved nokey</p>");
+                        + "<p class=\"wp-block-paragraph\">Saved nokey</p>"
+                        + "<p class=\"wp-block-paragraph\">Saved prot</p>"
+                        + "<p class=\"wp-block-paragraph\">Multi value</p>"
+                        + "<p class=\"wp-block-paragraph\">https://e.com/u</p>");
         assertThat(r.notices()).isEmpty();
     }
 
