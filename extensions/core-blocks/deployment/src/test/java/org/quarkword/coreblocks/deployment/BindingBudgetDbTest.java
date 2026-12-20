@@ -31,7 +31,9 @@ import org.quarkword.taxonomy.TermSnapshot;
  * Bound values count against the request's render budget (blocks-render D11), on both databases: with
  * {@code quarkword.blocks-render.max-output} at 1 MiB, a post template over 30 posts whose items each bind a 64 KB
  * meta value stops once the request has written that much. The later items write nothing, a source in them is never
- * called, and the request logs one budget warning. WordPress has no such budget.
+ * called, and the request logs one budget warning. A synced pattern's overrides count the same way: once they have
+ * used the budget, the pattern's next bound block keeps its saved value and the later references write nothing, with
+ * one warning. WordPress has no such budget.
  */
 class BindingBudgetDbTest {
 
@@ -83,6 +85,9 @@ class BindingBudgetDbTest {
 
     private static final String VALUE = "x".repeat(64 * 1024);
 
+    /** Half the budget: two such overrides use it up. */
+    private static final String OVERRIDE = "y".repeat(512 * 1024);
+
     @Inject
     PostFixtures fixtures;
 
@@ -114,6 +119,8 @@ class BindingBudgetDbTest {
     @AfterEach
     void cleanUp() throws Exception {
         Logger.getLogger(SCOPE_LOGGER).removeHandler(recorder);
+        // the extension keeps one instance of the class for all its tests
+        warnings.clear();
         fixtures.cleanUp();
     }
 
@@ -149,5 +156,29 @@ class BindingBudgetDbTest {
         assertThat(warnings)
                 .filteredOn(message -> message.contains("render budget"))
                 .hasSize(1);
+    }
+
+    /**
+     * One synced pattern of three blocks named {@code a}, {@code b} and {@code c}, referenced three times, each
+     * reference overriding every block with 512 KB: the first two overrides use the 1 MiB budget, so the third block
+     * keeps its saved text and the second and third references, entered past the budget, write nothing.
+     */
+    @Test
+    void patternOverridesCountAgainstTheRenderBudget() throws Exception {
+        PostSnapshot pattern = fixtures.syncedPattern(named("a") + named("b") + named("c"), "publish", "");
+        String override = "{\"content\":\"" + OVERRIDE + "\"}";
+        String ref = "<!-- wp:block {\"ref\":" + pattern.id().value() + ",\"content\":{\"a\":" + override + ",\"b\":"
+                + override + ",\"c\":" + override + "}} /-->";
+        Logger.getLogger(SCOPE_LOGGER).addHandler(recorder);
+        String html = requests.render(ref.repeat(3), Optional.empty());
+        assertThat(BindingRequests.paragraphs(html)).containsExactly(p(OVERRIDE), p(OVERRIDE), p("Original"));
+        assertThat(warnings)
+                .filteredOn(message -> message.contains("render budget"))
+                .hasSize(1);
+    }
+
+    private static String named(String name) {
+        return "<!-- wp:paragraph {\"metadata\":{\"name\":\"" + name + "\",\"bindings\":{\"__default\":{\"source\":"
+                + "\"core/pattern-overrides\"}}}} --><p>Original</p><!-- /wp:paragraph -->";
     }
 }

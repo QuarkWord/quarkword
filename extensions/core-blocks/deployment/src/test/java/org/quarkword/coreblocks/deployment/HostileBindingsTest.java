@@ -222,9 +222,6 @@ class HostileBindingsTest {
         fixtures.meta(m, "every", TextNode.valueOf("Every"));
         PostSnapshot o = fixtures.create(PostFixtures.post("Other", ""));
         fixtures.meta(o, "every", TextNode.valueOf("Other every"));
-        // "1e1" names post 10, which must name no post here as it did for WordPress
-        assertThat(sites.call(PostFixtures.MAIN, () -> system.call(() -> lookups.typeAndStatus(PostId.of(10)))))
-                .isEmpty();
 
         // keys and arguments that name no registered key keep the saved text
         StringBuilder keys = new StringBuilder();
@@ -270,6 +267,10 @@ class HostileBindingsTest {
 
         // context ids: numeric texts name the post PHP's (int) gives; anything else names no post
         long id = m.id().value();
+        // "<id>e1" names the post of ten times this id, as PHP reads the exponent: newer than every post here, so no
+        // post, where the digits before the exponent alone would name this post
+        assertThat(sites.call(PostFixtures.MAIN, () -> system.call(() -> lookups.typeAndStatus(PostId.of(id * 10)))))
+                .isEmpty();
         List<String> casts = List.of(
                 "\"" + id + "abc\"",
                 Long.toString(-id),
@@ -277,7 +278,7 @@ class HostileBindingsTest {
                 "\"" + id + ".0\"",
                 id + ".0",
                 "\"" + id + ".5\"",
-                "\"1e1\"",
+                "\"" + id + "e1\"",
                 "9223372036854775808",
                 "true",
                 "[" + id + "]",
@@ -305,12 +306,14 @@ class HostileBindingsTest {
         PostSnapshot about = fixtures.create(PostFixtures.page("About", ""));
         long a = about.id().value();
         String page = CoreRenders.inRequest(scope -> links.post(about)).html();
+        assertThat(sites.call(PostFixtures.MAIN, () -> system.call(() -> lookups.typeAndStatus(PostId.of(a * 10)))))
+                .isEmpty();
         List<String> ids = List.of(
                 "\"" + a + "abc\"",
                 Long.toString(-a),
                 "\" " + a + "\"",
                 "\"" + a + ".0\"",
-                "\"1e1\"",
+                "\"" + a + "e1\"",
                 "9223372036854775808",
                 "true",
                 "[" + a + "]",

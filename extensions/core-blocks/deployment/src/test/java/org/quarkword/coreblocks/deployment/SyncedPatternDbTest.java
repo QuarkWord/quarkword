@@ -603,8 +603,8 @@ class SyncedPatternDbTest {
                         p("AB"),
                         p("One"),
                         p("FiveDot"));
-        // inside a synced pattern a float is written back without its zero fraction, and read again as an integer,
-        // when it has no exponent: 1.0, 1e3 and 1e15 find their integer keys, 1e18 and 1.5 nothing
+        // inside a synced pattern an integral float below 1e17 in magnitude is written back in plain digits, and read
+        // again as an integer: 1.0, 1e3 and 1e15 find their integer keys, 1e18 and 1.5 nothing
         assertThat(overrides(
                         List.of(
                                 "1.0",
@@ -655,6 +655,20 @@ class SyncedPatternDbTest {
                         p("key[999999999999999]"),
                         p("key[123456789012345]"),
                         p("Saved 1e18"));
+        // the edge is 1e17: up to there the float's plain digits are its integer key (rounded to the double),
+        // from there on it is written with an exponent and names nothing
+        assertThat(overrides(
+                        List.of("1e16", "1.5e16", "-1e16", "12345678901234567.0", "1e17"),
+                        "{\"10000000000000000\":{\"content\":\"key[1e16]\"},\"15000000000000000\":{\"content\":"
+                                + "\"key[1.5e16]\"},\"-10000000000000000\":{\"content\":\"key[-1e16]\"},"
+                                + "\"12345678901234568\":{\"content\":\"key[12345678901234568]\"},"
+                                + "\"100000000000000000\":{\"content\":\"key[1e17]\"}}"))
+                .containsExactly(
+                        p("key[1e16]"),
+                        p("key[1.5e16]"),
+                        p("key[-1e16]"),
+                        p("key[12345678901234568]"),
+                        p("Saved 1e17"));
         assertThat(overrides(
                         List.of("true", "false", "null"),
                         "{\"1\":{\"content\":\"key[1]\"},\"0\":{\"content\":\"key[0]\"},\"\":{\"content\":\"key[]\"}}"))
@@ -801,8 +815,12 @@ class SyncedPatternDbTest {
     private static final int UNITS = 87_382;
 
     /**
-     * A synced pattern holding {@code content} as stored by an author who may post unfiltered HTML (as in the
-     * WordPress runs), written past the save filters, which would add a space before an {@code img}'s {@code />}.
+     * A synced pattern holding {@code content} byte for byte, as an administrator's save stores it: the
+     * WordPress runs saved as an administrator, who has {@code unfiltered_html}, so kses leaves the markup as
+     * written, and QuarkWord's save path does the same for such a user. The fixtures write as the system
+     * identity, which never has {@code unfiltered_html} (the security module's D15), so its save would add a
+     * space before an {@code img}'s {@code />} as WordPress does for an author; this helper writes the content
+     * past the save filters to stand for the administrator's save.
      */
     private PostSnapshot unfiltered(String content) throws Exception {
         PostSnapshot synced =
