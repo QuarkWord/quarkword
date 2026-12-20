@@ -32,9 +32,10 @@ import org.quarkword.posts.PostSnapshot;
  *       {@code metadata.bindings.datetime} binding with both a {@code source} and {@code args}, the block reads the
  *       {@code core/post-data} source itself ({@link PostDataBinding}): the field {@code modified} when
  *       {@code displayType} is exactly {@code modified}, which also adds the class
- *       {@code wp-block-post-date__modified-date}, else {@code date}. A binding to {@code core/post-data} replaces the
- *       attribute with the source's value whenever the source gives one, {@code ""} included; a binding to any other
- *       source is not processed. Nothing is written when the date is empty as PHP reads it.
+ *       {@code wp-block-post-date__modified-date}, else {@code date}. A bound {@code datetime} arrives in the
+ *       attribute, as the render pipeline gives every bound value; a binding whose source gives no value leaves the
+ *       attribute as saved, so without a saved one nothing is written. Nothing is written when the date is empty as
+ *       PHP reads it.
  *   <li>The text: for the {@code format} {@code human-diff}, {@code human_time_diff} of the date and now with
  *       {@code ago}, or {@code from now} for a later date; otherwise {@code wp_date} in the site's zone with the
  *       {@code format}, or the {@code date_format} option when the format is empty as PHP reads it. The date is read
@@ -100,14 +101,8 @@ public class PostDateRenderer implements BlockRenderer {
             datetime =
                     postData.value(modifiedClass ? "modified" : "date", context).orElse("");
         } else {
+            // a bound value is already in the attribute: the render pipeline processed the block's bindings
             datetime = isSet(literal) ? PhpValues.phpString(literal) : "";
-            JsonNode source = bound ? binding.get("source") : null;
-            if (source != null && source.isTextual() && source.textValue().equals(PostDataBinding.SOURCE)) {
-                Optional<String> value = postData.value(binding.get("args"), context);
-                if (value.isPresent()) {
-                    datetime = value.get();
-                }
-            }
         }
         if (datetime.isEmpty() || datetime.equals("0")) {
             return "";

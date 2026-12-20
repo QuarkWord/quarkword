@@ -8,16 +8,31 @@ import static org.quarkword.coreblocks.deployment.BoundRenderersTest.button;
 import static org.quarkword.coreblocks.deployment.BoundRenderersTest.echo;
 import static org.quarkword.coreblocks.deployment.BoundRenderersTest.image;
 
+import com.fasterxml.jackson.databind.node.TextNode;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import org.assertj.core.api.SoftAssertions;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
+import org.quarkword.core.PostId;
+import org.quarkword.persistence.SiteScope;
+import org.quarkword.posts.LinkBuilder;
+import org.quarkword.posts.PostLookups;
+import org.quarkword.posts.PostSnapshot;
+import org.quarkword.security.SystemIdentity;
 
 /**
  * Bound values written to break out of the markup a core block renders reach the page exactly as WordPress 7.1.3
@@ -35,7 +50,14 @@ class HostileBindingsTest {
             BoundRenderersTest.class,
             CoreRenders.class,
             Bounded.class,
-            EchoBindingSource.class);
+            EchoBindingSource.class,
+            BindingRequests.class,
+            BindingRequests.MetaKeys.class,
+            BindingRequests.PidFilter.class,
+            TestMainQueries.class,
+            PostFixtures.class,
+            PostFixtures.Provisioner.class,
+            Jdbc.class);
 
     /** The repeated unit of the megabyte values: 12 characters, 87,382 times. */
     private static final String UNIT = "abcd<b>e</b>";
@@ -44,6 +66,29 @@ class HostileBindingsTest {
 
     @Inject
     BlockRendering rendering;
+
+    @Inject
+    PostFixtures fixtures;
+
+    @Inject
+    BindingRequests requests;
+
+    @Inject
+    PostLookups lookups;
+
+    @Inject
+    SiteScope sites;
+
+    @Inject
+    SystemIdentity system;
+
+    @Inject
+    LinkBuilder links;
+
+    @AfterEach
+    void cleanUp() throws Exception {
+        fixtures.cleanUp();
+    }
 
     private String render(String label, String markup) {
         return Bounded.bounded(label, markup.length(), () -> CoreRenders.doBlocksOnThisThread(rendering, markup));
@@ -159,6 +204,124 @@ class HostileBindingsTest {
                 .isEqualTo("2097360 b6e33d418490f38166fa6927e8133b9b");
         assertThat(summary(render("a megabyte button text", button("\"text\":" + echo(big)))))
                 .isEqualTo("1048729 6b9655784ccccc794b26e0bd1091e0ee");
+    }
+
+    @Test
+    void postSourceArgumentsAndIdsAreReadAsWordPressReadsThem() throws Exception {
+        PostSnapshot m = fixtures.create(PostFixtures.post("Meta post", ""));
+        fixtures.meta(m, "pub", TextNode.valueOf(BindingRequests.PUB));
+        fixtures.meta(m, " pub", TextNode.valueOf("SpacePub"));
+        fixtures.meta(m, "every", TextNode.valueOf("Every"));
+        PostSnapshot o = fixtures.create(PostFixtures.post("Other", ""));
+        fixtures.meta(o, "every", TextNode.valueOf("Other every"));
+        // "1e1" names post 10, which must name no post here as it did for WordPress
+        assertThat(sites.call(PostFixtures.MAIN, () -> system.call(() -> lookups.typeAndStatus(PostId.of(10)))))
+                .isEmpty();
+
+        // keys and arguments that name no registered key keep the saved text
+        StringBuilder keys = new StringBuilder();
+        StringBuilder savedKeys = new StringBuilder();
+        for (String key : List.of("5", "{}", "\"\"", "\" pub\"", "\"pub \"", "\"PUB\"", "\"0\"")) {
+            keys.append(BindingRequests.paragraph(BindingRequests.meta(key), "Saved " + key));
+            savedKeys.append(p("Saved " + key));
+        }
+        for (String args : List.of("\"pub\"", "[\"pub\"]", "5")) {
+            keys.append(BindingRequests.paragraph(
+                    "{\"source\":\"core/post-meta\",\"args\":" + args + "}", "Saved " + args));
+            savedKeys.append(p("Saved " + args));
+        }
+        assertThat(requests.render(keys.toString(), Optional.of(m))).isEqualTo(savedKeys.toString());
+        // a list or map key fails WordPress's page (blocks-render D52): the saved value stays, with one warning
+        List<String> warnings = new CopyOnWriteArrayList<>();
+        Handler recorder = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                if (record.getLevel().intValue() >= Level.WARNING.intValue()) {
+                    warnings.add(String.valueOf(record.getMessage()));
+                }
+            }
+
+            @Override
+            public void flush() {}
+
+            @Override
+            public void close() {}
+        };
+        Logger bindings = Logger.getLogger("org.quarkword.blocksrender.runtime.BlockBindings");
+        bindings.addHandler(recorder);
+        try {
+            assertThat(requests.render(
+                            BindingRequests.paragraph(BindingRequests.meta("[\"a\"]"), "Saved list")
+                                    + BindingRequests.paragraph(BindingRequests.meta("{\"a\":1}"), "Saved map"),
+                            Optional.of(m)))
+                    .isEqualTo(p("Saved list") + p("Saved map"));
+        } finally {
+            bindings.removeHandler(recorder);
+        }
+        assertThat(warnings).hasSize(1);
+
+        // context ids: numeric texts name the post PHP's (int) gives; anything else names no post
+        long id = m.id().value();
+        List<String> casts = List.of(
+                "\"" + id + "abc\"",
+                Long.toString(-id),
+                "\" " + id + "\"",
+                "\"" + id + ".0\"",
+                "\"" + id + ".5\"",
+                "\"1e1\"",
+                "9223372036854775808",
+                "true",
+                "[" + id + "]",
+                "\"0x1\"",
+                "\"\"");
+        StringBuilder byCast = new StringBuilder();
+        for (String cast : casts) {
+            byCast.append(BindingRequests.paragraph(BindingRequests.metaKey("every"), ",\"qwPid\":" + cast, "Saved"))
+                    .append(BindingRequests.paragraph(
+                            BindingRequests.postData("link"), ",\"qwPid\":" + cast, "Saved link"));
+        }
+        String link = CoreRenders.inRequest(scope -> links.post(m)).html();
+        String read = p("Every") + p(link);
+        String kept = p("Saved") + p("Saved link");
+        // without a global post only the post a cast names is read
+        assertThat(requests.render(byCast.toString(), Optional.empty()))
+                .isEqualTo(kept + kept + read + read + read + kept.repeat(6));
+        // with a public global post the others read a missing post; a negative id too (core-blocks D85, where
+        // WordPress prints the meta of the post with the positive id)
+        String missing = p("") + p("Saved link");
+        assertThat(requests.render(byCast.toString(), Optional.of(o)))
+                .isEqualTo(missing + missing + read + read + read + missing.repeat(5) + kept);
+
+        // a navigation link's own id, as its type's schema lets it through
+        PostSnapshot about = fixtures.create(PostFixtures.page("About", ""));
+        long a = about.id().value();
+        String page = CoreRenders.inRequest(scope -> links.post(about)).html();
+        List<String> ids = List.of(
+                "\"" + a + "abc\"",
+                Long.toString(-a),
+                "\" " + a + "\"",
+                "\"" + a + ".0\"",
+                "\"1e1\"",
+                "9223372036854775808",
+                "true",
+                "[" + a + "]",
+                "\"" + a + "\"");
+        StringBuilder navigation = new StringBuilder();
+        StringBuilder expected = new StringBuilder();
+        for (int i = 0; i < ids.size(); i++) {
+            navigation.append(BindingRequests.navigationLink(
+                    "L",
+                    ids.get(i),
+                    "http://old/" + i,
+                    "\"metadata\":{\"bindings\":{\"url\":" + BindingRequests.postData("link") + "}}"));
+            boolean links = i == 2 || i == 3 || i == 8;
+            expected.append(BindingRequests.item(links ? page : "http://old/" + i, "L"));
+        }
+        assertThat(requests.render(navigation.toString(), Optional.empty())).isEqualTo(expected.toString());
+    }
+
+    private static String p(String text) {
+        return BindingRequests.p(text);
     }
 
     private static String navigationLink(String label, String url, String bound) {

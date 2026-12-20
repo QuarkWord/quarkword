@@ -690,25 +690,21 @@ class PostTemplateDbTest {
         assertThat(render(query(one, EMPTY), Visit.anonymous(news))).contains(kilo);
     }
 
-    /**
-     * A paragraph whose content is bound to the post data keeps its saved text in every item: block bindings are not
-     * processed (blocks-render D50), where WordPress writes each item's value in its place.
-     */
+    /** A paragraph whose content is bound to the post data shows each item's own date, as WordPress writes it. */
     @Test
-    void aBoundParagraphKeepsItsSavedText() {
+    void aBoundParagraphShowsEachItemsDate() {
         String bound = "<!-- wp:post-template --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":"
                 + "{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
                 + "<!-- /wp:post-template -->";
         String html = home(query("{" + BASE + ",\"sticky\":\"ignore\"}", bound));
-        String saved = "<p class=\"wp-block-paragraph\">Saved</p>";
         assertThat(html)
                 .isEqualTo(QUERY_DIV + UL
                         + "<li class=\"" + classes("kilo", "format-standard hentry category-uncategorized") + "\">"
-                        + saved + "</li>"
+                        + "<p class=\"wp-block-paragraph\">2026-12-03T10:00:00+00:00</p></li>"
                         + "<li class=\"" + classes("classic", "format-standard hentry category-uncategorized") + "\">"
-                        + saved + "</li>"
+                        + "<p class=\"wp-block-paragraph\">2025-07-08T10:00:00+00:00</p></li>"
                         + "<li class=\"" + classes("mike", "format-standard hentry category-uncategorized") + "\">"
-                        + saved + "</li>"
+                        + "<p class=\"wp-block-paragraph\">2025-07-07T10:00:00+00:00</p></li>"
                         + "</ul></div>");
     }
 

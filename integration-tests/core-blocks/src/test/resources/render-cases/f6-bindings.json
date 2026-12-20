@@ -73,6 +73,935 @@
       "title": "rich text and attributes: an image whose caption, alt and url are bound together",
       "url": "/?p={id:alpha}",
       "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"C2\"}},\"alt\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"A2\"}},\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/n.png\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->"
+    },
+    {
+      "id": "meta-published",
+      "title": "post-meta: a published post: only keys registered for REST and not protected print, raw and escaped by the replacement",
+      "url": "/?p={id:mp}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "mp",
+            "id": 1601,
+            "title": "Meta post",
+            "content": "Body of Meta post.",
+            "dateLocal": "2024-05-06 07:08:09",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>",
+              "qw_hidden": "Hidden",
+              "_qw_prot": "Protected",
+              "qw_pageonly": "Page only",
+              "qw_every": "Every",
+              "qw_unreg": "Unregistered",
+              "qw_url": "javascript:alert(1)",
+              "qw_multi": "first"
+            }
+          }
+        ]
+      },
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved qw_pub</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_hidden\"}}}}} --><p>Saved qw_hidden</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"_qw_prot\"}}}}} --><p>Saved _qw_prot</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pageonly\"}}}}} --><p>Saved qw_pageonly</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved qw_every</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_unreg\"}}}}} --><p>Saved qw_unreg</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_nosuch\"}}}}} --><p>Saved qw_nosuch</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_url\"}}}}} --><p>Saved qw_url</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_multi\"}}}}} --><p>Saved qw_multi</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":[]}}}} --><p>Saved noargs</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "meta-nothing-stored",
+      "title": "post-meta: keys with nothing stored give \"\" or the registered default",
+      "url": "/?p={id:mp}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "mp",
+            "id": 1601,
+            "title": "Bare post",
+            "content": "Body of Bare post.",
+            "dateLocal": "2024-05-06 07:08:09",
+            "termRefs": [
+              "uncategorized"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_dflt\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "meta-urls",
+      "title": "post-meta: a stored javascript: URL is refused in src and href; an https one replaces the image URL",
+      "url": "/?p={id:mp}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "mp",
+            "id": 1601,
+            "title": "Meta urls",
+            "content": "Body of Meta urls.",
+            "dateLocal": "2024-05-06 07:08:09",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_url": "javascript:alert(1)",
+              "qw_every": "https://e.com/i.png"
+            }
+          }
+        ]
+      },
+      "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_url\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_url\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button --><!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->"
+    },
+    {
+      "id": "meta-page",
+      "title": "post-meta: on a page a key registered for pages prints and one registered for posts does not",
+      "url": "/?page_id={id:mpage}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "mpage",
+            "id": 1602,
+            "type": "page",
+            "title": "Meta page",
+            "content": "Page body.",
+            "dateLocal": "2024-05-06 07:08:09",
+            "meta": {
+              "qw_pageonly": "Page only",
+              "qw_pub": "Pub on a page",
+              "qw_every": "Every on a page"
+            }
+          }
+        ]
+      },
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pageonly\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "meta-loop",
+      "title": "post-meta: each post template item reads its own meta; a protected item keeps the saved text",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "la",
+            "id": 1603,
+            "title": "Loop A",
+            "content": "Body of Loop A.",
+            "dateLocal": "2025-01-01 10:00:00",
+            "termRefs": [
+              "empty"
+            ],
+            "meta": {
+              "qw_pub": "meta of A"
+            }
+          },
+          {
+            "ref": "lb",
+            "id": 1604,
+            "title": "Loop B",
+            "content": "Body of Loop B.",
+            "dateLocal": "2025-02-02 10:00:00",
+            "termRefs": [
+              "empty"
+            ],
+            "meta": {
+              "qw_pub": "meta of B"
+            }
+          },
+          {
+            "ref": "lc",
+            "id": 1605,
+            "title": "Loop C",
+            "content": "Body of Loop C.",
+            "dateLocal": "2025-03-03 10:00:00",
+            "termRefs": [
+              "empty"
+            ],
+            "meta": {
+              "qw_pub": "meta of C"
+            }
+          },
+          {
+            "ref": "ld",
+            "id": 1606,
+            "title": "Loop D",
+            "content": "Body of Loop D.",
+            "dateLocal": "2025-04-04 10:00:00",
+            "termRefs": [
+              "empty"
+            ],
+            "password": "pw",
+            "meta": {
+              "qw_pub": "meta of D"
+            }
+          },
+          {
+            "ref": "le",
+            "id": 1607,
+            "title": "Loop E",
+            "content": "Body of Loop E.",
+            "dateLocal": "2025-05-05 10:00:00",
+            "termRefs": [
+              "empty"
+            ],
+            "status": "private",
+            "meta": {
+              "qw_pub": "meta of E"
+            }
+          }
+        ]
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":5,\"postType\":\"post\",\"order\":\"asc\",\"orderBy\":\"title\",\"inherit\":false,\"taxQuery\":{\"category\":[\"{id:empty}\"]}}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "meta-loop-admin",
+      "title": "post-meta: the same loop for an administrator, the private item included",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "la",
+            "id": 1603,
+            "title": "Loop A",
+            "content": "Body of Loop A.",
+            "dateLocal": "2025-01-01 10:00:00",
+            "termRefs": [
+              "empty"
+            ],
+            "meta": {
+              "qw_pub": "meta of A"
+            }
+          },
+          {
+            "ref": "lb",
+            "id": 1604,
+            "title": "Loop B",
+            "content": "Body of Loop B.",
+            "dateLocal": "2025-02-02 10:00:00",
+            "termRefs": [
+              "empty"
+            ],
+            "meta": {
+              "qw_pub": "meta of B"
+            }
+          },
+          {
+            "ref": "lc",
+            "id": 1605,
+            "title": "Loop C",
+            "content": "Body of Loop C.",
+            "dateLocal": "2025-03-03 10:00:00",
+            "termRefs": [
+              "empty"
+            ],
+            "meta": {
+              "qw_pub": "meta of C"
+            }
+          },
+          {
+            "ref": "ld",
+            "id": 1606,
+            "title": "Loop D",
+            "content": "Body of Loop D.",
+            "dateLocal": "2025-04-04 10:00:00",
+            "termRefs": [
+              "empty"
+            ],
+            "password": "pw",
+            "meta": {
+              "qw_pub": "meta of D"
+            }
+          },
+          {
+            "ref": "le",
+            "id": 1607,
+            "title": "Loop E",
+            "content": "Body of Loop E.",
+            "dateLocal": "2025-05-05 10:00:00",
+            "termRefs": [
+              "empty"
+            ],
+            "status": "private",
+            "meta": {
+              "qw_pub": "meta of E"
+            }
+          }
+        ]
+      },
+      "asUser": "alice",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":5,\"postType\":\"post\",\"order\":\"asc\",\"orderBy\":\"title\",\"inherit\":false,\"taxQuery\":{\"category\":[\"{id:empty}\"]}}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "meta-post-date",
+      "title": "post-meta: a post date bound to a meta value",
+      "url": "/?p={id:mp}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "mp",
+            "id": 1601,
+            "title": "Meta date",
+            "content": "Body of Meta date.",
+            "dateLocal": "2024-05-06 07:08:09",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_every": "2001-02-03T04:05:06+00:00"
+            }
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><!-- /wp:post-date -->"
+    },
+    {
+      "id": "meta-golf-reader",
+      "title": "post-meta: a draft golf, viewed by reader",
+      "url": "/?p={id:golf}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "golf",
+            "id": 1007,
+            "status": "draft",
+            "title": "Golf",
+            "content": "Content of Golf.",
+            "dateLocal": "2025-04-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "reader",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "meta-golf-carol",
+      "title": "post-meta: a draft golf, viewed by carol",
+      "url": "/?p={id:golf}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "golf",
+            "id": 1007,
+            "status": "draft",
+            "title": "Golf",
+            "content": "Content of Golf.",
+            "dateLocal": "2025-04-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "carol",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "meta-golf-alice",
+      "title": "post-meta: a draft golf, viewed by alice",
+      "url": "/?p={id:golf}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "golf",
+            "id": 1007,
+            "status": "draft",
+            "title": "Golf",
+            "content": "Content of Golf.",
+            "dateLocal": "2025-04-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "alice",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "meta-foxtrot-reader",
+      "title": "post-meta: a private post foxtrot, viewed by reader",
+      "url": "/?p={id:foxtrot}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "foxtrot",
+            "id": 1006,
+            "status": "private",
+            "title": "Foxtrot",
+            "content": "Content of Foxtrot.",
+            "dateLocal": "2025-04-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "reader",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "meta-foxtrot-carol",
+      "title": "post-meta: a private post foxtrot, viewed by carol",
+      "url": "/?p={id:foxtrot}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "foxtrot",
+            "id": 1006,
+            "status": "private",
+            "title": "Foxtrot",
+            "content": "Content of Foxtrot.",
+            "dateLocal": "2025-04-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "carol",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "meta-foxtrot-alice",
+      "title": "post-meta: a private post foxtrot, viewed by alice",
+      "url": "/?p={id:foxtrot}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "foxtrot",
+            "id": 1006,
+            "status": "private",
+            "title": "Foxtrot",
+            "content": "Content of Foxtrot.",
+            "dateLocal": "2025-04-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "alice",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "meta-echo-visitor",
+      "title": "post-meta: a password-protected post echo, viewed by a visitor",
+      "url": "/?p={id:echo}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "meta-echo-reader",
+      "title": "post-meta: a password-protected post echo, viewed by reader",
+      "url": "/?p={id:echo}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "reader",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "meta-echo-carol",
+      "title": "post-meta: a password-protected post echo, viewed by carol",
+      "url": "/?p={id:echo}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "carol",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "meta-echo-alice",
+      "title": "post-meta: a password-protected post echo, viewed by alice",
+      "url": "/?p={id:echo}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "alice",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "meta-echo-cookie",
+      "title": "post-meta: a password-protected post echo, with its password",
+      "url": "/?p={id:echo}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "postPassword": "pw",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "data-fields",
+      "title": "post-data: the three fields of a published post never modified, and no other",
+      "url": "/?p={id:dp}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "dp",
+            "id": 1611,
+            "title": "Data post",
+            "content": "Body of Data post.",
+            "dateLocal": "2024-05-06 07:08:09",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "modifiedLocal": "2024-05-06 07:08:09"
+          }
+        ]
+      },
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved date</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"modified\"}}}}} --><p>Saved modified</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved link</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"title\"}}}}} --><p>Saved title</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"content\"}}}}} --><p>Saved content</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"excerpt\"}}}}} --><p>Saved excerpt</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"nosuch\"}}}}} --><p>Saved nosuch</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"key\":\"date\"}}}}} --><p>Saved key</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\",\"key\":\"date\"}}}}} --><p>Saved both</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"\",\"key\":\"link\"}}}}} --><p>Saved empty field</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":[\"a\"]}}}}} --><p>Saved list</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":{},\"key\":\"date\"}}}}} --><p>Saved map</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "data-modified",
+      "title": "post-data: a modification later than the date, into a paragraph and a post date",
+      "url": "/?p={id:dp}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "dp",
+            "id": 1611,
+            "title": "Data edited",
+            "content": "Body of Data edited.",
+            "dateLocal": "2024-05-06 07:08:09",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "modifiedLocal": "2025-01-02 03:04:05"
+          }
+        ]
+      },
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"modified\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"modified\"}}}}} --><!-- /wp:post-date --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "data-modified-equal",
+      "title": "post-data: a post date bound to a modification equal to the date writes nothing; the unbound one the date",
+      "url": "/?p={id:dp}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "dp",
+            "id": 1611,
+            "title": "Data plain",
+            "content": "Body of Data plain.",
+            "dateLocal": "2024-05-06 07:08:09",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "modifiedLocal": "2024-05-06 07:08:09"
+          }
+        ]
+      },
+      "markup": "<!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"modified\"}}}}} --><!-- /wp:post-date --><!-- wp:post-date /-->"
+    },
+    {
+      "id": "data-loop",
+      "title": "post-data: each post template item shows its own date and links its button",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "da",
+            "id": 1612,
+            "title": "Data A",
+            "content": "Body of Data A.",
+            "dateLocal": "2020-01-01 10:00:00",
+            "termRefs": [
+              "empty"
+            ]
+          },
+          {
+            "ref": "db",
+            "id": 1613,
+            "title": "Data B",
+            "content": "Body of Data B.",
+            "dateLocal": "2021-02-02 11:00:00",
+            "termRefs": [
+              "empty"
+            ]
+          }
+        ]
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":5,\"postType\":\"post\",\"order\":\"asc\",\"orderBy\":\"title\",\"inherit\":false,\"taxQuery\":{\"category\":[\"{id:empty}\"]}}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "data-pretty-link",
+      "title": "post-data: the link with pretty permalinks, into a paragraph and a button",
+      "url": "/alpha/",
+      "permalinkStructure": "/%postname%/",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->"
+    },
+    {
+      "id": "data-navigation-link",
+      "title": "post-data: navigation links bound to the link of their own id, a draft id and no id",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:navigation-link {\"label\":\"Other\",\"type\":\"page\",\"id\":\"{id:other}\",\"url\":\"http://old/other\",\"kind\":\"post-type\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Golf\",\"id\":\"{id:golf}\",\"url\":\"http://old/golf\",\"kind\":\"custom\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"None\",\"url\":\"http://old/none\",\"kind\":\"custom\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Date\",\"id\":\"{id:other}\",\"url\":\"http://old/date\",\"kind\":\"custom\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><!-- /wp:navigation-link -->"
+    },
+    {
+      "id": "data-golf-reader",
+      "title": "post-data: a draft golf, viewed by reader",
+      "url": "/?p={id:golf}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "golf",
+            "id": 1007,
+            "status": "draft",
+            "title": "Golf",
+            "content": "Content of Golf.",
+            "dateLocal": "2025-04-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "reader",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "data-golf-carol",
+      "title": "post-data: a draft golf, viewed by carol",
+      "url": "/?p={id:golf}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "golf",
+            "id": 1007,
+            "status": "draft",
+            "title": "Golf",
+            "content": "Content of Golf.",
+            "dateLocal": "2025-04-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "carol",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "data-golf-alice",
+      "title": "post-data: a draft golf, viewed by alice",
+      "url": "/?p={id:golf}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "golf",
+            "id": 1007,
+            "status": "draft",
+            "title": "Golf",
+            "content": "Content of Golf.",
+            "dateLocal": "2025-04-02 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "alice",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "data-foxtrot-reader",
+      "title": "post-data: a private post foxtrot, viewed by reader",
+      "url": "/?p={id:foxtrot}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "foxtrot",
+            "id": 1006,
+            "status": "private",
+            "title": "Foxtrot",
+            "content": "Content of Foxtrot.",
+            "dateLocal": "2025-04-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "reader",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "data-foxtrot-carol",
+      "title": "post-data: a private post foxtrot, viewed by carol",
+      "url": "/?p={id:foxtrot}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "foxtrot",
+            "id": 1006,
+            "status": "private",
+            "title": "Foxtrot",
+            "content": "Content of Foxtrot.",
+            "dateLocal": "2025-04-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "carol",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "data-foxtrot-alice",
+      "title": "post-data: a private post foxtrot, viewed by alice",
+      "url": "/?p={id:foxtrot}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "foxtrot",
+            "id": 1006,
+            "status": "private",
+            "title": "Foxtrot",
+            "content": "Content of Foxtrot.",
+            "dateLocal": "2025-04-01 10:00:00",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "alice",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "data-echo-visitor",
+      "title": "post-data: a password-protected post echo, viewed by a visitor",
+      "url": "/?p={id:echo}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "data-echo-reader",
+      "title": "post-data: a password-protected post echo, viewed by reader",
+      "url": "/?p={id:echo}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "reader",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "data-echo-carol",
+      "title": "post-data: a password-protected post echo, viewed by carol",
+      "url": "/?p={id:echo}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "carol",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "data-echo-alice",
+      "title": "post-data: a password-protected post echo, viewed by alice",
+      "url": "/?p={id:echo}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "asUser": "alice",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "data-echo-cookie",
+      "title": "post-data: a password-protected post echo, with its password",
+      "url": "/?p={id:echo}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "echo",
+            "id": 1005,
+            "title": "Echo",
+            "content": "word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63 word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80",
+            "dateLocal": "2025-03-15 10:00:00",
+            "password": "pw",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_pub": "Pub <b>bold</b><script>alert(1)</script>"
+            }
+          }
+        ]
+      },
+      "postPassword": "pw",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
     }
   ]
 }

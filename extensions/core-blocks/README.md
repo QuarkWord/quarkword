@@ -127,9 +127,9 @@ it holds; a bound image `url`, `alt` or `title` is set on the first `img`, and a
 `rel` on the first `a` (`href`, `target`, `rel`), URLs through `esc_url` (a value it empties, such as a `javascript:`
 URL, keeps the saved one) and other values entity-escaped, `true` as a bare attribute and `false` removing it. Image
 `id`, post-date `datetime` and the navigation `url` change no markup: they reach the renderer only, which sees every
-bound value, as each block's entry below says. Any other binding changes nothing. The core sources (`core/post-meta`,
-`core/post-data`, `core/term-data`, `core/pattern-overrides`) are not registered yet, so a binding to one keeps the
-saved value and only an application's own sources bind (blocks-render D50).
+bound value, as each block's entry below says. Any other binding changes nothing. The module registers the core
+sources `core/post-meta` and `core/post-data` ("Block binding sources" below); `core/term-data` and
+`core/pattern-overrides` are not registered yet, so a binding to one of them keeps the saved value (blocks-render D50).
 - `core/heading` (`HeadingRenderer`) and `core/list` (`ListRenderer`): the class `wp-block-heading` goes on the
   content's first `h1` to `h6` tag, and `wp-block-list` on its first `ol` or `ul` tag, wherever the tag is. Empty
   content and content without such a tag come back as they are. They read nothing but the content. A heading's bound
@@ -348,23 +348,20 @@ stored parents' slugs, as WordPress's does, whoever may read those parents.
   false as PHP reads it; inline, the link follows a space, and the space is written even without a link. The legacy
   `textAlign` attribute and a link colour add their classes before the support classes. Nothing is written without a
   context `postId` or when the context post is not one the viewer may read (D37).
-- `core/post-date` (`PostDateRenderer`, with `PostDataBinding`): `<time datetime="D">text</time>` in a `div`. `D` is
-  the `datetime` attribute; without one, and without a `metadata.bindings.datetime` binding that has both a `source`
-  and `args`, the block reads WordPress's `core/post-data` source itself: the context post's `modified` date when
-  `displayType` is exactly `modified` (adding the class `wp-block-post-date__modified-date`), else its `date`. A
-  binding to `core/post-data` (`field` `date`, `modified` or `link`, or the legacy `key` when `field` is empty)
-  replaces the attribute whenever the source has a value, `""` included; bindings to other sources are not processed
-  (blocks-render's D50). The source has no value without a context `postId`, for a post the viewer may not read
-  (D37), or for a password-protected post whose password the request has not given. A date is the post date in
-  PHP's `c` form: QuarkWord stores the GMT time and shows it in the zone the site has now, so after a zone change it
-  keeps the time where WordPress keeps the local wall time (posts D3); a modification date counts only when later
-  than the date, else it is `""`. Nothing is written when `D` is empty or `0`. The text is `wp_date` of `D` in the
-  site's zone with the `format`, or the `date_format` option when the format is empty as PHP reads it; for the format
-  `human-diff` it is `human_time_diff` to now with ` ago`, or ` from now` for a later date. `D` is read as
-  `strtotime` reads ISO 8601 and MySQL date-times; another text, such as `tomorrow`, has no text, and reads as the
-  Unix epoch under `human-diff` (D38). A truthy `isLink` with a context `postId` wraps the time in a link to the
-  context post (an empty `href` for a post the viewer may not read). The modified-date class, the legacy `textAlign`
-  attribute and a link colour add their classes, in that order, before the support classes.
+- `core/post-date` (`PostDateRenderer`, with `PostDataBinding`): `<time datetime="D">text</time>` in a `div`. `D` is the
+  `datetime` attribute, with a bound value already in it (any source); without one, and without a
+  `metadata.bindings.datetime` binding that has both a `source` and `args`, the block asks the `core/post-data` source
+  itself ("Block binding sources"): the context post's `modified` date when `displayType` is exactly `modified` (adding
+  the class `wp-block-post-date__modified-date`), else its `date`. A binding whose source has no value leaves the
+  attribute as saved. A date is the post date in PHP's `c` form: QuarkWord stores the GMT time and shows it in the zone
+  the site has now, so after a zone change it keeps the time where WordPress keeps the local wall time (posts D3); a
+  modification date counts only when later than the date, else it is `""`. Nothing is written when `D` is empty or `0`.
+  The text is `wp_date` of `D` in the site's zone with the `format`, or the `date_format` option when the format is
+  empty as PHP reads it; for the format `human-diff` it is `human_time_diff` to now with ` ago`, or ` from now` for a
+  later date. `D` is read as `strtotime` reads ISO 8601 and MySQL date-times; another text, such as `tomorrow`, has no
+  text, and reads as the Unix epoch under `human-diff` (D38). A truthy `isLink` with a context `postId` wraps the time
+  in a link to the context post (an empty `href` for a post the viewer may not read). The modified-date class, the
+  legacy `textAlign` attribute and a link colour add their classes, in that order, before the support classes.
 - `core/avatar` (`AvatarRenderer`, with `AvatarMarkup`, WordPress's `get_avatar`): a user's Gravatar in a `div`. The
   user is the `userId` attribute when it is set, else the author of the context post (read as the viewer may read
   it, D37) when the context sets `postId`, else the main query's `author` variable (an author archive without posts).
@@ -502,6 +499,39 @@ stored parents' slugs, as WordPress's does, whoever may read those parents.
   each and a loop in stored parents ends where it comes back. The ancestor walks have no depth limit, as WordPress's
   have none: a cap would cut a deep but valid hierarchy short, and each walk is a loop that remembers what it met, so
   depth costs no thread stack and a chain costs time linear in its length.
+
+### Block binding sources
+
+The module registers two of WordPress's core block bindings sources as `BlockBindingSource` beans (blocks-render,
+"Block bindings"); `core/term-data` and `core/pattern-overrides` are not registered yet (blocks-render D50).
+
+- `core/post-data` (`PostDataBinding`, label "Post Data", context `postId` and `postType`): the argument `field` when
+  it is not empty as PHP reads it, else the legacy `key`. `date` is the post date in PHP's `c` form, `modified` the
+  modification date in that form when it is later than the date (else `""`), and `link` the permalink through
+  `esc_url`; any other field has no value. The post is the block's own `id` for `core/navigation-link` and
+  `core/navigation-submenu` (as their type's schema lets it through), else the context's `postId`. `core/post-date`
+  asks it for its own date too.
+- `core/post-meta` (`PostMetaBinding`, label "Post Meta", context `postId` and `postType`): the argument `key` must
+  name a meta key registered with `show_in_rest` for the context's `postType`, or for every type (only those when the
+  context has no `postType`), that is not protected (its first printable character an underscore), so internal meta
+  (`_edit_lock`, `_wp_attached_file`, a plugin's own keys) never reaches a page. The value is the key's first stored
+  value, raw (the replacement escapes it), as PHP's text of a scalar; with nothing stored, the key's registered default
+  for the post's type, else `""`. A value stored as a list or a map, and a `key` given as a non-empty list or map, keep
+  the saved value (blocks-render D52).
+
+Both read the post as WordPress's sources read it:
+
+- An id empty as PHP reads it gives no value: the saved value stays.
+- A numeric id (a number, or a text PHP reads as one, such as `" 7"` or `"7.5"`) names the post PHP's `(int)` of it
+  gives. That post is read when it is publicly viewable (a viewable type and status; an attachment takes its parent's
+  status) or the viewer may `read_post` it, and only when its password, if it has one, was given in this request (an
+  administrator without the cookie gets no value either). A published post of a type that is not publicly viewable (a
+  synced pattern, a menu, a type registered with `public` or `publicly_queryable` false) needs `read_post`.
+- Any other id, and one that names no post of the site (0 or less, a deleted post, another site's post), makes the
+  checks run on the global post, as WordPress's `get_post` does: when it is publicly viewable and its password, if
+  any, was given, `core/post-meta` gives the default of a key registered for every type, else `""`, and
+  `core/post-data` gives `""` for `date` and `modified` and no value for `link`; otherwise there is no value. A
+  negative id is one of these (D85).
 
 ### The Query block's query
 
@@ -1407,6 +1437,13 @@ blocks module's, and the oEmbed limit blocks-render's:
   page as WordPress writes them, each render within its bound. The markup family `bindings` has hand cases on the three
   themes (the saved shapes of the rich-text replacement, broken ones included) and 2,000 generated blocks on
   `qwclassic`, and `f6-bindings.json` holds the render cases.
+- The binding sources have hand tests on both databases, with values taken from WordPress 7.1.3 runs:
+  `PostDataBindingDbTest` and `PostMetaBindingDbTest` (fields, keys, defaults, navigation links, an id that names no
+  post), `BindingsVisibilityDbTest` (what WordPress keeps from a visitor, a subscriber, an author or an administrator:
+  drafts, private, scheduled and protected posts, types that are not publicly viewable, attachments, trashed posts,
+  internal meta, another site's post, a negative id), `BindingsIsolationDbTest` (each loop item and each of two
+  concurrent requests reads its own post) and `BindingBudgetDbTest` (bound values count against the render budget).
+  The `post-meta` and `post-data` cases of `f6-bindings.json` compare them with WordPress for three viewers.
 - Each post block has hand tests (`<Block>DbTest`, on PostgreSQL and MySQL) with values taken from WordPress 7.1.3
   runs. `PostBlocksVisibilityDbTest` checks what each post block shows of a post the viewer may not read,
   `HostilePostAttributesTest` their hostile attributes, and `PostBlocksIsolationDbTest` that two requests' avatars and
@@ -1554,7 +1591,7 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D34 | A gallery of attached media shows the images of a post only when the viewer may read that post (not a draft or a private post of another author) and, when the post has a password, the request gave it; otherwise it renders nothing. WordPress lists the attached images of any post the context names, so a protected post's images show in a loop without its password. QuarkWord reads them as the `[gallery]` and `[playlist]` shortcodes, the footnotes block (D15) and featured images (D16) read theirs. |
 | D35 | Through `the_content`, a block attribute holding a number beyond the double range (`1e400`) is written `null` when the block-hooks pass re-serialises the post, and the block's other attributes are kept (blocks-render's D5, lib-wp-blocks's D11): a lightbox image keeps its lightbox, and a gallery of attached media its images. WordPress cannot encode the number, so that pass drops every attribute of the block: the image renders without its lightbox and the gallery as an empty static one. `do_blocks` alone gives the same output as WordPress. |
 | D36 | A post title `level` that PHP does not read as the integer 0 or as an integer from 1 to 6 renders the default `h2`; WordPress writes the tag name it gets (`<h7>`, `<h-1>`, and `<h0>` for `"0"` or `0.0`). |
-| D37 | The post blocks that show something of the post their context names (the post title, read more, the excerpt, the post date, the avatar of its author, the post author, author name and author biography blocks, the post terms, and the breadcrumbs of a post) read it through the viewer's visibility, so a post the viewer may not read (a draft, another author's private post, a post of another site), or an id that is not a positive integer or that names no post, shows nothing: the post date has no date of its own and links a literal date to an empty `href`. WordPress reads any post: the title of the global post linked to it, read more with its title and link, the excerpt of any post, a private post's or a draft's included, the post date's link, the avatar, name and biography of any post's author, the terms of any post (a private post's among them), and the breadcrumbs trail of any post; its post date source refuses a post the viewer may not read, but reads an id with a zero fraction (`42.0`). For the post date's link, WordPress also links a literal date to the global post when the context id is `0`, `"0"`, `""` or `false`, and reads digits after white space (`" 7"`) as that post (its link and its date); QuarkWord writes an empty `href` and no date there. The post terms block of WordPress also reads `" 7"`, `"7 "`, `"+7"`, `"7.0"` and `7.5` as post 7. As a security deviation, the post navigation link on an attachment's page whose parent the viewer may not read writes an empty previous link; WordPress names that parent (its title and link). |
+| D37 | The post blocks that show something of the post their context names (the post title, read more, the excerpt, the post date, the avatar of its author, the post author, author name and author biography blocks, the post terms, and the breadcrumbs of a post) read it through the viewer's visibility, so a post the viewer may not read (a draft, another author's private post, a post of another site), or an id that is not a positive integer or that names no post, shows nothing: the post date links a literal date to an empty `href` (its own date comes from the `core/post-data` source, which reads the post as WordPress's source does: "Block binding sources"). WordPress reads any post: the title of the global post linked to it, read more with its title and link, the excerpt of any post, a private post's or a draft's included, the post date's link, the avatar, name and biography of any post's author, the terms of any post (a private post's among them), and the breadcrumbs trail of any post; its post date source refuses a post the viewer may not read. For the post date's link, WordPress also links a literal date to the global post when the context id is `0`, `"0"`, `""` or `false`, and reads digits after white space (`" 7"`) as that post for the link; QuarkWord writes an empty `href` there. The post terms block of WordPress also reads `" 7"`, `"7 "`, `"+7"`, `"7.0"` and `7.5` as post 7. As a security deviation, the post navigation link on an attachment's page whose parent the viewer may not read writes an empty previous link; WordPress names that parent (its title and link). |
 | D38 | A post date `datetime` that `strtotime` reads but that is not one of the ISO 8601 or MySQL date-time forms lib-php-date's `StrToTime` reads (a relative text such as `tomorrow`, a zone abbreviation, one-digit fields, a NUL inside the text) has no date text, and under the format `human-diff` reads as the Unix epoch (`57 years ago`); WordPress formats the date PHP reads (`tomorrow` is the next midnight). A text PHP cannot read either has no text, and reads as the epoch under `human-diff`, in both. |
 | D39 | An avatar `userId` that is negative, written with a fraction or an exponent (`1.5`, `1.0`, `1e30`), or text other than 1 to 18 ASCII digits naming a number above 0 (`" 1"`, `"1e0"`, `"00"`, `"-0"`), counts as absent, so the context post's author is shown; an `author` query variable of that kind names no user, so nothing is written (the avatar and the three post author blocks). WordPress takes the absolute integer value of such a `userId` (`-5` shows user 5 with an empty name, `1.5` user 1, `"00"` or `1e30` no user, so the default image), and of a negative `author` variable, and reads any other `author` text as an e-mail address, whose hash it sends to Gravatar; its post author blocks write such a variable as an author with an empty name, except numeric text PHP reads as a user id (`" 2"`, `"2 "`, `"+2"`, `"2.0"`; `"1e0"` is user 1), which names that user; for a negative variable (`-2`) the post author block shows the absolute id's avatar (user 2's) beside the empty name. A value the type's schema refuses (`"2abc"`, `true`) is dropped in both. |
 | D40 | A post whose author was deleted keeps no author (the database clears the post's author when the user is deleted), so the post author, author name and author biography blocks and the avatar write nothing for it. WordPress keeps the deleted user's id on the post and writes the post author block with the default avatar (`avatar-default`, no hash) and an empty name, the author name block with an empty name (linked to that id's archive, `/author/`, when `isLink` is set), and the avatar block with the default image and the alt ` Avatar`. |
@@ -1601,3 +1638,4 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D81 | A navigation whose saved `style.typography.fontStyle`, `fontWeight`, `textTransform` or `textDecoration` is a non-empty list or object (nested values included) renders with that value left out: no `has-text-decoration-*` class for a text decoration, no declaration for the others, and the navigation's other supports kept. WordPress's typographic back-compat filter for the navigation stops the page with a fatal error (a type error in `strncmp`) on such a value, even for a navigation that writes nothing; an empty list passes. |
 | D82 | A search block whose saved border colour for one side (`style.border.top.color`, `right`, `bottom` or `left`) is a non-empty list or object renders with that side's colour left out; with the button inside (`buttonPosition` `button-inside`), a radius corner (`style.border.radius.topLeft` and the like) saved as an empty list or object is left out of the input, the button and the wrapper. The block's other styles are kept. WordPress stops the page with a fatal error (a type error in `str_contains`) on such a value; an empty side colour writes nothing in both, and an empty corner outside the button writes `Array` in both. |
 | D83 | A playlist whose saved waveform colour or gradient (`waveformColor`, `waveformGradient`, `waveformBackgroundColor` or `waveformBackgroundGradient`) holds a back-reference to the whole match of WordPress's pattern (`$0`, `$1`, `\0`, `\1`, `${0}`, `${1}`, or their two-digit forms (`$01`, `\01`, `${01}` and the like)) writes the playlist's first `<figure…>` tag there attribute-escaped. WordPress inserts the waveform player with `preg_replace`, so it writes that tag raw inside the attribute: its quotes end the attribute and the figure's own attributes land on the player element, so content saved by a user without `unfiltered_html` (kses keeps both values) can put an event handler such as `onclick` on that element. When the values' references would write more than the larger of 16 MiB and 64 × the playlist's markup, in characters, each value that would pass that budget is left out whole, with a warning: WordPress builds the expansion however large it is, so a long figure tag and many references run it out of memory (a fatal error). Other back-references and backslashes are read as WordPress reads them. |
+| D85 | A block context `postId` that is a negative number, or a numeric text of one, names no post, so with a public global post WordPress's `core/post-meta` source passes its checks on the global post and then prints the meta of the post with the positive id, a draft's or a private post's included. QuarkWord reads a missing post there, as for any id that names no post: `""`, or the default of a key registered for every type (security). Only a context filter or a block that provides `postId` from its own attributes can set such an id; no core block does. |

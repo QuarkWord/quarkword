@@ -250,3 +250,5 @@ none html D71 a post open to comments renders the comment blocks, the form and t
 rss-elsewhere html D72 rss naming another address writes nothing; WordPress fetches the feed and writes its error notice
 rss-elsewhere styles D72 nothing is written, so the rss style is not queued
 comments-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
+# A negative context postId reads a missing post; WordPress's post meta source prints the meta of the post with the positive id.
+none html D85 a negative context postId needs a context filter or a block that provides postId from its attributes, which render cases cannot write (pinned by BindingsVisibilityDbTest and HostileBindingsTest)

@@ -1,0 +1,142 @@
+package org.quarkword.coreblocks.deployment;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.quarkword.coreblocks.deployment.BindingRequests.metaKey;
+import static org.quarkword.coreblocks.deployment.BindingRequests.p;
+import static org.quarkword.coreblocks.deployment.BindingRequests.paragraph;
+import static org.quarkword.coreblocks.deployment.BindingRequests.postData;
+
+import com.fasterxml.jackson.databind.node.TextNode;
+import io.quarkus.arc.Arc;
+import io.quarkus.test.QuarkusExtensionTest;
+import jakarta.inject.Inject;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.blocksrender.runtime.Pipeline;
+import org.quarkword.blocksrender.runtime.ScopeAccess;
+import org.quarkword.core.SiteId;
+import org.quarkword.persistence.SiteScope;
+import org.quarkword.posts.PostSnapshot;
+import org.quarkword.taxonomy.TermSnapshot;
+
+/**
+ * Bound blocks in loops and in concurrent requests read their own post, on both databases: each post template item
+ * its own post's meta and date (a password-protected item keeps the saved text, as in WordPress 7.1.3), and two
+ * requests of two sites at the same moment each their own site's post.
+ */
+class BindingsIsolationDbTest {
+
+    @RegisterExtension
+    static final QuarkusExtensionTest app = CoreBlocksApp.with(
+            BindingsIsolationDbTest.class,
+            BindingRequests.class,
+            BindingRequests.MetaKeys.class,
+            CoreRenders.class,
+            TestMainQueries.class,
+            PostFixtures.class,
+            PostFixtures.Provisioner.class,
+            Jdbc.class);
+
+    @Inject
+    PostFixtures fixtures;
+
+    @Inject
+    BindingRequests requests;
+
+    @Inject
+    Pipeline pipeline;
+
+    @Inject
+    SiteScope sites;
+
+    @AfterEach
+    void cleanUp() throws Exception {
+        fixtures.cleanUp();
+    }
+
+    @Test
+    void eachItemAndRequestReadsItsOwn() throws Exception {
+        TermSnapshot category = fixtures.category("Bound", 0);
+        List<PostSnapshot> posts = new ArrayList<>();
+        String[] names = {"A", "B", "C", "D", "E"};
+        for (int i = 0; i < names.length; i++) {
+            PostSnapshot post = fixtures.create(PostFixtures.post(names[i], "")
+                    .status(names[i].equals("E") ? "private" : "publish")
+                    .password(names[i].equals("D") ? "pw" : "")
+                    .dateGmt(Instant.parse("2025-0" + (i + 1) + "-0" + (i + 1) + "T10:00:00Z")));
+            fixtures.terms(post, "category", category.id());
+            fixtures.meta(post, "pub", TextNode.valueOf("meta of " + names[i]));
+            posts.add(post);
+        }
+        String loop = "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":5,\"postType\":\"post\",\"order\":\"asc\","
+                + "\"orderBy\":\"title\",\"inherit\":false,\"taxQuery\":{\"category\":["
+                + category.id().value()
+                + "]}}} --><div class=\"wp-block-query\"><!-- wp:post-template -->"
+                + paragraph(metaKey("pub"), "Saved") + paragraph(postData("date"), "Saved")
+                + "<!-- /wp:post-template --></div><!-- /wp:query -->";
+        // the private item is not listed for a visitor; the protected one keeps its saved texts
+        String html = requests.render(loop, Optional.empty());
+        assertThat(BindingRequests.paragraphs(html))
+                .containsExactly(
+                        p("meta of A"),
+                        p("2025-01-01T10:00:00+00:00"),
+                        p("meta of B"),
+                        p("2025-02-02T10:00:00+00:00"),
+                        p("meta of C"),
+                        p("2025-03-03T10:00:00+00:00"),
+                        p("Saved"),
+                        p("Saved"));
+
+        // two requests of two sites at the same moment, each reading its own site's post
+        SiteId one = fixtures.site("one");
+        SiteId two = fixtures.site("two");
+        PostSnapshot first = fixtures.create(one, PostFixtures.post("One", ""));
+        PostSnapshot second = fixtures.create(two, PostFixtures.post("Two", ""));
+        fixtures.meta(first, "pub", TextNode.valueOf("meta of one"));
+        fixtures.meta(second, "pub", TextNode.valueOf("meta of two"));
+        String bound = paragraph(metaKey("pub"), "Saved").repeat(20);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService workers = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<String>> pages = new ArrayList<>();
+            for (int i = 0; i < 10; i++) {
+                pages.add(workers.submit(() -> {
+                    start.await();
+                    return renderOn(one, first, bound);
+                }));
+                pages.add(workers.submit(() -> {
+                    start.await();
+                    return renderOn(two, second, bound);
+                }));
+            }
+            start.countDown();
+            for (int i = 0; i < pages.size(); i++) {
+                String expected = i % 2 == 0 ? "meta of one" : "meta of two";
+                assertThat(pages.get(i).get(5, TimeUnit.MINUTES))
+                        .isEqualTo(p(expected).repeat(20));
+            }
+        } finally {
+            workers.shutdownNow();
+        }
+    }
+
+    /** {@code markup} on {@code post}'s own page, in one request of {@code site}. */
+    private String renderOn(SiteId site, PostSnapshot post, String markup) throws Exception {
+        return sites.call(
+                site,
+                () -> ScopeAccess.run(() -> {
+                    Arc.container().instance(TestMainQueries.class).get().set(TestMainQueries.singular(post));
+                    return pipeline.doBlocks(markup, BindingRequests.context(site, Optional.of(post.renderPost()), 0));
+                }));
+    }
+}

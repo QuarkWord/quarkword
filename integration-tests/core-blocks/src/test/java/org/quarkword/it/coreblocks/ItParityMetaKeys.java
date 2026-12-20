@@ -11,7 +11,9 @@ import org.quarkword.testing.wprenderparity.RenderFixtures;
  * Test scaffolding, not part of any API: registers the render comparison's {@code base} fixture post meta keys, each
  * with only its subtype, type, single flag, REST flag and default, as the WordPress side's must-use plugin registers
  * them with {@code register_meta}. The meta registry reads its providers once, when the application starts, so the
- * keys are those of the {@code base} fixtures for every test of the application.
+ * keys are those of the {@code base} fixtures for every test of the application. The singular comparison has them
+ * too, on this side only (its fixtures register none on WordPress's side), so its cases must not bind them; cases that
+ * bind post meta belong to the {@code base} comparison.
  */
 @ApplicationScoped
 public class ItParityMetaKeys implements MetaKeyProvider {

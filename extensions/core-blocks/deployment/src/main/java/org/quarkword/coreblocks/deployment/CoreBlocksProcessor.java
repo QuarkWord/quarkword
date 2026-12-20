@@ -72,6 +72,7 @@ import org.quarkword.coreblocks.runtime.blocks.PostDataBinding;
 import org.quarkword.coreblocks.runtime.blocks.PostDateRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostExcerptRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostFeaturedImageRenderer;
+import org.quarkword.coreblocks.runtime.blocks.PostMetaBinding;
 import org.quarkword.coreblocks.runtime.blocks.PostNavigationLinkRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostTemplateRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PostTermsRenderer;
@@ -166,6 +167,7 @@ class CoreBlocksProcessor {
                 PostExcerptRenderer.class,
                 PostDateRenderer.class,
                 PostDataBinding.class,
+                PostMetaBinding.class,
                 AvatarRenderer.class,
                 AvatarMarkup.class,
                 PostAuthors.class,

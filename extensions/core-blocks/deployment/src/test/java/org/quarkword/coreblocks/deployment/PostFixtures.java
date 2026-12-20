@@ -1,5 +1,6 @@
 package org.quarkword.coreblocks.deployment;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
@@ -427,6 +428,20 @@ public class PostFixtures {
     /** Sets {@code post}'s featured image ({@code _thumbnail_id}, stored as text as WordPress stores it). */
     public void thumbnail(PostSnapshot post, long attachment) throws Exception {
         on(post.site(), () -> meta.update(post.id(), "_thumbnail_id", TextNode.valueOf(Long.toString(attachment))));
+    }
+
+    /**
+     * Makes {@code values} the values of the meta key {@code key} of {@code post}, in order (none removes the key), as
+     * WordPress's {@code add_post_meta} stores them: past the meta registry, as the system.
+     */
+    public void meta(PostSnapshot post, String key, JsonNode... values) throws Exception {
+        on(post.site(), () -> {
+            meta.delete(post.id(), key);
+            for (JsonNode value : values) {
+                meta.add(post.id(), key, value, false);
+            }
+            return null;
+        });
     }
 
     /**
