@@ -3,6 +3,7 @@ package org.quarkword.blocksrender.runtime;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -17,6 +18,8 @@ import org.quarkword.core.OptionStore;
 import org.quarkword.core.PostId;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
+import org.quarkword.core.SiteContext;
+import org.quarkword.core.SiteId;
 import org.quarkword.lib.phpserialize.PhpInt;
 import org.quarkword.lib.phpserialize.PhpString;
 import org.quarkword.lib.phpserialize.PhpValue;
@@ -25,6 +28,7 @@ import org.quarkword.lib.wpshortcode.Shortcode;
 import org.quarkword.lib.wpshortcode.ShortcodeAttributes;
 import org.quarkword.oembed.EmbedHandlers;
 import org.quarkword.oembed.OEmbed;
+import org.quarkword.posts.OEmbedCachePosts;
 
 /**
  * WordPress's {@code [embed]} shortcode and the embed step of autoembed ({@code WP_Embed::shortcode}).
@@ -39,12 +43,16 @@ import org.quarkword.oembed.OEmbed;
  *       through PHP's integer cast); a YouTube embed URL gives autoembed's answer for its watch URL. Nothing of it is
  *       cached.
  *   <li>This site's own URLs (the host of its {@code home}) are not embedded: the fallback, nothing asked or cached.
- *   <li>With a current post, a cached value ({@link EmbedCache}) is used whatever its age: {@code {{unknown}}} gives
- *       the fallback, other HTML is the answer.
+ *   <li>A cached value is used whatever its age: {@code {{unknown}}} gives the fallback, other HTML is the answer, a
+ *       value PHP counts as empty is no cache. With a current post the cache is its meta ({@link EmbedCache}; a
+ *       revision's is its parent's, and a revision reads none); without one it is the site's {@code oembed_cache}
+ *       post named by the key ({@link OEmbedCachePosts}), read once per key and site in a render scope.
  *   <li>Otherwise the oEmbed service is asked ({@link OEmbed#html}) with the attributes' width and height through
  *       PHP's integer cast, at most {@code quarkword.blocks-render.embed.max-fetches} provider exchanges per request
- *       (beyond them: the fallback, nothing cached); with a post the answer is cached, HTML with its time, nothing as
- *       {@code {{unknown}}}. Without a post nothing is cached and every call asks again.
+ *       (beyond them: the fallback, nothing cached), and the answer is cached: with a post, HTML with its time and
+ *       nothing as {@code {{unknown}}} (added only when the key had no value, else replacing the empty one); without
+ *       one, HTML updates or creates the cache post, and a fetch that gave nothing creates it with
+ *       {@code {{unknown}}} only when there is none.
  *   <li>HTML holding a {@code <blockquote} (followed by white space) whose tag holds {@code wp-embedded-content}
  *       queues the {@code wp-embed} script.
  *   <li>The fallback: for the shortcode a link to the URL ({@code esc_url}, {@code esc_html}); for autoembed the URL as
@@ -59,20 +67,47 @@ public class EmbedShortcode {
     private final OEmbed oembed;
     private final ThemeSupports theme;
     private final EmbedCache cache;
+    private final OEmbedCachePosts cachePosts;
+    private final Supplier<Optional<SiteId>> site;
     private final OptionStore options;
     private final int maxFetches;
 
     @Inject
     public EmbedShortcode(
-            OEmbed oembed, ThemeSupports theme, EmbedCache cache, OptionStore options, BlocksRenderConfig config) {
-        this(oembed, theme, cache, options, config.embed().maxFetches());
+            OEmbed oembed,
+            ThemeSupports theme,
+            EmbedCache cache,
+            OEmbedCachePosts cachePosts,
+            SiteContext site,
+            OptionStore options,
+            BlocksRenderConfig config) {
+        this(
+                oembed,
+                theme,
+                cache,
+                cachePosts,
+                () -> site.isResolved() ? Optional.of(site.siteId()) : Optional.empty(),
+                options,
+                config.embed().maxFetches());
     }
 
-    /** With {@code maxFetches} provider exchanges allowed per request. */
-    public EmbedShortcode(OEmbed oembed, ThemeSupports theme, EmbedCache cache, OptionStore options, int maxFetches) {
+    /**
+     * With {@code maxFetches} provider exchanges allowed per request; {@code site} answers the current site, whose
+     * {@code oembed_cache} posts {@code cachePosts} reads and writes (none: an embed without a post is not cached).
+     */
+    public EmbedShortcode(
+            OEmbed oembed,
+            ThemeSupports theme,
+            EmbedCache cache,
+            OEmbedCachePosts cachePosts,
+            Supplier<Optional<SiteId>> site,
+            OptionStore options,
+            int maxFetches) {
         this.oembed = Objects.requireNonNull(oembed, "oembed");
         this.theme = Objects.requireNonNull(theme, "theme");
         this.cache = Objects.requireNonNull(cache, "cache");
+        this.cachePosts = Objects.requireNonNull(cachePosts, "cachePosts");
+        this.site = Objects.requireNonNull(site, "site");
         this.options = Objects.requireNonNull(options, "options");
         this.maxFetches = maxFetches;
     }
@@ -153,8 +188,10 @@ public class EmbedShortcode {
         // stored on its post, as WordPress's update_post_meta stores a revision's meta on its parent
         boolean revision = post.map(p -> Players.REVISION.equals(p.type())).orElse(false);
         Optional<PostId> owner = revision ? post.flatMap(RenderPost::parent) : post.map(RenderPost::id);
+        // without a post the cache is the site's oembed_cache post named by the key
+        Optional<SiteId> postless = post.isEmpty() ? site.get() : Optional.empty();
         EmbedCache.Cached cached = post.isEmpty()
-                ? null
+                ? postless.map(on -> cachePost(scope, on, key)).orElse(null)
                 : revision ? EmbedCache.Cached.NONE : cache.lookup(post.get().id(), key);
         if (cached != null && cached.usable()) {
             if (EmbedCache.UNKNOWN.equals(cached.value())) {
@@ -179,8 +216,33 @@ public class EmbedShortcode {
             } else {
                 cache.storeUnknown(owner.get(), key, cached);
             }
+        } else if (postless.isPresent()) {
+            Map<String, EmbedCache.Cached> read = readCachePosts(scope, postless.get());
+            if (got) {
+                cachePosts.store(key, html);
+                read.put(key, new EmbedCache.Cached(true, html));
+            } else if (!cached.present()) {
+                cachePosts.storeUnknown(key);
+                read.put(key, new EmbedCache.Cached(true, EmbedCache.UNKNOWN));
+            }
         }
         return got ? found(html, scope) : fallback(url, linkIfUnknown);
+    }
+
+    /** The {@code oembed_cache} post named {@code key} as this render scope sees it, read on first use. */
+    private EmbedCache.Cached cachePost(RenderScope scope, SiteId on, String key) {
+        return readCachePosts(scope, on)
+                .computeIfAbsent(
+                        key,
+                        missing -> cachePosts
+                                .find(missing)
+                                .map(content -> new EmbedCache.Cached(true, content))
+                                .orElse(EmbedCache.Cached.NONE));
+    }
+
+    /** The cache posts this render scope has read or written for {@code on}, by key. */
+    private static Map<String, EmbedCache.Cached> readCachePosts(RenderScope scope, SiteId on) {
+        return scope.slot(CachePosts.class, CachePosts::new).sites.computeIfAbsent(on.value(), id -> new HashMap<>());
     }
 
     /** The shortcode's attributes merged over the embed defaults, in PHP's {@code array_merge} order. */
@@ -312,6 +374,11 @@ public class EmbedShortcode {
             authority = authority.substring(0, port);
         }
         return authority;
+    }
+
+    /** The cache posts a render scope has read or written, by site and key. */
+    private static final class CachePosts {
+        final Map<Long, Map<String, EmbedCache.Cached>> sites = new HashMap<>();
     }
 
     /** The provider exchanges a request has started. */

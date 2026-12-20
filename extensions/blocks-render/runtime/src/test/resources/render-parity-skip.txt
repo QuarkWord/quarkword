@@ -97,7 +97,6 @@ t12-g120 the_content D38 WordPress discovers the page's oEmbed endpoint and embe
 t12-g152 the_content D38 WordPress asks again with format=xml after a 501; QuarkWord makes one request and falls back
 none the_content D38 WordPress ships 55 trusted providers; QuarkWord's are the allow-listed ones (oembed D1), filtered unless trusted
 t12-g142 the_content D39 WordPress embeds this site's own post (its embed template, two random secrets); QuarkWord leaves the URL
-none the_content D40 WordPress caches an embed rendered without a post in an oembed_cache post; QuarkWord asks again on every call
 t12-cap the_content D41 the 21st provider exchange of one request gets the fallback in QuarkWord; WordPress asks every provider
 t12-g137 queued D21 the content tags queue wp-img-auto-sizes-contain where WordPress enqueues it in the page head
 # Block-level presets and block visibility. A preset value or slug that holds a brace, a semicolon or a
@@ -142,3 +141,4 @@ none bindings D50 without the core blocks module none of the core binding source
 none post_data D51 a protected post data post shows its password form, not its content, after a nested post loop; WordPress shows the content (no parity family nests a post loop: pinned by LoopItemsDbTest, PostContentDbTest and the REST collection test)
 none bindings D52 a source returning a list or a map, or one that throws, or a core/post-meta args.key given as a non-empty list or map, fails WordPress's page: no comparison can show it (pinned by BlockBindingsTest and core-blocks HostileBindingsTest)
 none bindings D53 a bad or duplicate source name stops start-up; WordPress refuses the registration with a notice (pinned by BlockBindingsTest and the start-up tests)
+none the_content D54 a failed fetch over an oembed_cache post holding "" or "0", or any fetch while an unpublished oembed_cache post holds the key's name, adds a new <key>-N post in WordPress and writes nothing in QuarkWord; the output is the same, only stored rows differ (pinned by EmbedWithoutPostDbTest and OEmbedCachePostsDbTest)

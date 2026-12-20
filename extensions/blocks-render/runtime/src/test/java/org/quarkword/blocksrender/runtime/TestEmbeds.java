@@ -13,9 +13,11 @@ import java.util.Optional;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.core.OptionStore;
 import org.quarkword.core.PostId;
+import org.quarkword.core.SiteId;
 import org.quarkword.oembed.OEmbed;
 import org.quarkword.oembed.OEmbedHtml;
 import org.quarkword.posts.InternalPostMeta;
+import org.quarkword.posts.OEmbedCachePosts;
 
 /**
  * The embeds of the test chain without a network. {@link Canned} is an oEmbed service whose providers are
@@ -45,10 +47,51 @@ final class TestEmbeds {
 
     private TestEmbeds() {}
 
-    /** An embed shortcode over {@code oembed} and {@code meta}, with the given theme and options. */
+    /**
+     * An embed shortcode over {@code oembed} and {@code meta}, with the given theme and options, and cache posts of its
+     * own in memory for site 1.
+     */
     static EmbedShortcode shortcode(
             Canned oembed, InternalPostMeta meta, ThemeSupports theme, OptionStore options, int maxFetches) {
-        return new EmbedShortcode(oembed, theme, new EmbedCache(meta), options, maxFetches);
+        return shortcode(oembed, meta, new MapCachePosts(), theme, options, maxFetches);
+    }
+
+    /** An embed shortcode over {@code oembed}, {@code meta} and {@code cachePosts}, on site 1. */
+    static EmbedShortcode shortcode(
+            Canned oembed,
+            InternalPostMeta meta,
+            OEmbedCachePosts cachePosts,
+            ThemeSupports theme,
+            OptionStore options,
+            int maxFetches) {
+        return new EmbedShortcode(
+                oembed, theme, new EmbedCache(meta), cachePosts, () -> Optional.of(SiteId.of(1)), options, maxFetches);
+    }
+
+    /** The {@code oembed_cache} posts of one site in memory: the content by key, with counted reads and writes. */
+    static final class MapCachePosts implements OEmbedCachePosts {
+
+        final Map<String, String> posts = new LinkedHashMap<>();
+        int reads;
+        int writes;
+
+        @Override
+        public Optional<String> find(String key) {
+            reads++;
+            return Optional.ofNullable(posts.get(key));
+        }
+
+        @Override
+        public void store(String key, String html) {
+            writes++;
+            posts.put(key, html);
+        }
+
+        @Override
+        public void storeUnknown(String key) {
+            writes++;
+            posts.putIfAbsent(key, UNKNOWN);
+        }
     }
 
     /** The canned answer of one needle. */

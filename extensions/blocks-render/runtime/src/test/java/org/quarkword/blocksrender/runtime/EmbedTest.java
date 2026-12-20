@@ -201,14 +201,40 @@ class EmbedTest {
     }
 
     @Test
-    void withoutAPostNothingIsCached() {
-        // WordPress keeps an oembed_cache post (D40): every call asks again
-        TestChain chain = chain();
+    void withoutAPostTheCacheIsTheSitesCachePost() {
+        TestEmbeds.MapCachePosts cachePosts = new TestEmbeds.MapCachePosts();
+        ThemeSupports supports = TestChain.classicSupports();
+        TestChain chain = TestChain.builder()
+                .supports(supports)
+                .embeds(TestEmbeds.shortcode(
+                        oembed, meta, cachePosts, supports, TestChain.options("http://example.org", "1"), 20))
+                .build();
         TestBlocks.Context none = new TestBlocks.Context(Optional.empty());
+        // the first render asks and keeps the answer in the post named by the key; the second asks nothing
         assertThat(chain.run("[embed]" + U + "[/embed]", none)).isEqualTo("<p>" + YT + "</p>\n");
+        assertThat(chain.run("[embed]" + U + "[/embed]", none)).isEqualTo("<p>" + YT + "</p>\n");
+        assertThat(requests()).hasSize(1);
+        assertThat(cachePosts.posts).containsExactly(Map.entry("a0e3844a9f56043cf8b99717da5274ec", YT));
+        assertThat(meta.writes).isZero();
+        // a URL that gives nothing keeps {{unknown}}, which later renders answer with the fallback
+        int writes = cachePosts.writes;
+        assertThat(chain.run("[embed]https://noembed.example/x[/embed]", none))
+                .isEqualTo("<p><a href=\"https://noembed.example/x\">https://noembed.example/x</a></p>\n");
+        assertThat(chain.run("[embed]https://noembed.example/x[/embed]", none))
+                .isEqualTo("<p><a href=\"https://noembed.example/x\">https://noembed.example/x</a></p>\n");
+        assertThat(cachePosts.writes - writes).isEqualTo(1);
+        assertThat(cachePosts.posts).containsValue("{{unknown}}").hasSize(2);
+        // content PHP counts as empty is no cache: the URL is asked again and its post takes the HTML
+        cachePosts.posts.put("a0e3844a9f56043cf8b99717da5274ec", "0");
         assertThat(chain.run("[embed]" + U + "[/embed]", none)).isEqualTo("<p>" + YT + "</p>\n");
         assertThat(requests()).hasSize(2);
-        assertThat(meta.writes).isZero();
+        assertThat(cachePosts.posts).containsEntry("a0e3844a9f56043cf8b99717da5274ec", YT);
+        // one render reads a key once, however often the content names it
+        int reads = cachePosts.reads;
+        assertThat(oneRequest(() -> chain.run(U + "\n\n[embed]" + U + "[/embed]\n\n" + U, none)))
+                .isEqualTo("<p>" + YT + "</p>\n<p>" + YT + "</p>\n<p>" + YT + "</p>\n");
+        assertThat(cachePosts.reads - reads).isEqualTo(1);
+        assertThat(requests()).hasSize(2);
     }
 
     @Test
