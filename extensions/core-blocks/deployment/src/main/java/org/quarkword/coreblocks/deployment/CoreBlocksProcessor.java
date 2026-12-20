@@ -105,6 +105,7 @@ import org.quarkword.coreblocks.runtime.blocks.TabsRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TagCloudRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TemplatePartRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TermCountRenderer;
+import org.quarkword.coreblocks.runtime.blocks.TermDataBinding;
 import org.quarkword.coreblocks.runtime.blocks.TermDescriptionRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TermNameRenderer;
 import org.quarkword.coreblocks.runtime.blocks.TermTemplateRenderer;
@@ -193,6 +194,7 @@ class CoreBlocksProcessor {
                 QueryTotalRenderer.class,
                 QueryTitleRenderer.class,
                 TermTemplateRenderer.class,
+                TermDataBinding.class,
                 TermNameRenderer.class,
                 TermCountRenderer.class,
                 TermDescriptionRenderer.class,

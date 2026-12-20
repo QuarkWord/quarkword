@@ -280,11 +280,35 @@ public class PostFixtures {
      * under {@code parent} (0 for none; a flat taxonomy takes none).
      */
     public TermSnapshot term(String taxonomy, String name, long parent) throws Exception {
+        return term(taxonomy, name, parent, "", "");
+    }
+
+    /**
+     * {@link #term(String, String, long)} with {@code slug} (generated from the name when empty) and
+     * {@code description}, both stored as WordPress's save filters store them.
+     */
+    public TermSnapshot term(String taxonomy, String name, long parent, String slug, String description)
+            throws Exception {
         TermChanges.Builder changes = TermChanges.builder().name(name);
         if (parent != 0) {
             changes.parent(parent);
         }
+        if (!slug.isEmpty()) {
+            changes.slug(slug);
+        }
+        if (!description.isEmpty()) {
+            changes.description(description);
+        }
         TermSnapshot term = on(MAIN, () -> terms.create(taxonomy, changes.build()));
+        createdTerms.add(term);
+        return term;
+    }
+
+    /** A term of {@code site}'s {@code taxonomy} named {@code name}, at the top. */
+    public TermSnapshot term(SiteId site, String taxonomy, String name) throws Exception {
+        TermSnapshot term = on(
+                site,
+                () -> terms.create(taxonomy, TermChanges.builder().name(name).build()));
         createdTerms.add(term);
         return term;
     }

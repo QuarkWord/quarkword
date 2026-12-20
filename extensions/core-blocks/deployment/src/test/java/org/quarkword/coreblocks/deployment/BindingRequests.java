@@ -120,6 +120,11 @@ public class BindingRequests {
         return meta(TextNode.valueOf(key).toString());
     }
 
+    /** A {@code core/term-data} binding to the field {@code field}. */
+    static String termData(String field) {
+        return "{\"source\":\"core/term-data\",\"args\":{\"field\":\"" + field + "\"}}";
+    }
+
     /** A {@code core/post-data} binding to the field {@code field}. */
     static String postData(String field) {
         return "{\"source\":\"core/post-data\",\"args\":{\"field\":\"" + field + "\"}}";
@@ -232,8 +237,9 @@ public class BindingRequests {
     }
 
     /**
-     * The php runs' {@code render_block_context} filter: a block with the attribute {@code qwPid} gets it as its
-     * context's {@code postId}, and one with {@code qwType} gets it as its {@code postType} (null removes the key).
+     * The php runs' {@code render_block_context} filters: a block with the attribute {@code qwPid} gets it as its
+     * context's {@code postId}, one with {@code qwType} gets it as its {@code postType} (null removes the key), and one
+     * with {@code qwTid} or {@code qwTax} gets it as its {@code termId} or {@code taxonomy}.
      */
     @ApplicationScoped
     public static class PidFilter implements BlockContextFilter {
@@ -242,6 +248,14 @@ public class BindingRequests {
             JsonNode id = parsed.attribute("qwPid");
             if (id != null) {
                 context.set("postId", id.deepCopy());
+            }
+            JsonNode term = parsed.attribute("qwTid");
+            if (term != null) {
+                context.set("termId", term.deepCopy());
+            }
+            JsonNode taxonomy = parsed.attribute("qwTax");
+            if (taxonomy != null) {
+                context.set("taxonomy", taxonomy.deepCopy());
             }
             if (parsed.attributes().has("qwType")) {
                 JsonNode type = parsed.attribute("qwType");

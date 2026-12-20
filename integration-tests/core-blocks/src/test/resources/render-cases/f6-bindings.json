@@ -1002,6 +1002,84 @@
       },
       "postPassword": "pw",
       "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "term-fields-loop",
+      "title": "term-data: each item of a nested category template reads its own name, link, slug, description and count",
+      "url": "/",
+      "markup": "<!-- wp:terms-query {\"termQuery\":{\"perPage\":10,\"taxonomy\":\"category\",\"order\":\"asc\",\"orderBy\":\"name\",\"include\":[],\"hideEmpty\":false,\"showNested\":true,\"inherit\":false}} --><div class=\"wp-block-terms-query\"><!-- wp:term-template --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"name\"}}}}} --><p>Saved name</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved link</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"slug\"}}}}} --><p>Saved slug</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"description\"}}}}} --><p>Saved description</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"count\"}}}}} --><p>Saved count</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"nosuch\"}}}}} --><p>Saved nosuch</p><!-- /wp:paragraph --><!-- /wp:term-template --></div><!-- /wp:terms-query -->"
+    },
+    {
+      "id": "term-tags-loop",
+      "title": "term-data: the tag template items read their own name and link",
+      "url": "/",
+      "markup": "<!-- wp:terms-query {\"termQuery\":{\"perPage\":10,\"taxonomy\":\"post_tag\",\"order\":\"asc\",\"orderBy\":\"name\",\"include\":[],\"hideEmpty\":false,\"showNested\":false,\"inherit\":false}} --><div class=\"wp-block-terms-query\"><!-- wp:term-template --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"name\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- /wp:term-template --></div><!-- /wp:terms-query -->"
+    },
+    {
+      "id": "term-image-attributes",
+      "title": "term-data: a term name and description in image attributes, escaped again",
+      "url": "/",
+      "markup": "<!-- wp:terms-query {\"termQuery\":{\"perPage\":10,\"taxonomy\":\"category\",\"order\":\"asc\",\"orderBy\":\"name\",\"include\":[\"{id:news}\"],\"hideEmpty\":false,\"showNested\":false,\"inherit\":false}} --><div class=\"wp-block-terms-query\"><!-- wp:term-template --><!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"alt\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"name\"}},\"title\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"description\"}},\"caption\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"description\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image --><!-- /wp:term-template --></div><!-- /wp:terms-query -->"
+    },
+    {
+      "id": "term-in-post-template",
+      "title": "term-data: a post template item has no term, so the saved text stays",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":2,\"postType\":\"post\",\"order\":\"asc\",\"orderBy\":\"title\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"name\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "term-outside-loops",
+      "title": "term-data: outside a term template, and on a category archive, the saved text stays",
+      "url": "/?cat={id:news}",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"name\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"link\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "nav-term-links",
+      "title": "navigation: links bound to the link of their own category or tag; no id, other types and ids keep the saved url",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:navigation-link {\"label\":\"Cat\",\"type\":\"category\",\"id\":\"{id:news}\",\"kind\":\"taxonomy\",\"url\":\"http://old/cat\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Child\",\"type\":\"category\",\"id\":\"{id:europe}\",\"kind\":\"taxonomy\",\"url\":\"http://old/child\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Tag\",\"type\":\"tag\",\"id\":\"{id:cars}\",\"kind\":\"taxonomy\",\"url\":\"http://old/tag\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Tag2\",\"type\":\"post_tag\",\"id\":\"{id:paint}\",\"kind\":\"taxonomy\",\"url\":\"http://old/tag2\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"None\",\"type\":\"category\",\"kind\":\"taxonomy\",\"url\":\"http://old/none\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Wrong\",\"type\":\"post_tag\",\"id\":\"{id:news}\",\"kind\":\"taxonomy\",\"url\":\"http://old/wrong\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Untyped\",\"id\":\"{id:news}\",\"kind\":\"taxonomy\",\"url\":\"http://old/untyped\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Spaced\",\"type\":\"category\",\"id\":\" {id:zeta}\",\"kind\":\"taxonomy\",\"url\":\"http://old/spaced\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Suffixed\",\"type\":\"category\",\"id\":\"{id:zeta}abc\",\"kind\":\"taxonomy\",\"url\":\"http://old/suffixed\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Named\",\"type\":\"category\",\"id\":\"{id:news}\",\"kind\":\"taxonomy\",\"url\":\"http://old/named\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"name\"}},\"label\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"name\"}}}}} --><!-- /wp:navigation-link -->"
+    },
+    {
+      "id": "nav-submenus",
+      "title": "navigation: submenus bound to the link of their own term and page",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:navigation {\"overlayMenu\":\"never\"} --><!-- wp:navigation-submenu {\"label\":\"S\",\"type\":\"category\",\"id\":\"{id:news}\",\"url\":\"http://old/s\",\"kind\":\"taxonomy\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- wp:navigation-link {\"label\":\"In\",\"url\":\"http://in\",\"kind\":\"custom\"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-submenu {\"label\":\"P\",\"type\":\"page\",\"id\":\"{id:parent}\",\"url\":\"http://old/p\",\"kind\":\"post-type\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- wp:navigation-link {\"label\":\"In2\",\"url\":\"http://in2\",\"kind\":\"custom\"} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation -->"
+    },
+    {
+      "id": "nav-draft-visitor",
+      "title": "navigation: a draft page link is hidden, a custom link to it keeps its url; a missing and a zero id too",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:navigation-link {\"label\":\"Hidden\",\"type\":\"page\",\"id\":\"{id:playlist-draft}\",\"kind\":\"post-type\",\"url\":\"http://old/hidden\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Draft\",\"id\":\"{id:playlist-draft}\",\"kind\":\"custom\",\"url\":\"http://old/draft\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Child\",\"type\":\"page\",\"id\":\"{id:childa}\",\"kind\":\"post-type\",\"url\":\"http://old/childa\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Missing\",\"id\":999999,\"kind\":\"custom\",\"url\":\"http://old/missing\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Zero\",\"id\":0,\"kind\":\"custom\",\"url\":\"http://old/zero\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link -->"
+    },
+    {
+      "id": "nav-draft-alice",
+      "title": "navigation: the same links for an administrator, who may read the draft",
+      "url": "/?p={id:alpha}",
+      "asUser": "alice",
+      "markup": "<!-- wp:navigation-link {\"label\":\"Hidden\",\"type\":\"page\",\"id\":\"{id:playlist-draft}\",\"kind\":\"post-type\",\"url\":\"http://old/hidden\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Draft\",\"id\":\"{id:playlist-draft}\",\"kind\":\"custom\",\"url\":\"http://old/draft\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Child\",\"type\":\"page\",\"id\":\"{id:childa}\",\"kind\":\"post-type\",\"url\":\"http://old/childa\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Missing\",\"id\":999999,\"kind\":\"custom\",\"url\":\"http://old/missing\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"Zero\",\"id\":0,\"kind\":\"custom\",\"url\":\"http://old/zero\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"link\"}}}}} --><!-- /wp:navigation-link -->"
+    },
+    {
+      "id": "nav-post-meta",
+      "title": "navigation: a link bound to post meta reads the global post",
+      "url": "/?p={id:nm}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "nm",
+            "id": 1651,
+            "title": "Nav meta",
+            "content": "Body of Nav meta.",
+            "dateLocal": "2024-05-06 07:08:09",
+            "termRefs": [
+              "uncategorized"
+            ],
+            "meta": {
+              "qw_every": "https://e.com/from-meta"
+            }
+          }
+        ]
+      },
+      "markup": "<!-- wp:navigation-link {\"label\":\"M\",\"id\":\"{id:other}\",\"kind\":\"custom\",\"url\":\"http://old/m\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><!-- /wp:navigation-link -->"
     }
   ]
 }

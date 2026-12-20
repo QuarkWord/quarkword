@@ -13,10 +13,12 @@ import com.fasterxml.jackson.databind.node.TextNode;
 import io.quarkus.builder.BuildContext;
 import io.quarkus.builder.BuildStep;
 import io.quarkus.test.QuarkusExtensionTest;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.AfterEach;
@@ -25,18 +27,26 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.SiteId;
+import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.core.UserId;
 import org.quarkword.core.deployment.spi.PostTypeBuildItem;
+import org.quarkword.core.deployment.spi.TaxonomyBuildItem;
 import org.quarkword.media.MediaSnapshot;
 import org.quarkword.posts.LinkBuilder;
+import org.quarkword.posts.MetaKeyDefinition;
+import org.quarkword.posts.MetaKeyProvider;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostSnapshot;
+import org.quarkword.posts.PostTypes;
+import org.quarkword.taxonomy.TermSnapshot;
 
 /**
- * The post binding sources never print what WordPress 7.1.3 keeps from a viewer, on both databases: drafts,
- * private, scheduled and password-protected posts (an administrator without the cookie included), published posts
- * of types that are not publicly viewable, attachments of such posts, trashed posts, internal and unregistered meta
- * keys, and another site's post. Each expected output is WordPress's for the same posts, viewer and markup.
+ * The binding sources never print what WordPress 7.1.3 keeps from a viewer, on both databases: drafts, private,
+ * scheduled and password-protected posts (an administrator without the cookie included), published posts of types
+ * that are not publicly viewable, attachments of such posts, trashed posts, internal and unregistered meta keys (keys
+ * protected as WordPress judges them byte by byte included), another site's post, and the terms of a taxonomy that is
+ * not publicly queryable for a visitor or a user who is not a member. Each expected output is WordPress's for the same
+ * posts, terms, viewer and markup.
  */
 class BindingsVisibilityDbTest {
 
@@ -46,11 +56,14 @@ class BindingsVisibilityDbTest {
                     BindingRequests.class,
                     BindingRequests.MetaKeys.class,
                     BindingRequests.PidFilter.class,
+                    BindingsVisibilityDbTest.ProtectedKeys.class,
                     CoreRenders.class,
                     TestMainQueries.class,
                     PostFixtures.class,
                     PostFixtures.Provisioner.class,
                     PinnedClock.class,
+                    TermBlocksDbTest.class,
+                    Bounded.class,
                     Jdbc.class)
             .addBuildChainCustomizer(chain -> chain.addBuildStep(new BuildStep() {
                         @Override
@@ -65,10 +78,25 @@ class BindingsVisibilityDbTest {
                                     .publiclyQueryable(false)
                                     .showInRest(true)
                                     .build()));
+                            // taxonomies: public, publicly queryable, shown in REST
+                            taxonomy(context, "qwpriv", false, false, false);
+                            taxonomy(context, "qwrest", false, false, true);
+                            taxonomy(context, "qwpq", false, true, false);
+                            taxonomy(context, "qwpub", true, false, false);
                         }
                     })
                     .produces(PostTypeBuildItem.class)
+                    .produces(TaxonomyBuildItem.class)
                     .build());
+
+    private static void taxonomy(
+            BuildContext context, String key, boolean publicly, boolean queryable, boolean inRest) {
+        context.produce(new TaxonomyBuildItem(TaxonomyDefinition.builder(key, List.of("post"))
+                .publicly(publicly)
+                .publiclyQueryable(queryable)
+                .showInRest(inRest)
+                .build()));
+    }
 
     @Inject
     PostFixtures fixtures;
@@ -332,5 +360,106 @@ class BindingsVisibilityDbTest {
         assertThat(requests.render(markup, Optional.of(global)))
                 .isEqualTo(p("").repeat(5))
                 .doesNotContain("secret");
+    }
+
+    /**
+     * Keys registered for posts, shown in REST, whose first characters are not ASCII: which of them WordPress protects
+     * depends on their UTF-8 bytes.
+     */
+    @ApplicationScoped
+    public static class ProtectedKeys implements MetaKeyProvider {
+        static final List<String> KEYS = List.of(
+                "\u00E9_x",
+                "\u00C9_x",
+                "\u05D0_x",
+                "\u200B_x",
+                "\u00A0_x",
+                "\u00AA_x",
+                "\u00D7_x",
+                "\u4E2D_x",
+                "\uD83D\uDE00_x",
+                "\uFEFF_x",
+                "\u05D0\u00E9_x",
+                "\u05D0\u200B_x",
+                "\u05EA_x",
+                "\u007F_x",
+                "\u0080_x",
+                "\u2028_x");
+
+        @Override
+        public List<MetaKeyDefinition> metaKeys(PostTypes types) {
+            return KEYS.stream()
+                    .map(key -> MetaKeyDefinition.builder(key)
+                            .subtype("post")
+                            .type("string")
+                            .single()
+                            .showInRest()
+                            .build())
+                    .toList();
+        }
+    }
+
+    @Test
+    void keysAreProtectedAsWordPressJudgesThem() throws Exception {
+        PostSnapshot published = post("post", "publish", "");
+        StringBuilder markup = new StringBuilder();
+        StringBuilder expected = new StringBuilder();
+        for (int i = 0; i < ProtectedKeys.KEYS.size(); i++) {
+            String key = ProtectedKeys.KEYS.get(i);
+            fixtures.meta(published, key, TextNode.valueOf("Value " + i));
+            markup.append(paragraph(metaKey(key), "Saved " + i));
+            // a Hebrew letter's two bytes, and DEL, are skipped before the underscore
+            boolean hidden = key.startsWith("\u05D0_") || key.startsWith("\u007F");
+            expected.append(p((hidden ? "Saved " : "Value ") + i));
+        }
+        assertThat(requests.render(markup.toString(), Optional.of(published))).isEqualTo(expected.toString());
+    }
+
+    @Test
+    void termsOfTaxonomiesThatAreNotPubliclyQueryableNeedAMember() throws Exception {
+        UserId outsider = fixtures.user("Outsider", Optional.empty()).id();
+        String home = CoreRenders.inRequest(scope -> links.home()).html();
+        SoftAssertions soft = new SoftAssertions();
+        for (String taxonomy : List.of("qwpriv", "qwrest", "qwpq", "qwpub")) {
+            TermSnapshot term = fixtures.term(taxonomy, "Vis term", 0);
+            String at = ",\"qwTid\":" + term.id().value() + ",\"qwTax\":\"" + taxonomy + "\"";
+            String markup = paragraph(BindingRequests.termData("name"), at, "Saved name")
+                    + paragraph(BindingRequests.termData("link"), at, "Saved link");
+            boolean queryable = taxonomy.equals("qwpq");
+            String shown = p("Vis term")
+                    + p(home + (queryable ? "/?qwpq=vis-term" : "/?taxonomy=" + taxonomy + "&#038;term=vis-term"));
+            String kept = p("Saved name") + p("Saved link");
+            soft.assertThat(requests.render(markup, Optional.empty()))
+                    .as(taxonomy + ", visitor")
+                    .isEqualTo(queryable ? shown : kept);
+            soft.assertThat(requests.render(markup, Optional.empty(), Optional.of(subscriber), 0))
+                    .as(taxonomy + ", subscriber")
+                    .isEqualTo(shown);
+            soft.assertThat(requests.render(markup, Optional.empty(), Optional.of(outsider), 0))
+                    .as(taxonomy + ", a user who is not a member")
+                    .isEqualTo(queryable ? shown : kept);
+        }
+        // a term template lists a taxonomy shown in REST to a visitor; its bound name is still kept from them
+        TermSnapshot listed = fixtures.term("qwrest", "Listed", 0);
+        String template = TermBlocksDbTest.tq(
+                Map.of(
+                        "taxonomy",
+                        "\"qwrest\"",
+                        "hideEmpty",
+                        "false",
+                        "include",
+                        "[" + listed.id().value() + "]"),
+                "<!-- wp:term-template -->" + paragraph(BindingRequests.termData("name"), "Saved")
+                        + "<!-- wp:term-name /--><!-- /wp:term-template -->");
+        String item = "<li class=\"wp-block-term term-" + listed.id().value() + " qwrest taxonomy-qwrest\">";
+        soft.assertThat(requests.render(template, Optional.empty()))
+                .as("term template, visitor")
+                .isEqualTo(TermBlocksDbTest.OPEN + TermBlocksDbTest.UL + item + p("Saved")
+                        + "<p class=\"wp-block-term-name\">Listed</p></li></ul></div>");
+        soft.assertThat(requests.render(template, Optional.empty(), Optional.of(subscriber), 0))
+                .as("term template, subscriber")
+                .isEqualTo(TermBlocksDbTest.OPEN + TermBlocksDbTest.UL + item + p("Listed")
+                        + "<p class=\"wp-block-term-name\">Listed</p></li></ul></div>");
+        soft.assertAll();
     }
 }

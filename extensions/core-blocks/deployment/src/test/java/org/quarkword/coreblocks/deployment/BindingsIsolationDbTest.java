@@ -12,7 +12,9 @@ import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -30,9 +32,10 @@ import org.quarkword.posts.PostSnapshot;
 import org.quarkword.taxonomy.TermSnapshot;
 
 /**
- * Bound blocks in loops and in concurrent requests read their own post, on both databases: each post template item
- * its own post's meta and date (a password-protected item keeps the saved text, as in WordPress 7.1.3), and two
- * requests of two sites at the same moment each their own site's post.
+ * Bound blocks in loops and in concurrent requests read their own post or term, on both databases: each post template
+ * item its own post's meta and date (a password-protected item keeps the saved text, as in WordPress 7.1.3), two
+ * requests of two sites at the same moment each their own site's post, and each item of two sites' term templates,
+ * rendered at the same moment, its own term.
  */
 class BindingsIsolationDbTest {
 
@@ -45,6 +48,8 @@ class BindingsIsolationDbTest {
             TestMainQueries.class,
             PostFixtures.class,
             PostFixtures.Provisioner.class,
+            TermBlocksDbTest.class,
+            Bounded.class,
             Jdbc.class);
 
     @Inject
@@ -124,6 +129,54 @@ class BindingsIsolationDbTest {
                 String expected = i % 2 == 0 ? "meta of one" : "meta of two";
                 assertThat(pages.get(i).get(5, TimeUnit.MINUTES))
                         .isEqualTo(p(expected).repeat(20));
+            }
+        } finally {
+            workers.shutdownNow();
+        }
+    }
+
+    @Test
+    void termTemplateItemsOfTwoSitesReadTheirOwnTerms() throws Exception {
+        SiteId one = fixtures.site("terms-one");
+        SiteId two = fixtures.site("terms-two");
+        Map<SiteId, String> templates = new HashMap<>();
+        for (SiteId site : List.of(one, two)) {
+            String name = site.equals(one) ? "Term of one" : "Term of two";
+            List<Long> ids = new ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                ids.add(fixtures.term(site, "category", name + " " + i).id().value());
+            }
+            templates.put(
+                    site,
+                    TermBlocksDbTest.tq(
+                            Map.of(
+                                    "hideEmpty",
+                                    "false",
+                                    "include",
+                                    ids.toString().replace(" ", "")),
+                            "<!-- wp:term-template -->" + paragraph(BindingRequests.termData("name"), "Saved")
+                                    + "<!-- /wp:term-template -->"));
+        }
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService workers = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<String>> pages = new ArrayList<>();
+            for (int i = 0; i < 10; i++) {
+                for (SiteId site : List.of(one, two)) {
+                    pages.add(workers.submit(() -> {
+                        start.await();
+                        return sites.call(
+                                site,
+                                () -> ScopeAccess.run(() -> pipeline.doBlocks(
+                                        templates.get(site), BindingRequests.context(site, Optional.empty(), 0))));
+                    }));
+                }
+            }
+            start.countDown();
+            for (int i = 0; i < pages.size(); i++) {
+                String name = i % 2 == 0 ? "Term of one" : "Term of two";
+                assertThat(BindingRequests.paragraphs(pages.get(i).get(5, TimeUnit.MINUTES)))
+                        .containsExactly(p(name + " 0"), p(name + " 1"), p(name + " 2"));
             }
         } finally {
             workers.shutdownNow();

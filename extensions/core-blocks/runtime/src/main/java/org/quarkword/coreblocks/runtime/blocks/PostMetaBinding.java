@@ -26,8 +26,9 @@ import org.quarkword.posts.RegisteredMeta;
  *       stays), and so does a context without a {@code postId}, a post the viewer may not read and one whose password
  *       the request has not given ({@link BindingPosts}).
  *   <li>The key must be registered with {@code show_in_rest} for the context's {@code postType}, or for every type
- *       (only those without a {@code postType}), and must not be protected (its first printable character an
- *       underscore). Any other key gives no value: a block never prints internal meta.
+ *       (only those without a {@code postType}), and must not be protected (as WordPress's
+ *       {@code is_protected_meta} judges it, {@code MetaKeyDefinition.isProtected}). Any other key gives no value: a
+ *       block never prints internal meta.
  *   <li>The value is the key's first stored value, raw (escaping is the replacement's), as PHP's string of a scalar
  *       ({@code true} is {@code 1}, {@code false} is {@code ""}); a stored list or map is a value WordPress cannot
  *       write, so the saved value stays. With nothing stored, the key's registered default for the post's type, else

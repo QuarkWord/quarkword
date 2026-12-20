@@ -9,6 +9,8 @@ import static org.quarkword.coreblocks.deployment.BoundRenderersTest.echo;
 import static org.quarkword.coreblocks.deployment.BoundRenderersTest.image;
 
 import com.fasterxml.jackson.databind.node.TextNode;
+import io.agroal.api.AgroalDataSource;
+import io.quarkus.agroal.DataSource;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
 import java.nio.charset.StandardCharsets;
@@ -33,6 +35,7 @@ import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostLookups;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.security.SystemIdentity;
+import org.quarkword.taxonomy.TermSnapshot;
 
 /**
  * Bound values written to break out of the markup a core block renders reach the page exactly as WordPress 7.1.3
@@ -40,7 +43,8 @@ import org.quarkword.security.SystemIdentity;
  * links and frames removed), attributes escaped ({@code javascript:} URLs refused, so the saved value stays), NUL bytes
  * as WordPress keeps or drops them, and a value of a megabyte written whole. The values come from the test source
  * {@code qw-test/echo}; every expected output is WordPress's for the same markup and value. Each render stays within
- * {@link Bounded}'s bound.
+ * {@link Bounded}'s bound. The post and term sources read hostile arguments, context ids, taxonomies and navigation
+ * link ids as WordPress reads them.
  */
 class HostileBindingsTest {
 
@@ -84,6 +88,10 @@ class HostileBindingsTest {
 
     @Inject
     LinkBuilder links;
+
+    @Inject
+    @DataSource("quarkword")
+    AgroalDataSource dataSource;
 
     @AfterEach
     void cleanUp() throws Exception {
@@ -267,6 +275,7 @@ class HostileBindingsTest {
                 Long.toString(-id),
                 "\" " + id + "\"",
                 "\"" + id + ".0\"",
+                id + ".0",
                 "\"" + id + ".5\"",
                 "\"1e1\"",
                 "9223372036854775808",
@@ -285,12 +294,12 @@ class HostileBindingsTest {
         String kept = p("Saved") + p("Saved link");
         // without a global post only the post a cast names is read
         assertThat(requests.render(byCast.toString(), Optional.empty()))
-                .isEqualTo(kept + kept + read + read + read + kept.repeat(6));
+                .isEqualTo(kept + kept + read.repeat(4) + kept.repeat(6));
         // with a public global post the others read a missing post; a negative id too (core-blocks D85, where
         // WordPress prints the meta of the post with the positive id)
         String missing = p("") + p("Saved link");
         assertThat(requests.render(byCast.toString(), Optional.of(o)))
-                .isEqualTo(missing + missing + read + read + read + missing.repeat(5) + kept);
+                .isEqualTo(missing + missing + read.repeat(4) + missing.repeat(5) + kept);
 
         // a navigation link's own id, as its type's schema lets it through
         PostSnapshot about = fixtures.create(PostFixtures.page("About", ""));
@@ -318,6 +327,121 @@ class HostileBindingsTest {
             expected.append(BindingRequests.item(links ? page : "http://old/" + i, "L"));
         }
         assertThat(requests.render(navigation.toString(), Optional.empty())).isEqualTo(expected.toString());
+    }
+
+    @Test
+    void termIdsAreReadAsWordPressReadsThem() throws Exception {
+        TermSnapshot news = fixtures.term("category", "News", 0);
+        long id = news.id().value();
+        // true and a list are term 1 to PHP's (int): WordPress's Uncategorized; whatever category 1 is here
+        List<String> first = Jdbc.firstRow(
+                dataSource, "select name from qw_term where site_id = 1 and id = 1 and taxonomy = 'category'");
+        String one = first == null || first.isEmpty() ? null : p(first.get(0));
+        // context ids: PHP's (int), above 0
+        List<String> casts = List.of(
+                "0",
+                "\"0\"",
+                "\"\"",
+                "null",
+                "false",
+                "\"" + id + "\"",
+                id + ".0",
+                "\"" + id + ".9\"",
+                "\" " + id + "\"",
+                "\"\\n" + id + "\"",
+                "\"" + id + "abc\"",
+                "\"0x" + id + "\"",
+                Long.toString(-id),
+                "9223372036854775808",
+                "true",
+                "[" + id + "]",
+                "{}");
+        StringBuilder markup = new StringBuilder();
+        StringBuilder expected = new StringBuilder();
+        for (int i = 0; i < casts.size(); i++) {
+            markup.append(BindingRequests.paragraph(
+                    BindingRequests.termData("name"),
+                    ",\"qwTid\":" + casts.get(i) + ",\"qwTax\":\"category\"",
+                    "Saved " + i));
+            String cast = casts.get(i);
+            boolean reads = i >= 5 && i <= 10;
+            boolean first1 = cast.equals("true") || cast.startsWith("[");
+            expected.append(reads ? p("News") : first1 && one != null ? one : p("Saved " + i));
+        }
+        // taxonomies: a non-empty text naming a registered taxonomy, exactly
+        List<String> taxonomies = List.of(
+                "\"\"",
+                "\"0\"",
+                "\"Category\"",
+                "\"nope\"",
+                "\"post_tag\"",
+                "\" category\"",
+                "5",
+                "true",
+                "[\"category\"]",
+                "{\"a\":\"category\"}");
+        for (int i = 0; i < taxonomies.size(); i++) {
+            markup.append(BindingRequests.paragraph(
+                    BindingRequests.termData("name"),
+                    ",\"qwTid\":" + id + ",\"qwTax\":" + taxonomies.get(i),
+                    "Saved tax " + i));
+            expected.append(p("Saved tax " + i));
+        }
+        // a term id without a taxonomy, and a taxonomy without a term id
+        markup.append(BindingRequests.paragraph(BindingRequests.termData("name"), ",\"qwTid\":" + id, "Saved id"))
+                .append(BindingRequests.paragraph(
+                        BindingRequests.termData("name"), ",\"qwTax\":\"category\"", "Saved taxonomy"));
+        expected.append(p("Saved id")).append(p("Saved taxonomy"));
+        assertThat(requests.render(markup.toString(), Optional.empty())).isEqualTo(expected.toString());
+
+        // a navigation link's own id, as its type's schema lets it through
+        String link = CoreRenders.inRequest(scope -> links.home()).html() + "/?cat=" + id;
+        List<String> ids = List.of(
+                Long.toString(id),
+                Long.toString(-id),
+                "\"" + id + ".0\"",
+                "\"" + id + "\"",
+                "\" " + id + "\"",
+                "\"" + id + "abc\"",
+                "true",
+                "[" + id + "]",
+                "9223372036854775808",
+                "0",
+                "\"\"");
+        StringBuilder navigation = new StringBuilder();
+        StringBuilder items = new StringBuilder();
+        for (int i = 0; i < ids.size(); i++) {
+            navigation
+                    .append("<!-- wp:navigation-link {\"label\":\"L\",\"type\":\"category\",\"id\":")
+                    .append(ids.get(i))
+                    .append(",\"url\":\"http://old/")
+                    .append(i)
+                    .append("\",\"kind\":\"taxonomy\",\"metadata\":{\"bindings\":{\"url\":")
+                    .append(BindingRequests.termData("link"))
+                    .append("}}} --><!-- /wp:navigation-link -->");
+            boolean links = i == 0 || i == 2 || i == 3 || i == 4;
+            items.append(BindingRequests.item(links ? link : "http://old/" + i, "L"));
+        }
+        assertThat(requests.render(navigation.toString(), Optional.empty())).isEqualTo(items.toString());
+
+        // the id field is the id as the link gave it, then the link's own esc_url
+        List<String> given =
+                List.of("\"" + id + ".0\"", "\"" + id + " \"", "\"0" + id + "\"", "\" " + id + "\"", Long.toString(id));
+        List<String> hrefs =
+                List.of("http://" + id + ".0", "http://" + id + "%20", "http://0" + id, "http://" + id, "http://" + id);
+        StringBuilder byId = new StringBuilder();
+        StringBuilder written = new StringBuilder();
+        for (int i = 0; i < given.size(); i++) {
+            byId.append("<!-- wp:navigation-link {\"label\":\"L\",\"type\":\"category\",\"id\":")
+                    .append(given.get(i))
+                    .append(",\"url\":\"http://old/")
+                    .append(i)
+                    .append("\",\"kind\":\"taxonomy\",\"metadata\":{\"bindings\":{\"url\":")
+                    .append(BindingRequests.termData("id"))
+                    .append("}}} --><!-- /wp:navigation-link -->");
+            written.append(BindingRequests.item(hrefs.get(i), "L"));
+        }
+        assertThat(requests.render(byId.toString(), Optional.empty())).isEqualTo(written.toString());
     }
 
     private static String p(String text) {

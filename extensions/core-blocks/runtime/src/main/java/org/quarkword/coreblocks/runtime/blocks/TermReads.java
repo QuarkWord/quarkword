@@ -66,17 +66,29 @@ final class TermReads {
             return Optional.empty();
         }
         String taxonomy = taxonomyNode.textValue();
-        for (TermSnapshot held : scope.slot(Items.class, Items::new).terms) {
-            if (held.id().value() == id
-                    && (taxonomy.isEmpty() || held.taxonomy().equals(taxonomy))) {
-                return Optional.of(held);
-            }
+        Optional<TermSnapshot> held = held(scope, id, taxonomy);
+        if (held.isPresent()) {
+            return held;
         }
         try {
             return taxonomy.isEmpty() ? terms.find(TermId.of(id)) : terms.find(TermId.of(id), taxonomy);
         } catch (UnauthorizedException | ForbiddenException | TermException refused) {
             return Optional.empty();
         }
+    }
+
+    /**
+     * The term {@code id} of {@code taxonomy} (of any taxonomy when empty) when a running term-template item holds it,
+     * the innermost first; empty otherwise. The held term was read for this request's viewer.
+     */
+    static Optional<TermSnapshot> held(RenderScope scope, long id, String taxonomy) {
+        for (TermSnapshot held : scope.slot(Items.class, Items::new).terms) {
+            if (held.id().value() == id
+                    && (taxonomy.isEmpty() || held.taxonomy().equals(taxonomy))) {
+                return Optional.of(held);
+            }
+        }
+        return Optional.empty();
     }
 
     /** The queried term of a category, tag or taxonomy archive, as the viewer may read it. */

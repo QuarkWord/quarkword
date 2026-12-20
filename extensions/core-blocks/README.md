@@ -128,8 +128,8 @@ it holds; a bound image `url`, `alt` or `title` is set on the first `img`, and a
 URL, keeps the saved one) and other values entity-escaped, `true` as a bare attribute and `false` removing it. Image
 `id`, post-date `datetime` and the navigation `url` change no markup: they reach the renderer only, which sees every
 bound value, as each block's entry below says. Any other binding changes nothing. The module registers the core
-sources `core/post-meta` and `core/post-data` ("Block binding sources" below); `core/term-data` and
-`core/pattern-overrides` are not registered yet, so a binding to one of them keeps the saved value (blocks-render D50).
+sources `core/post-meta`, `core/post-data` and `core/term-data` ("Block binding sources" below);
+`core/pattern-overrides` is not registered yet, so a binding to it keeps the saved value (blocks-render D50).
 - `core/heading` (`HeadingRenderer`) and `core/list` (`ListRenderer`): the class `wp-block-heading` goes on the
   content's first `h1` to `h6` tag, and `wp-block-list` on its first `ol` or `ul` tag, wherever the tag is. Empty
   content and content without such a tag come back as they are. They read nothing but the content. A heading's bound
@@ -502,8 +502,8 @@ stored parents' slugs, as WordPress's does, whoever may read those parents.
 
 ### Block binding sources
 
-The module registers two of WordPress's core block bindings sources as `BlockBindingSource` beans (blocks-render,
-"Block bindings"); `core/term-data` and `core/pattern-overrides` are not registered yet (blocks-render D50).
+The module registers three of WordPress's core block bindings sources as `BlockBindingSource` beans (blocks-render,
+"Block bindings"); `core/pattern-overrides` is not registered yet (blocks-render D50).
 
 - `core/post-data` (`PostDataBinding`, label "Post Data", context `postId` and `postType`): the argument `field` when
   it is not empty as PHP reads it, else the legacy `key`. `date` is the post date in PHP's `c` form, `modified` the
@@ -513,13 +513,13 @@ The module registers two of WordPress's core block bindings sources as `BlockBin
   asks it for its own date too.
 - `core/post-meta` (`PostMetaBinding`, label "Post Meta", context `postId` and `postType`): the argument `key` must
   name a meta key registered with `show_in_rest` for the context's `postType`, or for every type (only those when the
-  context has no `postType`), that is not protected (its first printable character an underscore), so internal meta
+  context has no `postType`), that is not protected (as WordPress's `is_protected_meta` judges it), so internal meta
   (`_edit_lock`, `_wp_attached_file`, a plugin's own keys) never reaches a page. The value is the key's first stored
   value, raw (the replacement escapes it), as PHP's text of a scalar; with nothing stored, the key's registered default
   for the post's type, else `""`. A value stored as a list or a map, and a `key` given as a non-empty list or map, keep
   the saved value (blocks-render D52).
 
-Both read the post as WordPress's sources read it:
+The two post sources read the post as WordPress's sources read it:
 
 - An id empty as PHP reads it gives no value: the saved value stays.
 - A numeric id (a number, or a text PHP reads as one, such as `" 7"` or `"7.5"`) names the post PHP's `(int)` of it
@@ -532,6 +532,25 @@ Both read the post as WordPress's sources read it:
   any, was given, `core/post-meta` gives the default of a key registered for every type, else `""`, and
   `core/post-data` gives `""` for `date` and `modified` and no value for `link`; otherwise there is no value. A
   negative id is one of these (D85).
+
+`core/term-data` (`TermDataBinding`, label "Term Data", context `termId` and `taxonomy`) gives one field of a term:
+
+- The field is the argument `field` when it is not empty as PHP reads it: a text, or `true`, which PHP's loose
+  comparison takes as `id`. There is no legacy `key`, and arguments that are not a map, or any other field, give no
+  value.
+- The term is the block's own `id` in the taxonomy its `type` names (`tag` for `post_tag`) for `core/navigation-link`
+  and `core/navigation-submenu` (as their type's schema lets them through), else the context's `termId` in its
+  `taxonomy`, which only a term template's items have. The id is read as PHP's `(int)` (`" 7"`, `"7abc"` and `"7.9"`
+  are 7; `true` and a non-empty list are 1); an id that is empty or not above 0, a taxonomy that is not a non-empty
+  text, a taxonomy that is not registered, and an id naming no term of the taxonomy give no value.
+- Anyone reads a term of a publicly queryable taxonomy; a term of any other taxonomy, shown in REST or not, only a
+  viewer who holds `read` on the site, that is a logged-in member (the taxonomy module's `findForBinding`). A term
+  template's items hold their terms, so a bound block of an item does not read its term again.
+- `id` is the id as the block gave it, as PHP's `(string)` writes it (`" 7"`, `"07"` and `"7abc"` print as given, a
+  list as `Array`), not the stored id. `id`, `name` and `slug` are entity-escaped as `esc_html` escapes them, so the
+  stored name's entities are escaped again where the value lands in an attribute (`News &amp;amp; x`), as in
+  WordPress; a post format's name is its label. `link` is the term's archive link through `esc_url`, `description` the description through `wp_kses_post`,
+  `parent` the parent's id (`0` for none) and `count` the stored count.
 
 ### The Query block's query
 
@@ -1438,12 +1457,15 @@ blocks module's, and the oEmbed limit blocks-render's:
   themes (the saved shapes of the rich-text replacement, broken ones included) and 2,000 generated blocks on
   `qwclassic`, and `f6-bindings.json` holds the render cases.
 - The binding sources have hand tests on both databases, with values taken from WordPress 7.1.3 runs:
-  `PostDataBindingDbTest` and `PostMetaBindingDbTest` (fields, keys, defaults, navigation links, an id that names no
-  post), `BindingsVisibilityDbTest` (what WordPress keeps from a visitor, a subscriber, an author or an administrator:
-  drafts, private, scheduled and protected posts, types that are not publicly viewable, attachments, trashed posts,
-  internal meta, another site's post, a negative id), `BindingsIsolationDbTest` (each loop item and each of two
-  concurrent requests reads its own post) and `BindingBudgetDbTest` (bound values count against the render budget).
-  The `post-meta` and `post-data` cases of `f6-bindings.json` compare them with WordPress for three viewers.
+  `PostDataBindingDbTest`, `PostMetaBindingDbTest` and `TermDataBindingDbTest` (fields, keys, defaults, navigation
+  links, an id that names no post, a term template's items and its statements), `NavigationBindingsDbTest` (links and
+  submenus bound to their own term), `BindingsVisibilityDbTest` (what WordPress keeps from a visitor, a subscriber, an
+  author or an administrator: drafts, private, scheduled and protected posts, types that are not publicly viewable,
+  attachments, trashed posts, internal meta, keys protected byte by byte, another site's post, a negative id, the terms
+  of a taxonomy that is not publicly queryable), `BindingsIsolationDbTest` (each loop item and each of two concurrent
+  requests reads its own post or term) and `BindingBudgetDbTest` (bound values count against the render budget).
+  `HostileBindingsTest` pins how post and term ids are read. The `post-meta`, `post-data`, `term-data` and
+  `navigation` cases of `f6-bindings.json` compare them with WordPress, the post sources for three viewers.
 - Each post block has hand tests (`<Block>DbTest`, on PostgreSQL and MySQL) with values taken from WordPress 7.1.3
   runs. `PostBlocksVisibilityDbTest` checks what each post block shows of a post the viewer may not read,
   `HostilePostAttributesTest` their hostile attributes, and `PostBlocksIsolationDbTest` that two requests' avatars and
