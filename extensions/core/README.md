@@ -301,6 +301,32 @@ calls: `core-block-patterns` and `widgets-block-editor`. Each key below declares
 A value of `html5` or `post-formats` WordPress does not know (`none` and `standard` included) fails the start, naming
 the key and the value. The theme reads no option and no request: every site, and the start-up, see the same theme.
 
+## Theme mods
+
+`ThemeMods` reads the current site's theme mods as WordPress's `get_theme_mods()` and `get_theme_mod()` do. It reads the
+site's options on every call and never writes them.
+
+- `all()` is the option `theme_mods_{stylesheet}`, where stylesheet is the site's `stylesheet` option as stored (even
+  when it names no installed theme), else the active theme's stylesheet. When that option does not exist, the older
+  option `mods_{name}` is read, where name is the site's `current_theme` option, else the active theme's `Name`. A value
+  that is not an array reads as no mods; a list is an array whose items are the mods `0`, `1`, ... An option stored as
+  `false` counts as absent, one stored as `null` reads as `""`.
+- `get(name)` is the mod, empty for WordPress's `false` (not stored, or stored as `null` or `false`). The `custom_logo`
+  mod is the `site_logo` option whenever that option exists, whatever it holds (`0` and `""` included); only without it
+  does the stored mod show.
+- `get(name, fallback, siteUrl)` gives the stored value (which wins even when it is `false`, `0` or `""`, and is never
+  formatted), else the fallback. A text fallback holding `%s`, `%1$s` or `%2$s` (a `%` not after another `%`, optional
+  digits and `$`, then `s`) goes through PHP's `sprintf` with the template and the stylesheet directory URIs built on
+  the caller's site URL, after one trailing `%` not after another is dropped: `%s/img.png` gives the parent theme's
+  `…/img.png`, `%2$s/img.png` the child theme's, `%s/a 50%` gives `…/a 50`, and `%%s literal`, `%d only` and `100%`
+  stay as they are. A fallback that is not a text (a number, a list) comes back as it is.
+
+## Differences from WordPress
+
+| Label | Difference |
+|---|---|
+| D1 | A theme-mod default whose positional argument is past the second (`%5$s`) comes back unformatted. In WordPress it is a fatal error. So does every other default PHP's `sprintf` fails on (an unknown conversion such as `%z`, argument number `0`, an argument past the second taken by a `%` after modifiers, a width taken from an argument, a padding character that is not ASCII, a lone `%` left at the end), and one whose output would be longer than a megabyte, which in WordPress runs out of memory. |
+
 ## Typed ids
 
 `SiteId`, `UserId`, `PostId`, `TermId` and `RevisionId` wrap positive 64-bit ids, so one kind of id cannot be passed

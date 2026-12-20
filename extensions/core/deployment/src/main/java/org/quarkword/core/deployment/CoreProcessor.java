@@ -34,6 +34,7 @@ import org.quarkword.core.runtime.RequestOptionCache;
 import org.quarkword.core.runtime.SiteBinding;
 import org.quarkword.core.runtime.SiteResolution;
 import org.quarkword.core.runtime.SyntheticThemeConfig;
+import org.quarkword.core.theme.ThemeMods;
 import org.quarkword.core.theme.Themes;
 
 class CoreProcessor {
@@ -66,6 +67,7 @@ class CoreProcessor {
     UnremovableBeanBuildItem unremovable() {
         return UnremovableBeanBuildItem.beanTypes(
                 Themes.class,
+                ThemeMods.class,
                 SiteBinding.class,
                 SiteResolution.class,
                 SiteContext.class,
