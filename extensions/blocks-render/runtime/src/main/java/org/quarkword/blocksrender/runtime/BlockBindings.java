@@ -3,11 +3,13 @@ package org.quarkword.blocksrender.runtime;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.SequencedMap;
 import org.jboss.logging.Logger;
 import org.quarkword.blocksrender.BindingCall;
 import org.quarkword.blocksrender.BindingValue;
@@ -39,9 +41,11 @@ final class BlockBindings {
      * What processing gave: the bound attributes' values in order, and the expanded {@code metadata} when a
      * {@code __default} binding was expanded.
      */
-    record Computed(LinkedHashMap<String, BindingValue> values, Optional<ObjectNode> metadata) {
+    record Computed(SequencedMap<String, BindingValue> values, Optional<ObjectNode> metadata) {
 
-        static final Computed NONE = new Computed(new LinkedHashMap<>(), Optional.empty());
+        /** Nothing computed; its map is unmodifiable, as it is shared by every request. */
+        static final Computed NONE =
+                new Computed(Collections.unmodifiableSequencedMap(new LinkedHashMap<>()), Optional.empty());
 
         Computed {
             Objects.requireNonNull(values, "values");

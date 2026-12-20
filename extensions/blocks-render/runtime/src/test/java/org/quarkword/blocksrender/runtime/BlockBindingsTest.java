@@ -637,4 +637,12 @@ class BlockBindingsTest {
         }
         assertThat(BlockBindings.args(null)).isEmpty();
     }
+
+    @Test
+    void theSharedEmptyResultCannotBeChanged() {
+        assertThatThrownBy(() -> BlockBindings.Computed.NONE.values().put("content", BindingValue.text("Leaked")))
+                .as("one request must not leave a value in the result every request shares")
+                .isInstanceOf(UnsupportedOperationException.class);
+        assertThat(BlockBindings.Computed.NONE.isEmpty()).isTrue();
+    }
 }
