@@ -562,9 +562,9 @@ the block (blocks-render, "Block bindings").
 - The name must be a text, or an integer, that PHP does not call empty (`""`, `"0"` and `0` name nothing). A text is
   the key as written (`" 5"`, `"05"` and `"5.0"` are keys of their own), an integer the key of its decimal form, so
   `5` and `"5"` name the same overrides. A float, a boolean, a list and a map name nothing. In a synced pattern's
-  stored blocks a float without a fraction is already the integer when it is written without an exponent (`1.0`,
-  `1e3`; not `1e18`), because the content pass the pattern goes through writes its attributes again, as in
-  WordPress.
+  stored blocks an integral float below 1e17 in magnitude is already the integer (`1.0`, `1e3`, `-1e16`; not `1e17`),
+  because the content pass the pattern goes through writes its attributes again, in plain digits up to that size, as
+  in WordPress.
 - `content` may be a map or a list (a list is keyed `0`, `1`, ..., so the name `1` finds its second entry). A name's
   overrides that are not a map, and an attribute they do not hold, give no value; so does a `content` that is not a
   map or a list.
@@ -1424,6 +1424,14 @@ blocks module's, and the oEmbed limit blocks-render's:
   attribute-escaped (D83); every other saved value of the block is escaped as WordPress escapes it. Each such
   reference repeats the whole figure tag, so a long tag and many references grow quadratically: past the larger of
   16 MiB and 64 × the markup the value is left out, where WordPress runs out of memory.
+- **Binding sources print only what WordPress prints.** `core/post-meta` reads a key only when it is registered with
+  `show_in_rest` for the post's type and is not protected, so internal meta (`_edit_lock`, `_wp_attached_file`) never
+  reaches a page; the post sources read a post only when it is publicly viewable or the viewer may `read_post` it, and
+  a protected post only with its password given in the request; `core/term-data` reads a term of a taxonomy that is
+  not publicly queryable for a logged-in member only. A negative `postId` names no post (D85), where WordPress's
+  `core/post-meta` prints the meta of the post with the positive id, a draft's included. Each value is written as
+  blocks-render writes any bound value (its security notes); a pattern override is the post author's content and is
+  filtered the same way.
 - **Hostile saved markup stays bounded.** Every renderer that reads saved markup or attributes is tested against
   megabyte content, 100,000 repeated elements, 500-deep nesting and hostile attribute values, within 10 seconds and a
   bounded allocation, and none recurses once per element.
@@ -1466,9 +1474,10 @@ blocks module's, and the oEmbed limit blocks-render's:
   posts, pages, users with biographies, terms and attachments) for the post blocks' families of cases and the probes of
   each request's main query, and a full post page (`f3-page.json`) with its featured image, title, date, author with
   avatar, content and navigation, in `main` and in a loop. Its native test (on a database of its own) starts with the
-  data in the image, renders a heading, an icon, a gallery, a post title, a literal post date, a time to read and the
-  list blocks (a search title, a tag cloud and a terms query's names and counts) as WordPress renders them, and stops a
-  block that renders itself at the request's render depth.
+  data in the image, renders a heading, an icon, a gallery, a post title, a literal post date, a time to read, the
+  list blocks (a search title, a tag cloud and a terms query's names and counts) and paragraphs bound to a post's date
+  and to a registered meta key (so the binding source beans are kept in the native image) as WordPress renders them,
+  and stops a block that renders itself at the request's render depth.
 - Bound attributes have hand tests with values taken from WordPress 7.1.3 runs, through a test binding source
   (`qw-test/echo`, registered on both sides, which gives its argument `v`): `BoundRenderersTest` checks what the image,
   button, post-date and navigation-link renderers make of bound values, and `HostileBindingsTest` that hostile bound
@@ -1484,10 +1493,10 @@ blocks module's, and the oEmbed limit blocks-render's:
   attachments, trashed posts, internal meta, keys protected byte by byte, another site's post, a negative id, the terms
   of a taxonomy that is not publicly queryable), `BindingsIsolationDbTest` (each loop item and each of two concurrent
   requests reads its own post or term, and each synced pattern in a loop its item's post and its own overrides) and
-  `BindingBudgetDbTest` (bound values count against the render budget). `SyncedPatternDbTest` pins the pattern
-  overrides: names, values and shapes, hostile overrides and a megabyte one. `HostileBindingsTest` pins how post and
-  term ids are read. The `post-meta`, `post-data`, `term-data`, `navigation` and `pattern overrides` cases of
-  `f6-bindings.json` compare them with WordPress, the post sources for three viewers.
+  `BindingBudgetDbTest` (bound values, a synced pattern's overrides included, count against the render budget).
+  `SyncedPatternDbTest` pins the pattern overrides: names, values and shapes, hostile overrides and a megabyte one.
+  `HostileBindingsTest` pins how post and term ids are read. The `post-meta`, `post-data`, `term-data`, `navigation` and
+  `pattern overrides` cases of `f6-bindings.json` compare them with WordPress, the post sources for three viewers.
 - Each post block has hand tests (`<Block>DbTest`, on PostgreSQL and MySQL) with values taken from WordPress 7.1.3
   runs. `PostBlocksVisibilityDbTest` checks what each post block shows of a post the viewer may not read,
   `HostilePostAttributesTest` their hostile attributes, and `PostBlocksIsolationDbTest` that two requests' avatars and
@@ -1682,4 +1691,6 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D81 | A navigation whose saved `style.typography.fontStyle`, `fontWeight`, `textTransform` or `textDecoration` is a non-empty list or object (nested values included) renders with that value left out: no `has-text-decoration-*` class for a text decoration, no declaration for the others, and the navigation's other supports kept. WordPress's typographic back-compat filter for the navigation stops the page with a fatal error (a type error in `strncmp`) on such a value, even for a navigation that writes nothing; an empty list passes. |
 | D82 | A search block whose saved border colour for one side (`style.border.top.color`, `right`, `bottom` or `left`) is a non-empty list or object renders with that side's colour left out; with the button inside (`buttonPosition` `button-inside`), a radius corner (`style.border.radius.topLeft` and the like) saved as an empty list or object is left out of the input, the button and the wrapper. The block's other styles are kept. WordPress stops the page with a fatal error (a type error in `str_contains`) on such a value; an empty side colour writes nothing in both, and an empty corner outside the button writes `Array` in both. |
 | D83 | A playlist whose saved waveform colour or gradient (`waveformColor`, `waveformGradient`, `waveformBackgroundColor` or `waveformBackgroundGradient`) holds a back-reference to the whole match of WordPress's pattern (`$0`, `$1`, `\0`, `\1`, `${0}`, `${1}`, or their two-digit forms (`$01`, `\01`, `${01}` and the like)) writes the playlist's first `<figure…>` tag there attribute-escaped. WordPress inserts the waveform player with `preg_replace`, so it writes that tag raw inside the attribute: its quotes end the attribute and the figure's own attributes land on the player element, so content saved by a user without `unfiltered_html` (kses keeps both values) can put an event handler such as `onclick` on that element. When the values' references would write more than the larger of 16 MiB and 64 × the playlist's markup, in characters, each value that would pass that budget is left out whole, with a warning: WordPress builds the expansion however large it is, so a long figure tag and many references run it out of memory (a fatal error). Other back-references and backslashes are read as WordPress reads them. |
+| D84 | (no longer a difference: reserved and never used; a term of a taxonomy that is neither publicly queryable nor shown in REST is read for any logged-in member, as in WordPress) |
 | D85 | A block context `postId` that is a negative number, or a numeric text of one, names no post, so with a public global post WordPress's `core/post-meta` source passes its checks on the global post and then prints the meta of the post with the positive id, a draft's or a private post's included. QuarkWord reads a missing post there, as for any id that names no post: `""`, or the default of a key registered for every type (security). Only a context filter or a block that provides `postId` from its own attributes can set such an id; no core block does. |
+| D86 | (no longer a difference: reserved and never used) |

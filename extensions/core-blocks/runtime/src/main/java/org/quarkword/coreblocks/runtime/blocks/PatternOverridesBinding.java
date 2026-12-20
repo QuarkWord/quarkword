@@ -19,9 +19,9 @@ import org.quarkword.blocksrender.BlockBindingSource;
  *   <li>The block's {@code metadata.name} names its overrides when it is a text or an integer that PHP does not call
  *       empty: {@code ""}, {@code "0"} and {@code 0} name nothing, and so do a float, a boolean, a list and a map. A
  *       text is the key as written ({@code " 5"}, {@code "05"} and {@code "5.0"} are keys of their own), an integer
- *       the key of its decimal form, so {@code 5} and {@code "5"} name the same overrides. Inside a synced pattern a
- *       float without a fraction written without an exponent ({@code 1.0}) is already the integer, as the content
- *       pass the pattern goes through writes it.
+ *       the key of its decimal form, so {@code 5} and {@code "5"} name the same overrides. Inside a synced pattern an
+ *       integral float below 1e17 in magnitude ({@code 1.0}, {@code 1e3}, {@code -1e16}; not {@code 1e17}) is already
+ *       the integer, as the content pass the pattern goes through writes it in plain digits.
  *   <li>The overrides may be a map or a list (PHP holds both as an array): a list is keyed {@code 0}, {@code 1}, ...,
  *       so a name {@code 1} or {@code "1"} finds its second entry. A name's overrides that are not a map, and an
  *       attribute they do not hold, give no value.
