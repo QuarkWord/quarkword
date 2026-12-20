@@ -493,7 +493,7 @@ saved one stays), `true` writes a bare attribute, `false` removes it, and number
 attribute (an image's `id`, a post date's `datetime`, a navigation link's `url`) reaches the renderer only. Broken
 saved markup gives WordPress's output: an element that closes implicitly gets the value and then the saved markup
 again from its opening tag, and markup WordPress's HTML processor stops on is left unchanged (lib-wp-html's
-`RichTextReplacement`). An empty saved markup is not replaced.
+`RichTextReplacement`). An empty saved markup (`""` or `"0"`) is not replaced.
 
 A source is a `BlockBindingSource` bean, WordPress's `register_block_bindings_source`:
 
@@ -531,12 +531,12 @@ renderer and output filters see them too) and the attribute's name. `BindingValu
 `null`) keeps the saved value; a text, integer, float or boolean replaces it, `""` and `false` included; a list or a
 map (`BindingValue.of` of a JSON container), and a source that throws (a checked exception included), keep it too,
 with one warning per request whose stack trace goes to the server log only (D52). Each value a source gives counts
-against the request's `max-output` budget at its length before escaping, at the top level too; past the budget no source is called and every binding
-keeps its saved value (D11). A source bean answers every request at once, so it must be thread-safe, and it is
-`@ApplicationScoped`, `@Singleton` or `@Dependent`: the names, labels and context keys are read once, when the
-application starts, and checked then (D53). The core sources `core/post-meta`, `core/post-data`, `core/term-data`
-and `core/pattern-overrides` come with the core blocks module (`quarkword-core-blocks`). Without that module a binding
-to a core source keeps its saved value (D50). Sources of an application's own bind as in WordPress.
+against the request's `max-output` budget at its length before escaping, at the top level too; past the budget no source
+is called and every binding keeps its saved value (D11). A source bean answers every request at once, so it must be
+thread-safe, and it is `@ApplicationScoped`, `@Singleton` or `@Dependent`: the names, labels and context keys are read
+once, when the application starts, and checked then (D53). The core sources `core/post-meta`, `core/post-data`,
+`core/term-data` and `core/pattern-overrides` come with the core blocks module (`quarkword-core-blocks`). Without that
+module a binding to a core source keeps its saved value (D50). Sources of an application's own bind as in WordPress.
 
 ### Block supports: the wrapper path
 
