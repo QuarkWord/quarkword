@@ -436,6 +436,20 @@ public class JpaTerms implements Terms {
     }
 
     @Override
+    @Transactional
+    public Optional<TermSnapshot> findForBinding(TermId term, String taxonomy) {
+        Objects.requireNonNull(term, "term");
+        Objects.requireNonNull(taxonomy, "taxonomy");
+        SiteId siteId = site.siteId();
+        Optional<TaxonomyDefinition> definition = taxonomies.find(taxonomy);
+        if (definition.isEmpty()
+                || (!definition.get().publiclyQueryable() && !acting.can(siteId, "read", Optional.empty()))) {
+            return Optional.empty();
+        }
+        return lookups.find(siteId, term, definition.get().key()).map(TermEntity::toSnapshot);
+    }
+
+    @Override
     @Transactional(
             dontRollbackOn = {IllegalArgumentException.class, ForbiddenException.class, UnauthorizedException.class})
     public Optional<TermSnapshot> findBy(String taxonomy, TermField field, String value) {

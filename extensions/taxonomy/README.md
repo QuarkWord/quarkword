@@ -28,7 +28,7 @@ List<TermSnapshot> popular = terms.query(TermQuery.builder().taxonomies("post_ta
 ```
 
 - `Terms`: `create`, `update`, `delete`, `setPostTerms`, `removePostTerms`, `postTerms` (of one post, or of many at
-  once), `publicPostTerms`, `templateTerms`, `find` (with or without a taxonomy), `findBy` (`TermField.ID`, `SLUG`, `NAME`), `exists`,
+  once), `publicPostTerms`, `templateTerms`, `find` (with or without a taxonomy), `findForBinding`, `findBy` (`TermField.ID`, `SLUG`, `NAME`), `exists`,
   `ancestors`, `children`, `query` and `count`.
 - `TermMeta`: `all`, `get`, `add` (with `unique`) and `delete`, WordPress's term meta functions (see
   [Term meta](#term-meta)).
@@ -193,6 +193,14 @@ taxonomies, which are neither publicly queryable nor shown in REST. It reads onl
 theme and area are printed by WordPress in every page that shows the part, so reading them leaks nothing a visitor of
 that page does not see.
 
+`findForBinding` reads a term as WordPress's `core/term-data` block bindings source reads it (the core blocks module
+is its only user): anyone reads a term of a publicly queryable taxonomy, and a caller who holds `read` on the site,
+that is any member, a subscriber included, reads a term of any other registered taxonomy, where `find` asks a
+taxonomy that is neither publicly queryable nor shown in REST for its `assign_terms`. It refuses nothing: an unknown
+taxonomy, a caller without `read` on a taxonomy that is not publicly queryable, an id that names no term of the
+taxonomy and another site's term are each empty. The source prints a term's name, slug, description, parent, count
+and link, which a logged-in member of the site sees there in WordPress too.
+
 `ancestors` and `children` walk the stored parents without a depth limit, as WordPress does: neither function caps
 the walk there, and a cap would cut a deep but valid hierarchy short. Both are loops rather than recursion, so depth
 costs no thread stack, and both remember the terms already met in a set, so a chain costs time linear in its length.
@@ -204,9 +212,9 @@ rules.
 
 `TermMeta` reads and writes the meta of a term, stored on the term's row as `{key: [values]}`, as the posts module's
 `PostMeta` stores post meta: each key holds a list of JSON values in order, keys keep their order, values are matched
-exactly as the JSON values they are. A key that is empty or "0" is refused with false. Keys starting with `_` (after
-any leading characters outside printable ASCII) are protected: only the system identity writes them through
-`TermMeta` (D25). A missing term, one of another site and one of a taxonomy that is not registered are
+exactly as the JSON values they are. A key that is empty or "0" is refused with false. Keys the posts module holds
+protected, as WordPress's `is_protected_meta` does (an underscore first), are written through `TermMeta` only by the
+system identity (D25). A missing term, one of another site and one of a taxonomy that is not registered are
 `invalid_term`. Meta writes move the term's version. Term meta is not shown in REST.
 
 Register a key's sanitize callback (WordPress's `register_term_meta` with a `sanitize_callback`) with a CDI bean

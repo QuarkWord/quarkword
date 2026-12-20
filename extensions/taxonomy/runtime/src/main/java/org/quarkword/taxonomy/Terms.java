@@ -125,6 +125,16 @@ public interface Terms {
     Optional<TermSnapshot> find(TermId term, String taxonomy);
 
     /**
+     * The term with this id in the taxonomy on the current site, as WordPress's {@code core/term-data} block bindings
+     * source reads it: anyone reads a term of a publicly queryable taxonomy, and a caller who holds {@code read} on the
+     * site (any member, a subscriber included) reads a term of any other registered taxonomy, whether or not it is
+     * shown in REST or the caller may assign its terms. Empty, never refused, for an unknown taxonomy, for a caller
+     * without {@code read} when the taxonomy is not publicly queryable, for an id naming no term of the taxonomy, and
+     * for another site's term. Only the term data source uses it.
+     */
+    Optional<TermSnapshot> findForBinding(TermId term, String taxonomy);
+
+    /**
      * A term of the taxonomy by a field (WordPress's {@code get_term_by}); empty for an unknown taxonomy, an empty
      * value, or no match ("0" is a name or slug like any other). An id is read as PHP casts text to an integer, so
      * "5abc" and " 5" name term 5. Several terms of one name under different parents give the one with the lowest id.
