@@ -66,8 +66,8 @@ public class Acting {
     }
 
     /**
-     * Meta keys starting with an underscore are protected: only the system writes them. Leading characters outside
-     * printable ASCII are skipped before the underscore is looked for ({@link MetaRows#protectedKey}).
+     * Meta keys WordPress holds protected (an underscore first, as {@link MetaRows#protectedKey} reads the key) are
+     * written only by the system.
      */
     public void requireUnprotectedKey(String key) {
         if (MetaRows.protectedKey(key) && !system()) {

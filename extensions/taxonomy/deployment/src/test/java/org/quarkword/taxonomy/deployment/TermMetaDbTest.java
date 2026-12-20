@@ -276,10 +276,15 @@ class TermMetaDbTest {
     void protectedKeyRefusedThroughTermMeta() throws Exception {
         assertThatThrownBy(() -> as(admin, () -> meta.add(rock, "_edit_lock", TextNode.valueOf("1"), false)))
                 .isInstanceOf(ForbiddenException.class);
-        // a leading character outside printable ASCII does not hide the underscore
-        assertThatThrownBy(() -> as(admin, () -> meta.add(rock, "\u200B_hidden", TextNode.valueOf("1"), false)))
+        // a leading character whose bytes WordPress skips (a Hebrew letter) does not hide the underscore
+        assertThatThrownBy(() -> as(admin, () -> meta.add(rock, "\u05D0_hidden", TextNode.valueOf("1"), false)))
                 .isInstanceOf(ForbiddenException.class);
         assertThat(all(rock)).isEmpty();
+        // a zero-width space does, as in WordPress: that key is not protected
+        assertThat(as(admin, () -> meta.add(rock, "\u200B_shown", TextNode.valueOf("1"), false)))
+                .isTrue();
+        assertThat(as(Identities.system(), () -> meta.delete(rock, "\u200B_shown")))
+                .isTrue();
         assertThat(as(Identities.system(), () -> meta.add(rock, "_edit_lock", TextNode.valueOf("1"), false)))
                 .isTrue();
         assertThatThrownBy(() -> as(admin, () -> meta.delete(rock, "_edit_lock")))

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import org.quarkword.persistence.runtime.JsonValues;
@@ -22,21 +23,34 @@ public final class MetaRows {
     }
 
     /**
-     * Whether only the system identity may write {@code key}: its first character that is printable ASCII is an
-     * underscore. Leading characters outside printable ASCII (control characters, zero-width spaces, any non-ASCII
-     * character) do not hide the underscore.
+     * Whether only the system identity may write {@code key}, as WordPress's {@code is_protected_meta} decides: of the
+     * key's UTF-8 bytes only printable ASCII ({@code 0x20}-{@code 0x7E}) and the bytes that are letters in Latin-1
+     * ({@code 0xAA}, {@code 0xB5}, {@code 0xBA}, {@code 0xC0}-{@code 0xD6}, {@code 0xD8}-{@code 0xF6},
+     * {@code 0xF8}-{@code 0xFF}) count, and the key is protected when the first byte that counts is an underscore. So a
+     * control character, a tab or DEL does not hide a leading underscore, and neither does a character all of whose
+     * bytes are skipped (most of the Hebrew block, {@code U+05C0}-{@code U+05FF}); a character with a counted byte
+     * does ({@code é}, a zero-width space, any CJK character), as does a space. The rule depends on no locale.
      */
     public static boolean protectedKey(String key) {
-        int length = key.length();
-        int i = 0;
-        while (i < length) {
-            int codePoint = key.codePointAt(i);
-            if (codePoint >= 0x20 && codePoint <= 0x7E) {
-                return codePoint == '_';
+        byte[] bytes = key.getBytes(StandardCharsets.UTF_8);
+        for (byte b : bytes) {
+            int value = b & 0xFF;
+            if (value >= 0x20 && value <= 0x7E) {
+                return value == '_';
             }
-            i += Character.charCount(codePoint);
+            if (latin1Letter(value)) {
+                return false;
+            }
         }
         return false;
+    }
+
+    /** Whether the byte {@code value} is a letter as a Latin-1 character. */
+    private static boolean latin1Letter(int value) {
+        return value == 0xAA
+                || value == 0xB5
+                || value == 0xBA
+                || (value >= 0xC0 && value <= 0xFF && value != 0xD7 && value != 0xF7);
     }
 
     /** A copy of a stored meta value; anything that is not an object counts as no meta. */

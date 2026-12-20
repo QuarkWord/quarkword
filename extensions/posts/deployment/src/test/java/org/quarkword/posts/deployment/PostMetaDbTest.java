@@ -170,15 +170,23 @@ class PostMetaDbTest {
     }
 
     @Test
-    void anUnderscoreAfterNonPrintableCharactersStillProtectsTheKey() {
+    void keysAreProtectedAsWordPressJudgesThem() throws Exception {
         SiteId site = TestData.site(dataSource);
         UserId editor = TestData.memberOfMain(dataSource, "editor");
         PostId post = postBy(site, editor, "publish");
-        String key = new String(Character.toChars(0x200B)) + "_secret";
-        assertThatThrownBy(() -> Identities.onSite(
-                        site, Identities.user(editor), () -> meta.add(post, key, IntNode.valueOf(1), false)))
-                .isInstanceOf(ForbiddenException.class)
-                .hasMessage("the meta key " + key + " is protected");
+        // a tab and a Hebrew letter (whose bytes WordPress skips) do not hide the underscore
+        for (String key : new String[] {"\t_secret", "\u05D0_secret"}) {
+            assertThatThrownBy(() -> Identities.onSite(
+                            site, Identities.user(editor), () -> meta.add(post, key, IntNode.valueOf(1), false)))
+                    .isInstanceOf(ForbiddenException.class)
+                    .hasMessage("the meta key " + key + " is protected");
+        }
+        // a zero-width space and an accented letter do, as in WordPress: those keys are not protected
+        for (String key : new String[] {"\u200B_secret", "\u00E9_secret"}) {
+            assertThat(Identities.onSite(
+                            site, Identities.user(editor), () -> meta.add(post, key, IntNode.valueOf(1), false)))
+                    .isTrue();
+        }
     }
 
     @Test

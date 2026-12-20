@@ -71,7 +71,7 @@ public record MetaKeyDefinition(
         return restName.orElse(key);
     }
 
-    /** Whether the key is protected: its first printable character is an underscore. */
+    /** Whether the key is protected, as WordPress's {@code is_protected_meta} decides. */
     public boolean isProtected() {
         return MetaRows.protectedKey(key);
     }

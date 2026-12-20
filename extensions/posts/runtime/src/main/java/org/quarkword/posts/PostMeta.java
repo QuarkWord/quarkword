@@ -8,9 +8,10 @@ import org.quarkword.core.PostId;
 /**
  * Post meta of the current site, as WordPress's meta functions behave: each key holds a list of values. A key that
  * is empty or "0" is refused with false, as WordPress refuses it. A public post's meta can be read by anyone; any other
- * post's needs {@code read_post}, as WordPress's REST API decides. Writes need {@code edit_post}; keys starting with
- * {@code _} (after any leading characters outside printable ASCII) are protected and written only by the system
- * identity (and by QuarkWord's own services). A post of another site, or none, is {@code invalid_post}.
+ * post's needs {@code read_post}, as WordPress's REST API decides. Writes need {@code edit_post}; keys WordPress's
+ * {@code is_protected_meta} holds protected (the first of the key's UTF-8 bytes that is printable ASCII or a Latin-1
+ * letter is {@code _}) are written only by the system identity (and by QuarkWord's own services). A post of another
+ * site, or none, is {@code invalid_post}.
  *
  * <p>Unlike WordPress, values are matched exactly, as the JSON values they are stored as: WordPress compares a value
  * with the stored text under MySQL's case-insensitive collation, so there "Red" also matches "red". There is no

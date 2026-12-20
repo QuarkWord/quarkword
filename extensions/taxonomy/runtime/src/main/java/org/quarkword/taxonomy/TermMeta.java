@@ -10,8 +10,9 @@ import org.quarkword.core.TermId;
  * A key that is empty or "0" is refused with false, as WordPress refuses it. A key registered with a
  * {@link TermMetaKeyProvider} is sanitized first, as {@code add_term_meta} sanitizes it. Reads follow the read rule of
  * {@link Terms#find(TermId)}: anyone for a taxonomy that is publicly queryable or shown in REST, otherwise the
- * taxonomy's {@code assign_terms}. Writes need {@code edit_term} on the term; keys starting with {@code _} (after any
- * leading characters outside printable ASCII) are protected and written only by the system identity. A term that is
+ * taxonomy's {@code assign_terms}. Writes need {@code edit_term} on the term; keys WordPress's
+ * {@code is_protected_meta} holds protected (see the posts module's {@code MetaRows.protectedKey}) are written only by
+ * the system identity. A term that is
  * missing, of another site or of a taxonomy that is not registered is {@code invalid_term}. Refusals come before any
  * write and leave the caller's transaction usable.
  *
