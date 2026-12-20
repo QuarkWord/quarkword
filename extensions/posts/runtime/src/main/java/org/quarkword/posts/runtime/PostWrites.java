@@ -106,9 +106,16 @@ public class PostWrites {
 
     /** Inserts a post: WordPress's {@code wp_insert_post} for a new post. */
     PostSnapshot insert(SiteId siteId, PostChanges changes) {
+        return insert(siteId, changes, acting.saveFilters(siteId));
+    }
+
+    /**
+     * {@link #insert(SiteId, PostChanges)} with the given save filters in place of the caller's: for QuarkWord's own
+     * writes that WordPress makes with its filters removed (the oEmbed cache posts).
+     */
+    PostSnapshot insert(SiteId siteId, PostChanges changes, SaveFilters filters) {
         Instant now = PostDates.now(clock);
         ZoneId zone = site.zone();
-        SaveFilters filters = acting.saveFilters(siteId);
         String type = PostRules.type(changes.type().orElse(""));
         String title = contentSanitizer.title(changes.title().orElse(""), filters);
         String content = contentSanitizer.content(changes.content().orElse(""), filters);
@@ -224,6 +231,14 @@ public class PostWrites {
     }
 
     /**
+     * {@link #update(SiteId, PostEntity, PostChanges)} with the given save filters in place of the caller's: for
+     * QuarkWord's own writes that WordPress makes with its filters removed (the oEmbed cache posts).
+     */
+    PostSnapshot update(SiteId siteId, PostEntity row, PostChanges changes, SaveFilters filters) {
+        return update(siteId, row, changes, stored -> {}, () -> {}, true, filters);
+    }
+
+    /**
      * {@link #update(SiteId, PostEntity, PostChanges)} with {@code beforeWrite} run on the row first once the save
      * writes, so a save refused before writing leaves the row as it was, and {@code afterWrite} run once the row is
      * written, before the save is announced. An attachment's update is announced as edited only when
@@ -236,10 +251,20 @@ public class PostWrites {
             Consumer<PostEntity> beforeWrite,
             Runnable afterWrite,
             boolean announceEdit) {
+        return update(siteId, row, changes, beforeWrite, afterWrite, announceEdit, acting.saveFilters(siteId));
+    }
+
+    private PostSnapshot update(
+            SiteId siteId,
+            PostEntity row,
+            PostChanges changes,
+            Consumer<PostEntity> beforeWrite,
+            Runnable afterWrite,
+            boolean announceEdit,
+            SaveFilters filters) {
         Instant now = PostDates.now(clock);
         ZoneId zone = site.zone();
         PostSnapshot before = row.toSnapshot();
-        SaveFilters filters = acting.saveFilters(siteId);
         String type = PostRules.type(changes.type().orElse(before.type()));
         String title = contentSanitizer.title(changes.title().orElse(before.title()), filters);
         String content = contentSanitizer.content(changes.content().orElse(before.content()), filters);

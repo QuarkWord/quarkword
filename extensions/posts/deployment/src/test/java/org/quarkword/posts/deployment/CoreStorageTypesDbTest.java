@@ -143,6 +143,7 @@ class CoreStorageTypesDbTest {
                         "post",
                         "page",
                         "attachment",
+                        "oembed_cache",
                         "wp_block",
                         "wp_template",
                         "wp_template_part",

@@ -15,7 +15,16 @@ public final class BuiltInPostTypes {
     private BuiltInPostTypes() {}
 
     public static List<PostTypeDefinition> all() {
-        return List.of(post(), page(), attachment(), block(), template(), templatePart(), globalStyles(), navigation());
+        return List.of(
+                post(),
+                page(),
+                attachment(),
+                oembedCache(),
+                block(),
+                template(),
+                templatePart(),
+                globalStyles(),
+                navigation());
     }
 
     private static PostTypeDefinition post() {
@@ -317,6 +326,26 @@ public final class BuiltInPostTypes {
                 .supports(List.of("title", "editor", "revisions"))
                 .showInRest(true)
                 .restBase("navigation")
+                .noQueryVar()
+                .rewrite(false)
+                .builtIn()
+                .build();
+    }
+
+    /**
+     * Where an embed rendered without a post keeps its oEmbed answer ({@link org.quarkword.posts.OEmbedCachePosts}):
+     * not public, no UI, no REST, the supports of an empty list (title, editor, autosave).
+     */
+    private static PostTypeDefinition oembedCache() {
+        return PostTypeDefinition.builder("oembed_cache")
+                .labels(ordered("name", "oEmbed Responses", "singular_name", "oEmbed Response"))
+                .publicly(false)
+                .hierarchical(false)
+                .showUi(false)
+                .capabilityType("post")
+                .mapMetaCap(true)
+                .supports(List.of())
+                .showInRest(false)
                 .noQueryVar()
                 .rewrite(false)
                 .builtIn()

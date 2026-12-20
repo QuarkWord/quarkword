@@ -284,12 +284,29 @@ WordPress creates this menu during the first page view of a navigation without a
 never writes during a page view (core-blocks D69), so the menu is created only by the REST fallback route
 (rest-wp-v2) and at the end of an import (import-wxr).
 
+### The oEmbed cache posts
+
+`OEmbedCachePosts` holds WordPress's `oembed_cache` posts of the current site: where the content renderer
+(blocks-render) keeps the oEmbed answer of an embed rendered without a post. Each post is named (its slug) by the
+cache key, published, untitled, with comments and pings closed, and holds the HTML or `{{unknown}}` as its content.
+`find(key)` answers the content of the published post of that name. `store(key, html)` updates the post's content and
+modification time (its date and author are kept), or creates it; `storeUnknown(key)` creates it with `{{unknown}}`
+only when there is none. A new post's author is the current user, none for a visitor, as WordPress writes it. No
+capability is checked and the content is stored without the caller's save filters (WordPress stores it with kses
+removed). Each write is a transaction of its own: it takes the current user's profile lock and the site's post lock,
+then reads the post again, so concurrent writers of one key leave one post. A write that fails (a refused lock, a
+database error) is logged and changes nothing, and never fails the caller; a read that fails is logged and answers
+nothing. While a cache post of another status (draft, private, pending, trash) holds the key's name nothing is written
+(WordPress would add a post named `<key>-2`, `-3`, … on every render; blocks-render D54). A key other than 1 to 200
+lower-case ASCII letters, digits, `-` or `_` names no post. Deleting a user keeps the cache posts it caused, as
+WordPress keeps them; WordPress keeps the deleted user's id as their author, QuarkWord leaves them without one.
+
 ### Import writes
 
 `PostImports` makes the writes WordPress's importer makes below `wp_insert_post`. Each needs the `import` capability on
 the current site; a write also needs a post of that site, joins the caller's transaction, and takes the site's post
-lock and the post's row lock. None changes the modification date, fires a save event or makes a revision. Meta, parent and text
-writes move the version, so an editor's save based on an older read is refused.
+lock and the post's row lock. None changes the modification date, fires a save event or makes a revision. Meta, parent
+and text writes move the version, so an editor's save based on an older read is refused.
 
 - `addMeta(post, entries, skipIdentical)`: `add_post_meta` for each entry in order, protected keys and duplicates
   included; an empty or `"0"` key is skipped. With `skipIdentical`, an entry is skipped when its key held an equal value
@@ -313,10 +330,12 @@ there is no write for it.
 
 ### Post types and statuses
 
-The built-in types are `post`, `page`, `attachment`, `wp_block`, and the four types that store what the site editor
-writes: `wp_template`, `wp_template_part`, `wp_global_styles` and `wp_navigation`, with WordPress's labels, flags,
-supports and capabilities (all but `wp_global_styles`'s reading need `edit_theme_options`). `wp_navigation` is shown in
-REST at `navigation`, as in WordPress; the other three are not yet (D43). The built-in statuses are WordPress's twelve
+The built-in types are `post`, `page`, `attachment`, `wp_block`, the four types that store what the site editor
+writes: `wp_template`, `wp_template_part`, `wp_global_styles` and `wp_navigation`, and `oembed_cache`, with
+WordPress's labels, flags, supports and capabilities (all but `wp_global_styles`'s reading need `edit_theme_options`).
+`wp_navigation` is shown in REST at `navigation`, as in WordPress; the other three are not yet (D43). `oembed_cache`
+holds the oEmbed answers of embeds rendered without a post (`OEmbedCachePosts`, below); it is not public, has no UI and
+is never shown in REST, front queries or searches, as in WordPress. The built-in statuses are WordPress's twelve
 (`publish`, `future`, `draft`, `pending`, `private`, `trash`, `auto-draft`, `inherit` and the four `request-*`
 statuses). Register a type with `@PostType` on any application class, or from an extension with core's
 `PostTypeBuildItem`, which takes every argument; register a status with `PostStatusBuildItem`. Arguments not given take
@@ -614,7 +633,7 @@ for a save. A lock refresh therefore takes the site's post lock for a moment eve
 | D7 | Search, the exact-title condition and ordering by title ignore case and not accents, on both databases, and ordering by title, name or type follows code points on both (PostgreSQL compares those under `ucs_basic`, MySQL's columns are `utf8mb4_bin`); WordPress follows the database collation (on MySQL's defaults it ignores accents too). On PostgreSQL, case is ignored through `lower()`, which follows the database's locale: under the `C` locale only ASCII capitals are lowered. |
 | D8 | `stick` makes only a post of type `post` without a password sticky; `PostImports.stick` (which needs the `import` capability) makes any post sticky, pages and password-protected posts included, as WordPress's importer does, and `unstick` unsticks any sticky post whatever its type. `stickyPosts` lists ids in id order. WordPress's `stick_post` accepts any id and keeps insertion order, so whatever follows that order follows id order here: a Query block with `sticky` `only` lists its posts by `post__in` in id order (for an `orderBy` of `post__in`, or `post__in` among other keys). |
 | D9 | A post type or status registered twice fails the build; WordPress replaces the earlier registration. Status names longer than 20 characters are refused when registered, as type keys are; WordPress fails only when a post is saved with one. |
-| D10 | The built-in types are `post`, `page`, `attachment`, `wp_block`, `wp_template`, `wp_template_part`, `wp_global_styles` and `wp_navigation`; WordPress's other built-in types come with the modules that use them. |
+| D10 | The built-in types are `post`, `page`, `attachment`, `wp_block`, `wp_template`, `wp_template_part`, `wp_global_styles`, `wp_navigation` and `oembed_cache`; WordPress's other built-in types come with the modules that use them. |
 | D11 | The guid is the permalink at insert time as WordPress writes it; it follows the link builder installed (plain without the front module), so without the front module a post published under a pretty permalink structure still gets the plain `home/?p=<id>` form. |
 | D12 | Post ids are unique across the network; WordPress numbers posts per site. |
 | D13 | No pingback or enclosure markers (`_pingme`, `_encloseme`) are written, and nothing about comments happens yet (deleting a post deletes no comments). |

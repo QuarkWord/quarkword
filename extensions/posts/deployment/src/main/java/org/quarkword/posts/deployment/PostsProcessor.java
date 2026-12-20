@@ -27,6 +27,7 @@ import org.quarkword.core.deployment.spi.PostTypeBuildItem;
 import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
 import org.quarkword.core.deployment.spi.SiteScopedTableBuildItem;
 import org.quarkword.posts.AdjacentPosts;
+import org.quarkword.posts.OEmbedCachePosts;
 import org.quarkword.posts.PostArchives;
 import org.quarkword.posts.PostAuthors;
 import org.quarkword.posts.PostMeta;
@@ -63,7 +64,8 @@ class PostsProcessor {
                 PostPermissions.class,
                 PostAuthors.class,
                 AdjacentPosts.class,
-                PostArchives.class);
+                PostArchives.class,
+                OEmbedCachePosts.class);
     }
 
     @BuildStep

@@ -79,6 +79,7 @@ class RegistriesDbTest {
                         "post",
                         "page",
                         "attachment",
+                        "oembed_cache",
                         "wp_block",
                         "wp_template",
                         "wp_template_part",
@@ -198,8 +199,10 @@ class RegistriesDbTest {
                 .containsExactly("title", "excerpt", "editor", "revisions", "custom-fields", "autosave");
         soft.assertThat(types.find("page").orElseThrow().restBase()).contains("pages");
         soft.assertThat(types.find("wp_block").orElseThrow().restBase()).contains("blocks");
-        soft.assertThat(types.all().subList(0, 4))
-                .allSatisfy(type -> assertThat(type.showInRest()).as(type.key()).isTrue());
+        soft.assertThat(List.of("post", "page", "attachment", "wp_block"))
+                .allSatisfy(key -> assertThat(types.find(key).orElseThrow().showInRest())
+                        .as(key)
+                        .isTrue());
         soft.assertThat(types.find("attachment").orElseThrow().showInNavMenus()).isFalse();
         soft.assertThat(types.find("post").orElseThrow().showInNavMenus()).isTrue();
         soft.assertAll();
