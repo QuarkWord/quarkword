@@ -88,6 +88,19 @@ public class JpaPostPermissions implements PostPermissions {
 
     @Override
     @Transactional
+    public boolean publiclyViewable(PostSnapshot post) {
+        Objects.requireNonNull(post, "post");
+        if (!post.site().equals(site.siteId())) {
+            // another site's post is never viewable here, whatever its status
+            return false;
+        }
+        String status = facts.of(post).effectiveStatus();
+        return types.find(post.type()).map(PostPermissions::typeViewable).orElse(false)
+                && statuses.find(status).map(PostPermissions::statusViewable).orElse(false);
+    }
+
+    @Override
+    @Transactional
     public boolean restReadable(SecurityIdentity caller, PostSnapshot post) {
         Objects.requireNonNull(post, "post");
         SiteId owner = post.site();

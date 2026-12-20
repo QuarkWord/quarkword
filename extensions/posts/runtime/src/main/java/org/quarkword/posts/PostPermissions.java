@@ -98,6 +98,15 @@ public interface PostPermissions {
      */
     List<String> restStatuses();
 
+    /**
+     * WordPress's {@code is_post_publicly_viewable} for a post of the bound site: its type is viewable
+     * ({@link #typeViewable}) and its effective status is viewable ({@link #statusViewable}). An attachment with the
+     * status {@code inherit} takes its parent's effective status, or {@code publish} without a parent; a trashed
+     * parent counts with its status before trashing. An unregistered type or status is not viewable, and a post of
+     * another site than the bound one never is. Nothing about the caller is checked.
+     */
+    boolean publiclyViewable(PostSnapshot post);
+
     /** WordPress's viewable post type: publicly queryable, or built in and public. */
     static boolean typeViewable(PostTypeDefinition type) {
         return type.publiclyQueryable() || (type.builtIn() && type.publicly());

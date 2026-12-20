@@ -242,6 +242,58 @@ class PostPermissionsDbTest {
     }
 
     @Test
+    void publiclyViewableIsAViewableTypeAndEffectiveStatus() throws Exception {
+        PostSnapshot page = snapshot(TestData.post(dataSource, TestData.MAIN, "page", "publish", "", "page"));
+        PostSnapshot pattern = snapshot(TestData.post(dataSource, TestData.MAIN, "wp_block", "publish", "", "pattern"));
+        PostSnapshot trashed = snapshot(TestData.post(dataSource, TestData.MAIN, "post", "trash", "", "trashed"));
+        PostSnapshot orphan = attachment(null);
+        PostSnapshot ofDraft = attachment(carolsDraft.id());
+        PostSnapshot ofPublished = attachment(carolsPublished.id());
+        SiteId other = TestData.site(dataSource);
+        PostId foreignId = TestData.post(dataSource, other, "post", "publish", "", "elsewhere");
+        PostSnapshot foreign = Identities.onSite(
+                other,
+                Identities.system(),
+                () -> posts.findPost(other, foreignId)
+                        .map(PostEntity::toSnapshot)
+                        .orElseThrow());
+        // the same answer whoever asks: nothing about the caller is checked
+        for (SecurityIdentity who : List.of(anonymous, erin, administrator)) {
+            assertThat(as(who, () -> permissions.publiclyViewable(carolsPublished)))
+                    .isTrue();
+            assertThat(as(who, () -> permissions.publiclyViewable(page))).isTrue();
+            assertThat(as(who, () -> permissions.publiclyViewable(orphan))).isTrue();
+            assertThat(as(who, () -> permissions.publiclyViewable(ofPublished))).isTrue();
+            for (PostSnapshot hidden : List.of(carolsDraft, carolsPrivate, pattern, trashed, ofDraft, foreign)) {
+                assertThat(as(who, () -> permissions.publiclyViewable(hidden)))
+                        .as(hidden.title())
+                        .isFalse();
+            }
+        }
+        // asked on its own site, the other site's post is viewable
+        assertThat(Identities.onSite(other, Identities.system(), () -> permissions.publiclyViewable(foreign)))
+                .isTrue();
+    }
+
+    /** An attachment with the status inherit, attached to {@code parent} (none when null). */
+    private PostSnapshot attachment(PostId parent) throws Exception {
+        PostId id = TestData.post(dataSource, TestData.MAIN, "attachment", "inherit", "", "attachment");
+        if (parent != null) {
+            Jdbc.update(dataSource, "update qw_post set parent_id = ? where id = ?", parent.value(), id.value());
+        }
+        return snapshot(id);
+    }
+
+    private PostSnapshot snapshot(PostId id) throws Exception {
+        return Identities.onSite(
+                TestData.MAIN,
+                Identities.system(),
+                () -> posts.findPost(TestData.MAIN, id)
+                        .map(PostEntity::toSnapshot)
+                        .orElseThrow());
+    }
+
+    @Test
     void anExplicitIdentityIsUsedInsteadOfTheCurrentOne() throws Exception {
         assertThat(as(erin, () -> permissions.canCreate(Identities.user(daveId), "post")))
                 .isTrue();
