@@ -40,10 +40,12 @@ class ItParityMetaKeysDbTest {
 
     @Test
     void parityMetaKeysAreRegistered() {
-        // keys for every type first, then the post type's in registration order
+        // keys for every type first, then the post type's in registration order; the application's own
+        // qw_it_every (read by its bound paragraph) comes before the fixture keys
         assertThat(meta.restKeys("post"))
                 .extracting(MetaKeyDefinition::key)
-                .containsExactly("qw_every", "footnotes", "qw_pub", "_qw_prot", "qw_url", "qw_multi", "qw_dflt");
+                .containsExactly(
+                        "qw_it_every", "qw_every", "footnotes", "qw_pub", "_qw_prot", "qw_url", "qw_multi", "qw_dflt");
         assertThat(meta.keys("post"))
                 .extracting(MetaKeyDefinition::key)
                 .contains("qw_hidden")
