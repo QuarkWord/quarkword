@@ -116,9 +116,24 @@ A handle it does not register is dropped when enqueued, as `wp_enqueue_style` dr
 
 The renderers and block filters live in `org.quarkword.coreblocks.runtime.blocks`. Each is a bean the render pipeline
 finds by itself; nothing needs configuring.
+
+Block bindings (`metadata.bindings`) are processed by blocks-render before a block's renderer runs (see its README,
+"Block bindings"). The attributes a binding may set are WordPress's fixed list: paragraph, heading and list-item
+`content`; image `id`, `url`, `title`, `alt` and `caption`; button `url`, `text`, `linkTarget` and `rel`; post-date
+`datetime`; navigation-link and navigation-submenu `url`. A bound value of a rich-text attribute (paragraph, heading
+and list-item `content`, image `caption`, button `text`) replaces, after `wp_kses_post`, what the block's element (the
+first `p`, `h1`–`h6`, `li`, `figcaption`, or `a` or `button`) holds in the saved markup, up to the first inner block
+it holds; a bound image `url`, `alt` or `title` is set on the first `img`, and a bound button `url`, `linkTarget` or
+`rel` on the first `a` (`href`, `target`, `rel`), URLs through `esc_url` (a value it empties, such as a `javascript:`
+URL, keeps the saved one) and other values entity-escaped, `true` as a bare attribute and `false` removing it. Image
+`id`, post-date `datetime` and the navigation `url` change no markup: they reach the renderer only, which sees every
+bound value, as each block's entry below says. Any other binding changes nothing. The core sources (`core/post-meta`,
+`core/post-data`, `core/term-data`, `core/pattern-overrides`) are not registered yet, so a binding to one keeps the
+saved value and only an application's own sources bind (blocks-render D50).
 - `core/heading` (`HeadingRenderer`) and `core/list` (`ListRenderer`): the class `wp-block-heading` goes on the
   content's first `h1` to `h6` tag, and `wp-block-list` on its first `ol` or `ul` tag, wherever the tag is. Empty
-  content and content without such a tag come back as they are. They read nothing but the content.
+  content and content without such a tag come back as they are. They read nothing but the content. A heading's bound
+  `content` is already in the content they get.
 - `core/shortcode` (`ShortcodeBlockRenderer`): `wpautop` over the saved text, nothing else; its shortcodes expand when
   `the_content` runs `do_shortcode`, as in WordPress.
 - `core/button` (`ButtonRenderer`): a button whose content has tags but no link or button element, or whose first
@@ -128,7 +143,9 @@ finds by itself; nothing needs configuring.
   values) and `--wp--block-button--width: <n>`; otherwise `width: <value>`, or
   `width: var(--wp--preset--dimension--<slug>)` for a dimension preset. Presets are looked up in the button's own
   `dimensionSizes` setting only (custom, then theme, then default; the first preset with the slug answers), as
-  WordPress does. A width that is not one declaration safecss keeps as it is is left out (D7).
+  WordPress does. A width that is not one declaration safecss keeps as it is is left out (D7). A bound `text`, `url`,
+  `linkTarget` or `rel` is already in the content it gets, so a button whose `url` is bound to `""` writes
+  `href=""`.
 - `core/file` (`FileRenderer`): with a truthy `displayPreview` it queues the script module
   `@wordpress/block-library/file/view`, puts `data-wp-interactive="core/file"` on the content's first tag, and gives
   the first `object` after it `data-wp-bind--hidden="!state.hasPdfPreview"`, `hidden` and the label
@@ -149,9 +166,12 @@ finds by itself; nothing needs configuring.
   empty or `0` one, renders nothing. With a binding of `id` (`metadata.bindings.id`) and an `id`, a class not already
   holding `wp-image-<id>` has each `wp-image-<digits>` rewritten to it; a gallery image's `data-id` goes on the `img`
   (the bound id when there is one), escaped as given. When the `caption` attribute is empty, the first `figcaption`
-  after the `img` is cut if it holds nothing but comments (D9). The renderer records per image whether the lightbox
-  applies (a saved `lightbox` wins, else the theme's `core/image` lightbox setting; `enabled` must be the boolean
-  `true` and the image unlinked) and, when it does, queues the script module `@wordpress/block-library/image/view`.
+  after the `img` is cut if it holds nothing but comments (D9). A bound `url`, `alt`, `title` or `caption` is already in
+  the content it gets and in its attributes: an image whose `url` is bound to `""` has an empty `src` and renders
+  nothing, and one whose `caption` is bound to `""` loses its emptied `figcaption`. The renderer records per image
+  whether the lightbox applies (a saved `lightbox` wins, else the theme's `core/image` lightbox setting; `enabled` must
+  be the boolean `true` and the image unlinked) and, when it does, queues the script module
+  `@wordpress/block-library/image/view`.
   It reads nothing but the block and the global settings; the classic theme's outer container and duotone are
   blocks-render's `render_block_core/image` filters.
 - The image lightbox (`ImageLightboxFilter`, WordPress's `render_block_core/image` filter at priority 15): for an image
@@ -876,7 +896,8 @@ no-results and total) each build the query from the block context's `query` and 
   `user_url`, `user_firstname` and `user_lastname` read as empty (see Limits). On a post type archive, a link whose `url` is exactly the type's
   archive link is current. The `href` is written when `url` is set, after WordPress's `maybe_urldecode` (the whole
   URL is `rawurldecode`d once when a query value is still encoded after parsing) and `esc_url`, so `javascript:`,
-  `data:` and `vbscript:` give `href=""`; `target="_blank"` only for an `opensInNewTab` of exactly `true`, with no
+  `data:` and `vbscript:` give `href=""` (a bound `url` is the `url` here, so a bound value `esc_url` empties, such as
+  a date text, gives `href=""` too); `target="_blank"` only for an `opensInNewTab` of exactly `true`, with no
   `rel` added; `rel` and `title` attribute-escaped when set, the legacy `nofollow` as `rel="nofollow"`; the label and
   a non-empty `description` through `wp_kses_post`. Security note: a link's URL is checked only by `esc_url`, as in
   WordPress, so an editor's link may lead anywhere a plain `<a href>` may.
@@ -1359,7 +1380,7 @@ blocks module's, and the oEmbed limit blocks-render's:
   read) and renders the same block markup in an application whose global
   settings are WordPress's own for that theme. It compares the html, the queued styles and script modules, the
   interactivity state and config, the `block-supports` styles and the footer of the module's hand cases on every theme
-  and of thirteen generated families (2,000 cases each, seeded) on the classic theme;
+  and of nineteen generated families (2,000 cases each, seeded) on the classic theme;
   `markup-parity-known-differences.txt` lists its deliberate differences.
 - `integration-tests/core-blocks` renders with the data and the front module and compares the renders with WordPress
   7.1.3 on a real database (`RenderParityDbTest`, `-Pwp-parity`, PostgreSQL and MySQL), for the groundwork cases and
@@ -1379,6 +1400,13 @@ blocks module's, and the oEmbed limit blocks-render's:
   data in the image, renders a heading, an icon, a gallery, a post title, a literal post date, a time to read and the
   list blocks (a search title, a tag cloud and a terms query's names and counts) as WordPress renders them, and stops a
   block that renders itself at the request's render depth.
+- Bound attributes have hand tests with values taken from WordPress 7.1.3 runs, through a test binding source
+  (`qw-test/echo`, registered on both sides, which gives its argument `v`): `BoundRenderersTest` checks what the image,
+  button, post-date and navigation-link renderers make of bound values, and `HostileBindingsTest` that hostile bound
+  values (scripts, event handlers, `javascript:` and `data:` links, attribute break-outs, NULs, a megabyte) reach the
+  page as WordPress writes them, each render within its bound. The markup family `bindings` has hand cases on the three
+  themes (the saved shapes of the rich-text replacement, broken ones included) and 2,000 generated blocks on
+  `qwclassic`, and `f6-bindings.json` holds the render cases.
 - Each post block has hand tests (`<Block>DbTest`, on PostgreSQL and MySQL) with values taken from WordPress 7.1.3
   runs. `PostBlocksVisibilityDbTest` checks what each post block shows of a post the viewer may not read,
   `HostilePostAttributesTest` their hostile attributes, and `PostBlocksIsolationDbTest` that two requests' avatars and
@@ -1498,7 +1526,7 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D6 | A render's queued styles list `wp-img-auto-sizes-contain` when the content filters first run in the request (blocks-render's D21); WordPress enqueues it first in the page's head (`wp_head`, priority 0). A page prints it where WordPress does. |
 | D7 | A saved button width is written only when it is one CSS declaration that WordPress's `safecss_filter_attr` keeps as it is and that holds no `;`, even inside quotes (where safecss ends a declaration all the same); otherwise the whole width is left out (no `has-custom-width`, no declaration). WordPress writes the value raw, attribute-escaped only, so `1px;color:red` gives `style="width: 1px;color:red;"`: an author without `unfiltered_html` adds a declaration of their choosing. Percentages (written as a number) and dimension presets (written as a CSS variable) are unaffected. |
 | D8 | A button width saved as a list or an object, or a button dimension preset whose size is a list or an object, renders as if no width were saved. WordPress stops the page with a `TypeError`. |
-| D9 | An image's empty caption is cut on the real `figcaption` of the markup the earlier steps wrote. WordPress measures the `figcaption` before it writes the `data-id` or the rewritten class and cuts at those offsets afterwards, so a gallery image of id 7 with an empty caption renders `<img data-id="7" src="…" alt="" class="w/figcaption></figure>` and a saved data-id `123456789` renders `… alt="" ption"></figcaption></figure>`. |
+| D9 | An image's empty caption is cut on the real `figcaption` of the markup the earlier steps wrote. The same holds for a `figcaption` a bound `caption` of `""` empties. WordPress measures the `figcaption` before it writes the `data-id` or the rewritten class (a bound `id` included) and cuts at those offsets afterwards, so a gallery image of id 7 with an empty caption renders `<img data-id="7" src="…" alt="" class="w/figcaption></figure>` and a saved data-id `123456789` renders `… alt="" ption"></figcaption></figure>`. |
 | D10 | The image lightbox puts its trigger button right after the figure's first `img` tag, once, and every `img` keeps its markup. WordPress writes it with a regular expression that replaces every `<img…>` text of the output by the first one's text followed by the trigger: an `alt` holding `>` ends the match early, `$1` and `\0` in the first `img` are expanded as back references, and an `<img` text in a comment, an `img` before the figure or a second `img` (in the caption) is replaced by the first `img` with the trigger. So `<img src="a$1\0.jpg" alt="a>b">` followed by a caption's `<img src="emoji.png">` renders, in WordPress, the first `img` cut at `a>`, the trigger inside its `alt`, and the caption's `img` replaced. When the output holds no lower-case `<img` text (an upper-case `IMG` tag alone), both write no trigger. |
 | D11 | A cover focal point coordinate that is a list, an object or a text starting with no number (`"a"`, `""`, `" "`) makes the whole focal point count as absent: no `data-object-position` or `object-position`, and `background-position:50% 50%`. WordPress stops the page with a `TypeError`. A missing coordinate and a text that starts with a number (`"1abc"`) are read as WordPress reads them (0, and the leading number). |
 | D12 | A footnote entry that is a text, or whose `content` is a list or an object, is skipped, and the footnotes after it are numbered without it; with none left the block writes nothing. A `footnotes` meta stored as a list or an object rather than as text counts as none. WordPress stops the page with a `TypeError` in each of these cases. Entries on which WordPress only warns (a number, `null`, a boolean or a list as an entry, a missing `id` or `content`, an `id` that is a list or an object) are written as WordPress writes them. |
