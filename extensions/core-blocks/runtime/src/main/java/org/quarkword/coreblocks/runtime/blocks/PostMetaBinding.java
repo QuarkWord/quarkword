@@ -29,12 +29,20 @@ import org.quarkword.posts.RegisteredMeta;
  *       (only those without a {@code postType}), and must not be protected (as WordPress's
  *       {@code is_protected_meta} judges it, {@code MetaKeyDefinition.isProtected}). Any other key gives no value: a
  *       block never prints internal meta.
+ *   <li>WordPress finds the key's registration in the type's keys followed by every type's, merged as PHP's
+ *       {@code array_merge} merges them: keys that are PHP integers ({@code "1"}, {@code "-2"}; not {@code "01"}) are
+ *       numbered 0, 1, … in that order, so an integer key finds the registration of whichever integer key took its
+ *       number. That registration must be shown in REST too, so a registered integer key whose number holds no such
+ *       registration gives no value, as in WordPress. Where it finds one, WordPress prints an integer key that is not
+ *       registered or not shown in REST; such a key gives no value here (core-blocks D87).
  *   <li>The value is the key's first stored value, raw (escaping is the replacement's), as PHP's string of a scalar
  *       ({@code true} is {@code 1}, {@code false} is {@code ""}); a stored list or map is a value WordPress cannot
  *       write, so the saved value stays. With nothing stored, the key's registered default for the post's type, else
  *       {@code ""}.
  *   <li>An id that names no post, once the global post passed the checks, reads as a missing post: the default of
- *       the key registered for every type, else {@code ""} (core-blocks D85 for a negative id).
+ *       the key registered for every type, else {@code ""}; an id that is no number, or whose PHP {@code (int)} is 0
+ *       ({@code "0.5"}), gives {@code false} instead, as WordPress's {@code get_post_meta} does. A negative id reads
+ *       the post with the positive id when the viewer may read it, and a missing post otherwise (core-blocks D85).
  *   <li>A key given as a non-empty list or map, for a post that passed the checks, is a value WordPress cannot read
  *       (it fails the page): the saved value stays.
  * </ul>
@@ -86,8 +94,8 @@ public class PostMetaBinding implements BlockBindingSource {
         if (!PhpValues.truthy(key)) {
             return BindingValue.NONE;
         }
-        BindingPosts.Resolved post =
-                BindingPosts.resolve(BindingPosts.id(call, SOURCE), renders.scope(), chains, lookups, permissions);
+        JsonNode id = BindingPosts.id(call, SOURCE);
+        BindingPosts.Resolved post = BindingPosts.resolveForMeta(id, renders.scope(), chains, lookups, permissions);
         if (!(post instanceof BindingPosts.Readable) && !(post instanceof BindingPosts.Missing)) {
             return BindingValue.NONE;
         }
@@ -101,17 +109,64 @@ public class PostMetaBinding implements BlockBindingSource {
         Optional<MetaKeyDefinition> registered = meta.restKeys(postType(call)).stream()
                 .filter(definition -> definition.key().equals(name.get()))
                 .findFirst();
-        if (registered.isEmpty() || registered.get().isProtected()) {
+        if (registered.isEmpty()
+                || registered.get().isProtected()
+                || !shownInWordPressLookup(call.block().context().get("postType"), name.get())) {
             return BindingValue.NONE;
         }
         if (post instanceof BindingPosts.Readable readable) {
             return stored(readable.post(), name.get());
+        }
+        if (!SavedPosts.isNumeric(id) || PhpValues.toLong(id) == 0) {
+            // get_post_meta answers false for an id that is no number or whose absint is 0, before any default
+            return BindingValue.bool(false);
         }
         // a missing post has no values and no type: only the default of a key registered for every type applies
         return defaultValue(meta.keys("").stream()
                 .filter(definition -> definition.subtype().isEmpty())
                 .filter(definition -> definition.key().equals(name.get()))
                 .findFirst());
+    }
+
+    /**
+     * Whether WordPress's lookup of {@code key} finds a registration shown in REST: the keys registered for the
+     * context's {@code postType} (those of every type again when it is missing, null or {@code ""}, none when it is not
+     * a text), then those of every type, merged as {@code array_merge} merges PHP arrays (an integer key takes the next
+     * number, a text key its own name), and indexed with {@code key} as a PHP array key.
+     */
+    private boolean shownInWordPressLookup(JsonNode postType, String key) {
+        List<MetaKeyDefinition> every = meta.keys("").stream()
+                .filter(definition -> definition.subtype().isEmpty())
+                .toList();
+        List<MetaKeyDefinition> own;
+        if (postType == null
+                || postType.isNull()
+                || (postType.isTextual() && postType.textValue().isEmpty())) {
+            own = every;
+        } else if (postType.isTextual()) {
+            String type = postType.textValue();
+            own = meta.keys(type).stream()
+                    .filter(definition -> definition.subtype().equals(type))
+                    .toList();
+        } else {
+            own = List.of();
+        }
+        Long index = PhpValues.integerKey(key);
+        long next = 0;
+        MetaKeyDefinition found = null;
+        for (List<MetaKeyDefinition> part : List.of(own, every)) {
+            for (MetaKeyDefinition definition : part) {
+                if (PhpValues.integerKey(definition.key()) != null) {
+                    if (index != null && index == next) {
+                        found = definition;
+                    }
+                    next++;
+                } else if (index == null && definition.key().equals(key)) {
+                    found = definition;
+                }
+            }
+        }
+        return found != null && found.showInRest();
     }
 
     /** The key's first stored value on {@code post}, else its default for the post's type. */

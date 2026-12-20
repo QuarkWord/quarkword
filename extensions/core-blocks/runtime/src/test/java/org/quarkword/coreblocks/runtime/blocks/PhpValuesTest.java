@@ -40,4 +40,30 @@ class PhpValuesTest {
         }
         assertThat(PhpValues.positiveId(null)).isZero();
     }
+
+    @Test
+    void integerKeyIsThePhpArrayKeyOfAText() {
+        // php: the type of array_keys([$text => 1])[0]
+        Map<String, Long> cases = new LinkedHashMap<>();
+        cases.put("1", 1L);
+        cases.put("0", 0L);
+        cases.put("-1", -1L);
+        cases.put("9223372036854775807", Long.MAX_VALUE);
+        cases.put("-9223372036854775808", Long.MIN_VALUE);
+        cases.put("-0", null);
+        cases.put("01", null);
+        cases.put(" 1", null);
+        cases.put("1 ", null);
+        cases.put("+1", null);
+        cases.put("9223372036854775808", null);
+        cases.put("-9223372036854775809", null);
+        cases.put("1.0", null);
+        cases.put("", null);
+        cases.put("-", null);
+        cases.put("\uff11", null);
+        cases.put("abc", null);
+        for (Map.Entry<String, Long> c : cases.entrySet()) {
+            assertThat(PhpValues.integerKey(c.getKey())).as(c.getKey()).isEqualTo(c.getValue());
+        }
+    }
 }

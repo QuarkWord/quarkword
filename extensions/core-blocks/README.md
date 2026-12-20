@@ -517,7 +517,12 @@ The module registers WordPress's four core block bindings sources as `BlockBindi
   (`_edit_lock`, `_wp_attached_file`, a plugin's own keys) never reaches a page. The value is the key's first stored
   value, raw (the replacement escapes it), as PHP's text of a scalar; with nothing stored, the key's registered default
   for the post's type, else `""`. A value stored as a list or a map, and a `key` given as a non-empty list or map, keep
-  the saved value (blocks-render D52).
+  the saved value (blocks-render D52). WordPress finds the key's registration in the type's keys followed by every
+  type's, merged by PHP's `array_merge`, which numbers the keys that are PHP integers (`"1"`, `"-2"`; not `"01"`) 0, 1,
+  … in that order: an integer key finds the registration of whichever integer key took its number, and that one must
+  be shown in REST too, so a registered integer key whose number holds no such registration gives no value, as in
+  WordPress (without a `postType` the keys of every type are merged twice). Where WordPress finds one there, it prints
+  an integer key that is not registered or not shown in REST; such a key gives no value here (D87).
 
 The two post sources read the post as WordPress's sources read it:
 
@@ -529,9 +534,15 @@ The two post sources read the post as WordPress's sources read it:
   synced pattern, a menu, a type registered with `public` or `publicly_queryable` false) needs `read_post`.
 - Any other id, and one that names no post of the site (0 or less, a deleted post, another site's post), makes the
   checks run on the global post, as WordPress's `get_post` does: when it is publicly viewable and its password, if
-  any, was given, `core/post-meta` gives the default of a key registered for every type, else `""`, and
-  `core/post-data` gives `""` for `date` and `modified` and no value for `link`; otherwise there is no value. A
-  negative id is one of these (D85).
+  any, was given, `core/post-meta` gives the default of a key registered for every type, else `""` (`false`, which
+  empties the element and removes an attribute, for an id that is no number or whose `(int)` is 0, such as `"abc"`,
+  `true` or `"0.5"`), and `core/post-data` gives `""` for `date` and `modified` and no value for `link`; otherwise
+  there is no value.
+- A negative numeric id (`-7`, `"-7"`, `" -7"`, `"-7.5"`) is such an id, but once the global post passed those checks
+  `core/post-meta` reads the post with the positive id, as WordPress does, when that post passes the checks of a
+  numeric id above; a post the viewer may not read (for example a draft, a private post, a post of a type that is not
+  publicly viewable, such as a synced pattern, or a protected post without its password) reads as a missing post
+  (D85).
 
 `core/term-data` (`TermDataBinding`, label "Term Data", context `termId` and `taxonomy`) gives one field of a term:
 
@@ -545,7 +556,8 @@ The two post sources read the post as WordPress's sources read it:
   text, a taxonomy that is not registered, and an id naming no term of the taxonomy give no value.
 - Anyone reads a term of a publicly queryable taxonomy; a term of any other taxonomy, shown in REST or not, only a
   viewer who holds `read` on the site, that is a logged-in member (the taxonomy module's `findForBinding`). A term
-  template's items hold their terms, so a bound block of an item does not read its term again.
+  template's items hold their terms, so a bound block of an item does not read its term again when the term is of a
+  publicly queryable taxonomy; a term of any other taxonomy is read again with the rule above.
 - `id` is the id as the block gave it, as PHP's `(string)` writes it (`" 7"`, `"07"` and `"7abc"` print as given, a
   list as `Array`), not the stored id. `id`, `name` and `slug` are entity-escaped as `esc_html` escapes them, so the
   stored name's entities are escaped again where the value lands in an attribute (`News &amp;amp; x`), as in
@@ -1242,6 +1254,9 @@ no-results and total) each build the query from the block context's `query` and 
 - QuarkWord stores no user website or first and last names (rest-wp-v2 D9). A navigation link whose `kind` names
   `user_url`, `user_firstname`, `user_lastname`, `first_name` or `last_name` is therefore never current on an author
   archive, as in WordPress for a user without them; once profiles store a website, `user_url` must follow it.
+- A `core/post-meta` key given as `true` or as a float is read by WordPress as the integer key PHP makes of it
+  (`true` as 1, a float truncated: `2.5` as 2), both in its merged registrations and for the stored value; QuarkWord
+  gives no value for it, so it prints less than WordPress, never more.
 
 ## Configuration
 
@@ -1428,9 +1443,12 @@ blocks module's, and the oEmbed limit blocks-render's:
   `show_in_rest` for the post's type and is not protected, so internal meta (`_edit_lock`, `_wp_attached_file`) never
   reaches a page; the post sources read a post only when it is publicly viewable or the viewer may `read_post` it, and
   a protected post only with its password given in the request; `core/term-data` reads a term of a taxonomy that is
-  not publicly queryable for a logged-in member only. A negative `postId` names no post (D85), where WordPress's
-  `core/post-meta` prints the meta of the post with the positive id, a draft's included. Each value is written as
-  blocks-render writes any bound value (its security notes); a pattern override is the post author's content and is
+  not publicly queryable for a logged-in member only. A negative `postId` reads the post with the positive id only
+  when the viewer may read that post (D85), where WordPress's `core/post-meta` prints the meta of any post there, for
+  example a draft, a private post, a post of a type that is not publicly viewable (a synced pattern) or a protected
+  post; and an integer meta key prints only when it is itself registered and shown in
+  REST (D87), where WordPress prints one that is not once another integer key takes its number. Each value is written
+  as blocks-render writes any bound value (its security notes); a pattern override is the post author's content and is
   filtered the same way.
 - **Hostile saved markup stays bounded.** Every renderer that reads saved markup or attributes is tested against
   megabyte content, 100,000 repeated elements, 500-deep nesting and hostile attribute values, within 10 seconds and a
@@ -1486,8 +1504,9 @@ blocks module's, and the oEmbed limit blocks-render's:
   themes (the saved shapes of the rich-text replacement, broken ones included) and 2,000 generated blocks on
   `qwclassic`, and `f6-bindings.json` holds the render cases.
 - The binding sources have hand tests on both databases, with values taken from WordPress 7.1.3 runs:
-  `PostDataBindingDbTest`, `PostMetaBindingDbTest` and `TermDataBindingDbTest` (fields, keys, defaults, navigation
-  links, an id that names no post, a term template's items and its statements), `NavigationBindingsDbTest` (links and
+  `PostDataBindingDbTest`, `PostMetaBindingDbTest`, `NumericMetaKeysDbTest` and `TermDataBindingDbTest` (fields,
+  keys, integer keys, defaults, navigation links, an id that names no post, a term template's items and its
+  statements), `NavigationBindingsDbTest` (links and
   submenus bound to their own term), `BindingsVisibilityDbTest` (what WordPress keeps from a visitor, a subscriber, an
   author or an administrator: drafts, private, scheduled and protected posts, types that are not publicly viewable,
   attachments, trashed posts, internal meta, keys protected byte by byte, another site's post, a negative id, the terms
@@ -1692,5 +1711,6 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D82 | A search block whose saved border colour for one side (`style.border.top.color`, `right`, `bottom` or `left`) is a non-empty list or object renders with that side's colour left out; with the button inside (`buttonPosition` `button-inside`), a radius corner (`style.border.radius.topLeft` and the like) saved as an empty list or object is left out of the input, the button and the wrapper. The block's other styles are kept. WordPress stops the page with a fatal error (a type error in `str_contains`) on such a value; an empty side colour writes nothing in both, and an empty corner outside the button writes `Array` in both. |
 | D83 | A playlist whose saved waveform colour or gradient (`waveformColor`, `waveformGradient`, `waveformBackgroundColor` or `waveformBackgroundGradient`) holds a back-reference to the whole match of WordPress's pattern (`$0`, `$1`, `\0`, `\1`, `${0}`, `${1}`, or their two-digit forms (`$01`, `\01`, `${01}` and the like)) writes the playlist's first `<figure…>` tag there attribute-escaped. WordPress inserts the waveform player with `preg_replace`, so it writes that tag raw inside the attribute: its quotes end the attribute and the figure's own attributes land on the player element, so content saved by a user without `unfiltered_html` (kses keeps both values) can put an event handler such as `onclick` on that element. When the values' references would write more than the larger of 16 MiB and 64 × the playlist's markup, in characters, each value that would pass that budget is left out whole, with a warning: WordPress builds the expansion however large it is, so a long figure tag and many references run it out of memory (a fatal error). Other back-references and backslashes are read as WordPress reads them. |
 | D84 | (no longer a difference: reserved and never used; a term of a taxonomy that is neither publicly queryable nor shown in REST is read for any logged-in member, as in WordPress) |
-| D85 | A block context `postId` that is a negative number, or a numeric text of one, names no post, so with a public global post WordPress's `core/post-meta` source passes its checks on the global post and then prints the meta of the post with the positive id, a draft's or a private post's included. QuarkWord reads a missing post there, as for any id that names no post: `""`, or the default of a key registered for every type (security). Only a context filter or a block that provides `postId` from its own attributes can set such an id; no core block does. |
+| D85 | A block context `postId` that is a negative number, or a numeric text of one, naming a post the viewer may not read (for example a draft, a private post, a post of a type that is not publicly viewable (a synced pattern), or a protected post without its password): with a public global post WordPress's `core/post-meta` source passes its checks on the global post and then prints the meta of the post with the positive id. QuarkWord reads a missing post there: `""`, or the default of a key registered for every type (security). A negative id naming a post the viewer may read prints its meta, as in WordPress. Only a context filter or a block that provides `postId` from its own attributes can set such an id; no core block does. |
 | D86 | (no longer a difference: reserved and never used) |
+| D87 | A `core/post-meta` key that is a PHP integer (`"1"`, or the number 1) and is not registered, or is registered but not shown in REST, for the context's `postType` or for every type: WordPress looks the key up in the type's registrations followed by every type's, merged by `array_merge`, which numbers the integer keys 0, 1, … in that order, so such a key prints its stored value once another integer key shown in REST takes its number (with `"2"` hidden and `"3"` and `"5"` shown, registered for every type in that order, on a post `"1"` and `"2"` print and `"3"` and `"5"` do not). QuarkWord prints an integer key only when that lookup and the key's own registration both allow it, so `"3"` and `"5"` keep the saved value as in WordPress and `"1"` and `"2"` keep it too (security). Only a plugin that registers integer meta keys can meet it. |

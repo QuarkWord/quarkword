@@ -59,6 +59,34 @@ public final class PhpValues {
     }
 
     /**
+     * The integer PHP makes of {@code key} as an array key, or null when it stays a text: an optional minus sign and
+     * decimal digits without a leading zero ({@code "0"} alone is one, {@code "-0"} is not), within the 64-bit range.
+     */
+    public static Long integerKey(String key) {
+        int n = key.length();
+        boolean negative = n > 0 && key.charAt(0) == '-';
+        int first = negative ? 1 : 0;
+        if (n == first || n > 20) {
+            return null;
+        }
+        if (key.charAt(first) == '0') {
+            return n == 1 ? 0L : null;
+        }
+        long accumulated = 0; // kept negative so that Long.MIN_VALUE fits
+        for (int i = first; i < n; i++) {
+            int digit = key.charAt(i) - '0';
+            if (digit < 0 || digit > 9 || accumulated < (Long.MIN_VALUE + digit) / 10) {
+                return null;
+            }
+            accumulated = accumulated * 10 - digit;
+        }
+        if (!negative && accumulated == Long.MIN_VALUE) {
+            return null;
+        }
+        return negative ? accumulated : -accumulated;
+    }
+
+    /**
      * PHP's {@code (string)} of a decoded JSON scalar: a text as it is, an integer in decimal, a float with
      * {@link #floatString}, {@code true} "1", {@code false} and null "". Null for an array or object, which PHP cannot
      * use as a string.

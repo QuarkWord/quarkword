@@ -41,10 +41,10 @@ import org.quarkword.taxonomy.TermSnapshot;
  * Bound values written to break out of the markup a core block renders reach the page exactly as WordPress 7.1.3
  * writes them: rich text through {@code wp_kses_post} (scripts, event handlers, {@code javascript:} and {@code data:}
  * links and frames removed), attributes escaped ({@code javascript:} URLs refused, so the saved value stays), NUL bytes
- * as WordPress keeps or drops them, and a value of a megabyte written whole. The values come from the test source
- * {@code qw-test/echo}; every expected output is WordPress's for the same markup and value. Each render stays within
- * {@link Bounded}'s bound. The post and term sources read hostile arguments, context ids, taxonomies and navigation
- * link ids as WordPress reads them.
+ * as WordPress keeps or drops them, a value of a megabyte written whole, and 250 nested bound list items whose values
+ * are as long as their saved text. The values come from the test source {@code qw-test/echo}; every expected output is
+ * WordPress's for the same markup and value. Each render stays within {@link Bounded}'s bound. The post and term
+ * sources read hostile arguments, context ids, taxonomies and navigation link ids as WordPress reads them.
  */
 class HostileBindingsTest {
 
@@ -215,6 +215,37 @@ class HostileBindingsTest {
     }
 
     @Test
+    void nestedBoundListItemsStayBounded() {
+        // 250 list items, each in a list in the one before (500 block levels, inside max-depth), each with 2,000
+        // characters of saved text and a bound value as long, so no level makes the markup smaller: every replacement
+        // walks the item's whole rendered subtree
+        String inner = "";
+        for (int i = 250; i >= 1; i--) {
+            String list = inner.isEmpty()
+                    ? ""
+                    : "<!-- wp:list --><ul class=\"wp-block-list\">" + inner + "</ul><!-- /wp:list -->";
+            inner = "<!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":"
+                    + echo("\"" + padded("v" + i + " ", 'y') + "\"") + "}}} --><li>" + padded("s" + i + " ", 'x')
+                    + list + "</li><!-- /wp:list-item -->";
+        }
+        String markup = "<!-- wp:list --><ul class=\"wp-block-list\">" + inner + "</ul><!-- /wp:list -->";
+        // every level's render, and its replacement, writes the item's whole subtree again, as WordPress's render
+        // does, so the work is the markup once per level it sits under: about half the markup for each of the 250
+        // levels (bounded by max-depth, which caps the levels)
+        String html = Bounded.bounded(
+                "250 nested bound list items",
+                (long) markup.length() * 250 / 2,
+                () -> CoreRenders.doBlocksOnThisThread(rendering, markup));
+        // WordPress's output, by length and MD5 (php): every item holds its value and its nested list
+        assertThat(summary(html)).isEqualTo("510000 3b7a745ecd30d8594ba3a0bc88a75fcf");
+    }
+
+    /** {@code head} padded with {@code fill} to 2,000 characters, as PHP's {@code str_pad} pads it. */
+    private static String padded(String head, char fill) {
+        return head + String.valueOf(fill).repeat(2_000 - head.length());
+    }
+
+    @Test
     void postSourceArgumentsAndIdsAreReadAsWordPressReadsThem() throws Exception {
         PostSnapshot m = fixtures.create(PostFixtures.post("Meta post", ""));
         fixtures.meta(m, "pub", TextNode.valueOf(BindingRequests.PUB));
@@ -296,11 +327,11 @@ class HostileBindingsTest {
         // without a global post only the post a cast names is read
         assertThat(requests.render(byCast.toString(), Optional.empty()))
                 .isEqualTo(kept + kept + read.repeat(4) + kept.repeat(6));
-        // with a public global post the others read a missing post; a negative id too (core-blocks D85, where
-        // WordPress prints the meta of the post with the positive id)
+        // with a public global post the others read a missing post, but post meta reads a negative id's published
+        // post by its positive id, as WordPress does
         String missing = p("") + p("Saved link");
         assertThat(requests.render(byCast.toString(), Optional.of(o)))
-                .isEqualTo(missing + missing + read.repeat(4) + missing.repeat(5) + kept);
+                .isEqualTo(missing + p("Every") + p("Saved link") + read.repeat(4) + missing.repeat(5) + kept);
 
         // a navigation link's own id, as its type's schema lets it through
         PostSnapshot about = fixtures.create(PostFixtures.page("About", ""));

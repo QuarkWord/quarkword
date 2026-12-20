@@ -14,12 +14,18 @@ import com.fasterxml.jackson.databind.node.IntNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.TextNode;
 import io.quarkus.test.QuarkusExtensionTest;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.posts.LinkBuilder;
+import org.quarkword.posts.MetaKeyDefinition;
+import org.quarkword.posts.MetaKeyProvider;
 import org.quarkword.posts.PostSnapshot;
+import org.quarkword.posts.PostTypes;
 
 /**
  * The {@code core/post-meta} binding source on both databases, against WordPress 7.1.3's output for the same markup
@@ -34,6 +40,7 @@ class PostMetaBindingDbTest {
             BindingRequests.class,
             BindingRequests.MetaKeys.class,
             BindingRequests.PidFilter.class,
+            PostMetaBindingDbTest.IntegerKey.class,
             CoreRenders.class,
             TestMainQueries.class,
             PostFixtures.class,
@@ -47,6 +54,22 @@ class PostMetaBindingDbTest {
 
     @Inject
     BindingRequests requests;
+
+    @Inject
+    LinkBuilder links;
+
+    /** The key {@code "1"}, a PHP integer, registered for every type and shown in REST, as the php runs register it. */
+    @ApplicationScoped
+    public static class IntegerKey implements MetaKeyProvider {
+        @Override
+        public List<MetaKeyDefinition> metaKeys(PostTypes types) {
+            return List.of(MetaKeyDefinition.builder("1")
+                    .type("string")
+                    .single()
+                    .showInRest()
+                    .build());
+        }
+    }
 
     @AfterEach
     void cleanUp() throws Exception {
@@ -247,5 +270,110 @@ class PostMetaBindingDbTest {
                         + p("")
                         + p("Saved pd link")
                         + p("Saved pd title"));
+    }
+
+    @Test
+    void anIntegerKeyIsLookedUpByItsNumberAsWordPressLooksItUp() throws Exception {
+        PostSnapshot post = metaPost(fixtures, "publish");
+        fixtures.meta(post, "1", TextNode.valueOf("One"));
+        String link = CoreRenders.inRequest(scope -> links.post(post)).html();
+        // WordPress merges the type's keys and every type's, numbering the integer keys: "1" alone takes 0, so "1",
+        // 1 and true find no registration and keep the saved value; post data's field true and 1 keep it too
+        assertThat(requests.render(
+                        paragraph("{\"source\":\"core/post-data\",\"args\":{\"field\":true}}", "Saved field true")
+                                + paragraph(
+                                        "{\"source\":\"core/post-data\",\"args\":{\"field\":\"\",\"key\":true}}",
+                                        "Saved key true")
+                                + paragraph("{\"source\":\"core/post-data\",\"args\":{\"field\":1}}", "Saved field 1")
+                                + paragraph(BindingRequests.meta("true"), "Saved meta true")
+                                + paragraph(BindingRequests.meta("1"), "Saved meta 1")
+                                + paragraph(metaKey("1"), "Saved meta \"1\"")
+                                + paragraph(metaKey("every"), "Saved meta every")
+                                + paragraph(postData("link"), "Saved link"),
+                        Optional.of(post)))
+                .isEqualTo(p("Saved field true")
+                        + p("Saved key true")
+                        + p("Saved field 1")
+                        + p("Saved meta true")
+                        + p("Saved meta 1")
+                        + p("Saved meta \"1\"")
+                        + p("Every")
+                        + p(link));
+        // without a postType WordPress merges every type's keys twice, so "1" takes 0 and 1 and finds itself
+        assertThat(requests.render(
+                        paragraph(metaKey("1"), ",\"qwType\":null", "Saved notype \"1\"")
+                                + paragraph(BindingRequests.meta("1"), ",\"qwType\":null", "Saved notype 1")
+                                + paragraph(metaKey("every"), ",\"qwType\":null", "Saved notype every")
+                                + paragraph(metaKey("1"), "Saved typed \"1\""),
+                        Optional.of(post)))
+                .isEqualTo(p("One") + p("One") + p("Every") + p("Saved typed \"1\""));
+    }
+
+    @Test
+    void aNegativeIdReadsThePostWithThePositiveId() throws Exception {
+        PostSnapshot m = metaPost(fixtures, "publish");
+        PostSnapshot other = fixtures.create(PostFixtures.post("Other", ""));
+        fixtures.meta(other, "every", TextNode.valueOf("Other every"));
+        long id = m.id().value();
+        StringBuilder markup = new StringBuilder();
+        for (String pid :
+                List.of("\" -" + id + "\"", "\"-" + id + ".5\"", "\"-" + id + "e0\"", "\"-0.5\"", "\"0.5\"")) {
+            markup.append(paragraph(metaKey("every"), ",\"qwPid\":" + pid, "Saved every"))
+                    .append(paragraph(metaKey("evdflt"), ",\"qwPid\":" + pid, "Saved evdflt"));
+        }
+        // WordPress: absint of each text, then that post's meta; an absint of 0 reads as false
+        assertThat(requests.render(markup.toString(), Optional.of(other)))
+                .isEqualTo((p("Every") + p("EvDef")).repeat(3) + p("").repeat(4));
+    }
+
+    @Test
+    void anIdThatIsNoNumberReadsAsFalse() throws Exception {
+        PostSnapshot other = fixtures.create(PostFixtures.post("Other", ""));
+        fixtures.meta(other, "every", TextNode.valueOf("Other every"));
+        StringBuilder markup = new StringBuilder();
+        StringBuilder expected = new StringBuilder();
+        for (String pid : List.of("\"abc\"", "true", "\"0.5\"", "\"-0.5\"", "999999", "\"999999\"")) {
+            markup.append(paragraph(metaKey("every"), ",\"qwPid\":" + pid, "Saved every"))
+                    .append(paragraph(metaKey("evdflt"), ",\"qwPid\":" + pid, "Saved evdflt"))
+                    .append("<!-- wp:button {\"metadata\":{\"bindings\":{\"linkTarget\":" + metaKey("every")
+                            + "}},\"qwPid\":" + pid + "} --><div class=\"wp-block-button\"><a"
+                            + " class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\""
+                            + " target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->");
+            // WordPress: get_post_meta answers false for an id that is no number or whose absint is 0, which empties
+            // the paragraph and removes the attribute; a missing post's id reads "", or the default
+            boolean number = pid.contains("999999");
+            expected.append(p(""))
+                    .append(p(number ? "EvDef" : ""))
+                    .append("<div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\""
+                            + " href=\"http://example.org/old\" " + (number ? "target=\"\" " : " ")
+                            + "rel=\"old\">Old</a></div>");
+        }
+        assertThat(requests.render(markup.toString(), Optional.of(other))).isEqualTo(expected.toString());
+    }
+
+    @Test
+    void extremeIdsReadAsWordPressReadsThem() throws Exception {
+        PostSnapshot other = fixtures.create(PostFixtures.post("Other", ""));
+        fixtures.meta(other, "every", TextNode.valueOf("Other every"));
+        StringBuilder markup = new StringBuilder();
+        StringBuilder expected = new StringBuilder();
+        for (String pid : List.of(
+                "\"-9223372036854775808\"", "\"-1e30\"", "-1e30", "\"0.0\"", "\"-0\"", "1.8446744073709552E19")) {
+            markup.append(paragraph(metaKey("every"), ",\"qwPid\":" + pid, "Saved every"))
+                    .append(paragraph(metaKey("evdflt"), ",\"qwPid\":" + pid, "Saved evdflt"))
+                    .append("<!-- wp:button {\"metadata\":{\"bindings\":{\"linkTarget\":" + metaKey("every")
+                            + "}},\"qwPid\":" + pid + "} --><div class=\"wp-block-button\"><a"
+                            + " class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\""
+                            + " target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->");
+            // WordPress: the lowest integer and -1e30 read as a missing post ("", the default, target=""); "0.0",
+            // "-0" and 2^64 (whose (int) is 0) read as false
+            boolean missing = pid.contains("-9223372036854775808") || pid.contains("1e30");
+            expected.append(p(""))
+                    .append(p(missing ? "EvDef" : ""))
+                    .append("<div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\""
+                            + " href=\"http://example.org/old\" " + (missing ? "target=\"\" " : " ")
+                            + "rel=\"old\">Old</a></div>");
+        }
+        assertThat(requests.render(markup.toString(), Optional.of(other))).isEqualTo(expected.toString());
     }
 }

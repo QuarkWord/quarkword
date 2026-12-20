@@ -346,20 +346,61 @@ class BindingsVisibilityDbTest {
     }
 
     @Test
-    void aNegativePostIdPrintsNoOtherPostsMeta() throws Exception {
-        // WordPress prints the meta of the post with the positive id here, a draft's included (core-blocks D85)
+    void aNegativePostIdReadsOnlyAPostTheViewerMayRead() throws Exception {
+        PostSnapshot published = post("post", "publish", "");
+        fixtures.meta(published, "every", TextNode.valueOf("Every"));
+        PostSnapshot privately = post("post", "private", "");
+        fixtures.meta(privately, "every", TextNode.valueOf("Private every"));
         PostSnapshot draft = post("post", "draft", "");
-        fixtures.meta(draft, "every", TextNode.valueOf("Draft secret"));
+        fixtures.meta(draft, "every", TextNode.valueOf("Draft every"));
         PostSnapshot global = post("post", "publish", "");
+        fixtures.meta(global, "every", TextNode.valueOf("Other every"));
+        StringBuilder markup = new StringBuilder();
+        for (PostSnapshot target : List.of(published, privately, draft)) {
+            long id = target.id().value();
+            markup.append(paragraph(metaKey("every"), ",\"qwPid\":" + -id, "Saved -"))
+                    .append(paragraph(metaKey("every"), ",\"qwPid\":" + id, "Saved +"));
+        }
+        // WordPress, global post public, visitor: Every, Every, Private every, Saved +, Draft every, Saved +; the
+        // private post and the draft read as a missing post here (core-blocks D85)
+        assertThat(requests.render(markup.toString(), Optional.of(global)))
+                .isEqualTo(p("Every") + p("Every") + p("") + p("Saved +") + p("") + p("Saved +"))
+                .doesNotContain("Private every")
+                .doesNotContain("Draft every");
+        // an administrator may read the private post: WordPress prints it either way
+        long q = privately.id().value();
+        String both = paragraph(metaKey("every"), ",\"qwPid\":" + -q, "Saved -")
+                + paragraph(metaKey("every"), ",\"qwPid\":" + q, "Saved +");
+        assertThat(requests.render(both, Optional.of(global), Optional.of(admin), 0))
+                .isEqualTo(p("Private every") + p("Private every"));
+        // a protected post: WordPress prints its meta for a negative id without the password too (core-blocks D85)
+        PostSnapshot protectedPost = post("post", "publish", "pw");
+        fixtures.meta(protectedPost, "every", TextNode.valueOf("Protected every"));
+        long w = protectedPost.id().value();
+        String guarded = paragraph(metaKey("every"), ",\"qwPid\":" + -w, "Saved -")
+                + paragraph(metaKey("every"), ",\"qwPid\":" + w, "Saved +");
+        assertThat(requests.render(guarded, Optional.of(global))).isEqualTo(p("") + p("Saved +"));
+        assertThat(requests.render(guarded, Optional.of(global), Optional.empty(), w))
+                .isEqualTo(p("Protected every") + p("Protected every"));
+        // a published synced pattern, a type that is not publicly viewable: WordPress prints its meta for a negative
+        // id (core-blocks D85) and keeps the saved value for its own id
+        PostSnapshot pattern = post("wp_block", "publish", "");
+        fixtures.meta(pattern, "every", TextNode.valueOf("Block every"));
+        long b = pattern.id().value();
+        assertThat(requests.render(
+                        paragraph(metaKey("every"), ",\"qwPid\":" + -b, "Saved -b")
+                                + paragraph(metaKey("every"), ",\"qwPid\":" + b, "Saved +b"),
+                        Optional.of(global)))
+                .isEqualTo(p("") + p("Saved +b"));
+        // other spellings of the draft's negative id, and post data, which reads no post for a negative id
         long id = draft.id().value();
-        String markup = paragraph(metaKey("every"), ",\"qwPid\":" + -id, "Saved")
-                + paragraph(metaKey("every"), ",\"qwPid\":\"-" + id + "\"", "Saved")
+        String spellings = paragraph(metaKey("every"), ",\"qwPid\":\"-" + id + "\"", "Saved")
                 + paragraph(metaKey("every"), ",\"qwPid\":\"-" + id + ".0\"", "Saved")
                 + paragraph(metaKey("every"), ",\"qwPid\":true", "Saved")
                 + paragraph(postData("date"), ",\"qwPid\":" + -id, "Saved");
-        assertThat(requests.render(markup, Optional.of(global)))
-                .isEqualTo(p("").repeat(5))
-                .doesNotContain("secret");
+        assertThat(requests.render(spellings, Optional.of(global)))
+                .isEqualTo(p("").repeat(4))
+                .doesNotContain("Draft every");
     }
 
     /**

@@ -32,6 +32,11 @@ import org.quarkword.posts.PostSnapshot;
  *       must be publicly viewable and its password given ({@code read_post} is asked of the missing id, which no one
  *       has). Then the sources read the missing post ({@link Missing}); without a global post, or when it fails the
  *       checks, there is no value ({@link Refused}).
+ *   <li>{@code core/post-meta} reads a negative numeric id further ({@link #resolveForMeta}): once the global post
+ *       passed those checks, WordPress reads the meta of the post with the positive id. That post is read when the
+ *       checks above pass for it; otherwise, and when it is no post of the site, the source reads a missing post
+ *       (core-blocks D85: WordPress reads the meta of any post there, for example a draft, a private post, a post of
+ *       a type that is not publicly viewable such as a synced pattern, or a protected post without its password).
  * </ul>
  */
 final class BindingPosts {
@@ -82,9 +87,7 @@ final class BindingPosts {
                 PostId named = PostId.of(value);
                 Optional<PostSnapshot> read = scope.post(named);
                 if (read.isPresent()) {
-                    PostSnapshot post = read.get();
-                    boolean allowed = permissions.publiclyViewable(post) || permissions.can("read_post", post);
-                    return allowed && !chains.passwordRequired(post) ? new Readable(post) : new Refused();
+                    return readable(read.get(), chains, permissions) ? new Readable(read.get()) : new Refused();
                 }
                 if (lookups.typeAndStatus(named).isPresent()) {
                     // a post the viewer may not read at all
@@ -92,6 +95,44 @@ final class BindingPosts {
                 }
             }
         }
+        return fallBack(scope, chains, permissions);
+    }
+
+    /**
+     * {@link #resolve} for {@code core/post-meta}: a numeric id whose PHP {@code (int)} is below 0 first runs the
+     * checks on the global post; once they pass, the post with the positive id ({@code absint}) is read when it is
+     * publicly viewable or the viewer may {@code read_post} it and its password, if any, was given. Otherwise, and when
+     * that id names no post of the site, the source reads a missing post. {@link Long#MIN_VALUE} names no post.
+     */
+    static Resolved resolveForMeta(
+            JsonNode id, RenderScope scope, RenderChains chains, PostLookups lookups, PostPermissions permissions) {
+        if (!PhpValues.truthy(id) || !SavedPosts.isNumeric(id)) {
+            return resolve(id, scope, chains, lookups, permissions);
+        }
+        long value = PhpValues.toLong(id);
+        if (value >= 0) {
+            return resolve(id, scope, chains, lookups, permissions);
+        }
+        Resolved fallBack = fallBack(scope, chains, permissions);
+        if (!(fallBack instanceof Missing) || value == Long.MIN_VALUE) {
+            return fallBack;
+        }
+        Optional<PostSnapshot> read = scope.post(PostId.of(-value));
+        if (read.isPresent() && readable(read.get(), chains, permissions)) {
+            return new Readable(read.get());
+        }
+        // a post the viewer may not read keeps reading as missing (core-blocks D85)
+        return fallBack;
+    }
+
+    /** Whether the viewer may read {@code post}: publicly viewable or {@code read_post}, and its password given. */
+    private static boolean readable(PostSnapshot post, RenderChains chains, PostPermissions permissions) {
+        boolean allowed = permissions.publiclyViewable(post) || permissions.can("read_post", post);
+        return allowed && !chains.passwordRequired(post);
+    }
+
+    /** An id that names no post: the checks run on the global post ({@link Missing} when they pass). */
+    private static Resolved fallBack(RenderScope scope, RenderChains chains, PostPermissions permissions) {
         Optional<PostSnapshot> global = PostReads.globalPost(scope);
         if (global.isEmpty() || !permissions.publiclyViewable(global.get()) || chains.passwordRequired(global.get())) {
             return new Refused();
