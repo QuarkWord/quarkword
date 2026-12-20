@@ -27,7 +27,7 @@ class FallbackBlockThemeFormDbTest {
     @RegisterExtension
     static final QuarkusExtensionTest app = FrontApp.withBlocksRender(
                     FallbackBlockThemeFormDbTest.class, QueuedStyles.class)
-            .overrideConfigKey("quarkword.blocks-render.theme.block-theme", "true");
+            .overrideConfigKey("quarkword.theme.synthetic.block-theme", "true");
 
     /**
      * The page's late head markup names each style handle the request's rendering queued, so the test sees the queue

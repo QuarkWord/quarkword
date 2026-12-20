@@ -11,28 +11,21 @@ import io.quarkus.security.identity.CurrentIdentityAssociation;
 import io.quarkus.security.runtime.QuarkusPrincipal;
 import io.quarkus.security.runtime.QuarkusSecurityIdentity;
 import io.quarkus.test.QuarkusExtensionTest;
-import jakarta.annotation.Priority;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocksrender.BlockRenders;
-import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.LoopItem;
 import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.Queried;
 import org.quarkword.blocksrender.RenderChains;
-import org.quarkword.blocksrender.ThemeSupports;
-import org.quarkword.blocksrender.runtime.ConfiguredThemeSupports;
 import org.quarkword.blocksrender.runtime.Pipeline;
 import org.quarkword.core.PostId;
 import org.quarkword.core.RenderContext;
@@ -60,7 +53,7 @@ class PostTemplateDbTest {
                     PostFixtures.class,
                     PostFixtures.Provisioner.class,
                     Jdbc.class,
-                    ThumbnailTheme.class)
+                    TestThemes.class)
             .addBuildChainCustomizer(chain -> chain.addBuildStep(new BuildStep() {
                         @Override
                         public void execute(BuildContext context) {
@@ -94,55 +87,6 @@ class PostTemplateDbTest {
     static final String UL =
             "<ul class=\"wp-block-post-template is-layout-flow wp-block-post-template-is-layout-flow\">";
 
-    /**
-     * The theme's {@code post-thumbnails} support, as a test sets it; every other answer is the default theme's (the
-     * one the module's tests otherwise run with).
-     */
-    @Alternative
-    @Priority(1)
-    @ApplicationScoped
-    public static class ThumbnailTheme implements ThemeSupports {
-
-        private volatile boolean thumbnails;
-
-        private final ThemeSupports configured;
-
-        @Inject
-        public ThumbnailTheme(BlocksRenderConfig config) {
-            this.configured = new ConfiguredThemeSupports(config);
-        }
-
-        /** Sets the theme's {@code post-thumbnails} support (through a method: the bean is reached through a proxy). */
-        public void thumbnails(boolean value) {
-            thumbnails = value;
-        }
-
-        @Override
-        public boolean has(String feature) {
-            return feature.equals("post-thumbnails") ? thumbnails : configured.has(feature);
-        }
-
-        @Override
-        public boolean has(String feature, String argument) {
-            return feature.equals("post-thumbnails") ? thumbnails : configured.has(feature, argument);
-        }
-
-        @Override
-        public OptionalInt contentWidth() {
-            return configured.contentWidth();
-        }
-
-        @Override
-        public String stylesheet() {
-            return configured.stylesheet();
-        }
-
-        @Override
-        public boolean blockTheme() {
-            return configured.blockTheme();
-        }
-    }
-
     /** A front-end request: its viewer, its main query, and the post whose password the visitor's cookie gives. */
     record Visit(Optional<UserId> user, Optional<MainQuery> main, long given) {
 
@@ -170,20 +114,17 @@ class PostTemplateDbTest {
     @Inject
     RenderChains chains;
 
-    @Inject
-    ThumbnailTheme theme;
-
     PostFixtures.ListSite site;
 
     @BeforeEach
     void site() throws Exception {
         site = fixtures.listSite();
-        theme.thumbnails(false);
+        TestThemes.reset();
     }
 
     @AfterEach
     void cleanUp() throws Exception {
-        theme.thumbnails(false);
+        TestThemes.reset();
         fixtures.cleanUp();
     }
 
@@ -554,7 +495,7 @@ class PostTemplateDbTest {
         String hotelThumb = "format-standard has-post-thumbnail hentry category-uncategorized";
         assertThat(home(query(all, EMPTY)))
                 .contains("<li class=\"" + classes("hotel", "format-standard hentry category-uncategorized") + "\">");
-        theme.thumbnails(true);
+        TestThemes.set(TestThemes.harness().add("post-thumbnails", List.of()).build(), "quarkword", false);
         String locked = home(query(all, EMPTY));
         assertThat(locked)
                 .contains("<li class=\"" + classes("hotel", hotelThumb) + "\">")

@@ -46,7 +46,7 @@ class GalleryDbTest {
 
     @RegisterExtension
     static final QuarkusExtensionTest app = BlocksRenderApp.with(GalleryDbTest.class)
-            .overrideConfigKey("quarkword.blocks-render.theme.html5", "comment-form");
+            .overrideConfigKey("quarkword.theme.synthetic.html5", "comment-form");
 
     @Inject
     Media media;

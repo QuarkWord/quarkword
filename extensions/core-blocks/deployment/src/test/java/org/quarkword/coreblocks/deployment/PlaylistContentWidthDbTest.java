@@ -42,7 +42,7 @@ class PlaylistContentWidthDbTest {
                     CoreRenders.class,
                     Bounded.class,
                     Jdbc.class)
-            .overrideConfigKey("quarkword.blocks-render.theme.content-width", "600");
+            .overrideConfigKey("quarkword.theme.synthetic.content-width", "600");
 
     @Inject
     Media media;

@@ -18,7 +18,8 @@ import org.jboss.shrinkwrap.api.spec.JavaArchive;
  * anonymous. The WordPress core data is on the test class path ({@code testing/wp-core-blocks}, in the data jar's
  * layout) for {@link #with} and left out by {@link #withoutCoreData}. The optional media module is on the test class
  * path (with the file-system storage and the ImageIO processor), so each application keeps its uploads apart, in a
- * folder under {@code target/} that is deleted when the application stops.
+ * folder under {@code target/} that is deleted when the application stops. The synthetic theme declares what the
+ * harness's classic theme declares: its HTML5 markup kinds, nothing else.
  */
 public final class CoreBlocksApp {
 
@@ -65,7 +66,9 @@ public final class CoreBlocksApp {
                 .overrideConfigKey("quarkus.oidc.tenant-enabled", "false")
                 .overrideConfigKey("quarkus.http.test-port", "0")
                 .overrideConfigKey("quarkus.http.test-ssl-port", "0")
-                .overrideConfigKey("quarkword.media.fs.directory", uploads.toString());
+                .overrideConfigKey("quarkword.media.fs.directory", uploads.toString())
+                // the HTML5 markup the harness's classic theme declares, as the theme of the WordPress side does
+                .overrideConfigKey("quarkword.theme.synthetic.html5", TestThemes.HARNESS_HTML5);
     }
 
     /** Deletes {@code root} and everything under it; nothing when it does not exist. */

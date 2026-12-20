@@ -105,10 +105,11 @@ ThemeSupports theme;       // current_theme_supports: theme.has("html5", "captio
   7.1.3's values for a classic theme without theme.json (`themeHasThemeJson()` false): the twelve-colour palette, the
   gradients, duotone presets, font and spacing sizes, root `styles.spacing.blockGap` of `24px`, and no
   `settings.spacing.blockGap`, `position`, `layout` or `viewport`. A theme module replaces the bean.
-- `ThemeSupports` answers `current_theme_supports` for QuarkWord's synthetic theme, from
-  `quarkword.blocks-render.theme.*`: `html5` (default
-  `comment-form,comment-list,search-form,gallery,caption,style,script`), `responsive-embeds` and `align-wide` (true),
-  `disable-layout-styles` (false), `content-width` (unset), `stylesheet` (`quarkword`), `block-theme` (false).
+- `ThemeSupports` answers `current_theme_supports` and `get_theme_support` (`support(feature, key)`) for the current
+  site's active theme, read from core's `Themes` on every call, with its content width, stylesheet and kind. Without
+  a theme module that is core's synthetic theme (`quarkword.theme.synthetic.*`, core's README), which by default
+  declares nothing, as a WordPress theme without `add_theme_support` calls: no `html5`, `responsive-embeds`,
+  `align-wide` or `post-thumbnails`, no content width, the stylesheet `quarkword`, a classic theme.
   `appearance-tools` is not configurable and answers false: the global settings bean would not follow it, so it waits
   for a theme-backed bean.
 - `StyleRegistry` answers which style handles are registered (`wp_styles()->registered`): `RenderScope.assets()`
@@ -1102,8 +1103,9 @@ and then in insertion order. Printing changes nothing, so the front page can pri
 `CollectedRenderedAssets` is the core `RenderedAssets` bean a page asks once it has rendered its content (the front
 module's fallback page does): `lateHeadMarkup()` is what goes right before `</head>` and `footerMarkup()` what ends the
 body, computed once per request from the request's scope. Every head starts with the `wp-img-auto-sizes-contain`
-inline style, which WordPress prints on every page (README D21). For a classic theme (`quarkword.blocks-render.theme.block-theme`
-false) they are where WordPress 7.1.3's template buffer leaves them: the head gets `printStoredStyles()` and then the
+inline style, which WordPress prints on every page (README D21). For a classic theme (the active theme not a block
+theme; `quarkword.theme.synthetic.block-theme` false without a theme module) they are where WordPress 7.1.3's template
+buffer leaves them: the head gets `printStoredStyles()` and then the
 duotone support's `core-block-supports-duotone` (enqueued at `wp_footer` 10, after the stored styles), the body ends
 with the support tags of priorities below 10, the footer markup (the duotone SVG filters), then the support tags of
 priority 10 and above (a block-level presets tag follows the SVG filters, as WordPress's own `wp_footer` callback runs
@@ -1122,16 +1124,10 @@ theme module's (M3g). Outside a request and outside `ScopeAccess.run` both are e
 | `quarkword.blocks-render.max-blocks` | `100000` | How many block renders one request may run, however started (at least 1). Once they are used, a render started from inside a render (a synced pattern, a post content block, a template part, a navigation's menu, a post template's item) gives `""`, with one warning per request (D11). |
 | `quarkword.blocks-render.max-output` | `67108864` | How many characters the renders started from inside a render may write in one request (at least 1), a nested one's counted again in each such render around it, and the block bindings values count too, at their length before escaping; past it, as for `max-blocks`, and no bindings source is called (D11). |
 | `quarkword.blocks-render.embed.max-fetches` | `20` | oEmbed provider exchanges one request may start for the content's embeds (D41). With the core blocks module, the cover's embedded video backgrounds are counted apart against the same number, so a request starts at most twice this many exchanges, each within `quarkword.oembed.timeout`. |
-| `quarkword.blocks-render.theme.html5` | `comment-form,comment-list,search-form,gallery,caption,style,script` | The theme's `html5` support. |
-| `quarkword.blocks-render.theme.responsive-embeds` | `true` | `responsive-embeds`. |
-| `quarkword.blocks-render.theme.align-wide` | `true` | `align-wide`. |
-| `quarkword.blocks-render.theme.disable-layout-styles` | `false` | `disable-layout-styles`. |
-| `quarkword.blocks-render.theme.content-width` | unset | The theme's `$content_width` in pixels (embeds, video players). |
-| `quarkword.blocks-render.theme.stylesheet` | `quarkword` | The active stylesheet (template parts, the block-hooks pass). |
-| `quarkword.blocks-render.theme.block-theme` | `false` | Whether the theme is a block theme (where the page prints its styles). |
 
 The oEmbed providers and their HTTP limits are the oembed module's (`quarkword.oembed.*`, its README). Every key is
-read at start-up.
+read at start-up. The theme's supports, content width, stylesheet and kind come from the active theme: without a theme
+module, from core's `quarkword.theme.synthetic.*` keys (core's README).
 
 ## WordPress mapping
 
@@ -1221,7 +1217,7 @@ priority is WordPress's, the position the order of the callbacks registered at t
 | `WpIds`, `PhpJsonEncode` | `wp_unique_id_from_values`, `wp_json_encode` | |
 | `CollectedAssets`, `StoredStyles`, `CollectedRenderedAssets` | `wp_enqueue_style`/`_script`, `wp_add_inline_style`, `wp_enqueue_stored_styles`, `wp_enqueue_block_support_styles` and the inline style printer | `wp_head`, `wp_footer` |
 | `ClassicGlobalSettings` | `wp_get_global_settings`, `wp_get_global_styles` (classic theme) | |
-| `ConfiguredThemeSupports` | `current_theme_supports` | |
+| `ActiveThemeSupports` | `current_theme_supports`, `get_theme_support` | |
 
 ## Behavior worth knowing
 

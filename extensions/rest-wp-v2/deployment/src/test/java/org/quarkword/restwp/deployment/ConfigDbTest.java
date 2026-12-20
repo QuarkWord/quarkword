@@ -14,8 +14,8 @@ import org.quarkword.core.UserId;
 import org.quarkword.restwp.runtime.RestWpConfig;
 
 /**
- * The module declares its keys to core, which refuses every {@code quarkword.*} key no module declared; the theme
- * keys set what the synthetic theme declares.
+ * The module declares its keys to core, which refuses every {@code quarkword.*} key no module declared; core's
+ * synthetic theme keys set what the theme declares, which the themes routes and the editor settings answer.
  */
 class ConfigDbTest {
 
@@ -23,11 +23,14 @@ class ConfigDbTest {
     static final QuarkusExtensionTest app = RestApp.network(ConfigDbTest.class)
             .overrideRuntimeConfigKey("quarkword.rest-wp-v2.path", "/api")
             .overrideRuntimeConfigKey("quarkword.rest-wp-v2.cors.origins", "https://a.test,https://b.test")
-            .overrideRuntimeConfigKey("quarkword.rest-wp-v2.theme.align-wide", "false")
-            .overrideRuntimeConfigKey("quarkword.rest-wp-v2.theme.title-tag", "true")
-            .overrideRuntimeConfigKey("quarkword.rest-wp-v2.theme.formats", "aside,video")
-            .overrideRuntimeConfigKey("quarkword.rest-wp-v2.theme.html5", "none")
-            .overrideRuntimeConfigKey("quarkword.rest-wp-v2.theme.disable-custom-colors", "true")
+            .overrideRuntimeConfigKey("quarkword.theme.synthetic.align-wide", "false")
+            .overrideRuntimeConfigKey("quarkword.theme.synthetic.title-tag", "true")
+            .overrideRuntimeConfigKey("quarkword.theme.synthetic.post-formats", "aside,video")
+            .overrideRuntimeConfigKey("quarkword.theme.synthetic.disable-custom-colors", "true")
+            .overrideRuntimeConfigKey("quarkword.theme.synthetic.editor-styles", "true")
+            .overrideRuntimeConfigKey("quarkword.theme.synthetic.post-thumbnails", "true")
+            .overrideRuntimeConfigKey("quarkword.theme.synthetic.responsive-embeds", "true")
+            .overrideRuntimeConfigKey("quarkword.theme.synthetic.stylesheet", "qwclassic")
             .overrideRuntimeConfigKey("quarkword.rest-wp-v2.editor.autosave-interval", "90")
             .overrideRuntimeConfigKey("quarkword.rest-wp-v2.editor.local-autosave-interval", "20")
             .overrideRuntimeConfigKey(
@@ -44,7 +47,7 @@ class ConfigDbTest {
 
     @Test
     void configuredSupports() {
-        // a feature turned off, one turned on, the formats after standard, and html5 not declared (false)
+        // a feature left off, the ones turned on, the formats after standard, and html5 not declared (false)
         long editor = TestData.memberOfMain(Jdbc.dataSource(), "editor").value();
         Http.as("test-" + editor)
                 .get("/api/wp/v2/themes?status=active&_fields=theme_supports")
@@ -60,6 +63,20 @@ class ConfigDbTest {
                         + "\"editor-gradient-presets\":false,\"editor-spacing-sizes\":false,\"editor-styles\":true,"
                         + "\"html5\":false,\"formats\":[\"standard\",\"aside\",\"video\"],\"post-thumbnails\":true,"
                         + "\"responsive-embeds\":true,\"title-tag\":true,\"wp-block-styles\":false}}]"));
+    }
+
+    @Test
+    void theRecordKeepsItsOwnNameAndDirectory() {
+        // another synthetic stylesheet leaves the record whole: its name, its directory and its link agree
+        long editor = TestData.memberOfMain(Jdbc.dataSource(), "editor").value();
+        Http.as("test-" + editor)
+                .get("/api/wp/v2/themes?status=active&_fields=stylesheet,template,stylesheet_uri,template_uri")
+                .then()
+                .statusCode(200)
+                .body("[0].stylesheet", equalTo("quarkword"))
+                .body("[0].template", equalTo("quarkword"))
+                .body("[0].stylesheet_uri", equalTo("http://localhost/wp-content/themes/quarkword"))
+                .body("[0].template_uri", equalTo("http://localhost/wp-content/themes/quarkword"));
     }
 
     @Test

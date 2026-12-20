@@ -23,7 +23,7 @@ import org.quarkword.restwp.runtime.RestJson;
 /**
  * The themes routes ({@code /wp/v2/themes}, {@code /wp/v2/themes/<stylesheet>}) serving the synthetic theme
  * {@code quarkword} as WordPress serves its active theme (Part G facts v01-v07): the record's fields in WordPress's
- * order with the recorded header values, the 24 theme supports with their defaults, the site's own directory URL, the
+ * order with the recorded header values, the 24 theme supports of a theme declaring nothing, the site's own directory URL, the
  * 26 template types and 4 template part areas; WordPress's permission rule (the theme capabilities, else exactly
  * {@code status=active} or the active theme's own item for a caller who may edit posts of some type); validation
  * before permission; the item lookup after permission. Members of a site of its own: alice (administrator and super
@@ -43,16 +43,18 @@ class ThemesDbTest {
             + "\"name\":{\"raw\":\"QuarkWord\",\"rendered\":\"QuarkWord\"},\"tags\":{\"raw\":[],\"rendered\":\"\"},"
             + "\"theme_uri\":{\"raw\":\"\",\"rendered\":\"\"},\"status\":\"active\"";
 
-    /** The 24 supports in WordPress's order with the defaults of the synthetic theme (fact v07). */
-    static final String DEFAULT_SUPPORTS = "{\"align-wide\":true,\"automatic-feed-links\":false,"
+    /**
+     * The 24 supports in WordPress's order, as WordPress answers them for a classic theme that declares nothing: the
+     * synthetic theme's defaults.
+     */
+    static final String DEFAULT_SUPPORTS = "{\"align-wide\":false,\"automatic-feed-links\":false,"
             + "\"block-templates\":false,\"block-template-parts\":false,\"custom-background\":false,"
             + "\"custom-header\":false,\"custom-logo\":false,\"customize-selective-refresh-widgets\":false,"
             + "\"dark-editor-style\":false,\"disable-custom-colors\":false,\"disable-custom-font-sizes\":false,"
             + "\"disable-custom-gradients\":false,\"disable-layout-styles\":false,\"editor-color-palette\":false,"
             + "\"editor-font-sizes\":false,\"editor-gradient-presets\":false,\"editor-spacing-sizes\":false,"
-            + "\"editor-styles\":true,\"html5\":[\"comment-form\",\"comment-list\",\"search-form\",\"gallery\","
-            + "\"caption\",\"style\",\"script\"],\"formats\":[\"standard\"],\"post-thumbnails\":true,"
-            + "\"responsive-embeds\":true,\"title-tag\":false,\"wp-block-styles\":false}";
+            + "\"editor-styles\":false,\"html5\":false,\"formats\":[\"standard\"],\"post-thumbnails\":false,"
+            + "\"responsive-embeds\":false,\"title-tag\":false,\"wp-block-styles\":false}";
 
     private static final String AREAS = "[{\"area\":\"uncategorized\",\"label\":\"General\",\"description\":\"General"
             + " templates often perform a specific role like displaying post content, and are not tied to any"

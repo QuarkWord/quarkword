@@ -10,9 +10,6 @@ import com.fasterxml.jackson.databind.node.TextNode;
 import io.agroal.api.AgroalDataSource;
 import io.quarkus.agroal.DataSource;
 import io.quarkus.test.QuarkusExtensionTest;
-import jakarta.annotation.Priority;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Inject;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
@@ -22,7 +19,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
 import javax.imageio.ImageIO;
@@ -30,12 +26,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
-import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.MainQuery;
 import org.quarkword.blocksrender.Queried;
 import org.quarkword.blocksrender.RenderMedia;
-import org.quarkword.blocksrender.ThemeSupports;
-import org.quarkword.blocksrender.runtime.ConfiguredThemeSupports;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteId;
 import org.quarkword.coreblocks.deployment.CoreRenders.Rendered;
@@ -67,7 +60,7 @@ class SiteLogoDbTest {
             PostFixtures.class,
             PostFixtures.Provisioner.class,
             Jdbc.class,
-            UnlinkTheme.class,
+            TestThemes.class,
             FootnotesDbTest.LoopType.class,
             FootnotesDbTest.Loop.class,
             FootnotesDbTest.LoopRenderer.class);
@@ -84,58 +77,6 @@ class SiteLogoDbTest {
     /** The srcset and sizes of a 400 by 200 logo with sizes, shown 400 pixels wide. */
     static final String SRCSET_400 =
             " srcset=\"{F}.jpg 400w, {F}-300x150.jpg 300w\" sizes=\"(max-width: 400px) 100vw," + " 400px\"";
-
-    /**
-     * The theme's {@code unlink-homepage-logo} argument of its {@code custom-logo} support, as a test sets it; every
-     * other answer is the default theme's.
-     */
-    @Alternative
-    @Priority(1)
-    @ApplicationScoped
-    public static class UnlinkTheme implements ThemeSupports {
-
-        private volatile boolean unlink;
-
-        private final ThemeSupports configured;
-
-        @Inject
-        public UnlinkTheme(BlocksRenderConfig config) {
-            this.configured = new ConfiguredThemeSupports(config);
-        }
-
-        /** Sets the argument (through a method: the bean is reached through a proxy). */
-        public void unlink(boolean value) {
-            unlink = value;
-        }
-
-        @Override
-        public boolean has(String feature) {
-            return feature.equals("custom-logo") ? unlink : configured.has(feature);
-        }
-
-        @Override
-        public boolean has(String feature, String argument) {
-            if (feature.equals("custom-logo")) {
-                return unlink && argument.equals("unlink-homepage-logo");
-            }
-            return configured.has(feature, argument);
-        }
-
-        @Override
-        public OptionalInt contentWidth() {
-            return configured.contentWidth();
-        }
-
-        @Override
-        public String stylesheet() {
-            return configured.stylesheet();
-        }
-
-        @Override
-        public boolean blockTheme() {
-            return configured.blockTheme();
-        }
-    }
 
     @Inject
     PostFixtures fixtures;
@@ -165,9 +106,6 @@ class SiteLogoDbTest {
     RenderMedia renderMedia;
 
     @Inject
-    UnlinkTheme theme;
-
-    @Inject
     FootnotesDbTest.Loop loop;
 
     @Inject
@@ -185,7 +123,7 @@ class SiteLogoDbTest {
 
     @AfterEach
     void cleanUp() throws Exception {
-        theme.unlink(false);
+        TestThemes.reset();
         loop.items = List.of();
         for (int i = undo.size() - 1; i >= 0; i--) {
             undo.get(i).run();
@@ -456,7 +394,7 @@ class SiteLogoDbTest {
     @Test
     void unlinkedOnTheHomePage() throws Exception {
         option("blogname", "Test");
-        theme.unlink(true);
+        unlinkHomepageLogo();
         logo(jpeg("logo.jpg", 400, 200, null, false));
         String image = "<img width=\"400\" height=\"200\" src=\"{F}.jpg\" class=\"custom-logo\" alt=\"%s\""
                 + " decoding=\"async\"";
@@ -522,7 +460,7 @@ class SiteLogoDbTest {
                 .isEqualTo("<div class=\"is-default-size wp-block-site-logo\">" + image.formatted("a\rb")
                         + " fetchpriority=\"high\" /></div>");
         // unlinked on the home page, the span stays and the text is dropped
-        theme.unlink(true);
+        unlinkHomepageLogo();
         altText(fed, "a\nb");
         assertThat(logo("<!-- wp:site-logo {\"isLink\":false} /-->", home(0)))
                 .isEqualTo("<div class=\"is-default-size wp-block-site-logo\"><span class=\"custom-logo-link\">"
@@ -751,5 +689,15 @@ class SiteLogoDbTest {
                 "insert into qw_option (site_id, name, value, autoload) values (1, ?, " + value + ", true)",
                 name,
                 json);
+    }
+
+    /** Makes the theme declare {@code custom-logo} with {@code unlink-homepage-logo}, beside the harness's features. */
+    private static void unlinkHomepageLogo() {
+        TestThemes.set(
+                TestThemes.harness()
+                        .add("custom-logo", List.of(JSON.objectNode().put("unlink-homepage-logo", true)))
+                        .build(),
+                "quarkword",
+                false);
     }
 }

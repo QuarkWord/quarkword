@@ -86,8 +86,8 @@ keys) and `c01` (the `key` of a refused REST-named meta field), each on a subdir
 sessions; the values the page hands the editor (preload map, block categories, server block definitions, settings)
 are read out of it by marker text and noted. It saves the OPTIONS bodies of the nine editor-extras routes QuarkWord
 serves under `options/`. Every site serves the harness's classic theme `quarkword` (`php/qw-theme/`: `style.css` with only a name
-and a description, an empty `index.php`, and a `functions.php` declaring the theme supports QuarkWord's synthetic
-theme has by default), which `WordPressRestSite` writes into `wp-content/themes/quarkword/` beside the must-use
+and a description, an empty `index.php`, and a `functions.php` declaring the supports the REST test app declares
+through `quarkword.theme.synthetic.*`), which `WordPressRestSite` writes into `wp-content/themes/quarkword/` beside the must-use
 plugin and removes with it. The plugin's switches for this run, site options set to `"1"` by the item and switched off
 in its `finally`, are `qw_parity_quarkword_theme` (the classic theme is the active one), `qw_parity_no_core_patterns`
 (no theme support `core-block-patterns`), `qw_parity_patterns` (the patterns `qp/inner`, `qp/outer` and `qp/plain`),

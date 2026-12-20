@@ -36,9 +36,9 @@ a real application takes the `quarkword-wp-core-assets` jar instead (see the cor
   WordPress" name the same labels, each used label a current row and each current row used, and every entry names a
   compared aspect.
 
-The comparison runs on the harness's classic theme `qwclassic`, whose settings the application's
-`quarkword.blocks-render.theme.*` keys match. Image sizes are made on this side exactly when WordPress's php has GD,
-so a local run without GD and a CI run with it each compare like with like.
+The comparison runs on the harness's classic theme `qwclassic`, which declares no theme supports; the application's
+synthetic theme (`quarkword.theme.synthetic.*`) declares none either and takes its name. Image sizes are made on this
+side exactly when WordPress's php has GD, so a local run without GD and a CI run with it each compare like with like.
 
 ## Running it
 

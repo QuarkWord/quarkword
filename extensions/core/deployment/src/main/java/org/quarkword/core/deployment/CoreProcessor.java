@@ -33,6 +33,8 @@ import org.quarkword.core.runtime.RequestFeatureCache;
 import org.quarkword.core.runtime.RequestOptionCache;
 import org.quarkword.core.runtime.SiteBinding;
 import org.quarkword.core.runtime.SiteResolution;
+import org.quarkword.core.runtime.SyntheticThemeConfig;
+import org.quarkword.core.theme.Themes;
 
 class CoreProcessor {
 
@@ -54,9 +56,16 @@ class CoreProcessor {
         recorder.checkConfigKeys(new ArrayList<>(keys));
     }
 
+    /** The keys of the synthetic theme, the active theme when no theme module is installed. */
+    @BuildStep
+    QuarkWordConfigKeysBuildItem syntheticThemeKeys() {
+        return QuarkWordConfigKeysBuildItem.of("core", "quarkword.theme.synthetic", SyntheticThemeConfig.class);
+    }
+
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
         return UnremovableBeanBuildItem.beanTypes(
+                Themes.class,
                 SiteBinding.class,
                 SiteResolution.class,
                 SiteContext.class,

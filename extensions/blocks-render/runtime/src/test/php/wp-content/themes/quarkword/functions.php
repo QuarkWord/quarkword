@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Functions of the REST parity harness's classic theme "quarkword" (harness rule, not WordPress behaviour): the
- * theme supports QuarkWord's synthetic theme declares by default, so the harness site and QuarkWord compare field
- * by field. WordPressRestSite copies the theme into wp-content/themes/quarkword/ and removes it when the site closes;
+ * supports the blocks-render test applications declare through quarkword.theme.synthetic.* where their expected
+ * values depend on them, so the harness site and QuarkWord compare field by field. WordPressRestSite copies the theme into wp-content/themes/quarkword/ and removes it when the site closes;
  * the must-use plugin's switch qw_parity_quarkword_theme selects it per site.
  */
 

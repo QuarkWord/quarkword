@@ -21,6 +21,8 @@ import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteOptions;
 import org.quarkword.core.UserId;
+import org.quarkword.core.theme.ThemeSupportSet;
+import org.quarkword.core.theme.Themes;
 import org.quarkword.posts.AutosaveOverlay;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostLocks;
@@ -37,7 +39,7 @@ import org.quarkword.security.UserProfiles;
  * The block editor's settings object for a post, as WordPress's edit screen hands it to {@code initializeEditor}: the
  * keys in the order the screen prints them for a classic theme without a theme.json, the media keys following the caller
  * (its allowed types, its upload limit, the registered image sizes; nothing without the media module or while the site's
- * media feature is off), the theme flags from the synthetic theme's configuration, the theme.json-derived presets as
+ * media feature is off), the theme flags from the active theme's supports, the theme.json-derived presets as
  * recorded from WordPress's core defaults (a resource file, since no theme.json exists), the per-screen keys
  * (placeholders, intervals, the lock as it stands, the link to a newer autosave), and the caller's capabilities last.
  * WordPress's style sheets, resolved assets and admin-ajax lock utilities are not served: the admin shell adds its own.
@@ -99,6 +101,9 @@ public class EditorSettings {
     SiteContext site;
 
     @Inject
+    Themes themes;
+
+    @Inject
     Capabilities capabilities;
 
     @Inject
@@ -156,13 +161,13 @@ public class EditorSettings {
 
     /** The settings object for {@code post} (of {@code type}) as the request's caller sees it. */
     public ObjectNode of(RestRequest request, PostSnapshot post, PostTypeDefinition type) {
-        RestWpConfig.Theme theme = config.theme();
+        ThemeSupportSet theme = themes.active().supports();
         RestWpConfig.Editor editor = config.editor();
         SiteOptions options = site.options();
         Optional<EditorMedia> present =
                 media.isResolvable() ? Optional.of(media.get()).filter(EditorMedia::enabled) : Optional.empty();
         ObjectNode settings = RestJson.NODES.objectNode();
-        settings.put("alignWide", theme.alignWide());
+        settings.put("alignWide", theme.has("align-wide"));
         settings.put("allowedBlockTypes", true);
         settings.set("allowedMimeTypes", allowedMimeTypes(present));
         settings.set("blockCategories", blockCategories());
@@ -174,16 +179,17 @@ public class EditorSettings {
         settings.put("maxUploadFileSize", maxUploadFileSize(request, present));
         settings.put("__experimentalDashboardLink", dashboard(editor));
         settings.put("__unstableGalleryWithImageBlocks", true);
-        // the recorded flags, each also on when the synthetic theme declares the feature
-        settings.put("disableCustomColors", flag("disableCustomColors") || theme.disableCustomColors());
-        settings.put("disableCustomFontSizes", flag("disableCustomFontSizes") || theme.disableCustomFontSizes());
-        settings.put("disableCustomGradients", flag("disableCustomGradients") || theme.disableCustomGradients());
-        settings.put("disableLayoutStyles", flag("disableLayoutStyles") || theme.disableLayoutStyles());
+        // the recorded flags, each also on when the active theme declares the feature
+        settings.put("disableCustomColors", flag("disableCustomColors") || theme.has("disable-custom-colors"));
+        settings.put(
+                "disableCustomFontSizes", flag("disableCustomFontSizes") || theme.has("disable-custom-font-sizes"));
+        settings.put("disableCustomGradients", flag("disableCustomGradients") || theme.has("disable-custom-gradients"));
+        settings.put("disableLayoutStyles", flag("disableLayoutStyles") || theme.has("disable-layout-styles"));
         settings.set("enableCustomLineHeight", recorded("enableCustomLineHeight"));
         settings.set("enableCustomSpacing", recorded("enableCustomSpacing"));
         settings.set("enableCustomUnits", recorded("enableCustomUnits"));
         settings.putArray("availableTemplates");
-        settings.put("disablePostFormats", theme.formats().map(List::isEmpty).orElse(true));
+        settings.put("disablePostFormats", !theme.has("post-formats"));
         settings.put("titlePlaceholder", "Add title");
         settings.put("bodyPlaceholder", "Type / to choose a block");
         settings.put("autosaveInterval", editor.autosaveInterval());

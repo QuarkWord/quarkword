@@ -2,18 +2,19 @@ package org.quarkword.restwp.runtime.wpv2;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.BooleanNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.quarkus.runtime.StartupEvent;
-import io.quarkus.runtime.configuration.ConfigurationException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.util.List;
 import java.util.Optional;
+import org.quarkword.core.theme.ActiveTheme;
+import org.quarkword.core.theme.ThemeSupportSet;
+import org.quarkword.core.theme.ThemeUrls;
+import org.quarkword.core.theme.Themes;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.posts.PostPermissions;
 import org.quarkword.posts.PostTypes;
@@ -21,18 +22,19 @@ import org.quarkword.restwp.Links;
 import org.quarkword.restwp.RestRequest;
 import org.quarkword.restwp.RestUrls;
 import org.quarkword.restwp.runtime.RestJson;
-import org.quarkword.restwp.runtime.RestWpConfig;
 import org.quarkword.security.Capabilities;
 
 /**
  * The theme QuarkWord tells the block editor about: a classic theme named {@code quarkword} that exists only as the
  * record the themes routes serve, since no theme is installed. Its header fields are what WordPress answers for a
  * theme whose style sheet declares a name and a description only (the author rendered "Anonymous", the other fields
- * empty); its features are the configured ones ({@code quarkword.rest-wp-v2.theme.*}), answered under the 24 feature
- * keys WordPress shows, in WordPress's order, each undeclared feature at its default (false, or {@code ["standard"]}
- * for the post formats); its directory URL is the current site's; the default template types and template part
- * areas are WordPress's own lists, which do not depend on the theme. It links its user global styles and the theme
- * export to nobody: there are no global styles routes, and only a block theme exports.
+ * empty); its features are the active theme's ({@link Themes}, read on every request: without a theme module the
+ * synthetic theme of {@code quarkword.theme.synthetic.*}), answered under the 24 feature keys WordPress shows, in
+ * WordPress's order, each undeclared feature at its default (false, or {@code ["standard"]} for the post formats);
+ * its directory URL is that of {@code quarkword} under the current site's URL, in the request's scheme; the default
+ * template types and template part areas are WordPress's own lists, which do not depend on the theme. It links its
+ * user global styles and the theme export to nobody: there are no global styles routes, and only a block theme
+ * exports.
  *
  * <p>Who may view it is WordPress's rule: a caller who switches themes (or manages the network's) sees every theme,
  * and a caller who may edit posts of some type sees the active one.
@@ -53,20 +55,8 @@ public class SyntheticTheme {
 
     private static final String DESCRIPTION = "The synthetic theme QuarkWord serves to the block editor.";
 
-    /** The values of {@code html5} WordPress knows. */
-    static final List<String> HTML5 =
-            List.of("search-form", "comment-form", "comment-list", "gallery", "caption", "script", "style");
-
-    /** The post formats beyond {@code standard}, in WordPress's order. */
-    static final List<String> FORMATS =
-            List.of("aside", "chat", "gallery", "link", "image", "quote", "status", "video", "audio");
-
-    private static final String HTML5_KEY = "quarkword.rest-wp-v2.theme.html5";
-
-    private static final String FORMATS_KEY = "quarkword.rest-wp-v2.theme.formats";
-
     @Inject
-    RestWpConfig config;
+    Themes themes;
 
     @Inject
     Capabilities capabilities;
@@ -77,15 +67,11 @@ public class SyntheticTheme {
     @Inject
     PostPermissions permissions;
 
-    /** The 24 feature keys in WordPress's order with the configured values, built when the application starts. */
-    private ObjectNode supports;
-
     /** WordPress's default template types and template part areas, read from the class path when it starts. */
     private ObjectNode defaults;
 
-    /** The configured features are checked when the application starts, so a mistake fails the start. */
+    /** The recorded lists are read when the application starts, so a broken resource fails the start. */
     void start(@Observes StartupEvent started) {
-        supports = build(config.theme());
         defaults = readDefaults();
     }
 
@@ -119,9 +105,12 @@ public class SyntheticTheme {
         tags.put("rendered", "");
         theme.set("theme_uri", rendered("", ""));
         theme.put("status", "active");
-        theme.set("theme_supports", supports.deepCopy());
-        theme.put("is_block_theme", false);
-        String directory = permalinks.siteUrl() + "/wp-content/themes/" + STYLESHEET;
+        ActiveTheme active = themes.active();
+        theme.set("theme_supports", supports(active.supports()));
+        theme.put("is_block_theme", active.blockTheme());
+        String siteUrl = permalinks.siteUrl();
+        // the directory of the record's own stylesheet, so the record agrees with its name and its self link
+        String directory = ThemeUrls.directory(siteUrl, STYLESHEET);
         theme.put("stylesheet_uri", directory);
         theme.put("template_uri", directory);
         ObjectNode lists = defaults;
@@ -146,67 +135,81 @@ public class SyntheticTheme {
         return value;
     }
 
-    static ObjectNode build(RestWpConfig.Theme theme) {
+    /**
+     * The 24 feature keys in WordPress's order: a boolean feature is whether the theme supports it; {@code html5} its
+     * markup kinds, else false; {@code formats} {@code standard} followed by the supported formats;
+     * {@code post-thumbnails} true for every type, its post types, or false; a feature whose argument is a list of
+     * settings or presets its first argument, else false.
+     */
+    static ObjectNode supports(ThemeSupportSet set) {
         ObjectNode features = RestJson.NODES.objectNode();
-        features.put("align-wide", theme.alignWide());
-        features.put("automatic-feed-links", theme.automaticFeedLinks());
-        features.put("block-templates", false);
-        features.put("block-template-parts", false);
-        features.put("custom-background", false);
-        features.put("custom-header", false);
-        features.put("custom-logo", false);
-        features.put("customize-selective-refresh-widgets", theme.customizeSelectiveRefreshWidgets());
-        features.put("dark-editor-style", theme.darkEditorStyle());
-        features.put("disable-custom-colors", theme.disableCustomColors());
-        features.put("disable-custom-font-sizes", theme.disableCustomFontSizes());
-        features.put("disable-custom-gradients", theme.disableCustomGradients());
-        features.put("disable-layout-styles", theme.disableLayoutStyles());
-        features.put("editor-color-palette", false);
-        features.put("editor-font-sizes", false);
-        features.put("editor-gradient-presets", false);
-        features.put("editor-spacing-sizes", false);
-        features.put("editor-styles", theme.editorStyles());
-        features.set("html5", html5(theme.html5()));
-        features.set("formats", formats(theme.formats()));
-        features.put("post-thumbnails", theme.postThumbnails());
-        features.put("responsive-embeds", theme.responsiveEmbeds());
-        features.put("title-tag", theme.titleTag());
-        features.put("wp-block-styles", theme.wpBlockStyles());
+        flag(features, set, "align-wide");
+        flag(features, set, "automatic-feed-links");
+        flag(features, set, "block-templates");
+        flag(features, set, "block-template-parts");
+        argument(features, set, "custom-background");
+        argument(features, set, "custom-header");
+        argument(features, set, "custom-logo");
+        flag(features, set, "customize-selective-refresh-widgets");
+        flag(features, set, "dark-editor-style");
+        flag(features, set, "disable-custom-colors");
+        flag(features, set, "disable-custom-font-sizes");
+        flag(features, set, "disable-custom-gradients");
+        flag(features, set, "disable-layout-styles");
+        argument(features, set, "editor-color-palette");
+        argument(features, set, "editor-font-sizes");
+        argument(features, set, "editor-gradient-presets");
+        argument(features, set, "editor-spacing-sizes");
+        flag(features, set, "editor-styles");
+        Optional<JsonNode> html5 = set.get("html5").map(SyntheticTheme::firstArgument);
+        if (html5.isPresent()) {
+            features.set("html5", values(html5.get()));
+        } else {
+            features.put("html5", false);
+        }
+        ArrayNode formats = RestJson.NODES.arrayNode();
+        formats.add("standard");
+        set.get("post-formats").map(SyntheticTheme::firstArgument).ifPresent(list -> formats.addAll(values(list)));
+        features.set("formats", formats);
+        Optional<JsonNode> thumbnails = set.get("post-thumbnails");
+        if (thumbnails.isEmpty()) {
+            features.put("post-thumbnails", false);
+        } else if (thumbnails.get().isArray() && !thumbnails.get().isEmpty()) {
+            features.set("post-thumbnails", values(thumbnails.get().get(0)));
+        } else {
+            features.put("post-thumbnails", true);
+        }
+        flag(features, set, "responsive-embeds");
+        flag(features, set, "title-tag");
+        flag(features, set, "wp-block-styles");
         return features;
     }
 
-    /** The configured list as given, or false for the single value {@code none}. */
-    private static JsonNode html5(List<String> values) {
-        if (values.contains("none")) {
-            if (values.size() > 1) {
-                throw new ConfigurationException(
-                        "quarkword-rest-wp-v2: " + HTML5_KEY + " lists none beside other values: none stands alone");
-            }
-            return BooleanNode.FALSE;
-        }
-        ArrayNode list = RestJson.NODES.arrayNode();
-        for (String value : values) {
-            if (!HTML5.contains(value)) {
-                throw new ConfigurationException("quarkword-rest-wp-v2: " + HTML5_KEY + " names " + value
-                        + ", which is not one of " + String.join(", ", HTML5) + " or none");
-            }
-            list.add(value);
-        }
-        return list;
+    private static void flag(ObjectNode features, ThemeSupportSet set, String feature) {
+        features.put(feature, set.has(feature));
     }
 
-    /** {@code standard} followed by the configured formats in their order. */
-    private static JsonNode formats(Optional<List<String>> values) {
-        ArrayNode list = RestJson.NODES.arrayNode();
-        list.add("standard");
-        for (String value : values.orElse(List.of())) {
-            if (!FORMATS.contains(value)) {
-                throw new ConfigurationException("quarkword-rest-wp-v2: " + FORMATS_KEY + " names " + value
-                        + ", which is not one of " + String.join(", ", FORMATS));
-            }
-            list.add(value);
+    private static void argument(ObjectNode features, ThemeSupportSet set, String feature) {
+        Optional<JsonNode> value = set.get(feature).map(SyntheticTheme::firstArgument);
+        if (value.isPresent()) {
+            features.set(feature, value.get());
+        } else {
+            features.put(feature, false);
         }
-        return list;
+    }
+
+    /** The first argument of a stored value; an empty list when there is none. */
+    private static JsonNode firstArgument(JsonNode stored) {
+        return stored.isArray() && !stored.isEmpty() ? stored.get(0) : RestJson.NODES.arrayNode();
+    }
+
+    /** The values of a list, or of an array with gaps in its indexes (stored as an object), in order. */
+    private static ArrayNode values(JsonNode list) {
+        ArrayNode values = RestJson.NODES.arrayNode();
+        if (list.isArray() || list.isObject()) {
+            list.forEach(value -> values.add(value.deepCopy()));
+        }
+        return values;
     }
 
     private static ObjectNode readDefaults() {

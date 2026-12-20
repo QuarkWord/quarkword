@@ -48,7 +48,7 @@ class StructureRenderPiecesDbTest {
     @RegisterExtension
     static final QuarkusExtensionTest app = BlocksRenderApp.with(
                     StructureRenderPiecesDbTest.class, Types.class, Dyn.class, Outer.class, Sub.class)
-            .overrideConfigKey("quarkword.blocks-render.theme.stylesheet", "twentytwentyfive");
+            .overrideConfigKey("quarkword.theme.synthetic.stylesheet", "twentytwentyfive");
 
     static final ObjectMapper JSON = new ObjectMapper();
 

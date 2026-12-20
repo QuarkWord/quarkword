@@ -104,8 +104,8 @@ every call and registers:
 - each core block's `wp-block-<name>` and `wp-block-<name>-editor` handle, with its stylesheet, or none where
   WordPress registers the handle without one (`wp-block-query`, for example);
 - each core block's `wp-block-<name>-theme` handle, under a block theme only
-  (`quarkword.blocks-render.theme.block-theme`). WordPress registers these when core block assets load separately
-  from `init` on, which a block theme does and a classic theme does not;
+  (`quarkword.theme.synthetic.block-theme` without a theme module). WordPress registers these when core block assets
+  load separately from `init` on, which a block theme does and a classic theme does not;
 - the six shared handles (`wp-block-library`, `wp-block-library-theme`, `wp-block-editor`,
   `wp-block-editor-content`, `wp-block-directory`, `wp-block-template-skip-link`);
 - WordPress's own styles that QuarkWord's renderers enqueue: `wp-mediaelement`, the audio and video players' style.

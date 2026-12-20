@@ -257,6 +257,50 @@ and slugified by the taxonomy module at registration, `noQueryVar()` gives none)
 An extension registers taxonomies with `TaxonomyBuildItem` (in `quarkword-core-deployment-spi`); the taxonomy module
 collects them and fails the build on a key registered twice.
 
+## The active theme
+
+`org.quarkword.core.theme` holds the active-theme interface every module reads the theme through:
+
+- `Themes` lists the installed themes (`installed()`, `find(stylesheet)`) and answers the current site's `active()`
+  theme: its `ThemeInfo`, its parent, its `ThemeSupportSet` and its content width. Its URI methods
+  (`stylesheetDirectoryUri(siteUrl)`, `templateDirectoryUri(siteUrl)`) take the caller's site URL, so the request's
+  scheme is followed, as WordPress's `content_url()` does.
+- `ThemeSupportSet` holds the theme's supports as WordPress's `$_wp_theme_features` does once WordPress has loaded:
+  `has(feature)` and `has(feature, argument)` answer as `current_theme_supports`, `get(feature)` and
+  `get(feature, key)` as `get_theme_support`, and its builder makes `add_theme_support` and `remove_theme_support`
+  calls with WordPress's argument shapes and merge rules.
+
+Without a theme module, the default `Themes` bean is a synthetic classic theme named QuarkWord, active on every site.
+By default it declares nothing, so it has exactly what WordPress gives a classic theme without `add_theme_support`
+calls: `core-block-patterns` and `widgets-block-editor`. Each key below declares one feature, as the theme's
+`add_theme_support` call would; a block theme first gets the features WordPress adds to every block theme
+(`post-thumbnails`, `responsive-embeds`, `editor-styles`, the seven `html5` kinds, `automatic-feed-links` and
+`block-templates`). These keys apply only when no theme module is installed.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `quarkword.theme.synthetic.stylesheet` | `quarkword` | The theme's directory name, its `stylesheet` and `template`. |
+| `quarkword.theme.synthetic.block-theme` | `false` | Whether it is a block theme. |
+| `quarkword.theme.synthetic.content-width` | unset | Its `$content_width` in pixels. |
+| `quarkword.theme.synthetic.html5` | unset | `html5`: any of `search-form`, `comment-form`, `comment-list`, `gallery`, `caption`, `script`, `style`, in the order given. |
+| `quarkword.theme.synthetic.post-formats` | unset | `post-formats`: any of `aside`, `chat`, `gallery`, `link`, `image`, `quote`, `status`, `video`, `audio`, in the order given. |
+| `quarkword.theme.synthetic.align-wide` | `false` | `align-wide`. |
+| `quarkword.theme.synthetic.automatic-feed-links` | `false` | `automatic-feed-links`. |
+| `quarkword.theme.synthetic.customize-selective-refresh-widgets` | `false` | `customize-selective-refresh-widgets`. |
+| `quarkword.theme.synthetic.dark-editor-style` | `false` | `dark-editor-style`. |
+| `quarkword.theme.synthetic.disable-custom-colors` | `false` | `disable-custom-colors`. |
+| `quarkword.theme.synthetic.disable-custom-font-sizes` | `false` | `disable-custom-font-sizes`. |
+| `quarkword.theme.synthetic.disable-custom-gradients` | `false` | `disable-custom-gradients`. |
+| `quarkword.theme.synthetic.disable-layout-styles` | `false` | `disable-layout-styles`. |
+| `quarkword.theme.synthetic.editor-styles` | `false` | `editor-styles`. |
+| `quarkword.theme.synthetic.post-thumbnails` | `false` | `post-thumbnails`, for every post type. |
+| `quarkword.theme.synthetic.responsive-embeds` | `false` | `responsive-embeds`. |
+| `quarkword.theme.synthetic.title-tag` | `false` | `title-tag`. |
+| `quarkword.theme.synthetic.wp-block-styles` | `false` | `wp-block-styles`. |
+
+A value of `html5` or `post-formats` WordPress does not know (`none` and `standard` included) fails the start, naming
+the key and the value. The theme reads no option and no request: every site, and the start-up, see the same theme.
+
 ## Typed ids
 
 `SiteId`, `UserId`, `PostId`, `TermId` and `RevisionId` wrap positive 64-bit ids, so one kind of id cannot be passed

@@ -3,24 +3,17 @@ package org.quarkword.coreblocks.deployment;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.quarkus.test.QuarkusExtensionTest;
-import jakarta.annotation.Priority;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Inject;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
-import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.MainQuery;
-import org.quarkword.blocksrender.ThemeSupports;
-import org.quarkword.blocksrender.runtime.ConfiguredThemeSupports;
 import org.quarkword.coreblocks.deployment.CoreRenders.Rendered;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wpblocks.WpBlocks;
@@ -36,63 +29,7 @@ class SearchDbTest {
 
     @RegisterExtension
     static final QuarkusExtensionTest app = CoreBlocksApp.with(
-            SearchDbTest.class,
-            SearchDbTest.SearchElementTheme.class,
-            CoreRenders.class,
-            TestMainQueries.class,
-            SearchExpected.class);
-
-    /**
-     * The theme's {@code html5} kind {@code search-element}, as a test sets it; every other answer is the configured
-     * theme's.
-     */
-    @Alternative
-    @Priority(1)
-    @ApplicationScoped
-    public static class SearchElementTheme implements ThemeSupports {
-
-        private volatile boolean searchElement;
-
-        private final ThemeSupports configured;
-
-        @Inject
-        public SearchElementTheme(BlocksRenderConfig config) {
-            this.configured = new ConfiguredThemeSupports(config);
-        }
-
-        /** Declares the kind or not (through a method: the bean is reached through a proxy). */
-        public void searchElement(boolean value) {
-            searchElement = value;
-        }
-
-        @Override
-        public boolean has(String feature) {
-            return configured.has(feature);
-        }
-
-        @Override
-        public boolean has(String feature, String argument) {
-            if (feature.equals("html5") && argument.equals("search-element")) {
-                return searchElement;
-            }
-            return configured.has(feature, argument);
-        }
-
-        @Override
-        public OptionalInt contentWidth() {
-            return configured.contentWidth();
-        }
-
-        @Override
-        public String stylesheet() {
-            return configured.stylesheet();
-        }
-
-        @Override
-        public boolean blockTheme() {
-            return configured.blockTheme();
-        }
-    }
+            SearchDbTest.class, TestThemes.class, CoreRenders.class, TestMainQueries.class, SearchExpected.class);
 
     @Inject
     BlockRendering rendering;
@@ -103,12 +40,9 @@ class SearchDbTest {
     @Inject
     LinkBuilder links;
 
-    @Inject
-    SearchElementTheme theme;
-
     @AfterEach
     void cleanUp() {
-        theme.searchElement(false);
+        TestThemes.reset();
     }
 
     @Test
@@ -160,7 +94,7 @@ class SearchDbTest {
         // the theme declares html5's search-element, and any other name keeps the form
         assertThat(render(SearchExpected.T_TAGS_IN, Optional.empty()).html())
                 .isEqualTo(expected(SearchExpected.T_TAGS_HTML));
-        theme.searchElement(true);
+        TestThemes.set(TestThemes.harness("search-element").build(), "quarkword", false);
         assertThat(render(SearchExpected.T_TAGS_HTML5_IN, Optional.empty()).html())
                 .isEqualTo(expected(SearchExpected.T_TAGS_HTML5_HTML));
     }

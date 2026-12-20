@@ -45,15 +45,21 @@ class SkeletonDbTest {
     void startsWithTheDefaultBeans() {
         assertThat(settings.themeHasThemeJson()).isFalse();
         assertThat(settings.style("spacing", "blockGap").map(n -> n.asText())).contains("24px");
-        assertThat(theme.has("html5", "caption")).isTrue();
-        assertThat(theme.has("html5", "gallery")).isTrue();
+        // the synthetic theme declares nothing, as a classic theme without add_theme_support calls
+        assertThat(theme.has("html5", "caption")).isFalse();
+        assertThat(theme.has("html5", "gallery")).isFalse();
         assertThat(theme.has("html5", "widgets")).isFalse();
-        assertThat(theme.has("html5")).isTrue();
-        assertThat(theme.has("responsive-embeds")).isTrue();
-        assertThat(theme.has("align-wide")).isTrue();
+        assertThat(theme.has("html5")).isFalse();
+        assertThat(theme.has("responsive-embeds")).isFalse();
+        assertThat(theme.has("align-wide")).isFalse();
+        assertThat(theme.has("post-thumbnails")).isFalse();
         assertThat(theme.has("appearance-tools")).isFalse();
         assertThat(theme.has("disable-layout-styles")).isFalse();
         assertThat(theme.has("post-formats")).isFalse();
+        assertThat(theme.has("custom-logo", "unlink-homepage-logo")).isFalse();
+        assertThat(theme.support("custom-logo", "unlink-homepage-logo")).isEmpty();
+        assertThat(theme.has("core-block-patterns")).isTrue();
+        assertThat(theme.has("widgets-block-editor")).isTrue();
         assertThat(theme.contentWidth()).isEqualTo(OptionalInt.empty());
         assertThat(theme.stylesheet()).isEqualTo("quarkword");
         assertThat(theme.blockTheme()).isFalse();

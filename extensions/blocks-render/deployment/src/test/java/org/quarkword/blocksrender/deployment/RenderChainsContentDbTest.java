@@ -50,7 +50,7 @@ class RenderChainsContentDbTest {
     @RegisterExtension
     static final QuarkusExtensionTest app = BlocksRenderApp.with(
                     RenderChainsContentDbTest.class, Queries.class, LoopProbe.class)
-            .overrideConfigKey("quarkword.blocks-render.theme.block-theme", "true");
+            .overrideConfigKey("quarkword.theme.synthetic.block-theme", "true");
 
     /** Two content pages, as the block editor saves them. */
     static final String PAGED = "<!-- wp:paragraph -->\n<p>Page one.</p>\n<!-- /wp:paragraph -->\n\n"

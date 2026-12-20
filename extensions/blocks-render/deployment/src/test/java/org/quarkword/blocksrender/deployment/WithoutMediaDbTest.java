@@ -50,7 +50,11 @@ class WithoutMediaDbTest {
             .overrideConfigKey("quarkus.keycloak.devservices.enabled", "false")
             .overrideConfigKey("quarkus.oidc.tenant-enabled", "false")
             .overrideConfigKey("quarkus.http.test-port", "0")
-            .overrideConfigKey("quarkus.http.test-ssl-port", "0");
+            .overrideConfigKey("quarkus.http.test-ssl-port", "0")
+            // the HTML5 markup the harness theme declares, whose captions the expected values come from
+            .overrideConfigKey(
+                    "quarkword.theme.synthetic.html5",
+                    "comment-form,comment-list,search-form,gallery,caption,style,script");
 
     @Inject
     RenderMedia media;

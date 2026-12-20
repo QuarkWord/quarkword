@@ -3,20 +3,14 @@ package org.quarkword.coreblocks.deployment;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.quarkus.test.QuarkusExtensionTest;
-import jakarta.annotation.Priority;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Inject;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalInt;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocks.BlockRendering;
-import org.quarkword.blocksrender.BlocksRenderConfig;
-import org.quarkword.blocksrender.ThemeSupports;
-import org.quarkword.blocksrender.runtime.ConfiguredThemeSupports;
 import org.quarkword.persistence.SiteScope;
 import org.quarkword.posts.PostChanges;
 import org.quarkword.posts.PostSnapshot;
@@ -40,48 +34,10 @@ class TemplatePartThemeDbTest {
             CoreRenders.class,
             PostFixtures.class,
             PostFixtures.Provisioner.class,
-            Jdbc.class);
+            Jdbc.class,
+            TestThemes.class);
 
     private static final String DIV = "<div class=\"wp-block-template-part\">";
-
-    /** The active stylesheet {@code Divi}; every other answer is the default theme's. */
-    @Alternative
-    @Priority(1)
-    @ApplicationScoped
-    public static class DiviTheme implements ThemeSupports {
-
-        private final ThemeSupports configured;
-
-        @Inject
-        public DiviTheme(BlocksRenderConfig config) {
-            this.configured = new ConfiguredThemeSupports(config);
-        }
-
-        @Override
-        public boolean has(String feature) {
-            return configured.has(feature);
-        }
-
-        @Override
-        public boolean has(String feature, String argument) {
-            return configured.has(feature, argument);
-        }
-
-        @Override
-        public OptionalInt contentWidth() {
-            return configured.contentWidth();
-        }
-
-        @Override
-        public String stylesheet() {
-            return "Divi";
-        }
-
-        @Override
-        public boolean blockTheme() {
-            return configured.blockTheme();
-        }
-    }
 
     @Inject
     PostFixtures fixtures;
@@ -98,8 +54,15 @@ class TemplatePartThemeDbTest {
     @Inject
     SystemIdentity system;
 
+    @BeforeEach
+    void divi() {
+        // the active stylesheet Divi, declaring what the harness's classic theme declares
+        TestThemes.set(TestThemes.harness().build(), "Divi", false);
+    }
+
     @AfterEach
     void cleanUp() throws Exception {
+        TestThemes.reset();
         fixtures.cleanUp();
     }
 

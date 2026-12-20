@@ -42,7 +42,15 @@ class EditorSettingsDbTest {
                     TestBlocks.Renderer.class,
                     PostFixtures.class,
                     PostFixtures.Builder.class)
-            .overrideConfigKey("quarkword.media.max-upload-size", "1M");
+            .overrideConfigKey("quarkword.media.max-upload-size", "1M")
+            // the features the harness's quarkword theme declares, whose edit screen the expected values come from
+            .overrideRuntimeConfigKey("quarkword.theme.synthetic.align-wide", "true")
+            .overrideRuntimeConfigKey("quarkword.theme.synthetic.post-thumbnails", "true")
+            .overrideRuntimeConfigKey("quarkword.theme.synthetic.responsive-embeds", "true")
+            .overrideRuntimeConfigKey("quarkword.theme.synthetic.editor-styles", "true")
+            .overrideRuntimeConfigKey(
+                    "quarkword.theme.synthetic.html5",
+                    "comment-form,comment-list,search-form,gallery,caption,style,script");
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 

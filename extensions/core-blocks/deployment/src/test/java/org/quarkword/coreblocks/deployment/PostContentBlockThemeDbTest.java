@@ -30,7 +30,7 @@ class PostContentBlockThemeDbTest {
                     PostFixtures.class,
                     PostFixtures.Provisioner.class,
                     Jdbc.class)
-            .overrideConfigKey("quarkword.blocks-render.theme.block-theme", "true");
+            .overrideConfigKey("quarkword.theme.synthetic.block-theme", "true");
 
     @Inject
     PostFixtures fixtures;
