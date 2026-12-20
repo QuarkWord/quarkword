@@ -283,7 +283,7 @@ All of it is WordPress's behavior, reproduced on purpose:
 | D5 attribute names that PHP stores as integer array keys (`"0"`, `"1"`, `"-5"`) | keeps their queued edits under integer keys that never move on with the tag, so a later tag's `set_attribute` of such a name overwrites an earlier tag's edit, `get_attribute` of such a name on a later tag reads an earlier tag's queued edit (a class rewrite included), `remove_attribute` of such a missing name drops an earlier tag's edit, and `get_attribute_names_with_prefix` lists the name as an int; with `"9223372036854775807"` and another edit on the same tag it stops with a fatal error on the next token | every tag keeps its own edits, reads see only the current tag, every name is a string, nothing stops (class names of this form follow WordPress, see above) | silent data loss and a fatal error are not copied |
 | D6 the same duplicated attribute removed twice on one tag | queues the duplicates' removals again; the flush then copies overlapping tails of the document (the output can grow quadratically, and a copy counted in bytes can split a UTF-8 sequence) and moves the cursor and bookmarks by the summed deltas, which can fall below zero | queues each duplicate once per tag: the duplicates are removed once, and the cursor and bookmark spans stay in the document | linear output; valid text |
 
-Each is listed in `src/test/resources/wp-parity-skip.txt`. D4 is unused.
+Each is listed in `src/test/resources/wp-parity-skip.txt`. D4 and D7 are unused.
 
 ## Thread safety
 

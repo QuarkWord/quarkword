@@ -1381,6 +1381,15 @@ building the same site and rendering the same front-end requests (see `testing/w
   exhausting the thread's stack. Content that holds the same stored blocks many times over (a synced pattern holding
   several references to another, on many levels) stops at the request's render budget (D11), so one public page
   cannot make a request render billions of blocks and exhaust the heap every site shares.
+- **Bound values are user content.** A block bindings value is written as WordPress writes it, never trusted: rich text
+  through `wp_kses_post`, an attribute as the HTML API escapes it, and a URL attribute through `esc_url`, refused (the
+  saved value stays) when nothing is left of it, so a bound `javascript:` address never becomes a link, and a quote or a
+  script tag in a value never becomes markup. The parsed block and the registered types are never changed, and a value a
+  source gives counts against the request's render budget (D11). A value WordPress cannot print, or a source that
+  throws, keeps the saved value with one warning per request (D52) instead of failing the page. Which posts, meta keys
+  and terms a core source may read is decided as WordPress decides it (a meta key must be registered for REST and not
+  protected, a post must be publicly viewable or readable by the viewer); those rules are the core blocks module's (its
+  "Block binding sources" and security notes).
 
 ## Source policy
 
