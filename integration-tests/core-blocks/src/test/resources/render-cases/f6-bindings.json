@@ -1080,6 +1080,310 @@
         ]
       },
       "markup": "<!-- wp:navigation-link {\"label\":\"M\",\"id\":\"{id:other}\",\"kind\":\"custom\",\"url\":\"http://old/m\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><!-- /wp:navigation-link -->"
+    },
+    {
+      "id": "overrides-markup",
+      "title": "pattern overrides: an override with markup goes through kses, a second ref has none, a third empties the paragraph",
+      "url": "/?p={id:alpha}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "o",
+            "id": 1661,
+            "type": "wp_block",
+            "title": "Synced o",
+            "content": "<!-- wp:paragraph {\"metadata\":{\"name\":\"Greeting\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Original</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":{\"content\":\"Over <b>ridden</b><script>x</script>\"}}} /--><!-- wp:block {\"ref\":{id:o}} /--><!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":{\"content\":\"\"}}} /-->"
+    },
+    {
+      "id": "overrides-nameless",
+      "title": "pattern overrides: a __default binding without a name keeps the saved text",
+      "url": "/?p={id:alpha}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "o",
+            "id": 1661,
+            "type": "wp_block",
+            "title": "Synced o",
+            "content": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Original</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":{\"content\":\"X\"}}} /-->"
+    },
+    {
+      "id": "overrides-explicit",
+      "title": "pattern overrides: an explicit content binding with a name takes the override",
+      "url": "/?p={id:alpha}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "o",
+            "id": 1661,
+            "type": "wp_block",
+            "title": "Synced o",
+            "content": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/pattern-overrides\"}},\"name\":\"Greeting\"}} --><p>Original</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":{\"content\":\"X\"}}} /-->"
+    },
+    {
+      "id": "overrides-image",
+      "title": "pattern overrides: an image __default beside an explicit url binding to post meta: alt and caption overridden, the saved src kept",
+      "url": "/?p={id:alpha}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "o",
+            "id": 1661,
+            "type": "wp_block",
+            "title": "Synced o",
+            "content": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"},\"url\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"nosuch\"}}},\"name\":\"Pic\"}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:o},\"content\":{\"Pic\":{\"url\":\"https://e.com/over.png\",\"alt\":\"Over alt\",\"caption\":\"Over cap\"}}} /-->"
+    },
+    {
+      "id": "overrides-no-bindable",
+      "title": "pattern overrides: a __default on a quote, which has no bindable attribute, and a paragraph __default of another source change nothing",
+      "url": "/?p={id:alpha}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "o",
+            "id": 1661,
+            "type": "wp_block",
+            "title": "Synced o",
+            "content": "<!-- wp:quote {\"metadata\":{\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}},\"name\":\"Q\"}} --><blockquote class=\"wp-block-quote\"><cite>Old</cite></blockquote><!-- /wp:quote --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"__default\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"x\"}}},\"name\":\"P\"}} --><p>Original P</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:o},\"content\":{\"Q\":{\"citation\":\"X\"},\"P\":{\"content\":\"Y\"}}} /-->"
+    },
+    {
+      "id": "overrides-nested",
+      "title": "pattern overrides: the outer pattern's overrides never reach an inner synced pattern, whose own overrides apply",
+      "url": "/?p={id:alpha}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "inner",
+            "id": 1661,
+            "type": "wp_block",
+            "title": "Synced inner",
+            "content": "<!-- wp:paragraph {\"metadata\":{\"name\":\"Greeting\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Original</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          },
+          {
+            "ref": "outer",
+            "id": 1662,
+            "type": "wp_block",
+            "title": "Synced outer",
+            "content": "<!-- wp:block {\"ref\":{id:inner}} /--><!-- wp:block {\"ref\":{id:inner},\"content\":{\"Greeting\":{\"content\":\"From inner\"}}} /--><!-- wp:block {\"ref\":{id:inner},\"content\":[]} /-->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:outer},\"content\":{\"Greeting\":{\"content\":\"From outer\"}}} /-->"
+    },
+    {
+      "id": "overrides-content-shapes",
+      "title": "pattern overrides: a content attribute that is a text, a list, a number, true, null or {}, and overrides that are not a map, keep the saved text",
+      "url": "/?p={id:alpha}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "o",
+            "id": 1661,
+            "type": "wp_block",
+            "title": "Synced o",
+            "content": "<!-- wp:paragraph {\"metadata\":{\"name\":\"Greeting\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Original</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:o},\"content\":\"x\"} /--><!-- wp:block {\"ref\":{id:o},\"content\":[\"a\"]} /--><!-- wp:block {\"ref\":{id:o},\"content\":5} /--><!-- wp:block {\"ref\":{id:o},\"content\":true} /--><!-- wp:block {\"ref\":{id:o},\"content\":null} /--><!-- wp:block {\"ref\":{id:o},\"content\":{}} /--><!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":\"str\"}} /--><!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":[\"X\"]}} /--><!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":{\"0\":\"Z\"}}} /-->"
+    },
+    {
+      "id": "overrides-names",
+      "title": "pattern overrides: names: an array finds nothing, an integer its decimal key, texts as written, floats, booleans, lists, maps and empty names nothing",
+      "url": "/?p={id:alpha}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "o",
+            "id": 1661,
+            "type": "wp_block",
+            "title": "Synced o",
+            "content": "<!-- wp:paragraph {\"metadata\":{\"name\":[\"a\"],\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved [\"a\"]</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":5,\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved 5</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":\"5\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved \"5\"</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":\"05\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved \"05\"</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":5.5,\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved 5.5</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":\"5.5\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved \"5.5\"</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":true,\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved true</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":false,\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved false</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":{\"a\":1},\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved {\"a\":1}</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":\"\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved \"\"</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":null,\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved null</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":0,\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved 0</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":\"0\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved \"0\"</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":-5,\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved -5</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":\" 5\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved \" 5\"</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":1.0,\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved 1.0</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":1e3,\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved 1e3</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":1.5,\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved 1.5</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:o},\"content\":{\"5\":{\"content\":\"Five\"},\"1\":{\"content\":\"One\"},\"\":{\"content\":\"Empty\"},\"5.5\":{\"content\":\"FiveFive\"},\"x\":{\"content\":\"X\"},\"-5\":{\"content\":\"MinusFive\"},\" 5\":{\"content\":\"SpaceFive\"},\"05\":{\"content\":\"OhFive\"},\"0\":{\"content\":\"Zero\"},\"1000\":{\"content\":\"Thousand\"}}} /-->"
+    },
+    {
+      "id": "overrides-list",
+      "title": "pattern overrides: overrides given as a list are keyed 0, 1, ...",
+      "url": "/?p={id:alpha}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "o",
+            "id": 1661,
+            "type": "wp_block",
+            "title": "Synced o",
+            "content": "<!-- wp:paragraph {\"metadata\":{\"name\":0,\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved 0</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":\"0\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved \"0\"</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":1,\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved 1</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":\"1\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved \"1\"</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":\"x\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved \"x\"</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":\"01\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved \"01\"</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":2,\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved 2</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:o},\"content\":[{\"content\":\"L0\"},{\"content\":\"L1\"}]} /-->"
+    },
+    {
+      "id": "overrides-button",
+      "title": "pattern overrides: a button: the text through kses, a javascript: url refused, the target taken; rel and target break-outs escaped",
+      "url": "/?p={id:alpha}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "o",
+            "id": 1661,
+            "type": "wp_block",
+            "title": "Synced o",
+            "content": "<!-- wp:button {\"metadata\":{\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}},\"name\":\"B\"}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:o},\"content\":{\"B\":{\"text\":\"Go <i>i</i>\",\"url\":\"javascript:alert(1)\",\"linkTarget\":\"_blank\"}}} /--><!-- wp:block {\"ref\":{id:o},\"content\":{\"B\":{\"url\":\"https://e.com/a b?x=1&y=\\\"2\\\"\",\"rel\":\"\\\" onclick=\\\"x\"}}} /-->"
+    },
+    {
+      "id": "overrides-outside",
+      "title": "pattern overrides: a pattern-overrides binding outside a synced pattern keeps the saved text",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"name\":\"Greeting\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Original</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "overrides-heading-list",
+      "title": "pattern overrides: a heading and a list item that keeps its nested list",
+      "url": "/?p={id:alpha}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "o",
+            "id": 1661,
+            "type": "wp_block",
+            "title": "Synced o",
+            "content": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}},\"name\":\"H\"}} --><h2 class=\"wp-block-heading\">Old H</h2><!-- /wp:heading --><!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}},\"name\":\"L\"}} --><li>Item<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item --><li>Child</li><!-- /wp:list-item --></ul><!-- /wp:list --></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:o},\"content\":{\"H\":{\"content\":\"Over H\"},\"L\":{\"content\":\"Over L\"}}} /-->"
+    },
+    {
+      "id": "overrides-unknown",
+      "title": "pattern overrides: an override for a name the pattern does not hold, and for an attribute that is not bindable",
+      "url": "/?p={id:alpha}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "o",
+            "id": 1661,
+            "type": "wp_block",
+            "title": "Synced o",
+            "content": "<!-- wp:paragraph {\"metadata\":{\"name\":\"Greeting\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Original</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:o},\"content\":{\"Other\":{\"content\":\"X\"},\"Greeting\":{\"className\":\"c\"}}} /-->"
+    },
+    {
+      "id": "overrides-values",
+      "title": "pattern overrides: override values of every JSON scalar type, written as PHP writes them",
+      "url": "/?p={id:alpha}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "o",
+            "id": 1661,
+            "type": "wp_block",
+            "title": "Synced o",
+            "content": "<!-- wp:paragraph {\"metadata\":{\"name\":\"Greeting\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Original</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":{\"content\":5}}} /--><!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":{\"content\":-7}}} /--><!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":{\"content\":1.5}}} /--><!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":{\"content\":2.0}}} /--><!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":{\"content\":1e20}}} /--><!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":{\"content\":true}}} /--><!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":{\"content\":false}}} /--><!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":{\"content\":null}}} /--><!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":{\"content\":\"\"}}} /--><!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":{\"content\":\"0\"}}} /-->"
+    },
+    {
+      "id": "overrides-image-id",
+      "title": "pattern overrides: an image id override rewrites the class; true and false into title and alt",
+      "url": "/?p={id:alpha}",
+      "writes": {
+        "posts": [
+          {
+            "ref": "o",
+            "id": 1661,
+            "type": "wp_block",
+            "title": "Synced o",
+            "content": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}},\"name\":\"Pic\"}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image --><!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}},\"name\":\"Pic2\"}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:block {\"ref\":{id:o},\"content\":{\"Pic\":{\"id\":12,\"title\":true,\"alt\":false},\"Pic2\":{\"id\":\"12abc\"}}} /-->"
+    },
+    {
+      "id": "overrides-loop",
+      "title": "pattern overrides: a synced pattern in each post template item shows the item's date and its override",
+      "url": "/",
+      "writes": {
+        "posts": [
+          {
+            "ref": "lpa",
+            "id": 1663,
+            "title": "Loop A",
+            "content": "Body of Loop A.",
+            "dateLocal": "2020-01-01 10:00:00",
+            "termRefs": [
+              "empty"
+            ]
+          },
+          {
+            "ref": "lpb",
+            "id": 1664,
+            "title": "Loop B",
+            "content": "Body of Loop B.",
+            "dateLocal": "2021-02-02 11:00:00",
+            "termRefs": [
+              "empty"
+            ]
+          },
+          {
+            "ref": "o",
+            "id": 1661,
+            "type": "wp_block",
+            "title": "Synced o",
+            "content": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"name\":\"Greeting\",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Original</p><!-- /wp:paragraph -->",
+            "dateLocal": "2026-04-10 10:00:00"
+          }
+        ]
+      },
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"postType\":\"post\",\"order\":\"asc\",\"orderBy\":\"title\",\"inherit\":false,\"taxQuery\":{\"category\":[\"{id:empty}\"]}}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:block {\"ref\":{id:o},\"content\":{\"Greeting\":{\"content\":\"Over\"}}} /--><!-- /wp:post-template --></div><!-- /wp:query -->"
     }
   ]
 }

@@ -127,9 +127,9 @@ it holds; a bound image `url`, `alt` or `title` is set on the first `img`, and a
 `rel` on the first `a` (`href`, `target`, `rel`), URLs through `esc_url` (a value it empties, such as a `javascript:`
 URL, keeps the saved one) and other values entity-escaped, `true` as a bare attribute and `false` removing it. Image
 `id`, post-date `datetime` and the navigation `url` change no markup: they reach the renderer only, which sees every
-bound value, as each block's entry below says. Any other binding changes nothing. The module registers the core
-sources `core/post-meta`, `core/post-data` and `core/term-data` ("Block binding sources" below);
-`core/pattern-overrides` is not registered yet, so a binding to it keeps the saved value (blocks-render D50).
+bound value, as each block's entry below says. Any other binding changes nothing. The module registers the four core
+sources `core/post-meta`, `core/post-data`, `core/term-data` and `core/pattern-overrides` ("Block binding sources"
+below).
 - `core/heading` (`HeadingRenderer`) and `core/list` (`ListRenderer`): the class `wp-block-heading` goes on the
   content's first `h1` to `h6` tag, and `wp-block-list` on its first `ol` or `ul` tag, wherever the tag is. Empty
   content and content without such a tag come back as they are. They read nothing but the content. A heading's bound
@@ -502,8 +502,8 @@ stored parents' slugs, as WordPress's does, whoever may read those parents.
 
 ### Block binding sources
 
-The module registers three of WordPress's core block bindings sources as `BlockBindingSource` beans (blocks-render,
-"Block bindings"); `core/pattern-overrides` is not registered yet (blocks-render D50).
+The module registers WordPress's four core block bindings sources as `BlockBindingSource` beans (blocks-render,
+"Block bindings").
 
 - `core/post-data` (`PostDataBinding`, label "Post Data", context `postId` and `postType`): the argument `field` when
   it is not empty as PHP reads it, else the legacy `key`. `date` is the post date in PHP's `c` form, `modified` the
@@ -551,6 +551,26 @@ The two post sources read the post as WordPress's sources read it:
   stored name's entities are escaped again where the value lands in an attribute (`News &amp;amp; x`), as in
   WordPress; a post format's name is its label. `link` is the term's archive link through `esc_url`, `description` the description through `wp_kses_post`,
   `parent` the parent's id (`0` for none) and `count` the stored count.
+
+`core/pattern-overrides` (`PatternOverridesBinding`, label "Pattern Overrides", context `pattern/overrides`) gives a
+synced pattern's block the value its `core/block` overrides, `content[name][attribute]`, where `name` is the block's
+`metadata.name`; it takes no arguments. A `__default` binding of this source stands for every bindable attribute of
+the block (blocks-render, "Block bindings").
+
+- Every `core/block` provides its own `content` (`{}` when it has none), so the overrides never reach into a nested
+  synced pattern, and a block outside a synced pattern has none.
+- The name must be a text, or an integer, that PHP does not call empty (`""`, `"0"` and `0` name nothing). A text is
+  the key as written (`" 5"`, `"05"` and `"5.0"` are keys of their own), an integer the key of its decimal form, so
+  `5` and `"5"` name the same overrides. A float, a boolean, a list and a map name nothing. In a synced pattern's
+  stored blocks a float without a fraction is already the integer when it is written without an exponent (`1.0`,
+  `1e3`; not `1e18`), because the content pass the pattern goes through writes its attributes again, as in
+  WordPress.
+- `content` may be a map or a list (a list is keyed `0`, `1`, ..., so the name `1` finds its second entry). A name's
+  overrides that are not a map, and an attribute they do not hold, give no value; so does a `content` that is not a
+  map or a list.
+- The value is written as any bound value is: `null` keeps the saved value, a number or a boolean as PHP prints it,
+  `""` and `false` empty the element, rich text goes through `wp_kses_post` and attributes are escaped (an override is
+  content the post's author wrote). A list or a map keeps the saved value (blocks-render D52).
 
 ### The Query block's query
 
@@ -897,7 +917,7 @@ no-results and total) each build the query from the block context's `query` and 
   displays errors). Past the request's render budget (blocks-render D11) the pattern's blocks render as nothing. The stored content gets its
   `[embed]` shortcodes (and no other shortcode), then `autoembed`, then the block-hooks pass for the post; its parsed
   blocks then replace the block's inner blocks and render, not dynamic, with the context available to the block
-  (`pattern/overrides` from its `content`, which no block reads before block bindings are processed). No
+  (`pattern/overrides` from its `content`, which `core/pattern-overrides` reads, "Block binding sources"). No
   `wpautop`, texturize or other content filter runs: a post's content chain does that around the block.
 - `core/pattern` (`PatternRenderer`): the blocks of the pattern of the `BlockPatternRegistry` its `slug` names
   (exactly), in place of the block, with no wrapper; a slug PHP calls empty, or one naming no registered pattern,
@@ -1463,9 +1483,11 @@ blocks module's, and the oEmbed limit blocks-render's:
   author or an administrator: drafts, private, scheduled and protected posts, types that are not publicly viewable,
   attachments, trashed posts, internal meta, keys protected byte by byte, another site's post, a negative id, the terms
   of a taxonomy that is not publicly queryable), `BindingsIsolationDbTest` (each loop item and each of two concurrent
-  requests reads its own post or term) and `BindingBudgetDbTest` (bound values count against the render budget).
-  `HostileBindingsTest` pins how post and term ids are read. The `post-meta`, `post-data`, `term-data` and
-  `navigation` cases of `f6-bindings.json` compare them with WordPress, the post sources for three viewers.
+  requests reads its own post or term, and each synced pattern in a loop its item's post and its own overrides) and
+  `BindingBudgetDbTest` (bound values count against the render budget). `SyncedPatternDbTest` pins the pattern
+  overrides: names, values and shapes, hostile overrides and a megabyte one. `HostileBindingsTest` pins how post and
+  term ids are read. The `post-meta`, `post-data`, `term-data`, `navigation` and `pattern overrides` cases of
+  `f6-bindings.json` compare them with WordPress, the post sources for three viewers.
 - Each post block has hand tests (`<Block>DbTest`, on PostgreSQL and MySQL) with values taken from WordPress 7.1.3
   runs. `PostBlocksVisibilityDbTest` checks what each post block shows of a post the viewer may not read,
   `HostilePostAttributesTest` their hostile attributes, and `PostBlocksIsolationDbTest` that two requests' avatars and

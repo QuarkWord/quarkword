@@ -1,6 +1,9 @@
 package org.quarkword.coreblocks.deployment;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.quarkword.coreblocks.deployment.BoundRenderersTest.BUTTON;
+import static org.quarkword.coreblocks.deployment.BoundRenderersTest.CAPTION;
+import static org.quarkword.coreblocks.deployment.BoundRenderersTest.FIGURE;
 
 import com.fasterxml.jackson.databind.node.TextNode;
 import io.agroal.api.AgroalDataSource;
@@ -11,11 +14,20 @@ import io.quarkus.security.runtime.QuarkusPrincipal;
 import io.quarkus.security.runtime.QuarkusSecurityIdentity;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -34,7 +46,10 @@ import org.quarkword.security.UserProfile;
 /**
  * {@code core/block}, synced patterns, on both databases, as WordPress 7.1.3 renders them (its php runs): the
  * published pattern's blocks in place of the block with no wrapper, nothing for a pattern that is not published or a
- * post of another type, whoever views, the request's guard on the {@code ref}, and the content steps.
+ * post of another type, whoever views, the request's guard on the {@code ref}, and the content steps; and the block
+ * bindings of the pattern's blocks taking the overrides the {@code core/block} gives in its {@code content}: the
+ * names, values and shapes read as WordPress reads them, hostile overrides written as WordPress writes them (an
+ * override is the post author's content), and a megabyte override written whole within {@link Bounded}'s bound.
  */
 class SyncedPatternDbTest {
 
@@ -44,6 +59,8 @@ class SyncedPatternDbTest {
             CoreRenders.class,
             TestMainQueries.class,
             SitePatterns.class,
+            BoundRenderersTest.class,
+            Bounded.class,
             PostFixtures.class,
             PostFixtures.Provisioner.class,
             Jdbc.class);
@@ -305,14 +322,450 @@ class SyncedPatternDbTest {
     }
 
     @Test
-    void boundParagraphKeepsSavedText() throws Exception {
-        // WordPress replaces the bound paragraph's text with the block's override ("Over <b>ridden</b>"); block
-        // bindings are not processed yet, so the saved text shows (blocks-render D50)
+    void boundParagraphTakesTheOverride() throws Exception {
+        // the first ref's override replaces the text through kses, the second ref has none, the third empties the p
         PostSnapshot bound = fixtures.syncedPattern(BOUND, "publish", "");
-        String markup = "<!-- wp:block {\"ref\":" + id(bound)
-                + ",\"content\":{\"Greeting\":{\"content\":\"Over <b>ridden</b>\"}}} /-->"
-                + "<!-- wp:block {\"ref\":" + id(bound) + "} /-->";
-        assertThat(render(markup).html()).isEqualTo(P_OPEN + "Original</p>" + P_OPEN + "Original</p>");
+        String markup = withContent(bound, "{\"Greeting\":{\"content\":\"Over <b>ridden</b><script>x</script>\"}}")
+                + block(bound)
+                + withContent(bound, "{\"Greeting\":{\"content\":\"\"}}");
+        CoreRenders.Rendered html = render(markup);
+        assertThat(html.html())
+                .isEqualTo(P_OPEN + "Over <b>ridden</b>x</p>" + P_OPEN + "Original</p>" + P_OPEN + "</p>");
+        assertThat(html.styles()).containsExactly("wp-block-paragraph", "wp-block-block");
+    }
+
+    @Test
+    void overridesNeedANameAndASupportedAttribute() throws Exception {
+        // a __default binding without a name keeps the saved text; an explicit content binding with a name (its
+        // arguments ignored) takes the override; a name the pattern does not hold, or an attribute that is not
+        // bindable, changes nothing; outside a synced pattern there are no overrides
+        PostSnapshot nameless = fixtures.syncedPattern(
+                "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"__default\":{\"source\":"
+                        + "\"core/pattern-overrides\"}}}} --><p>Original</p><!-- /wp:paragraph -->",
+                "publish",
+                "");
+        PostSnapshot explicit = fixtures.syncedPattern(
+                "<!-- wp:paragraph {\"metadata\":{\"name\":\"Greeting\",\"bindings\":{\"content\":{\"source\":"
+                        + "\"core/pattern-overrides\",\"args\":{\"key\":\"Other\"}}}}} --><p>Original</p>"
+                        + "<!-- /wp:paragraph -->",
+                "publish",
+                "");
+        PostSnapshot bound = fixtures.syncedPattern(BOUND, "publish", "");
+        String override = "{\"Greeting\":{\"content\":\"X\"}}";
+        assertThat(render(withContent(nameless, override)).html()).isEqualTo(P_OPEN + "Original</p>");
+        assertThat(render(withContent(explicit, override)).html()).isEqualTo(P_OPEN + "X</p>");
+        assertThat(render(withContent(bound, "{\"Other\":{\"content\":\"X\"},\"Greeting\":{\"className\":\"c\"}}"))
+                        .html())
+                .isEqualTo(P_OPEN + "Original</p>");
+        assertThat(render(BOUND).html()).isEqualTo(P_OPEN + "Original</p>");
+    }
+
+    @Test
+    void imageButtonHeadingAndListItemOverrides() throws Exception {
+        // an image's __default beside an explicit url binding to post meta: alt and caption come from the overrides,
+        // the url from post meta, which has none here, so the saved src stays
+        PostSnapshot image = unfiltered(
+                "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"__default\":{\"source\":"
+                        + "\"core/pattern-overrides\"},\"url\":{\"source\":\"core/post-meta\",\"args\":{\"key\":"
+                        + "\"nosuch\"}}},\"name\":\"Pic\"}} -->" + IMAGE + "<!-- /wp:image -->");
+        assertThat(render(withContent(
+                                image,
+                                "{\"Pic\":{\"url\":\"https://e.com/over.png\",\"alt\":\"Over alt\",\"caption\":"
+                                        + "\"Over cap\"}}"))
+                        .html())
+                .isEqualTo("<figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\""
+                        + " alt=\"Over alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption"
+                        + " class=\"wp-element-caption\">Over cap</figcaption></figure>");
+        // a button: the text through kses, a javascript: url refused (the saved href stays), the target taken
+        PostSnapshot button = fixtures.syncedPattern(named("button", "\"B\"", BUTTON), "publish", "");
+        assertThat(render(withContent(
+                                button,
+                                "{\"B\":{\"text\":\"Go <i>i</i>\",\"url\":\"javascript:alert(1)\",\"linkTarget\":"
+                                        + "\"_blank\"}}"))
+                        .html())
+                .isEqualTo("<div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\""
+                        + " href=\"http://example.org/old\" target=\"_blank\" rel=\"old\">Go <i>i</i></a></div>");
+        // a heading, and a list item that keeps its nested list
+        PostSnapshot headingAndItem = fixtures.syncedPattern(
+                named("heading", "\"H\"", "<h2 class=\"wp-block-heading\">Old H</h2>")
+                        + "<!-- wp:list --><ul class=\"wp-block-list\">"
+                        + named(
+                                "list-item",
+                                "\"L\"",
+                                "<li>Item<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item --><li>Child</li>"
+                                        + "<!-- /wp:list-item --></ul><!-- /wp:list --></li>")
+                        + "</ul><!-- /wp:list -->",
+                "publish",
+                "");
+        assertThat(render(withContent(
+                                headingAndItem, "{\"H\":{\"content\":\"Over H\"},\"L\":{\"content\":\"Over L\"}}"))
+                        .html())
+                .isEqualTo("<h2 class=\"wp-block-heading\">Over H</h2><ul class=\"wp-block-list\"><li>Over L<ul"
+                        + " class=\"wp-block-list\"><li>Child</li></ul></li></ul>");
+    }
+
+    @Test
+    void aDefaultOfAnotherSourceOrOnABlockWithoutBindableAttributesDoesNothing() throws Exception {
+        // a quote has no bindable attribute, so its __default does nothing; a paragraph's __default of another
+        // source is an ordinary binding of an attribute nobody binds
+        PostSnapshot pattern = fixtures.syncedPattern(
+                named("quote", "\"Q\"", "<blockquote class=\"wp-block-quote\"><cite>Old</cite></blockquote>")
+                        + "<!-- wp:paragraph {\"metadata\":{\"name\":\"P\",\"bindings\":{\"__default\":{\"source\":"
+                        + "\"core/post-meta\",\"args\":{\"key\":\"x\"}}}}} --><p>Original P</p><!-- /wp:paragraph -->",
+                "publish",
+                "");
+        assertThat(render(withContent(pattern, "{\"Q\":{\"citation\":\"X\"},\"P\":{\"content\":\"Y\"}}"))
+                        .html())
+                .isEqualTo("<blockquote class=\"wp-block-quote is-layout-flow wp-block-quote-is-layout-flow\"><cite>Old"
+                        + "</cite></blockquote>" + P_OPEN + "Original P</p>");
+    }
+
+    @Test
+    void overridesNeverReachANestedSyncedPattern() throws Exception {
+        // the outer pattern's overrides stop at each inner core/block, which provides its own (or none)
+        PostSnapshot inner = fixtures.syncedPattern(BOUND, "publish", "");
+        PostSnapshot outer = fixtures.syncedPattern(
+                block(inner)
+                        + withContent(inner, "{\"Greeting\":{\"content\":\"From inner\"}}")
+                        + withContent(inner, "[]"),
+                "publish",
+                "");
+        assertThat(render(withContent(outer, "{\"Greeting\":{\"content\":\"From outer\"}}"))
+                        .html())
+                .isEqualTo(P_OPEN + "Original</p>" + P_OPEN + "From inner</p>" + P_OPEN + "Original</p>");
+        // the overrides reach the pattern's blocks through a group
+        PostSnapshot grouped = fixtures.syncedPattern(
+                "<!-- wp:group --><div class=\"wp-block-group\">" + BOUND + "</div><!-- /wp:group -->", "publish", "");
+        assertThat(render(withContent(grouped, "{\"Greeting\":{\"content\":\"In group\"}}"))
+                        .html())
+                .isEqualTo("<div class=\"wp-block-group\"><div class=\"wp-block-group__inner-container is-layout-flow"
+                        + " wp-block-group-is-layout-flow\">" + P_OPEN + "In group</p></div></div>");
+    }
+
+    @Test
+    void contentThatIsNotAMapOfMapsHasNoOverrides() throws Exception {
+        // a content attribute that is a text, a list, "", a number, true, null or an empty map, and a name whose
+        // overrides are a text, a list or a map without the attribute: the saved text stays (WordPress warns for "",
+        // with the same output)
+        PostSnapshot bound = fixtures.syncedPattern(BOUND, "publish", "");
+        StringBuilder markup = new StringBuilder();
+        List<String> contents = List.of(
+                "\"x\"",
+                "[\"a\"]",
+                "\"\"",
+                "5",
+                "true",
+                "null",
+                "{}",
+                "{\"Greeting\":\"str\"}",
+                "{\"Greeting\":[\"X\"]}",
+                "{\"Greeting\":{\"0\":\"Z\"}}");
+        for (String content : contents) {
+            markup.append(withContent(bound, content));
+        }
+        assertThat(render(markup.toString()).html()).isEqualTo((P_OPEN + "Original</p>").repeat(contents.size()));
+    }
+
+    @Test
+    void overrideValuesAreWrittenAsPhpWritesThem() throws Exception {
+        // numbers and booleans as PHP prints them, null keeps the saved text, "" and false empty the element, a NUL
+        // byte is dropped by kses
+        PostSnapshot bound = fixtures.syncedPattern(BOUND, "publish", "");
+        String[][] values = {
+            {"5", "5"},
+            {"-7", "-7"},
+            {"1.5", "1.5"},
+            {"2.0", "2"},
+            {"1e20", "1.0E+20"},
+            {"true", "1"},
+            {"false", ""},
+            {"null", "Original"},
+            {"\"\"", ""},
+            {"\"0\"", "0"},
+            {"\"a\\u0000b\"", "ab"},
+        };
+        for (String[] value : values) {
+            assertThat(render(withContent(bound, "{\"Greeting\":{\"content\":" + value[0] + "}}"))
+                            .html())
+                    .as(value[0])
+                    .isEqualTo(P_OPEN + value[1] + "</p>");
+        }
+    }
+
+    @Test
+    void anOverrideThatIsAListOrAMapKeepsTheSavedTextWithOneWarning() throws Exception {
+        // WordPress fails the page on such a value (blocks-render D52): the saved text stays, warned once per request
+        PostSnapshot bound = fixtures.syncedPattern(BOUND, "publish", "");
+        List<String> warnings = new CopyOnWriteArrayList<>();
+        Handler recorder = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                if (record.getLevel().intValue() >= Level.WARNING.intValue()) {
+                    warnings.add(String.valueOf(record.getMessage()));
+                }
+            }
+
+            @Override
+            public void flush() {}
+
+            @Override
+            public void close() {}
+        };
+        Logger bindings = Logger.getLogger("org.quarkword.blocksrender.runtime.BlockBindings");
+        bindings.addHandler(recorder);
+        try {
+            String markup = withContent(bound, "{\"Greeting\":{\"content\":[\"x\"]}}")
+                    + withContent(bound, "{\"Greeting\":{\"content\":{\"a\":1}}}")
+                    + withContent(bound, "{\"Greeting\":{\"content\":[]}}");
+            assertThat(render(markup).html()).isEqualTo((P_OPEN + "Original</p>").repeat(3));
+            assertThat(warnings).hasSize(1);
+            // the next request warns again
+            assertThat(render(withContent(bound, "{\"Greeting\":{\"content\":[\"x\"]}}"))
+                            .html())
+                    .isEqualTo(P_OPEN + "Original</p>");
+            assertThat(warnings).hasSize(2);
+        } finally {
+            bindings.removeHandler(recorder);
+        }
+    }
+
+    @Test
+    void patternOverrideNamesAreReadAsWordPressReadsThem() throws Exception {
+        // a name finds its overrides when it is a text (as written) or an integer (its decimal form) that PHP does not
+        // call empty; floats, booleans, lists and maps find nothing
+        assertThat(overrides(
+                        List.of(
+                                "5",
+                                "\"5\"",
+                                "\"05\"",
+                                "5.5",
+                                "\"5.5\"",
+                                "true",
+                                "false",
+                                "[\"x\"]",
+                                "{\"a\":1}",
+                                "\"\"",
+                                "null"),
+                        "{\"5\":{\"content\":\"Five\"},\"1\":{\"content\":\"One\"},\"\":{\"content\":\"Empty\"},"
+                                + "\"5.5\":{\"content\":\"FiveFive\"},\"x\":{\"content\":\"X\"}}"))
+                .containsExactly(
+                        p("Five"),
+                        p("Five"),
+                        p("Saved \"05\""),
+                        p("Saved 5.5"),
+                        p("FiveFive"),
+                        p("Saved true"),
+                        p("Saved false"),
+                        p("Saved [\"x\"]"),
+                        p("Saved {\"a\":1}"),
+                        p("Saved \"\""),
+                        p("Saved null"));
+        assertThat(overrides(
+                        List.of(
+                                "0",
+                                "\"0\"",
+                                "-5",
+                                "\"-5\"",
+                                "\" 5\"",
+                                "\"5 \"",
+                                "\"1e1\"",
+                                "\"05\"",
+                                "9223372036854775807",
+                                "\"9223372036854775807\"",
+                                "9223372036854775808",
+                                "-0",
+                                "\"-0\"",
+                                "\"\u00e9\"",
+                                "\"a b\"",
+                                "1.0",
+                                "\"5.0\""),
+                        "{\"0\":{\"content\":\"Zero\"},\"-5\":{\"content\":\"MinusFive\"},\" 5\":{\"content\":"
+                                + "\"SpaceFive\"},\"5 \":{\"content\":\"FiveSpace\"},\"1e1\":{\"content\":\"OneEOne\"},"
+                                + "\"05\":{\"content\":\"OhFive\"},\"9223372036854775807\":{\"content\":\"Max\"},"
+                                + "\"9223372036854775808\":{\"content\":\"MaxPlus\"},\"-0\":{\"content\":\"MinusZero\"},"
+                                + "\"\u00e9\":{\"content\":\"Accent\"},\"a b\":{\"content\":\"AB\"},\"1\":{\"content\":"
+                                + "\"One\"},\"5.0\":{\"content\":\"FiveDot\"},\"10\":{\"content\":\"Ten\"}}"))
+                .containsExactly(
+                        p("Saved 0"),
+                        p("Saved \"0\""),
+                        p("MinusFive"),
+                        p("MinusFive"),
+                        p("SpaceFive"),
+                        p("FiveSpace"),
+                        p("OneEOne"),
+                        p("OhFive"),
+                        p("Max"),
+                        p("Max"),
+                        p("Saved 9223372036854775808"),
+                        p("Saved -0"),
+                        p("MinusZero"),
+                        p("Accent"),
+                        p("AB"),
+                        p("One"),
+                        p("FiveDot"));
+        // inside a synced pattern a float is written back without its zero fraction, and read again as an integer,
+        // when it has no exponent: 1.0, 1e3 and 1e15 find their integer keys, 1e18 and 1.5 nothing
+        assertThat(overrides(
+                        List.of(
+                                "1.0",
+                                "2.0",
+                                "1.5",
+                                "0.5",
+                                "1e0",
+                                "1e3",
+                                "-1.0",
+                                "-1.5",
+                                "0.0",
+                                "1e25",
+                                "-0.0",
+                                "2.9",
+                                "\"1.0\"",
+                                "[1]",
+                                "{\"1\":1}"),
+                        "{\"0\":{\"content\":\"key[0]\"},\"1\":{\"content\":\"key[1]\"},\"2\":{\"content\":"
+                                + "\"key[2]\"},\"-1\":{\"content\":\"key[-1]\"},\"1000\":{\"content\":\"key[1000]\"},"
+                                + "\"1.0\":{\"content\":\"key[1.0]\"},\"1.5\":{\"content\":\"key[1.5]\"},\"2.9\":"
+                                + "{\"content\":\"key[2.9]\"},\"-2\":{\"content\":\"key[-2]\"},\"-1.5\":{\"content\":"
+                                + "\"key[-1.5]\"}}"))
+                .containsExactly(
+                        p("key[1]"),
+                        p("key[2]"),
+                        p("Saved 1.5"),
+                        p("Saved 0.5"),
+                        p("key[1]"),
+                        p("key[1000]"),
+                        p("key[-1]"),
+                        p("Saved -1.5"),
+                        p("Saved 0.0"),
+                        p("Saved 1e25"),
+                        p("Saved -0.0"),
+                        p("Saved 2.9"),
+                        p("key[1.0]"),
+                        p("Saved [1]"),
+                        p("Saved {\"1\":1}"));
+        assertThat(overrides(
+                        List.of("1e14", "1e15", "999999999999999.0", "123456789012345.0", "1e18"),
+                        "{\"100000000000000\":{\"content\":\"key[1e14]\"},\"1000000000000000\":{\"content\":"
+                                + "\"key[1e15]\"},\"1.0E+15\":{\"content\":\"key[1.0E+15]\"},\"999999999999999\":"
+                                + "{\"content\":\"key[999999999999999]\"},\"123456789012345\":{\"content\":"
+                                + "\"key[123456789012345]\"},\"1.0E+18\":{\"content\":\"key[1.0E+18]\"}}"))
+                .containsExactly(
+                        p("key[1e14]"),
+                        p("key[1e15]"),
+                        p("key[999999999999999]"),
+                        p("key[123456789012345]"),
+                        p("Saved 1e18"));
+        assertThat(overrides(
+                        List.of("true", "false", "null"),
+                        "{\"1\":{\"content\":\"key[1]\"},\"0\":{\"content\":\"key[0]\"},\"\":{\"content\":\"key[]\"}}"))
+                .containsExactly(p("Saved true"), p("Saved false"), p("Saved null"));
+        // overrides given as a list are keyed 0, 1, ...: the names 1 and "1" find the second entry
+        assertThat(overrides(
+                        List.of("0", "\"0\"", "1", "\"1\"", "\"x\"", "\"01\"", "2"),
+                        "[{\"content\":\"L0\"},{\"content\":\"L1\"}]"))
+                .containsExactly(
+                        p("Saved 0"),
+                        p("Saved \"0\""),
+                        p("L1"),
+                        p("L1"),
+                        p("Saved \"x\""),
+                        p("Saved \"01\""),
+                        p("Saved 2"));
+    }
+
+    @Test
+    void megabyteOverridesAreWrittenWhole() throws Exception {
+        // WordPress's outputs, by length and MD5 (php): a paragraph and a button text
+        PostSnapshot paragraph = unfiltered(
+                "<!-- wp:paragraph {\"metadata\":{\"name\":\"Greeting\",\"bindings\":{\"__default\":{\"source\":"
+                        + "\"core/pattern-overrides\"}}}} --><p>Original</p><!-- /wp:paragraph -->");
+        assertThat(summary(bounded(
+                        "a megabyte paragraph override",
+                        withContent(
+                                paragraph, "{\"Greeting\":{\"content\":\"" + "abcd<i>e</i>".repeat(UNITS) + "\"}}"))))
+                .isEqualTo("1048618 43c2ab2399ffaa39306c053207adf174");
+        PostSnapshot button = unfiltered(namedButton());
+        assertThat(summary(bounded(
+                        "a megabyte button override",
+                        withContent(button, "{\"B\":{\"text\":\"" + UNIT.repeat(UNITS) + "\"}}"))))
+                .isEqualTo("1048729 6b9655784ccccc794b26e0bd1091e0ee");
+    }
+
+    @Test
+    void hostileOverridesReachThePageAsWordPressWritesThem() throws Exception {
+        PostSnapshot both =
+                unfiltered("<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"__default\":"
+                        + "{\"source\":\"core/pattern-overrides\"}},\"name\":\"Pic\"}} -->" + FIGURE + CAPTION
+                        + "</figure><!-- /wp:image -->" + namedButton());
+        // attribute break-outs escaped, a data: url refused, the caption through kses; the button text holding a link
+        // nests a link in the button's, which then counts as empty and is not rendered
+        assertThat(bounded(
+                        "hostile image and button overrides",
+                        withContent(
+                                both,
+                                "{\"Pic\":{\"alt\":\"\\\"><script>alert(1)</script>\",\"title\":\"' onmouseover='x\","
+                                        + "\"caption\":\"<img src=x onerror=y>c<a href=\\\"javascript:z\\\">l</a>\","
+                                        + "\"url\":\"data:text/html,x\"},\"B\":{\"text\":\"<a href=\\\"javascript:x\\\""
+                                        + " onclick=\\\"y\\\">t</a><script>s</script>\",\"url\":\"https://e.com/a b?x=1&y="
+                                        + "\\\"2\\\"\",\"rel\":\"\\\" onclick=\\\"x\",\"linkTarget\":\"_blank\\\""
+                                        + " onclick=\\\"x\"}}")))
+                .isEqualTo("<figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\""
+                        + " alt=\"&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;\" class=\"wp-image-7\""
+                        + " title=\"&apos; onmouseover=&apos;x\"/><figcaption class=\"wp-element-caption\"><img"
+                        + " src=\"x\">c<a href=\"z\">l</a></figcaption></figure>");
+        PostSnapshot button = unfiltered(namedButton());
+        assertThat(bounded(
+                        "button url override",
+                        withContent(button, "{\"B\":{\"url\":\"https://e.com/a b?x=1&y=\\\"2\\\"\"}}")))
+                .isEqualTo(BUTTON.replace("http://example.org/old", "https://e.com/a%20b?x=1&#038;y=2"));
+        assertThat(bounded(
+                        "button rel and target overrides",
+                        withContent(
+                                button,
+                                "{\"B\":{\"rel\":\"\\\" onclick=\\\"x\",\"linkTarget\":\"_blank\\\""
+                                        + " onclick=\\\"x\"}}")))
+                .isEqualTo(BUTTON.replace(
+                        "target=\"_self\" rel=\"old\"",
+                        "target=\"_blank&quot; onclick=&quot;x\" rel=\"&quot; onclick=&quot;x\""));
+        // an image id override rewrites the image's class as written; true and false into attributes
+        PostSnapshot images = unfiltered(namedImage("Pic") + namedImage("Pic2"));
+        assertThat(bounded(
+                        "image id overrides",
+                        withContent(
+                                images,
+                                "{\"Pic\":{\"id\":12,\"title\":true,\"alt\":false},\"Pic2\":{\"id\":" + "\"12abc\"}}")))
+                .isEqualTo("<figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" "
+                        + " class=\"wp-image-12\" title/>" + CAPTION + "</figure>"
+                        + FIGURE.replace("wp-image-7", "wp-image-12abc") + CAPTION + "</figure>");
+    }
+
+    /**
+     * One paragraph per name (raw JSON), each bound by a pattern-overrides __default under that name and saved as
+     * "Saved " and the name, in a synced pattern rendered through a core/block whose content is the JSON
+     * {@code overrides}; the paragraphs written.
+     */
+    private List<String> overrides(List<String> names, String overrides) throws Exception {
+        StringBuilder pattern = new StringBuilder();
+        for (String name : names) {
+            pattern.append("<!-- wp:paragraph {\"metadata\":{\"name\":")
+                    .append(name)
+                    .append(",\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Saved ")
+                    .append(name)
+                    .append("</p><!-- /wp:paragraph -->");
+        }
+        PostSnapshot synced = unfiltered(pattern.toString());
+        return paragraphs(bounded("override names", withContent(synced, overrides)));
+    }
+
+    private static String namedButton() {
+        return "<!-- wp:button {\"metadata\":{\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}},"
+                + "\"name\":\"B\"}} -->" + BUTTON + "<!-- /wp:button -->";
+    }
+
+    private static String namedImage(String name) {
+        return "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"__default\":{\"source\":"
+                + "\"core/pattern-overrides\"}},\"name\":\"" + name + "\"}} -->" + FIGURE + CAPTION
+                + "</figure><!-- /wp:image -->";
     }
 
     @Test
@@ -338,6 +791,70 @@ class SyncedPatternDbTest {
     /** A paragraph bound to the pattern overrides under the name Greeting. */
     private static final String BOUND = "<!-- wp:paragraph {\"metadata\":{\"name\":\"Greeting\",\"bindings\":"
             + "{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Original</p><!-- /wp:paragraph -->";
+
+    /** The saved image every image override case binds. */
+    private static final String IMAGE = FIGURE + CAPTION + "</figure>";
+
+    /** The repeated unit of the megabyte button override: 12 characters, 87,382 times. */
+    private static final String UNIT = "abcd<b>e</b>";
+
+    private static final int UNITS = 87_382;
+
+    /**
+     * A synced pattern holding {@code content} as stored by an author who may post unfiltered HTML (as in the
+     * WordPress runs), written past the save filters, which would add a space before an {@code img}'s {@code />}.
+     */
+    private PostSnapshot unfiltered(String content) throws Exception {
+        PostSnapshot synced =
+                fixtures.syncedPattern("<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->", "publish", "");
+        assertThat(Jdbc.update(dataSource, "update qw_post set content = ? where id = ?", content, id(synced)))
+                .isEqualTo(1);
+        return synced;
+    }
+
+    /** {@code markup} rendered without a post on this thread, within {@link Bounded}'s bound. */
+    private String bounded(String label, String markup) {
+        return Bounded.bounded(label, markup.length(), () -> CoreRenders.doBlocksOnThisThread(rendering, markup));
+    }
+
+    private static String p(String text) {
+        return P_OPEN + text + "</p>";
+    }
+
+    /** The paragraphs of {@code html}, each with its tags. */
+    private static List<String> paragraphs(String html) {
+        List<String> found = new ArrayList<>();
+        int at = html.indexOf(P_OPEN);
+        while (at >= 0) {
+            int end = html.indexOf("</p>", at);
+            found.add(html.substring(at, end + 4));
+            at = html.indexOf(P_OPEN, end);
+        }
+        return found;
+    }
+
+    /** The UTF-8 length and MD5 of {@code html}. */
+    private static String summary(String html) {
+        byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
+        try {
+            return bytes.length + " "
+                    + HexFormat.of().formatHex(MessageDigest.getInstance("MD5").digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** A {@code core/<type>} block named {@code name} (JSON) whose bindings are a pattern-overrides __default. */
+    private static String named(String type, String name, String html) {
+        return "<!-- wp:" + type
+                + " {\"metadata\":{\"bindings\":{\"__default\":{\"source\":\"core/pattern-overrides\"}}," + "\"name\":"
+                + name + "}} -->" + html + "<!-- /wp:" + type + " -->";
+    }
+
+    /** A {@code core/block} of {@code post} with its {@code content} attribute written as the JSON {@code content}. */
+    private static String withContent(PostSnapshot post, String content) {
+        return "<!-- wp:block {\"ref\":" + id(post) + ",\"content\":" + content + "} /-->";
+    }
 
     private static String block(PostSnapshot post) {
         return "<!-- wp:block {\"ref\":" + id(post) + "} /-->";

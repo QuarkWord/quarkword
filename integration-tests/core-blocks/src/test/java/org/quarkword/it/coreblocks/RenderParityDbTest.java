@@ -60,10 +60,10 @@ class RenderParityDbTest {
      * 15, 150; {@code f5-page.json} 3, 28 (2); {@code f5-patterns.json} 12, 117 (3); {@code f5-playlist.json} 12, 119
      * (1); {@code f5-search.json} 13, 130; {@code f5-site-logo.json} 15, 149 (1); {@code f5-site-text.json} 24, 238
      * (2); {@code f5-social-link.json} 8, 80; {@code f5-submenu.json} 19, 189 (1); {@code f5-template-part.json} 9, 82
-     * (8); {@code f6-bindings.json} 57, 570. A new case file raises it by its own cases times the aspects, less
+     * (8); {@code f6-bindings.json} 73, 730. A new case file raises it by its own cases times the aspects, less
      * those covered.
      */
-    static final int MIN_COMPARISONS = 13553;
+    static final int MIN_COMPARISONS = 13713;
 
     static final Path CASES = RenderParityRun.CASE_FOLDERS.get(0);
 

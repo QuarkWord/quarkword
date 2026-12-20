@@ -35,7 +35,8 @@ import org.quarkword.taxonomy.TermSnapshot;
  * Bound blocks in loops and in concurrent requests read their own post or term, on both databases: each post template
  * item its own post's meta and date (a password-protected item keeps the saved text, as in WordPress 7.1.3), two
  * requests of two sites at the same moment each their own site's post, and each item of two sites' term templates,
- * rendered at the same moment, its own term.
+ * rendered at the same moment, its own term; a synced pattern in each item its item's post and its own overrides,
+ * and requests at the same moment each the overrides they give.
  */
 class BindingsIsolationDbTest {
 
@@ -181,6 +182,70 @@ class BindingsIsolationDbTest {
         } finally {
             workers.shutdownNow();
         }
+    }
+
+    @Test
+    void syncedPatternsInLoopsAndRequestsTakeTheirOwnOverrides() throws Exception {
+        // a synced pattern in each post template item: its post-data paragraph shows the item's date, its override
+        // paragraph the override
+        TermSnapshot category = fixtures.category("Looped patterns", 0);
+        String[][] items = {{"A", "2020-01-01T10:00:00Z"}, {"B", "2021-02-02T11:00:00Z"}};
+        for (String[] item : items) {
+            PostSnapshot post = fixtures.create(PostFixtures.post(item[0], "").dateGmt(Instant.parse(item[1])));
+            fixtures.terms(post, "category", category.id());
+        }
+        PostSnapshot synced = fixtures.syncedPattern(paragraph(postData("date"), "Saved") + GREETING, "publish", "");
+        String loop = "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"postType\":\"post\",\"order\":\"asc\","
+                + "\"orderBy\":\"title\",\"inherit\":false,\"taxQuery\":{\"category\":["
+                + category.id().value()
+                + "]}}} --><div class=\"wp-block-query\"><!-- wp:post-template -->"
+                + override(synced, "Over")
+                + "<!-- /wp:post-template --></div><!-- /wp:query -->";
+        assertThat(BindingRequests.paragraphs(requests.render(loop, Optional.empty())))
+                .containsExactly(p("2020-01-01T10:00:00+00:00"), p("Over"), p("2021-02-02T11:00:00+00:00"), p("Over"));
+
+        // twenty requests at the same moment, each giving the same pattern its own override, and one after them
+        // giving none
+        PostSnapshot greeting = fixtures.syncedPattern(GREETING, "publish", "");
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService workers = Executors.newFixedThreadPool(4);
+        try {
+            List<Future<String>> pages = new ArrayList<>();
+            for (int i = 0; i < 20; i++) {
+                String markup = override(greeting, "Request " + i).repeat(10);
+                pages.add(workers.submit(() -> {
+                    start.await();
+                    return renderOnMain(markup);
+                }));
+            }
+            start.countDown();
+            for (int i = 0; i < pages.size(); i++) {
+                assertThat(pages.get(i).get(5, TimeUnit.MINUTES))
+                        .isEqualTo(p("Request " + i).repeat(10));
+            }
+        } finally {
+            workers.shutdownNow();
+        }
+        assertThat(renderOnMain("<!-- wp:block {\"ref\":" + greeting.id().value() + "} /-->"))
+                .isEqualTo(p("Original"));
+    }
+
+    /** A paragraph bound to the pattern overrides under the name Greeting. */
+    private static final String GREETING = "<!-- wp:paragraph {\"metadata\":{\"name\":\"Greeting\",\"bindings\":"
+            + "{\"__default\":{\"source\":\"core/pattern-overrides\"}}}} --><p>Original</p><!-- /wp:paragraph -->";
+
+    /** A core/block of {@code synced} overriding its Greeting's content with {@code text}. */
+    private static String override(PostSnapshot synced, String text) {
+        return "<!-- wp:block {\"ref\":" + synced.id().value() + ",\"content\":{\"Greeting\":{\"content\":\"" + text
+                + "\"}}} /-->";
+    }
+
+    /** {@code markup} in one request of the main site, with no post. */
+    private String renderOnMain(String markup) throws Exception {
+        return sites.call(
+                PostFixtures.MAIN,
+                () -> ScopeAccess.run(() ->
+                        pipeline.doBlocks(markup, BindingRequests.context(PostFixtures.MAIN, Optional.empty(), 0))));
     }
 
     /** {@code markup} on {@code post}'s own page, in one request of {@code site}. */

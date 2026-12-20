@@ -57,6 +57,7 @@ import org.quarkword.coreblocks.runtime.blocks.NavigationRenderer;
 import org.quarkword.coreblocks.runtime.blocks.NavigationSubmenuRenderer;
 import org.quarkword.coreblocks.runtime.blocks.NavigationTypographyFilter;
 import org.quarkword.coreblocks.runtime.blocks.PageListRenderer;
+import org.quarkword.coreblocks.runtime.blocks.PatternOverridesBinding;
 import org.quarkword.coreblocks.runtime.blocks.PatternRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PlaylistRenderer;
 import org.quarkword.coreblocks.runtime.blocks.PlaylistShortcode;
@@ -169,6 +170,7 @@ class CoreBlocksProcessor {
                 PostDateRenderer.class,
                 PostDataBinding.class,
                 PostMetaBinding.class,
+                PatternOverridesBinding.class,
                 AvatarRenderer.class,
                 AvatarMarkup.class,
                 PostAuthors.class,
