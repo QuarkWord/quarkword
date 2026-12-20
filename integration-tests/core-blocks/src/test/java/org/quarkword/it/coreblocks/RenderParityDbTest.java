@@ -45,7 +45,7 @@ class RenderParityDbTest {
     static final List<String> ASPECTS = RenderParityRun.ASPECTS;
 
     /**
-     * The green count less 1. The full run was green with 13,554 comparisons: every aspect of every case, less the
+     * The green count less 1. The full run was green with 13,714 comparisons: every aspect of every case, less the
      * comparisons the known differences cover (they do not count). By case file, its cases times the 10 aspects less
      * those covered: {@code f1-groundwork.json} 27 cases, 269 (1 covered); {@code f2-cover.json} 12, 118 (2);
      * {@code f2-footnotes.json} 11, 108 (2); {@code f2-gallery.json} 7, 69 (1); {@code f2-image.json} 7, 68 (2);

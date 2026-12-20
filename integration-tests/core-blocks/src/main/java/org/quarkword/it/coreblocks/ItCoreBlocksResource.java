@@ -1,5 +1,6 @@
 package org.quarkword.it.coreblocks;
 
+import com.fasterxml.jackson.databind.node.TextNode;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
@@ -8,6 +9,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,6 +33,7 @@ import org.quarkword.coreblocks.CoreIcons;
 import org.quarkword.lib.wpstyleengine.StyleEngine;
 import org.quarkword.lib.wpstyleengine.StylesheetOptions;
 import org.quarkword.posts.PostChanges;
+import org.quarkword.posts.PostMeta;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
 import org.quarkword.security.SystemIdentity;
@@ -46,7 +49,9 @@ import org.quarkword.taxonomy.Terms;
  * resource creates as the system, which also reads it, and deletes after the render: a draft shows in no listing. The
  * list blocks render on a search for {@value #SEARCH} as the request's main query, over three tags and three published
  * posts the resource creates as the system and deletes after the render. The site blocks render on the same search,
- * over one published page the resource creates as the system and deletes after the render.
+ * over one published page the resource creates as the system and deletes after the render. The bound paragraphs
+ * render for a published post the resource creates as the system, with a value of {@link ItBoundMetaKeys#KEY}, and
+ * deletes after the render.
  */
 @Path("/it/core-blocks")
 @Produces(MediaType.APPLICATION_JSON)
@@ -98,6 +103,18 @@ public class ItCoreBlocksResource {
      */
     static final String SITE =
             "<!-- wp:site-title /--><!-- wp:navigation {\"overlayMenu\":\"never\"} /--><!--" + " wp:search /-->";
+
+    /** Two paragraphs bound to their post's date and to the registered meta key {@link ItBoundMetaKeys#KEY}. */
+    static final String BOUND = "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":"
+            + "\"core/post-data\",\"args\":{\"field\":\"date\"}}}}} --><p>Saved date</p><!-- /wp:paragraph -->"
+            + "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":"
+            + "{\"key\":\"" + ItBoundMetaKeys.KEY + "\"}}}}} --><p>Saved meta</p><!-- /wp:paragraph -->";
+
+    /** The date of the bound paragraphs' post. */
+    static final Instant BOUND_DATE = Instant.parse("2024-05-06T07:08:09Z");
+
+    /** The value of {@link ItBoundMetaKeys#KEY} on the bound paragraphs' post. */
+    static final String BOUND_VALUE = "Every";
 
     /** The title of the page the site blocks' page list shows. */
     static final String PAGE_TITLE = "Sample Page";
@@ -152,6 +169,9 @@ public class ItCoreBlocksResource {
     @Inject
     ItMainQuery mainQuery;
 
+    @Inject
+    PostMeta meta;
+
     /**
      * Whether the core data is on the class path, its version, how many core block types are registered and with a
      * renderer, and the shipped icon {@code core/arrow-left} as the icon registry holds it.
@@ -205,6 +225,9 @@ public class ItCoreBlocksResource {
         }
         if (name.equals("site")) {
             return outsideTheRequest(this::site);
+        }
+        if (name.equals("bound")) {
+            return outsideTheRequest(this::bound);
         }
         throw new NotFoundException();
     }
@@ -269,6 +292,25 @@ public class ItCoreBlocksResource {
             return out;
         } finally {
             posts.delete(page.id(), true);
+        }
+    }
+
+    /**
+     * The bound paragraphs for a published post dated {@link #BOUND_DATE} whose {@link ItBoundMetaKeys#KEY} holds
+     * {@value #BOUND_VALUE}: the html, the queued styles and the support styles.
+     */
+    private Map<String, Object> bound() {
+        PostSnapshot post = posts.create(PostChanges.builder()
+                .status("publish")
+                .title("Bound")
+                .content("Bound.")
+                .dateGmt(BOUND_DATE)
+                .build());
+        try {
+            meta.add(post.id(), ItBoundMetaKeys.KEY, TextNode.valueOf(BOUND_VALUE), false);
+            return rendered(pipeline.doBlocks(BOUND, new Rendering(site.siteId(), Optional.of(post.renderPost()))));
+        } finally {
+            posts.delete(post.id(), true);
         }
     }
 

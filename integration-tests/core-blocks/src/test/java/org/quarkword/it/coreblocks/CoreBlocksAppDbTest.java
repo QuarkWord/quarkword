@@ -19,7 +19,9 @@ import org.junit.jupiter.api.Test;
  * renders them on a classic theme: the html, the queued styles and the gallery's gap rule), of the singular render
  * parity run (a post title and a time to read), of the base render parity run's full list page (a search title, a tag
  * cloud and a terms query's names and counts, and its site title, menu-less navigation and search on a search
- * results page) and of the render depth rule (each re-entry costs 32 of the 512 levels, so the block renders 16
+ * results page), of WordPress 7.1.3's runs of block bindings (a paragraph bound to its post's date and one bound to a
+ * registered meta key, which also shows that the binding source beans are kept in the native executable) and of the
+ * render depth rule (each re-entry costs 32 of the 512 levels, so the block renders 16
  * times). The application has a database of its own, so that the tags the list blocks show are only those the render
  * makes: the render parity run builds its fixtures in the default one.
  */
@@ -175,6 +177,20 @@ class CoreBlocksAppDbTest {
         assertThat(site.getString("html")).isEqualTo(html);
         assertThat(site.getList("styles", String.class))
                 .containsExactly("wp-block-site-title", "wp-block-page-list", "wp-block-navigation", "wp-block-search");
+    }
+
+    /**
+     * A paragraph bound to its post's {@code core/post-data} date and one bound to a {@code core/post-meta} key
+     * registered for every type and shown in REST, for a published post dated 2024-05-06 07:08:09 UTC whose key holds
+     * "Every": the html WordPress 7.1.3 renders for the same bindings on a site in UTC.
+     */
+    @Test
+    void boundParagraphRendersInNative() {
+        JsonPath bound = ok("/it/core-blocks/render/bound");
+        assertThat(bound.getString("html"))
+                .isEqualTo("<p class=\"wp-block-paragraph\">2024-05-06T07:08:09+00:00</p>"
+                        + "<p class=\"wp-block-paragraph\">Every</p>");
+        assertThat(bound.getList("styles", String.class)).containsExactly("wp-block-paragraph");
     }
 
     @Test
