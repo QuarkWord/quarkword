@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.random.RandomGenerator;
 import org.quarkword.coreblocks.runtime.ClasspathCoreAssetData;
 import org.quarkword.testing.gen.Gen;
@@ -2331,6 +2332,198 @@ public final class MarkupArbitraries {
         };
         Gen<String> between = elements("", "", "\n", "<p>free</p>");
         return lists(block, 1, 3).flatMap(blocks -> random -> String.join(between.next(random), blocks));
+    }
+
+    /**
+     * Blocks with bound attributes, through the markup comparison's source {@code qw-test/echo}: one or two paragraph,
+     * heading ({@code h1} to {@code h6}), list (an item, sometimes holding a nested list block), button ({@code a} or
+     * {@code button}) or image ({@code img} with or without a {@code figcaption}) blocks, each with one to three
+     * bindings. The saved element holds text, character references ({@code &amp;}, {@code &copy;}, {@code &#169;},
+     * {@code &bogus;}, a lone {@code &}), comments, void tags, well-nested formatting pairs, and {@code div}, {@code p},
+     * {@code table}, {@code ul}, {@code svg}, {@code math}, {@code template}, {@code select}, {@code textarea} and
+     * {@code script} elements (the last two holding a fake closer of the element), and is sometimes left unclosed.
+     * Bound values are markup, a value that closes the element, URLs with spaces, quotes and {@code &},
+     * {@code javascript:} and {@code data:} URLs, {@code ""}, integers, decimals and booleans; some bindings name no
+     * value or a source nobody registers, or an attribute the block does not bind. Misnested formatting, stray
+     * formatting end tags, {@code plaintext}, {@code nobr} and saved markup without the element are never drawn:
+     * WordPress raises warnings for them, so they are hand tests. An image with a bound {@code id} has no
+     * {@code figcaption} and no bound {@code caption}: when such an image's caption is empty, WordPress cuts the
+     * {@code figcaption} at offsets taken before it rewrote the {@code wp-image-<id>} class, which the module's README
+     * records as a difference (D9); its hand case is {@code bindings-image-longer-id-caption-emptied}.
+     */
+    public static Gen<String> bindings() {
+        Gen<String> value = elements(
+                "\"New\"",
+                "\"New <b>bold</b> &amp; <em>e</em>\"",
+                "\"a</p><p>b\"",
+                "\"x<script>alert(1)</script>y\"",
+                "\"<a href=\\\"javascript:x\\\" onclick=\\\"y\\\">l</a> <img src=x onerror=z>\"",
+                "\"<span style=\\\"color:red\\\">s</span><iframe src=\\\"https://e.com\\\"></iframe>\"",
+                "\"https://e.com/a b?x=1&y=\\\"2\\\"\"",
+                "\"https://e.com/n.png\"",
+                "\"/rel/path\"",
+                "\"javascript:alert(1)\"",
+                "\"data:text/html,x\"",
+                "\"A & B < C > &copy; &bogus;\"",
+                "\"' onmouseover='x' y='\"",
+                "\"\\\"><script>x</script>\"",
+                "\"\"",
+                "\"0\"",
+                "\"99\"",
+                "5",
+                "0",
+                "-3",
+                "1.5",
+                "true",
+                "false");
+        Gen<String> binding = random -> switch (random.nextInt(12)) {
+            case 0 -> "{\"source\":\"qw-test/echo\"}";
+            case 1 -> "{\"source\":\"qw-test/echo\",\"args\":{}}";
+            case 2 -> "{\"source\":\"qw-test/none\",\"args\":{\"v\":\"x\"}}";
+            default -> "{\"source\":\"qw-test/echo\",\"args\":{\"v\":" + value.next(random) + "}}";
+        };
+        Gen<String> piece = elements(
+                "a",
+                "Old text",
+                " ",
+                "&amp;",
+                "&copy;",
+                "&#169;",
+                "&bogus;",
+                "a & b",
+                "éè",
+                "<!-- c -->",
+                "<br>",
+                "<br/>",
+                "<img src=\"x\">",
+                "<b>x</b>",
+                "<em>e</em>",
+                "<strong>s</strong>",
+                "<i><b>ib</b></i>",
+                "<a href=\"#\">l</a>",
+                "<span class=\"s\">sp</span>",
+                "<code>c</code>",
+                "<div>d</div>",
+                "<p>p</p>",
+                "<table><tr><td>c</td></tr></table>",
+                "<ul><li>u</li></ul>",
+                "<svg><title>t</title></svg>",
+                "<math><mi>x</mi></math>",
+                "<template>t</template>",
+                "<select><option>o</option></select>",
+                "<textarea>%c</textarea>",
+                "<script>\"%c\"</script>");
+        Gen<String> lead = elements("", "", "", "", "<!-- c -->", "<span>s</span>", "text ");
+        Gen<String> tail = elements("", "", "", "", "<p>after</p>", " t");
+        // the saved element: its start tag, content and end tag (left out now and then), with the fake closers of
+        // textarea and script naming the element
+        BiFunction<RandomGenerator, String[], String> element = (random, tag) -> {
+            StringBuilder content = new StringBuilder();
+            int pieces = random.nextInt(5);
+            for (int i = 0; i < pieces; i++) {
+                content.append(piece.next(random).replace("%c", "</" + tag[1] + ">"));
+            }
+            return tag[0] + content + (random.nextInt(8) == 0 ? "" : "</" + tag[1] + ">");
+        };
+        Gen<String> block = random -> {
+            int kind = random.nextInt(5);
+            List<String> bound = new ArrayList<>();
+            String attributes = "";
+            String html;
+            String name;
+            switch (kind) {
+                case 0 -> {
+                    name = "paragraph";
+                    bound.add("content");
+                    html = lead.next(random)
+                            + element.apply(
+                                    random, new String[] {random.nextInt(6) == 0 ? "<p class=\"x\">" : "<p>", "p"})
+                            + tail.next(random);
+                }
+                case 1 -> {
+                    name = "heading";
+                    int level = 1 + random.nextInt(6);
+                    attributes = ",\"level\":" + level;
+                    bound.add("content");
+                    html = lead.next(random)
+                            + element.apply(
+                                    random, new String[] {"<h" + level + " class=\"wp-block-heading\">", "h" + level})
+                            + tail.next(random);
+                }
+                case 2 -> {
+                    name = "list";
+                    bound.add("content");
+                    String nested = "";
+                    if (random.nextInt(3) == 0) {
+                        String child = random.nextBoolean()
+                                ? "<!-- wp:list-item --><li>Child</li><!-- /wp:list-item -->"
+                                : "<!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":" + binding.next(random)
+                                        + "}}} --><li>Child</li><!-- /wp:list-item -->";
+                        nested = "<!-- wp:list --><ul class=\"wp-block-list\">" + child + "</ul><!-- /wp:list -->";
+                    }
+                    String item = element.apply(random, new String[] {"<li>", "li"});
+                    int close = item.endsWith("</li>") ? item.length() - "</li>".length() : item.length();
+                    html = item.substring(0, close) + nested + item.substring(close);
+                }
+                case 3 -> {
+                    name = "button";
+                    bound.addAll(List.of("text", "url", "linkTarget", "rel"));
+                    boolean asButton = random.nextInt(4) == 0;
+                    attributes = asButton ? ",\"tagName\":\"button\"" : "";
+                    String[] tag = asButton
+                            ? new String[] {
+                                "<button type=\"button\" class=\"wp-block-button__link wp-element-button\">", "button"
+                            }
+                            : new String[] {
+                                "<a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\""
+                                        + " target=\"_self\" rel=\"old\">",
+                                "a"
+                            };
+                    html = "<div class=\"wp-block-button\">" + element.apply(random, tag) + "</div>";
+                }
+                default -> {
+                    name = "image";
+                    bound.addAll(List.of("caption", "url", "alt", "title", "id"));
+                    attributes = ",\"id\":7,\"sizeSlug\":\"full\"";
+                    String caption = random.nextInt(4) == 0
+                            ? ""
+                            : element.apply(
+                                    random, new String[] {"<figcaption class=\"wp-element-caption\">", "figcaption"});
+                    html = "<figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\""
+                            + " alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/>" + caption + "</figure>";
+                }
+            }
+            if (random.nextInt(6) == 0) {
+                // an attribute the block does not bind
+                bound.add(random.nextBoolean() ? "className" : "align");
+            }
+            List<String> chosen = new ArrayList<>();
+            int count = 1 + random.nextInt(3);
+            for (int i = 0; i < count; i++) {
+                String attribute = bound.get(random.nextInt(bound.size()));
+                if (!chosen.contains(attribute)) {
+                    chosen.add(attribute);
+                }
+            }
+            if (kind == 4 && chosen.contains("id")) {
+                // a bound id with a figcaption the renderer may cut is never drawn (D9, see above)
+                chosen.remove("caption");
+                html = html.substring(0, html.indexOf("/>") + 2) + "</figure>";
+            }
+            StringBuilder bindings = new StringBuilder();
+            for (String attribute : chosen) {
+                if (!bindings.isEmpty()) {
+                    bindings.append(',');
+                }
+                bindings.append('"').append(attribute).append("\":").append(binding.next(random));
+            }
+            String json = "{\"metadata\":{\"bindings\":{" + bindings + "}}" + attributes + "}";
+            String one = "<!-- wp:" + (kind == 2 ? "list-item" : name) + " " + json + " -->" + html + "<!-- /wp:"
+                    + (kind == 2 ? "list-item" : name) + " -->";
+            return kind == 2 ? "<!-- wp:list --><ul class=\"wp-block-list\">" + one + "</ul><!-- /wp:list -->" : one;
+        };
+        Gen<String> between = elements("", "", "\n\n");
+        return lists(block, 1, 2).flatMap(blocks -> random -> String.join(between.next(random), blocks));
     }
 
     /**

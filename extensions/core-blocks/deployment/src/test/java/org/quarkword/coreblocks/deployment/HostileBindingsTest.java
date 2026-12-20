@@ -1,0 +1,185 @@
+package org.quarkword.coreblocks.deployment;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.quarkword.coreblocks.deployment.BoundRenderersTest.BUTTON;
+import static org.quarkword.coreblocks.deployment.BoundRenderersTest.CAPTION;
+import static org.quarkword.coreblocks.deployment.BoundRenderersTest.FIGURE;
+import static org.quarkword.coreblocks.deployment.BoundRenderersTest.button;
+import static org.quarkword.coreblocks.deployment.BoundRenderersTest.echo;
+import static org.quarkword.coreblocks.deployment.BoundRenderersTest.image;
+
+import io.quarkus.test.QuarkusExtensionTest;
+import jakarta.inject.Inject;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import org.assertj.core.api.SoftAssertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.quarkword.blocks.BlockRendering;
+
+/**
+ * Bound values written to break out of the markup a core block renders reach the page exactly as WordPress 7.1.3
+ * writes them: rich text through {@code wp_kses_post} (scripts, event handlers, {@code javascript:} and {@code data:}
+ * links and frames removed), attributes escaped ({@code javascript:} URLs refused, so the saved value stays), NUL bytes
+ * as WordPress keeps or drops them, and a value of a megabyte written whole. The values come from the test source
+ * {@code qw-test/echo}; every expected output is WordPress's for the same markup and value. Each render stays within
+ * {@link Bounded}'s bound.
+ */
+class HostileBindingsTest {
+
+    @RegisterExtension
+    static final QuarkusExtensionTest app = CoreBlocksApp.with(
+            HostileBindingsTest.class,
+            BoundRenderersTest.class,
+            CoreRenders.class,
+            Bounded.class,
+            EchoBindingSource.class);
+
+    /** The repeated unit of the megabyte values: 12 characters, 87,382 times. */
+    private static final String UNIT = "abcd<b>e</b>";
+
+    private static final int UNITS = 87_382;
+
+    @Inject
+    BlockRendering rendering;
+
+    private String render(String label, String markup) {
+        return Bounded.bounded(label, markup.length(), () -> CoreRenders.doBlocksOnThisThread(rendering, markup));
+    }
+
+    private static String paragraph(String bindings, String saved) {
+        return "<!-- wp:paragraph {\"metadata\":{\"bindings\":{" + bindings + "}}} -->" + saved
+                + "<!-- /wp:paragraph -->";
+    }
+
+    @Test
+    void boundValuesReachThePageAsWordPressWritesThem() {
+        SoftAssertions soft = new SoftAssertions();
+        // rich text: kses keeps the allowed markup and drops scripts, handlers and bad protocols; the saved p keeps
+        // its class and id
+        soft.assertThat(render(
+                        "script and handlers in a paragraph",
+                        paragraph(
+                                "\"content\":"
+                                        + echo("\"New <b>bold</b> <script>alert(1)</script><a href=\\\"javascript:x\\\""
+                                                + " onclick=\\\"y\\\">l</a> <img src=x onerror=z>\""),
+                                "<p class=\"has-x\" id=\"keep\">Saved <em>old</em></p>")))
+                .as("script and handlers in a paragraph")
+                .isEqualTo(
+                        "<p class=\"has-x wp-block-paragraph\" id=\"keep\">New <b>bold</b> alert(1)<a href=\"x\">l</a>"
+                                + " <img src=\"x\"></p>");
+        soft.assertThat(render(
+                        "style, frame and data: link in a paragraph",
+                        paragraph(
+                                "\"content\":"
+                                        + echo("\"<span style=\\\"color:red;background:url(x)\\\">s</span><iframe"
+                                                + " src=\\\"https://e.com\\\"></iframe><a href=\\\"data:text/html,x\\\""
+                                                + " target=\\\"_blank\\\" rel=\\\"nofollow\\\" class=\\\"c\\\">d</a><a"
+                                                + " href=\\\"https://e.com\\\" title=\\\"t\\\">ok</a>\""),
+                                "<p>Saved</p>")))
+                .as("style, frame and data: link in a paragraph")
+                .isEqualTo("<p class=\"wp-block-paragraph\"><span style=\"color:red;background:url(x)\">s</span><a"
+                        + " href=\"text/html,x\" target=\"_blank\" rel=\"nofollow\" class=\"c\">d</a><a"
+                        + " href=\"https://e.com\" title=\"t\">ok</a></p>");
+        // the button: a javascript: url is refused, rel is entity-escaped, the text goes through kses, and an
+        // unsupported title binding changes nothing
+        soft.assertThat(render(
+                        "button",
+                        button("\"text\":" + echo("\"Go <b>now</b><script>x</script>\"") + ",\"url\":"
+                                + echo("\"javascript:alert(1)\"") + ",\"linkTarget\":" + echo("\"_blank\"")
+                                + ",\"rel\":" + echo("\"noopener \\\"x\\\"<y>\"") + ",\"title\":" + echo("\"T\""))))
+                .as("button")
+                .isEqualTo("<div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\""
+                        + " href=\"http://example.org/old\" target=\"_blank\" rel=\"noopener &quot;x&quot;&lt;y&gt;\">Go"
+                        + " <b>now</b>x</a></div>");
+        // the image: an attribute break-out is escaped, the url is esc_url'd, the caption goes through kses
+        soft.assertThat(render(
+                        "image",
+                        image("\"url\":" + echo("\"https://e.com/a b.png?x=1&y=2\\\"onerror=\"") + ",\"alt\":"
+                                + echo("\"\\\"><script>x</script>\"") + ",\"title\":" + echo("\"T 'q'\"")
+                                + ",\"caption\":" + echo("\"Cap <b>b</b><script>x</script>\"") + ",\"id\":"
+                                + echo("42"))))
+                .as("image")
+                .isEqualTo("<figure class=\"wp-block-image size-full\"><img src=\"https://e.com/a%20b.png?x=1&#038;y=2"
+                        + "onerror=\" alt=\"&quot;&gt;&lt;script&gt;x&lt;/script&gt;\" class=\"wp-image-42\""
+                        + " title=\"T &apos;q&apos;\"/><figcaption class=\"wp-element-caption\">Cap <b>b</b>x"
+                        + "</figcaption></figure>");
+        soft.assertThat(render(
+                        "single quotes into alt",
+                        image("\"alt\":" + echo("\"' onmouseover='alert(1)' x='\"") + ",\"title\":"
+                                + echo("\"\\\"><script>x</script>\""))))
+                .as("single quotes into alt")
+                .isEqualTo("<figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\""
+                        + " alt=\"&apos; onmouseover=&apos;alert(1)&apos; x=&apos;\" class=\"wp-image-7\""
+                        + " title=\"&quot;&gt;&lt;script&gt;x&lt;/script&gt;\"/>" + CAPTION + "</figure>");
+        // NUL bytes: dropped from rich text and URLs, written as they are in other attributes; a NUL inside
+        // javascript: does not get it past esc_url
+        soft.assertThat(render(
+                        "NUL through the image",
+                        image("\"caption\":" + echo("\"a\\u0000b<b\\u0000>c</b>\"") + ",\"alt\":"
+                                + echo("\"x\\u0000y\"") + ",\"title\":" + echo("\"t\\u0000u\"") + ",\"url\":"
+                                + echo("\"https://e.com/a\\u0000b.png\""))))
+                .as("NUL through the image")
+                .isEqualTo("<figure class=\"wp-block-image size-full\"><img src=\"https://e.com/ab.png\""
+                        + " alt=\"x\u0000y\" class=\"wp-image-7\" title=\"t\u0000u\"/><figcaption"
+                        + " class=\"wp-element-caption\">ab<b>c</b></figcaption></figure>");
+        soft.assertThat(render(
+                        "NUL in a javascript: image url", image("\"url\":" + echo("\"java\\u0000script:alert(1)\""))))
+                .as("NUL in a javascript: image url")
+                .isEqualTo(FIGURE + CAPTION + "</figure>");
+        soft.assertThat(render(
+                        "NUL through the button text", button("\"text\":" + echo("\"a\\u0000b<b\\u0000>c</b>\""))))
+                .as("NUL through the button text")
+                .isEqualTo(BUTTON.replace(">Old<", ">ab<b>c</b><"));
+        soft.assertThat(render(
+                        "NUL through the button url and rel",
+                        button("\"url\":" + echo("\"java\\u0000script:alert(1)\"") + ",\"rel\":"
+                                + echo("\"x\\u0000y\""))))
+                .as("NUL through the button url and rel")
+                .isEqualTo(BUTTON.replace("rel=\"old\"", "rel=\"x\u0000y\""));
+        // navigation-link: the bound url is escaped as a saved one, javascript: gives href=""
+        soft.assertThat(render(
+                        "navigation-link urls",
+                        navigationLink("A", "http://old/a", "\"https://e.com/a b?x=1&y=\\\"2\\\"\"")
+                                + navigationLink("B", "http://old/b", "\"javascript:alert(1)\"")))
+                .as("navigation-link urls")
+                .isEqualTo(link("https://e.com/a%20b?x=1&#038;y=2", "A") + link("", "B"));
+        soft.assertAll();
+    }
+
+    @Test
+    void megabyteValuesAreWrittenWhole() {
+        String big = "\"" + UNIT.repeat(UNITS) + "\"";
+        // WordPress's outputs, by length and MD5 (php)
+        assertThat(summary(render("a megabyte caption", image("\"caption\":" + echo(big)))))
+                .isEqualTo("1048776 e740d4e5421b1d647b05b3b98eea3ed9");
+        assertThat(summary(render("a megabyte alt", image("\"alt\":" + echo(big)))))
+                .isEqualTo("2097360 b6e33d418490f38166fa6927e8133b9b");
+        assertThat(summary(render("a megabyte button text", button("\"text\":" + echo(big)))))
+                .isEqualTo("1048729 6b9655784ccccc794b26e0bd1091e0ee");
+    }
+
+    private static String navigationLink(String label, String url, String bound) {
+        return "<!-- wp:navigation-link {\"label\":\"" + label + "\",\"url\":\"" + url + "\",\"kind\":\"custom\","
+                + "\"metadata\":{\"bindings\":{\"url\":" + echo(bound) + "}}} --><!-- /wp:navigation-link -->";
+    }
+
+    private static String link(String href, String label) {
+        return "<li class=\"wp-block-navigation-item wp-block-navigation-link\"><a"
+                + " class=\"wp-block-navigation-item__content\"  href=\"" + href + "\"><span"
+                + " class=\"wp-block-navigation-item__label\">" + label + "</span></a></li>";
+    }
+
+    /** The UTF-8 length and MD5 of {@code html}. */
+    private static String summary(String html) {
+        byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
+        try {
+            return bytes.length + " "
+                    + HexFormat.of().formatHex(MessageDigest.getInstance("MD5").digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

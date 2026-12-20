@@ -4894,5 +4894,2749 @@
     "family": "playlist",
     "markup": "<!-- wp:playlist {\"waveformColor\":\"$0|\\\\0|${0}|$1|\\\\1|$01\",\"waveformBackgroundGradient\":\"${1}x\"} --><figure class=\"f\"><ol class=\"wp-block-playlist__tracklist\"><!-- wp:playlist-track {\"id\":1,\"src\":\"https://e.org/a.mp3\"} /--></ol></figure><!-- /wp:playlist -->",
     "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-hostile-value",
+    "title": "bindings: paragraph content bound to markup with a script, a javascript: link and event handlers: kses keeps the allowed markup, the saved p keeps its class and id",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New <b>bold</b> <script>alert(1)</script><a href=\\\"javascript:x\\\" onclick=\\\"y\\\">l</a> <img src=x onerror=z>\"}}}}} --><p class=\"has-x\" id=\"keep\">Saved <em>old</em></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-empty-value",
+    "title": "bindings: paragraph content bound to \"\": the element is emptied",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-scalar-values",
+    "title": "bindings: paragraph content bound to an integer, a decimal and true",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":5}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":1.5}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":true}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-false-value",
+    "title": "bindings: paragraph content bound to false: the element is emptied",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":false}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-levels",
+    "title": "bindings: heading content bound at levels 3 and 1, the saved inner markup replaced",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}},\"level\":3} --><h3 class=\"wp-block-heading\">Old <strong>s</strong></h3><!-- /wp:heading --><!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"One\"}}}},\"level\":1} --><h1 class=\"wp-block-heading\">Old</h1><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-first-p-anywhere",
+    "title": "bindings: paragraph content: the first p wins, inside a wrapper or after other tags, and only the first",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div class=\"w\"><p>x</p></div><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New2\"}}}}} --><span>a</span><p>b</p><p>c</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-list-item-keeps-nested-list",
+    "title": "bindings: list-item content bound: its own text replaced, the nested list block kept",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"Bound <b>parent</b>\"}}}}} --><li>Item<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item --><li>Child</li><!-- /wp:list-item --></ul><!-- /wp:list --></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-list-item-both-bound-no-text",
+    "title": "bindings: list-item and its nested item bound, no text before the nested list",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"P\"}}}}} --><li><!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"C\"}}}}} --><li>Child</li><!-- /wp:list-item --></ul><!-- /wp:list --></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-value-closes-p",
+    "title": "bindings: paragraph content bound to a value that closes the p and opens another",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"a</p><p>b\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-entities",
+    "title": "bindings: paragraph content bound to bare characters and known, numeric and unknown references",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"A & B < C > D \\\"q\\\" &amp; &copy; &#169; &bogus;\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-button-hostile-values",
+    "title": "bindings: button text, url (javascript:), linkTarget and rel bound, and an unsupported title",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"Go <b>now</b><script>x</script>\"}},\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"javascript:alert(1)\"}},\"linkTarget\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"_blank\"}},\"rel\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"noopener \\\"x\\\"<y>\"}},\"title\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"T\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-button-url-escaped",
+    "title": "bindings: button url bound to a url with spaces, quotes and &, and to a relative path",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a b?x=1&y=\\\"2\\\"\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"/rel/path\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-button-element-button",
+    "title": "bindings: button rendered as a button element: text bound, url finds no a",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}},\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/\"}}}},\"tagName\":\"button\"} --><div class=\"wp-block-button\"><button type=\"button\" class=\"wp-block-button__link wp-element-button\">Old</button></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-button-rel-false-target-true",
+    "title": "bindings: button rel bound to false (removed) and linkTarget to true (bare attribute)",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"rel\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":false}},\"linkTarget\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":true}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-image-all-attributes",
+    "title": "bindings: image url, alt, title, caption and id all bound, with hostile values",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a b.png?x=1&y=2\\\"onerror=\"}},\"alt\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\\\"><script>x</script>\"}},\"title\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"T 'q'\"}},\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"Cap <b>b</b><script>x</script>\"}},\"id\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":42}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-image-caption-missing-or-empty",
+    "title": "bindings: image caption bound without a saved figcaption, and bound to \"\" (figcaption removed)",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New cap\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/></figure><!-- /wp:image --><!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-image-url-rejected-empty-none",
+    "title": "bindings: image url bound to javascript: (rejected), to \"\" and to nothing",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"javascript:alert(1)\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image --><!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image --><!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\"}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-image-url-empty-button-url-empty",
+    "title": "bindings: image url bound to \"\" (the block is dropped) and button url bound to \"\"",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-post-date-datetime",
+    "title": "bindings: post-date datetime bound: the renderer prints the bound date",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"2020-01-02T03:04:05+00:00\"}}}}} --><!-- /wp:post-date -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-comment-and-element",
+    "title": "bindings: paragraph whose saved p holds a comment and an element: all replaced",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><!-- c --><span class=\"s\">a</span>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-image-several-attributes",
+    "title": "bindings: image caption, alt and url bound together: all applied",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"C2\"}},\"alt\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"A2\"}},\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/n.png\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-image-bound-id",
+    "title": "bindings: image id bound alone: the renderer rewrites the wp-image class",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"id\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"99\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-kses",
+    "title": "bindings: paragraph content bound to a style, an iframe, a data: link and allowed attributes",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"<span style=\\\"color:red;background:url(x)\\\">s</span><iframe src=\\\"https://e.com\\\"></iframe><a href=\\\"data:text/html,x\\\" target=\\\"_blank\\\" rel=\\\"nofollow\\\" class=\\\"c\\\">d</a><a href=\\\"https://e.com\\\" title=\\\"t\\\">ok</a>\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-implied-closer-div",
+    "title": "bindings: paragraph p closed by a div: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<div>b</div><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-in-table-cell",
+    "title": "bindings: paragraph p inside a table cell",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><table><tr><td><p>t</p></td></tr></table><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-svg-inside",
+    "title": "bindings: paragraph p holding an svg",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<svg><title>t</title></svg>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-implied-closer-heading",
+    "title": "bindings: heading closed by a nested heading: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<h3>b</h3></h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-list-item-implied-closer-li",
+    "title": "bindings: list-item closed by the next li: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><li>a<li>b</li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-unclosed-formatting",
+    "title": "bindings: paragraph p holding an unclosed b",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<b>bold</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-template-inside",
+    "title": "bindings: paragraph p holding a template",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<template>t</template>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-implied-closer-p",
+    "title": "bindings: paragraph p closed by the next p: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<p>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-upper-case",
+    "title": "bindings: paragraph saved as an upper-case P with a class",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><P class=\"u\">Up</P><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-implied-closer-div-end",
+    "title": "bindings: paragraph p closed by its parent div end tag: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div><p>a</div><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-select-inside",
+    "title": "bindings: paragraph p holding a select",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<select><option>o</option></select>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-nested-links-stop",
+    "title": "bindings: paragraph p holding nested links: the walk stops, the saved text stays",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><a href=\"#\">x<a href=\"#\">y</a></a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-math-inside",
+    "title": "bindings: paragraph p holding math",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<math><mi>x</mi></math>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-unclosed",
+    "title": "bindings: heading left unclosed: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">Unclosed<!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-table-inside",
+    "title": "bindings: heading holding a table",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<table><tr><td>c</td></tr></table>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-svg-inside",
+    "title": "bindings: heading holding an svg",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<svg><title>t</title></svg>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-unclosed-formatting",
+    "title": "bindings: heading holding an unclosed b",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<b>open</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-implied-closer-div-end",
+    "title": "bindings: heading closed by its parent div end tag: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div><h2 class=\"wp-block-heading\">a</div><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-p-inside",
+    "title": "bindings: heading holding a p",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<p>p</p>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-comment-and-br",
+    "title": "bindings: heading holding a comment and a br",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<!-- c --><br>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-after-text",
+    "title": "bindings: heading after text",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} -->text<h2 class=\"wp-block-heading\">x</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-math-select-template",
+    "title": "bindings: heading holding math, a select and a template",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<math><mi>x</mi></math><select><option>o</select><template>t</template>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-in-svg-breakout",
+    "title": "bindings: heading holding an svg with a heading inside: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<svg><h3>x</h3></svg>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-stray-heading-end",
+    "title": "bindings: heading with a stray end tag of another level: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a</h3>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-nested-buttons",
+    "title": "bindings: heading holding nested buttons",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<button>b<button>c</button></button></h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-list-item-unclosed-inner-list",
+    "title": "bindings: list-item holding an unclosed inner list",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><li>a<ul><li>b</ul>c</li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-button-nested-links",
+    "title": "bindings: button link holding another link: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link\">Old<a>y</a></a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-image-caption-holds-figure",
+    "title": "bindings: image caption holding a figure",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">c<figure>x</figure>d</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-upper-case",
+    "title": "bindings: heading saved in upper case",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><H2 class=\"wp-block-heading\">Up</H2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-textarea-fake-closer",
+    "title": "bindings: heading holding a textarea with a fake heading closer",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<textarea></h2></textarea>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-html-tag-inside",
+    "title": "bindings: heading holding an html start tag",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<html lang=\"x\">b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-body-tag-inside",
+    "title": "bindings: heading holding a body start tag and a stray p end tag",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<body class=\"x\"></p>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-script-fake-closer",
+    "title": "bindings: heading holding a script with a fake heading closer",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<script>\"</h2>\"</script>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-nested-forms",
+    "title": "bindings: heading holding nested forms",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<form><form>x</form></form>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-unclosed-after-inner",
+    "title": "bindings: heading left unclosed after an inner heading: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<h3>b</h3>c<!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-later-name-wins",
+    "title": "bindings: heading: an h1 after an h3 is the element replaced, not the first tag",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h3>a</h3><h1>b</h1><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-later-name-in-wrapper",
+    "title": "bindings: heading: an h1 after an h3 inside a wrapper",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div><h3>x</h3><h1>y</h1></div><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-button-link-after-button",
+    "title": "bindings: button: the a after a button element is the one replaced",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div class=\"wp-block-button\"><button>b</button><a>a</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-inside-template",
+    "title": "bindings: paragraph: a p inside a template comes first",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div><template><p>t</p></template><p>x</p></div><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-after-comment",
+    "title": "bindings: paragraph: a p after a comment",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><!-- c --><p>x</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-svg-breakout",
+    "title": "bindings: paragraph: a p inside an svg breaks out of it",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><svg><p>x</p></svg><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-after-textarea",
+    "title": "bindings: paragraph: a p written inside a textarea is text, the next p is replaced",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><textarea><p>x</p></textarea><p>y</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-deep-h1",
+    "title": "bindings: heading: an h1 deep in a section after an earlier h2",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div><h2>early</h2><section><h1>late</h1></section></div><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-implied-closer-table",
+    "title": "bindings: paragraph p closed by a table: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<table><tr><td>c</td></tr></table>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-implied-closer-hr",
+    "title": "bindings: paragraph p closed by an hr: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<hr>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-implied-closer-ul",
+    "title": "bindings: paragraph p closed by a ul: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<ul><li>x</li></ul>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-implied-closer-noscript",
+    "title": "bindings: paragraph p closed by a p inside a noscript: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<noscript><p>x</p></noscript>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-link-in-link",
+    "title": "bindings: paragraph p holding a link opened inside a link",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><a href=\"#\">x<a href=\"#\">y</a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-nested-b",
+    "title": "bindings: paragraph p holding nested b elements",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b>x<b>y</b></b></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-sibling-links",
+    "title": "bindings: paragraph p holding two links",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><a href=\"#\">x</a><a href=\"#\">y</a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-implied-closer-xmp",
+    "title": "bindings: paragraph p closed by an xmp: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<xmp></p></xmp>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-iframe-fake-closer",
+    "title": "bindings: paragraph p holding an iframe whose text holds a fake closer",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<iframe></p></iframe>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-nested-formatting",
+    "title": "bindings: paragraph p holding well-nested formatting",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<b><i>x</i></b>c</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-br-end-tag",
+    "title": "bindings: paragraph p holding a br end tag",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a</br>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-image-tag",
+    "title": "bindings: paragraph p holding an image tag",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<image src=\"x\">b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-implied-closer-pre",
+    "title": "bindings: paragraph p closed by a pre: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<pre>x</pre>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-implied-closer-form",
+    "title": "bindings: paragraph p closed by a form: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<form>x</form>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-implied-closer-div-in-span",
+    "title": "bindings: paragraph p closed by a div inside a span: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<span><div>x</div></span>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-b-across-p-end",
+    "title": "bindings: paragraph p holding a b left open across its end tag",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<b>x</p>y</b><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-p-in-math-text",
+    "title": "bindings: paragraph p holding a p inside math text",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<math><mi><p>x</p></mi></math>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-p-in-foreign-object",
+    "title": "bindings: paragraph p holding a p inside an svg foreignObject",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<svg><foreignObject><p>x</p></foreignObject></svg>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-implied-closer-table-cell",
+    "title": "bindings: paragraph p closed by a table without a row: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<table><td>x</td></table>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-p-in-select",
+    "title": "bindings: paragraph p holding a p inside a select",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<select><p>x</p></select>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-list-item-implied-closer-li-in-div",
+    "title": "bindings: list-item closed by an li inside a div: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><li>a<div><li>b</div></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-list-item-li-in-section",
+    "title": "bindings: list-item holding an li inside a section",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><li>a<section><li>b</section></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-heading-in-b",
+    "title": "bindings: heading holding a heading inside a b",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<b><h3>x</h3></b></h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-button-implied-closer-button",
+    "title": "bindings: button element holding a button: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div class=\"wp-block-button\"><button class=\"wp-block-button__link\">a<button>b</button></button></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-list-item-unclosed-with-nested-list",
+    "title": "bindings: list-item left unclosed before a nested list block: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"P\"}}}}} --><li>Item<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item --><li>Child</li><!-- /wp:list-item --></ul><!-- /wp:list --><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-dd-dt-inside",
+    "title": "bindings: heading holding dd and dt",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<dd>x<dt>y</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-list-item-value-holds-list",
+    "title": "bindings: list-item content bound to a value holding a list",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"A<ul><li>fake</li></ul>B\"}}}}} --><li>Item<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item --><li>Child</li><!-- /wp:list-item --></ul><!-- /wp:list --></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-p-after",
+    "title": "bindings: heading followed by a p in the saved markup",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<span>b</span></h2><p>after</p><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-unclosed-comment",
+    "title": "bindings: heading holding a comment never closed: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<!-- never closed b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-heading-unclosed-attribute",
+    "title": "bindings: heading holding an attribute value never closed: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<span title=\"never closed>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-stray-b-end",
+    "title": "bindings: paragraph p with a stray b end tag: the walk stops, the saved text stays",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b>x</b></b></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-stray-a-end",
+    "title": "bindings: paragraph p with a stray a end tag: the walk stops, the saved text stays",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>x</a>y</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-stray-second-a-end",
+    "title": "bindings: paragraph p with a second a end tag: the walk stops, the saved text stays",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><a href=\"#\">x</a></a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-stray-span-end",
+    "title": "bindings: paragraph p with a stray span end tag",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><span>x</span></span></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-stray-b-end-after-i",
+    "title": "bindings: paragraph p with a stray b end tag after nested formatting: the walk stops",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b>x<i>y</i></b></b></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-b-closed-in-span",
+    "title": "bindings: paragraph p with a b closed inside a span",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b>x<span>y</b>z</span></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-stray-i-end",
+    "title": "bindings: paragraph p with an i end tag and no i: the walk stops, the saved text stays",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b>x</i>y</b></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-div-in-link",
+    "title": "bindings: paragraph p holding a div inside a link: the value, then the saved markup again",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><a href=\"#\">x<div>y</div></a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-four-nested-b",
+    "title": "bindings: paragraph p holding four nested b elements",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b><b><b><b>x</b></b></b></b></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-paragraph-stray-strong-end",
+    "title": "bindings: paragraph p with a stray strong end tag: the walk stops, the saved text stays",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><em>x</strong>y</em></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-nul-paragraph-and-button",
+    "title": "bindings: NUL bytes in a paragraph value, a button url (javascript: rejected) and rel",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"a\\u0000b<b\\u0000>c</b>\"}}}}} --><p>S</p><!-- /wp:paragraph --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"java\\u0000script:alert(1)\"}},\"rel\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"x\\u0000y\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" rel=\"old\">Old</a></div><!-- /wp:button --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a\\u0000b\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-image-alt-quote-breakout",
+    "title": "bindings: image alt bound to a value with single quotes and an event handler, title to a script",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"alt\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"' onmouseover='alert(1)' x='\"}},\"title\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\\\"><script>x</script>\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-nul-image",
+    "title": "bindings: NUL bytes through the image caption, alt, title and url",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"a\\u0000b<b\\u0000>c</b>\"}},\"alt\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"x\\u0000y\"}},\"title\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"t\\u0000u\"}},\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a\\u0000b.png\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-nul-image-javascript-url",
+    "title": "bindings: a NUL inside javascript: into the image url: rejected",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"java\\u0000script:alert(1)\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-nul-button-text",
+    "title": "bindings: NUL bytes through the button text",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"a\\u0000b<b\\u0000>c</b>\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-nul-button-url-and-rel",
+    "title": "bindings: a NUL inside javascript: into the button url (rejected) and in rel",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"java\\u0000script:alert(1)\"}},\"rel\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"x\\u0000y\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-navigation-link-date-url",
+    "title": "bindings: navigation-link url bound to a date text: href empty",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:navigation-link {\"label\":\"Dt\",\"url\":\"http://old/dt\",\"kind\":\"custom\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"2024-05-06T07:08:09+00:00\"}}}}} --><!-- /wp:navigation-link -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-navigation-link-url-escaped",
+    "title": "bindings: navigation-link url bound to a url with spaces and quotes, and to javascript:",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:navigation-link {\"label\":\"A\",\"url\":\"http://old/a\",\"kind\":\"custom\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a b?x=1&y=\\\"2\\\"\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"B\",\"url\":\"http://old/b\",\"kind\":\"custom\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"javascript:alert(1)\"}}}}} --><!-- /wp:navigation-link -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-hostile-value",
+    "title": "bindings: paragraph content bound to markup with a script, a javascript: link and event handlers: kses keeps the allowed markup, the saved p keeps its class and id",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New <b>bold</b> <script>alert(1)</script><a href=\\\"javascript:x\\\" onclick=\\\"y\\\">l</a> <img src=x onerror=z>\"}}}}} --><p class=\"has-x\" id=\"keep\">Saved <em>old</em></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-empty-value",
+    "title": "bindings: paragraph content bound to \"\": the element is emptied",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-scalar-values",
+    "title": "bindings: paragraph content bound to an integer, a decimal and true",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":5}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":1.5}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":true}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-false-value",
+    "title": "bindings: paragraph content bound to false: the element is emptied",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":false}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-levels",
+    "title": "bindings: heading content bound at levels 3 and 1, the saved inner markup replaced",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}},\"level\":3} --><h3 class=\"wp-block-heading\">Old <strong>s</strong></h3><!-- /wp:heading --><!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"One\"}}}},\"level\":1} --><h1 class=\"wp-block-heading\">Old</h1><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-first-p-anywhere",
+    "title": "bindings: paragraph content: the first p wins, inside a wrapper or after other tags, and only the first",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div class=\"w\"><p>x</p></div><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New2\"}}}}} --><span>a</span><p>b</p><p>c</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-list-item-keeps-nested-list",
+    "title": "bindings: list-item content bound: its own text replaced, the nested list block kept",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"Bound <b>parent</b>\"}}}}} --><li>Item<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item --><li>Child</li><!-- /wp:list-item --></ul><!-- /wp:list --></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-list-item-both-bound-no-text",
+    "title": "bindings: list-item and its nested item bound, no text before the nested list",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"P\"}}}}} --><li><!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"C\"}}}}} --><li>Child</li><!-- /wp:list-item --></ul><!-- /wp:list --></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-value-closes-p",
+    "title": "bindings: paragraph content bound to a value that closes the p and opens another",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"a</p><p>b\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-entities",
+    "title": "bindings: paragraph content bound to bare characters and known, numeric and unknown references",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"A & B < C > D \\\"q\\\" &amp; &copy; &#169; &bogus;\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-button-hostile-values",
+    "title": "bindings: button text, url (javascript:), linkTarget and rel bound, and an unsupported title",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"Go <b>now</b><script>x</script>\"}},\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"javascript:alert(1)\"}},\"linkTarget\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"_blank\"}},\"rel\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"noopener \\\"x\\\"<y>\"}},\"title\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"T\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-button-url-escaped",
+    "title": "bindings: button url bound to a url with spaces, quotes and &, and to a relative path",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a b?x=1&y=\\\"2\\\"\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"/rel/path\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-button-element-button",
+    "title": "bindings: button rendered as a button element: text bound, url finds no a",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}},\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/\"}}}},\"tagName\":\"button\"} --><div class=\"wp-block-button\"><button type=\"button\" class=\"wp-block-button__link wp-element-button\">Old</button></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-button-rel-false-target-true",
+    "title": "bindings: button rel bound to false (removed) and linkTarget to true (bare attribute)",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"rel\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":false}},\"linkTarget\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":true}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-image-all-attributes",
+    "title": "bindings: image url, alt, title, caption and id all bound, with hostile values",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a b.png?x=1&y=2\\\"onerror=\"}},\"alt\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\\\"><script>x</script>\"}},\"title\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"T 'q'\"}},\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"Cap <b>b</b><script>x</script>\"}},\"id\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":42}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-image-caption-missing-or-empty",
+    "title": "bindings: image caption bound without a saved figcaption, and bound to \"\" (figcaption removed)",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New cap\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/></figure><!-- /wp:image --><!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-image-url-rejected-empty-none",
+    "title": "bindings: image url bound to javascript: (rejected), to \"\" and to nothing",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"javascript:alert(1)\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image --><!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image --><!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\"}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-image-url-empty-button-url-empty",
+    "title": "bindings: image url bound to \"\" (the block is dropped) and button url bound to \"\"",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-post-date-datetime",
+    "title": "bindings: post-date datetime bound: the renderer prints the bound date",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"2020-01-02T03:04:05+00:00\"}}}}} --><!-- /wp:post-date -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-comment-and-element",
+    "title": "bindings: paragraph whose saved p holds a comment and an element: all replaced",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><!-- c --><span class=\"s\">a</span>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-image-several-attributes",
+    "title": "bindings: image caption, alt and url bound together: all applied",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"C2\"}},\"alt\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"A2\"}},\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/n.png\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-image-bound-id",
+    "title": "bindings: image id bound alone: the renderer rewrites the wp-image class",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"id\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"99\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-kses",
+    "title": "bindings: paragraph content bound to a style, an iframe, a data: link and allowed attributes",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"<span style=\\\"color:red;background:url(x)\\\">s</span><iframe src=\\\"https://e.com\\\"></iframe><a href=\\\"data:text/html,x\\\" target=\\\"_blank\\\" rel=\\\"nofollow\\\" class=\\\"c\\\">d</a><a href=\\\"https://e.com\\\" title=\\\"t\\\">ok</a>\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-implied-closer-div",
+    "title": "bindings: paragraph p closed by a div: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<div>b</div><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-in-table-cell",
+    "title": "bindings: paragraph p inside a table cell",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><table><tr><td><p>t</p></td></tr></table><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-svg-inside",
+    "title": "bindings: paragraph p holding an svg",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<svg><title>t</title></svg>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-implied-closer-heading",
+    "title": "bindings: heading closed by a nested heading: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<h3>b</h3></h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-list-item-implied-closer-li",
+    "title": "bindings: list-item closed by the next li: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><li>a<li>b</li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-unclosed-formatting",
+    "title": "bindings: paragraph p holding an unclosed b",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<b>bold</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-template-inside",
+    "title": "bindings: paragraph p holding a template",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<template>t</template>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-implied-closer-p",
+    "title": "bindings: paragraph p closed by the next p: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<p>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-upper-case",
+    "title": "bindings: paragraph saved as an upper-case P with a class",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><P class=\"u\">Up</P><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-implied-closer-div-end",
+    "title": "bindings: paragraph p closed by its parent div end tag: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div><p>a</div><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-select-inside",
+    "title": "bindings: paragraph p holding a select",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<select><option>o</option></select>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-nested-links-stop",
+    "title": "bindings: paragraph p holding nested links: the walk stops, the saved text stays",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><a href=\"#\">x<a href=\"#\">y</a></a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-math-inside",
+    "title": "bindings: paragraph p holding math",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<math><mi>x</mi></math>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-unclosed",
+    "title": "bindings: heading left unclosed: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">Unclosed<!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-table-inside",
+    "title": "bindings: heading holding a table",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<table><tr><td>c</td></tr></table>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-svg-inside",
+    "title": "bindings: heading holding an svg",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<svg><title>t</title></svg>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-unclosed-formatting",
+    "title": "bindings: heading holding an unclosed b",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<b>open</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-implied-closer-div-end",
+    "title": "bindings: heading closed by its parent div end tag: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div><h2 class=\"wp-block-heading\">a</div><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-p-inside",
+    "title": "bindings: heading holding a p",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<p>p</p>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-comment-and-br",
+    "title": "bindings: heading holding a comment and a br",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<!-- c --><br>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-after-text",
+    "title": "bindings: heading after text",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} -->text<h2 class=\"wp-block-heading\">x</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-math-select-template",
+    "title": "bindings: heading holding math, a select and a template",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<math><mi>x</mi></math><select><option>o</select><template>t</template>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-in-svg-breakout",
+    "title": "bindings: heading holding an svg with a heading inside: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<svg><h3>x</h3></svg>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-stray-heading-end",
+    "title": "bindings: heading with a stray end tag of another level: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a</h3>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-nested-buttons",
+    "title": "bindings: heading holding nested buttons",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<button>b<button>c</button></button></h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-list-item-unclosed-inner-list",
+    "title": "bindings: list-item holding an unclosed inner list",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><li>a<ul><li>b</ul>c</li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-button-nested-links",
+    "title": "bindings: button link holding another link: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link\">Old<a>y</a></a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-image-caption-holds-figure",
+    "title": "bindings: image caption holding a figure",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">c<figure>x</figure>d</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-upper-case",
+    "title": "bindings: heading saved in upper case",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><H2 class=\"wp-block-heading\">Up</H2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-textarea-fake-closer",
+    "title": "bindings: heading holding a textarea with a fake heading closer",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<textarea></h2></textarea>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-html-tag-inside",
+    "title": "bindings: heading holding an html start tag",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<html lang=\"x\">b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-body-tag-inside",
+    "title": "bindings: heading holding a body start tag and a stray p end tag",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<body class=\"x\"></p>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-script-fake-closer",
+    "title": "bindings: heading holding a script with a fake heading closer",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<script>\"</h2>\"</script>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-nested-forms",
+    "title": "bindings: heading holding nested forms",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<form><form>x</form></form>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-unclosed-after-inner",
+    "title": "bindings: heading left unclosed after an inner heading: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<h3>b</h3>c<!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-later-name-wins",
+    "title": "bindings: heading: an h1 after an h3 is the element replaced, not the first tag",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h3>a</h3><h1>b</h1><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-later-name-in-wrapper",
+    "title": "bindings: heading: an h1 after an h3 inside a wrapper",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div><h3>x</h3><h1>y</h1></div><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-button-link-after-button",
+    "title": "bindings: button: the a after a button element is the one replaced",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div class=\"wp-block-button\"><button>b</button><a>a</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-inside-template",
+    "title": "bindings: paragraph: a p inside a template comes first",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div><template><p>t</p></template><p>x</p></div><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-after-comment",
+    "title": "bindings: paragraph: a p after a comment",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><!-- c --><p>x</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-svg-breakout",
+    "title": "bindings: paragraph: a p inside an svg breaks out of it",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><svg><p>x</p></svg><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-after-textarea",
+    "title": "bindings: paragraph: a p written inside a textarea is text, the next p is replaced",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><textarea><p>x</p></textarea><p>y</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-deep-h1",
+    "title": "bindings: heading: an h1 deep in a section after an earlier h2",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div><h2>early</h2><section><h1>late</h1></section></div><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-implied-closer-table",
+    "title": "bindings: paragraph p closed by a table: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<table><tr><td>c</td></tr></table>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-implied-closer-hr",
+    "title": "bindings: paragraph p closed by an hr: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<hr>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-implied-closer-ul",
+    "title": "bindings: paragraph p closed by a ul: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<ul><li>x</li></ul>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-implied-closer-noscript",
+    "title": "bindings: paragraph p closed by a p inside a noscript: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<noscript><p>x</p></noscript>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-link-in-link",
+    "title": "bindings: paragraph p holding a link opened inside a link",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><a href=\"#\">x<a href=\"#\">y</a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-nested-b",
+    "title": "bindings: paragraph p holding nested b elements",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b>x<b>y</b></b></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-sibling-links",
+    "title": "bindings: paragraph p holding two links",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><a href=\"#\">x</a><a href=\"#\">y</a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-implied-closer-xmp",
+    "title": "bindings: paragraph p closed by an xmp: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<xmp></p></xmp>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-iframe-fake-closer",
+    "title": "bindings: paragraph p holding an iframe whose text holds a fake closer",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<iframe></p></iframe>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-nested-formatting",
+    "title": "bindings: paragraph p holding well-nested formatting",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<b><i>x</i></b>c</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-br-end-tag",
+    "title": "bindings: paragraph p holding a br end tag",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a</br>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-image-tag",
+    "title": "bindings: paragraph p holding an image tag",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<image src=\"x\">b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-implied-closer-pre",
+    "title": "bindings: paragraph p closed by a pre: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<pre>x</pre>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-implied-closer-form",
+    "title": "bindings: paragraph p closed by a form: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<form>x</form>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-implied-closer-div-in-span",
+    "title": "bindings: paragraph p closed by a div inside a span: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<span><div>x</div></span>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-b-across-p-end",
+    "title": "bindings: paragraph p holding a b left open across its end tag",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<b>x</p>y</b><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-p-in-math-text",
+    "title": "bindings: paragraph p holding a p inside math text",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<math><mi><p>x</p></mi></math>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-p-in-foreign-object",
+    "title": "bindings: paragraph p holding a p inside an svg foreignObject",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<svg><foreignObject><p>x</p></foreignObject></svg>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-implied-closer-table-cell",
+    "title": "bindings: paragraph p closed by a table without a row: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<table><td>x</td></table>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-p-in-select",
+    "title": "bindings: paragraph p holding a p inside a select",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<select><p>x</p></select>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-list-item-implied-closer-li-in-div",
+    "title": "bindings: list-item closed by an li inside a div: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><li>a<div><li>b</div></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-list-item-li-in-section",
+    "title": "bindings: list-item holding an li inside a section",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><li>a<section><li>b</section></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-heading-in-b",
+    "title": "bindings: heading holding a heading inside a b",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<b><h3>x</h3></b></h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-button-implied-closer-button",
+    "title": "bindings: button element holding a button: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div class=\"wp-block-button\"><button class=\"wp-block-button__link\">a<button>b</button></button></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-list-item-unclosed-with-nested-list",
+    "title": "bindings: list-item left unclosed before a nested list block: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"P\"}}}}} --><li>Item<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item --><li>Child</li><!-- /wp:list-item --></ul><!-- /wp:list --><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-dd-dt-inside",
+    "title": "bindings: heading holding dd and dt",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<dd>x<dt>y</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-list-item-value-holds-list",
+    "title": "bindings: list-item content bound to a value holding a list",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"A<ul><li>fake</li></ul>B\"}}}}} --><li>Item<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item --><li>Child</li><!-- /wp:list-item --></ul><!-- /wp:list --></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-p-after",
+    "title": "bindings: heading followed by a p in the saved markup",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<span>b</span></h2><p>after</p><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-unclosed-comment",
+    "title": "bindings: heading holding a comment never closed: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<!-- never closed b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-heading-unclosed-attribute",
+    "title": "bindings: heading holding an attribute value never closed: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<span title=\"never closed>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-stray-b-end",
+    "title": "bindings: paragraph p with a stray b end tag: the walk stops, the saved text stays",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b>x</b></b></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-stray-a-end",
+    "title": "bindings: paragraph p with a stray a end tag: the walk stops, the saved text stays",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>x</a>y</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-stray-second-a-end",
+    "title": "bindings: paragraph p with a second a end tag: the walk stops, the saved text stays",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><a href=\"#\">x</a></a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-stray-span-end",
+    "title": "bindings: paragraph p with a stray span end tag",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><span>x</span></span></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-stray-b-end-after-i",
+    "title": "bindings: paragraph p with a stray b end tag after nested formatting: the walk stops",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b>x<i>y</i></b></b></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-b-closed-in-span",
+    "title": "bindings: paragraph p with a b closed inside a span",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b>x<span>y</b>z</span></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-stray-i-end",
+    "title": "bindings: paragraph p with an i end tag and no i: the walk stops, the saved text stays",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b>x</i>y</b></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-div-in-link",
+    "title": "bindings: paragraph p holding a div inside a link: the value, then the saved markup again",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><a href=\"#\">x<div>y</div></a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-four-nested-b",
+    "title": "bindings: paragraph p holding four nested b elements",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b><b><b><b>x</b></b></b></b></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-paragraph-stray-strong-end",
+    "title": "bindings: paragraph p with a stray strong end tag: the walk stops, the saved text stays",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><em>x</strong>y</em></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-nul-paragraph-and-button",
+    "title": "bindings: NUL bytes in a paragraph value, a button url (javascript: rejected) and rel",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"a\\u0000b<b\\u0000>c</b>\"}}}}} --><p>S</p><!-- /wp:paragraph --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"java\\u0000script:alert(1)\"}},\"rel\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"x\\u0000y\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" rel=\"old\">Old</a></div><!-- /wp:button --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a\\u0000b\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-image-alt-quote-breakout",
+    "title": "bindings: image alt bound to a value with single quotes and an event handler, title to a script",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"alt\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"' onmouseover='alert(1)' x='\"}},\"title\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\\\"><script>x</script>\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-nul-image",
+    "title": "bindings: NUL bytes through the image caption, alt, title and url",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"a\\u0000b<b\\u0000>c</b>\"}},\"alt\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"x\\u0000y\"}},\"title\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"t\\u0000u\"}},\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a\\u0000b.png\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-nul-image-javascript-url",
+    "title": "bindings: a NUL inside javascript: into the image url: rejected",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"java\\u0000script:alert(1)\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-nul-button-text",
+    "title": "bindings: NUL bytes through the button text",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"a\\u0000b<b\\u0000>c</b>\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-nul-button-url-and-rel",
+    "title": "bindings: a NUL inside javascript: into the button url (rejected) and in rel",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"java\\u0000script:alert(1)\"}},\"rel\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"x\\u0000y\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-navigation-link-date-url",
+    "title": "bindings: navigation-link url bound to a date text: href empty",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:navigation-link {\"label\":\"Dt\",\"url\":\"http://old/dt\",\"kind\":\"custom\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"2024-05-06T07:08:09+00:00\"}}}}} --><!-- /wp:navigation-link -->",
+    "content": false
+  },
+  {
+    "id": "lb/bindings-navigation-link-url-escaped",
+    "title": "bindings: navigation-link url bound to a url with spaces and quotes, and to javascript:",
+    "theme": "lb",
+    "family": "bindings",
+    "markup": "<!-- wp:navigation-link {\"label\":\"A\",\"url\":\"http://old/a\",\"kind\":\"custom\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a b?x=1&y=\\\"2\\\"\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"B\",\"url\":\"http://old/b\",\"kind\":\"custom\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"javascript:alert(1)\"}}}}} --><!-- /wp:navigation-link -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-hostile-value",
+    "title": "bindings: paragraph content bound to markup with a script, a javascript: link and event handlers: kses keeps the allowed markup, the saved p keeps its class and id",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New <b>bold</b> <script>alert(1)</script><a href=\\\"javascript:x\\\" onclick=\\\"y\\\">l</a> <img src=x onerror=z>\"}}}}} --><p class=\"has-x\" id=\"keep\">Saved <em>old</em></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-empty-value",
+    "title": "bindings: paragraph content bound to \"\": the element is emptied",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-scalar-values",
+    "title": "bindings: paragraph content bound to an integer, a decimal and true",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":5}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":1.5}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":true}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-false-value",
+    "title": "bindings: paragraph content bound to false: the element is emptied",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":false}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-levels",
+    "title": "bindings: heading content bound at levels 3 and 1, the saved inner markup replaced",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}},\"level\":3} --><h3 class=\"wp-block-heading\">Old <strong>s</strong></h3><!-- /wp:heading --><!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"One\"}}}},\"level\":1} --><h1 class=\"wp-block-heading\">Old</h1><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-first-p-anywhere",
+    "title": "bindings: paragraph content: the first p wins, inside a wrapper or after other tags, and only the first",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div class=\"w\"><p>x</p></div><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New2\"}}}}} --><span>a</span><p>b</p><p>c</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-list-item-keeps-nested-list",
+    "title": "bindings: list-item content bound: its own text replaced, the nested list block kept",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"Bound <b>parent</b>\"}}}}} --><li>Item<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item --><li>Child</li><!-- /wp:list-item --></ul><!-- /wp:list --></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-list-item-both-bound-no-text",
+    "title": "bindings: list-item and its nested item bound, no text before the nested list",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"P\"}}}}} --><li><!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"C\"}}}}} --><li>Child</li><!-- /wp:list-item --></ul><!-- /wp:list --></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-value-closes-p",
+    "title": "bindings: paragraph content bound to a value that closes the p and opens another",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"a</p><p>b\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-entities",
+    "title": "bindings: paragraph content bound to bare characters and known, numeric and unknown references",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"A & B < C > D \\\"q\\\" &amp; &copy; &#169; &bogus;\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-button-hostile-values",
+    "title": "bindings: button text, url (javascript:), linkTarget and rel bound, and an unsupported title",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"Go <b>now</b><script>x</script>\"}},\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"javascript:alert(1)\"}},\"linkTarget\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"_blank\"}},\"rel\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"noopener \\\"x\\\"<y>\"}},\"title\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"T\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-button-url-escaped",
+    "title": "bindings: button url bound to a url with spaces, quotes and &, and to a relative path",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a b?x=1&y=\\\"2\\\"\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"/rel/path\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-button-element-button",
+    "title": "bindings: button rendered as a button element: text bound, url finds no a",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}},\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/\"}}}},\"tagName\":\"button\"} --><div class=\"wp-block-button\"><button type=\"button\" class=\"wp-block-button__link wp-element-button\">Old</button></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-button-rel-false-target-true",
+    "title": "bindings: button rel bound to false (removed) and linkTarget to true (bare attribute)",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"rel\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":false}},\"linkTarget\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":true}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-image-all-attributes",
+    "title": "bindings: image url, alt, title, caption and id all bound, with hostile values",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a b.png?x=1&y=2\\\"onerror=\"}},\"alt\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\\\"><script>x</script>\"}},\"title\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"T 'q'\"}},\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"Cap <b>b</b><script>x</script>\"}},\"id\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":42}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-image-caption-missing-or-empty",
+    "title": "bindings: image caption bound without a saved figcaption, and bound to \"\" (figcaption removed)",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New cap\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/></figure><!-- /wp:image --><!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-image-url-rejected-empty-none",
+    "title": "bindings: image url bound to javascript: (rejected), to \"\" and to nothing",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"javascript:alert(1)\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image --><!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image --><!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\"}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-image-url-empty-button-url-empty",
+    "title": "bindings: image url bound to \"\" (the block is dropped) and button url bound to \"\"",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-post-date-datetime",
+    "title": "bindings: post-date datetime bound: the renderer prints the bound date",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:post-date {\"metadata\":{\"bindings\":{\"datetime\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"2020-01-02T03:04:05+00:00\"}}}}} --><!-- /wp:post-date -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-comment-and-element",
+    "title": "bindings: paragraph whose saved p holds a comment and an element: all replaced",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><!-- c --><span class=\"s\">a</span>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-image-several-attributes",
+    "title": "bindings: image caption, alt and url bound together: all applied",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"C2\"}},\"alt\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"A2\"}},\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/n.png\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-image-bound-id",
+    "title": "bindings: image id bound alone: the renderer rewrites the wp-image class",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"id\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"99\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-kses",
+    "title": "bindings: paragraph content bound to a style, an iframe, a data: link and allowed attributes",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"<span style=\\\"color:red;background:url(x)\\\">s</span><iframe src=\\\"https://e.com\\\"></iframe><a href=\\\"data:text/html,x\\\" target=\\\"_blank\\\" rel=\\\"nofollow\\\" class=\\\"c\\\">d</a><a href=\\\"https://e.com\\\" title=\\\"t\\\">ok</a>\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-implied-closer-div",
+    "title": "bindings: paragraph p closed by a div: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<div>b</div><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-in-table-cell",
+    "title": "bindings: paragraph p inside a table cell",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><table><tr><td><p>t</p></td></tr></table><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-svg-inside",
+    "title": "bindings: paragraph p holding an svg",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<svg><title>t</title></svg>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-implied-closer-heading",
+    "title": "bindings: heading closed by a nested heading: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<h3>b</h3></h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-list-item-implied-closer-li",
+    "title": "bindings: list-item closed by the next li: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><li>a<li>b</li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-unclosed-formatting",
+    "title": "bindings: paragraph p holding an unclosed b",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<b>bold</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-template-inside",
+    "title": "bindings: paragraph p holding a template",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<template>t</template>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-implied-closer-p",
+    "title": "bindings: paragraph p closed by the next p: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<p>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-upper-case",
+    "title": "bindings: paragraph saved as an upper-case P with a class",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><P class=\"u\">Up</P><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-implied-closer-div-end",
+    "title": "bindings: paragraph p closed by its parent div end tag: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div><p>a</div><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-select-inside",
+    "title": "bindings: paragraph p holding a select",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<select><option>o</option></select>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-nested-links-stop",
+    "title": "bindings: paragraph p holding nested links: the walk stops, the saved text stays",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><a href=\"#\">x<a href=\"#\">y</a></a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-math-inside",
+    "title": "bindings: paragraph p holding math",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<math><mi>x</mi></math>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-unclosed",
+    "title": "bindings: heading left unclosed: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">Unclosed<!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-table-inside",
+    "title": "bindings: heading holding a table",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<table><tr><td>c</td></tr></table>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-svg-inside",
+    "title": "bindings: heading holding an svg",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<svg><title>t</title></svg>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-unclosed-formatting",
+    "title": "bindings: heading holding an unclosed b",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<b>open</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-implied-closer-div-end",
+    "title": "bindings: heading closed by its parent div end tag: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div><h2 class=\"wp-block-heading\">a</div><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-p-inside",
+    "title": "bindings: heading holding a p",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<p>p</p>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-comment-and-br",
+    "title": "bindings: heading holding a comment and a br",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<!-- c --><br>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-after-text",
+    "title": "bindings: heading after text",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} -->text<h2 class=\"wp-block-heading\">x</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-math-select-template",
+    "title": "bindings: heading holding math, a select and a template",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<math><mi>x</mi></math><select><option>o</select><template>t</template>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-in-svg-breakout",
+    "title": "bindings: heading holding an svg with a heading inside: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<svg><h3>x</h3></svg>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-stray-heading-end",
+    "title": "bindings: heading with a stray end tag of another level: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a</h3>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-nested-buttons",
+    "title": "bindings: heading holding nested buttons",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<button>b<button>c</button></button></h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-list-item-unclosed-inner-list",
+    "title": "bindings: list-item holding an unclosed inner list",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><li>a<ul><li>b</ul>c</li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-button-nested-links",
+    "title": "bindings: button link holding another link: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link\">Old<a>y</a></a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-image-caption-holds-figure",
+    "title": "bindings: image caption holding a figure",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">c<figure>x</figure>d</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-upper-case",
+    "title": "bindings: heading saved in upper case",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><H2 class=\"wp-block-heading\">Up</H2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-textarea-fake-closer",
+    "title": "bindings: heading holding a textarea with a fake heading closer",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<textarea></h2></textarea>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-html-tag-inside",
+    "title": "bindings: heading holding an html start tag",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<html lang=\"x\">b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-body-tag-inside",
+    "title": "bindings: heading holding a body start tag and a stray p end tag",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<body class=\"x\"></p>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-script-fake-closer",
+    "title": "bindings: heading holding a script with a fake heading closer",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<script>\"</h2>\"</script>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-nested-forms",
+    "title": "bindings: heading holding nested forms",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<form><form>x</form></form>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-unclosed-after-inner",
+    "title": "bindings: heading left unclosed after an inner heading: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<h3>b</h3>c<!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-later-name-wins",
+    "title": "bindings: heading: an h1 after an h3 is the element replaced, not the first tag",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h3>a</h3><h1>b</h1><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-later-name-in-wrapper",
+    "title": "bindings: heading: an h1 after an h3 inside a wrapper",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div><h3>x</h3><h1>y</h1></div><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-button-link-after-button",
+    "title": "bindings: button: the a after a button element is the one replaced",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div class=\"wp-block-button\"><button>b</button><a>a</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-inside-template",
+    "title": "bindings: paragraph: a p inside a template comes first",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div><template><p>t</p></template><p>x</p></div><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-after-comment",
+    "title": "bindings: paragraph: a p after a comment",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><!-- c --><p>x</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-svg-breakout",
+    "title": "bindings: paragraph: a p inside an svg breaks out of it",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><svg><p>x</p></svg><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-after-textarea",
+    "title": "bindings: paragraph: a p written inside a textarea is text, the next p is replaced",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><textarea><p>x</p></textarea><p>y</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-deep-h1",
+    "title": "bindings: heading: an h1 deep in a section after an earlier h2",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div><h2>early</h2><section><h1>late</h1></section></div><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-implied-closer-table",
+    "title": "bindings: paragraph p closed by a table: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<table><tr><td>c</td></tr></table>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-implied-closer-hr",
+    "title": "bindings: paragraph p closed by an hr: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<hr>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-implied-closer-ul",
+    "title": "bindings: paragraph p closed by a ul: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<ul><li>x</li></ul>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-implied-closer-noscript",
+    "title": "bindings: paragraph p closed by a p inside a noscript: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<noscript><p>x</p></noscript>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-link-in-link",
+    "title": "bindings: paragraph p holding a link opened inside a link",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><a href=\"#\">x<a href=\"#\">y</a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-nested-b",
+    "title": "bindings: paragraph p holding nested b elements",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b>x<b>y</b></b></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-sibling-links",
+    "title": "bindings: paragraph p holding two links",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><a href=\"#\">x</a><a href=\"#\">y</a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-implied-closer-xmp",
+    "title": "bindings: paragraph p closed by an xmp: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<xmp></p></xmp>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-iframe-fake-closer",
+    "title": "bindings: paragraph p holding an iframe whose text holds a fake closer",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<iframe></p></iframe>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-nested-formatting",
+    "title": "bindings: paragraph p holding well-nested formatting",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<b><i>x</i></b>c</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-br-end-tag",
+    "title": "bindings: paragraph p holding a br end tag",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a</br>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-image-tag",
+    "title": "bindings: paragraph p holding an image tag",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<image src=\"x\">b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-implied-closer-pre",
+    "title": "bindings: paragraph p closed by a pre: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<pre>x</pre>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-implied-closer-form",
+    "title": "bindings: paragraph p closed by a form: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<form>x</form>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-implied-closer-div-in-span",
+    "title": "bindings: paragraph p closed by a div inside a span: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<span><div>x</div></span>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-b-across-p-end",
+    "title": "bindings: paragraph p holding a b left open across its end tag",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<b>x</p>y</b><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-p-in-math-text",
+    "title": "bindings: paragraph p holding a p inside math text",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<math><mi><p>x</p></mi></math>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-p-in-foreign-object",
+    "title": "bindings: paragraph p holding a p inside an svg foreignObject",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<svg><foreignObject><p>x</p></foreignObject></svg>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-implied-closer-table-cell",
+    "title": "bindings: paragraph p closed by a table without a row: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<table><td>x</td></table>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-p-in-select",
+    "title": "bindings: paragraph p holding a p inside a select",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>a<select><p>x</p></select>b</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-list-item-implied-closer-li-in-div",
+    "title": "bindings: list-item closed by an li inside a div: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><li>a<div><li>b</div></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-list-item-li-in-section",
+    "title": "bindings: list-item holding an li inside a section",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><li>a<section><li>b</section></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-heading-in-b",
+    "title": "bindings: heading holding a heading inside a b",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<b><h3>x</h3></b></h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-button-implied-closer-button",
+    "title": "bindings: button element holding a button: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><div class=\"wp-block-button\"><button class=\"wp-block-button__link\">a<button>b</button></button></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-list-item-unclosed-with-nested-list",
+    "title": "bindings: list-item left unclosed before a nested list block: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"P\"}}}}} --><li>Item<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item --><li>Child</li><!-- /wp:list-item --></ul><!-- /wp:list --><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-dd-dt-inside",
+    "title": "bindings: heading holding dd and dt",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<dd>x<dt>y</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-list-item-value-holds-list",
+    "title": "bindings: list-item content bound to a value holding a list",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"A<ul><li>fake</li></ul>B\"}}}}} --><li>Item<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item --><li>Child</li><!-- /wp:list-item --></ul><!-- /wp:list --></li><!-- /wp:list-item --></ul><!-- /wp:list -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-p-after",
+    "title": "bindings: heading followed by a p in the saved markup",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<span>b</span></h2><p>after</p><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-unclosed-comment",
+    "title": "bindings: heading holding a comment never closed: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<!-- never closed b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-heading-unclosed-attribute",
+    "title": "bindings: heading holding an attribute value never closed: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><h2 class=\"wp-block-heading\">a<span title=\"never closed>b</h2><!-- /wp:heading -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-stray-b-end",
+    "title": "bindings: paragraph p with a stray b end tag: the walk stops, the saved text stays",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b>x</b></b></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-stray-a-end",
+    "title": "bindings: paragraph p with a stray a end tag: the walk stops, the saved text stays",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>x</a>y</p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-stray-second-a-end",
+    "title": "bindings: paragraph p with a second a end tag: the walk stops, the saved text stays",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><a href=\"#\">x</a></a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-stray-span-end",
+    "title": "bindings: paragraph p with a stray span end tag",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><span>x</span></span></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-stray-b-end-after-i",
+    "title": "bindings: paragraph p with a stray b end tag after nested formatting: the walk stops",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b>x<i>y</i></b></b></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-b-closed-in-span",
+    "title": "bindings: paragraph p with a b closed inside a span",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b>x<span>y</b>z</span></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-stray-i-end",
+    "title": "bindings: paragraph p with an i end tag and no i: the walk stops, the saved text stays",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b>x</i>y</b></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-div-in-link",
+    "title": "bindings: paragraph p holding a div inside a link: the value, then the saved markup again",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><a href=\"#\">x<div>y</div></a></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-four-nested-b",
+    "title": "bindings: paragraph p holding four nested b elements",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><b><b><b><b>x</b></b></b></b></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-paragraph-stray-strong-end",
+    "title": "bindings: paragraph p with a stray strong end tag: the walk stops, the saved text stays",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p><em>x</strong>y</em></p><!-- /wp:paragraph -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-nul-paragraph-and-button",
+    "title": "bindings: NUL bytes in a paragraph value, a button url (javascript: rejected) and rel",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"a\\u0000b<b\\u0000>c</b>\"}}}}} --><p>S</p><!-- /wp:paragraph --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"java\\u0000script:alert(1)\"}},\"rel\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"x\\u0000y\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" rel=\"old\">Old</a></div><!-- /wp:button --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a\\u0000b\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-image-alt-quote-breakout",
+    "title": "bindings: image alt bound to a value with single quotes and an event handler, title to a script",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"alt\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"' onmouseover='alert(1)' x='\"}},\"title\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\\\"><script>x</script>\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-nul-image",
+    "title": "bindings: NUL bytes through the image caption, alt, title and url",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"a\\u0000b<b\\u0000>c</b>\"}},\"alt\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"x\\u0000y\"}},\"title\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"t\\u0000u\"}},\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a\\u0000b.png\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-nul-image-javascript-url",
+    "title": "bindings: a NUL inside javascript: into the image url: rejected",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"java\\u0000script:alert(1)\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-nul-button-text",
+    "title": "bindings: NUL bytes through the button text",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"a\\u0000b<b\\u0000>c</b>\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-nul-button-url-and-rel",
+    "title": "bindings: a NUL inside javascript: into the button url (rejected) and in rel",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"java\\u0000script:alert(1)\"}},\"rel\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"x\\u0000y\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-navigation-link-date-url",
+    "title": "bindings: navigation-link url bound to a date text: href empty",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:navigation-link {\"label\":\"Dt\",\"url\":\"http://old/dt\",\"kind\":\"custom\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"2024-05-06T07:08:09+00:00\"}}}}} --><!-- /wp:navigation-link -->",
+    "content": false
+  },
+  {
+    "id": "lbtop/bindings-navigation-link-url-escaped",
+    "title": "bindings: navigation-link url bound to a url with spaces and quotes, and to javascript:",
+    "theme": "lbtop",
+    "family": "bindings",
+    "markup": "<!-- wp:navigation-link {\"label\":\"A\",\"url\":\"http://old/a\",\"kind\":\"custom\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a b?x=1&y=\\\"2\\\"\"}}}}} --><!-- /wp:navigation-link --><!-- wp:navigation-link {\"label\":\"B\",\"url\":\"http://old/b\",\"kind\":\"custom\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"javascript:alert(1)\"}}}}} --><!-- /wp:navigation-link -->",
+    "content": false
+  },
+  {
+    "id": "qwclassic/bindings-image-longer-id-caption-emptied",
+    "title": "bindings: image id bound to a longer id and caption bound to \"\": WordPress cuts the figcaption at stale offsets",
+    "theme": "qwclassic",
+    "family": "bindings",
+    "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}},\"id\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":12345}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->",
+    "content": false
   }
 ]

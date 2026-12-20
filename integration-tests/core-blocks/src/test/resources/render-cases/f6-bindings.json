@@ -1,0 +1,78 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "echo-paragraph-hostile",
+      "title": "rich text and attributes: a paragraph bound to markup with a script, a javascript: link and handlers",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New <b>bold</b> <script>alert(1)</script><a href=\\\"javascript:x\\\" onclick=\\\"y\\\">l</a> <img src=x onerror=z>\"}}}}} --><p class=\"has-x\" id=\"keep\">Saved <em>old</em></p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "echo-paragraph-scalars",
+      "title": "rich text and attributes: paragraphs bound to an integer, a decimal and true",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":5}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":1.5}}}}} --><p>Saved</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":true}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "echo-heading-levels",
+      "title": "rich text and attributes: headings bound at levels 3 and 1",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}},\"level\":3} --><h3 class=\"wp-block-heading\">Old <strong>s</strong></h3><!-- /wp:heading --><!-- wp:heading {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"One\"}}}},\"level\":1} --><h1 class=\"wp-block-heading\">Old</h1><!-- /wp:heading -->"
+    },
+    {
+      "id": "echo-list-item-nested-list",
+      "title": "rich text and attributes: a bound list-item keeps its nested list block",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"Bound <b>parent</b>\"}}}}} --><li>Item<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item --><li>Child</li><!-- /wp:list-item --></ul><!-- /wp:list --></li><!-- /wp:list-item --></ul><!-- /wp:list -->"
+    },
+    {
+      "id": "echo-list-item-both-bound",
+      "title": "rich text and attributes: a list-item and its nested item both bound, no text before the nested list",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"P\"}}}}} --><li><!-- wp:list --><ul class=\"wp-block-list\"><!-- wp:list-item {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"C\"}}}}} --><li>Child</li><!-- /wp:list-item --></ul><!-- /wp:list --></li><!-- /wp:list-item --></ul><!-- /wp:list -->"
+    },
+    {
+      "id": "echo-paragraph-closes-p",
+      "title": "rich text and attributes: a paragraph bound to a value that closes the p",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"a</p><p>b\"}}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "echo-button-hostile",
+      "title": "rich text and attributes: a button whose text, url, target and rel are bound, url to javascript:",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"text\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"Go <b>now</b><script>x</script>\"}},\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"javascript:alert(1)\"}},\"linkTarget\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"_blank\"}},\"rel\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"noopener \\\"x\\\"<y>\"}},\"title\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"T\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->"
+    },
+    {
+      "id": "echo-button-urls",
+      "title": "rich text and attributes: buttons whose url is bound to a url with spaces, quotes and &, and to a relative path",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a b?x=1&y=\\\"2\\\"\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"/rel/path\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->"
+    },
+    {
+      "id": "echo-button-rel-false-target-true",
+      "title": "rich text and attributes: a button whose rel is bound to false and target to true",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:button {\"metadata\":{\"bindings\":{\"rel\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":false}},\"linkTarget\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":true}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->"
+    },
+    {
+      "id": "echo-image-all",
+      "title": "rich text and attributes: an image whose url, alt, title, caption and id are bound",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/a b.png?x=1&y=2\\\"onerror=\"}},\"alt\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\\\"><script>x</script>\"}},\"title\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"T 'q'\"}},\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"Cap <b>b</b><script>x</script>\"}},\"id\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":42}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->"
+    },
+    {
+      "id": "echo-image-url-empty",
+      "title": "rich text and attributes: an image whose url is bound to \"\" (dropped) and a button whose url is bound to \"\"",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image --><!-- wp:button {\"metadata\":{\"bindings\":{\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"\"}}}}} --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"http://example.org/old\" target=\"_self\" rel=\"old\">Old</a></div><!-- /wp:button -->"
+    },
+    {
+      "id": "echo-image-several",
+      "title": "rich text and attributes: an image whose caption, alt and url are bound together",
+      "url": "/?p={id:alpha}",
+      "markup": "<!-- wp:image {\"id\":7,\"sizeSlug\":\"full\",\"metadata\":{\"bindings\":{\"caption\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"C2\"}},\"alt\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"A2\"}},\"url\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"https://e.com/n.png\"}}}}} --><figure class=\"wp-block-image size-full\"><img src=\"http://example.org/old.png\" alt=\"Old alt\" class=\"wp-image-7\" title=\"Old title\"/><figcaption class=\"wp-element-caption\">Old cap</figcaption></figure><!-- /wp:image -->"
+    }
+  ]
+}
