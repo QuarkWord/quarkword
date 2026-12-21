@@ -82,15 +82,39 @@ final class TestEmbeds {
         }
 
         @Override
-        public void store(String key, String html) {
+        public boolean store(String key, String html) {
             writes++;
             posts.put(key, html);
+            return true;
         }
 
         @Override
-        public void storeUnknown(String key) {
+        public boolean storeUnknown(String key) {
             writes++;
-            posts.putIfAbsent(key, UNKNOWN);
+            return posts.putIfAbsent(key, UNKNOWN) == null;
+        }
+    }
+
+    /**
+     * The {@code oembed_cache} posts over the parity driver's fake database, which keeps nothing (its
+     * {@code wp-content/db.php} answers every query but the options' with no rows and writes no row): no post is
+     * found and no write is kept, so WordPress's lookups there never find what its inserts wrote.
+     */
+    static final class NoCachePosts implements OEmbedCachePosts {
+
+        @Override
+        public Optional<String> find(String key) {
+            return Optional.empty();
+        }
+
+        @Override
+        public boolean store(String key, String html) {
+            return false;
+        }
+
+        @Override
+        public boolean storeUnknown(String key) {
+            return false;
         }
     }
 

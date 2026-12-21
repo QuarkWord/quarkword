@@ -63,26 +63,29 @@ public class JpaOEmbedCachePosts implements OEmbedCachePosts {
     }
 
     @Override
-    public void store(String key, String html) {
+    public boolean store(String key, String html) {
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(html, "html");
-        write(key, Optional.of(html));
+        return write(key, Optional.of(html));
     }
 
     @Override
-    public void storeUnknown(String key) {
+    public boolean storeUnknown(String key) {
         Objects.requireNonNull(key, "key");
-        write(key, Optional.empty());
+        return write(key, Optional.empty());
     }
 
-    /** Stores {@code html} (updating or creating the post), or {@link #UNKNOWN} when no post exists for empty. */
-    private void write(String key, Optional<String> html) {
+    /**
+     * Stores {@code html} (updating or creating the post), or {@link #UNKNOWN} when no post exists for empty; whether
+     * it wrote.
+     */
+    private boolean write(String key, Optional<String> html) {
         if (!validKey(key)) {
             LOG.debugf("the oEmbed cache post %s not written: not a cache key", key);
-            return;
+            return false;
         }
         try {
-            QuarkusTransaction.requiringNew().run(() -> {
+            return QuarkusTransaction.requiringNew().call(() -> {
                 SiteId siteId = site.siteId();
                 // the lock order: the author's profile, then the site's post lock
                 Optional<UserId> user = acting.user();
@@ -100,14 +103,15 @@ public class JpaOEmbedCachePosts implements OEmbedCachePosts {
                                 found.get(),
                                 PostChanges.builder().content(html.get()).build(),
                                 SaveFilters.NONE);
+                        return true;
                     }
-                    return;
+                    return false;
                 }
                 // an unpublished post holds the key's name: a new post would be named <key>-2, -3, ... on every
                 // render and never found, so nothing is written
                 if (named(siteId, key)) {
                     LOG.debugf("the oEmbed cache post %s not written: an unpublished post holds its name", key);
-                    return;
+                    return false;
                 }
                 writes.insert(
                         siteId,
@@ -119,6 +123,7 @@ public class JpaOEmbedCachePosts implements OEmbedCachePosts {
                                 .author(author)
                                 .build(),
                         SaveFilters.NONE);
+                return true;
             });
         } catch (IllegalStateException e) {
             // the post lock is held by a transaction that waits for this one (a render inside a post write)
@@ -126,6 +131,7 @@ public class JpaOEmbedCachePosts implements OEmbedCachePosts {
         } catch (RuntimeException e) {
             LOG.warnf("the oEmbed cache post %s not written: %s", key, e.toString());
         }
+        return false;
     }
 
     /** The site's published cache post named {@code key}: the newest by date, then by id. */

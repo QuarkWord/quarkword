@@ -19,6 +19,7 @@ import org.quarkword.lib.phpserialize.PhpInt;
 import org.quarkword.lib.phpserialize.PhpString;
 import org.quarkword.lib.phpserialize.PhpValue;
 import org.quarkword.oembed.OEmbedSecrets;
+import org.quarkword.posts.OEmbedCachePosts;
 
 /**
  * The {@code [embed]} shortcode and autoembed in the chain, with canned provider answers: the
@@ -235,6 +236,60 @@ class EmbedTest {
                 .isEqualTo("<p>" + YT + "</p>\n<p>" + YT + "</p>\n<p>" + YT + "</p>\n");
         assertThat(cachePosts.reads - reads).isEqualTo(1);
         assertThat(requests()).hasSize(2);
+    }
+
+    @Test
+    void withoutAPostAWriteThatWroteNothingIsLookedUpAgain() {
+        // WordPress looks the cache post up on each use: when its insert kept nothing (the parity driver's fake
+        // database, t12-g132), every use of the key in the request asks again, HTML or nothing alike
+        TestEmbeds.MapCachePosts kept = new TestEmbeds.MapCachePosts();
+        TestEmbeds.NoCachePosts lost = new TestEmbeds.NoCachePosts();
+        OEmbedCachePosts cachePosts = new OEmbedCachePosts() {
+            @Override
+            public Optional<String> find(String key) {
+                return kept.find(key);
+            }
+
+            @Override
+            public boolean store(String key, String html) {
+                return lost.store(key, html);
+            }
+
+            @Override
+            public boolean storeUnknown(String key) {
+                return lost.storeUnknown(key);
+            }
+        };
+        ThemeSupports supports = TestChain.classicSupports();
+        TestChain chain = TestChain.builder()
+                .supports(supports)
+                .embeds(TestEmbeds.shortcode(
+                        oembed, meta, cachePosts, supports, TestChain.options("http://example.org", "1"), 20))
+                .build();
+        TestBlocks.Context none = new TestBlocks.Context(Optional.empty());
+        String unknown = "https://noembed.example/x";
+        assertThat(oneRequest(() -> chain.run(
+                        "[embed]" + U + "[/embed]\n\n[embed]" + U + "[/embed]\n\n[embed]" + unknown
+                                + "[/embed]\n\n[embed]" + unknown + "[/embed]",
+                        none)))
+                .isEqualTo("<p>" + YT + "</p>\n<p>" + YT + "</p>\n<p><a href=\"" + unknown + "\">" + unknown
+                        + "</a></p>\n<p><a href=\"" + unknown + "\">" + unknown + "</a></p>\n");
+        // no provider knows the second URL: nothing is asked, {{unknown}} is written and lost
+        assertThat(requests()).extracting(TestEmbeds.Request::url).containsExactly(U, U);
+        // each use after a lost write reads the post again
+        assertThat(kept.reads).isEqualTo(4);
+        // a post that was written is what the next use finds: one read, one fetch
+        TestEmbeds.MapCachePosts written = new TestEmbeds.MapCachePosts();
+        TestChain keeping = TestChain.builder()
+                .supports(supports)
+                .embeds(TestEmbeds.shortcode(
+                        oembed, meta, written, supports, TestChain.options("http://example.org", "1"), 20))
+                .build();
+        oembed.requests.clear();
+        assertThat(oneRequest(() -> keeping.run("[embed]" + U + "[/embed]\n\n[embed]" + U + "[/embed]", none)))
+                .isEqualTo("<p>" + YT + "</p>\n<p>" + YT + "</p>\n");
+        assertThat(requests()).hasSize(1);
+        assertThat(written.reads).isEqualTo(1);
     }
 
     @Test

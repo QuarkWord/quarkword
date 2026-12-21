@@ -46,7 +46,8 @@ import org.quarkword.posts.OEmbedCachePosts;
  *   <li>A cached value is used whatever its age: {@code {{unknown}}} gives the fallback, other HTML is the answer, a
  *       value PHP counts as empty is no cache. With a current post the cache is its meta ({@link EmbedCache}; a
  *       revision's is its parent's, and a revision reads none); without one it is the site's {@code oembed_cache}
- *       post named by the key ({@link OEmbedCachePosts}), read once per key and site in a render scope.
+ *       post named by the key ({@link OEmbedCachePosts}), read once per key and site in a render scope (and again after
+ *       a write that wrote nothing, as WordPress looks it up again on each use).
  *   <li>Otherwise the oEmbed service is asked ({@link OEmbed#html}) with the attributes' width and height through
  *       PHP's integer cast, at most {@code quarkword.blocks-render.embed.max-fetches} provider exchanges per request
  *       (beyond them: the fallback, nothing cached), and the answer is cached: with a post, HTML with its time and
@@ -217,13 +218,13 @@ public class EmbedShortcode {
                 cache.storeUnknown(owner.get(), key, cached);
             }
         } else if (postless.isPresent()) {
+            // what was written is what the next use of the key finds; a write that wrote nothing is read again then,
+            // as WordPress looks the post up again on each use and finds none when its insert was lost
             Map<String, EmbedCache.Cached> read = readCachePosts(scope, postless.get());
             if (got) {
-                cachePosts.store(key, html);
-                read.put(key, new EmbedCache.Cached(true, html));
+                remember(read, key, cachePosts.store(key, html), html);
             } else if (!cached.present()) {
-                cachePosts.storeUnknown(key);
-                read.put(key, new EmbedCache.Cached(true, EmbedCache.UNKNOWN));
+                remember(read, key, cachePosts.storeUnknown(key), EmbedCache.UNKNOWN);
             }
         }
         return got ? found(html, scope) : fallback(url, linkIfUnknown);
@@ -238,6 +239,15 @@ public class EmbedShortcode {
                                 .find(missing)
                                 .map(content -> new EmbedCache.Cached(true, content))
                                 .orElse(EmbedCache.Cached.NONE));
+    }
+
+    /** Keeps {@code content} as the post named {@code key} when it was written; otherwise forgets what was read. */
+    private static void remember(Map<String, EmbedCache.Cached> read, String key, boolean written, String content) {
+        if (written) {
+            read.put(key, new EmbedCache.Cached(true, content));
+        } else {
+            read.remove(key);
+        }
     }
 
     /** The cache posts this render scope has read or written for {@code on}, by key. */

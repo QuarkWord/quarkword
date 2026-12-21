@@ -1288,7 +1288,9 @@ final class RenderFunctions {
     /**
      * The driver's {@code the_content} with {@code http}: the chain whose embeds ask {@link TestEmbeds.Canned} with
      * the case's answers, over post meta kept per request group (as each group's WordPress child keeps its post-meta
-     * cache), the case's {@code meta} primed on the post and {@code content_width} as the theme's content width.
+     * cache), the case's {@code meta} primed on the post and {@code content_width} as the theme's content width. An
+     * embed without a post finds no {@code oembed_cache} post and keeps none ({@link TestEmbeds.NoCachePosts}): the
+     * driver's fake database writes no row, so WordPress there asks again on every use.
      */
     private ObjectNode embedContent(String request, ObjectNode in) {
         List<String> remove = new ArrayList<>();
@@ -1321,7 +1323,8 @@ final class RenderFunctions {
             TestChain.Builder builder = TestChain.builder()
                     .remove(r)
                     .supports(widthTheme)
-                    .embeds(TestEmbeds.shortcode(cannedOEmbed, groupMeta, widthTheme, CASE_OPTIONS, 20));
+                    .embeds(TestEmbeds.shortcode(
+                            cannedOEmbed, groupMeta, new TestEmbeds.NoCachePosts(), widthTheme, CASE_OPTIONS, 20));
             if (!r.contains("wp_filter_content_tags")) {
                 builder.contentTags(FixtureRenderMedia.standard());
             }
@@ -1619,7 +1622,8 @@ final class RenderFunctions {
                     .supports(supports)
                     .pipeline(SupportsPipelines.pipeline(PAGE_SUPPORTS_THEME));
             if (embeds) {
-                builder.embeds(TestEmbeds.shortcode(pageOEmbed, pageMeta, supports, CASE_OPTIONS, 20));
+                builder.embeds(TestEmbeds.shortcode(
+                        pageOEmbed, pageMeta, new TestEmbeds.NoCachePosts(), supports, CASE_OPTIONS, 20));
             }
             if (!remove.contains("wp_filter_content_tags")) {
                 builder.contentTags(FixtureRenderMedia.standard());

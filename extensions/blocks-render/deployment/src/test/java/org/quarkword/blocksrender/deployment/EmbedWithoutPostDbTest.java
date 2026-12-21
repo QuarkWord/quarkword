@@ -170,8 +170,8 @@ class EmbedWithoutPostDbTest {
     void cachesAsWordPress() throws Exception {
         SiteId site = newSite();
         oembed.asked().clear();
-        // the first render asks and keeps the answer in the post named by the key
-        assertThat(render(site, "[embed]" + U + "[/embed]")).contains(SRC);
+        // the first render asks and keeps the answer in the post named by the key, which its next use finds
+        assertThat(render(site, "[embed]" + U + "[/embed]\n\n" + U)).contains(SRC);
         assertThat(oembed.asked()).containsExactly(U + "|500|750");
         assertThat(cachePosts(site, KEY)).containsExactly(KEY + " publish " + YT);
         assertThat(cachePosts(site, KEY).get(0)).hasSize(KEY.length() + " publish ".length() + 178);
@@ -304,6 +304,9 @@ class EmbedWithoutPostDbTest {
         assertThat(render(site, "[embed]" + U + "[/embed]")).contains(SRC);
         assertThat(render(site, U)).contains(SRC);
         assertThat(oembed.asked()).hasSize(2);
+        // inside one render too: the write wrote nothing, so the next use looks the post up again and asks again
+        assertThat(render(site, "[embed]" + U + "[/embed]\n\n" + U)).contains(SRC);
+        assertThat(oembed.asked()).hasSize(4);
         assertThat(cachePosts(site, KEY)).containsExactly(KEY + " draft " + YT);
     }
 

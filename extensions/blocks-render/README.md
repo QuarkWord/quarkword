@@ -912,7 +912,9 @@ post as the current post, and both go through `EmbedShortcode`, WordPress's `WP_
   published, the HTML or `{{unknown}}` as its content, modified at the last fetch that gave HTML. A cached value is
   used whatever its age (nothing refreshes it on render, and an update of the post keeps it); `{{unknown}}` gives the
   fallback; a value PHP counts as empty (`""`, `"0"`) is no cache. The values a request has read or written are
-  remembered in its render scope (the cache posts by site and key).
+  remembered in its render scope (the cache posts by site and key); a write that wrote nothing (a failure, a draft
+  holding the key's name) is forgotten, so the key's next use reads the post again, as WordPress looks it up on each
+  use.
 - Otherwise `OEmbed.html(url, width, height)` asks the allow-listed provider (width and height through PHP's integer
   cast), at most `quarkword.blocks-render.embed.max-fetches` exchanges per request (a URL no provider matches costs
   none); beyond them the URL gets the fallback and nothing is cached (D41). With a post, HTML is stored with its time

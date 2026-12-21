@@ -78,18 +78,12 @@ class OEmbedCachePostsDbTest {
         return Identities.onSite(site, Identities.anonymous(), work);
     }
 
-    private void store(SiteId site, String key, String html) throws Exception {
-        visitor(site, () -> {
-            cache.store(key, html);
-            return null;
-        });
+    private boolean store(SiteId site, String key, String html) throws Exception {
+        return visitor(site, () -> cache.store(key, html));
     }
 
-    private void storeUnknown(SiteId site, String key) throws Exception {
-        visitor(site, () -> {
-            cache.storeUnknown(key);
-            return null;
-        });
+    private boolean storeUnknown(SiteId site, String key) throws Exception {
+        return visitor(site, () -> cache.storeUnknown(key));
     }
 
     private Optional<String> find(SiteId site, String key) throws Exception {
@@ -120,7 +114,7 @@ class OEmbedCachePostsDbTest {
     void storesAsWordPress() throws Exception {
         SiteId site = TestData.site(dataSource);
         Instant before = Instant.now().minusSeconds(1);
-        store(site, KEY, YT);
+        assertThat(store(site, KEY, YT)).isTrue();
         Instant after = Instant.now().plusSeconds(1);
         PostSnapshot post = stored(site, KEY);
         assertThat(post.type()).isEqualTo("oembed_cache");
@@ -184,24 +178,24 @@ class OEmbedCachePostsDbTest {
     @Test
     void unknownOnlyWhenAbsent() throws Exception {
         SiteId site = TestData.site(dataSource);
-        storeUnknown(site, KEY);
+        assertThat(storeUnknown(site, KEY)).isTrue();
         assertThat(find(site, KEY)).contains("{{unknown}}");
         PostSnapshot post = stored(site, KEY);
         assertThat(post.content()).isEqualTo("{{unknown}}");
         assertThat(post.status()).isEqualTo("publish");
         // a second failure changes nothing
-        storeUnknown(site, KEY);
+        assertThat(storeUnknown(site, KEY)).isFalse();
         assertThat(stored(site, KEY).modifiedAt()).isEqualTo(post.modifiedAt());
         // over HTML, and over content PHP counts as empty, a failure writes nothing
         String other = "b2c800415acab409591ac3518937a43c";
         store(site, other, YT);
-        storeUnknown(site, other);
+        assertThat(storeUnknown(site, other)).isFalse();
         assertThat(find(site, other)).contains(YT);
         Jdbc.update(
                 dataSource,
                 "update qw_post set content = '' where id = ?",
                 stored(site, other).id().value());
-        storeUnknown(site, other);
+        assertThat(storeUnknown(site, other)).isFalse();
         assertThat(find(site, other)).contains("");
         assertThat(count(site, KEY)).isEqualTo(1);
         assertThat(count(site, other)).isEqualTo(1);
@@ -212,7 +206,7 @@ class OEmbedCachePostsDbTest {
         SiteId site = TestData.site(dataSource);
         storeUnknown(site, KEY);
         PostId id = stored(site, KEY).id();
-        store(site, KEY, YT);
+        assertThat(store(site, KEY, YT)).isTrue();
         assertThat(find(site, KEY)).contains(YT);
         assertThat(stored(site, KEY).id()).isEqualTo(id);
         assertThat(count(site, KEY)).isEqualTo(1);
@@ -370,8 +364,9 @@ class OEmbedCachePostsDbTest {
                         other,
                         Identities.system(),
                         () -> visitor(site, () -> {
-                            cache.store(KEY, SECOND);
-                            cache.storeUnknown("b2c800415acab409591ac3518937a43c");
+                            assertThat(cache.store(KEY, SECOND)).isFalse();
+                            assertThat(cache.storeUnknown("b2c800415acab409591ac3518937a43c"))
+                                    .isFalse();
                             return cache.find(KEY);
                         }));
             });
@@ -400,8 +395,8 @@ class OEmbedCachePostsDbTest {
         SiteId site = TestData.site(dataSource);
         String tooLong = "a".repeat(201);
         for (String key : List.of("", "A0E3", "a b", "../x", "%41", "é", tooLong)) {
-            store(site, key, YT);
-            storeUnknown(site, key);
+            assertThat(store(site, key, YT)).as(key).isFalse();
+            assertThat(storeUnknown(site, key)).as(key).isFalse();
             assertThat(find(site, key)).as(key).isEmpty();
         }
         assertThat(Jdbc.count(
@@ -422,9 +417,9 @@ class OEmbedCachePostsDbTest {
             TestData.post(dataSource, site, "oembed_cache", status, KEY, "");
             // never found, and neither HTML nor a failure adds a numbered post beside it
             assertThat(find(site, KEY)).as(status).isEmpty();
-            store(site, KEY, YT);
-            storeUnknown(site, KEY);
-            store(site, KEY, SECOND);
+            assertThat(store(site, KEY, YT)).as(status).isFalse();
+            assertThat(storeUnknown(site, KEY)).as(status).isFalse();
+            assertThat(store(site, KEY, SECOND)).as(status).isFalse();
             assertThat(find(site, KEY)).as(status).isEmpty();
             assertThat(count(site, KEY)).as(status).isEqualTo(1);
         }

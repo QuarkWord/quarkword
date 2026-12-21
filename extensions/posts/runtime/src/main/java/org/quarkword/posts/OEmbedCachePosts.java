@@ -34,9 +34,17 @@ public interface OEmbedCachePosts {
     /**
      * HTML found: updates the content and the modification time of the post named {@code key}, or creates it
      * (published, named {@code key}, the HTML as its content).
+     *
+     * @return whether the post named {@code key} now holds {@code html} (false: nothing was written, as when the write
+     *     failed, the key names no post or an unpublished post holds its name)
      */
-    void store(String key, String html);
+    boolean store(String key, String html);
 
-    /** A fetch that gave nothing: creates the post named {@code key} with {@value #UNKNOWN} only when none exists. */
-    void storeUnknown(String key);
+    /**
+     * A fetch that gave nothing: creates the post named {@code key} with {@value #UNKNOWN} only when none exists.
+     *
+     * @return whether the post was created (false: nothing was written, as when a post was found, the write failed,
+     *     the key names no post or an unpublished post holds its name)
+     */
+    boolean storeUnknown(String key);
 }
