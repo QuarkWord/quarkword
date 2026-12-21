@@ -326,6 +326,7 @@ site's options on every call and never writes them.
 | Label | Difference |
 |---|---|
 | D1 | A theme-mod default whose positional argument is past the second (`%5$s`) comes back unformatted. In WordPress it is a fatal error. So does every other default PHP's `sprintf` fails on (an unknown conversion such as `%z`, argument number `0`, an argument past the second taken by a `%` after modifiers, a width taken from an argument, a padding character that is not ASCII, a lone `%` left at the end), and one whose output would be longer than a megabyte, which in WordPress runs out of memory. |
+| D2 | (no longer a difference: reserved and never used) |
 
 ## Typed ids
 
