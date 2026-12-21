@@ -283,6 +283,33 @@ type, since WordPress compares them exactly. The lists are read whole, however l
 entry whose `name` is a list or an object is skipped, and a `postTypes` that is neither a list nor an object (a text, a
 number, `true`, `false`) reads as absent (`["page"]`; an object reads as the list of its values).
 
+### Template parts
+
+`ThemeTemplateParts.file(view, slug)` gives a template part the active theme ships as a file: the file half of
+WordPress's `get_block_file_template(stylesheet//slug, 'wp_template_part')`. The core blocks' template-part block reads
+file parts through the module's `TemplatePartFiles` bean, which answers only when the block's theme is exactly the
+active stylesheet, and only after the site's database parts.
+- The part `slug` is the file `<parts folder>/<slug>.html` of the active theme, else of its parent. Each theme has its
+  own parts folder: `parts`, or `block-template-parts` in a theme with a `block-templates` or `block-template-parts`
+  folder, so a child may use the older names while its parent uses the new ones (and then its own `parts` folder is
+  not read).
+- The name is resolved as the file system resolves it, over the theme's indexed files: `.` and empty segments stay
+  where they are and `..` goes up, each only after a folder the theme has, and the result must lie inside that
+  theme's parts folder. So `sub/../header`, `./header`, `sub//deep` and `/header` are found (the first only because
+  `parts/sub` exists; in a child without that folder it is the parent's), while `nosuch/../header`,
+  `../templates/index`, `sub/../../x`, `header/` and `../parts-old/foo` are not. The template-part block itself
+  refuses names that WordPress's `validate_file` refuses (`sub/../header`, `../parts/header`), as WordPress does.
+- A name is matched with its case (`HEADER` is not `header.html`), and the file must end in `.html` exactly
+  (`header.HTML` is no part).
+- The part is the active stylesheet's, also when read from the parent. Its content is the file's bytes read as UTF-8,
+  an empty file giving an empty part. A file that can no longer be read is treated as absent, so the parent's is used.
+- The area and the title come from the merged `templateParts` entry named exactly `slug`: the area when it is
+  `header`, `footer`, `uncategorized` or `navigation-overlay` (exactly), else `uncategorized` (`sidebar`, `HEADER`,
+  `null` and a missing area included); the title when it is neither empty nor `0` (PHP's false texts), else the slug.
+  Without an entry the area is `uncategorized` and the title the slug. A name given twice uses its last entry.
+- Dot-named files and folders are never parts (`.hidden`, `.git/x`; D7). A slug holding a NUL is no part, where
+  WordPress stops the page with an error (D9), and so is a slug naming a path longer than the file system takes.
+
 ### Theme files
 
 Every installed theme's files are served under `/wp-content/themes/<stylesheet>/<path>`, the URLs `fileUri` gives,
@@ -362,6 +389,7 @@ This one is read when the application starts:
 | D4 | Every installed theme is available to every site of a network. There is no network enabling of themes (`allowedthemes`); this is a design non-goal. |
 | D5 | A support argument that WordPress stores and then fails on with a fatal error stops the build: a `post-thumbnails` argument that is not a list (or object), a `custom-logo` argument that is not an object (or list), `null` and `false` included, and a `custom-header` or `custom-background` argument that is a text, a number or `true`. WordPress stores such a call, and its next use of the support is a fatal error. |
 | D6 | A byte sequence in a `style.css` header that is not UTF-8 (a Latin-1 byte, or a character cut at the 8,192-byte limit) reads as one `?` per invalid sequence (each maximal invalid part: two Latin-1 bytes give `??`), as WordPress's REST JSON prints it. WordPress keeps the raw bytes, so its HTML pages carry them as they are; QuarkWord never writes bytes that are not UTF-8 into a page. |
-| D7 | Symbolic links that point outside a theme (or, for a theme directory, outside its theme root) are not followed, and a directory inside a group whose name starts with a dot or is `CVS` is not a theme. WordPress follows such links, and skips dot-named and `CVS` directories only at the top of a theme root: inside a group it installs them as themes (`group/.hid`, `group/CVS`). A dot-named directory is not installed because QuarkWord's theme file route never serves a path with a dot-named segment; a `CVS` directory inside a group is not installed because WordPress skips `CVS` at the top of a root, and QuarkWord reads a group as it reads the top (the file route serves a theme's own `CVS` folder like any other). A group holding only such a directory fails the build as a directory without a `style.css`. `fileUri` never looks at the file system: a name that leaves the theme (`..`, `../other/style.css`), an empty directory of the theme and a dot-named file of the theme give the parent's URL, where WordPress's `file_exists` finds them and gives the theme's URL. This concerns URLs only; no file is read. |
+| D7 | Symbolic links that point outside a theme (or, for a theme directory, outside its theme root) are not followed, and a directory inside a group whose name starts with a dot or is `CVS` is not a theme. WordPress follows such links, and skips dot-named and `CVS` directories only at the top of a theme root: inside a group it installs them as themes (`group/.hid`, `group/CVS`). A dot-named directory is not installed because QuarkWord's theme file route never serves a path with a dot-named segment; a `CVS` directory inside a group is not installed because WordPress skips `CVS` at the top of a root, and QuarkWord reads a group as it reads the top (the file route serves a theme's own `CVS` folder like any other). A group holding only such a directory fails the build as a directory without a `style.css`. `fileUri` never looks at the file system: a name that leaves the theme (`..`, `../other/style.css`), an empty directory of the theme and a dot-named file of the theme give the parent's URL, where WordPress's `file_exists` finds them and gives the theme's URL. This concerns URLs only; no file is read. A dot-named file or folder, never indexed nor served, is also never a template part, block template or Qute slot: WordPress reads `parts/.hidden.html` as the part `.hidden` and `parts/.git/x.html` as the part `.git/x`, and the template-part block renders them. Security: version-control data and editor backups are never theme content. |
 | D8 | (no longer a difference: reserved and never used) |
+| D9 | A template-part slug holding a NUL byte finds no theme file; WordPress stops the page with an error. |
 | D10 | An entry of a `templateParts` or `customTemplates` list in `theme.json` whose `name` is a list or an object is skipped, and a `customTemplates` entry whose `postTypes` is neither a list nor an object (a text, for one) applies to `page`. WordPress fails with a type error on each: on the name as soon as it reads the list, and on such a `postTypes` when it lists the page templates. |

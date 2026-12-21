@@ -6,7 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 import org.quarkword.blocksrender.TemplatePartFiles;
 
-/** The template part files while no theme engine provides them: no theme has any. */
+/** The template part files without the theme module: no theme has any. */
 @DefaultBean
 @ApplicationScoped
 public class NoTemplatePartFiles implements TemplatePartFiles {

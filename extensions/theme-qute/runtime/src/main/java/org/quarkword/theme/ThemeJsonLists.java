@@ -121,7 +121,7 @@ public final class ThemeJsonLists {
      * One {@code templateParts} entry.
      *
      * @param name its name (the part's slug)
-     * @param title its title, {@code ""} when absent
+     * @param title its title, {@code ""} when absent; a float zero of either sign as {@code "0"}
      * @param area its area as given, {@code ""} when absent; not yet checked against the known areas
      */
     public record TemplatePartEntry(String name, String title, String area) {}
@@ -170,7 +170,7 @@ public final class ThemeJsonLists {
                 if (name.isPresent()) {
                     out.put(
                             name.get(),
-                            new TemplatePartEntry(name.get(), text(entry.get("title")), text(entry.get("area"))));
+                            new TemplatePartEntry(name.get(), partTitle(entry.get("title")), text(entry.get("area"))));
                 }
             }
         }
@@ -274,6 +274,18 @@ public final class ThemeJsonLists {
     }
 
     /** PHP's string form of a title or area: {@code ""} when absent or {@code null}. */
+    /**
+     * A part entry's title: as {@link #text}, but a float zero of either sign reads as {@code "0"} ({@code -0.0},
+     * which PHP prints as {@code -0}, is false to PHP as {@code 0} is), so the title is taken as absent where a part
+     * is built.
+     */
+    private static String partTitle(Object value) {
+        if (value instanceof JsonNode node && node.isFloatingPointNumber() && node.doubleValue() == 0) {
+            return "0";
+        }
+        return text(value);
+    }
+
     private static String text(Object value) {
         if (value instanceof PhpArray array) {
             return array.isEmpty() ? "" : "Array";

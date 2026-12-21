@@ -608,8 +608,10 @@ of the request, and a renderer that follows it keeps that switch in the request'
 `org.quarkword.blocksrender.TemplatePartFiles` is the SPI the template-part block reads a theme's part files through
 (`get_block_file_template(theme + "//" + slug, "wp_template_part")`): `find(theme, slug)` gives the file's markup as
 stored, before any block-hooks pass (the template-part block runs `applyBlockHooksToTemplatePart(content,
-Optional.empty())` over it), and its area, or nothing when the theme is not the active one, has no such file, or the slug climbs out of the parts
-folder. The theme engine provides it. Until then the default bean, `NoTemplatePartFiles`, answers empty for every
+Optional.empty())` over it), and its area, or nothing when the theme is not the active one or has no such file. It
+is the file half of that function: the slug is resolved inside the theme's parts folder as the file system resolves
+it (`sub/../header` can name `header`); the template-part block applies WordPress's `validate_file` before it asks.
+The theme module provides it. Without that module the default bean, `NoTemplatePartFiles`, answers empty for every
 part, so only database parts render.
 
 ### Block supports: layout and the classic fix-ups

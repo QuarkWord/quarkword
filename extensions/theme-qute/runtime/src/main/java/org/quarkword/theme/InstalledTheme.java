@@ -147,8 +147,31 @@ public final class InstalledTheme {
      * than the file system takes ({@value #PATH_MAX} characters) or holding a NUL.
      */
     boolean exists(String name) {
+        Optional<List<String>> resolved = resolve(name);
+        return resolved.isPresent()
+                && (directory(resolved.get()) || files.containsKey(String.join("/", resolved.get())));
+    }
+
+    /**
+     * The indexed file that {@code name} (leading {@code /} already dropped) names as the file system resolves it, by
+     * the rule of {@link #exists}, when it lies under the theme's folder {@code folder}; empty when the name leaves
+     * that folder, names a directory or nothing, or is longer than {@value #PATH_MAX} characters or holds a NUL.
+     */
+    Optional<ThemeFile> resolvedFile(String folder, String name) {
+        String prefix = folder + "/";
+        return resolve(name)
+                .map(path -> String.join("/", path))
+                .filter(path -> path.startsWith(prefix))
+                .map(files::get);
+    }
+
+    /**
+     * The segments of the path {@code name} resolves to by the rule of {@link #exists}, without checking that its last
+     * segment exists; empty when a step of the resolution fails.
+     */
+    private Optional<List<String>> resolve(String name) {
         if (name.length() > PATH_MAX || name.indexOf('\u0000') >= 0) {
-            return false;
+            return Optional.empty();
         }
         List<String> stack = new ArrayList<>();
         String[] segments = name.split("/", -1);
@@ -156,18 +179,18 @@ public final class InstalledTheme {
             String segment = segments[i];
             if (segment.isEmpty() || segment.equals(".")) {
                 if (!directory(stack)) {
-                    return false;
+                    return Optional.empty();
                 }
             } else if (segment.equals("..")) {
                 if (!directory(stack) || stack.isEmpty()) {
-                    return false;
+                    return Optional.empty();
                 }
                 stack.remove(stack.size() - 1);
             } else {
                 stack.add(segment);
             }
         }
-        return directory(stack) || files.containsKey(String.join("/", stack));
+        return Optional.of(stack);
     }
 
     private boolean directory(List<String> stack) {
