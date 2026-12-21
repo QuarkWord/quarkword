@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "supports": [
+    ["html5", ["gallery"]]
+  ]
+}

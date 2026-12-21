@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "supports": [
+    ["post-thumbnails", ["post"]],
+    ["post-thumbnails", ["page", "post"]],
+    ["html5", ["search-form", "gallery"]],
+    ["html5", ["gallery", "caption"]],
+    ["post-formats", ["aside", "bogus", "standard", "video"]],
+    ["custom-logo", {"height": 100, "unlink-homepage-logo": true, "header-text": ["site-title", "bad class!"], "extra": 1}],
+    ["title-tag"],
+    ["align-wide"],
+    ["editor-color-palette", [{"name": "Red", "slug": "red", "color": "#f00"}]],
+    ["editor-font-sizes", [{"name": "Big", "slug": "big", "size": 40}]],
+    ["custom-background", {"default-color": "ffffff"}],
+    ["custom-header", {"width": 1200, "height": 300}],
+    ["responsive-embeds"],
+    ["disable-custom-colors"],
+    ["starter-content", {"posts": []}],
+    ["qwa-custom-feature", "a", "b"]
+  ]
+}

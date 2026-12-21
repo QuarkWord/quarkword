@@ -43,11 +43,13 @@ class ThemeIndexerTest {
                         tuple("qwa-block", "qwa-block", "QWA Block", true),
                         tuple("qwa-child2", "qwa-block", "QWA Child Two", true),
                         tuple("qwa-classic", "qwa-classic", "QWA Classic", false),
+                        tuple("qwa-five", "qwa-five", "QWA Five", true),
                         tuple("qwa-group/qwa-nested", "qwa-group/qwa-nested", "QWA Nested", false),
                         tuple("qwa-group/qwa-nestedblock", "qwa-group/qwa-nestedblock", "QWA Nested Block", true),
                         tuple("qwa-group/qwa-nestedchild", "qwa-group/qwa-nested", "QWA Nested Child", false),
                         tuple("qwa-headers", "qwa-headers", "QWA <em>Headers</em> alert(1) link", false),
                         tuple("qwa-hybrid", "qwa-hybrid", "QWA Hybrid", true),
+                        tuple("qwa-kid", "qwa-five", "QWA Kid", true),
                         tuple("qwa-noname", "qwa-noname", "", false),
                         tuple("qwa-oldblock", "qwa-oldblock", "QWA Old Block", true),
                         tuple("qwa-partsonly", "qwa-partsonly", "QWA Parts Only", false),
@@ -75,7 +77,9 @@ class ThemeIndexerTest {
                 .hasValueSatisfying(text -> assertThat(text)
                         .startsWith("{ \"version\": 3, \"settings\": { \"layout\": { \"contentSize\": \"640px\""));
         assertThat(block.declaration()).isEmpty();
-        assertThat(theme(result, "qwa-sup").files()).containsExactly("index.php", "style.css");
+        assertThat(theme(result, "qwa-sup").files()).containsExactly("index.php", "quarkword-theme.json", "style.css");
+        assertThat(theme(result, "qwa-sup").declaration())
+                .hasValueSatisfying(text -> assertThat(text).startsWith("{\n  \"version\": 1,\n  \"supports\": ["));
     }
 
     @Test
@@ -263,18 +267,18 @@ class ThemeIndexerTest {
         ThemeIndexer.Result unset = ThemeIndexer.index(List.of(root("valid")), Optional.empty());
         assertThat(unset.defaultStylesheet()).isEmpty();
         assertThat(unset.problems())
-                .containsExactly("13 themes are installed (qwa-block, qwa-child2, qwa-classic, qwa-group/qwa-nested,"
-                        + " qwa-group/qwa-nestedblock, qwa-group/qwa-nestedchild, qwa-headers, qwa-hybrid, qwa-noname,"
-                        + " qwa-oldblock, qwa-partsonly, qwa-sup, qwa-\u00e9): set quarkword.theme.default to the one"
-                        + " sites use by default");
+                .containsExactly("15 themes are installed (qwa-block, qwa-child2, qwa-classic, qwa-five,"
+                        + " qwa-group/qwa-nested, qwa-group/qwa-nestedblock, qwa-group/qwa-nestedchild, qwa-headers,"
+                        + " qwa-hybrid, qwa-kid, qwa-noname, qwa-oldblock, qwa-partsonly, qwa-sup, qwa-\u00e9): set"
+                        + " quarkword.theme.default to the one sites use by default");
 
         ThemeIndexer.Result unknown = ThemeIndexer.index(List.of(root("valid")), Optional.of("qwa-gone"));
         assertThat(unknown.defaultStylesheet()).isEmpty();
         assertThat(unknown.problems())
                 .containsExactly("quarkword.theme.default is \"qwa-gone\", which names no installed theme (installed:"
-                        + " qwa-block, qwa-child2, qwa-classic, qwa-group/qwa-nested, qwa-group/qwa-nestedblock,"
-                        + " qwa-group/qwa-nestedchild, qwa-headers, qwa-hybrid, qwa-noname, qwa-oldblock,"
-                        + " qwa-partsonly, qwa-sup, qwa-\u00e9)");
+                        + " qwa-block, qwa-child2, qwa-classic, qwa-five, qwa-group/qwa-nested,"
+                        + " qwa-group/qwa-nestedblock, qwa-group/qwa-nestedchild, qwa-headers, qwa-hybrid, qwa-kid,"
+                        + " qwa-noname, qwa-oldblock, qwa-partsonly, qwa-sup, qwa-\u00e9)");
 
         Path single = theme(temp.resolve("single"), "qwa-only");
         ThemeIndexer.Result one =

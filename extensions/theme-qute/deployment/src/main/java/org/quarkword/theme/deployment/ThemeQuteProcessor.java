@@ -15,9 +15,18 @@ import io.quarkus.deployment.builditem.nativeimage.NativeImageResourceBuildItem;
 import jakarta.inject.Singleton;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import org.jboss.logging.Logger;
 import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
+import org.quarkword.theme.ThemeDeclaration;
+import org.quarkword.theme.runtime.DeclarationException;
+import org.quarkword.theme.runtime.DeclarationReader;
+import org.quarkword.theme.runtime.DeclaredSupports;
 import org.quarkword.theme.runtime.RecordedTheme;
 import org.quarkword.theme.runtime.RecordedThemes;
 import org.quarkword.theme.runtime.ThemeBuildConfig;
@@ -51,7 +60,8 @@ class ThemeQuteProcessor {
 
     /**
      * Indexes the themes of every application archive (the application included) and of every configured directory,
-     * fails the build on each broken theme, and records the index for the running application.
+     * fails the build on each broken theme and each {@code quarkword-theme.json} that cannot be read, and records the
+     * index for the running application.
      */
     @BuildStep
     @Record(ExecutionTime.STATIC_INIT)
@@ -80,7 +90,11 @@ class ThemeQuteProcessor {
         }
         ThemeIndexer.Result result = ThemeIndexer.resolve(scanned, config.defaultTheme());
         result.warnings().forEach(LOG::warn);
-        for (String problem : result.problems()) {
+        DeclarationCheck declarations = declarations(result.themes());
+        declarations.warnings().forEach(LOG::warn);
+        List<String> problems = new ArrayList<>(result.problems());
+        problems.addAll(declarations.problems());
+        for (String problem : problems) {
             errors.produce(new ValidationErrorBuildItem(new IllegalStateException("QuarkWord theme: " + problem)));
         }
 
@@ -106,6 +120,64 @@ class ThemeQuteProcessor {
                 .unremovable()
                 .supplier(recorder.themes(parts(json)))
                 .done());
+    }
+
+    /**
+     * What the build learnt from the themes' {@code quarkword-theme.json} files.
+     *
+     * @param problems each fails the build, naming the file and the JSON pointer
+     * @param warnings the calls WordPress gives a notice for, and removals that do nothing, naming the file and pointer
+     */
+    record DeclarationCheck(List<String> problems, List<String> warnings) {}
+
+    /**
+     * Reads every theme's declaration with its own indexed files, then makes each theme's supports from its
+     * declaration and its parent's, as the running application will, to collect WordPress's notices.
+     */
+    static DeclarationCheck declarations(List<IndexedTheme> themes) {
+        Map<String, IndexedTheme> byStylesheet = new HashMap<>();
+        themes.forEach(indexed -> byStylesheet.put(indexed.theme().stylesheet(), indexed));
+        Map<String, ThemeDeclaration> declared = new HashMap<>();
+        List<String> problems = new ArrayList<>();
+        for (IndexedTheme indexed : themes) {
+            RecordedTheme theme = indexed.theme();
+            if (theme.declaration().isEmpty()) {
+                continue;
+            }
+            try {
+                declared.put(
+                        theme.stylesheet(),
+                        DeclarationReader.read(
+                                theme.declaration().get(), Set.copyOf(theme.files()), theme.stylesheet()));
+            } catch (DeclarationException e) {
+                problems.add(indexed.location(DeclarationReader.FILE) + ": " + e.getMessage());
+            }
+        }
+        if (!problems.isEmpty()) {
+            return new DeclarationCheck(List.copyOf(problems), List.of());
+        }
+        Set<String> warnings = new LinkedHashSet<>();
+        for (IndexedTheme indexed : themes) {
+            RecordedTheme theme = indexed.theme();
+            IndexedTheme parent =
+                    theme.template().equals(theme.stylesheet()) ? null : byStylesheet.get(theme.template());
+            Optional<RecordedTheme> parentTheme = parent == null ? Optional.empty() : Optional.of(parent.theme());
+            boolean hasThemeJson = theme.themeJson().isPresent()
+                    || parentTheme.flatMap(RecordedTheme::themeJson).isPresent();
+            DeclaredSupports.Outcome outcome = DeclaredSupports.apply(
+                    theme,
+                    parentTheme,
+                    declared.getOrDefault(theme.stylesheet(), ThemeDeclaration.NONE),
+                    parent == null
+                            ? ThemeDeclaration.NONE
+                            : declared.getOrDefault(parent.theme().stylesheet(), ThemeDeclaration.NONE),
+                    hasThemeJson);
+            for (DeclaredSupports.Notice notice : outcome.notices()) {
+                IndexedTheme from = byStylesheet.getOrDefault(notice.stylesheet(), indexed);
+                warnings.add(from.location(DeclarationReader.FILE) + ": " + notice.pointer() + ": " + notice.message());
+            }
+        }
+        return new DeclarationCheck(List.of(), List.copyOf(warnings));
     }
 
     private static String archiveName(ApplicationArchive archive, boolean root) {

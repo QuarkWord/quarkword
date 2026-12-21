@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "supports": [
+    ["post-formats", ["aside", "audio", "chat", "gallery", "image", "link", "quote", "status", "video"]]
+  ],
+  "editorStyles": ["assets/css/editor-style.css"]
+}

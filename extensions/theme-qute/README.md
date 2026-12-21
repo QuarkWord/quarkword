@@ -103,6 +103,77 @@ WordPress's `WP_Theme` does.
 - A theme whose Name is one of WordPress's bundled default themes' names but that lives in another directory gets
   `/<directory>` appended to its Name.
 
+### The theme declaration: `quarkword-theme.json`
+
+QuarkWord never runs a theme's PHP. What a WordPress theme does in its `functions.php` (theme supports, editor style
+sheets, the theme's own style sheets, block styles, pattern categories and block binding sources) a QuarkWord theme
+declares in a `quarkword-theme.json` file next to its `style.css`. The file is optional: a theme without it declares
+nothing. The build reads and checks it.
+
+```json
+{
+  "version": 1,
+  "compatibleWith": "other-theme",
+  "contentWidth": 640,
+  "supports": [["post-formats", ["aside", "video"]], ["align-wide"], ["custom-logo", {"height": 100}]],
+  "removeSupports": ["core-block-patterns"],
+  "editorStyles": ["assets/css/editor-style.css"],
+  "styles": [{"handle": "x-style", "src": "style.min.css", "deps": [], "ver": "1.5", "media": "all", "path": true}],
+  "blockStyles": [{"block": "core/list", "name": "checkmark-list", "label": "Checkmark", "inlineStyle": "ul{}"}],
+  "patternCategories": [{"name": "x_page", "label": "Pages", "description": "Whole pages"}],
+  "bindingSources": ["x/format"]
+}
+```
+
+| Key | Value | Meaning |
+|---|---|---|
+| `version` | `1` | The format version. Required. |
+| `compatibleWith` | a theme directory name | Another theme whose saved templates, parts and styles apply to this theme. One or two non-empty parts separated by `/`, without `: < > * ? " \|`, and not the theme itself. |
+| `contentWidth` | 1 to 100,000 | The content width in pixels. |
+| `supports` | list of calls | Each call is `add_theme_support`: a list whose first entry is the feature name and whose other entries are its arguments, in WordPress's shapes (a PHP array is a JSON list or object). |
+| `removeSupports` | list of feature names | Each is `remove_theme_support`. |
+| `editorStyles` | list of files | Editor style sheets; each adds the `editor-style` support, as `add_editor_style` does. |
+| `styles` | list of objects | The theme's style sheets: `handle` and `src` (a file of this theme) are required; `deps` defaults to `[]`, `ver` to the active theme's `Version`, `media` to `all`, and `path` (whether the head may inline the file) to false. |
+| `blockStyles` | list of objects | Block styles: `block`, `name` and `label`, and an optional `inlineStyle`. |
+| `patternCategories` | list of objects | Pattern categories: `name` and `label`, and an optional `description`. |
+| `bindingSources` | list of names | Block binding sources, as `namespace/name` in lower-case letters, digits and hyphens. |
+
+A theme's supports are made in WordPress's order, with WordPress's rules for each feature:
+1. `core-block-patterns` and `widgets-block-editor`, which every theme has.
+2. For a block theme (its own or its parent's `templates/index.html` or `block-templates/index.html`), WordPress's
+   block-theme defaults: `post-thumbnails`, `responsive-embeds`, `editor-styles`, `html5` (comment-form,
+   comment-list, search-form, gallery, caption, style, script) and `automatic-feed-links`, then `block-templates`.
+   Any other theme with a `theme.json` (its own or its parent's) gets `block-templates` alone.
+3. The theme's `supports` calls in order, then one `editor-style` for its `editorStyles`; then the same for its
+   parent. WordPress loads both themes' `functions.php`, the child's first.
+4. The `removeSupports` of the theme, then of its parent, after every call. `editor-style`, `widgets` and `menus`
+   are never removed, as in WordPress.
+
+The rules for each call are WordPress's: `post-thumbnails` without arguments is for every post type and wins over any
+list, and lists merge without duplicates; `html5` lists are appended, duplicates kept; `post-formats` keeps only
+WordPress's formats (not `standard`) at their positions, and a later call replaces an earlier one; `custom-logo` keeps
+`width`, `height`, `flex-width`, `flex-height`, `header-text` and `unlink-homepage-logo`, and a later call replaces an
+earlier one; for `custom-header` and `custom-background` the first value of each setting wins, and WordPress's defaults
+are filled in; `custom-header-uploads` is `custom-header` with `uploads` true. Any other feature stores its arguments
+as given, or `true` without arguments.
+
+The build fails on a declaration it cannot read, naming the file and the JSON pointer of the value at fault
+(`<root>/my-theme/quarkword-theme.json: /supports/3/1: ...`):
+- text that is not one JSON object, a key that appears twice, or a NUL character in any key or text;
+- an unknown key, at any level outside a support's arguments, and a value of the wrong JSON type;
+- a `version` other than 1, or none, and a `compatibleWith`, `contentWidth` or binding source name outside the rules
+  of the table;
+- a `supports` entry that is not a list starting with a non-empty feature name;
+- an argument WordPress stores and then fails on (D5);
+- a style `src` or editor style that is not a file of the declaring theme, or that is under `qute/` or a PHP file
+  (neither is ever served), and two styles with one handle;
+- more than 4 MiB of text, more than 20,000 JSON values, more than 1,000 entries in one list, or lists and objects
+  nested more than 64 levels deep.
+
+The calls WordPress answers with a notice store what WordPress stores, and the build log names each with its file and
+pointer: `html5` without a list (a text stores nothing; no argument or an empty list stores comment-list,
+comment-form and search-form), `post-formats` without a list (stores nothing), and a removal that does nothing.
+
 ## Configuration
 
 Fixed when the application is built; every key is checked with the other `quarkword.*` keys.
@@ -114,10 +185,11 @@ Fixed when the application is built; every key is checked with the other `quarkw
 
 ## Differences from WordPress
 
-Labels D1 and D3 to D5 are reserved for the rows of the theme declaration and the active theme; D8 is held in reserve.
+Labels D1, D3 and D4 are reserved for the rows of the active theme; D8 is held in reserve.
 
 | Label | Difference |
 |---|---|
 | D2 | A theme WordPress would keep but that breaks later stops the build instead, so it is never installed: a broken theme (missing or invalid parent, a theme naming itself, a third generation, no index template, no `style.css`), with WordPress's message; a `theme.json` that is not a JSON object (an empty one included); one stylesheet installed in two places; a theme over the build's bounds (20,000 files and directories, 32 directory levels, a `theme.json` or `quarkword-theme.json` over 4 MiB); and a default theme that is not clear. WordPress keeps such a theme, hides a broken one from theme lists and still answers a single REST lookup of it, and fails or renders broken output when it is used. |
+| D5 | A support argument that WordPress stores and then fails on with a fatal error stops the build: a `post-thumbnails` argument that is not a list (or object), a `custom-logo` argument that is not an object (or list), `null` and `false` included, and a `custom-header` or `custom-background` argument that is a text, a number or `true`. WordPress stores such a call, and its next use of the support is a fatal error. |
 | D6 | A byte sequence in a `style.css` header that is not UTF-8 (a Latin-1 byte, or a character cut at the 8,192-byte limit) reads as one `?` per invalid sequence (each maximal invalid part: two Latin-1 bytes give `??`), as WordPress's REST JSON prints it. WordPress keeps the raw bytes, so its HTML pages carry them as they are; QuarkWord never writes bytes that are not UTF-8 into a page. |
 | D7 | Symbolic links that point outside a theme (or, for a theme directory, outside its theme root) are not followed, and a directory inside a group whose name starts with a dot or is `CVS` is not a theme. WordPress follows such links, and skips dot-named and `CVS` directories only at the top of a theme root: inside a group it installs them as themes (`group/.hid`, `group/CVS`). QuarkWord's theme file route never serves such paths, so it does not install them; a group holding only such a directory fails the build as a directory without a `style.css`. |
