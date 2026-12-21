@@ -236,7 +236,7 @@ artifactIds below omit the `quarkword-` prefix for brevity unless shown.
 
 | Artifact | Purpose | Status |
 |---|---|---|
-| `quarkword-theme-qute` | Theme engine: template hierarchy on Qute, theme config, assets via Web Bundler | 1.0 |
+| `quarkword-theme-qute` | Theme engine: template hierarchy on Qute, theme config, theme assets served as plain theme files with `ver=` URLs | 1.0 |
 | `quarkword-oembed` | WordPress's oEmbed consumer without discovery: allow-listed providers, the provider exchange, embed HTML and handlers, shared by the REST proxy and the renderer | 1.0 |
 | `quarkword-blocks-render` | WordPress's content rendering: the block pipeline and block supports, the `the_content`/`the_title`/`the_excerpt` chains, the core shortcodes and embeds, content tags, the public render API renderers use (inner and loop renders, request state, one render depth per request) and the main-query view the front end fills | 1.0 |
 | `quarkword-core-blocks` | WordPress's core block types and their dynamic renderers (latest posts, query loop, etc.), registered from the GPL core data jar (`quarkword-wp-core-assets`, quarkword-themes repo) when the application ships it; without it core blocks render as unregistered | 1.0 |
