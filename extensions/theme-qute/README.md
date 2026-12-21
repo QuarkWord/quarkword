@@ -343,7 +343,8 @@ the request and the current site's options only; which theme answers is resoluti
   or when `validate_file` refuses it (`../x.php`, `x/../y.php`, `C:x`); any other value is listed as stored (`" "`
   included), even when it repeats a later entry.
 - Decoding is PHP's `urldecode`: `+` is a space and a broken escape stays as it is. A decoded byte that is not UTF-8
-  is kept as an unpaired surrogate (U+DC80 to U+DCFF), so the entry names no file and no stored template.
+  is kept as an unpaired surrogate (U+DC80 to U+DCFF), so the entry names no file; for stored templates the byte is
+  stripped, as WordPress strips it (see "Block templates").
 
 ### Block templates
 
@@ -395,6 +396,41 @@ are never used.
   term name and the stored slug (`QWHybrid`, `SINGLE`); that collation gap is open.
 - Each installed theme's file index is made once when the application starts; rows are read per call, on the current
   site only.
+
+### Choosing the template
+
+`TemplateResolver.resolve(request, viewer)` gives the template WordPress's template loader settles on for a front-end
+request on the current site's active theme, as a `ResolvedTemplate`: a block template, a Qute template, the block
+canvas with no template, or nothing. It tries the getters of the template hierarchy in order.
+- A Qute template stands where WordPress has a PHP file: the candidate `<name>.php` is `qute/<name>.html` of the
+  active theme, else of its parent (`page-templates/full.php` is `qute/page-templates/full.html`). The first candidate
+  in list order that has one gives the getter's Qute template. A candidate ending in `.html` or without an extension
+  names none, nor does a name with an empty, `.` or `..` segment, a backslash or a colon (D9), a NUL byte (WordPress
+  finds no file either) or more than 4,096 characters. A `.php` file is never read, dot-named files are never
+  templates (D7), and there is no core compatibility file.
+- Without block-templates support (no block templates and no `theme.json`, in the theme or its parent) the Qute
+  template wins, and a getter without one passes to the next: stored templates are never used.
+- With it, the block templates of the candidates up to and including the Qute template's (all of them without one),
+  each without its trailing `.php` or `.html`, are found as "Block templates" describes, and the first one wins over
+  the Qute template. So `page-about.php` beats `page.html`, `category-news.html` beats `category.php`, and the home
+  page, whose Qute template `index.php` comes second in its list, gets the `index` block template.
+- One exception keeps a child theme's own Qute template: when the Qute template is the child's, and the first block
+  template has its name and is a file of the parent, that block template is passed over once and the next one wins,
+  however general; with none left, the Qute template does. A stored template and the child's own block template file
+  are never passed over, and a more specific block template of the parent still wins.
+- With nothing found the next getter is tried. When the `index` getter finds nothing, a theme with block-templates
+  support gets the block canvas with no template, and a theme without it gets nothing.
+- A `_wp_page_template` value is a candidate like the others: it finds a Qute template or a block template of its
+  name, else the next candidate answers. A file path (`templates/index.html`) and a core compatibility file
+  (`header.php` without a Qute template) name nothing (D9). The value's post type is not checked, so a template the
+  theme offers to pages also serves a post.
+- A block template whose content PHP reads as empty (`""` or `0`, not a space) gives, for a logged-in viewer,
+  WordPress's empty-template alert (`emptyAlert`); for a visitor, the text of the template's theme file as stored (no
+  block-hooks pass, so no theme on its template parts) when it has one, else the empty content.
+- The winning getter's type is kept with the answer (`attachment` tells the renderer to leave the attachment out of
+  the content, as WordPress does).
+- Embeds have no getter: the front module answers them before any template.
+- Nothing is kept between calls; each call reads the site's active theme.
 
 ### Theme files
 
@@ -477,5 +513,5 @@ This one is read when the application starts:
 | D6 | A byte sequence in a `style.css` header that is not UTF-8 (a Latin-1 byte, or a character cut at the 8,192-byte limit) reads as one `?` per invalid sequence (each maximal invalid part: two Latin-1 bytes give `??`), as WordPress's REST JSON prints it. WordPress keeps the raw bytes, so its HTML pages carry them as they are; QuarkWord never writes bytes that are not UTF-8 into a page. |
 | D7 | Symbolic links that point outside a theme (or, for a theme directory, outside its theme root) are not followed, and a directory inside a group whose name starts with a dot or is `CVS` is not a theme. WordPress follows such links, and skips dot-named and `CVS` directories only at the top of a theme root: inside a group it installs them as themes (`group/.hid`, `group/CVS`). A dot-named directory is not installed because QuarkWord's theme file route never serves a path with a dot-named segment; a `CVS` directory inside a group is not installed because WordPress skips `CVS` at the top of a root, and QuarkWord reads a group as it reads the top (the file route serves a theme's own `CVS` folder like any other). A group holding only such a directory fails the build as a directory without a `style.css`. `fileUri` never looks at the file system: a name that leaves the theme (`..`, `../other/style.css`), an empty directory of the theme and a dot-named file of the theme give the parent's URL, where WordPress's `file_exists` finds them and gives the theme's URL. This concerns URLs only; no file is read. A dot-named file or folder, never indexed nor served, is also never a template part, block template or Qute slot: WordPress reads `parts/.hidden.html` as the part `.hidden` and `parts/.git/x.html` as the part `.git/x`, and the template-part block renders them; it lists `templates/.x.html` as the block template `.x`. Security: version-control data and editor backups are never theme content. |
 | D8 | (no longer a difference: reserved and never used) |
-| D9 | A template-part slug holding a NUL byte finds no theme file; WordPress stops the page with an error. |
+| D9 | A template-part slug holding a NUL byte finds no theme file; WordPress stops the page with an error. A `_wp_page_template` value that names a file path (`templates/index.html`) or a core compatibility file (`header.php` without a Qute template), and a template candidate whose name has an empty, `.` or `..` segment (`./single.php`, `/single.php`, `page-templates//full.php`), a backslash or a colon (`ab:c.php`), name no template: the next candidate answers. WordPress includes such a file as the whole page (a block template's markup unrendered, or core's compatibility header), and finds a theme file whose name holds such segments or characters. Security and corrupt-markup grounds: QuarkWord renders only theme templates and never includes a file by a stored path. |
 | D10 | An entry of a `templateParts` or `customTemplates` list in `theme.json` whose `name` is a list or an object is skipped, and a `customTemplates` entry whose `postTypes` is neither a list nor an object (a text, for one) applies to `page`. WordPress fails with a type error on each: on the name as soon as it reads the list, and on such a `postTypes` when it lists the page templates. |

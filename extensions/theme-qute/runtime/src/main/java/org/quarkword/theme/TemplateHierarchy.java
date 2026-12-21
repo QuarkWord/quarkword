@@ -63,7 +63,8 @@ import org.quarkword.taxonomy.TermSnapshot;
  * <p>The page template is {@code _wp_page_template} as WordPress reads it: none when it is absent, {@code ""},
  * {@code default} or {@code "0"}, or when {@code validate_file} refuses it; else it is listed as stored. Decoding is
  * PHP's {@code urldecode} ({@code +} is a space, a broken escape stays); a decoded byte that is not UTF-8 is kept as an
- * unpaired surrogate ({@code U+DC80} to {@code U+DCFF}), so the entry names no file and no stored template.
+ * unpaired surrogate ({@code U+DC80} to {@code U+DCFF}), so the entry names no file; the stored-template lookup
+ * strips the byte as WordPress does.
  *
  * <p>Nothing is kept between calls, and no request makes it throw.
  */
