@@ -15,6 +15,7 @@ import java.util.Optional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteOptions;
+import org.quarkword.core.theme.Themes;
 import org.quarkword.posts.LinkBuilder;
 import org.quarkword.restwp.Arg;
 import org.quarkword.restwp.Endpoint;
@@ -63,7 +64,10 @@ public class IndexRoutes implements RestRouteProvider, RouteTable.NamespaceIndex
     SiteContext site;
 
     @Inject
-    SyntheticTheme theme;
+    ThemePermissions themePermissions;
+
+    @Inject
+    Themes themes;
 
     @ConfigProperty(name = "quarkus.oidc.enabled", defaultValue = "true")
     boolean oidcEnabled;
@@ -142,9 +146,12 @@ public class IndexRoutes implements RestRouteProvider, RouteTable.NamespaceIndex
         Links links = Links.none();
         if (selected.includes("_links") || selected.includes("_embedded")) {
             links = links.add("help", HELP);
-            // the active theme, href only, for the callers who may view it (so with the curie)
-            if (theme.mayViewActive(request)) {
-                links = links.add(ACTIVE_THEME, urls.route("/wp/v2/themes/" + SyntheticTheme.STYLESHEET));
+            // the current site's active theme, href only (its stylesheet as it is), for the callers who may view it
+            // (so with the curie)
+            if (themePermissions.mayViewActive(request)) {
+                links = links.add(
+                        ACTIVE_THEME,
+                        urls.route("/wp/v2/themes/" + themes.active().stylesheet()));
             }
             links = siteLogo(data, options, links);
             links = siteIcon(data, options, links);

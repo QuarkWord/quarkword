@@ -66,17 +66,36 @@ class ConfigDbTest {
     }
 
     @Test
-    void theRecordKeepsItsOwnNameAndDirectory() {
-        // another synthetic stylesheet leaves the record whole: its name, its directory and its link agree
+    void theRecordFollowsTheConfiguredStylesheet() {
+        // another synthetic stylesheet names the record, its directories, its link and the index's active theme link
         long editor = TestData.memberOfMain(Jdbc.dataSource(), "editor").value();
         Http.as("test-" + editor)
-                .get("/api/wp/v2/themes?status=active&_fields=stylesheet,template,stylesheet_uri,template_uri")
+                .get("/api/wp/v2/themes?status=active&_fields=stylesheet,template,stylesheet_uri,template_uri,_links")
                 .then()
                 .statusCode(200)
-                .body("[0].stylesheet", equalTo("quarkword"))
-                .body("[0].template", equalTo("quarkword"))
-                .body("[0].stylesheet_uri", equalTo("http://localhost/wp-content/themes/quarkword"))
-                .body("[0].template_uri", equalTo("http://localhost/wp-content/themes/quarkword"));
+                .body("[0].stylesheet", equalTo("qwclassic"))
+                .body("[0].template", equalTo("qwclassic"))
+                .body("[0].stylesheet_uri", equalTo("http://localhost/wp-content/themes/qwclassic"))
+                .body("[0].template_uri", equalTo("http://localhost/wp-content/themes/qwclassic"))
+                .body("[0]._links.self[0].href", equalTo("http://localhost/api/wp/v2/themes/qwclassic"))
+                .body("[0]._links.self[0].targetHints.allow", equalTo(List.of("GET")));
+        Http.as("test-" + editor)
+                .get("/api/wp/v2/themes/qwclassic")
+                .then()
+                .statusCode(200)
+                .body("stylesheet", equalTo("qwclassic"))
+                .body("status", equalTo("active"));
+        // the default name is no theme here: for the editor an inactive one, refused
+        Http.as("test-" + editor)
+                .get("/api/wp/v2/themes/quarkword")
+                .then()
+                .statusCode(403)
+                .body("code", equalTo("rest_cannot_view_themes"));
+        Http.as("test-" + editor)
+                .get("/api/")
+                .then()
+                .statusCode(200)
+                .body("_links.'wp:active-theme'[0].href", equalTo("http://localhost/api/wp/v2/themes/qwclassic"));
     }
 
     @Test

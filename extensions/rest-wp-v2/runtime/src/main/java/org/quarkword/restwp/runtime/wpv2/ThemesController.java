@@ -6,8 +6,13 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.Optional;
+import org.quarkword.core.theme.ActiveTheme;
+import org.quarkword.core.theme.ThemeInfo;
+import org.quarkword.core.theme.Themes;
+import org.quarkword.posts.LinkBuilder;
 import org.quarkword.restwp.Arg;
 import org.quarkword.restwp.Endpoint;
+import org.quarkword.restwp.Fields;
 import org.quarkword.restwp.PermissionResult;
 import org.quarkword.restwp.RestError;
 import org.quarkword.restwp.RestException;
@@ -20,15 +25,17 @@ import org.quarkword.restwp.runtime.CollectionItems;
 import org.quarkword.restwp.runtime.RestJson;
 
 /**
- * WordPress's themes routes over the one theme QuarkWord has, the {@link SyntheticTheme}: {@code /wp/v2/themes}
- * (one argument, {@code status}, a list of {@code active} and {@code inactive}, checked before the permission) and
- * {@code /wp/v2/themes/<stylesheet>} (one or two path segments, decoded once with the request path), GET only, no batching, no context
- * (the record is the same whatever context is asked for). A caller who switches themes or manages the network's sees
- * every list and item; any other caller who may edit posts of some type sees exactly {@code status=active} and the
- * active theme's item, and is refused anything else with {@code rest_cannot_view_themes}; everyone else is refused
- * with {@code rest_cannot_view_active_theme}. An item is looked up after the permission, so a theme manager's unknown
- * stylesheet is 404 {@code rest_theme_not_found}, with {@code Allow}. The collection answers {@code X-WP-Total} and
- * {@code X-WP-TotalPages} (always 1), never a pagination link.
+ * WordPress's themes routes over the installed themes ({@link Themes}: without a theme module, the one synthetic
+ * theme): {@code /wp/v2/themes} (one argument, {@code status}, a list of {@code active} and {@code inactive}, checked
+ * before the permission) lists them in their order, each {@code active} or {@code inactive} by the current site's
+ * active theme; {@code /wp/v2/themes/<stylesheet>} (one or two path segments, decoded once with the request path)
+ * answers one, its name compared exactly. GET only, no batching, no context (the record is the same whatever context
+ * is asked for). A caller who switches themes or manages the network's sees every list and item; any other caller who
+ * may edit posts of some type sees exactly {@code status=active} and the active theme's item, and is refused anything
+ * else with {@code rest_cannot_view_themes}; everyone else is refused with {@code rest_cannot_view_active_theme}. An
+ * item is looked up after the permission, so a theme manager's stylesheet that names no installed theme is 404
+ * {@code rest_theme_not_found}, with {@code Allow}. The collection answers {@code X-WP-Total} and
+ * {@code X-WP-TotalPages} (always 1), never a pagination link. The records and links are {@link ThemeRecords}'s.
  */
 @ApplicationScoped
 public class ThemesController implements RestRouteProvider {
@@ -312,10 +319,19 @@ public class ThemesController implements RestRouteProvider {
     private static final String CANNOT_VIEW_ACTIVE = "Sorry, you are not allowed to view the active theme.";
 
     @Inject
-    SyntheticTheme theme;
+    Themes themes;
+
+    @Inject
+    ThemePermissions permissions;
+
+    @Inject
+    ThemeRecords records;
 
     @Inject
     RestUrls urls;
+
+    @Inject
+    LinkBuilder permalinks;
 
     /** Right after the settings route, where WordPress registers them. */
     @Override
@@ -353,23 +369,23 @@ public class ThemesController implements RestRouteProvider {
     }
 
     private PermissionResult mayList(RestRequest request) {
-        if (theme.managesThemes(request)) {
+        if (permissions.managesThemes(request)) {
             return PermissionResult.allowed();
         }
         return onlyActive(request) ? activeOnly(request) : denied(request, "rest_cannot_view_themes", CANNOT_VIEW);
     }
 
     private PermissionResult mayRead(RestRequest request) {
-        if (theme.managesThemes(request)) {
+        if (permissions.managesThemes(request)) {
             return PermissionResult.allowed();
         }
-        return stylesheet(request).equals(SyntheticTheme.STYLESHEET)
+        return stylesheet(request).equals(themes.active().stylesheet())
                 ? activeOnly(request)
                 : denied(request, "rest_cannot_view_themes", CANNOT_VIEW);
     }
 
     private PermissionResult activeOnly(RestRequest request) {
-        return theme.mayViewActive(request)
+        return permissions.mayViewActive(request)
                 ? PermissionResult.allowed()
                 : denied(request, "rest_cannot_view_active_theme", CANNOT_VIEW_ACTIVE);
     }
@@ -388,14 +404,14 @@ public class ThemesController implements RestRouteProvider {
                 && status.get(0).textValue().equals("active");
     }
 
-    /** Whether the list asked for holds the active theme: no {@code status}, or one naming {@code active}. */
-    private static boolean listsActive(RestRequest request) {
-        JsonNode status = request.param("status").orElse(null);
-        if (status == null || !status.isArray()) {
+    /** Whether the list asked for takes a theme of this status: no {@code status}, or one naming it. */
+    private static boolean listed(RestRequest request, String status) {
+        JsonNode statuses = request.param("status").orElse(null);
+        if (statuses == null || !statuses.isArray()) {
             return true;
         }
-        for (JsonNode value : status) {
-            if (value.isTextual() && value.textValue().equals("active")) {
+        for (JsonNode value : statuses) {
+            if (value.isTextual() && value.textValue().equals(status)) {
                 return true;
             }
         }
@@ -411,21 +427,35 @@ public class ThemesController implements RestRouteProvider {
     }
 
     private RestResponse list(RestRequest request) {
+        ActiveTheme active = themes.active();
+        String siteUrl = permalinks.siteUrl();
         ArrayNode data = RestJson.NODES.arrayNode();
-        if (listsActive(request)) {
-            data.add(CollectionItems.inline(prepare(), request));
+        for (ThemeInfo theme : themes.installed()) {
+            boolean isActive = theme.stylesheet().equals(active.stylesheet());
+            if (listed(request, isActive ? "active" : "inactive")) {
+                data.add(CollectionItems.inline(prepare(theme, active, siteUrl, request), request));
+            }
         }
         return RestResponse.pagedAt(data, data.size(), 1, 1, request);
     }
 
     private RestResponse item(RestRequest request) {
-        if (!stylesheet(request).equals(SyntheticTheme.STYLESHEET)) {
+        Optional<ThemeInfo> theme = themes.find(stylesheet(request));
+        if (theme.isEmpty()) {
             throw new RestException(RestError.of("rest_theme_not_found", "Theme not found.", 404));
         }
-        return prepare();
+        return prepare(theme.get(), themes.active(), permalinks.siteUrl(), request);
     }
 
-    private RestResponse prepare() {
-        return RestResponse.ok(theme.record(urls)).withLinks(theme.links(urls));
+    private RestResponse prepare(ThemeInfo theme, ActiveTheme active, String siteUrl, RestRequest request) {
+        boolean isActive = theme.stylesheet().equals(active.stylesheet());
+        RestResponse response =
+                RestResponse.ok(records.record(theme, isActive ? Optional.of(active) : Optional.empty(), siteUrl));
+        // the links only when _links or _embedded is selected, as WordPress builds them
+        Fields.Selection selection = Fields.forResponse(request, SCHEMA);
+        if (selection.includes("_links") || selection.includes("_embedded")) {
+            response = response.withLinks(records.links(theme, isActive, request, urls));
+        }
+        return response;
     }
 }

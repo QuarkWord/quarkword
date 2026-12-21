@@ -21,13 +21,14 @@ import org.quarkword.core.UserId;
 import org.quarkword.restwp.runtime.RestJson;
 
 /**
- * The themes routes ({@code /wp/v2/themes}, {@code /wp/v2/themes/<stylesheet>}) serving the synthetic theme
- * {@code quarkword} as WordPress serves its active theme (Part G facts v01-v07): the record's fields in WordPress's
- * order with the recorded header values, the 24 theme supports of a theme declaring nothing, the site's own directory URL, the
- * 26 template types and 4 template part areas; WordPress's permission rule (the theme capabilities, else exactly
- * {@code status=active} or the active theme's own item for a caller who may edit posts of some type); validation
- * before permission; the item lookup after permission. Members of a site of its own: alice (administrator and super
- * admin), the editor bob, the author carol, the contributor dave and the subscriber erin.
+ * The themes routes ({@code /wp/v2/themes}, {@code /wp/v2/themes/<stylesheet>}) without a theme module: core's default
+ * theme interface installs one synthetic theme, {@code quarkword}, active on every site, and the routes serve it as
+ * WordPress serves its active theme (Part G facts v01-v07): the record's fields in WordPress's order with the recorded
+ * header values, the 24 theme supports of a theme declaring nothing, the site's own directory URL, the 26 template types
+ * and 4 template part areas; WordPress's permission rule (the theme capabilities, else exactly {@code status=active} or
+ * the active theme's own item for a caller who may edit posts of some type); validation before permission; the item
+ * lookup after permission. Members of a site of its own: alice (administrator and super admin), the editor bob, the
+ * author carol, the contributor dave and the subscriber erin.
  */
 class ThemesDbTest {
 
