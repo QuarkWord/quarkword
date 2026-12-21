@@ -212,7 +212,7 @@ p05 req15:body:/0/_embedded/replies D28 WordPress embeds the post's comments (no
 
 # D31: revisions have their own ids and one time; the harness normalises both sides' ids to refs (a revision's guid and slug included), and a zero GMT date cannot be provoked, so no scenario shows it.
 none * D31 revision ids live in their own space and their four dates come from one time; ids compare as refs and the dates as {now}, and WordPress's null dates need a zero GMT date no scenario can make
-none * D30 the harness WordPress has theme templates while QuarkWord has none, and REST requests in the scenarios carry no preview_id/preview_nonce pair
+none * D30 the REST test application has no theme module, so it offers no page template, while the harness WordPress's active theme may offer some; the scenarios send only empty or stored template values, which both accept alike, and no preview_id/preview_nonce pair
 
 # D33, D34, D37: differences no scenario can show.
 none * D33 a preview needs WordPress's login cookie on one side and a QuarkWord preview session on the other, which no scenario gives both sides; preview_nonce values compare as {nonce}

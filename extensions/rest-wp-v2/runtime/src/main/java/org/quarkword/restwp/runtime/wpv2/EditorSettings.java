@@ -23,6 +23,7 @@ import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteOptions;
 import org.quarkword.core.UserId;
 import org.quarkword.core.theme.ActiveTheme;
+import org.quarkword.core.theme.PageTemplateCatalog;
 import org.quarkword.core.theme.ThemeSupportSet;
 import org.quarkword.core.theme.Themes;
 import org.quarkword.posts.AutosaveOverlay;
@@ -127,6 +128,9 @@ public class EditorSettings {
     @Inject
     LinkBuilder permalinks;
 
+    @Inject
+    PageTemplateCatalog templates;
+
     /**
      * The admin screens' path below each site, the admin module's setting: present only when a module that declares
      * it is installed (QuarkWord refuses an undeclared {@code quarkword.*} key), so this module reads it without
@@ -193,7 +197,7 @@ public class EditorSettings {
         settings.set("enableCustomLineHeight", recorded("enableCustomLineHeight"));
         settings.set("enableCustomSpacing", recorded("enableCustomSpacing"));
         settings.set("enableCustomUnits", recorded("enableCustomUnits"));
-        settings.putArray("availableTemplates");
+        settings.set("availableTemplates", availableTemplates(type));
         settings.put("disablePostFormats", !theme.has("post-formats"));
         settings.put("titlePlaceholder", "Add title");
         settings.put("bodyPlaceholder", "Type / to choose a block");
@@ -222,6 +226,22 @@ public class EditorSettings {
         settings.put("canUpdateBlockBindings", true);
         settings.put("canEditCSS", capabilities.can(request.identity(), "edit_css", Optional.empty()));
         return settings;
+    }
+
+    /**
+     * The templates the editor offers a post of {@code type}: WordPress's default entry ({@code ""}, "Default
+     * template") first, then the page templates the active theme offers the type, in their order; an empty list when
+     * the theme offers none.
+     */
+    private JsonNode availableTemplates(PostTypeDefinition type) {
+        Map<String, String> offered = templates.pageTemplates(type.key());
+        if (offered.isEmpty()) {
+            return RestJson.NODES.arrayNode();
+        }
+        ObjectNode available = RestJson.NODES.objectNode();
+        available.put("", "Default template");
+        offered.forEach(available::put);
+        return available;
     }
 
     /**

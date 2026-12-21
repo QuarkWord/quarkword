@@ -17,8 +17,8 @@ import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.TaxonomyDefinition;
+import org.quarkword.core.theme.PageTemplateCatalog;
 import org.quarkword.lib.wprestschema.Sanitized;
-import org.quarkword.posts.PageTemplates;
 import org.quarkword.posts.PostPermissions;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.runtime.Slugs;
@@ -570,14 +570,18 @@ final class PostSchema {
      * sanitized, with WordPress's own rules where it has them: {@code slug} is sanitized as a title; {@code title},
      * {@code content} and {@code excerpt} take a string or an object and are neither checked nor sanitized;
      * {@code status} passes when it equals the stored post's status, else it must be one of the schema's;
-     * {@code template} passes when it is empty in PHP's sense or equals the stored post's template, else it must be
-     * one of the templates offered for the type (none without a theme: "template is not one of ."); {@code meta}
-     * must be an object or a list and is not sanitized here; a taxonomy's term ids are kept once each, at most
-     * {@value ListArgs#MAX_ITEMS} distinct ones.
+     * {@code template} passes when it is empty in PHP's sense or is a text equal to the stored post's template (a
+     * stored {@code default} or {@code 0} reads as none), else it must be a key of the page templates
+     * {@code templates} offers for the type, read when the value is checked (refused with the offered keys:
+     * "template is not one of a, b.");
+     * {@code meta} must be an object or a list and is not sanitized here; a taxonomy's term ids are kept once each,
+     * at most {@value ListArgs#MAX_ITEMS} distinct ones.
      *
      * @param stored the post being changed, read when a value is checked; empty for a create
+     * @param templates the page templates the current site's active theme offers
      */
-    static List<Arg> writeArgs(PostRoutes routes, Supplier<Optional<PostSnapshot>> stored) {
+    static List<Arg> writeArgs(
+            PostRoutes routes, Supplier<Optional<PostSnapshot>> stored, PageTemplateCatalog templates) {
         List<Arg> args = new ArrayList<>();
         Set<String> termBases = new HashSet<>();
         routes.taxonomies().forEach(taxonomy -> termBases.add(PostRoutes.base(taxonomy)));
@@ -627,7 +631,8 @@ final class PostSchema {
                                     Optional.empty(),
                                     Arg.Phase.VALIDATE,
                                     Optional.empty(),
-                                    Optional.of(value -> validTemplate(value, stored)));
+                                    Optional.of(value ->
+                                            validTemplate(value, stored, () -> templates.pageTemplates(routes.key()))));
                         case "meta" -> MetaFields.arg(schema);
                         default ->
                             termBases.contains(name)
@@ -675,16 +680,25 @@ final class PostSchema {
         return true;
     }
 
-    private static boolean validTemplate(JsonNode value, Supplier<Optional<PostSnapshot>> stored) {
+    private static boolean validTemplate(
+            JsonNode value, Supplier<Optional<PostSnapshot>> stored, Supplier<Map<String, String>> offered) {
         if (PhpValues.isEmpty(value)) {
             return true;
         }
         String text = PhpValues.toPhpString(value);
-        if (stored.get().map(post -> PageTemplates.of(post).equals(text)).orElse(false)) {
+        // the stored value passes only as text: WordPress compares it strictly, so the number 77 is not "77"
+        if (value.isTextual()
+                && stored.get()
+                        .map(post -> PostFields.template(post).equals(value.textValue()))
+                        .orElse(false)) {
             return true;
         }
-        // no theme offers templates yet, so no other value is one of them
-        throw new RestException(RestError.noStatus("rest_invalid_param", "template is not one of ."));
+        Map<String, String> templates = offered.get();
+        if (templates.containsKey(text)) {
+            return true;
+        }
+        throw new RestException(RestError.noStatus(
+                "rest_invalid_param", "template is not one of " + String.join(", ", templates.keySet()) + "."));
     }
 
     private static Arg write(String name, ObjectNode schema, Optional<UnaryOperator<JsonNode>> sanitize) {

@@ -21,6 +21,7 @@ import org.quarkword.core.PostId;
 import org.quarkword.core.PostStatusDefinition;
 import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.SiteContext;
+import org.quarkword.core.theme.PageTemplateCatalog;
 import org.quarkword.posts.PostPasswords;
 import org.quarkword.posts.PostPermissions;
 import org.quarkword.posts.PostSnapshot;
@@ -116,6 +117,9 @@ public class PostsController implements RestRouteProvider {
 
     @Inject
     SiteContext site;
+
+    @Inject
+    PageTemplateCatalog templates;
 
     @Inject
     ItemReads reads;
@@ -239,7 +243,7 @@ public class PostsController implements RestRouteProvider {
                         .allowBatch(true)
                         .build())
                 .endpoint(Endpoint.of("POST")
-                        .args(PostSchema.writeArgs(post, Optional::empty))
+                        .args(PostSchema.writeArgs(post, Optional::empty, templates))
                         .permission(request -> mayCreate(post, request))
                         .handler(request -> create(post, request))
                         .allowBatch(true)
@@ -255,7 +259,7 @@ public class PostsController implements RestRouteProvider {
                         .allowBatch(true)
                         .build())
                 .endpoint(Endpoint.of("POST", "PUT", "PATCH")
-                        .args(PostSchema.writeArgs(post, () -> updateChecks.storedWhileChecking(post)))
+                        .args(PostSchema.writeArgs(post, () -> updateChecks.storedWhileChecking(post), templates))
                         .permission(request -> updateChecks.update(post, request))
                         .handler(request -> update(post, request))
                         .allowBatch(true)

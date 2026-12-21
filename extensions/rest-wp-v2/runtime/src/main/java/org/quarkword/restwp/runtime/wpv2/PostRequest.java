@@ -47,7 +47,7 @@ import org.quarkword.security.UserProfiles;
  * @param sticky whether the post is to be sticky, when the type is {@code post} and the request says
  * @param featuredMedia the requested featured image, when the type has one and the request names it
  * @param format the requested format, when the type has formats and the request names one
- * @param template the requested template, when the request has one
+ * @param template the requested template as PHP reads it, when the request has one
  * @param terms the requested term ids by taxonomy key, for the type's REST taxonomies the request names
  * @param meta the requested registered meta, when the request has it
  * @param datesCleared whether an update clears the post's dates (a null {@code date} or {@code date_gmt}): the post is
@@ -183,7 +183,7 @@ record PostRequest(
                                 .orElse(OptionalLong.empty())
                         : OptionalLong.empty(),
                 routes.has("format") ? nonEmptyText(request, "format") : Optional.empty(),
-                routes.has("template") ? template(request, stored) : Optional.empty(),
+                routes.has("template") ? template(request) : Optional.empty(),
                 terms(routes, request),
                 routes.has("meta") ? request.param("meta") : Optional.empty(),
                 datesCleared);
@@ -309,13 +309,9 @@ record PostRequest(
         return id;
     }
 
-    /** The template to store: on a create, one no theme offers becomes {@code ""}, so only that is left. */
-    private static Optional<String> template(RestRequest request, Optional<PostSnapshot> stored) {
-        Optional<String> template = request.param("template").map(PhpValues::toPhpString);
-        if (stored.isEmpty()) {
-            return template.map(value -> "");
-        }
-        return template;
+    /** The requested template as PHP reads it; a create keeps it only when offered (the writer's check). */
+    private static Optional<String> template(RestRequest request) {
+        return request.param("template").map(PhpValues::toPhpString);
     }
 
     /** The requested ids of each REST taxonomy of the type whose base the request names, positive ones once each. */

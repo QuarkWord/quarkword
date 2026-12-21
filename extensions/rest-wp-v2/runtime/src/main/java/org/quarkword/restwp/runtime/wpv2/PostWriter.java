@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteContext;
+import org.quarkword.core.theme.PageTemplateCatalog;
 import org.quarkword.posts.FeaturedImages;
 import org.quarkword.posts.PageTemplates;
 import org.quarkword.posts.PostChanges;
@@ -49,6 +50,9 @@ class PostWriter {
     PageTemplates templates;
 
     @Inject
+    PageTemplateCatalog offered;
+
+    @Inject
     Terms terms;
 
     @Inject
@@ -71,13 +75,14 @@ class PostWriter {
     Instance<RevisionHistory> revisions;
 
     /**
-     * Creates the post, then makes it sticky (a post asked to be), sets its featured image, format and template,
-     * replaces its terms of each taxonomy the request names (ids of no term of the taxonomy are skipped) and writes
-     * the registered meta the request names; answers the post as stored at the end. The steps after the insert but the
-     * meta run as the system, as WordPress runs them without asking again whether the caller may edit the new post:
-     * the create check, the assign check of the named terms included, has passed; the meta is written as the caller,
-     * whose permission each key checks. Any error rolls everything back: the posts module's refusal of the post is
-     * WordPress's insert error (500 for {@code db_insert_error}, else 400), a meta key's error is the meta step's.
+     * Creates the post, then makes it sticky (a post asked to be), sets its featured image, format and template (a
+     * template the active theme does not offer the type is stored as {@code ""}), replaces its terms of each taxonomy
+     * the request names (ids of no term of the taxonomy are skipped) and writes the registered meta the request names;
+     * answers the post as stored at the end. The steps after the insert but the meta run as the system, as WordPress
+     * runs them without asking again whether the caller may edit the new post: the create check, the assign check of
+     * the named terms included, has passed; the meta is written as the caller, whose permission each key checks. Any
+     * error rolls everything back: the posts module's refusal of the post is WordPress's insert error (500 for
+     * {@code db_insert_error}, else 400), a meta key's error is the meta step's.
      */
     @Transactional
     PostSnapshot create(PostRoutes routes, PostRequest prepared, RestRequest request) {
@@ -102,7 +107,9 @@ class PostWriter {
                 formats.set(id, prepared.format().get());
             }
             if (prepared.template().isPresent()) {
-                templates.set(id, prepared.template().get());
+                // a new post keeps only a template its type is offered; anything else, "0" included, stores none
+                String template = prepared.template().get();
+                templates.set(id, offered.pageTemplates(routes.key()).containsKey(template) ? template : "");
             }
             replaceTerms(id, prepared);
         } catch (PostException refused) {

@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
+import org.quarkword.core.theme.PageTemplateCatalog;
 import org.quarkword.posts.PostPermissions;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.restwp.Arg;
@@ -268,8 +269,8 @@ final class MediaSchema {
      * {@code generate_sub_sizes} and {@code convert_format}, booleans defaulting to true, then {@code url}, checked
      * with {@code allowedUrl}.
      */
-    static List<Arg> createArgs(PostRoutes routes, Predicate<String> allowedUrl) {
-        List<Arg> args = new ArrayList<>(writeArgs(routes, Optional::empty));
+    static List<Arg> createArgs(PostRoutes routes, Predicate<String> allowedUrl, PageTemplateCatalog templates) {
+        List<Arg> args = new ArrayList<>(writeArgs(routes, Optional::empty, templates));
         args.add(flag("generate_sub_sizes", "Whether to generate image sub sizes."));
         args.add(flag("convert_format", "Whether to convert image formats."));
         args.add(urlArg(allowedUrl));
@@ -306,8 +307,9 @@ final class MediaSchema {
     }
 
     /** The update arguments: the schema's writable properties ({@link #writeArgs}), without defaults. */
-    static List<Arg> updateArgs(PostRoutes routes, Supplier<Optional<PostSnapshot>> stored) {
-        return writeArgs(routes, stored);
+    static List<Arg> updateArgs(
+            PostRoutes routes, Supplier<Optional<PostSnapshot>> stored, PageTemplateCatalog templates) {
+        return writeArgs(routes, stored, templates);
     }
 
     /**
@@ -315,9 +317,10 @@ final class MediaSchema {
      * {@code description} take a string or an object and are neither checked nor sanitized, as {@code title};
      * {@code alt_text} must be a string and is sanitized as a text field; {@code post} is an integer.
      */
-    private static List<Arg> writeArgs(PostRoutes routes, Supplier<Optional<PostSnapshot>> stored) {
+    private static List<Arg> writeArgs(
+            PostRoutes routes, Supplier<Optional<PostSnapshot>> stored, PageTemplateCatalog templates) {
         List<Arg> args = new ArrayList<>();
-        for (Arg arg : PostSchema.writeArgs(routes, stored)) {
+        for (Arg arg : PostSchema.writeArgs(routes, stored, templates)) {
             args.add(
                     switch (arg.name()) {
                         case "caption", "description" ->

@@ -14,6 +14,7 @@ import org.quarkword.core.PostId;
 import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteFeatureDisabledException;
+import org.quarkword.core.theme.PageTemplateCatalog;
 import org.quarkword.media.ImageSizes;
 import org.quarkword.media.Media;
 import org.quarkword.media.MediaFeature;
@@ -110,6 +111,9 @@ public class MediaController implements RestRouteProvider, MediaRoutesPresent {
     SiteContext site;
 
     @Inject
+    PageTemplateCatalog templates;
+
+    @Inject
     MediaReads reads;
 
     @Inject
@@ -187,7 +191,7 @@ public class MediaController implements RestRouteProvider, MediaRoutesPresent {
                         .allowBatch(false)
                         .build())
                 .endpoint(Endpoint.of("POST")
-                        .args(MediaSchema.createArgs(media, fetcher::allowed))
+                        .args(MediaSchema.createArgs(media, fetcher::allowed, templates))
                         .permission(this::mayCreate)
                         .handler(request -> create(media, request))
                         .allowBatch(false)
@@ -203,7 +207,7 @@ public class MediaController implements RestRouteProvider, MediaRoutesPresent {
                         .allowBatch(false)
                         .build())
                 .endpoint(Endpoint.of("POST", "PUT", "PATCH")
-                        .args(MediaSchema.updateArgs(media, this::storedWhileChecking))
+                        .args(MediaSchema.updateArgs(media, this::storedWhileChecking, templates))
                         .permission(request -> mayUpdate(media, request))
                         .handler(request -> update(media, request))
                         .allowBatch(false)

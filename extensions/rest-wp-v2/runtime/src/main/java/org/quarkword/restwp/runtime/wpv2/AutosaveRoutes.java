@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import org.quarkword.core.SiteContext;
+import org.quarkword.core.theme.PageTemplateCatalog;
 import org.quarkword.posts.MetaKeyDefinition;
 import org.quarkword.posts.PostException;
 import org.quarkword.posts.PostPermissions;
@@ -103,6 +104,9 @@ class AutosaveRoutes implements TypeRouteExtension.Autosaves {
     @Inject
     PostFields postFields;
 
+    @Inject
+    PageTemplateCatalog templates;
+
     /** Registers the two routes of {@code post}'s type, after the type's revisions routes. */
     @Override
     public void register(RouteRegistry routes, PostRoutes post) {
@@ -117,7 +121,7 @@ class AutosaveRoutes implements TypeRouteExtension.Autosaves {
                         .handler(request -> list(post, schema, request))
                         .build())
                 .endpoint(Endpoint.of("POST")
-                        .args(PostSchema.writeArgs(post, () -> updateChecks.storedWhileChecking(post)))
+                        .args(PostSchema.writeArgs(post, () -> updateChecks.storedWhileChecking(post), templates))
                         .permission(request -> mayCreate(post, request))
                         .handler(request -> create(post, schema, request))
                         .build())

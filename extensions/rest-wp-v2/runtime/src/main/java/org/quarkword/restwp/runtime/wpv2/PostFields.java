@@ -94,6 +94,15 @@ class PostFields {
     private static final String BLOCK_DELIMITER = "<!-- wp:";
 
     /**
+     * The post's template as WordPress's {@code get_page_template_slug} reads it: the stored value, or {@code ""} when
+     * that is empty in PHP's sense ({@code ""}, {@code "0"}) or {@code default}.
+     */
+    static String template(PostSnapshot post) {
+        String template = PageTemplates.of(post);
+        return template.isEmpty() || template.equals("0") || template.equals(DEFAULT_TEMPLATE) ? "" : template;
+    }
+
+    /**
      * The rendering of one post for a REST field: the post as WordPress's global post, outside the loop of the main
      * query, with the request's excerpt length, scheme and query string (as {@code $_GET} holds it, which a block in
      * the content reads); a post's password counts as given when {@code given} says so.
@@ -351,8 +360,7 @@ class PostFields {
             data.put("sticky", post.sticky());
         }
         if (fields.includes("template")) {
-            String template = PageTemplates.of(post);
-            data.put("template", template.equals(DEFAULT_TEMPLATE) ? "" : template);
+            data.put("template", template(post));
         }
         if (routes.has("format") && fields.includes("format")) {
             data.put("format", termReads.format(post.id()));
