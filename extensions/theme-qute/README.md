@@ -17,6 +17,48 @@ The extension brings `quarkword-core`, `quarkword-persistence`, `quarkword-lib-w
 
 ## Using it
 
+### Installing themes
+
+Themes are found when the application is built, in two kinds of theme root:
+- the folder `META-INF/quarkword/themes/` of the application (its `src/main/resources`) and of each dependency. A jar
+  holding that folder is read whether or not it has a Jandex index, so a theme can ship as a plain jar. Its files are
+  read from the class path, also in a native executable;
+- each directory listed in `quarkword.theme.directories`. Its files are read from disk when the application runs, at
+  the place the build found them.
+
+Each root is read as WordPress reads `wp-content/themes`:
+- A sub-directory with a `style.css` is a theme, named by its directory (the stylesheet). One without is a group: its
+  sub-directories with a `style.css` are themes named `group/theme`. Directories whose name starts with a dot, and
+  `CVS`, are skipped, at the top of the root as in WordPress and inside a group too (D7).
+- Themes are listed in the byte order of `<stylesheet>/style.css`, so a non-ASCII name comes after every ASCII one
+  that shares its start.
+- The `Template` header names the parent theme, matched with its case: the directory of that name in the same root
+  when it holds `index.php` or `qute/index.html`, then the one of that name beside the theme in its group under the
+  same rule, then any installed theme of exactly that name.
+- A theme without a parent needs `templates/index.html`, `block-templates/index.html`, `index.php` or
+  `qute/index.html`. Only the presence of `index.php` counts; QuarkWord never reads a PHP file.
+- A theme is a block theme when it or its parent has a `templates/index.html` or `block-templates/index.html` file.
+  Its templates and parts are in `block-templates` and `block-template-parts` when its own directory has either,
+  else in `templates` and `parts`.
+- The screenshot is the first of `screenshot.png`, `.gif`, `.jpg`, `.jpeg`, `.webp` and `.avif` in the theme's own
+  directory; a child theme does not show its parent's.
+- A theme's files are its regular files, except those with a path segment starting with a dot (`.git/config`,
+  `assets/.env`). A symbolic link is followed only when its target is inside the theme (for a theme directory, inside
+  the root); any other link is left out, with a warning in the build log (D7).
+
+The build fails on a broken theme with WordPress's message and the place of the theme's `style.css` (D2):
+- "The parent theme is missing. Please install the "x" parent theme.";
+- "The theme defines itself as its parent theme. Please check the Template header.";
+- "The "x" theme is not a valid parent theme." (the parent has a parent of its own);
+- "Template is missing. Standalone themes need to have a templates/index.html or index.php template file. Child
+  themes need to have a Template header in the style.css stylesheet.";
+- "Stylesheet is missing." (a directory holding neither a `style.css` nor a theme).
+
+It also fails on a `theme.json` that is not a JSON object, on a stylesheet installed in two places, on a theme past
+the build's bounds (more than 20,000 files and directories, more than 32 directory levels, or a `theme.json` or
+`quarkword-theme.json` over 4 MiB), and when the default theme is not clear (below); all of these are D2. Only the
+first 8,192 bytes of a `style.css` are read, whatever its size.
+
 ### File headers
 
 `org.quarkword.theme.FileHeaders.read(bytes, headers)` is WordPress's `get_file_data`, the reader of the header comment
@@ -61,10 +103,21 @@ WordPress's `WP_Theme` does.
 - A theme whose Name is one of WordPress's bundled default themes' names but that lives in another directory gets
   `/<directory>` appended to its Name.
 
+## Configuration
+
+Fixed when the application is built; every key is checked with the other `quarkword.*` keys.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `quarkword.theme.directories` | none | Directories of themes on disk, each read as a theme root. A relative path is taken from the directory the build runs in; the application reads the files at the absolute place the build found them. |
+| `quarkword.theme.default` | the only installed theme | The stylesheet of the default theme. It must name an installed theme, and it is needed when more than one theme is installed. With no theme installed, the build fails. |
+
 ## Differences from WordPress
 
-Labels D1 to D5 are reserved for the rows of the theme index, the theme declaration and the active theme.
+Labels D1 and D3 to D5 are reserved for the rows of the theme declaration and the active theme; D8 is held in reserve.
 
 | Label | Difference |
 |---|---|
+| D2 | A theme WordPress would keep but that breaks later stops the build instead, so it is never installed: a broken theme (missing or invalid parent, a theme naming itself, a third generation, no index template, no `style.css`), with WordPress's message; a `theme.json` that is not a JSON object (an empty one included); one stylesheet installed in two places; a theme over the build's bounds (20,000 files and directories, 32 directory levels, a `theme.json` or `quarkword-theme.json` over 4 MiB); and a default theme that is not clear. WordPress keeps such a theme, hides a broken one from theme lists and still answers a single REST lookup of it, and fails or renders broken output when it is used. |
 | D6 | A byte sequence in a `style.css` header that is not UTF-8 (a Latin-1 byte, or a character cut at the 8,192-byte limit) reads as one `?` per invalid sequence (each maximal invalid part: two Latin-1 bytes give `??`), as WordPress's REST JSON prints it. WordPress keeps the raw bytes, so its HTML pages carry them as they are; QuarkWord never writes bytes that are not UTF-8 into a page. |
+| D7 | Symbolic links that point outside a theme (or, for a theme directory, outside its theme root) are not followed, and a directory inside a group whose name starts with a dot or is `CVS` is not a theme. WordPress follows such links, and skips dot-named and `CVS` directories only at the top of a theme root: inside a group it installs them as themes (`group/.hid`, `group/CVS`). QuarkWord's theme file route never serves such paths, so it does not install them; a group holding only such a directory fails the build as a directory without a `style.css`. |

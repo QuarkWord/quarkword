@@ -1,15 +1,134 @@
 package org.quarkword.theme.deployment;
 
+import io.quarkus.arc.deployment.SyntheticBeanBuildItem;
+import io.quarkus.arc.deployment.ValidationPhaseBuildItem.ValidationErrorBuildItem;
+import io.quarkus.deployment.ApplicationArchive;
+import io.quarkus.deployment.annotations.BuildProducer;
 import io.quarkus.deployment.annotations.BuildStep;
+import io.quarkus.deployment.annotations.ExecutionTime;
+import io.quarkus.deployment.annotations.Record;
+import io.quarkus.deployment.builditem.AdditionalApplicationArchiveMarkerBuildItem;
+import io.quarkus.deployment.builditem.ApplicationArchivesBuildItem;
 import io.quarkus.deployment.builditem.FeatureBuildItem;
+import io.quarkus.deployment.builditem.HotDeploymentWatchedFileBuildItem;
+import io.quarkus.deployment.builditem.nativeimage.NativeImageResourceBuildItem;
+import jakarta.inject.Singleton;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import org.jboss.logging.Logger;
+import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
+import org.quarkword.theme.runtime.RecordedTheme;
+import org.quarkword.theme.runtime.RecordedThemes;
+import org.quarkword.theme.runtime.ThemeBuildConfig;
+import org.quarkword.theme.runtime.ThemeRecorder;
 
 /** The build steps of the theme module. */
 class ThemeQuteProcessor {
 
     static final String FEATURE = "quarkword-theme-qute";
 
+    private static final Logger LOG = Logger.getLogger(ThemeQuteProcessor.class);
+
+    /** The most characters of one recorded string part: well under the 65,535 bytes of a class file constant. */
+    static final int RECORDED_PART = 16_000;
+
     @BuildStep
     FeatureBuildItem feature() {
         return new FeatureBuildItem(FEATURE);
+    }
+
+    @BuildStep
+    QuarkWordConfigKeysBuildItem configKeys() {
+        return QuarkWordConfigKeysBuildItem.of("theme-qute", "quarkword.theme", ThemeBuildConfig.class);
+    }
+
+    /** A jar holding themes is an application archive, with or without a Jandex index. */
+    @BuildStep
+    AdditionalApplicationArchiveMarkerBuildItem themeArchives() {
+        return new AdditionalApplicationArchiveMarkerBuildItem(ThemeIndexer.THEMES_PATH);
+    }
+
+    /**
+     * Indexes the themes of every application archive (the application included) and of every configured directory,
+     * fails the build on each broken theme, and records the index for the running application.
+     */
+    @BuildStep
+    @Record(ExecutionTime.STATIC_INIT)
+    void themes(
+            ThemeRecorder recorder,
+            ApplicationArchivesBuildItem archives,
+            ThemeBuildConfig config,
+            BuildProducer<SyntheticBeanBuildItem> beans,
+            BuildProducer<ValidationErrorBuildItem> errors,
+            BuildProducer<NativeImageResourceBuildItem> resources,
+            BuildProducer<HotDeploymentWatchedFileBuildItem> watched) {
+        List<ThemeIndexer.ScannedRoot> scanned = new ArrayList<>();
+        for (ApplicationArchive archive : archives.getAllArchives()) {
+            String origin =
+                    archiveName(archive, archive == archives.getRootArchive()) + "!/" + ThemeIndexer.THEMES_PATH;
+            archive.accept(tree -> {
+                Path base = tree.getPath(ThemeIndexer.THEMES_PATH);
+                if (base != null) {
+                    scanned.add(ThemeIndexer.scan(new ThemeRoot(origin, base, true), ThemeIndexer.Limits.DEFAULT));
+                }
+            });
+        }
+        for (String directory : config.directories().orElse(List.of())) {
+            Path base = Path.of(directory).toAbsolutePath().normalize();
+            scanned.add(ThemeIndexer.scan(new ThemeRoot(base.toString(), base, false), ThemeIndexer.Limits.DEFAULT));
+        }
+        ThemeIndexer.Result result = ThemeIndexer.resolve(scanned, config.defaultTheme());
+        result.warnings().forEach(LOG::warn);
+        for (String problem : result.problems()) {
+            errors.produce(new ValidationErrorBuildItem(new IllegalStateException("QuarkWord theme: " + problem)));
+        }
+
+        List<RecordedTheme> themes = new ArrayList<>();
+        List<String> jarFiles = new ArrayList<>();
+        for (IndexedTheme indexed : result.themes()) {
+            RecordedTheme theme = indexed.theme();
+            themes.add(theme);
+            for (String file : theme.files()) {
+                String path = theme.location() + "/" + file;
+                if (theme.jar()) {
+                    jarFiles.add(path);
+                }
+                watched.produce(new HotDeploymentWatchedFileBuildItem(path));
+            }
+        }
+        if (!jarFiles.isEmpty()) {
+            resources.produce(new NativeImageResourceBuildItem(jarFiles));
+        }
+        String json = new RecordedThemes(themes, result.defaultStylesheet()).toJson();
+        beans.produce(SyntheticBeanBuildItem.configure(RecordedThemes.class)
+                .scope(Singleton.class)
+                .unremovable()
+                .supplier(recorder.themes(parts(json)))
+                .done());
+    }
+
+    private static String archiveName(ApplicationArchive archive, boolean root) {
+        if (root) {
+            return "the application";
+        }
+        return archive.getKey() != null
+                ? archive.getKey().toString()
+                : archive.getResolvedPaths().toString();
+    }
+
+    /** The text in consecutive parts of at most {@link #RECORDED_PART} characters, never splitting a surrogate pair. */
+    static List<String> parts(String text) {
+        List<String> parts = new ArrayList<>();
+        int start = 0;
+        while (start < text.length()) {
+            int end = Math.min(text.length(), start + RECORDED_PART);
+            if (end < text.length() && Character.isHighSurrogate(text.charAt(end - 1))) {
+                end--;
+            }
+            parts.add(text.substring(start, end));
+            start = end;
+        }
+        return parts;
     }
 }

@@ -1,0 +1,2 @@
+{ "version": 3, "templateParts": [ { "area": "footer", "name": "header", "title": "Child Header As Footer" } ],
+  "customTemplates": [ { "name": "page-narrow", "title": "Child Narrow" } ] }

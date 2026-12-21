@@ -1,0 +1,3 @@
+{ "version": 3, "settings": { "layout": { "contentSize": "640px", "wideSize": "1000px" } },
+  "templateParts": [ { "area": "header", "name": "header", "title": "Parent Header" }, { "area": "footer", "name": "footer", "title": "Parent Footer" } ],
+  "customTemplates": [ { "name": "page-wide", "title": "Parent Wide", "postTypes": ["page"] } ] }
