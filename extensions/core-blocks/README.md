@@ -939,16 +939,23 @@ no-results and total) each build the query from the block context's `query` and 
   block-hooks pass the pattern registry runs, is rendered with `do_blocks`, and the rendered markup then gets
   `autoembed`; no shortcode or other content filter runs.
 - `core/template-part` (`TemplatePartRenderer`): `<tag wrapper>content</tag>` for the template part its `slug`
-  names. The `slug` must be a text, and the `theme` the active stylesheet exactly (an absent theme, or one that is no
-  text, is the active stylesheet; `""` or any other text writes nothing). The part is the newest published
-  `wp_template_part` whose `wp_theme` term is named as that theme (by name, ignoring case, whatever the term's slug,
-  as WordPress's query compares it on MySQL; accents and other collation equivalences are not folded) and whose slug
-  is the given one sanitized as a slug from a URL (`../header`, `HEADER` and `" header "` find `header`), with its content after the block-hooks pass for the part and the name of its
-  first area term; else the theme's file part from `TemplatePartFiles` (asked only for a slug that is not empty and
-  passes WordPress's `validate_file`), which the theme module provides (without it, no file part is found: D76). A
-  draft, pending, private or trashed part is never used, whoever views; no part writes nothing. The block is guarded for the request
-  by `theme//slug` with the slug as written, only while the part's blocks render: a part holding itself, or a ring
-  of parts, shows each once, and the guarded copy writes nothing (a debug install of WordPress that displays errors
+  names. The `slug` must be a text, and the `theme` the active stylesheet exactly, or the stylesheet the active theme
+  declares itself compatible with (`compatibleWith`), which counts as the active stylesheet (an absent theme, or one
+  that is no text, is the active stylesheet; `""` or any other text writes nothing). The part is the newest published
+  `wp_template_part` (the one stored first among equal dates) whose `wp_theme` term is named exactly as the active
+  stylesheet or the stylesheet it is compatible with (by name, whatever the term's slug), read through the taxonomy
+  module's `ThemeTermPosts`, and whose stored slug is exactly the given one sanitized as a query slug (`../header`,
+  `HEADER` and `" header "` find `header`), with its content after the block-hooks pass for the part and the name of
+  its first area term; else the active theme's file part from `TemplatePartFiles` (asked for the stylesheet, only for
+  a slug that is not empty and passes WordPress's `validate_file`), which the theme module provides (without it, no
+  file part is found: D76). A draft, pending, private or trashed part is never used, whoever views; no part writes
+  nothing. Theme names and stored slugs are compared exactly on both databases; WordPress compares them under its
+  MySQL collation, which ignores case and accents, so a part under a term named `QWHybrid` or `qwhýbrid`, or one
+  whose stored slug is `HEADER`, is `qwhybrid`'s `header` part there and no part here (a longer name such as
+  `qwhybridé` is none in either). This is an open gap of the collation, not a chosen difference. The block is
+  guarded for the request by `theme//slug` with the slug as written, only while the part's blocks render: a part
+  holding itself, or a ring of parts, shows each once, and the guarded copy writes nothing (a debug install of
+  WordPress that displays errors
   prints a message there); past the request's render budget (blocks-render D11) the block writes nothing. The content gets WordPress's block content filters (`shortcode_unautop`,
   `do_shortcode`, `do_blocks`, `wptexturize`, `convert_smilies`, the content tags in the `template_part_<area>`
   context, `autoembed`; no `wpautop`), and every `]]>` becomes `]]&gt;`. The area is the part's `header`, `footer` or
@@ -1087,7 +1094,8 @@ no-results and total) each build the query from the block context's `query` and 
   `always-shown` and the container's `hidden-by-default` for `overlayMenu: always`), the container `modal-N` (its id
   taken from the request's `wp_unique_id` counter after the blocks have rendered), its overlay colours (built as the
   navigation's own, the custom ones through `safecss_filter_attr`), the dialog, the close button and the content.
-  Its `overlay` attribute (`slug`, or `theme//slug` of the active theme, compared exactly; a value PHP calls empty, such
+  Its `overlay` attribute (`slug`, or `theme//slug` of the active theme or of the stylesheet it declares itself
+  compatible with, compared exactly; a value PHP calls empty, such
   as `"0"`, names none) names a template part
   found as template-part finds it (a published database part, else the theme's file part); its content goes through
   `shortcode_unautop` and `do_shortcode`, its blocks with a name render with the navigation's attributes as their

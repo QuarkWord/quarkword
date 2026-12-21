@@ -23,8 +23,9 @@ import org.quarkword.taxonomy.Terms;
 
 /**
  * A database template part's theme, on both databases, as WordPress 7.1.3 matches it (its php runs, with the
- * stylesheet's name put in): the part's {@code wp_theme} term is found by its name, ignoring case, whatever its slug.
- * The stylesheet here is {@code Divi}, a name that is not its own slug ({@code divi}).
+ * stylesheet's name put in): the part's {@code wp_theme} term is found by its name, whatever its slug. The name is
+ * compared exactly: WordPress's database collation also takes a name that differs only in case, which QuarkWord does
+ * not (see the module README). The stylesheet here is {@code Divi}, a name that is not its own slug ({@code divi}).
  */
 class TemplatePartThemeDbTest {
 
@@ -93,10 +94,9 @@ class TemplatePartThemeDbTest {
                                 + tp("slugonly") + "[end]",
                         Optional.empty())
                 .html();
-        // php: a term named as the stylesheet renders, in any case and whatever its slug; another name does not
-        assertThat(html)
-                .isEqualTo("[named]" + DIV + "NAMED</div>[odd]" + DIV + "ODD</div>[upper]" + DIV + "UPPER</div>"
-                        + "[slugonly][end]");
+        // php: a term named as the stylesheet renders, whatever its slug; another name does not, nor (compared
+        // exactly) a name in other case
+        assertThat(html).isEqualTo("[named]" + DIV + "NAMED</div>[odd]" + DIV + "ODD</div>[upper][slugonly][end]");
         // the theme attribute itself must still be the stylesheet exactly
         assertThat(CoreRenders.doBlocks(
                                 rendering,

@@ -5,13 +5,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
 import java.lang.reflect.Proxy;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.TemplatePartFiles;
+import org.quarkword.core.PostId;
 import org.quarkword.posts.Posts;
 import org.quarkword.taxonomy.Terms;
+import org.quarkword.taxonomy.ThemeTermPosts;
 
 /** The template part helpers against WordPress 7.1.3's {@code validate_file}, {@code tag_escape} and area tags. */
 class TemplatePartsTest {
@@ -102,13 +106,42 @@ class TemplatePartsTest {
     }
 
     @Test
+    void theActiveThemesNames() {
+        // the stylesheet, then the stylesheet it is compatible with; an empty or repeated declaration adds nothing
+        assertThat(TemplateParts.themeNames("qwhybrid", Optional.empty())).containsExactly("qwhybrid");
+        assertThat(TemplateParts.themeNames("qwhybrid", Optional.of("qwlegacy")))
+                .containsExactly("qwhybrid", "qwlegacy");
+        assertThat(TemplateParts.themeNames("qwhybrid", Optional.of(""))).containsExactly("qwhybrid");
+        assertThat(TemplateParts.themeNames("qwhybrid", Optional.of("qwhybrid")))
+                .containsExactly("qwhybrid");
+        // a block's theme names the active theme exactly
+        assertThat(TemplateParts.namesActiveTheme("qwlegacy", "qwhybrid", Optional.of("qwlegacy")))
+                .isTrue();
+        assertThat(TemplateParts.namesActiveTheme("qwhybrid", "qwhybrid", Optional.of("qwlegacy")))
+                .isTrue();
+        assertThat(TemplateParts.namesActiveTheme("QWLegacy", "qwhybrid", Optional.of("qwlegacy")))
+                .isFalse();
+        assertThat(TemplateParts.namesActiveTheme("qwlegacy", "qwhybrid", Optional.empty()))
+                .isFalse();
+        assertThat(TemplateParts.namesActiveTheme("", "qwhybrid", Optional.of("")))
+                .isFalse();
+    }
+
+    @Test
     void aReadTheViewerMayNotMakeIsNoPart() {
-        // the published-part query refused (as Posts refuses a viewer who may not read the type): no database part,
-        // and the file lookup decides, as RenderScope.post reads a post it may not read
+        // the published part's read refused (as Posts refuses a viewer who may not read it): no database part, and the
+        // file lookup decides, as RenderScope.post reads a post it may not read
         for (RuntimeException refusal :
                 new RuntimeException[] {new ForbiddenException(), new UnauthorizedException()}) {
+            ThemeTermPosts themePosts = proxy(ThemeTermPosts.class, method -> {
+                if (method.equals("templates")) {
+                    return List.of(new ThemeTermPosts.ThemeTermPost(
+                            PostId.of(7), "header", "quarkword", Instant.parse("2026-01-01T00:00:00Z")));
+                }
+                throw new UnsupportedOperationException(method);
+            });
             Posts posts = proxy(Posts.class, method -> {
-                if (method.equals("query")) {
+                if (method.equals("find")) {
                     throw refusal;
                 }
                 throw new UnsupportedOperationException(method);
@@ -126,7 +159,9 @@ class TemplatePartsTest {
                 throw new UnsupportedOperationException(method);
             });
             assertThat(TemplateParts.find(
-                            "quarkword", "header", new TemplateParts.Sources(posts, terms, files, renders)))
+                            "quarkword",
+                            "header",
+                            new TemplateParts.Sources(posts, terms, themePosts, files, renders, List.of("quarkword"))))
                     .as(refusal.getClass().getSimpleName())
                     .isEmpty();
         }

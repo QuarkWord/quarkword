@@ -25,6 +25,7 @@ import org.quarkword.blocksrender.TemplatePartFiles;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.supports.BlockWrapper;
 import org.quarkword.core.PostId;
+import org.quarkword.core.theme.Themes;
 import org.quarkword.lib.wpblocks.Block;
 import org.quarkword.lib.wphtml.HtmlTagProcessor;
 import org.quarkword.posts.NavigationFallbacks;
@@ -32,6 +33,7 @@ import org.quarkword.posts.PostLookups;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
 import org.quarkword.taxonomy.Terms;
+import org.quarkword.taxonomy.ThemeTermPosts;
 
 /**
  * {@code core/navigation}, as WordPress's render callback writes it: {@code <nav wrapper>inner</nav>}, with the
@@ -66,7 +68,8 @@ import org.quarkword.taxonomy.Terms;
  *   <li>A responsive navigation ({@link NavigationMarkup#responsive}) writes the navigation's directives on the
  *       {@code <nav>} and writes the responsive container, whose
  *       {@code modal-N} id is taken after the blocks have rendered. Its {@code overlay} attribute ({@code slug} or
- *       {@code theme//slug}, the active theme only) names a template part ({@link TemplateParts#find}) whose content,
+ *       {@code theme//slug}, the active theme only, or the stylesheet the active theme declares itself compatible
+ *       with, which counts as the active stylesheet) names a template part ({@link TemplateParts#find}) whose content,
  *       after {@code shortcode_unautop} and {@code do_shortcode}, is parsed: its blocks with a name render with the
  *       navigation's attributes as their context, every navigation among them at any depth as a non-responsive one
  *       inside the overlay. When that output is not empty as PHP reads it, it is written in the container instead of
@@ -95,6 +98,7 @@ public class NavigationRenderer implements BlockRenderer {
     private final PostLookups lookups;
     private final RenderChains chains;
     private final ThemeSupports theme;
+    private final Themes themes;
     private final TemplateParts.Sources parts;
 
     @Inject
@@ -106,7 +110,9 @@ public class NavigationRenderer implements BlockRenderer {
             PostLookups lookups,
             RenderChains chains,
             ThemeSupports theme,
+            Themes themes,
             Terms terms,
+            ThemeTermPosts themePosts,
             TemplatePartFiles files) {
         this.renders = Objects.requireNonNull(renders, "renders");
         this.wrapper = Objects.requireNonNull(wrapper, "wrapper");
@@ -115,7 +121,8 @@ public class NavigationRenderer implements BlockRenderer {
         this.lookups = Objects.requireNonNull(lookups, "lookups");
         this.chains = Objects.requireNonNull(chains, "chains");
         this.theme = Objects.requireNonNull(theme, "theme");
-        this.parts = new TemplateParts.Sources(posts, terms, files, renders);
+        this.themes = Objects.requireNonNull(themes, "themes");
+        this.parts = new TemplateParts.Sources(posts, terms, themePosts, files, renders, List.of());
     }
 
     @Override
@@ -282,10 +289,12 @@ public class NavigationRenderer implements BlockRenderer {
             partTheme = slug.substring(0, split);
             slug = slug.substring(split + 2);
         }
-        if (!partTheme.equals(stylesheet)) {
+        Optional<String> compatibleWith = themes.active().theme().compatibleWith();
+        if (!TemplateParts.namesActiveTheme(partTheme, stylesheet, compatibleWith)) {
             return Optional.empty();
         }
-        Optional<TemplateParts.Part> part = TemplateParts.find(partTheme, slug, parts);
+        Optional<TemplateParts.Part> part = TemplateParts.find(
+                stylesheet, slug, parts.withThemes(TemplateParts.themeNames(stylesheet, compatibleWith)));
         if (part.isEmpty()) {
             return Optional.empty();
         }

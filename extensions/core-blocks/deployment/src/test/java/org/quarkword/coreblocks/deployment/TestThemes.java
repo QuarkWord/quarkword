@@ -20,6 +20,8 @@ import org.quarkword.core.theme.Themes;
  * The installed themes of a test application whose active theme a test sets: its supports, its stylesheet and whether
  * it is a block theme. Until a test sets one (and again after {@link #reset()}), the active theme is the synthetic
  * theme of the application's configuration, as without this bean. A test application that wants it adds the class.
+ * A test may also have the theme declare the stylesheet it is compatible with, which the configured theme never
+ * declares.
  */
 @Alternative
 @Priority(1)
@@ -41,7 +43,15 @@ public class TestThemes implements Themes {
 
     /** Makes the active theme one with these supports, this stylesheet (its own template) and this kind. */
     public static void set(ThemeSupportSet supports, String stylesheet, boolean blockTheme) {
-        current = new Chosen(supports, stylesheet, blockTheme);
+        current = new Chosen(supports, stylesheet, blockTheme, Optional.empty());
+    }
+
+    /**
+     * Makes the active theme one with these supports, this stylesheet (its own template) and this kind, declaring
+     * itself compatible with the stylesheet {@code compatibleWith}.
+     */
+    public static void set(ThemeSupportSet supports, String stylesheet, boolean blockTheme, String compatibleWith) {
+        current = new Chosen(supports, stylesheet, blockTheme, Optional.of(compatibleWith));
     }
 
     /** The configured theme again; each test that sets a theme calls it when it ends. */
@@ -92,9 +102,10 @@ public class TestThemes implements Themes {
                 set.blockTheme(),
                 false,
                 Optional.empty(),
-                Optional.empty());
+                set.compatibleWith());
         return new ActiveTheme(replaced, Optional.empty(), set.supports(), base.contentWidth());
     }
 
-    private record Chosen(ThemeSupportSet supports, String stylesheet, boolean blockTheme) {}
+    private record Chosen(
+            ThemeSupportSet supports, String stylesheet, boolean blockTheme, Optional<String> compatibleWith) {}
 }

@@ -3,6 +3,7 @@ package org.quarkword.coreblocks.runtime.blocks;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import org.quarkword.blocks.BlockRenderContext;
@@ -12,21 +13,25 @@ import org.quarkword.blocksrender.RenderChains;
 import org.quarkword.blocksrender.TemplatePartFiles;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.supports.BlockWrapper;
+import org.quarkword.core.theme.Themes;
 import org.quarkword.posts.Posts;
 import org.quarkword.taxonomy.Terms;
+import org.quarkword.taxonomy.ThemeTermPosts;
 
 /**
  * {@code core/template-part}, as WordPress's render callback writes it: {@code <tag wrapper>content</tag>}.
  *
  * <ul>
  *   <li>The block needs a {@code slug} text (any other value writes nothing; {@code ""} names no part). Its
- *       {@code theme} must be the active stylesheet, exactly: an absent theme, and one that is no text, is the active
- *       stylesheet; any other text, {@code ""} included, writes nothing. The {@code area} attribute is not read.
- *   <li>The part is the newest published {@code wp_template_part} whose {@code wp_theme} term is named as that theme
- *       (ignoring case, whatever the term's slug) and whose slug is the {@code slug} once sanitized as a slug from a URL ({@code ../header}, {@code HEADER} and {@code " header "} name
- *       {@code header}), else the theme's file part ({@link TemplatePartFiles}, empty until a theme engine reads
- *       theme files); a draft, pending, private or trashed part is never used, whoever views. No part writes
- *       nothing.
+ *       {@code theme} must be the active stylesheet, exactly, or the stylesheet the active theme declares itself
+ *       compatible with, which counts as the active stylesheet: an absent theme, and one that is no text, is the
+ *       active stylesheet; any other text, {@code ""} included, writes nothing. The {@code area} attribute is not
+ *       read.
+ *   <li>The part is the newest published {@code wp_template_part} whose {@code wp_theme} term is named exactly as the
+ *       active stylesheet or the stylesheet it is compatible with (whatever the term's slug) and whose stored slug is
+ *       exactly the {@code slug} once sanitized as a slug of a query ({@code ../header}, {@code HEADER} and
+ *       {@code " header "} name {@code header}), else the active theme's file part ({@link TemplatePartFiles}); a
+ *       draft, pending, private or trashed part is never used, whoever views. No part writes nothing.
  *   <li>The block is guarded for the request by {@code theme//slug}, with the slug as written, held only while the
  *       part's blocks render: while a part renders, a template-part block nested in it with the same key writes
  *       nothing, so a part holding itself, or a ring of parts, shows each once. The guarded copy writes {@code ""};
@@ -55,6 +60,7 @@ public class TemplatePartRenderer implements BlockRenderer {
     private final BlockWrapper wrapper;
     private final RenderChains chains;
     private final ThemeSupports theme;
+    private final Themes themes;
     private final TemplateParts.Sources sources;
     private final BlockRenders renders;
 
@@ -63,14 +69,17 @@ public class TemplatePartRenderer implements BlockRenderer {
             BlockWrapper wrapper,
             RenderChains chains,
             ThemeSupports theme,
+            Themes themes,
             BlockRenders renders,
             Posts posts,
             Terms terms,
+            ThemeTermPosts themePosts,
             TemplatePartFiles files) {
         this.wrapper = Objects.requireNonNull(wrapper, "wrapper");
         this.chains = Objects.requireNonNull(chains, "chains");
         this.theme = Objects.requireNonNull(theme, "theme");
-        this.sources = new TemplateParts.Sources(posts, terms, files, renders);
+        this.themes = Objects.requireNonNull(themes, "themes");
+        this.sources = new TemplateParts.Sources(posts, terms, themePosts, files, renders, List.of());
         this.renders = renders;
     }
 
@@ -88,10 +97,14 @@ public class TemplatePartRenderer implements BlockRenderer {
         String stylesheet = theme.stylesheet();
         JsonNode given = context.attributes().get("theme");
         String partTheme = given != null && given.isTextual() ? given.textValue() : stylesheet;
-        if (!partTheme.equals(stylesheet) || !renders.withinRenderBudget()) {
+        Optional<String> compatibleWith = themes.active().theme().compatibleWith();
+        if (!TemplateParts.namesActiveTheme(partTheme, stylesheet, compatibleWith) || !renders.withinRenderBudget()) {
             return "";
         }
-        Optional<TemplateParts.Part> part = TemplateParts.find(partTheme, slug.textValue(), sources);
+        // a part of the compatible theme is the active theme's: looked up as the stylesheet's; the guard below keeps
+        // the block's own theme
+        Optional<TemplateParts.Part> part = TemplateParts.find(
+                stylesheet, slug.textValue(), sources.withThemes(TemplateParts.themeNames(stylesheet, compatibleWith)));
         if (part.isEmpty()) {
             return "";
         }
