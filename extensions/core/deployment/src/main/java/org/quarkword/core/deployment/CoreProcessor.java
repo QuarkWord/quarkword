@@ -13,6 +13,7 @@ import io.quarkus.deployment.annotations.BuildStep;
 import io.quarkus.deployment.annotations.ExecutionTime;
 import io.quarkus.deployment.annotations.Record;
 import io.quarkus.deployment.builditem.FeatureBuildItem;
+import io.quarkus.deployment.builditem.nativeimage.NativeImageResourceBuildItem;
 import jakarta.inject.Singleton;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +35,7 @@ import org.quarkword.core.runtime.RequestOptionCache;
 import org.quarkword.core.runtime.SiteBinding;
 import org.quarkword.core.runtime.SiteResolution;
 import org.quarkword.core.runtime.SyntheticThemeConfig;
+import org.quarkword.core.theme.TemplateNames;
 import org.quarkword.core.theme.ThemeMods;
 import org.quarkword.core.theme.Themes;
 
@@ -55,6 +57,12 @@ class CoreProcessor {
             keys.addAll(declaration.keys());
         }
         recorder.checkConfigKeys(new ArrayList<>(keys));
+    }
+
+    /** WordPress's default template types and template part areas, read from the class path at run time. */
+    @BuildStep
+    NativeImageResourceBuildItem templateDefaults() {
+        return new NativeImageResourceBuildItem(TemplateNames.DEFAULTS_RESOURCE);
     }
 
     /** The keys of the synthetic theme, the active theme when no theme module is installed. */

@@ -1,12 +1,117 @@
 package org.quarkword.core.theme;
 
-/** WordPress's rules for template names: the file check of its template lists and the slug of a list entry. */
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * WordPress's rules for template names: the file check of its template lists, the slug of a list entry, and its
+ * default template types and template part areas.
+ */
 public final class TemplateNames {
 
     private static final String PHP = ".php";
     private static final String HTML = ".html";
 
+    /**
+     * The class path resource holding WordPress's default template types and template part areas, as WordPress 7.1.3
+     * gives them.
+     */
+    public static final String DEFAULTS_RESOURCE = "org/quarkword/core/theme/template-defaults.json";
+
     private TemplateNames() {}
+
+    /**
+     * WordPress's {@code get_default_block_template_types()}: the sixteen default template types, then one
+     * {@code taxonomy-post_format-post-format-{format}} type per post format, by slug in WordPress's order. A template
+     * whose slug is one of them is no custom template, and a theme file of that slug takes its title. Read once from
+     * {@link #DEFAULTS_RESOURCE}; the map cannot be changed.
+     */
+    public static Map<String, DefaultTemplateType> defaultTypes() {
+        return Defaults.TYPES;
+    }
+
+    /**
+     * WordPress's {@code get_allowed_block_template_part_areas()}: the template part areas in WordPress's order. Read
+     * once from {@link #DEFAULTS_RESOURCE}; the list cannot be changed.
+     */
+    public static List<TemplatePartArea> defaultPartAreas() {
+        return Defaults.AREAS;
+    }
+
+    /**
+     * One default template type.
+     *
+     * @param slug the template slug
+     * @param title its title
+     * @param description its description
+     */
+    public record DefaultTemplateType(String slug, String title, String description) {}
+
+    /**
+     * One template part area.
+     *
+     * @param area its name, as a part's area holds it
+     * @param label its label
+     * @param description its description
+     * @param icon its icon's name
+     * @param areaTag the HTML tag of a part of the area
+     */
+    public record TemplatePartArea(String area, String label, String description, String icon, String areaTag) {}
+
+    /** The data file, read when first asked for. */
+    private static final class Defaults {
+
+        static final Map<String, DefaultTemplateType> TYPES;
+        static final List<TemplatePartArea> AREAS;
+
+        static {
+            JsonNode root = read();
+            Map<String, DefaultTemplateType> types = new LinkedHashMap<>();
+            for (JsonNode type : root.path("default_template_types")) {
+                String slug = text(type, "slug");
+                types.put(slug, new DefaultTemplateType(slug, text(type, "title"), text(type, "description")));
+            }
+            List<TemplatePartArea> areas = new ArrayList<>();
+            for (JsonNode area : root.path("default_template_part_areas")) {
+                areas.add(new TemplatePartArea(
+                        text(area, "area"),
+                        text(area, "label"),
+                        text(area, "description"),
+                        text(area, "icon"),
+                        text(area, "area_tag")));
+            }
+            TYPES = Collections.unmodifiableMap(types);
+            AREAS = List.copyOf(areas);
+        }
+
+        private static JsonNode read() {
+            ClassLoader loader = TemplateNames.class.getClassLoader();
+            try (InputStream in = loader.getResourceAsStream(DEFAULTS_RESOURCE)) {
+                if (in == null) {
+                    throw new IllegalStateException("missing resource " + DEFAULTS_RESOURCE);
+                }
+                return new ObjectMapper().readTree(in);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+
+        private static String text(JsonNode entry, String key) {
+            JsonNode value = entry.get(key);
+            if (value == null || !value.isTextual()) {
+                throw new IllegalStateException(DEFAULTS_RESOURCE + " must hold the text " + key);
+            }
+            return value.textValue();
+        }
+    }
 
     /**
      * WordPress's {@code validate_file(path)} without an allowed list, on the path as {@code wp_normalize_path} gives

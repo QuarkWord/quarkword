@@ -273,6 +273,11 @@ collects them and fails the build on a key registered twice.
   allowed list, and `slugOf(entry)` is the block template slug of a template list entry: one trailing `.php` or `.html`
   removed (also before one final line feed), nothing else, so `page-templates/full.php` gives `page-templates/full`
   and `single.PHP` stays as it is.
+  `defaultTypes()` gives WordPress's default template types (`get_default_block_template_types`: the sixteen types,
+  then one `taxonomy-post_format-post-format-{format}` type per post format) by slug, each with its title and
+  description, and `defaultPartAreas()` WordPress's template part areas with their label, description, icon and tag.
+  Both are read once from the data file `org/quarkword/core/theme/template-defaults.json`, WordPress 7.1.3's values,
+  which is kept in a native image; the REST theme record and the theme module's block templates read them.
 
 Without a theme module, the default `Themes` bean is a synthetic classic theme named QuarkWord, active on every site.
 By default it declares nothing, so it has exactly what WordPress gives a classic theme without `add_theme_support`

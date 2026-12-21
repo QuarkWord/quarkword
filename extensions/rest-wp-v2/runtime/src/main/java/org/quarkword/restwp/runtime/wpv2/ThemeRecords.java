@@ -8,12 +8,12 @@ import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.util.Map;
 import java.util.Optional;
 import org.quarkword.core.theme.ActiveTheme;
+import org.quarkword.core.theme.TemplateNames;
+import org.quarkword.core.theme.TemplateNames.DefaultTemplateType;
+import org.quarkword.core.theme.TemplateNames.TemplatePartArea;
 import org.quarkword.core.theme.ThemeInfo;
 import org.quarkword.core.theme.ThemeSupportSet;
 import org.quarkword.core.theme.ThemeUrls;
@@ -44,9 +44,6 @@ import org.quarkword.taxonomy.ThemeTermPosts;
 @ApplicationScoped
 class ThemeRecords {
 
-    /** The file holding WordPress's default template types and template part areas. */
-    static final String DEFAULTS = "/org/quarkword/restwp/theme-template-defaults.json";
-
     private static final String USER_GLOBAL_STYLES = "https://api.w.org/user-global-styles";
 
     private static final String EXPORT_THEME = "https://api.w.org/export-theme";
@@ -57,12 +54,12 @@ class ThemeRecords {
     @Inject
     ThemePermissions permissions;
 
-    /** WordPress's default template types and template part areas, read from the class path when it starts. */
+    /** WordPress's default template types and template part areas, as core's data gives them, made at start-up. */
     private ObjectNode defaults;
 
-    /** The recorded lists are read when the application starts, so a broken resource fails the start. */
+    /** The lists are read when the application starts, so a broken resource fails the start. */
     void start(@Observes StartupEvent started) {
-        defaults = readDefaults();
+        defaults = defaults();
     }
 
     /**
@@ -234,14 +231,25 @@ class ThemeRecords {
         return true;
     }
 
-    private static ObjectNode readDefaults() {
-        try (InputStream in = ThemeRecords.class.getResourceAsStream(DEFAULTS)) {
-            if (in == null) {
-                throw new IllegalStateException("missing resource " + DEFAULTS);
-            }
-            return (ObjectNode) RestJson.READER.readTree(in);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
+    /** The two lists in WordPress's field order: each type's title, description and slug; each area's fields. */
+    private static ObjectNode defaults() {
+        ObjectNode lists = RestJson.NODES.objectNode();
+        ArrayNode types = lists.putArray("default_template_types");
+        for (DefaultTemplateType type : TemplateNames.defaultTypes().values()) {
+            ObjectNode entry = types.addObject();
+            entry.put("title", type.title());
+            entry.put("description", type.description());
+            entry.put("slug", type.slug());
         }
+        ArrayNode areas = lists.putArray("default_template_part_areas");
+        for (TemplatePartArea area : TemplateNames.defaultPartAreas()) {
+            ObjectNode entry = areas.addObject();
+            entry.put("area", area.area());
+            entry.put("label", area.label());
+            entry.put("description", area.description());
+            entry.put("icon", area.icon());
+            entry.put("area_tag", area.areaTag());
+        }
+        return lists;
     }
 }

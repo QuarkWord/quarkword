@@ -80,13 +80,12 @@ class RestWpV2Processor {
     }
 
     /**
-     * The resources read from the class path: WordPress's default template types and template part areas (the
-     * synthetic theme) and the recorded theme.json-derived defaults of a classic theme (the editor's settings); the
-     * oEmbed provider snapshot is the oembed module's.
+     * The resources read from the class path: the recorded theme.json-derived defaults of a classic theme (the editor's
+     * settings); WordPress's default template types and template part areas are core's, and the oEmbed provider
+     * snapshot is the oembed module's.
      */
     @BuildStep
     void resources(BuildProducer<NativeImageResourceBuildItem> resources) {
-        resources.produce(new NativeImageResourceBuildItem("org/quarkword/restwp/theme-template-defaults.json"));
         resources.produce(new NativeImageResourceBuildItem("org/quarkword/restwp/editor-settings-defaults.json"));
     }
 
