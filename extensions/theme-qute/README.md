@@ -310,6 +310,41 @@ active stylesheet, and only after the site's database parts.
 - Dot-named files and folders are never parts (`.hidden`, `.git/x`; D7). A slug holding a NUL is no part, where
   WordPress stops the page with an error (D9), and so is a slug naming a path longer than the file system takes.
 
+### The template hierarchy
+
+`TemplateHierarchy.ladder(request)` gives WordPress's template ladder for a front-end request: the getters its
+template loader consults, in order, each a `TemplateRung` with its type and the template names it looks for. It reads
+the request and the current site's options only; which theme answers is resolution's concern.
+- One rung per true conditional, in WordPress's order: `404`, `search`, `frontpage`, `home`, `privacypolicy`, the post
+  type archive (`archive`, only for a type registered with an archive), `taxonomy`, `attachment`, `single`, `page`,
+  `singular`, `category`, `tag`, `author`, `date`, `archive`, and then always `index`. A post type archive therefore
+  lists `archive` twice, and a static front page lists `frontpage`, then `page`. Embeds have no rung: the front module
+  answers them before any template.
+- `home` is `home.php, index.php`, also on the posts page, whose page template is never read. `frontpage`,
+  `privacypolicy`, `search`, `404`, `singular`, `date` and `index` list `front-page.php`, `privacy-policy.php`,
+  `search.php`, `404.php`, `singular.php`, `date.php` and `index.php` alone.
+- A page lists its page template, then `page-<decoded name>.php` when URL-decoding the name changes it and the decoded
+  form passes `validate_file`, `page-<name>.php`, `page-<id>.php` and `page.php`. The name is the main query's
+  `pagename` (a child page's last segment), else the page's slug. A name of `""` or `0` adds no name entry.
+- A single post of any type lists its page template, then `single-<type>-<decoded slug>.php` when decoding changes the
+  slug (with no file check, so `a%2fb` gives `single-post-a/b.php`), `single-<type>-<slug>.php` (an empty slug
+  included), `single-<type>.php` and `single.php`.
+- An attachment splits its MIME type at each `/`: `image/jpeg` lists `image-jpeg.php, jpeg.php, image.php,
+  attachment.php`, `text` lists `text.php, attachment.php`, `a/b/c` lists `a-b.php, b.php, a.php, attachment.php`, and
+  an empty second part (`image/`, `image/0`) adds no subtype entries. The type comes from the media module; without it
+  the type is empty (`.php, attachment.php`).
+- A category, tag or taxonomy term lists `<prefix>-<decoded slug>.php` when decoding changes the slug,
+  `<prefix>-<slug>.php` and `<prefix>-<term id>.php` (none of the three for a slug of `""` or `0`), then
+  `category.php` or `tag.php`. A taxonomy term then lists `taxonomy-<taxonomy>.php` (also not for a slug of `""` or
+  `0`) and `taxonomy.php`. An author lists
+  `author-<nicename>.php, author-<id>.php, author.php`. An archive lists `archive-<post type>.php` when the main query
+  names a post type (`post` on a post format archive), then `archive.php`.
+- The page template is the post's `_wp_page_template` as WordPress reads it: none when absent, `""`, `default` or `0`,
+  or when `validate_file` refuses it (`../x.php`, `x/../y.php`, `C:x`); any other value is listed as stored (`" "`
+  included), even when it repeats a later entry.
+- Decoding is PHP's `urldecode`: `+` is a space and a broken escape stays as it is. A decoded byte that is not UTF-8
+  is kept as an unpaired surrogate (U+DC80 to U+DCFF), so the entry names no file and no stored template.
+
 ### Theme files
 
 Every installed theme's files are served under `/wp-content/themes/<stylesheet>/<path>`, the URLs `fileUri` gives,
