@@ -318,6 +318,15 @@ class OptionThemeModsTest {
             assertThat(site.mods.all()).as(abbreviated(value)).isEmpty();
             assertThat(site.mods.get("custom_logo")).isEmpty();
         }
+        // a stylesheet that is not installed reads the legacy option named after the stylesheet itself, not after
+        // the default theme's Name
+        site.options.clear();
+        site.options.put("stylesheet", TextNode.valueOf("qwa-gone"));
+        site.options.put("mods_qwa-gone", json("{\"legacy\":\"gone\"}"));
+        site.options.put("mods_QWA Classic", json("{\"legacy\":\"classic\"}"));
+        assertThat(site.mods.all()).isEqualTo(json("{\"legacy\":\"gone\"}"));
+        site.options.put("stylesheet", TextNode.valueOf("qwa-classic"));
+        assertThat(site.mods.all()).isEqualTo(json("{\"legacy\":\"classic\"}"));
         // a default WordPress fails on comes back as it is, quickly
         site.options.clear();
         assertThat(site.text("x%5$s")).isEqualTo("x%5$s");
@@ -385,7 +394,7 @@ class OptionThemeModsTest {
 
     private static String abbreviated(JsonNode value) {
         String text = value.toString();
-        return text.length() > 40 ? text.substring(0, 40) + "…" : text;
+        return text.length() > 40 ? text.substring(0, 40) + "\u2026" : text;
     }
 
     /** One site's options, its active theme and the mods read from them. */

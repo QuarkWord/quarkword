@@ -47,9 +47,15 @@ public class OptionThemeMods implements ThemeMods {
         Optional<JsonNode> mods = option(options, "theme_mods_" + slug);
         if (mods.isEmpty()) {
             Optional<JsonNode> current = option(options, "current_theme");
-            String name = current.isPresent()
-                    ? PhpValues.toPhpString(current.get())
-                    : themes.active().theme().header("Name");
+            String name;
+            if (current.isPresent()) {
+                name = PhpValues.toPhpString(current.get());
+            } else if (stylesheet.isPresent() && themes.find(slug).isEmpty()) {
+                // WordPress's theme object for a stylesheet that is not installed carries the stylesheet as its Name
+                name = slug;
+            } else {
+                name = themes.active().theme().header("Name");
+            }
             mods = option(options, "mods_" + name);
         }
         return mods.map(OptionThemeMods::asMods).orElseGet(NODES::objectNode);

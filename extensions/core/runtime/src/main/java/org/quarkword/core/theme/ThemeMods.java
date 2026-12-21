@@ -12,7 +12,9 @@ import java.util.Optional;
  *   <li>The mods are the option {@code theme_mods_{stylesheet}}, where stylesheet is the site's raw {@code stylesheet}
  *       option (even when it names no installed theme), else the active theme's stylesheet.
  *   <li>When that option does not exist, the older option {@code mods_{name}} is read, where name is the site's
- *       {@code current_theme} option, else the active theme's {@code Name}.
+ *       {@code current_theme} option, else the {@code stylesheet} option itself when it names no installed theme
+ *       (WordPress's theme object for a missing theme carries the stylesheet as its Name), else the active theme's
+ *       {@code Name}.
  *   <li>A value that is not an array reads as no mods. A PHP list is an array: its items are the mods {@code 0},
  *       {@code 1}, ...
  *   <li>An option stored as {@code false} counts as absent, one stored as {@code null} reads as {@code ""}.

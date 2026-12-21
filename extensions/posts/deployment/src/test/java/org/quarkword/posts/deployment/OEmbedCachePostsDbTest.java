@@ -394,7 +394,7 @@ class OEmbedCachePostsDbTest {
     void keysThatNameNoPostAreNeverFoundOrWritten() throws Exception {
         SiteId site = TestData.site(dataSource);
         String tooLong = "a".repeat(201);
-        for (String key : List.of("", "A0E3", "a b", "../x", "%41", "é", tooLong)) {
+        for (String key : List.of("", "A0E3", "a b", "../x", "%41", "\u00e9", tooLong)) {
             assertThat(store(site, key, YT)).as(key).isFalse();
             assertThat(storeUnknown(site, key)).as(key).isFalse();
             assertThat(find(site, key)).as(key).isEmpty();

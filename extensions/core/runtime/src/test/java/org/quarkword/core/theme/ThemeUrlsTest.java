@@ -20,13 +20,13 @@ class ThemeUrlsTest {
                 .isEqualTo("http://example.org/wp-content/themes/qwa-group/qwa-nestedchild");
         assertThat(ThemeUrls.directory("http://example.org", "qwa-group/qwa-nested"))
                 .isEqualTo("http://example.org/wp-content/themes/qwa-group/qwa-nested");
-        assertThat(ThemeUrls.directory("http://example.org", "qwa-é"))
+        assertThat(ThemeUrls.directory("http://example.org", "qwa-\u00e9"))
                 .isEqualTo("http://example.org/wp-content/themes/qwa-%C3%A9");
         assertThat(ThemeUrls.directory("http://example.org", "a b+c~d"))
                 .isEqualTo("http://example.org/wp-content/themes/a%20b%2Bc~d");
         assertThat(ThemeUrls.directory("http://example.org", "!*'();:@&=$,/?#[]%"))
                 .isEqualTo("http://example.org/wp-content/themes/%21%2A%27%28%29%3B%3A%40%26%3D%24%2C/%3F%23%5B%5D%25");
-        assertThat(ThemeUrls.directory("http://example.org", "qwa-é/x"))
+        assertThat(ThemeUrls.directory("http://example.org", "qwa-\u00e9/x"))
                 .isEqualTo("http://example.org/wp-content/themes/qwa-%C3%A9/x");
     }
 

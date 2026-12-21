@@ -11,7 +11,7 @@ import java.util.Set;
 import org.quarkword.core.runtime.PhpValues;
 
 /**
- * A PHP array read from JSON: a JSON list has the keys 0, 1, …; a JSON object its member names, where a canonical
+ * A PHP array read from JSON: a JSON list has the keys 0, 1, ...; a JSON object its member names, where a canonical
  * decimal integer name is an integer key as PHP makes it. Written back as JSON the way PHP's {@code json_encode}
  * writes an array: a list when its keys are 0 to n-1 in order, else an object.
  */
