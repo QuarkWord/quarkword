@@ -130,7 +130,7 @@ public final class ThemeJsonLists {
      * One {@code customTemplates} entry.
      *
      * @param name its name (the template's slug)
-     * @param title its title, {@code ""} when absent
+     * @param title its title, {@code ""} when absent; a float zero of either sign as {@code "0"}
      * @param postTypes the post types it is offered for: the texts of its {@code postTypes} list (WordPress compares
      *     them exactly, so no other value ever matches) or the values of its {@code postTypes} object, {@code ["page"]}
      *     when it gives none or a value that is neither a list nor an object (a text, a number, {@code true}, {@code
@@ -189,7 +189,7 @@ public final class ThemeJsonLists {
                     out.put(
                             name.get(),
                             new CustomTemplateEntry(
-                                    name.get(), text(entry.get("title")), postTypes(entry.get("postTypes"))));
+                                    name.get(), partTitle(entry.get("title")), postTypes(entry.get("postTypes"))));
                 }
             }
         }
@@ -275,9 +275,9 @@ public final class ThemeJsonLists {
 
     /** PHP's string form of a title or area: {@code ""} when absent or {@code null}. */
     /**
-     * A part entry's title: as {@link #text}, but a float zero of either sign reads as {@code "0"} ({@code -0.0},
-     * which PHP prints as {@code -0}, is false to PHP as {@code 0} is), so the title is taken as absent where a part
-     * is built.
+     * A part's or custom template's title: as {@link #text}, but a float zero of either sign reads as {@code "0"}
+     * ({@code -0.0}, which PHP prints as {@code -0}, is false to PHP as {@code 0} is), so the title is taken as absent
+     * where a part or a template is built.
      */
     private static String partTitle(Object value) {
         if (value instanceof JsonNode node && node.isFloatingPointNumber() && node.doubleValue() == 0) {

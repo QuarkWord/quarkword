@@ -345,6 +345,57 @@ the request and the current site's options only; which theme answers is resoluti
 - Decoding is PHP's `urldecode`: `+` is a space and a broken escape stays as it is. A decoded byte that is not UTF-8
   is kept as an unpaired surrogate (U+DC80 to U+DCFF), so the entry names no file and no stored template.
 
+### Block templates
+
+`BlockTemplates` gives the block templates of the current site's active theme, as WordPress's `get_block_templates`
+gives them to its template loader. `find(slugs)` answers `get_block_templates(['slug__in' => slugs])` and sorts the
+result by the last position of each template's slug in the list (a repeated slug sorts where it last appears),
+stably; `all()` is the listing without a slug list. Both are empty when the active theme does not support block
+templates (no block templates and no `theme.json`, in the theme or its parent), so a classic theme's stored templates
+are never used.
+- The sources, in order:
+  - the database: the site's published `wp_template` posts whose `wp_theme` term is named exactly the active
+    stylesheet or the name the active theme's declaration gives as `compatibleWith` (its own declaration only: a
+    child never sees the rows of its parent's compatible name, nor its parent's own rows); one query over both names,
+    newest first, the lower id first among equal dates;
+  - the theme's template files (its own templates folder, `templates` or `block-templates`, read recursively; every
+    `.html` file, the extension in any case) for slugs that have no row;
+  - its parent's template files, for slugs neither has;
+  - WordPress's registry of plugin templates, empty in QuarkWord.
+- A row's slug is its stored slug. The asked slugs are sanitised for the database as WordPress sanitises a
+  `post_name__in` query (`SINGLE` and `single` plus a line feed ask for `single`), then the stored slug must equal one
+  of them exactly; a file's slug is its path below the templates folder without the extension (`sub/page-about`,
+  `Single` for `Single.HTML`), and must equal an asked slug exactly. A row whose stored slug was not asked as such
+  sorts at position 0, as WordPress's priority map has it. A byte that is not UTF-8 in an asked slug (kept as an
+  unpaired surrogate by the hierarchy) is stripped for the rows, as WordPress strips it: `page-` and such a byte finds
+  the stored `page` row, and no file.
+- The row limit is a WordPress quirk kept as it is: at most as many rows as there are distinct asked slugs, counted
+  before sanitising, newest first. Newer rows of a general slug can fill the limit and hide an older row of a more
+  specific one, whose file (if any) then stands in.
+- Ids are `{stylesheet}//{slug}` and `theme` is the active stylesheet, for the parent's files and for rows stored
+  under the compatible name alike. A row under two `wp_theme` terms gets the same id here; WordPress builds its id from
+  the first of its terms, so a row also stored under another theme can carry that theme's name there. This is an open
+  gap, closed with the templates routes.
+- Titles, flags and post types follow WordPress: a file's title is the default template type's title for the default
+  types (`Pages`, `Page: 404`, `Post Format: Aside`), else its `customTemplates` title when PHP takes it as true
+  (neither empty nor `0`, `0.0` or `-0.0`), else the slug; a row's title is the post's title. `isCustom` is false only
+  for the default types. `postTypes` comes from the slug's `customTemplates` entry, for a file and for a row that has
+  a file of its slug. `hasThemeFile` is true for a file and for a row with a file of its slug in the theme or its
+  parent. WordPress derives a display title for a row whose title is empty or its slug and whose slug starts with
+  `author-`, `page-`, `single-`, `tag-`, `category-` or `taxonomy-` (`Post: Hello world!`); QuarkWord gives the stored
+  title until the template's rendering needs the derived one.
+- Every content goes through WordPress's block-hooks pass for templates (`BlockRenders.applyBlockHooksToTemplate`):
+  hooked blocks inserted, every anchor's `metadata.ignoredHookedBlocks` written, and the active stylesheet given to
+  each template part without a `theme`, also in a parent's file.
+- `all()` lists the rows first, then the theme's files, then its parent's, each theme's files in path order (by the
+  UTF-8 bytes of their paths). WordPress lists files in its directory reader's order, which WordPress does not
+  promise; on the platforms QuarkWord targets it is the same ascending byte order in practice.
+- Dot-named files are never templates (D7): WordPress lists `templates/.x.html` as `.x`.
+- Names compare exactly. WordPress's database collation also matches case, accent and trailing-space variants of the
+  term name and the stored slug (`QWHybrid`, `SINGLE`); that collation gap is open.
+- Each installed theme's file index is made once when the application starts; rows are read per call, on the current
+  site only.
+
 ### Theme files
 
 Every installed theme's files are served under `/wp-content/themes/<stylesheet>/<path>`, the URLs `fileUri` gives,
@@ -424,7 +475,7 @@ This one is read when the application starts:
 | D4 | Every installed theme is available to every site of a network. There is no network enabling of themes (`allowedthemes`); this is a design non-goal. |
 | D5 | A support argument that WordPress stores and then fails on with a fatal error stops the build: a `post-thumbnails` argument that is not a list (or object), a `custom-logo` argument that is not an object (or list), `null` and `false` included, and a `custom-header` or `custom-background` argument that is a text, a number or `true`. WordPress stores such a call, and its next use of the support is a fatal error. |
 | D6 | A byte sequence in a `style.css` header that is not UTF-8 (a Latin-1 byte, or a character cut at the 8,192-byte limit) reads as one `?` per invalid sequence (each maximal invalid part: two Latin-1 bytes give `??`), as WordPress's REST JSON prints it. WordPress keeps the raw bytes, so its HTML pages carry them as they are; QuarkWord never writes bytes that are not UTF-8 into a page. |
-| D7 | Symbolic links that point outside a theme (or, for a theme directory, outside its theme root) are not followed, and a directory inside a group whose name starts with a dot or is `CVS` is not a theme. WordPress follows such links, and skips dot-named and `CVS` directories only at the top of a theme root: inside a group it installs them as themes (`group/.hid`, `group/CVS`). A dot-named directory is not installed because QuarkWord's theme file route never serves a path with a dot-named segment; a `CVS` directory inside a group is not installed because WordPress skips `CVS` at the top of a root, and QuarkWord reads a group as it reads the top (the file route serves a theme's own `CVS` folder like any other). A group holding only such a directory fails the build as a directory without a `style.css`. `fileUri` never looks at the file system: a name that leaves the theme (`..`, `../other/style.css`), an empty directory of the theme and a dot-named file of the theme give the parent's URL, where WordPress's `file_exists` finds them and gives the theme's URL. This concerns URLs only; no file is read. A dot-named file or folder, never indexed nor served, is also never a template part, block template or Qute slot: WordPress reads `parts/.hidden.html` as the part `.hidden` and `parts/.git/x.html` as the part `.git/x`, and the template-part block renders them. Security: version-control data and editor backups are never theme content. |
+| D7 | Symbolic links that point outside a theme (or, for a theme directory, outside its theme root) are not followed, and a directory inside a group whose name starts with a dot or is `CVS` is not a theme. WordPress follows such links, and skips dot-named and `CVS` directories only at the top of a theme root: inside a group it installs them as themes (`group/.hid`, `group/CVS`). A dot-named directory is not installed because QuarkWord's theme file route never serves a path with a dot-named segment; a `CVS` directory inside a group is not installed because WordPress skips `CVS` at the top of a root, and QuarkWord reads a group as it reads the top (the file route serves a theme's own `CVS` folder like any other). A group holding only such a directory fails the build as a directory without a `style.css`. `fileUri` never looks at the file system: a name that leaves the theme (`..`, `../other/style.css`), an empty directory of the theme and a dot-named file of the theme give the parent's URL, where WordPress's `file_exists` finds them and gives the theme's URL. This concerns URLs only; no file is read. A dot-named file or folder, never indexed nor served, is also never a template part, block template or Qute slot: WordPress reads `parts/.hidden.html` as the part `.hidden` and `parts/.git/x.html` as the part `.git/x`, and the template-part block renders them; it lists `templates/.x.html` as the block template `.x`. Security: version-control data and editor backups are never theme content. |
 | D8 | (no longer a difference: reserved and never used) |
 | D9 | A template-part slug holding a NUL byte finds no theme file; WordPress stops the page with an error. |
 | D10 | An entry of a `templateParts` or `customTemplates` list in `theme.json` whose `name` is a list or an object is skipped, and a `customTemplates` entry whose `postTypes` is neither a list nor an object (a text, for one) applies to `page`. WordPress fails with a type error on each: on the name as soon as it reads the list, and on such a `postTypes` when it lists the page templates. |
