@@ -17,6 +17,30 @@ The extension brings `quarkword-core`, `quarkword-persistence`, `quarkword-lib-w
 
 ## Using it
 
+Add the dependency and put a theme under `src/main/resources/META-INF/quarkword/themes/`:
+
+```
+src/main/resources/META-INF/quarkword/themes/
+  my-theme/
+    style.css                 the header comment: Theme Name, Version, Template (for a child theme), ...
+    quarkword-theme.json      optional: what WordPress's functions.php would declare (below)
+    theme.json                optional: WordPress's theme.json, kept as written
+    templates/index.html      a block theme's templates (or block-templates/)
+    parts/header.html         a block theme's template parts (or block-template-parts/)
+    assets/...                style sheets, scripts, fonts and images, served as they are
+    screenshot.png            optional
+```
+
+With one theme installed it is every site's theme. With more, name the default in `application.properties`:
+
+```properties
+quarkword.theme.default=my-theme
+```
+
+Each site then uses the theme its `stylesheet` option names (below). The build checks every theme, so a theme that
+is not valid never reaches a running application. QuarkWord never runs a theme's PHP: an `index.php` only counts as
+present (see below), and what a theme's `functions.php` would declare goes into `quarkword-theme.json`.
+
 ### Installing themes
 
 Themes are found when the application is built, in two kinds of theme root:
@@ -187,8 +211,14 @@ reads the `stylesheet` and `template` options:
   pairs; past that they are not logged.
 - Without a site (at start-up, or work bound to the network), the default theme is active and no option is read.
 
-`org.quarkword.theme.ThemeRegistry` answers it, and replaces core's synthetic theme for every module that asks for
-the active theme (`org.quarkword.core.theme.Themes`): rendering (the theme supports, the theme stamped on template
+Every site has the options from the start, as WordPress's installer leaves them: a site without a `stylesheet` option
+gets `stylesheet` and `template` (the default theme and its template, autoloaded) when it is created, inside the
+transaction that creates it, and at each start-up for the sites that exist (archived and deleted ones included). A
+site that has a `stylesheet` option keeps it. Nothing else is written: no `current_theme` and no theme mods. Themes
+are not switched at run time (D3), and every installed theme is available to every site of a network (D4).
+
+`org.quarkword.theme.ThemeRegistry` answers the active theme, and replaces core's synthetic theme for every module that
+asks for the active theme (`org.quarkword.core.theme.Themes`): rendering (the theme supports, the theme stamped on template
 parts) and REST alike. Every theme, its supports (its declaration and its parent's) and its files are made once when
 the application starts; a request only looks its theme up.
 
@@ -279,12 +309,6 @@ for a named pipe in the instant between its check and its open would hold one wo
 to the pipe; and since the check after opening looks at the path again, not at the opened file, a file (or one of
 its directories) swapped for something else and swapped back between the open and that check is not noticed.
 
-Every site has the options from the start, as WordPress's installer leaves them: a site without a `stylesheet` option
-gets `stylesheet` and `template` (the default theme and its template, autoloaded) when it is created, inside the
-transaction that creates it, and at each start-up for the sites that exist (archived and deleted ones included). A
-site that has a `stylesheet` option keeps it. Nothing else is written: no `current_theme` and no theme mods. Themes
-are not switched at run time (D3), and every installed theme is available to every site of a network (D4).
-
 ## Configuration
 
 Every key is checked with the other `quarkword.*` keys. These are fixed when the application is built:
@@ -302,8 +326,6 @@ This one is read when the application starts:
 
 ## Differences from WordPress
 
-Label D8 is held in reserve.
-
 | Label | Difference |
 |---|---|
 | D1 | A `stylesheet` option that names no installed theme exactly (no option, a value that is not a text, an empty text, a name no installed theme has, also a name with a trailing `/`, another case, a group directory, or a theme of a group without its group) renders the default theme (`quarkword.theme.default`), and a `template` option that is not the active theme's own template is ignored (the theme's own parent is used). Each is logged once per site and stored value, and the options are left as stored. WordPress gives visitors a blank 200 page and users who may switch themes a 500 error page, takes the templates of whatever theme the `template` option names while keeping the theme's own parent for the rest, and switches the options only when an administrator opens the themes screen. WordPress also takes a name with a trailing `/` as the theme it names, and a group directory as an existing broken theme. |
@@ -313,3 +335,4 @@ Label D8 is held in reserve.
 | D5 | A support argument that WordPress stores and then fails on with a fatal error stops the build: a `post-thumbnails` argument that is not a list (or object), a `custom-logo` argument that is not an object (or list), `null` and `false` included, and a `custom-header` or `custom-background` argument that is a text, a number or `true`. WordPress stores such a call, and its next use of the support is a fatal error. |
 | D6 | A byte sequence in a `style.css` header that is not UTF-8 (a Latin-1 byte, or a character cut at the 8,192-byte limit) reads as one `?` per invalid sequence (each maximal invalid part: two Latin-1 bytes give `??`), as WordPress's REST JSON prints it. WordPress keeps the raw bytes, so its HTML pages carry them as they are; QuarkWord never writes bytes that are not UTF-8 into a page. |
 | D7 | Symbolic links that point outside a theme (or, for a theme directory, outside its theme root) are not followed, and a directory inside a group whose name starts with a dot or is `CVS` is not a theme. WordPress follows such links, and skips dot-named and `CVS` directories only at the top of a theme root: inside a group it installs them as themes (`group/.hid`, `group/CVS`). A dot-named directory is not installed because QuarkWord's theme file route never serves a path with a dot-named segment; a `CVS` directory inside a group is not installed because WordPress skips `CVS` at the top of a root, and QuarkWord reads a group as it reads the top (the file route serves a theme's own `CVS` folder like any other). A group holding only such a directory fails the build as a directory without a `style.css`. `fileUri` never looks at the file system: a name that leaves the theme (`..`, `../other/style.css`), an empty directory of the theme and a dot-named file of the theme give the parent's URL, where WordPress's `file_exists` finds them and gives the theme's URL. This concerns URLs only; no file is read. |
+| D8 | (no longer a difference: reserved and never used) |
