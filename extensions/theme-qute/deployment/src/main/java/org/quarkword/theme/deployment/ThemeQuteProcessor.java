@@ -33,6 +33,7 @@ import org.quarkword.theme.runtime.RecordedTheme;
 import org.quarkword.theme.runtime.RecordedThemes;
 import org.quarkword.theme.runtime.RegistryThemes;
 import org.quarkword.theme.runtime.ThemeBuildConfig;
+import org.quarkword.theme.runtime.ThemeConfig;
 import org.quarkword.theme.runtime.ThemeOptionsSeed;
 import org.quarkword.theme.runtime.ThemeRecorder;
 
@@ -51,9 +52,11 @@ class ThemeQuteProcessor {
         return new FeatureBuildItem(FEATURE);
     }
 
+    /** The keys fixed at build time (where the themes are, the default theme) and those read at start-up. */
     @BuildStep
-    QuarkWordConfigKeysBuildItem configKeys() {
-        return QuarkWordConfigKeysBuildItem.of("theme-qute", "quarkword.theme", ThemeBuildConfig.class);
+    void configKeys(BuildProducer<QuarkWordConfigKeysBuildItem> keys) {
+        keys.produce(QuarkWordConfigKeysBuildItem.of("theme-qute", "quarkword.theme", ThemeBuildConfig.class));
+        keys.produce(QuarkWordConfigKeysBuildItem.of("theme-qute", "quarkword.theme", ThemeConfig.class));
     }
 
     /**

@@ -215,7 +215,69 @@ the application starts; a request only looks its theme up.
   at any depth, in index order).
 - A `ThemeFile` of a packaged theme is read from the class path. One of a theme directory is read from disk each
   time, and only while it is still a regular file inside its theme: a file removed, or replaced by a link pointing
-  out of the theme, after the build reads as missing (`read()` is empty, `bytes()` and `text()` are empty).
+  out of the theme, a directory or a named pipe, after the build reads as missing (`open()` and `read()` are empty,
+  `bytes()` and `text()` are empty). The file's real path (every link resolved) must lie inside the theme and be a
+  regular file before it is opened, so a named pipe is never opened; it is opened without following a link, and its
+  path is checked again once open (still a regular file with the same file key, at the same real path).
+  - `open()` gives the opened file and its size at that moment, to be streamed and closed by the caller; it has no
+    size limit.
+  - `read()` holds the whole file in memory, so a file over 64 MiB (`ThemeFile.READ_LIMIT`) reads as missing. That is
+    far over any template, part or style sheet, and bounds what one read can take. `text()` reads the bytes as UTF-8,
+    each byte sequence that is not UTF-8 as U+FFFD.
+
+### Theme files
+
+Every installed theme's files are served under `/wp-content/themes/<stylesheet>/<path>`, the URLs `fileUri` gives,
+as a web server serves WordPress's themes folder. Every site uses the same files, so any site's address may come
+first: up to four leading path segments are allowed (`/site2/wp-content/themes/...`), and they are not checked against
+the network's sites. A subdirectory network's rewrite rules map every site's prefix to the same files in WordPress
+too, so `/not-a-site/wp-content/themes/...` serves the file as well; only up to four segments are accepted.
+
+- `GET` and `HEAD` only; other methods are left to the other routes of the application.
+- The path is taken as the request sent it, each segment percent-decoded once as UTF-8 (an encoded `%2e` stays `.`
+  and is refused below, a double-encoded `%252e` names a file called `%2e`). Anything after `?` is ignored, so the
+  `?ver=` of a theme file URL serves the same file.
+- The stylesheet is the first segment, or the first two for a theme in a group (`qwa-group/qwa-nested`), matched
+  exactly, with its case.
+- Only a file the build indexed for that theme is served; a file added to a theme directory after the build is not.
+  A file of a theme directory is opened as `ThemeFile.open()` opens it: it must still be a regular file whose real
+  path lies inside its theme.
+- The answer is the whole file, streamed in 64 KiB chunks whatever its size, with:
+  - `Content-Type` from the extension, in any case: `css` `text/css`, `js` `text/javascript`, `json`
+    `application/json`, `html` `text/html`, `txt` `text/plain`, `svg` `image/svg+xml`, `png` `image/png`, `gif`
+    `image/gif`, `jpg` and `jpeg` `image/jpeg`, `webp` `image/webp`, `avif` `image/avif`, `ico`
+    `image/vnd.microsoft.icon`, `woff2` `font/woff2`, `woff` `font/woff`, `ttf` `font/ttf`, `otf` `font/otf`, and
+    `application/octet-stream` for anything else;
+  - `Content-Length`, the size of the file as it was opened;
+  - `X-Content-Type-Options: nosniff`;
+  - `Cache-Control` from `quarkword.theme.asset-cache-control` (`public, max-age=31536000, immutable` by default;
+    none when it is set empty).
+- There are no byte ranges and no conditional requests: a `Range` header is ignored and the whole file is sent
+  with 200, and no `ETag` or `Last-Modified` is sent, so `If-None-Match` and `If-Modified-Since` are ignored. The long
+  cache lifetime and the version in each URL stand in for revalidation.
+
+Hardening (security). These requests answer 404 with an empty body, logged at DEBUG at most, so a flood of them
+leaves the log as it was:
+- a path with an empty, `.` or `..` segment, or a segment starting with a dot (`/.git/config`, `/assets/.env`): such
+  files are never indexed (D7), and the path is refused before any theme is looked up;
+- a segment holding a backslash, a NUL or an encoded `/` (`%2f`), an escape that is malformed or not UTF-8 (an
+  overlong form included), and a path too long for any file (over 4,096 characters inside the theme);
+- a file under `qute/` (the theme's Qute templates are its source, never served) and a file ending in `.php` in any
+  case (QuarkWord never runs PHP, and a theme's PHP source is not served);
+- a stylesheet that is not installed or differs in case, a directory, `style.css/`, and a file that was removed, or
+  became a link pointing out of its theme, a directory or a named pipe after the build.
+
+Before any route, the HTTP server refuses a malformed escape (`%zz`) and a raw backslash with 400, and a request
+line longer than `quarkus.http.limits.max-initial-line-length` (4,096 bytes by default) with 414.
+
+A web server in front of WordPress gives its own error for most of these (WordPress itself is never reached, or
+answers its 404 page for a missing file); QuarkWord answers each with a plain 404. Requests outside
+`/wp-content/themes/` are passed on.
+
+Residual races, open only to someone who may already change the theme's files: a file of a theme directory swapped
+for a named pipe in the instant between its check and its open would hold one worker thread until something writes
+to the pipe; and since the check after opening looks at the path again, not at the opened file, a file (or one of
+its directories) swapped for something else and swapped back between the open and that check is not noticed.
 
 Every site has the options from the start, as WordPress's installer leaves them: a site without a `stylesheet` option
 gets `stylesheet` and `template` (the default theme and its template, autoloaded) when it is created, inside the
@@ -225,12 +287,18 @@ are not switched at run time (D3), and every installed theme is available to eve
 
 ## Configuration
 
-Fixed when the application is built; every key is checked with the other `quarkword.*` keys.
+Every key is checked with the other `quarkword.*` keys. These are fixed when the application is built:
 
 | Key | Default | Meaning |
 |---|---|---|
 | `quarkword.theme.directories` | none | Directories of themes on disk, each read as a theme root. A relative path is taken from the directory the build runs in; the application reads the files at the absolute place the build found them. |
 | `quarkword.theme.default` | the only installed theme | The stylesheet of the default theme. It must name an installed theme, and it is needed when more than one theme is installed. With no theme installed, the build fails. |
+
+This one is read when the application starts:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `quarkword.theme.asset-cache-control` | `public, max-age=31536000, immutable` | The `Cache-Control` header of every theme file served under `/wp-content/themes/`. An empty value sends none. A value with a control character fails the start. |
 
 ## Differences from WordPress
 
@@ -244,4 +312,4 @@ Label D8 is held in reserve.
 | D4 | Every installed theme is available to every site of a network. There is no network enabling of themes (`allowedthemes`); this is a design non-goal. |
 | D5 | A support argument that WordPress stores and then fails on with a fatal error stops the build: a `post-thumbnails` argument that is not a list (or object), a `custom-logo` argument that is not an object (or list), `null` and `false` included, and a `custom-header` or `custom-background` argument that is a text, a number or `true`. WordPress stores such a call, and its next use of the support is a fatal error. |
 | D6 | A byte sequence in a `style.css` header that is not UTF-8 (a Latin-1 byte, or a character cut at the 8,192-byte limit) reads as one `?` per invalid sequence (each maximal invalid part: two Latin-1 bytes give `??`), as WordPress's REST JSON prints it. WordPress keeps the raw bytes, so its HTML pages carry them as they are; QuarkWord never writes bytes that are not UTF-8 into a page. |
-| D7 | Symbolic links that point outside a theme (or, for a theme directory, outside its theme root) are not followed, and a directory inside a group whose name starts with a dot or is `CVS` is not a theme. WordPress follows such links, and skips dot-named and `CVS` directories only at the top of a theme root: inside a group it installs them as themes (`group/.hid`, `group/CVS`). QuarkWord's theme file route never serves such paths, so it does not install them; a group holding only such a directory fails the build as a directory without a `style.css`. `fileUri` never looks at the file system: a name that leaves the theme (`..`, `../other/style.css`), an empty directory of the theme and a dot-named file of the theme give the parent's URL, where WordPress's `file_exists` finds them and gives the theme's URL. This concerns URLs only; no file is read. |
+| D7 | Symbolic links that point outside a theme (or, for a theme directory, outside its theme root) are not followed, and a directory inside a group whose name starts with a dot or is `CVS` is not a theme. WordPress follows such links, and skips dot-named and `CVS` directories only at the top of a theme root: inside a group it installs them as themes (`group/.hid`, `group/CVS`). A dot-named directory is not installed because QuarkWord's theme file route never serves a path with a dot-named segment; a `CVS` directory inside a group is not installed because WordPress skips `CVS` at the top of a root, and QuarkWord reads a group as it reads the top (the file route serves a theme's own `CVS` folder like any other). A group holding only such a directory fails the build as a directory without a `style.css`. `fileUri` never looks at the file system: a name that leaves the theme (`..`, `../other/style.css`), an empty directory of the theme and a dot-named file of the theme give the parent's URL, where WordPress's `file_exists` finds them and gives the theme's URL. This concerns URLs only; no file is read. |

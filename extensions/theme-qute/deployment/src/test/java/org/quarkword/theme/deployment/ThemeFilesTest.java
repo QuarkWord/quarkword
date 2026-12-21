@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.node.TextNode;
 import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -286,7 +288,40 @@ class ThemeFilesTest {
     }
 
     @Test
-    void packagedFilesComeFromTheClassPath() {
+    void filesOpenForStreamingAndReadWithinALimit() throws IOException {
+        Path root = temp.resolve("root");
+        Path theme = root.resolve("qwa-sizes");
+        Files.createDirectories(theme.resolve("assets"));
+        Files.writeString(theme.resolve("style.css"), "/*\nTheme Name: QWA Sizes\n*/\n");
+        Files.writeString(theme.resolve("index.php"), "<?php\n");
+        Files.write(theme.resolve("assets/latin1.txt"), new byte[] {'a', (byte) 0xFF, 'b', (byte) 0xC3});
+        try (RandomAccessFile huge =
+                new RandomAccessFile(theme.resolve("assets/huge.bin").toFile(), "rw")) {
+            huge.setLength(67_108_865L);
+        }
+        InstalledTheme sizes = registry(StubSite.none(), root).find("qwa-sizes").orElseThrow();
+
+        assertThat(sizes.file("assets/latin1.txt").orElseThrow().text()).isEqualTo("a\uFFFDb\uFFFD");
+
+        ThemeFile huge = sizes.file("assets/huge.bin").orElseThrow();
+        assertThat(huge.size()).isEqualTo(67_108_865L);
+        assertThat(Bounded.bounded("a file over the read limit", 1, huge::read)).isEmpty();
+        assertThat(huge.bytes()).isEmpty();
+        try (ThemeFile.Opened opened = huge.open().orElseThrow()) {
+            assertThat(opened.size()).isEqualTo(67_108_865L);
+            ByteBuffer first = ByteBuffer.allocate(16);
+            assertThat(opened.channel().read(first)).isEqualTo(16);
+        }
+
+        Files.writeString(theme.resolve("assets/latin1.txt"), "longer than before\n");
+        try (ThemeFile.Opened opened =
+                sizes.file("assets/latin1.txt").orElseThrow().open().orElseThrow()) {
+            assertThat(opened.size()).isEqualTo(19L);
+        }
+    }
+
+    @Test
+    void packagedFilesComeFromTheClassPath() throws IOException {
         RecordedTheme jarred = new RecordedTheme(
                 "qwa-jarred",
                 "qwa-jarred",
@@ -305,6 +340,11 @@ class ThemeFilesTest {
         InstalledTheme theme = registry.defaultTheme();
 
         assertThat(theme.file("assets/jarred.css").orElseThrow().text()).isEqualTo("body{color:#123}\n");
+        try (ThemeFile.Opened opened =
+                theme.file("assets/jarred.css").orElseThrow().open().orElseThrow()) {
+            assertThat(opened.size()).isEqualTo(17L);
+        }
+        assertThat(theme.file("assets/gone.css").orElseThrow().open()).isEmpty();
         assertThat(theme.file("assets/gone.css").orElseThrow().read()).isEmpty();
         assertThat(registry.active().theme()).isSameAs(theme);
     }
