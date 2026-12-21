@@ -174,6 +174,55 @@ The calls WordPress answers with a notice store what WordPress stores, and the b
 pointer: `html5` without a list (a text stores nothing; no argument or an empty list stores comment-list,
 comment-form and search-form), `post-formats` without a list (stores nothing), and a removal that does nothing.
 
+### The active theme
+
+Each site's active theme is the installed theme its `stylesheet` option names, with that theme's parent, as WordPress
+reads the `stylesheet` and `template` options:
+- The option must be a text naming an installed theme exactly (with its case, and `group/theme` for a theme in a
+  group). Anything else (no option, a number, a list, an empty text, a name no installed theme has) gives the default
+  theme (`quarkword.theme.default`), and the option is left as stored (D1).
+- The parent is always the theme's own (its `Template` header). A `template` option that names another theme is
+  ignored (D1).
+- Each of these is logged once per site and stored value while the application runs, at WARN, for at most 10,000
+  pairs; past that they are not logged.
+- Without a site (at start-up, or work bound to the network), the default theme is active and no option is read.
+
+`org.quarkword.theme.ThemeRegistry` answers it, and replaces core's synthetic theme for every module that asks for
+the active theme (`org.quarkword.core.theme.Themes`): rendering (the theme supports, the theme stamped on template
+parts) and REST alike. Every theme, its supports (its declaration and its parent's) and its files are made once when
+the application starts; a request only looks its theme up.
+
+- `all()` lists the installed themes in discovery order, `find(stylesheet)` finds one by its exact name, and
+  `defaultTheme()` is the default theme.
+- `active()` is the current site's theme as an `ActiveThemeView`: the theme, its parent, and core's `ActiveTheme`.
+  - `file(path)` is the theme's indexed file, else its parent's, as WordPress's `get_file_path` finds an existing
+    file. Every leading `/` is dropped; only indexed files are found, so `..` and `.` segments find nothing.
+  - `fileUri(siteUrl, path)` is `get_theme_file_uri`: the theme's URL when the theme has that file or directory, else
+    the parent's URL, whether the parent has it or not. The name is not normalised: `parts/../style.css` is the
+    theme's when its `parts` directory exists, and `style2.css/` is not (a file is not a directory), as in
+    WordPress. Only the theme's indexed files and their directories count, so a name leaving the theme, an empty
+    directory and a dot-named file give the parent's URL (D7). A name that is empty or `0` once its leading `/` are
+    dropped gives the theme's directory URL.
+  - `parentFileUri(siteUrl, path)` is `get_parent_theme_file_uri`: always the parent's URL (the theme's own without
+    a parent).
+  - The URIs are built on the site URL the caller passes (its `LinkBuilder.siteUrl()`), so they follow the request's
+    scheme, as WordPress's `content_url()` does. The theme's name is URL-encoded except for its `/`: the
+    theme `café` is at `http://example.org/wp-content/themes/caf%C3%A9`, and `group/theme` keeps its `/`.
+- `InstalledTheme` gives a theme's `info()` (its `style.css` values as `WP_Theme` answers them), `declaration()`,
+  `supports()` (as WordPress has them while the theme is active, its parent's declaration included),
+  `contentWidth()` (the theme's, else its parent's), its own `themeJson()` (not merged), `templatesFolder()` and
+  `partsFolder()`, `file(path)` (its own indexed files only) and `files(folder)` (every indexed file under a folder,
+  at any depth, in index order).
+- A `ThemeFile` of a packaged theme is read from the class path. One of a theme directory is read from disk each
+  time, and only while it is still a regular file inside its theme: a file removed, or replaced by a link pointing
+  out of the theme, after the build reads as missing (`read()` is empty, `bytes()` and `text()` are empty).
+
+Every site has the options from the start, as WordPress's installer leaves them: a site without a `stylesheet` option
+gets `stylesheet` and `template` (the default theme and its template, autoloaded) when it is created, inside the
+transaction that creates it, and at each start-up for the sites that exist (archived and deleted ones included). A
+site that has a `stylesheet` option keeps it. Nothing else is written: no `current_theme` and no theme mods. Themes
+are not switched at run time (D3), and every installed theme is available to every site of a network (D4).
+
 ## Configuration
 
 Fixed when the application is built; every key is checked with the other `quarkword.*` keys.
@@ -185,11 +234,14 @@ Fixed when the application is built; every key is checked with the other `quarkw
 
 ## Differences from WordPress
 
-Labels D1, D3 and D4 are reserved for the rows of the active theme; D8 is held in reserve.
+Label D8 is held in reserve.
 
 | Label | Difference |
 |---|---|
+| D1 | A `stylesheet` option that names no installed theme exactly (no option, a value that is not a text, an empty text, a name no installed theme has, also a name with a trailing `/`, another case, a group directory, or a theme of a group without its group) renders the default theme (`quarkword.theme.default`), and a `template` option that is not the active theme's own template is ignored (the theme's own parent is used). Each is logged once per site and stored value, and the options are left as stored. WordPress gives visitors a blank 200 page and users who may switch themes a 500 error page, takes the templates of whatever theme the `template` option names while keeping the theme's own parent for the rest, and switches the options only when an administrator opens the themes screen. WordPress also takes a name with a trailing `/` as the theme it names, and a group directory as an existing broken theme. |
 | D2 | A theme WordPress would keep but that breaks later stops the build instead, so it is never installed: a broken theme (missing or invalid parent, a theme naming itself, a third generation, no index template, no `style.css`), with WordPress's message; a `theme.json` that is not a JSON object (an empty one included); one stylesheet installed in two places; a theme over the build's bounds (20,000 files and directories, 32 directory levels, a `theme.json` or `quarkword-theme.json` over 4 MiB); and a default theme that is not clear. WordPress keeps such a theme, hides a broken one from theme lists and still answers a single REST lookup of it, and fails or renders broken output when it is used. |
+| D3 | No theme switching at run time beyond the site options, no theme previews (`?wp_theme_preview=`), no Customizer, and no `switch_theme` side effects (`current_theme`, `theme_switched`, the widget snapshot, `theme_switch_menu_locations`, the block theme's `wp_classic_sidebars` mod). These are design non-goals. |
+| D4 | Every installed theme is available to every site of a network. There is no network enabling of themes (`allowedthemes`); this is a design non-goal. |
 | D5 | A support argument that WordPress stores and then fails on with a fatal error stops the build: a `post-thumbnails` argument that is not a list (or object), a `custom-logo` argument that is not an object (or list), `null` and `false` included, and a `custom-header` or `custom-background` argument that is a text, a number or `true`. WordPress stores such a call, and its next use of the support is a fatal error. |
 | D6 | A byte sequence in a `style.css` header that is not UTF-8 (a Latin-1 byte, or a character cut at the 8,192-byte limit) reads as one `?` per invalid sequence (each maximal invalid part: two Latin-1 bytes give `??`), as WordPress's REST JSON prints it. WordPress keeps the raw bytes, so its HTML pages carry them as they are; QuarkWord never writes bytes that are not UTF-8 into a page. |
-| D7 | Symbolic links that point outside a theme (or, for a theme directory, outside its theme root) are not followed, and a directory inside a group whose name starts with a dot or is `CVS` is not a theme. WordPress follows such links, and skips dot-named and `CVS` directories only at the top of a theme root: inside a group it installs them as themes (`group/.hid`, `group/CVS`). QuarkWord's theme file route never serves such paths, so it does not install them; a group holding only such a directory fails the build as a directory without a `style.css`. |
+| D7 | Symbolic links that point outside a theme (or, for a theme directory, outside its theme root) are not followed, and a directory inside a group whose name starts with a dot or is `CVS` is not a theme. WordPress follows such links, and skips dot-named and `CVS` directories only at the top of a theme root: inside a group it installs them as themes (`group/.hid`, `group/CVS`). QuarkWord's theme file route never serves such paths, so it does not install them; a group holding only such a directory fails the build as a directory without a `style.css`. `fileUri` never looks at the file system: a name that leaves the theme (`..`, `../other/style.css`), an empty directory of the theme and a dot-named file of the theme give the parent's URL, where WordPress's `file_exists` finds them and gives the theme's URL. This concerns URLs only; no file is read. |

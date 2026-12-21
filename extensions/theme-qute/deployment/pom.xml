@@ -56,6 +56,19 @@
       <artifactId>quarkus-jdbc-mysql-deployment</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- the active-theme tests create sites and render template parts -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-multisite-deployment</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-blocks-render-deployment</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>io.rest-assured</groupId>
       <artifactId>rest-assured</artifactId>

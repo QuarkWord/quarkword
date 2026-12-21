@@ -6,8 +6,10 @@ import java.util.function.Consumer;
 import org.jboss.shrinkwrap.api.spec.JavaArchive;
 
 /**
- * Test applications with the theme module on QuarkWord's datasource; Dev Services starts the database. Themes come
- * from directories of {@code src/test/resources/roots} ({@link #root}) or are added to the application per test.
+ * Test applications with the theme module on QuarkWord's datasource; Dev Services starts the database. The test class
+ * path also holds the multisite and blocks-render modules (and so posts and security, without Keycloak: requests are
+ * anonymous). Themes come from directories of {@code src/test/resources/roots} ({@link #root}) or are added to the
+ * application per test.
  */
 public final class ThemeApp {
 
@@ -31,6 +33,8 @@ public final class ThemeApp {
                 })
                 .overrideConfigKey("quarkus.datasource.\"quarkword\".db-kind", TestDb.kind())
                 .overrideConfigKey("quarkus.datasource.devservices.enabled", "false")
+                .overrideConfigKey("quarkus.keycloak.devservices.enabled", "false")
+                .overrideConfigKey("quarkus.oidc.tenant-enabled", "false")
                 .overrideConfigKey("quarkus.http.test-port", "0")
                 .overrideConfigKey("quarkus.http.test-ssl-port", "0");
     }

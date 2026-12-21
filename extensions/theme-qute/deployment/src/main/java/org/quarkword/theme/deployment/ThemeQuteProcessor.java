@@ -1,6 +1,7 @@
 package org.quarkword.theme.deployment;
 
 import io.quarkus.arc.deployment.SyntheticBeanBuildItem;
+import io.quarkus.arc.deployment.UnremovableBeanBuildItem;
 import io.quarkus.arc.deployment.ValidationPhaseBuildItem.ValidationErrorBuildItem;
 import io.quarkus.deployment.ApplicationArchive;
 import io.quarkus.deployment.annotations.BuildProducer;
@@ -24,12 +25,15 @@ import java.util.Set;
 import org.jboss.logging.Logger;
 import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
 import org.quarkword.theme.ThemeDeclaration;
+import org.quarkword.theme.ThemeRegistry;
 import org.quarkword.theme.runtime.DeclarationException;
 import org.quarkword.theme.runtime.DeclarationReader;
 import org.quarkword.theme.runtime.DeclaredSupports;
 import org.quarkword.theme.runtime.RecordedTheme;
 import org.quarkword.theme.runtime.RecordedThemes;
+import org.quarkword.theme.runtime.RegistryThemes;
 import org.quarkword.theme.runtime.ThemeBuildConfig;
+import org.quarkword.theme.runtime.ThemeOptionsSeed;
 import org.quarkword.theme.runtime.ThemeRecorder;
 
 /** The build steps of the theme module. */
@@ -50,6 +54,15 @@ class ThemeQuteProcessor {
     @BuildStep
     QuarkWordConfigKeysBuildItem configKeys() {
         return QuarkWordConfigKeysBuildItem.of("theme-qute", "quarkword.theme", ThemeBuildConfig.class);
+    }
+
+    /**
+     * The registry and core's theme interface over it are reached only through interfaces and injection points of
+     * other modules, and the option seeding only through its observers: none of them may be removed.
+     */
+    @BuildStep
+    UnremovableBeanBuildItem unremovable() {
+        return UnremovableBeanBuildItem.beanTypes(ThemeRegistry.class, RegistryThemes.class, ThemeOptionsSeed.class);
     }
 
     /** A jar holding themes is an application archive, with or without a Jandex index. */
