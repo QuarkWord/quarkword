@@ -21,7 +21,7 @@ import org.quarkword.core.theme.ThemeSupportSet;
 import org.quarkword.core.theme.Themes;
 
 /**
- * Installed themes for the themes routes' tests, as a theme module would answer them: eight of QuarkWord's own test
+ * Installed themes for the themes routes' tests, as a theme module would answer them: ten of QuarkWord's own test
  * themes with the header values, display values and supports WordPress gives them, and each site's active theme read
  * from its {@code stylesheet} option ({@code qwa-classic} when the option names none of them).
  */
@@ -93,6 +93,18 @@ public class FixedThemes implements Themes {
             false,
             Optional.empty());
 
+    /** A classic theme that also has {@code templates/index.html}: a block theme without a {@code theme.json}. */
+    static final ThemeInfo HYBRID = new ThemeInfo(
+            "qwa-hybrid",
+            "qwa-hybrid",
+            headers("QWA Hybrid", "", "", "", "", "", "", "", ""),
+            display("QWA Hybrid", "", "", "Anonymous", "", ""),
+            texts(),
+            true,
+            false,
+            Optional.empty(),
+            Optional.empty());
+
     static final ThemeInfo NONAME = theme(
             "qwa-noname",
             "qwa-noname",
@@ -120,8 +132,19 @@ public class FixedThemes implements Themes {
             false,
             Optional.empty());
 
+    /** A classic theme whose only call is {@code add_theme_support('align-wide', 1, 2)}. */
+    static final ThemeInfo WIDE = theme(
+            "qwa-wide",
+            "qwa-wide",
+            headers("QWA Wide", "", "", "", "", "", "", "", ""),
+            display("QWA Wide", "", "", "Anonymous", "", ""),
+            texts(),
+            false,
+            Optional.empty());
+
     /** The installed themes in WordPress's discovery order (by directory name). */
-    static final List<ThemeInfo> INSTALLED = List.of(BLOCK, CHILD2, CLASSIC, NESTED, HEADERS, NONAME, SUP, ACCENT);
+    static final List<ThemeInfo> INSTALLED =
+            List.of(BLOCK, CHILD2, CLASSIC, NESTED, HEADERS, HYBRID, NONAME, SUP, WIDE, ACCENT);
 
     private static final Map<String, ActiveTheme> ACTIVE = actives();
 
@@ -165,6 +188,9 @@ public class FixedThemes implements Themes {
             }
             if (theme == SUP) {
                 supportsOfSup(supports);
+            }
+            if (theme == WIDE) {
+                supports.add("align-wide", List.of(NODES.numberNode(1), NODES.numberNode(2)));
             }
             Optional<ThemeInfo> parent = theme == CHILD2 ? Optional.of(BLOCK) : Optional.empty();
             actives.put(theme.stylesheet(), new ActiveTheme(theme, parent, supports.build(), OptionalInt.empty()));

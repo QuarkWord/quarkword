@@ -173,7 +173,7 @@ class ThemeRecordsDbTest {
         String host = site("qwa-classic");
         // every installed theme in discovery order, the active one with its supports; one page
         Response all = as(host, alice).get("/wp-json/wp/v2/themes");
-        all.then().statusCode(200).header("X-WP-Total", "8").header("X-WP-TotalPages", "1");
+        all.then().statusCode(200).header("X-WP-Total", "10").header("X-WP-TotalPages", "1");
         List<String> items = new ArrayList<>();
         for (JsonNode theme : json(all.asString())) {
             items.add(
@@ -187,19 +187,21 @@ class ThemeRecordsDbTest {
                         "qwa-classic:active:supports:[self, collection]",
                         "qwa-group/qwa-nested:inactive:[self, collection]",
                         "qwa-headers:inactive:[self, collection]",
+                        "qwa-hybrid:inactive:[self, collection]",
                         "qwa-noname:inactive:[self, collection]",
                         "qwa-sup:inactive:[self, collection]",
+                        "qwa-wide:inactive:[self, collection]",
                         "qwa-\u00e9:inactive:[self, collection]");
         Response inactive = as(host, alice).get("/wp-json/wp/v2/themes?status=inactive");
-        inactive.then().statusCode(200).header("X-WP-Total", "7").header("X-WP-TotalPages", "1");
+        inactive.then().statusCode(200).header("X-WP-Total", "9").header("X-WP-TotalPages", "1");
         assertThat(json(inactive.asString()).findValuesAsText("status")).doesNotContain("active");
         as(host, alice)
                 .get("/wp-json/wp/v2/themes?status[]=active&status[]=inactive")
                 .then()
                 .statusCode(200)
-                .header("X-WP-Total", "8");
+                .header("X-WP-Total", "10");
         // the listed record is the item's
-        assertThat(php(json(all.asString()).get(5))).isEqualTo(php(NONAME_ITEM, host));
+        assertThat(php(json(all.asString()).get(6))).isEqualTo(php(NONAME_ITEM, host));
     }
 
     @Test
@@ -315,7 +317,7 @@ class ThemeRecordsDbTest {
                 "list",
                 "anon=401/rest_cannot_view_themes subscriber=403/rest_cannot_view_themes"
                         + " contributor=403/rest_cannot_view_themes author=403/rest_cannot_view_themes"
-                        + " editor=403/rest_cannot_view_themes admin=200/n8");
+                        + " editor=403/rest_cannot_view_themes admin=200/n10");
         expected.put(
                 "list active",
                 "anon=401/rest_cannot_view_active_theme subscriber=403/rest_cannot_view_active_theme"
@@ -324,7 +326,7 @@ class ThemeRecordsDbTest {
                 "list inactive",
                 "anon=401/rest_cannot_view_themes subscriber=403/rest_cannot_view_themes"
                         + " contributor=403/rest_cannot_view_themes author=403/rest_cannot_view_themes"
-                        + " editor=403/rest_cannot_view_themes admin=200/n7");
+                        + " editor=403/rest_cannot_view_themes admin=200/n9");
         expected.put(
                 "list \"active\" (string)",
                 "anon=401/rest_cannot_view_active_theme subscriber=403/rest_cannot_view_active_theme"
@@ -333,7 +335,7 @@ class ThemeRecordsDbTest {
                 "list active,inactive",
                 "anon=401/rest_cannot_view_themes subscriber=403/rest_cannot_view_themes"
                         + " contributor=403/rest_cannot_view_themes author=403/rest_cannot_view_themes"
-                        + " editor=403/rest_cannot_view_themes admin=200/n8");
+                        + " editor=403/rest_cannot_view_themes admin=200/n10");
         expected.put(
                 "list bogus",
                 "anon=400/rest_invalid_param subscriber=400/rest_invalid_param contributor=400/rest_invalid_param"

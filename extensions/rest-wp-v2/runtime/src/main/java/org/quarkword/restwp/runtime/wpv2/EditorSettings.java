@@ -2,6 +2,7 @@ package org.quarkword.restwp.runtime.wpv2;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.BooleanNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -21,6 +22,7 @@ import org.quarkword.core.PostTypeDefinition;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteOptions;
 import org.quarkword.core.UserId;
+import org.quarkword.core.theme.ActiveTheme;
 import org.quarkword.core.theme.ThemeSupportSet;
 import org.quarkword.core.theme.Themes;
 import org.quarkword.posts.AutosaveOverlay;
@@ -37,11 +39,12 @@ import org.quarkword.security.UserProfiles;
 
 /**
  * The block editor's settings object for a post, as WordPress's edit screen hands it to {@code initializeEditor}: the
- * keys in the order the screen prints them for a classic theme without a theme.json, the media keys following the caller
- * (its allowed types, its upload limit, the registered image sizes; nothing without the media module or while the site's
- * media feature is off), the theme flags from the active theme's supports, the theme.json-derived presets as
- * recorded from WordPress's core defaults (a resource file, since no theme.json exists), the per-screen keys
- * (placeholders, intervals, the lock as it stands, the link to a newer autosave), and the caller's capabilities last.
+ * keys in the order the screen prints them for a classic theme without a theme.json, the media keys following the
+ * caller (its allowed types, its upload limit, the registered image sizes; nothing without the media module or while
+ * the site's media feature is off), the theme flags from the current site's active theme (its supports, whether it or
+ * its parent has a theme.json, whether it is a block theme), the theme.json-derived presets as recorded from
+ * WordPress's core defaults (a resource file; a theme's own theme.json is not read), the per-screen keys (placeholders,
+ * intervals, the lock as it stands, the link to a newer autosave), and the caller's capabilities last.
  * WordPress's style sheets, resolved assets and admin-ajax lock utilities are not served: the admin shell adds its own.
  *
  * <p>The server block definitions WordPress bootstraps beside the settings come from the blocks module's registry, each
@@ -161,13 +164,15 @@ public class EditorSettings {
 
     /** The settings object for {@code post} (of {@code type}) as the request's caller sees it. */
     public ObjectNode of(RestRequest request, PostSnapshot post, PostTypeDefinition type) {
-        ThemeSupportSet theme = themes.active().supports();
+        ActiveTheme active = themes.active();
+        ThemeSupportSet theme = active.supports();
         RestWpConfig.Editor editor = config.editor();
         SiteOptions options = site.options();
         Optional<EditorMedia> present =
                 media.isResolvable() ? Optional.of(media.get()).filter(EditorMedia::enabled) : Optional.empty();
         ObjectNode settings = RestJson.NODES.objectNode();
-        settings.put("alignWide", theme.has("align-wide"));
+        // the stored support itself: true, or the arguments the theme passed; false without it
+        settings.set("alignWide", theme.get("align-wide").orElse(BooleanNode.FALSE));
         settings.put("allowedBlockTypes", true);
         settings.set("allowedMimeTypes", allowedMimeTypes(present));
         settings.set("blockCategories", blockCategories());
@@ -195,8 +200,8 @@ public class EditorSettings {
         settings.put("autosaveInterval", editor.autosaveInterval());
         settings.put("richEditingEnabled", true);
         settings.set("postLock", postLock(request, post, options));
-        settings.put("supportsLayout", false);
-        settings.put("supportsTemplateMode", false);
+        settings.put("supportsLayout", active.hasThemeJson());
+        settings.put("supportsTemplateMode", theme.has("block-templates"));
         if (type.supports("custom-fields")) {
             settings.put("enableCustomFields", false);
         }
@@ -210,7 +215,7 @@ public class EditorSettings {
         settings.set("fontSizes", recorded("fontSizes"));
         settings.set("disableCustomSpacingSizes", recorded("disableCustomSpacingSizes"));
         settings.set("spacingSizes", recorded("spacingSizes"));
-        settings.put("__unstableIsBlockBasedTheme", false);
+        settings.put("__unstableIsBlockBasedTheme", active.blockTheme());
         settings.put("localAutosaveInterval", editor.localAutosaveInterval());
         settings.set("__experimentalDiscussionSettings", discussion(options));
         // the caller passed the edit check to get here, so it may bind blocks
