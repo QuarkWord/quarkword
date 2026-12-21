@@ -37,6 +37,7 @@ import org.quarkword.theme.runtime.ThemeBlockTemplates;
 import org.quarkword.theme.runtime.ThemeBuildConfig;
 import org.quarkword.theme.runtime.ThemeConfig;
 import org.quarkword.theme.runtime.ThemeOptionsSeed;
+import org.quarkword.theme.runtime.ThemePageTemplates;
 import org.quarkword.theme.runtime.ThemeRecorder;
 import org.quarkword.theme.runtime.ThemeTemplatePartFiles;
 
@@ -63,9 +64,9 @@ class ThemeQuteProcessor {
     }
 
     /**
-     * The registry, core's theme interface over it, the template part files, the block templates and the template
-     * resolver are reached only through interfaces and injection points of other modules, and the option seeding only
-     * through its observers: none of them may be removed.
+     * The registry, core's theme interface over it, the template part files, the block templates, the template
+     * resolver and the page templates are reached only through interfaces and injection points of other modules, and
+     * the option seeding only through its observers: none of them may be removed.
      */
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
@@ -75,7 +76,8 @@ class ThemeQuteProcessor {
                 ThemeOptionsSeed.class,
                 ThemeTemplatePartFiles.class,
                 ThemeBlockTemplates.class,
-                TemplateResolver.class);
+                TemplateResolver.class,
+                ThemePageTemplates.class);
     }
 
     /** A jar holding themes is an application archive, with or without a Jandex index. */

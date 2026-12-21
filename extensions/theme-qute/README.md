@@ -432,6 +432,54 @@ canvas with no template, or nothing. It tries the getters of the template hierar
 - Embeds have no getter: the front module answers them before any template.
 - Nothing is kept between calls; each call reads the site's active theme.
 
+### Page templates
+
+The module implements core's `PageTemplateCatalog`: `pageTemplates(postType)` is WordPress's
+`get_page_templates(null, postType)` for the current site's active theme, each template's key (the value a post's
+`_wp_page_template` takes) mapped to its title, in WordPress's order.
+
+A Qute template is a page template when its header names it. The header is a Qute comment of exactly this form:
+`{!` alone on the first line, one header per line, and `!}` alone on the line after the last header.
+
+```
+{!
+Template Name: Full Width
+Template Post Type: post, page, book
+!}
+```
+
+The headers are read as "File headers" describes, from the first 8,192 bytes of the file. So a header written on
+the `{!` line is not read, and a `!}` at the end of a header line stays in its value (`End Mark !}`), as WordPress's
+reader gives them for the same text.
+- A Qute file stands for the PHP file of its path and is keyed so: `qute/page-templates/full.html` is
+  `page-templates/full.php`, the value WordPress stores for that template.
+- The files read are those directly in `qute/` and one folder down. Deeper files and the files of a folder named
+  `CVS`, `node_modules`, `vendor` or `bower_components` (exactly; `Vendor` is read) are not, as in WordPress.
+- A file is offered when its `Template Name` is neither empty nor `0`; `0.0` and `-0.0` are titles. A missing name,
+  an empty one and `0` all leave the file out.
+- `Template Post Type` is a comma list, each entry sanitised as a key (ASCII letters lower-cased, then everything
+  but `a-z`, `0-9`, `_` and `-` removed): `Post, page ,BOOK!,,` offers the template to `post`, `page`, `book` and the
+  empty type name, and `post` with a NUL byte inside to `postx`. Without it, or when it is `0`, the template is for
+  `page` only (`0` inside a list is a type). The types named get it whether they are public, registered or not.
+- A title keeps a NUL byte or a `!}` inside it as written, and a byte sequence that is not UTF-8 reads as `?` (D6).
+- The theme's files come first, then its parent's for paths the theme has no Qute file at: a theme's own file hides
+  its parent's file of the same path, with or without a header. Within a theme the files are in WordPress's order:
+  by name within each folder, byte by byte, each file by the name of its PHP file, and a folder's files where the
+  folder's name sorts (`o/B.php`, `o/a-b.php`, `o/a.i.php`, `o/a.php`, then `o.php`).
+- Then, for a public post type (`attachment` included) on a theme with block-templates support, every block template
+  of `BlockTemplates.all()` that is not one of WordPress's default template types, keyed by its slug and titled as
+  "Block templates" says. For a template with a theme file, the slug's `customTemplates` entry decides the types:
+  its `postTypes` (an empty list offers it to none), `page` when it names none; a template without an entry, and a
+  stored template without a file, is offered to every public type. A block template with the key of a Qute template
+  takes its place, with its own title.
+- Titles are given as written: a `<script>` in a `Template Name` stays in the title, to be escaped where it is
+  printed, as WordPress leaves it.
+- WordPress shows a derived title for a stored template whose title is empty or its slug, when the slug starts with
+  `author-`, `page-`, `single-`, `tag-`, `category-` or `taxonomy-` (`Post: Hello world!`, `Not found: Page (about)`);
+  QuarkWord lists the stored title. This is an open gap, closed when the templates are rendered.
+- Each installed theme's Qute headers are read once, when the catalog is first used; the stored templates are read
+  on every call, for the current site only.
+
 ### Theme files
 
 Every installed theme's files are served under `/wp-content/themes/<stylesheet>/<path>`, the URLs `fileUri` gives,
