@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="quarkword-logo.svg" alt="QuarkWord wordmark" width="520">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="quarkword-logo-dark.svg">
+    <img src="quarkword-logo.svg" alt="QuarkWord" width="520">
+  </picture>
 </p>
 
 # QuarkWord
