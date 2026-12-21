@@ -42,6 +42,7 @@
     <module>front</module>
     <module>import-wxr</module>
     <module>core-blocks</module>
+    <module>theme</module>
   </modules>
 
   <dependencyManagement>
