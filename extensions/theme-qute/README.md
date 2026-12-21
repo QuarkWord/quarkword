@@ -218,13 +218,14 @@ site that has a `stylesheet` option keeps it. Nothing else is written: no `curre
 are not switched at run time (D3), and every installed theme is available to every site of a network (D4).
 
 `org.quarkword.theme.ThemeRegistry` answers the active theme, and replaces core's synthetic theme for every module that
-asks for the active theme (`org.quarkword.core.theme.Themes`): rendering (the theme supports, the theme stamped on template
-parts) and REST alike. Every theme, its supports (its declaration and its parent's) and its files are made once when
-the application starts; a request only looks its theme up.
+asks for the active theme (`org.quarkword.core.theme.Themes`): rendering (the theme supports, the theme stamped on
+template parts) and REST alike. Every theme, its supports (its declaration and its parent's) and its files are made
+once when the application starts; a request only looks its theme up.
 
 - `all()` lists the installed themes in discovery order, `find(stylesheet)` finds one by its exact name, and
   `defaultTheme()` is the default theme.
-- `active()` is the current site's theme as an `ActiveThemeView`: the theme, its parent, and core's `ActiveTheme`.
+- `active()` is the current site's theme as an `ActiveThemeView`: the theme, its parent, core's `ActiveTheme`, and
+  the merged `theme.json` lists (below).
   - `file(path)` is the theme's indexed file, else its parent's, as WordPress's `get_file_path` finds an existing
     file. Every leading `/` is dropped; only indexed files are found, so `..` and `.` segments find nothing.
   - `fileUri(siteUrl, path)` is `get_theme_file_uri`: the theme's URL when the theme has that file or directory, else
@@ -254,6 +255,33 @@ the application starts; a request only looks its theme up.
   - `read()` holds the whole file in memory, so a file over 64 MiB (`ThemeFile.READ_LIMIT`) reads as missing. That is
     far over any template, part or style sheet, and bounds what one read can take. `text()` reads the bytes as UTF-8,
     each byte sequence that is not UTF-8 as U+FFFD.
+
+### Template parts and custom templates in `theme.json`
+
+`ActiveThemeView.themeJsonLists()` gives what WordPress reads from the active theme's `theme.json` merged over its
+parent's, made once per installed theme when the application starts (`ThemeJsonLists`). Only these are read; the rest
+of `theme.json` (styles, settings) is not resolved here.
+- `templateParts()` is `wp_get_theme_data_template_parts()`: each entry by its `name`, with its `title` and its `area`
+  as written (`""` when absent; the area is checked against the known areas where a part is built).
+- `customTemplates()` is `wp_get_theme_data_custom_templates()`: each entry by its `name`, with its `title` and its
+  `postTypes`, `["page"]` when it names none.
+- `patterns()` is the `patterns` list's texts, and `hasLayoutSettings()` says whether `settings.layout` is kept in
+  the theme's data (a list, an empty object, or an object with `contentSize`, `wideSize`, `allowEditing` or
+  `allowCustomContentAndWideSize`).
+
+The merge is WordPress's: each value is merged key by key and each list index by index, recursively, the child's value
+winning. So a child's `templateParts` of `[header, kidpart]` over a parent's `[header, noarea, side]` gives `kidpart`
+the title of the parent's `noarea` entry, drops `noarea`, and keeps `side`; nested lists such as `postTypes` merge by
+index too. A value that is not a list replaces the parent's (`null` included), and an empty list changes nothing. A
+child without `theme.json` uses its parent's lists, and a `theme.json` without a `version` adds nothing.
+
+Odd values read as WordPress reads them: an entry that is not an object or has no `name` is skipped; a name given
+twice keeps its first place and its last entry; a name, title or area that is not a text takes PHP's text form of it
+(`5` as `"5"`, `true` as `"1"`, a non-empty list as `"Array"`); only the texts of a `postTypes` list can match a post
+type, since WordPress compares them exactly. The lists are read whole, however long: WordPress reads a list of
+100,000 entries in about 50 ms. Two shapes on which WordPress stops with a type error are read instead (D10): an
+entry whose `name` is a list or an object is skipped, and a `postTypes` that is neither a list nor an object (a text, a
+number, `true`, `false`) reads as absent (`["page"]`; an object reads as the list of its values).
 
 ### Theme files
 
@@ -336,3 +364,4 @@ This one is read when the application starts:
 | D6 | A byte sequence in a `style.css` header that is not UTF-8 (a Latin-1 byte, or a character cut at the 8,192-byte limit) reads as one `?` per invalid sequence (each maximal invalid part: two Latin-1 bytes give `??`), as WordPress's REST JSON prints it. WordPress keeps the raw bytes, so its HTML pages carry them as they are; QuarkWord never writes bytes that are not UTF-8 into a page. |
 | D7 | Symbolic links that point outside a theme (or, for a theme directory, outside its theme root) are not followed, and a directory inside a group whose name starts with a dot or is `CVS` is not a theme. WordPress follows such links, and skips dot-named and `CVS` directories only at the top of a theme root: inside a group it installs them as themes (`group/.hid`, `group/CVS`). A dot-named directory is not installed because QuarkWord's theme file route never serves a path with a dot-named segment; a `CVS` directory inside a group is not installed because WordPress skips `CVS` at the top of a root, and QuarkWord reads a group as it reads the top (the file route serves a theme's own `CVS` folder like any other). A group holding only such a directory fails the build as a directory without a `style.css`. `fileUri` never looks at the file system: a name that leaves the theme (`..`, `../other/style.css`), an empty directory of the theme and a dot-named file of the theme give the parent's URL, where WordPress's `file_exists` finds them and gives the theme's URL. This concerns URLs only; no file is read. |
 | D8 | (no longer a difference: reserved and never used) |
+| D10 | An entry of a `templateParts` or `customTemplates` list in `theme.json` whose `name` is a list or an object is skipped, and a `customTemplates` entry whose `postTypes` is neither a list nor an object (a text, for one) applies to `page`. WordPress fails with a type error on each: on the name as soon as it reads the list, and on such a `postTypes` when it lists the page templates. |

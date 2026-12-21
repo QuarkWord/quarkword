@@ -42,6 +42,21 @@
       <artifactId>quarkus-vertx-http-deployment</artifactId>
     </dependency>
     <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-front-deployment</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-posts-deployment</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-taxonomy-deployment</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-junit-internal</artifactId>
       <scope>test</scope>
@@ -56,7 +71,7 @@
       <artifactId>quarkus-jdbc-mysql-deployment</artifactId>
       <scope>test</scope>
     </dependency>
-    <!-- the active-theme tests create sites and render template parts -->
+    <!-- the active-theme tests create sites -->
     <dependency>
       <groupId>org.quarkword</groupId>
       <artifactId>quarkword-multisite-deployment</artifactId>
@@ -66,6 +81,31 @@
     <dependency>
       <groupId>org.quarkword</groupId>
       <artifactId>quarkword-blocks-render-deployment</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- the template tests render core blocks, serve REST and import files; the core block data lets
+         core/template-part render -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-core-blocks-deployment</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-rest-wp-v2-deployment</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-import-wxr-deployment</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword.testing</groupId>
+      <artifactId>quarkword-test-wp-core-blocks</artifactId>
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>

@@ -36,9 +36,9 @@ import org.quarkword.theme.runtime.RecordedThemes;
 import org.quarkword.theme.runtime.ThemeHeaderValues;
 
 /**
- * The installed themes and each site's active theme. Every theme, its supports and its files are made once when the
- * application starts; a site's active theme is then a lookup by its {@code stylesheet} option, read on every call, so
- * each site and each request sees its own.
+ * The installed themes and each site's active theme. Every theme, its supports, its files and its merged
+ * {@code theme.json} lists are made once when the application starts; a site's active theme is then a lookup by its
+ * {@code stylesheet} option, read on every call, so each site and each request sees its own.
  *
  * <p>The {@code stylesheet} option must be a text naming an installed theme exactly. Anything else (no option, a
  * value that is not a text, a name no theme has) gives the default theme, and the option is left as stored. A
@@ -100,7 +100,8 @@ public class ThemeRegistry {
                     theme.info().child() ? Optional.ofNullable(installed.get(theme.template())) : Optional.empty();
             ActiveTheme active = new ActiveTheme(
                     theme.info(), parent.map(InstalledTheme::info), theme.supports(), theme.contentWidth());
-            made.put(theme.stylesheet(), new ActiveThemeView(theme, parent, active));
+            ThemeJsonLists lists = ThemeJsonLists.of(theme.themeJson(), parent.flatMap(InstalledTheme::themeJson));
+            made.put(theme.stylesheet(), new ActiveThemeView(theme, parent, active, lists));
         }
         this.views = Collections.unmodifiableMap(made);
         ActiveThemeView fallback = views.get(recorded.defaultStylesheet());

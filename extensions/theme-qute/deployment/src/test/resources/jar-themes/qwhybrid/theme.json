@@ -1,0 +1,2 @@
+{"version":3,"templateParts":[{"name":"header","area":"header","title":"Hybrid Header"},{"name":"noarea","title":"No Area"},{"name":"side","area":"sidebar","title":"Side"},{"name":"bogus","area":"bogus-area","title":"Bogus"},{"name":"overlay","area":"navigation-overlay","title":"Overlay"}],
+"customTemplates":[{"name":"tpl-posts","title":"For Posts","postTypes":["post"]},{"name":"tpl-default","title":"Default Types"},{"name":"single","title":"Renamed Single","postTypes":["page"]}]}

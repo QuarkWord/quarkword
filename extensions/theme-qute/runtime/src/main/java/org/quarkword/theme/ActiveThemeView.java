@@ -13,15 +13,21 @@ import org.quarkword.core.theme.ThemeUrls;
  * @param theme the active theme (WordPress's stylesheet)
  * @param parent its parent theme (WordPress's template) when it is a child theme
  * @param active the active theme as core's theme interface gives it
+ * @param themeJsonLists the lists of the theme's {@code theme.json} merged over its parent's, made once per theme
  */
-public record ActiveThemeView(InstalledTheme theme, Optional<InstalledTheme> parent, ActiveTheme active) {
+public record ActiveThemeView(
+        InstalledTheme theme, Optional<InstalledTheme> parent, ActiveTheme active, ThemeJsonLists themeJsonLists) {
 
-    /** Fills an absent parent with empty; the theme and its active form are required. */
+    /**
+     * Fills an absent parent with empty and absent lists with {@link ThemeJsonLists#NONE}; the theme and its active
+     * form are required.
+     */
     public ActiveThemeView {
         if (theme == null || active == null) {
             throw new IllegalArgumentException("An active theme view needs its theme");
         }
         parent = parent == null ? Optional.empty() : parent;
+        themeJsonLists = themeJsonLists == null ? ThemeJsonLists.NONE : themeJsonLists;
     }
 
     /**
