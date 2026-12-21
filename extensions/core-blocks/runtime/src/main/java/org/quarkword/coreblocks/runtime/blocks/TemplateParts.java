@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.TemplatePartFiles;
+import org.quarkword.core.theme.TemplateNames;
 import org.quarkword.posts.PostSnapshot;
 import org.quarkword.posts.Posts;
 import org.quarkword.taxonomy.TermSnapshot;
@@ -104,7 +105,7 @@ final class TemplateParts {
         if (stored.isPresent()) {
             return stored;
         }
-        if (slug.isEmpty() || validateFile(slug) != 0) {
+        if (slug.isEmpty() || TemplateNames.validateFile(slug) != 0) {
             return Optional.empty();
         }
         return sources.files()
@@ -179,48 +180,5 @@ final class TemplateParts {
             }
         }
         return out.toString();
-    }
-
-    /**
-     * WordPress's {@code validate_file(path)} without an allowed list, on the path as {@code wp_normalize_path} gives
-     * it (backslashes as slashes; a run of slashes after a character other than a line feed as one slash, so a leading
-     * {@code //} stays): 1 for {@code ../} alone, for more than one {@code ../}, and
-     * for a {@code ../} anywhere but at the end; 2 for a {@code :} as the second character (a Windows drive); else 0
-     * (the empty path included). Linear in the path.
-     */
-    static int validateFile(String path) {
-        // wp_normalize_path: backslashes as slashes, and (?<=.)/+ as one slash: a run after a character other than a
-        // line feed becomes one slash; a run at the start or after a line feed keeps its first slash, and the rest of
-        // it (which follows that slash) becomes one more
-        StringBuilder collapsed = new StringBuilder(path.length());
-        int run = 0;
-        boolean folds = false;
-        for (int i = 0; i < path.length(); i++) {
-            char c = path.charAt(i) == '\\' ? '/' : path.charAt(i);
-            if (c != '/') {
-                run = 0;
-                collapsed.append(c);
-                continue;
-            }
-            if (run == 0) {
-                folds = i > 0 && path.charAt(i - 1) != '\n';
-            }
-            run++;
-            if (run == 1 || (run == 2 && !folds)) {
-                collapsed.append('/');
-            }
-        }
-        String normalized = collapsed.toString();
-        if (normalized.equals("../")) {
-            return 1;
-        }
-        int first = normalized.indexOf("../");
-        if (first >= 0 && (normalized.indexOf("../", first + 1) >= 0 || !normalized.endsWith("../"))) {
-            return 1;
-        }
-        if (normalized.length() > 1 && normalized.charAt(1) == ':') {
-            return 2;
-        }
-        return 0;
     }
 }

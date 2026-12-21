@@ -269,6 +269,10 @@ collects them and fails the build on a key registered twice.
   `has(feature)` and `has(feature, argument)` answer as `current_theme_supports`, `get(feature)` and
   `get(feature, key)` as `get_theme_support`, and its builder makes `add_theme_support` and `remove_theme_support`
   calls with WordPress's argument shapes and merge rules.
+- `TemplateNames` holds WordPress's rules for template names: `validateFile(path)` is `validate_file` without an
+  allowed list, and `slugOf(entry)` is the block template slug of a template list entry: one trailing `.php` or `.html`
+  removed (also before one final line feed), nothing else, so `page-templates/full.php` gives `page-templates/full`
+  and `single.PHP` stays as it is.
 
 Without a theme module, the default `Themes` bean is a synthetic classic theme named QuarkWord, active on every site.
 By default it declares nothing, so it has exactly what WordPress gives a classic theme without `add_theme_support`

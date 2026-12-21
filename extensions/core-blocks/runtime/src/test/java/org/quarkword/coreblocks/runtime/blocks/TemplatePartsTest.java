@@ -17,62 +17,12 @@ import org.quarkword.posts.Posts;
 import org.quarkword.taxonomy.Terms;
 import org.quarkword.taxonomy.ThemeTermPosts;
 
-/** The template part helpers against WordPress 7.1.3's {@code validate_file}, {@code tag_escape} and area tags. */
+/** The template part helpers against WordPress 7.1.3's {@code tag_escape} and area tags. */
 class TemplatePartsTest {
 
     @Test
-    void validateFileAndTagEscapeAsWordPress() {
-        // the values of WordPress's validate_file and tag_escape from its php run
-        Object[][] validate = {
-            {"", 0},
-            {"header", 0},
-            {"../header", 1},
-            {"../", 1},
-            {"a/../b", 1},
-            {"header/..", 0},
-            {"header/../", 0},
-            {"..header", 0},
-            {"header..", 0},
-            {"c:header", 2},
-            {"C:x", 2},
-            {"a\\..\\b", 1},
-            {"..\\x", 1},
-            {"x/..", 0},
-            {"../a/../b", 1},
-            {"./x", 0},
-            {"/abs", 0},
-            {"a:b", 2},
-            {"a..//", 0},
-            {"x//../", 0},
-            {"php://x", 0},
-            {"../..", 1},
-            {"..../", 0},
-            {"....//", 0},
-            {"a/..\\\\", 0},
-            {"\\\\\\\\..\\\\", 0},
-            {":x", 0},
-            {"x:", 2},
-            {".../", 0},
-            {"a/.../b", 1},
-            {"a\u0000../b", 1},
-            {"a..\\\\", 0},
-            // wp_normalize_path keeps a leading pair of slashes, and a pair after a line feed
-            {"//:x", 0},
-            {"///:x", 0},
-            {"\\\\:x", 0},
-            {"a//:x", 0},
-            {"\n//../x", 1},
-            {"x\n//..//", 0},
-            {"//../x", 1},
-            {"/:x", 2},
-            {"\\\\\\\\..", 0},
-            {"a///..//", 0}
-        };
-        for (Object[] row : validate) {
-            assertThat(TemplateParts.validateFile((String) row[0]))
-                    .as("validate_file %s", row[0])
-                    .isEqualTo(row[1]);
-        }
+    void tagEscapeAsWordPress() {
+        // the values of WordPress's tag_escape from its php run
         String[][] escape = {
             {"H2", "h2"},
             {"script", "script"},
