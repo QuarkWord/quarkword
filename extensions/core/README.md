@@ -278,6 +278,9 @@ collects them and fails the build on a key registered twice.
   description, and `defaultPartAreas()` WordPress's template part areas with their label, description, icon and tag.
   Both are read once from the data file `org/quarkword/core/theme/template-defaults.json`, WordPress 7.1.3's values,
   which is kept in a native image; the REST theme record and the theme module's block templates read them.
+- `PageTemplateCatalog.pageTemplates(postType)` lists the page templates the current site's active theme offers to a
+  post type, as WordPress's `get_page_templates`: each key (the value of a post's `_wp_page_template`) with its title,
+  in WordPress's order. Without a theme module none is offered; the theme module lists its theme's.
 
 Without a theme module, the default `Themes` bean is a synthetic classic theme named QuarkWord, active on every site.
 By default it declares nothing, so it has exactly what WordPress gives a classic theme without `add_theme_support`
