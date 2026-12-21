@@ -101,6 +101,14 @@ public class PipelineBlockRenders implements BlockRenders {
     }
 
     @Override
+    public String applyBlockHooksToTemplate(String content, Optional<PostSnapshot> template) {
+        Objects.requireNonNull(content, "content");
+        Objects.requireNonNull(template, "template");
+        Optional<RenderPost> renderPost = template.map(PostSnapshot::renderPost);
+        return hooksPass(content, (pass, sheet) -> pass.applyToTemplate(content, renderPost, sheet));
+    }
+
+    @Override
     public String applyBlockHooksToPattern(String content) {
         Objects.requireNonNull(content, "content");
         return hooksPass(content, (pass, sheet) -> pass.applyToPattern(content, sheet));

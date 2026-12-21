@@ -44,9 +44,10 @@ import org.quarkword.lib.wpblocks.WpBlocks;
  * hook map is read from the types once, in registry order, so a {@code BlockHooks} is built after the registry.
  *
  * <p>The pass WordPress runs when it reads a template part, from the database or from a theme file
- * ({@link #applyToTemplatePart}), or a registered pattern ({@link #applyToPattern}) also writes down, on every anchor block, the hooked types it has at the positions
+ * ({@link #applyToTemplatePart}), a block template ({@link #applyToTemplate}) or a registered pattern
+ * ({@link #applyToPattern}) also writes down, on every anchor block, the hooked types it has at the positions
  * it was visited for, as {@code metadata.ignoredHookedBlocks}: before, after, then first child and last child, each
- * once, after the values it held (PHP's {@code array_unique(array_merge(…))}: text keys kept, number keys counted
+ * once, after the values it held (PHP's {@code array_unique(array_merge(...))}: text keys kept, number keys counted
  * again from 0). Single-instance types are not written down.
  */
 public final class BlockHooks {
@@ -182,6 +183,20 @@ public final class BlockHooks {
         String wrapped =
                 delimited(TEMPLATE_PART, part.map(BlockHooks::wrapperAttributes).orElse(null), content);
         return removeWrapper(reserialise(wrapped, stylesheet, null, true));
+    }
+
+    /**
+     * The pass WordPress runs over a block template's content when {@code get_block_templates} reads the template, a
+     * database row ({@code template} its post) or a theme file (no post): no wrapper and no post, the hooked blocks
+     * inserted and every anchor's ignored list written down, as for a pattern. A row's {@code _wp_ignored_hooked_blocks}
+     * meta is not read: without a wrapper WordPress has nothing to apply it to, so a type hooked around
+     * {@code core/post-content} is placed there as around any block.
+     */
+    public String applyToTemplate(String content, Optional<RenderPost> template, String stylesheet) {
+        Objects.requireNonNull(content, "content");
+        Objects.requireNonNull(template, "template");
+        Objects.requireNonNull(stylesheet, "stylesheet");
+        return reserialise(content, stylesheet, null, true);
     }
 
     /**
@@ -450,7 +465,7 @@ public final class BlockHooks {
     /**
      * {@code block} with {@code names} merged into its {@code metadata.ignoredHookedBlocks} as PHP's
      * {@code array_unique(array_merge(ignored, names))} merges them; the block itself when there is nothing to add.
-     * A list {@code metadata} becomes a map of its items under the keys {@code 0}, {@code 1}, … with the ignored list
+     * A list {@code metadata} becomes a map of its items under the keys {@code 0}, {@code 1}, ... with the ignored list
      * after them, as PHP writes a key into a list. A {@code metadata} that is text, a number or {@code true}, and an
      * ignored list that is not a container, stop WordPress with a type error; here they are replaced (README D3).
      */
@@ -479,7 +494,7 @@ public final class BlockHooks {
     /**
      * PHP's {@code array_unique(array_merge(ignored, names))} over a decoded list: text keys keep their place, number
      * keys are counted again from 0, the names follow, and a value equal (as PHP's string cast compares) to an earlier
-     * one is dropped with its key. A result whose keys run 0, 1, … is a list, anything else a map.
+     * one is dropped with its key. A result whose keys run 0, 1, ... is a list, anything else a map.
      */
     static JsonNode mergeUnique(JsonNode ignored, List<String> names) {
         List<String> keys = new ArrayList<>();

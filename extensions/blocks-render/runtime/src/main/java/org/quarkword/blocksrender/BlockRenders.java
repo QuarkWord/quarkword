@@ -89,6 +89,16 @@ public interface BlockRenders {
     String applyBlockHooksToTemplatePart(String content, Optional<PostSnapshot> part);
 
     /**
+     * The block-hooks pass WordPress runs over a block template's content when {@code get_block_templates} reads it: a
+     * database template ({@code template} its post) or a theme's template file (no post). No wrapper stands for the
+     * template, the hooked blocks are inserted, every anchor block gets the hooked types it has written into its
+     * {@code metadata.ignoredHookedBlocks}, and every template part without a {@code theme} gets the active stylesheet.
+     * The post's {@code _wp_ignored_hooked_blocks} meta changes nothing, as in WordPress, where no wrapper carries it.
+     * Content the parser refuses (beyond the render depth left, inside a render) comes back as given.
+     */
+    String applyBlockHooksToTemplate(String content, Optional<PostSnapshot> template);
+
+    /**
      * The block-hooks pass WordPress's pattern registry runs over a registered pattern's content when the pattern is
      * read: no post and no wrapper, the hooked blocks inserted, the active stylesheet as the theme of every template
      * part without one, and every anchor block's hooked types written into its {@code metadata.ignoredHookedBlocks}.
