@@ -1,0 +1,17 @@
+/*
+ * theme name:   QWA <em>Headers</em> <script>alert(1)</script> <a href="x">link</a>   */
+Theme URI: javascript:alert(1)
+Author: Jo <a href="https://example.com" onclick="x()">Doe</a> <b>bold</b>
+Author URI: https://example.com/a b?x=<y>
+Description: It's "quoted" -- with <strong>strong</strong> <img src=x> and <a href="https://e.x">a link</a> ?> after close
+Version: <b>1.0</b> beta
+Template:
+Status:
+Tags: blog, , one-column ,<b>wide-blocks</b>, blog, custom-colors
+Text Domain: qwa-headers
+Domain Path: /languages
+Requires at least: 6.5<br>
+Requires PHP: 7.4
+Update URI: false
+Theme Name: Second Name Ignored
+*/

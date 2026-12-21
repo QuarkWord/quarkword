@@ -1,0 +1,11 @@
+---
+name: "QuarkWord Theme Qute"
+description: "Installed themes for QuarkWord sites as WordPress reads them: the theme style sheet headers, packaged in jars or in directories"
+metadata:
+  keywords:
+    - "quarkword"
+    - "cms"
+    - "theme"
+  categories:
+    - "web"
+  status: "experimental"
