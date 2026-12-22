@@ -1,7 +1,8 @@
 # QuarkWord Theme Qute
 
-Installed themes for QuarkWord sites, read as WordPress reads them. A theme is a directory with a `style.css` whose
-header comment names it, packaged in a jar or kept in a directory on disk.
+Installed themes for QuarkWord sites, read as WordPress reads them, and the template WordPress would choose for each
+front-end request. A theme is a directory with a `style.css` whose header comment names it, packaged in a jar or kept
+in a directory on disk.
 
 ## Installation
 
@@ -12,8 +13,12 @@ header comment names it, packaged in a jar or kept in a directory on disk.
 </dependency>
 ```
 
-The extension brings `quarkword-core`, `quarkword-persistence`, `quarkword-lib-wp-kses` (the header sanitising),
-`quarkword-lib-wp-formatting` (the texturized description) and the Quarkus HTTP layer.
+The extension brings `quarkword-core`, `quarkword-persistence`, `quarkword-front` (the front-end request a template
+is chosen for), `quarkword-blocks-render` (the block-hooks pass over templates, and the template-part files it reads
+through this module), `quarkword-posts` and `quarkword-taxonomy` (the stored templates and template parts),
+`quarkword-lib-wp-kses` (the header sanitising), `quarkword-lib-wp-formatting` (the texturized description) and the
+Quarkus HTTP layer. The core blocks module (`quarkword-core-blocks`) renders the template-part block; with this module
+beside it, the block also finds the active theme's part files.
 
 ## Using it
 
@@ -25,6 +30,8 @@ src/main/resources/META-INF/quarkword/themes/
     style.css                 the header comment: Theme Name, Version, Template (for a child theme), ...
     quarkword-theme.json      optional: what WordPress's functions.php would declare (below)
     theme.json                optional: WordPress's theme.json, kept as written
+    qute/index.html           Qute templates, each standing for the PHP template of its name (qute/single.html
+                              for single.php), page templates with a header among them
     templates/index.html      a block theme's templates (or block-templates/)
     parts/header.html         a block theme's template parts (or block-template-parts/)
     assets/...                style sheets, scripts, fonts and images, served as they are
@@ -383,14 +390,16 @@ are never used.
   for the default types. `postTypes` comes from the slug's `customTemplates` entry, for a file and for a row that has
   a file of its slug. `hasThemeFile` is true for a file and for a row with a file of its slug in the theme or its
   parent. WordPress derives a display title for a row whose title is empty or its slug and whose slug starts with
-  `author-`, `page-`, `single-`, `tag-`, `category-` or `taxonomy-` (`Post: Hello world!`); QuarkWord gives the stored
-  title until the template's rendering needs the derived one.
+  `author-`, `page-`, `single-`, `tag-`, `category-` or `taxonomy-` (`Post: Hello world!`, `Not found: Page (about)`),
+  in its listings, its page templates and the empty-template alert alike; QuarkWord gives the stored title. This is
+  an open gap, closed with the renderer that prints the template.
 - Every content goes through WordPress's block-hooks pass for templates (`BlockRenders.applyBlockHooksToTemplate`):
   hooked blocks inserted, every anchor's `metadata.ignoredHookedBlocks` written, and the active stylesheet given to
   each template part without a `theme`, also in a parent's file.
 - `all()` lists the rows first, then the theme's files, then its parent's, each theme's files in path order (by the
-  UTF-8 bytes of their paths). WordPress lists files in its directory reader's order, which WordPress does not
-  promise; on the platforms QuarkWord targets it is the same ascending byte order in practice.
+  UTF-8 bytes of their paths, ascending), an order that stays the same. WordPress lists them in the order its
+  directory walk meets them, which is not sorted and depends on the file system (`tpl-unlisted`, `category-news`,
+  `tpl-default` in one run).
 - Dot-named files are never templates (D7): WordPress lists `templates/.x.html` as `.x`.
 - Names compare exactly. WordPress's database collation also matches case, accent and trailing-space variants of the
   term name and the stored slug (`QWHybrid`, `SINGLE`); that collation gap is open.
@@ -426,7 +435,9 @@ canvas with no template, or nothing. It tries the getters of the template hierar
   theme offers to pages also serves a post.
 - A block template whose content PHP reads as empty (`""` or `0`, not a space) gives, for a logged-in viewer,
   WordPress's empty-template alert (`emptyAlert`); for a visitor, the text of the template's theme file as stored (no
-  block-hooks pass, so no theme on its template parts) when it has one, else the empty content.
+  block-hooks pass, so no theme on its template parts) when it has one, else the empty content. That text is read as
+  UTF-8, each byte sequence that is not UTF-8 as U+FFFD, where WordPress prints the file's bytes as they are; this is
+  an open gap, closed with the renderer that prints the template.
 - The winning getter's type is kept with the answer (`attachment` tells the renderer to leave the attachment out of
   the content, as WordPress does).
 - Embeds have no getter: the front module answers them before any template.
@@ -474,9 +485,8 @@ reader gives them for the same text.
   takes its place, with its own title.
 - Titles are given as written: a `<script>` in a `Template Name` stays in the title, to be escaped where it is
   printed, as WordPress leaves it.
-- WordPress shows a derived title for a stored template whose title is empty or its slug, when the slug starts with
-  `author-`, `page-`, `single-`, `tag-`, `category-` or `taxonomy-` (`Post: Hello world!`, `Not found: Page (about)`);
-  QuarkWord lists the stored title. This is an open gap, closed when the templates are rendered.
+- A stored template is listed with its stored title, so the derived titles of "Block templates" (`Post: Hello
+  world!`, `Not found: Page (about)` in WordPress's list) are not shown yet.
 - Each installed theme's Qute headers are read once, when the catalog is first used; the stored templates are read
   on every call, for the current site only.
 
@@ -563,3 +573,5 @@ This one is read when the application starts:
 | D8 | (no longer a difference: reserved and never used) |
 | D9 | A template-part slug holding a NUL byte finds no theme file; WordPress stops the page with an error. A `_wp_page_template` value that names a file path (`templates/index.html`) or a core compatibility file (`header.php` without a Qute template), and a template candidate whose name has an empty, `.` or `..` segment (`./single.php`, `/single.php`, `page-templates//full.php`), a backslash or a colon (`ab:c.php`), name no template: the next candidate answers. WordPress includes such a file as the whole page (a block template's markup unrendered, or core's compatibility header), and finds a theme file whose name holds such segments or characters. Security and corrupt-markup grounds: QuarkWord renders only theme templates and never includes a file by a stored path. |
 | D10 | An entry of a `templateParts` or `customTemplates` list in `theme.json` whose `name` is a list or an object is skipped, and a `customTemplates` entry whose `postTypes` is neither a list nor an object (a text, for one) applies to `page`. WordPress fails with a type error on each: on the name as soon as it reads the list, and on such a `postTypes` when it lists the page templates. |
+| D11 | (no longer a difference: reserved and never used) |
+| D12 | (no longer a difference: reserved and never used) |
