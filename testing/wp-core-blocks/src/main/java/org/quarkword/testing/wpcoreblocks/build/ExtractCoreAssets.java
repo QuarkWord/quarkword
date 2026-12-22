@@ -7,8 +7,10 @@ import org.quarkword.testing.wporacle.WordPressSources;
 /**
  * The build step of this module: resolves the pinned WordPress release archive through testing/wp-oracle (downloaded
  * once into the source cache and SHA-256 verified there) and runs {@link CoreAssetExtraction#extract} on it. Arguments:
- * {@code <expectedSums> <outDir>}. Needs the system property {@code quarkwordRoot} (the project root), and honours
- * {@code wpSourceDir}, as the other pinned downloads do.
+ * {@code <expectedSums> <outDir> --root=<projectRoot> --source-dir=<wpSourceDir>}: the source cache is
+ * {@code --source-dir} when it is not empty, else {@code .cache/wp-source/} of the root, as the other pinned
+ * downloads use. Both travel as arguments because the class runs inside the Maven JVM, whose system properties
+ * another plugin may restore while a parallel build runs.
  */
 public final class ExtractCoreAssets {
 
@@ -18,11 +20,19 @@ public final class ExtractCoreAssets {
     private ExtractCoreAssets() {}
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 2) {
-            throw new IllegalArgumentException("usage: ExtractCoreAssets <expectedSums> <outDir>");
+        if (args.length != 4 || !args[2].startsWith("--root=") || !args[3].startsWith("--source-dir=")) {
+            throw new IllegalArgumentException(
+                    "usage: ExtractCoreAssets <expectedSums> <outDir> --root=<projectRoot> --source-dir=<wpSourceDir>");
         }
+        String root = args[2].substring("--root=".length());
+        String sourceDir = args[3].substring("--source-dir=".length());
+        if (root.isBlank()) {
+            throw new IllegalArgumentException("--root is empty");
+        }
+        Path sourceRoot =
+                sourceDir.isBlank() ? Path.of(root).resolve(".cache").resolve("wp-source") : Path.of(sourceDir);
         PinnedDownload pin = PinnedDownload.load(PIN);
-        Path zip = WordPressSources.ensure(pin);
+        Path zip = WordPressSources.ensureIn(pin, sourceRoot);
         CoreAssetExtraction.extract(zip, pin.sha256(), Path.of(args[0]), Path.of(args[1]));
     }
 }

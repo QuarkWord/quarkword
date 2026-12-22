@@ -108,8 +108,15 @@ public final class WordPressSources {
      * Makes sure the pinned file is present and verified in {@code <name>/} of the source cache, and returns it.
      */
     public static Path ensure(PinnedDownload download) throws IOException, InterruptedException {
-        Path dir = sourceRoot().resolve(download.name());
-        return ensure(download, dir);
+        return ensureIn(download, sourceRoot());
+    }
+
+    /**
+     * As {@link #ensure(PinnedDownload)}, with the source cache directory given instead of read from the system
+     * properties: for a caller that runs inside a build tool's JVM, whose properties it does not own.
+     */
+    public static Path ensureIn(PinnedDownload download, Path sourceRoot) throws IOException, InterruptedException {
+        return ensure(download, sourceRoot.resolve(download.name()));
     }
 
     static Path ensure(PinnedDownload download, Path dir) throws IOException, InterruptedException {

@@ -58,20 +58,15 @@
             </goals>
             <configuration>
               <mainClass>org.quarkword.testing.wpcoreblocks.build.ExtractCoreAssets</mainClass>
+              <!-- The root and the source cache travel as arguments, not system properties: exec:java runs in the
+                   Maven JVM, and under a parallel build (-T) another plugin's restore of the system properties can
+                   remove a property set here before the class reads it. -->
               <arguments>
                 <argument>${project.basedir}/src/main/resources/org/quarkword/testing/wpcoreblocks/wp-core-assets-7.1.3.sha256</argument>
                 <argument>${project.build.outputDirectory}</argument>
+                <argument>--root=${maven.multiModuleProjectDirectory}</argument>
+                <argument>--source-dir=${wpSourceDir}</argument>
               </arguments>
-              <systemProperties>
-                <systemProperty>
-                  <key>quarkwordRoot</key>
-                  <value>${maven.multiModuleProjectDirectory}</value>
-                </systemProperty>
-                <systemProperty>
-                  <key>wpSourceDir</key>
-                  <value>${wpSourceDir}</value>
-                </systemProperty>
-              </systemProperties>
             </configuration>
           </execution>
         </executions>
