@@ -19,6 +19,7 @@ import java.util.Optional;
 import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
 import org.quarkword.core.deployment.spi.SiteFeatureBuildItem;
 import org.quarkword.front.FrontFeature;
+import org.quarkword.front.FrontLinks;
 import org.quarkword.front.FrontRenderer;
 import org.quarkword.front.FrontResolver;
 import org.quarkword.front.FrontUrls;
@@ -26,6 +27,7 @@ import org.quarkword.front.Permalinks;
 import org.quarkword.front.PostUnlocks;
 import org.quarkword.front.runtime.CanonicalRedirects;
 import org.quarkword.front.runtime.CurrentPage;
+import org.quarkword.front.runtime.DefaultFrontLinks;
 import org.quarkword.front.runtime.DefaultFrontResolver;
 import org.quarkword.front.runtime.DefaultPermalinks;
 import org.quarkword.front.runtime.DefaultPostUnlocks;
@@ -83,6 +85,8 @@ class FrontProcessor {
                 PostPassEndpoint.class,
                 PostUnlocks.class,
                 DefaultPostUnlocks.class,
+                FrontLinks.class,
+                DefaultFrontLinks.class,
                 CurrentPage.class);
     }
 

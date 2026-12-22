@@ -104,8 +104,19 @@ towards a post the viewer may not see). As in WordPress, a redirect keeps the ho
 `www.` differs from the site's (`Host: evil.test` is sent to `http://evil.test/...`), so an HTTP cache in front of the
 application must key its entries on the `Host` header as well as the path. `FrontHeaders` gives the answer's headers: `text/html; charset=UTF-8`,
 WordPress's no-cache set for logged-in viewers, previews, 404s and posts with a password, the REST API, alternate and
-shortlink `Link` headers of a page, and `X-Redirect-By` with `Location` for a redirect. `RedirectUrls.validate` checks
-an address a request names (`redirect_to`) as `wp_validate_redirect` does.
+shortlink `Link` headers of a page, and `X-Redirect-By` with `Location` for a redirect. The route and the shortlink come
+from `FrontLinks`, which other modules (a theme's head) read too:
+- `restRoute(request)` is `rest_get_queried_resource_route`: `/wp/v2/<rest base>/<id>` of a singular request's post
+  of a type in the REST API (the static front page and a preview included), of a category, tag or taxonomy term
+  whose taxonomy is in the REST API, `/wp/v2/users/<id>` of an author archive; nothing else;
+- `canonical(request)` is `wp_get_canonical_url`: a singular request's permalink when the post's status reads as
+  `publish` (an attachment's that of its parent, `publish` when it has none), the home for the static front page,
+  `?page=N` on it in plain mode or `N/` after it for content page 2 or more; the request's own query arguments are
+  never kept, and a draft preview or a private post has none;
+- `shortlink(request)` is `wp_get_shortlink`: the home for the static front page, else `home/?p=ID` for a singular
+  request's post of a public type, a draft preview included.
+
+`RedirectUrls.validate` checks an address a request names (`redirect_to`) as `wp_validate_redirect` does.
 
 ### Rendering
 

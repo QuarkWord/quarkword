@@ -8,16 +8,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import org.quarkword.core.PostTypeDefinition;
-import org.quarkword.core.SiteContext;
-import org.quarkword.core.SiteOptions;
-import org.quarkword.core.TaxonomyDefinition;
+import org.quarkword.front.FrontLinks;
 import org.quarkword.front.FrontRequest;
 import org.quarkword.front.FrontUrls;
-import org.quarkword.front.QueriedObject;
 import org.quarkword.front.Viewer;
-import org.quarkword.posts.PostTypes;
-import org.quarkword.taxonomy.Taxonomies;
 
 /**
  * The headers of a front-end answer, as WordPress sends them (no {@code X-Pingback}: QuarkWord has no XML-RPC).
@@ -49,13 +43,7 @@ public class FrontHeaders {
     FrontConfig config;
 
     @Inject
-    SiteContext site;
-
-    @Inject
-    PostTypes types;
-
-    @Inject
-    Taxonomies taxonomies;
+    FrontLinks links;
 
     /**
      * The headers of the page answering {@code request}; {@code passwordProtected} tells whether the shown post has a
@@ -71,13 +59,13 @@ public class FrontHeaders {
         if (DefaultFrontResolver.ENDING.contains(request.status())) {
             return headers;
         }
-        List<String> links = new ArrayList<>();
-        links.add("<" + urls.rest("/") + ">; rel=\"https://api.w.org/\"");
-        route(request, types, taxonomies)
-                .ifPresent(route -> links.add(
+        List<String> linkHeader = new ArrayList<>();
+        linkHeader.add("<" + urls.rest("/") + ">; rel=\"https://api.w.org/\"");
+        links.restRoute(request)
+                .ifPresent(route -> linkHeader.add(
                         "<" + urls.rest(route) + ">; rel=\"alternate\"; title=\"JSON\"; type=\"application/json\""));
-        shortlink(request, urls, site.options(), types).ifPresent(link -> links.add("<" + link + ">; rel=shortlink"));
-        headers.put("Link", links);
+        links.shortlink(request).ifPresent(link -> linkHeader.add("<" + link + ">; rel=shortlink"));
+        headers.put("Link", linkHeader);
         return headers;
     }
 
@@ -121,51 +109,5 @@ public class FrontHeaders {
             headers.put("Cache-Control", List.of(cacheControl.get()));
         }
         return headers;
-    }
-
-    /** The REST route of the queried object: a post or page of a REST type, a REST taxonomy's term, an author. */
-    private static Optional<String> route(FrontRequest request, PostTypes types, Taxonomies taxonomies) {
-        Optional<QueriedObject> queried = request.queriedObject();
-        if (queried.isEmpty() || request.flags().is404()) {
-            return Optional.empty();
-        }
-        if (request.flags().singular() && queried.get() instanceof QueriedObject.Post post) {
-            return types.find(post.post().type())
-                    .filter(PostTypeDefinition::showInRest)
-                    .map(type -> "/wp/v2/" + type.restBase().orElse(type.key()) + "/" + post.id());
-        }
-        if ((request.flags().category()
-                        || request.flags().tag()
-                        || request.flags().tax())
-                && queried.get() instanceof QueriedObject.Term term) {
-            return taxonomies
-                    .find(term.term().taxonomy())
-                    .filter(TaxonomyDefinition::showInRest)
-                    .map(taxonomy -> "/wp/v2/" + taxonomy.restBase().orElse(taxonomy.key()) + "/" + term.id());
-        }
-        if (request.flags().author() && queried.get() instanceof QueriedObject.Author author) {
-            return Optional.of("/wp/v2/users/" + author.id());
-        }
-        return Optional.empty();
-    }
-
-    /** WordPress's shortlink of a singular request: the home for the static front page, else {@code ?p=ID}. */
-    private static Optional<String> shortlink(
-            FrontRequest request, FrontUrls urls, SiteOptions options, PostTypes types) {
-        if (!request.flags().singular() || !(request.queriedObject().orElse(null) instanceof QueriedObject.Post post)) {
-            return Optional.empty();
-        }
-        long id = post.id();
-        if (id <= 0) {
-            return Optional.empty();
-        }
-        if (post.post().type().equals("page")
-                && options.string("show_on_front", "posts").equals("page")
-                && options.number("page_on_front", 0) == id) {
-            return Optional.of(urls.home("/"));
-        }
-        boolean publicType =
-                types.find(post.post().type()).map(PostTypeDefinition::publicly).orElse(false);
-        return publicType ? Optional.of(urls.home("?p=" + id)) : Optional.empty();
     }
 }
