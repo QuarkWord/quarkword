@@ -17,7 +17,8 @@ import org.junit.jupiter.api.Test;
  * WordPress" table of the import extension's README name the same differences. Every label an entry uses is a row of
  * the table, so an entry never cites a difference the README does not explain, and every row is used by at least one
  * entry (an export and option set that shows it, or a {@code none} line saying why no REST field can), so the file is
- * complete. Reads the files only: no application, no database.
+ * complete. A row that reads "(no longer a difference: ...)" keeps its label and must not be used. Reads the files
+ * only: no application, no database.
  */
 class ImportKnownDifferenceLabelsTest {
 
@@ -27,6 +28,8 @@ class ImportKnownDifferenceLabelsTest {
     static final Path README = Path.of("..", "..", "extensions", "import-wxr", "README.md");
 
     static final String TABLE = "## Differences from WordPress";
+
+    static final String RETIRED = "(no longer a difference";
 
     @Test
     void theSkipFileAndTheReadmeNameTheSameDifferences() throws IOException {
@@ -54,7 +57,10 @@ class ImportKnownDifferenceLabelsTest {
         return new ArrayList<>(labels);
     }
 
-    /** The first cell of each row of the differences table, from its heading to the next heading. */
+    /**
+     * The first cell of each current row of the differences table, from its heading to the next heading: a retired row
+     * is left out.
+     */
     static List<String> readmeLabels(List<String> lines) {
         List<String> labels = new ArrayList<>();
         boolean inTable = false;
@@ -67,7 +73,7 @@ class ImportKnownDifferenceLabelsTest {
                 continue;
             }
             int end = line.indexOf(" |", 2);
-            if (end > 2) {
+            if (end > 2 && !line.substring(end + 2).strip().startsWith(RETIRED)) {
                 labels.add(line.substring(2, end).strip());
             }
         }
