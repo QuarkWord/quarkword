@@ -154,7 +154,8 @@ public class PostWrites {
                 && !PostRules.phpEmpty(slug)
                 && claimFromTrashed(siteId, slug, Optional.empty());
         try {
-            slug = slugs.unique(siteId, slug, Optional.empty(), Optional.empty(), status, type, parent);
+            slug = slugs.unique(
+                    siteId, slug, Optional.empty(), Optional.empty(), status, type, parent, changes.templateTheme());
             PostDraft draft = new PostDraft(
                     type,
                     status,
@@ -191,7 +192,7 @@ public class PostWrites {
             row.createdAt = clock.now().truncatedTo(ChronoUnit.MICROS);
             return written(() -> {
                 PostEntity stored = stored(row, changes);
-                lateSlug(siteId, stored);
+                lateSlug(siteId, stored, changes.templateTheme());
                 stored.guid = given.orElseGet(() -> PostRules.guid(links.post(stored.toSnapshot())));
                 posts.flush();
                 PostSnapshot after = stored.toSnapshot();
@@ -336,7 +337,7 @@ public class PostWrites {
                 beforeWrite.accept(row);
                 trashed.recordOn(row);
                 apply(row, saved);
-                lateSlug(siteId, row);
+                lateSlug(siteId, row, Optional.empty());
                 trackOldSlugAndDate(row, before, zone);
                 posts.flush();
                 afterWrite.run();
@@ -773,9 +774,10 @@ public class PostWrites {
 
     /**
      * A post that would keep an empty slug although its status has slugs gets its sanitized title, or its id when the
-     * title gives nothing, made unique (WordPress's fallback after the row is written).
+     * title gives nothing, made unique (WordPress's fallback after the row is written); a new template is checked
+     * against the theme its caller names, as its first slug was.
      */
-    void lateSlug(SiteId siteId, PostEntity row) {
+    void lateSlug(SiteId siteId, PostEntity row, Optional<String> callerTheme) {
         if (!row.slug.isEmpty() || PostRules.NO_SLUG_STATUSES.contains(row.status)) {
             return;
         }
@@ -786,7 +788,7 @@ public class PostWrites {
         if (text.isEmpty()) {
             text = Long.toString(row.id);
         }
-        row.slug = slugs.unique(siteId, text, id, Optional.of(""), row.status, row.type, parent);
+        row.slug = slugs.unique(siteId, text, id, Optional.of(""), row.status, row.type, parent, callerTheme);
     }
 
     /** Runs the write filters, then refuses a parent or author the filters made invalid and over-long values. */

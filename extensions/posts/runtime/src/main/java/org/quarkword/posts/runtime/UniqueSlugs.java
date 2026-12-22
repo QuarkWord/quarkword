@@ -15,7 +15,8 @@ import org.quarkword.core.PostId;
  * type from posts of their type, and a {@code post} never takes a number its site's permalink structure would read as
  * a year, month or day. The feed names and {@code embed} are never taken. A taken slug gets {@code -2}, {@code -3},
  * and so on, each time from the original cut to fit 200 bytes. A stored row whose slug is empty or {@code 0}
- * never makes a slug taken (a page's own {@code 0} is still all digits and gets a suffix).
+ * never makes a slug taken (a page's own {@code 0} is still all digits and gets a suffix). Templates and template
+ * parts follow {@link #uniqueAmong} instead.
  */
 public final class UniqueSlugs {
 
@@ -82,6 +83,25 @@ public final class UniqueSlugs {
                     || dateArchiveLike(slug, type, storedSlug, permalinkStructure);
         }
         if (!conflict) {
+            return slug;
+        }
+        for (int suffix = 2; ; suffix++) {
+            String digits = Integer.toString(suffix);
+            String candidate = Slugs.truncate(slug, Slugs.MAX_BYTES - digits.length() - 1) + "-" + digits;
+            if (!exists(candidate, taken)) {
+                return candidate;
+            }
+        }
+    }
+
+    /**
+     * The slug a template or template part gets: {@code slug} unless {@code taken} holds for it, else the first of
+     * {@code -2}, {@code -3}, and so on, each time from the original cut to fit 200 bytes. No name is reserved: feed
+     * names and {@code embed} are kept, as WordPress's per-theme check keeps them. Call only for statuses and types
+     * that are not {@link #exempt}.
+     */
+    public static String uniqueAmong(String slug, Predicate<String> taken) {
+        if (!exists(slug, taken)) {
             return slug;
         }
         for (int suffix = 2; ; suffix++) {

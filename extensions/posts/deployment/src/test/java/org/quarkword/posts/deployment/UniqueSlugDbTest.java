@@ -102,6 +102,23 @@ class UniqueSlugDbTest {
     }
 
     @Test
+    void templatesWithoutThemesCheckTheirTypeOnly() throws Exception {
+        // feed names are no exception for templates and parts, as in WordPress; they still are for posts
+        assertThat(uniqueSlug("wp_template_part", "feed", Optional.empty(), Optional.empty(), "publish"))
+                .isEqualTo("feed");
+        assertThat(uniqueSlug("wp_template", "embed", Optional.empty(), Optional.empty(), "publish"))
+                .isEqualTo("embed");
+        assertThat(uniqueSlug("post", "feed", Optional.empty(), Optional.empty(), "publish"))
+                .isEqualTo("feed-2");
+        // with no module that knows themes, a part is checked against every part of the site, drafts included
+        TestData.post(dataSource, site, "wp_template_part", "draft", "header", "Header");
+        assertThat(uniqueSlug("wp_template_part", "header", Optional.empty(), Optional.empty(), "publish"))
+                .isEqualTo("header-2");
+        assertThat(uniqueSlug("wp_template", "header", Optional.empty(), Optional.empty(), "publish"))
+                .isEqualTo("header");
+    }
+
+    @Test
     void slugFiltersRun() throws Exception {
         assertThat(uniqueSlug("post", "slugfilter-hello", Optional.empty(), Optional.empty(), "publish"))
                 .isEqualTo("slugfilter-hello-x");

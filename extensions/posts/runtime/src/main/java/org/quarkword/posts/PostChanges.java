@@ -23,7 +23,9 @@ import org.quarkword.core.UserId;
  * without a guid. An update ignores it, as WordPress never changes a guid. {@code importId} is
  * WordPress's {@code import_id}: a new post takes it as its id when no post of the network has that id (ids are unique
  * across sites) and it is at most {@code quarkword.posts.max-kept-id}, and a new id otherwise; giving it needs the
- * {@code import} capability, and an update ignores it.
+ * {@code import} capability, and an update ignores it. {@code templateTheme} is the {@code wp_theme} term name the
+ * caller will give a new {@code wp_template} or {@code wp_template_part}: only the slug check reads it, which then
+ * checks the slug against that theme's templates instead of the active theme's; an update ignores it.
  */
 public record PostChanges(
         Optional<String> type,
@@ -44,7 +46,8 @@ public record PostChanges(
         boolean clearDates,
         OptionalInt expectedVersion,
         Optional<String> guid,
-        OptionalLong importId) {
+        OptionalLong importId,
+        Optional<String> templateTheme) {
 
     public PostChanges {
         Objects.requireNonNull(type, "type");
@@ -64,6 +67,7 @@ public record PostChanges(
         Objects.requireNonNull(expectedVersion, "expectedVersion");
         Objects.requireNonNull(guid, "guid");
         Objects.requireNonNull(importId, "importId");
+        Objects.requireNonNull(templateTheme, "templateTheme");
         if (author.isPresent() && author.getAsLong() < 0) {
             throw new IllegalArgumentException("an author id is 0 (none) or positive: " + author.getAsLong());
         }
@@ -106,6 +110,7 @@ public record PostChanges(
         builder.expectedVersion = expectedVersion;
         builder.guid = guid.orElse(null);
         builder.importId = importId;
+        builder.templateTheme = templateTheme.orElse(null);
         return builder;
     }
 
@@ -129,6 +134,7 @@ public record PostChanges(
         private OptionalInt expectedVersion = OptionalInt.empty();
         private String guid;
         private OptionalLong importId = OptionalLong.empty();
+        private String templateTheme;
 
         private Builder() {}
 
@@ -246,6 +252,16 @@ public record PostChanges(
             return this;
         }
 
+        /**
+         * The {@code wp_theme} term name the caller will give a new {@code wp_template} or {@code wp_template_part}:
+         * the slug check then looks among that theme's templates, not the active theme's. Read by nothing else;
+         * ignored by an update.
+         */
+        public Builder templateTheme(String theme) {
+            this.templateTheme = Objects.requireNonNull(theme, "templateTheme");
+            return this;
+        }
+
         public PostChanges build() {
             return new PostChanges(
                     Optional.ofNullable(type),
@@ -266,7 +282,8 @@ public record PostChanges(
                     clearDates,
                     expectedVersion,
                     Optional.ofNullable(guid),
-                    importId);
+                    importId,
+                    Optional.ofNullable(templateTheme));
         }
     }
 }
