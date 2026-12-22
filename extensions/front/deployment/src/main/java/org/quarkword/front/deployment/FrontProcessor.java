@@ -23,10 +23,12 @@ import org.quarkword.front.FrontRenderer;
 import org.quarkword.front.FrontResolver;
 import org.quarkword.front.FrontUrls;
 import org.quarkword.front.Permalinks;
+import org.quarkword.front.PostUnlocks;
 import org.quarkword.front.runtime.CanonicalRedirects;
 import org.quarkword.front.runtime.CurrentPage;
 import org.quarkword.front.runtime.DefaultFrontResolver;
 import org.quarkword.front.runtime.DefaultPermalinks;
+import org.quarkword.front.runtime.DefaultPostUnlocks;
 import org.quarkword.front.runtime.FallbackPage;
 import org.quarkword.front.runtime.FrontConfig;
 import org.quarkword.front.runtime.FrontHeaders;
@@ -79,6 +81,8 @@ class FrontProcessor {
                 PreviewViewer.class,
                 PostPassCookies.class,
                 PostPassEndpoint.class,
+                PostUnlocks.class,
+                DefaultPostUnlocks.class,
                 CurrentPage.class);
     }
 

@@ -202,6 +202,12 @@ over its `post_max_size`: no cookie is set, and the query's `action` and the ref
 posts the password (hashed only up to 4096 bytes, at most 12 KiB encoded), `redirect_to` (a permalink) and `Submit`, a
 few kilobytes.
 
+`PostUnlocks.unlocked(post)` tells other modules whether the current request may see a protected post (WordPress's
+`post_password_required`, negated): true for a post without a password (none, or `0`), and for one whose password the
+request's cookie hashes, so every post with that password. On a multisite network the cookie is the network's, so it
+unlocks a post of any site of the network with the same password, as in WordPress. The bean is application-scoped:
+outside a request (a job, a start-up observer) there is no cookie, and a protected post is locked.
+
 ## How a request is served
 
 1. **Entry.** A catch-all route, registered after Quarkus REST's routes and the static resources, takes every `GET`
