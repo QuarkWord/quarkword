@@ -403,7 +403,9 @@ WordPress's `the_content` order, so the restored `wpautop` of a request that ren
 as in WordPress. The players number from the `ContentPlayers` bean: the media module's default uses the request's
 `PlayerCounters` (a fresh set outside a request), no content width and no collected assets; blocks-render replaces it
 with its render scope (the same numbers as its `[audio]`/`[video]` shortcodes, the theme's content width, the
-mediaelement handles collected). There is no `prepend_attachment` filter on the markup (D25).
+mediaelement handles collected). There is no `prepend_attachment` filter on the markup (D25). A request that took the
+callback off (core's `RemovedFilters.remove("prepend_attachment")`, as the theme module does when an attachment
+template wins, as WordPress's template loader does) gets the content unchanged for the rest of that request.
 
 ## Limits
 

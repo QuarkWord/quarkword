@@ -8,9 +8,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.LongFunction;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.quarkword.core.ContentFilter;
 import org.quarkword.core.PostId;
+import org.quarkword.core.RemovedFilters;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteContext;
@@ -35,19 +37,30 @@ import org.quarkword.posts.runtime.PostRepository;
  * its post (its guid as its file URL, its title as the link text). Any other post, no post, or a site whose media
  * feature is off: the content unchanged. The attachment is read as stored, whoever asks; its URLs are the storage's,
  * with {@code https} in place of {@code http} when the render context says the request is secure (WordPress's
- * {@code is_ssl()}).
+ * {@code is_ssl()}). Once a request has taken the {@code prepend_attachment} callback off ({@link RemovedFilters}, as
+ * WordPress's template loader does when an attachment template wins), the content is left unchanged for the rest of
+ * that request.
  */
 @ApplicationScoped
 @Priority(WordPressPriority.BASE - WordPressPriority.SUB_ORDERS * 10 - 3)
 public class PrependAttachmentFilter implements ContentFilter {
 
+    /** WordPress's name of this callback, as a request removes it. */
+    public static final String NAME = "prepend_attachment";
+
     private final LongFunction<Optional<AttachmentData>> attachments;
     private final Supplier<AttachmentImage.SizeOptions> sizes;
     private final ContentPlayers players;
+    private final Predicate<String> removed;
 
     @Inject
     public PrependAttachmentFilter(
-            Media media, ImageSizes sizes, SiteContext site, ContentPlayers players, PostRepository posts) {
+            Media media,
+            ImageSizes sizes,
+            SiteContext site,
+            ContentPlayers players,
+            PostRepository posts,
+            RemovedFilters removedFilters) {
         this(
                 id -> site.features().isEnabled(MediaFeature.KEY)
                         ? media.read(PostId.of(id))
@@ -55,7 +68,8 @@ public class PrependAttachmentFilter implements ContentFilter {
                                 .or(() -> withoutFile(posts, site, id))
                         : Optional.empty(),
                 () -> AttachmentImage.SizeOptions.of(sizes.registered(), OptionalInt.empty(), ""),
-                players);
+                players,
+                Objects.requireNonNull(removedFilters, "removedFilters")::removed);
         Objects.requireNonNull(media, "media");
         Objects.requireNonNull(sizes, "sizes");
         Objects.requireNonNull(site, "site");
@@ -64,22 +78,32 @@ public class PrependAttachmentFilter implements ContentFilter {
 
     /**
      * The filter over other attachment data, for renderers outside the container: {@code attachments} answers an
-     * attachment id's markup data (its poster set for a video), {@code sizes} the site's size options.
+     * attachment id's markup data (its poster set for a video), {@code sizes} the site's size options. Nothing ever
+     * takes it off.
      */
     public PrependAttachmentFilter(
             LongFunction<Optional<AttachmentData>> attachments,
             Supplier<AttachmentImage.SizeOptions> sizes,
             ContentPlayers players) {
+        this(attachments, sizes, players, name -> false);
+    }
+
+    private PrependAttachmentFilter(
+            LongFunction<Optional<AttachmentData>> attachments,
+            Supplier<AttachmentImage.SizeOptions> sizes,
+            ContentPlayers players,
+            Predicate<String> removed) {
         this.attachments = Objects.requireNonNull(attachments, "attachments");
         this.sizes = Objects.requireNonNull(sizes, "sizes");
         this.players = Objects.requireNonNull(players, "players");
+        this.removed = removed;
     }
 
     @Override
     public String apply(String html, RenderContext ctx) {
         Objects.requireNonNull(html, "html");
         Optional<RenderPost> post = Objects.requireNonNull(ctx, "ctx").post();
-        if (post.isEmpty() || !"attachment".equals(post.get().type())) {
+        if (post.isEmpty() || !"attachment".equals(post.get().type()) || removed.test(NAME)) {
             return html;
         }
         long id = post.get().id().value();
