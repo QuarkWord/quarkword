@@ -71,8 +71,9 @@ import org.quarkword.theme.runtime.ThemePageRenderer;
  * own Qute shell around the page, the body rendered before the head and the footer, the four outcomes of the template
  * loader, the attachment template taking WordPress's {@code prepend_attachment} off, requests that share nothing, and
  * broken Qute files. Each expected value is what WordPress printed for the same theme files, rows and request (the
- * host, ids and upload folder written as this test's own); the head and the footer are the test's own items, which
- * print markers in place of WordPress's {@code wp_head} and {@code wp_footer} output.
+ * host, ids and upload folder written as this test's own); the head holds the theme module's viewport, robots and title
+ * with the test's own items around them, and the footer only the test's items: markers in place of the rest of
+ * WordPress's {@code wp_head} and {@code wp_footer} output.
  *
  * <p>The application holds {@code qwcanvas} (a block theme), {@code qwshellq} (a classic theme with its own
  * {@code qute/document.html}), {@code qwjsonphp} (a classic theme with a {@code theme.json} whose only index is an
@@ -87,9 +88,20 @@ class ThemePageRendererDbTest {
     static final String THEMES = "META-INF/quarkword/themes/";
     static final String SINGLE = "/2026/01/05/first-post/";
 
-    /** The test's head items, in the order of their positions. */
-    static final String HEAD =
-            "<meta name=\"qw-head\" content=\"zero\" />\n<meta name=\"qw-head\" content=\"one\" />\n";
+    static final String ZERO = "<meta name=\"qw-head\" content=\"zero\" />\n";
+    static final String ONE = "<meta name=\"qw-head\" content=\"one\" />\n";
+    static final String ROBOTS = "<meta name='robots' content='max-image-preview:large' />\n";
+    static final String TITLE = "<title>First post &#8211; Test</title>\n";
+
+    /**
+     * The head of the single post on the block canvas: the test's items around the theme module's own viewport,
+     * robots and title, in the order of their positions.
+     */
+    static final String HEAD = ZERO + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n"
+            + ROBOTS + ONE + TITLE;
+
+    /** The head of the single post on a Qute page: the title comes first of its priority, there is no viewport. */
+    static final String QUTE_HEAD = ZERO + TITLE + ROBOTS + ONE;
 
     /** The test's footer items, in the order of their positions. */
     static final String FOOTER = "<!-- first -->\n<!-- late -->\n";
@@ -168,13 +180,13 @@ class ThemePageRendererDbTest {
         jar.addAsResource(new StringAsset(text), THEMES + path);
     }
 
-    /** A {@code wp_head} item at priority 1. */
+    /** A {@code wp_head} item at priority 1, after the robots meta. */
     @ApplicationScoped
     public static class HeadOne implements HeadContributor {
 
         @Override
         public PagePosition position(PageContext page) {
-            return new PagePosition(1, 0);
+            return new PagePosition(1, 30);
         }
 
         @Override
@@ -189,7 +201,7 @@ class ThemePageRendererDbTest {
 
         @Override
         public PagePosition position(PageContext page) {
-            return new PagePosition(0, 10);
+            return new PagePosition(0, 0);
         }
 
         @Override
@@ -379,7 +391,7 @@ class ThemePageRendererDbTest {
         RawHttp.Answer page = site.get(SINGLE, 0, "");
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.text())
-                .isEqualTo("<!DOCTYPE html>\n<html lang=\"en-US\">\n<head>\n<meta charset=\"UTF-8\">\n" + HEAD
+                .isEqualTo("<!DOCTYPE html>\n<html lang=\"en-US\">\n<head>\n<meta charset=\"UTF-8\">\n" + QUTE_HEAD
                         + "</head>\n<body class=\"wp-singular post-template-default single single-post postid-"
                         + site.first.value() + " single-format-standard wp-theme-qwshellq\">\n<header"
                         + " class=\"site-header\"><p class=\"site-title\">QW Shell Qute</p></header>\nqwshellq qute"

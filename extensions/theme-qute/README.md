@@ -571,6 +571,36 @@ viewer and the site's active theme, read afresh on every call:
 
 A post's classes (`get_post_class`) are taxonomy's `PostClasses`, shared with the blocks that print post items.
 
+### The head
+
+The head's first items are the theme module's own `HeadContributor` beans, printed as WordPress's `wp_head` prints
+them.
+- The viewport meta, `<meta name="viewport" content="width=device-width, initial-scale=1" />`, comes first on the block
+  canvas (a block template, or no template at all). A Qute page gets none: a theme that wants one writes it in its
+  `qute/document.html`.
+- The robots meta, `<meta name='robots' content='…' />`, lists WordPress's directives in WordPress's order:
+  `noindex, nofollow` for a site whose record asks search engines not to index it (the network's per-site public
+  flag), `noindex` with `follow` (or `nofollow` on such a site) for a search and for a request whose query has
+  `replytocom`, or both `unapproved` and `moderation-hash`, and `max-image-preview:large` on a site open to search
+  engines. A directive given twice keeps its first place, so a reply link on an open site prints
+  `max-image-preview:large, noindex, follow`. A draft preview has no directive of its own.
+- The `<title>` always prints on the block canvas, after the robots meta. On a Qute page it prints only when the theme
+  declares the `title-tag` support, and then first, before the robots meta.
+- The title is `DocumentTitle.title(request)`, WordPress's `wp_get_document_title()`, which other code may call too:
+  - the title part, from the first kind of request that matches: `Page not found` on a 404; `Search Results for
+    &#8220;…&#8221;` around the search query, attribute-escaped (so its quotes are not curled); the site name on the
+    front page; the name label of the main query's post type on its archive (also when a taxonomy filters it); a
+    custom taxonomy term's name, tags kept and escaped; the title of the posts page or of the shown post (for a
+    preview, its latest autosave's), texturized and then stripped of tags, never with a `Protected:` or `Private:`
+    prefix; a category or tag name (texturized, tags stripped); an author's display name; the date of the main
+    query's first post as `Y`, `F Y` or the site's `date_format` for a year, month or day archive;
+  - `Page n` for a list page or content page of 2 or more, never on a 404;
+  - the tagline on the front page, else the site name, each texturized, with WordPress's character fixes and
+    escaped;
+  - the parts that are empty or `0` left out, the rest joined with ` - `, and the whole texturized, fixed, escaped
+    and with `WordPress` spelled right: `First post &#8211; Test`, `Test &#8211; Page 2 &#8211; Just another test site`.
+- There are no `document_title_*`, `wp_robots` or `wp_head` hooks yet; the separator is always `-`.
+
 ### Page templates
 
 The module implements core's `PageTemplateCatalog`: `pageTemplates(postType)` is WordPress's

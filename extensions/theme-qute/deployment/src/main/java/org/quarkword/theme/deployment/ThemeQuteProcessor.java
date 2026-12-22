@@ -26,6 +26,7 @@ import org.jboss.logging.Logger;
 import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
 import org.quarkword.theme.BlockTemplateHtml;
 import org.quarkword.theme.BodyClasses;
+import org.quarkword.theme.DocumentTitle;
 import org.quarkword.theme.FooterContributor;
 import org.quarkword.theme.HeadContributor;
 import org.quarkword.theme.TemplateResolver;
@@ -50,6 +51,9 @@ import org.quarkword.theme.runtime.ThemePageRenderer;
 import org.quarkword.theme.runtime.ThemePageTemplates;
 import org.quarkword.theme.runtime.ThemeRecorder;
 import org.quarkword.theme.runtime.ThemeTemplatePartFiles;
+import org.quarkword.theme.runtime.head.RobotsMeta;
+import org.quarkword.theme.runtime.head.TitleTag;
+import org.quarkword.theme.runtime.head.ViewportMeta;
 
 /** The build steps of the theme module. */
 class ThemeQuteProcessor {
@@ -98,7 +102,11 @@ class ThemeQuteProcessor {
                 QuteFiles.class,
                 ActiveThemeGlobalSettings.class,
                 HeadContributor.class,
-                FooterContributor.class);
+                FooterContributor.class,
+                DocumentTitle.class,
+                TitleTag.class,
+                ViewportMeta.class,
+                RobotsMeta.class);
     }
 
     /** QuarkWord's own document shell, read from the class path when the application starts. */
