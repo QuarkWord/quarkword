@@ -391,10 +391,28 @@ are never used.
   value is not empty in PHP's sense (`1`, `false`, `0.0` and a space are not empty; no value, `""`, `0` and an empty
   list are); an import keeps that meta with the other post meta. `postTypes` comes from the slug's `customTemplates`
   entry, for a file and for a row that has a file of its slug. `hasThemeFile` is true for a file and for a row with
-  a file of its slug in the theme or its parent. WordPress derives a display title for a row whose title is empty or
-  its slug and whose slug starts with `author-`, `page-`, `single-`, `tag-`, `category-` or `taxonomy-` (`Post: Hello
-  world!`, `Not found: Page (about)`), in its listings, its page templates and the empty-template alert alike;
-  QuarkWord gives the stored title. This is an open gap, closed with the renderer that prints the template.
+  a file of its slug in the theme or its parent.
+- A row whose title is empty as PHP reads it (`""` or `0`) or is its slug, and whose excerpt is empty as PHP reads it,
+  gets the title WordPress derives for its slug, once, when the template is built; it shows in the listings, the page
+  templates and the empty-template alert alike:
+  - `single-{type}-{slug}`: the registered types whose name and a hyphen start the rest are tried in registration
+    order; the first whose published post of that slug exists gives `{singular name}: {post title}` (`Post: Hello
+    world!`, `Page: About`, `Navigation Menu: Main`; the stored title as it is, `Post: ` for an empty one); with none
+    found, the last one gives `Not found: {singular name} ({slug})` (`Not found: Media (sunset)`: an attachment is not
+    published);
+  - `page-{slug}`: the page of that slug, as above (`Page: Team` by its own slug, `Not found: Page (about-team)` for a
+    path);
+  - `author-{nicename}`: `Author: {display name}` for a user of the site who can edit posts (a contributor counts),
+    else `Deleted author: {nicename}` (a subscriber, a user without a role on the site, a user of another site);
+  - `category-{slug}`, `tag-{slug}` and `taxonomy-{taxonomy}-{slug}` (the taxonomies tried as the types are):
+    `{singular name}: {stored term name}` (`Category: News`, `Genre: Sci-Fi &amp; more`), else
+    `Not found: {singular name} ({slug})`;
+  - any other slug (`single`, `page`, `custom-x`), an unknown type or taxonomy and a row with an excerpt keep the
+    stored title. Nothing in a derived title is escaped: it is escaped where it is printed.
+
+  Posts count only when published, by their exact slug; ids are never looked up (`page-20` is `Not found: Page
+  (20)`). WordPress's registration order of the types puts its own internal types between `attachment` and its other
+  built-in types; only types whose names start with another type's name and a hyphen can tell the two orders apart.
 - Every content goes through WordPress's block-hooks pass for templates (`BlockRenders.applyBlockHooksToTemplate`):
   hooked blocks inserted, every anchor's `metadata.ignoredHookedBlocks` written, and the active stylesheet given to
   each template part without a `theme`, also in a parent's file.
@@ -438,12 +456,46 @@ canvas with no template, or nothing. It tries the getters of the template hierar
 - A block template whose content PHP reads as empty (`""` or `0`, not a space) gives, for a logged-in viewer,
   WordPress's empty-template alert (`emptyAlert`); for a visitor, the text of the template's theme file as stored (no
   block-hooks pass, so no theme on its template parts) when it has one, else the empty content. That text is read as
-  UTF-8, each byte sequence that is not UTF-8 as U+FFFD, where WordPress prints the file's bytes as they are; this is
-  an open gap, closed with the renderer that prints the template.
+  UTF-8, each byte sequence that is not UTF-8 as U+FFFD, where WordPress prints the file's bytes as they are (D6).
 - The winning getter's type is kept with the answer (`attachment` tells the renderer to leave the attachment out of
   the content, as WordPress does).
 - Embeds have no getter: the front module answers them before any template.
 - Nothing is kept between calls; each call reads the site's active theme.
+
+### Rendering a block template
+
+`BlockTemplateHtml.html(block, request, viewer)` is WordPress's `get_the_block_template_html`: the markup the block
+canvas prints for a resolved block template.
+- The content (for `emptyAlert`, WordPress's alert in its place) goes through WordPress's steps, in order:
+  `$wp_embed->run_shortcode` and `autoembed`; `shortcode_unautop` and `do_shortcode`, so a `[caption]` written in the
+  template's own text becomes its figure before the blocks render; `do_blocks`; `wptexturize`, `convert_smilies`
+  (nothing while the site's `use_smilies` option is off) and `wp_filter_content_tags` in the `template` context, which
+  gives images their `srcset` and `sizes` only, never `loading`, `decoding` or `fetchpriority`
+  (`RenderChains.templateText`); `]]>` written `]]&gt;`; the result wrapped in `<div class="wp-site-blocks">`, even
+  when it is only white space; then the skip link.
+- `do_blocks` runs inside the main loop of the shown post (WordPress's `the_post()`: the post is the current post and
+  the post data, and the loop runs) when the request is singular, its main query holds exactly one post and the
+  template's id is the active theme's (`{stylesheet}//…`). On a list page no loop is set up: a block that reads the
+  global post reads the list's first post.
+- The skip link is built on the server, as WordPress 7.1.3 builds it, with the HTML tag processor: in the first `div`
+  with the class `wp-site-blocks`, the next `main` element (its name in any case) is the target. A `main` without an
+  `id`, with an empty one or with a bare `id` attribute gets `id="wp--skip-link--target"` (written in place of a bare
+  attribute, else right after the tag name); any other id is kept, `"0"` and a space included, and only the first `id`
+  attribute counts. `<a class="skip-link screen-reader-text" id="wp-skip-link" href="#{id}">Skip to content</a>` goes
+  right before the wrapper, its address escaped as `esc_url` escapes it (`#a b"c` gives `#a%20bc`,
+  `javascript:alert(1)` an empty address). Without a `main` there is no link. The link's style
+  (`wp-block-template-skip-link`) is not queued here: WordPress queues it for any block template with content,
+  link or not, and the page's style queue places it.
+- A content PHP reads as empty (`""` or `0`) prints nothing for a visitor and `<h1>No matching template found</h1>` for
+  a logged-in viewer, with no wrapper and no link; `noTemplate(viewer)` gives the same for the canvas with no template.
+- The empty-template alert (a logged-in viewer and an empty template) is WordPress's box: `<div
+  id="wp-empty-template-alert">` with the template's title escaped as `esc_html` escapes it in an `<h2>`, WordPress's
+  two sentences and an `Edit template` button, and the `wp-empty-template-alert` style queued before anything the page
+  renders. The button's address is WordPress's `get_edit_post_link`: for a stored template, the Site Editor
+  (`/wp-admin/site-editor.php?p=/wp_template/{id}&canvas=edit`, the id `urlencode`d) when the viewer may edit the
+  template; for a template file, the edit screen of the page's global post (`/wp-admin/post.php?post={id}&action=edit`)
+  when there is one the viewer may edit; otherwise an empty address. QuarkWord has neither screen yet: the Site Editor
+  address answers nothing until a site editor exists, an open gap.
 
 ### Page templates
 
@@ -493,8 +545,8 @@ reader gives them for the same text.
   with its own title.
 - Titles are given as written: a `<script>` in a `Template Name` stays in the title, to be escaped where it is
   printed, as WordPress leaves it.
-- A stored template is listed with its stored title, so the derived titles of "Block templates" (`Post: Hello
-  world!`, `Not found: Page (about)` in WordPress's list) are not shown yet.
+- A stored template is listed with its title as "Block templates" gives it, a derived title included (`Post: Hello
+  world!`, `Not found: Page (about)`), as in WordPress's list.
 - Each installed theme's Qute headers are read once, when the catalog is first used; the stored templates are read
   on every call, for the current site only.
 
@@ -576,7 +628,7 @@ This one is read when the application starts:
 | D3 | No theme switching at run time beyond the site options, no theme previews (`?wp_theme_preview=`), no Customizer, and no `switch_theme` side effects (`current_theme`, `theme_switched`, the widget snapshot, `theme_switch_menu_locations`, the block theme's `wp_classic_sidebars` mod). These are design non-goals. |
 | D4 | Every installed theme is available to every site of a network. There is no network enabling of themes (`allowedthemes`); this is a design non-goal. |
 | D5 | A support argument that WordPress stores and then fails on with a fatal error stops the build: a `post-thumbnails` argument that is not a list (or object), a `custom-logo` argument that is not an object (or list), `null` and `false` included, and a `custom-header` or `custom-background` argument that is a text, a number or `true`. WordPress stores such a call, and its next use of the support is a fatal error. |
-| D6 | A byte sequence in a `style.css` header that is not UTF-8 (a Latin-1 byte, or a character cut at the 8,192-byte limit) reads as one `?` per invalid sequence (each maximal invalid part: two Latin-1 bytes give `??`), as WordPress's REST JSON prints it. WordPress keeps the raw bytes, so its HTML pages carry them as they are; QuarkWord never writes bytes that are not UTF-8 into a page. |
+| D6 | A byte sequence in a `style.css` header that is not UTF-8 (a Latin-1 byte, or a character cut at the 8,192-byte limit) reads as one `?` per invalid sequence (each maximal invalid part: two Latin-1 bytes give `??`), as WordPress's REST JSON prints it. WordPress keeps the raw bytes, so its HTML pages carry them as they are; QuarkWord never writes bytes that are not UTF-8 into a page. The same holds for the raw text of a template file shown to a visitor in place of an empty template: each byte sequence that is not UTF-8 prints as U+FFFD, where WordPress prints the byte (`caf` and the Latin-1 `é` byte print as `caf` and U+FFFD). |
 | D7 | Symbolic links that point outside a theme (or, for a theme directory, outside its theme root) are not followed, and a directory inside a group whose name starts with a dot or is `CVS` is not a theme. WordPress follows such links, and skips dot-named and `CVS` directories only at the top of a theme root: inside a group it installs them as themes (`group/.hid`, `group/CVS`). A dot-named directory is not installed because QuarkWord's theme file route never serves a path with a dot-named segment; a `CVS` directory inside a group is not installed because WordPress skips `CVS` at the top of a root, and QuarkWord reads a group as it reads the top (the file route serves a theme's own `CVS` folder like any other). A group holding only such a directory fails the build as a directory without a `style.css`. `fileUri` never looks at the file system: a name that leaves the theme (`..`, `../other/style.css`), an empty directory of the theme and a dot-named file of the theme give the parent's URL, where WordPress's `file_exists` finds them and gives the theme's URL. This concerns URLs only; no file is read. A dot-named file or folder, never indexed nor served, is also never a template part, block template or Qute slot: WordPress reads `parts/.hidden.html` as the part `.hidden` and `parts/.git/x.html` as the part `.git/x`, and the template-part block renders them; it lists `templates/.x.html` as the block template `.x`. Security: version-control data and editor backups are never theme content. |
 | D8 | (no longer a difference: reserved and never used) |
 | D9 | A template-part slug holding a NUL byte finds no theme file; WordPress stops the page with an error. A `_wp_page_template` value that names a file path (`templates/index.html`) or a core compatibility file (`header.php` without a Qute template), and a template candidate whose name has an empty, `.` or `..` segment (`./single.php`, `/single.php`, `page-templates//full.php`), a backslash or a colon (`ab:c.php`), name no template: the next candidate answers. WordPress includes such a file as the whole page (a block template's markup unrendered, or core's compatibility header), and finds a theme file whose name holds such segments or characters. Security and corrupt-markup grounds: QuarkWord renders only theme templates and never includes a file by a stored path. |

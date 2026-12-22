@@ -16,10 +16,21 @@ import java.util.Optional;
 import java.util.Set;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.core.PostId;
+import org.quarkword.core.PostTypeDefinition;
+import org.quarkword.core.SiteContext;
+import org.quarkword.core.TaxonomyDefinition;
 import org.quarkword.core.theme.TemplateNames;
 import org.quarkword.core.theme.TemplateNames.DefaultTemplateType;
+import org.quarkword.posts.PostQuery;
 import org.quarkword.posts.PostSnapshot;
+import org.quarkword.posts.PostTypes;
 import org.quarkword.posts.Posts;
+import org.quarkword.security.Capabilities;
+import org.quarkword.security.UserProfiles;
+import org.quarkword.taxonomy.Taxonomies;
+import org.quarkword.taxonomy.TermField;
+import org.quarkword.taxonomy.TermSnapshot;
+import org.quarkword.taxonomy.Terms;
 import org.quarkword.taxonomy.ThemeTermPosts;
 import org.quarkword.taxonomy.ThemeTermPosts.ThemeTermPost;
 import org.quarkword.theme.ActiveThemeView;
@@ -37,6 +48,16 @@ import org.quarkword.theme.ThemeRegistry;
  * Each theme's index maps every {@code .html} file (the extension in any case) under the theme's own templates folder,
  * at any depth, to its slug (the path below the folder without the extension), in the order of the theme's file index;
  * dot-named files and folders are never in it. Nothing is kept per site.
+ *
+ * <p>A row whose title is empty in PHP's sense ({@code ""} or {@code "0"}) or equal to its slug, and whose excerpt is
+ * empty in that sense, gets the title WordPress derives for a slug of the hierarchy, once, when it becomes a
+ * {@link BlockTemplate}: for {@code single-{type}-{slug}}, {@code page-{slug}}, {@code author-{nicename}},
+ * {@code category-{slug}}, {@code tag-{slug}} and {@code taxonomy-{taxonomy}-{slug}} the object's name after its
+ * kind ({@code Post: First post}, {@code Page: About}, {@code Author: Jane Doe}, {@code Category: News},
+ * {@code Genre: Sci-Fi &amp; more}), or {@code Not found: Post (slug)} and {@code Deleted author: nicename} when it is
+ * missing; an author is a user of the current site who can {@code edit_posts}, anyone else is missing. Posts count only when published; names are the stored ones, unescaped; a type or taxonomy that is not
+ * registered leaves the title as stored. With several types matching a {@code single-} slug, the types are tried in
+ * registration order and the first whose post is found wins; with none found, the last one names the missing post.
  */
 @ApplicationScoped
 public class ThemeBlockTemplates implements BlockTemplates {
@@ -47,20 +68,52 @@ public class ThemeBlockTemplates implements BlockTemplates {
 
     private static final String HTML = ".html";
 
+    private static final String SINGLE = "single-";
+    private static final String PAGE = "page-";
+    private static final String AUTHOR = "author-";
+    private static final String CATEGORY = "category-";
+    private static final String TAG = "tag-";
+    private static final String TAXONOMY = "taxonomy-";
+
+    /** How many posts of one slug are read to find the one whose stored slug is exactly the asked one. */
+    private static final int PUBLISHED_PROBE = 20;
+
     private final ThemeRegistry registry;
     private final ThemeTermPosts themePosts;
     private final Posts posts;
     private final BlockRenders renders;
+    private final PostTypes types;
+    private final Taxonomies taxonomies;
+    private final Terms terms;
+    private final UserProfiles users;
+    private final Capabilities capabilities;
+    private final SiteContext site;
 
     /** Each installed theme's template files by slug, keyed by the theme's stylesheet. */
     private final Map<String, Map<String, ThemeFile>> files;
 
     @Inject
-    public ThemeBlockTemplates(ThemeRegistry registry, ThemeTermPosts themePosts, Posts posts, BlockRenders renders) {
+    public ThemeBlockTemplates(
+            ThemeRegistry registry,
+            ThemeTermPosts themePosts,
+            Posts posts,
+            BlockRenders renders,
+            PostTypes types,
+            Taxonomies taxonomies,
+            Terms terms,
+            UserProfiles users,
+            Capabilities capabilities,
+            SiteContext site) {
         this.registry = registry;
         this.themePosts = themePosts;
         this.posts = posts;
         this.renders = renders;
+        this.types = types;
+        this.taxonomies = taxonomies;
+        this.terms = terms;
+        this.users = users;
+        this.capabilities = capabilities;
+        this.site = site;
         Map<String, Map<String, ThemeFile>> index = new HashMap<>();
         for (InstalledTheme theme : registry.all()) {
             index.put(theme.stylesheet(), index(theme));
@@ -202,7 +255,7 @@ public class ThemeBlockTemplates implements BlockTemplates {
                     Optional.of(row.id()),
                     file.isPresent(),
                     !isDefaultType(slug) && !isSuggestion(post),
-                    post.title(),
+                    rowTitle(slug, post),
                     postTypes,
                     renders.applyBlockHooksToTemplate(post.content(), Optional.of(post)),
                     file));
@@ -248,6 +301,143 @@ public class ThemeBlockTemplates implements BlockTemplates {
             }
         }
         return out;
+    }
+
+    /**
+     * A row's title: its post title, or the title WordPress derives for its slug when the title is empty or the slug
+     * and the excerpt is empty (see the class description).
+     */
+    private String rowTitle(String slug, PostSnapshot post) {
+        String title = post.title() == null ? "" : post.title();
+        String excerpt = post.excerpt() == null ? "" : post.excerpt();
+        if ((!phpEmpty(title) && !title.equals(slug)) || !phpEmpty(excerpt)) {
+            return title;
+        }
+        return derivedTitle(slug).orElse(title);
+    }
+
+    /** The title WordPress derives for a slug of the hierarchy; empty for any other slug. */
+    private Optional<String> derivedTitle(String slug) {
+        if (slug.startsWith(SINGLE)) {
+            return singleTitle(slug.substring(SINGLE.length()));
+        }
+        if (slug.startsWith(PAGE)) {
+            return types.find("page").map(page -> postTitle(page, slug.substring(PAGE.length())));
+        }
+        if (slug.startsWith(AUTHOR)) {
+            String nicename = slug.substring(AUTHOR.length());
+            // only a user of this site who can edit posts is an author, as WordPress's author lookup has it
+            return Optional.of(users.findByNicename(nicename)
+                    .filter(user -> capabilities.userCan(user.id(), site.siteId(), "edit_posts", Optional.empty()))
+                    .map(user -> "Author: " + user.displayName())
+                    .orElse("Deleted author: " + nicename));
+        }
+        if (slug.startsWith(CATEGORY)) {
+            return taxonomies.find("category").map(tax -> termTitle(tax, slug.substring(CATEGORY.length())));
+        }
+        if (slug.startsWith(TAG)) {
+            return taxonomies.find("post_tag").map(tax -> termTitle(tax, slug.substring(TAG.length())));
+        }
+        if (slug.startsWith(TAXONOMY)) {
+            return taxonomyTitle(slug.substring(TAXONOMY.length()));
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * {@code single-{type}-{slug}}: the registered types, in registration order, whose name and a hyphen start
+     * {@code rest}; the first whose post is found names it, else the last one names the missing post.
+     */
+    private Optional<String> singleTitle(String rest) {
+        Optional<String> title = Optional.empty();
+        for (PostTypeDefinition type : types.all()) {
+            String prefix = type.key() + "-";
+            if (!rest.startsWith(prefix)) {
+                continue;
+            }
+            String name = rest.substring(prefix.length());
+            Optional<PostSnapshot> found = publishedPost(type.key(), name);
+            if (found.isPresent()) {
+                return Optional.of(singular(type.labels()) + ": " + titleOf(found.get()));
+            }
+            title = Optional.of(notFound(type.labels(), name));
+        }
+        return title;
+    }
+
+    /** {@code taxonomy-{taxonomy}-{slug}}, the taxonomies tried as {@link #singleTitle} tries the types. */
+    private Optional<String> taxonomyTitle(String rest) {
+        Optional<String> title = Optional.empty();
+        for (TaxonomyDefinition taxonomy : taxonomies.all()) {
+            String prefix = taxonomy.key() + "-";
+            if (!rest.startsWith(prefix)) {
+                continue;
+            }
+            String name = rest.substring(prefix.length());
+            Optional<TermSnapshot> found = term(taxonomy.key(), name);
+            if (found.isPresent()) {
+                return Optional.of(
+                        singular(taxonomy.labels()) + ": " + found.get().name());
+            }
+            title = Optional.of(notFound(taxonomy.labels(), name));
+        }
+        return title;
+    }
+
+    private String postTitle(PostTypeDefinition type, String name) {
+        return publishedPost(type.key(), name)
+                .map(post -> singular(type.labels()) + ": " + titleOf(post))
+                .orElseGet(() -> notFound(type.labels(), name));
+    }
+
+    private String termTitle(TaxonomyDefinition taxonomy, String name) {
+        return term(taxonomy.key(), name)
+                .map(term -> singular(taxonomy.labels()) + ": " + term.name())
+                .orElseGet(() -> notFound(taxonomy.labels(), name));
+    }
+
+    /** The newest published post of {@code type} whose slug is exactly {@code name}. */
+    private Optional<PostSnapshot> publishedPost(String type, String name) {
+        if (name.isEmpty()) {
+            return Optional.empty();
+        }
+        PostQuery query = PostQuery.builder()
+                .types(type)
+                .statuses("publish")
+                .name(name)
+                .noFoundRows(true)
+                .perPage(PUBLISHED_PROBE)
+                .build();
+        for (PostSnapshot post : posts.query(query).posts()) {
+            if (name.equals(post.slug()) && "publish".equals(post.status())) {
+                return Optional.of(post);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private Optional<TermSnapshot> term(String taxonomy, String name) {
+        if (name.isEmpty()) {
+            return Optional.empty();
+        }
+        return terms.findBy(taxonomy, TermField.SLUG, name);
+    }
+
+    private static String titleOf(PostSnapshot post) {
+        return post.title() == null ? "" : post.title();
+    }
+
+    private static String singular(Map<String, String> labels) {
+        return labels.getOrDefault("singular_name", "");
+    }
+
+    private static String notFound(Map<String, String> labels, String name) {
+        return "Not found: " + singular(labels) + " (" + name + ")";
+    }
+
+    /** PHP's {@code empty()} for a text: {@code ""} and {@code "0"}. */
+    private static boolean phpEmpty(String text) {
+        return text.isEmpty() || text.equals("0");
     }
 
     /** The template file of {@code slug} in the theme, else in its parent. */

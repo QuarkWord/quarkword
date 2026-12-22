@@ -24,12 +24,14 @@ import java.util.Optional;
 import java.util.Set;
 import org.jboss.logging.Logger;
 import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
+import org.quarkword.theme.BlockTemplateHtml;
 import org.quarkword.theme.TemplateResolver;
 import org.quarkword.theme.ThemeDeclaration;
 import org.quarkword.theme.ThemeRegistry;
 import org.quarkword.theme.runtime.DeclarationException;
 import org.quarkword.theme.runtime.DeclarationReader;
 import org.quarkword.theme.runtime.DeclaredSupports;
+import org.quarkword.theme.runtime.EmptyTemplateAlert;
 import org.quarkword.theme.runtime.RecordedTheme;
 import org.quarkword.theme.runtime.RecordedThemes;
 import org.quarkword.theme.runtime.RegistryThemes;
@@ -65,8 +67,9 @@ class ThemeQuteProcessor {
 
     /**
      * The registry, core's theme interface over it, the template part files, the block templates, the template
-     * resolver and the page templates are reached only through interfaces and injection points of other modules, and
-     * the option seeding only through its observers: none of them may be removed.
+     * resolver, the page templates and the block template markup (with its empty-template alert) are reached only
+     * through interfaces and injection points of other modules or the page renderer, and the option seeding only
+     * through its observers: none of them may be removed.
      */
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
@@ -77,7 +80,9 @@ class ThemeQuteProcessor {
                 ThemeTemplatePartFiles.class,
                 ThemeBlockTemplates.class,
                 TemplateResolver.class,
-                ThemePageTemplates.class);
+                ThemePageTemplates.class,
+                BlockTemplateHtml.class,
+                EmptyTemplateAlert.class);
     }
 
     /** A jar holding themes is an application archive, with or without a Jandex index. */

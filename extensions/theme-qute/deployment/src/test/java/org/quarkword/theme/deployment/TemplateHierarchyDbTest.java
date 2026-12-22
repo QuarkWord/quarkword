@@ -13,7 +13,9 @@ import io.quarkus.security.identity.CurrentIdentityAssociation;
 import io.quarkus.security.runtime.QuarkusPrincipal;
 import io.quarkus.security.runtime.QuarkusSecurityIdentity;
 import io.quarkus.test.QuarkusExtensionTest;
+import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Inject;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
@@ -97,7 +99,12 @@ class TemplateHierarchyDbTest {
     @Taxonomy(key = "genre", objectTypes = "post")
     static final class GenreTaxonomy {}
 
-    /** The media module's answer for an attachment's type: the type each attachment was given here. */
+    /**
+     * The media module's answer for an attachment's type: the type each attachment was given here, in place of the
+     * media module's own answer.
+     */
+    @Alternative
+    @Priority(1)
     @ApplicationScoped
     public static class StoredMimeTypes implements RenderMedia {
 

@@ -434,8 +434,8 @@ class ThemeAssetRouteTest {
 
     @Test
     void otherPathsPassThrough() throws IOException {
+        // the uploads path is the media module's
         for (String path : new String[] {
-            "/wp-content/uploads/x",
             "/wp-content/themesx/a",
             "/wp-content/themes",
             "/wp-content/theme/qwa-block/assets/a.css",
