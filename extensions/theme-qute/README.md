@@ -599,6 +599,37 @@ them.
     escaped;
   - the parts that are empty or `0` left out, the rest joined with ` - `, and the whole texturized, fixed, escaped
     and with `WordPress` spelled right: `First post &#8211; Test`, `Test &#8211; Page 2 &#8211; Just another test site`.
+- At priority 10, the link run, on every kind of theme:
+  - `<link rel="https://api.w.org/" href="…" />` with the REST API's root, on every page, then `<link rel="alternate"
+    title="JSON" type="application/json" href="…" />` with the route of what the request is about, from front's
+    `FrontLinks.restRoute`. Neither ends with a line feed: as in WordPress without its RSD link, the next item follows
+    on the same line (`…/wp/v2/posts/6" /><link rel="canonical" …`, or the site icon on an archive);
+  - `<link rel="canonical" href="…" />` and a line feed on a singular page of a published post (`FrontLinks.canonical`):
+    none on a draft preview, a private post, an archive, a search or a 404;
+  - `<link rel='shortlink' href='…' />` and a line feed on a singular page (`FrontLinks.shortlink`), with single
+    quotes as WordPress writes it;
+  - the custom logo styles: when the theme's `custom-logo` support names `header-text` classes, the theme has no
+    `custom-header` support with `header-text`, and the `header_text` theme mod reads as false, a tab-indented
+    `<!-- Custom Logo: hide header text -->` comment and `<style id="custom-logo-css">` that hides those classes (each
+    through `sanitize_html_class`), whether a logo is set or not;
+  - the custom background styles of a theme supporting `custom-background`: `<style id="custom-background-css">` with
+    `body.custom-background { … }` when the `background_color` mod differs from the theme's default colour or a
+    background image is set: the colour (a `#` put before three or six hexadecimal digits), the image's URL with the
+    request's scheme, sanitised as `esc_url_raw` does, and its position, size, repeat and attachment mods, each
+    WordPress's default when it is not one of the values WordPress accepts. A `</style` inside is written with the CSS
+    escapes `\3c\2f`. The theme supports' default colour and image (`%s` formatted as WordPress formats it) apply.
+    QuarkWord runs no theme code, so a theme naming another `wp-head-callback` gets nothing.
+
+  The two theme-support style elements print for block themes too, as WordPress prints them for any theme with the
+  support. Every URL is escaped as WordPress's `esc_url` escapes it.
+- At priority 99, the site icon: when the `site_icon` option (read as PHP's `(int)` reads it) names an attachment of
+  the site with an image, four lines: `<link rel="icon" href="…" sizes="32x32" />`, the same for `192x192`,
+  `<link rel="apple-touch-icon" href="…" />` (180) and `<meta name="msapplication-TileImage" content="…" />` (270),
+  each the attachment's image for that square box as WordPress picks it (the full file when no smaller one fits).
+  Nothing prints without an icon, for an id that names no attachment of the site (a deleted one, a page, another
+  site's) or for an attachment without an image (a PDF without a preview).
+- The RSD link, the generator meta, the oEmbed discovery link and host script, and the emoji styles and detection
+  script are not printed (D13); the feed links are not printed yet.
 - There are no `document_title_*`, `wp_robots` or `wp_head` hooks yet; the separator is always `-`.
 
 ### Page templates
@@ -739,5 +770,6 @@ This one is read when the application starts:
 | D10 | An entry of a `templateParts` or `customTemplates` list in `theme.json` whose `name` is a list or an object is skipped, and a `customTemplates` entry whose `postTypes` is neither a list nor an object (a text, for one) applies to `page`. WordPress fails with a type error on each: on the name as soon as it reads the list, and on such a `postTypes` when it lists the page templates. |
 | D11 | (no longer a difference: reserved and never used) |
 | D12 | (no longer a difference: reserved and never used) |
+| D13 | The design non-goals WordPress prints and QuarkWord does not. In the head: the RSD link (`<link rel="EditURI" type="application/rsd+xml" title="RSD" href="…/xmlrpc.php?rsd" />`, on the REST links' line), the generator meta (`<meta name="generator" content="WordPress 7.1.3" />`), the oEmbed discovery link of a singular page and the oEmbed host script, and the emoji styles (`wp-emoji-styles-inline-css`) and detection script. The admin bar: its `dashicons` and `admin-bar` styles, its markup at body open and the `admin-bar no-customize-support` body classes. Without the RSD link the canonical link, or the next item of the head, follows the REST links on the same line, as WordPress prints it once those items are removed. Design non-goals: emoji, the generator, RSD, oEmbed discovery and the admin bar. |
 | D14 | A classic theme whose index is an `index.php` presence file and that has no Qute template for the request renders an empty 200 page. WordPress runs that PHP file. PHP themes are not run, a design non-goal. |
 | D15 | A Qute file of the theme (a template or `qute/document.html`) that does not parse or fails to render answers 500 with an empty body and an error log naming the theme and the file. WordPress stops on a PHP error in a theme file with its critical-error page. |

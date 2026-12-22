@@ -71,9 +71,9 @@ import org.quarkword.theme.runtime.ThemePageRenderer;
  * own Qute shell around the page, the body rendered before the head and the footer, the four outcomes of the template
  * loader, the attachment template taking WordPress's {@code prepend_attachment} off, requests that share nothing, and
  * broken Qute files. Each expected value is what WordPress printed for the same theme files, rows and request (the
- * host, ids and upload folder written as this test's own); the head holds the theme module's viewport, robots and title
- * with the test's own items around them, and the footer only the test's items: markers in place of the rest of
- * WordPress's {@code wp_head} and {@code wp_footer} output.
+ * host, ids and upload folder written as this test's own); the head holds the theme module's viewport, robots, title
+ * and link run (REST API links, canonical link, shortlink) with the test's own items around them, and the footer only
+ * the test's items: markers in place of the rest of WordPress's {@code wp_head} and {@code wp_footer} output.
  *
  * <p>The application holds {@code qwcanvas} (a block theme), {@code qwshellq} (a classic theme with its own
  * {@code qute/document.html}), {@code qwjsonphp} (a classic theme with a {@code theme.json} whose only index is an
@@ -94,20 +94,38 @@ class ThemePageRendererDbTest {
     static final String TITLE = "<title>First post &#8211; Test</title>\n";
 
     /**
-     * The head of the single post on the block canvas: the test's items around the theme module's own viewport,
-     * robots and title, in the order of their positions.
+     * The link run WordPress prints at priority 10 for the single post of {@code site}: the REST API links, joined on
+     * one line with the canonical link, then the shortlink.
      */
-    static final String HEAD = ZERO + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n"
-            + ROBOTS + ONE + TITLE;
+    static String links(Site site) {
+        return "<link rel=\"https://api.w.org/\" href=\"" + site.home + "/wp-json/\" /><link rel=\"alternate\""
+                + " title=\"JSON\" type=\"application/json\" href=\"" + site.home + "/wp-json/wp/v2/posts/"
+                + site.first.value() + "\" /><link rel=\"canonical\" href=\"" + site.home + SINGLE + "\" />\n"
+                + "<link rel='shortlink' href='" + site.home + "/?p=" + site.first.value() + "' />\n";
+    }
+
+    /**
+     * The head of the single post on the block canvas: the test's items around the theme module's own viewport,
+     * robots, title and link run, in the order of their positions.
+     */
+    static String head(Site site) {
+        return ZERO + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n" + ROBOTS + ONE
+                + TITLE + links(site);
+    }
 
     /** The head of the single post on a Qute page: the title comes first of its priority, there is no viewport. */
-    static final String QUTE_HEAD = ZERO + TITLE + ROBOTS + ONE;
+    static String quteHead(Site site) {
+        return ZERO + TITLE + ROBOTS + ONE + links(site);
+    }
 
     /** The test's footer items, in the order of their positions. */
     static final String FOOTER = "<!-- first -->\n<!-- late -->\n";
 
-    static final String CANVAS_OPEN =
-            "<!DOCTYPE html>\n<html lang=\"en-US\">\n<head>\n\t<meta charset=\"UTF-8\" />\n\t" + HEAD + "</head>\n\n";
+    /** The canvas document up to the body of the single post of {@code site}. */
+    static String canvasOpen(Site site) {
+        return "<!DOCTYPE html>\n<html lang=\"en-US\">\n<head>\n\t<meta charset=\"UTF-8\" />\n\t" + head(site)
+                + "</head>\n\n";
+    }
 
     static final String CANVAS_CLOSE = "\n" + FOOTER + "</body>\n</html>\n";
 
@@ -365,7 +383,8 @@ class ThemePageRendererDbTest {
         RawHttp.Answer page = site.get(SINGLE, 0, "");
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.text())
-                .isEqualTo(CANVAS_OPEN + "<body class=\"wp-singular post-template-default single single-post postid-"
+                .isEqualTo(canvasOpen(site)
+                        + "<body class=\"wp-singular post-template-default single single-post postid-"
                         + site.first.value() + " single-format-standard wp-embed-responsive wp-theme-qwcanvas\">\n\n"
                         + "<a class=\"skip-link screen-reader-text\" id=\"wp-skip-link\" href=\"#wp--skip-link--target\">"
                         + "Skip to content</a><div class=\"wp-site-blocks\"><header class=\"wp-block-template-part\">"
@@ -391,7 +410,7 @@ class ThemePageRendererDbTest {
         RawHttp.Answer page = site.get(SINGLE, 0, "");
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.text())
-                .isEqualTo("<!DOCTYPE html>\n<html lang=\"en-US\">\n<head>\n<meta charset=\"UTF-8\">\n" + QUTE_HEAD
+                .isEqualTo("<!DOCTYPE html>\n<html lang=\"en-US\">\n<head>\n<meta charset=\"UTF-8\">\n" + quteHead(site)
                         + "</head>\n<body class=\"wp-singular post-template-default single single-post postid-"
                         + site.first.value() + " single-format-standard wp-theme-qwshellq\">\n<header"
                         + " class=\"site-header\"><p class=\"site-title\">QW Shell Qute</p></header>\nqwshellq qute"
@@ -437,11 +456,11 @@ class ThemePageRendererDbTest {
         Site json = site("qwjsonphp", "qwjsonphp");
         String visitor = json.get(SINGLE, 0, "").text();
         assertThat(visitor)
-                .startsWith(CANVAS_OPEN + "<body class=\"")
+                .startsWith(canvasOpen(json) + "<body class=\"")
                 .endsWith("\">\n\n\n" + FOOTER + "</body>\n</html>\n");
         String admin = json.get(SINGLE, json.admin, "").text();
         assertThat(admin)
-                .startsWith(CANVAS_OPEN + "<body class=\"")
+                .startsWith(canvasOpen(json) + "<body class=\"")
                 .endsWith("\">\n\n<h1>No matching template found</h1>" + CANVAS_CLOSE);
         // a classic theme with no template for the request prints nothing at all
         RawHttp.Answer none = site("qwphponly", "qwphponly").get(SINGLE, 0, "");
