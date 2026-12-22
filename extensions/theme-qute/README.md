@@ -497,6 +497,36 @@ canvas prints for a resolved block template.
   when there is one the viewer may edit; otherwise an empty address. QuarkWord has neither screen yet: the Site Editor
   address answers nothing until a site editor exists, an open gap.
 
+### Body and post classes
+
+`BodyClasses.classes(request, viewer, extra)` is WordPress's `get_body_class(extra)` for a front-end request, its
+viewer and the site's active theme, read afresh on every call:
+- In WordPress's order: `home`, `blog`, `privacy-policy`; `archive`, `date`, `search` with `search-results` or
+  `search-no-results`, `paged`, `attachment`, `error404`; for a singular request `wp-singular`, the page-template
+  classes, then `single single-{type} postid-{id}` (and `single-format-{format}` for a type with post formats),
+  `attachmentid-{id} attachment-{type}` or `page page-id-{id}` with `page-parent` (a published child page) and
+  `page-child parent-pageid-{parent}`; for an archive the post type, author, category, tag or taxonomy classes;
+  `logged-in`, `custom-background`, `wp-custom-logo`, `wp-embed-responsive`; `paged-{n}` and the kind's
+  `*-paged-{n}` (never on a 404); `wp-theme-{template}` and `wp-child-theme-{stylesheet}`; the extra classes.
+- The page-template classes come from the stored `_wp_page_template`, whatever the theme offers (`page-template
+  page-template-templates page-template-wide page-template-templateswide-php` for `templates/wide.php`), or
+  `{type}-template-default` when none is stored.
+- A term slug that `sanitize_html_class` leaves empty, numeric or made of dashes (and a zero) gives the term id
+  (`category-13`); an author's nicename gives the user id only when it is left empty (`author-77` stays).
+- An attachment's type loses `application/`, `image/`, `text/`, `audio/`, `video/` and `music/` wherever they appear,
+  in that order (`attachment-pdf`, `attachment-svg+xml`, `attachment-font/woff2`).
+- `wp-custom-logo` follows `has_custom_logo()`: the `custom_logo` mod (the `site_logo` option whenever it exists)
+  names an image attachment of the site, whatever the theme supports. `custom-background` needs the theme's support
+  and a background colour other than its default colour (compared as PHP's `!==` compares) or a background image (mod
+  or default). `wp-embed-responsive` follows `responsive-embeds`.
+- Theme names go through `sanitize_html_class` (`wp-theme-qwgroupqwinner` for `qwgroup/qwinner`).
+- Extra classes are escaped, never sanitised. A text is split as WordPress splits it (`' a '` gives an empty class and
+  `a`); `""` and `0` add nothing. Every class is attribute-escaped and a repeated class is kept at its first place.
+- The admin bar's `admin-bar no-customize-support` never prints: the admin bar is not part of QuarkWord's front end.
+  `rtl` never prints: no locale reads right to left yet.
+
+A post's classes (`get_post_class`) are taxonomy's `PostClasses`, shared with the blocks that print post items.
+
 ### Page templates
 
 The module implements core's `PageTemplateCatalog`: `pageTemplates(postType)` is WordPress's

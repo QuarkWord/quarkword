@@ -25,6 +25,7 @@ import java.util.Set;
 import org.jboss.logging.Logger;
 import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
 import org.quarkword.theme.BlockTemplateHtml;
+import org.quarkword.theme.BodyClasses;
 import org.quarkword.theme.TemplateResolver;
 import org.quarkword.theme.ThemeDeclaration;
 import org.quarkword.theme.ThemeRegistry;
@@ -82,7 +83,8 @@ class ThemeQuteProcessor {
                 TemplateResolver.class,
                 ThemePageTemplates.class,
                 BlockTemplateHtml.class,
-                EmptyTemplateAlert.class);
+                EmptyTemplateAlert.class,
+                BodyClasses.class);
     }
 
     /** A jar holding themes is an application archive, with or without a Jandex index. */
