@@ -23,7 +23,7 @@ public final class Formatting {
      * {@code wp_replace_in_html_tags}: replaces text inside markup only (tags, comments and CDATA), never in the
      * text between them. With one pair every occurrence of its key is replaced; with several, all are applied at
      * once and the longest key wins at each position. Empty keys are ignored. Returns {@code haystack} itself when
-     * nothing changed. The table is built once per call, so the cost is O(length of {@code haystack} × longest key)
+     * nothing changed. The table is built once per call, so the cost is O(length of {@code haystack} times longest key)
      * plus the total length of the keys.
      */
     public static String replaceInHtmlTags(String haystack, Map<String, String> pairs) {
@@ -152,6 +152,35 @@ public final class Formatting {
     public static String balanceTags(String text, boolean force, boolean useBalanceTagsOption) {
         Objects.requireNonNull(text, "text");
         return force || useBalanceTagsOption ? BalanceTags.apply(text) : text;
+    }
+
+    /**
+     * {@code sanitize_html_class(text)} without a fallback: every percent-encoded octet ({@code %} and two hexadecimal
+     * digits) removed first, then every character outside {@code A-Z a-z 0-9 _ -}. So {@code %41b} gives {@code b},
+     * {@code %%41x} gives {@code x} and {@code a%4} gives {@code a4}; any character outside ASCII is removed.
+     */
+    public static String sanitizeHtmlClass(String text) {
+        Objects.requireNonNull(text, "text");
+        StringBuilder out = new StringBuilder(text.length());
+        int n = text.length();
+        int i = 0;
+        while (i < n) {
+            char c = text.charAt(i);
+            if (c == '%' && i + 2 < n && isHex(text.charAt(i + 1)) && isHex(text.charAt(i + 2))) {
+                // the octets go first, so what they leave around them is not read as a new one
+                i += 3;
+                continue;
+            }
+            if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-') {
+                out.append(c);
+            }
+            i++;
+        }
+        return out.toString();
+    }
+
+    private static boolean isHex(char c) {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
     }
 
     /** PHP's {@code trim}: removes spaces, tabs, line feeds, carriage returns, NULs and vertical tabs at both ends. */

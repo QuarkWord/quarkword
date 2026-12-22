@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import org.quarkword.lib.wpformatting.Formatting;
 
 /**
  * The PHP and WordPress value rules the core shortcodes read their attributes with: PHP's integer cast of a string,
@@ -107,26 +108,9 @@ final class ShortcodeValues {
         return new ArrayList<>(ids);
     }
 
-    /**
-     * WordPress's {@code sanitize_html_class} without a fallback: every percent-encoded octet ({@code %} and two hex
-     * digits) removed, then every character outside {@code A-Z a-z 0-9 _ -}.
-     */
+    /** WordPress's {@code sanitize_html_class} without a fallback ({@link Formatting#sanitizeHtmlClass}). */
     static String sanitizeHtmlClass(String text) {
-        StringBuilder out = new StringBuilder(text.length());
-        int n = text.length();
-        int i = 0;
-        while (i < n) {
-            char c = text.charAt(i);
-            if (c == '%' && i + 2 < n && isHex(text.charAt(i + 1)) && isHex(text.charAt(i + 2))) {
-                i += 3;
-                continue;
-            }
-            if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || isDigit(c) || c == '_' || c == '-') {
-                out.append(c);
-            }
-            i++;
-        }
-        return out.toString();
+        return Formatting.sanitizeHtmlClass(text);
     }
 
     /** WordPress's {@code tag_escape}: every character outside {@code a-z A-Z 0-9 - _ :} removed, then lower case. */
@@ -173,9 +157,5 @@ final class ShortcodeValues {
 
     private static boolean isDigit(char c) {
         return c >= '0' && c <= '9';
-    }
-
-    private static boolean isHex(char c) {
-        return isDigit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
     }
 }
