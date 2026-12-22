@@ -91,7 +91,7 @@ public interface RenderChains {
      * {@code wp_link_pages(['echo' => 0])} with WordPress's defaults for {@code post} in its {@link ContentState}:
      * {@code ""} unless the post has several pages; else {@code <p class="post-nav-links">Pages:}, then for each page a
      * space and either {@code <span class="post-page-numbers current" aria-current="page">n</span>} (the shown page,
-     * when the post is shown in full or past its first page) or {@code <a href="…" class="post-page-numbers">n</a>},
+     * when the post is shown in full or past its first page) or {@code <a href="\u2026" class="post-page-numbers">n</a>},
      * then {@code </p>}. Each address is the page's link ({@code LinkBuilder.postPage}), with WordPress's preview
      * arguments in a preview ({@code preview_id} and {@code preview_nonce} from the request's query for a post that is
      * not a draft, when both are set, then {@code preview=true}, for a viewable post type), escaped as
@@ -202,6 +202,15 @@ public interface RenderChains {
      * is passed on as given.
      */
     String expandShortcodes(String content);
+
+    /**
+     * The text steps WordPress's {@code get_the_block_template_html} runs over a block template once its blocks are
+     * rendered, for the scope's current post, each as the content chain's own step does it: {@code wptexturize},
+     * {@code convert_smilies} (nothing when the site's {@code use_smilies} option is off) and
+     * {@code wp_filter_content_tags(html, 'template')}, in that order. The {@code template} context gives images their
+     * {@code srcset} and {@code sizes} only, never {@code loading}, {@code decoding} or {@code fetchpriority}.
+     */
+    String templateText(String html);
 
     /**
      * WordPress's {@code _wp_apply_block_content_filters(content, contentTagsContext)}, for the scope's current post:

@@ -366,6 +366,10 @@ the application's chain beans:
   content chain steps and nothing else, which navigation runs over its overlay template part before parsing it: a
   shortcode alone in a paragraph loses the paragraph, shortcodes inside block delimiters are left alone and those in
   attribute values run, as `do_shortcode` runs them.
+- `templateText(html)` is the text pass `get_the_block_template_html` runs over a block template once its blocks are
+  rendered: `wptexturize`, `convert_smilies` (nothing while the site's `use_smilies` option is off) and
+  `wp_filter_content_tags` in the `template` context, for the scope's current post. That context gives images their
+  `srcset` and `sizes` only, never `loading`, `decoding` or `fetchpriority`; the theme module runs the rest of the pass.
 
 ### Loop items and the post data
 
@@ -1229,7 +1233,7 @@ priority is WordPress's, the position the order of the callbacks registered at t
 | `LoadingOptimization` | `wp_get_loading_optimization_attributes` | |
 | `RequestRenderScope`, `Ids` | the request's globals and statics: `$post`, the post data (`$pages`, `$page`, `$more`), `wp_unique_id`, `wp_unique_prefixed_id`, `in_the_loop`, `uniqid`, the renderers' seen-id guards, the object cache of posts | |
 | `ScopeInteractivityData` | `wp_interactivity_state`, `wp_interactivity_config` (collected, not printed) | |
-| `ScopeRenderChains` | `get_the_title`, `post_password_required`, `get_the_password_form`, `the_content()`, `the_excerpt()`, `_wp_apply_block_content_filters`, `generate_postdata`'s page state, `get_the_content()`, `wp_link_pages`, `apply_filters('the_content')`, `apply_filters('the_title')`, `WP_Embed::run_shortcode`, `WP_Embed::autoembed` | |
+| `ScopeRenderChains` | `get_the_title`, `post_password_required`, `get_the_password_form`, `the_content()`, `the_excerpt()`, `_wp_apply_block_content_filters`, `generate_postdata`'s page state, `get_the_content()`, `wp_link_pages`, `apply_filters('the_content')`, `apply_filters('the_title')`, `WP_Embed::run_shortcode`, `WP_Embed::autoembed`, the text pass of `get_the_block_template_html` | |
 | `WpIds`, `PhpJsonEncode` | `wp_unique_id_from_values`, `wp_json_encode` | |
 | `CollectedAssets`, `StoredStyles`, `CollectedRenderedAssets` | `wp_enqueue_style`/`_script`, `wp_add_inline_style`, `wp_enqueue_stored_styles`, `wp_enqueue_block_support_styles` and the inline style printer | `wp_head`, `wp_footer` |
 | `ClassicGlobalSettings` | `wp_get_global_settings`, `wp_get_global_styles` (classic theme) | |

@@ -61,6 +61,9 @@ public class ScopeRenderChains implements RenderChains {
 
     private static final Kses KSES = Kses.wordPress();
 
+    /** The content-tags context of a block template's text. */
+    private static final String TEMPLATE_CONTEXT = "template";
+
     @Inject
     @All
     List<InstanceHandle<TitleFilter>> titleHandles;
@@ -537,6 +540,17 @@ public class ScopeRenderChains implements RenderChains {
         return ScopeAccess.run(() -> {
             RenderContext ctx = chainContext();
             return doShortcode.apply(shortcodeUnautop.apply(content, ctx), ctx);
+        });
+    }
+
+    @Override
+    public String templateText(String html) {
+        Objects.requireNonNull(html, "html");
+        return ScopeAccess.run(() -> {
+            RenderContext ctx = chainContext();
+            String text = texturize.apply(html, ctx);
+            text = smilies.apply(text, ctx);
+            return contentTags.filter(text, TEMPLATE_CONTEXT, ctx);
         });
     }
 
