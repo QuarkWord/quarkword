@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.quarkword.blocksrender.AssetCollector;
 import org.quarkword.blocksrender.RenderMedia;
 import org.quarkword.core.RenderContext;
 import org.quarkword.core.RenderPost;
@@ -622,7 +623,7 @@ class ContentTagsTest {
         RequestRenderScope scope = new RequestRenderScope();
         run(scope, Case.of("no media"), FixtureRenderMedia.standard());
         run(scope, Case.of("<img src=\"a\">"), FixtureRenderMedia.standard());
-        assertThat(scope.assets().styles()).containsExactly(ContentTags.AUTO_SIZES_HANDLE);
+        assertThat(scope.assets().styles()).containsExactly(AssetCollector.AUTO_SIZES_HANDLE);
         assertThat(scope.assets().printStoredStyles())
                 .isEqualTo("<style id=\"wp-img-auto-sizes-contain-inline-css\">\n"
                         + "img:is([sizes=auto i],[sizes^=\"auto,\" i]){contain-intrinsic-size:3000px 1500px}\n"

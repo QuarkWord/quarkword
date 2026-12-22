@@ -1,6 +1,7 @@
 package org.quarkword.blocksrender;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Collects what rendering enqueues for the page, in WordPress's order: the style, script and script-module handles
@@ -15,6 +16,12 @@ import java.util.List;
  * query arguments. Nothing here prints a {@code <link>} or {@code <script>} tag.
  */
 public interface AssetCollector {
+
+    /** The inline-only style WordPress queues first in every page's head, for images whose sizes start with auto. */
+    String AUTO_SIZES_HANDLE = "wp-img-auto-sizes-contain";
+
+    /** The CSS of {@link #AUTO_SIZES_HANDLE}. */
+    String AUTO_SIZES_CSS = "img:is([sizes=auto i],[sizes^=\"auto,\" i]){contain-intrinsic-size:3000px 1500px}";
 
     /**
      * Queues a style handle ({@code wp_enqueue_style}); a handle already queued stays where it is, and a handle that
@@ -67,6 +74,26 @@ public interface AssetCollector {
     /** The bare support style tags, by priority and then in insertion order, each followed by a newline. */
     String printSupportStyles();
 
+    /**
+     * The bare support style tags ({@code wp_enqueue_block_support_styles}) in insertion order, each with the priority
+     * it was added at and its markup as {@link #printSupportStyles} prints it. A collector that keeps none answers an
+     * empty list.
+     */
+    default List<Timed> supportStyleTags() {
+        return List.of();
+    }
+
+    /**
+     * The CSS of the stored-style handles as {@link #printStoredStyles} reads it, keyed by handle in store order:
+     * {@code core-block-supports} (the {@code block-supports} store) first when it has CSS, then
+     * {@code wp-style-engine-{store}} for every other store with CSS, in store creation order. Each value is the CSS as
+     * {@link #addInlineStyle} would keep it; a store whose CSS it would drop is left out. A collector without style
+     * stores answers an empty map.
+     */
+    default Map<String, String> storedStyleCss() {
+        return Map.of();
+    }
+
     /** The footer markup, in insertion order. */
     List<String> footerMarkup();
 
@@ -87,6 +114,9 @@ public interface AssetCollector {
 
     /** The queued script module ids, in order. */
     List<String> scriptModules();
+
+    /** A bare support style tag and the {@code wp_head} or {@code wp_footer} priority it prints at. */
+    record Timed(int priority, String html) {}
 
     /** The lengths of the three queues at one moment. */
     record Snapshot(int styles, int scripts, int modules) {}

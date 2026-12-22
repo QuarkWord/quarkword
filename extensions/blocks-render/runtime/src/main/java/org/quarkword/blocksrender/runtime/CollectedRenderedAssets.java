@@ -5,6 +5,7 @@ import jakarta.inject.Inject;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import org.quarkword.blocksrender.AssetCollector;
 import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.blocksrender.runtime.supports.DuotoneState;
@@ -33,9 +34,9 @@ public class CollectedRenderedAssets implements RenderedAssets {
 
     /** The inline style every page's head starts with. */
     static final String AUTO_SIZES =
-            StoredStyles.inlineStyleTag(ContentTags.AUTO_SIZES_HANDLE, List.of(ContentTags.AUTO_SIZES_CSS));
+            StoredStyles.inlineStyleTag(AssetCollector.AUTO_SIZES_HANDLE, List.of(AssetCollector.AUTO_SIZES_CSS));
 
-    private static final Set<String> PRINTED_FIRST = Set.of(ContentTags.AUTO_SIZES_HANDLE);
+    private static final Set<String> PRINTED_FIRST = Set.of(AssetCollector.AUTO_SIZES_HANDLE);
 
     private final GlobalSettings settings;
     private final ThemeSupports theme;

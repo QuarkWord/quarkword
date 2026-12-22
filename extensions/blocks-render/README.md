@@ -1125,7 +1125,11 @@ strings joined with newlines, a newline, `/*# sourceURL={rawurlencode(handle)}-i
 and a newline; the id is attribute-escaped and a `</style` inside the CSS (any ASCII case) becomes `\3c\2fstyle`.
 `printSupportStyles()` prints the bare tags (`<style>` + CSS + `</style>` and a newline, the same escape) by priority
 and then in insertion order. Printing changes nothing, so the front page can print once and REST never prints.
-`inlineStyles(handle)` gives the inline CSS of one handle, in order. The public `StyleTags` prints the same forms
+`inlineStyles(handle)` gives the inline CSS of one handle, in order. For a page that prints its styles itself (the
+theme module), `storedStyleCss()` gives the stored-style handles' CSS, keyed by handle in the order
+`printStoredStyles()` queues them and as `addInlineStyle` would keep it, and `supportStyleTags()` the bare tags in
+insertion order, each with its priority (`Timed(priority, html)`). `AssetCollector.AUTO_SIZES_HANDLE` and
+`AUTO_SIZES_CSS` are the auto-sizes style's handle and CSS. The public `StyleTags` prints the same forms
 (`inline(handle, css)`; `inline(handle, css, sourceUrl)` for an inlined stylesheet named by its address; and
 `support(css)`) for other modules, and `runtime.StyleText.escape(css)` is the `</style` escape alone.
 
@@ -1139,8 +1143,9 @@ duotone support's `core-block-supports-duotone` (enqueued at `wp_footer` 10, aft
 with the support tags of priorities below 10, the footer markup (the duotone SVG filters), then the support tags of
 priority 10 and above (a block-level presets tag follows the SVG filters, as WordPress's own `wp_footer` callback runs
 first). For a block theme the duotone rules join the `block-supports` store first and the head gets the stored styles and
-every support tag; the finer placement of a block theme's head (support tags of priority 1 before the title) is the
-theme module's (M3g). Outside a request and outside `ScopeAccess.run` both are empty.
+every support tag. With the theme module its own head places them as WordPress does (support tags at their priority,
+those of priority 1 after the title), and this bean is not asked. Outside a request and outside `ScopeAccess.run` both
+are empty.
 
 ## Configuration
 
@@ -1448,7 +1453,7 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D18 | WordPress removes the `core/more` delimiters of an excerpt's teaser with a backtracking regular expression; when an unclosed `<!-- wp:more` or `<!-- /wp:more` (a void `<!-- wp:more /-->` is one) is followed by about 1,000,000 bytes with no line feed and no ` -->` (PHP's `pcre.backtrack_limit`), PCRE gives up and WordPress's teaser, and so the generated excerpt, is empty. QuarkWord's linear scan keeps the text. A size artefact of PCRE, not a rule: 66,666 openers of 15 bytes on one line agree, 66,667 differ, and one opener followed by 999,900 bytes agrees. |
 | D19 | `FluidTypography.fontSizeValue`'s settings argument is typed JSON: an object merged over the theme settings, or a boolean (the deprecated fluid switch). WordPress's `wp_get_typography_font_size_value` passes its settings argument through `wp_parse_args`, which also reads a text as a URL query string (`typography[fluid]=1` turns fluid typography on); QuarkWord treats a text, a number or a list as no override (debug log). No core caller passes text. |
 | D20 | A non-empty array where the typography support expects a text value (`style.typography.fontFamily`, `fontStyle`, `fontWeight`, `letterSpacing`, `textDecoration` or `textTransform`): WordPress's legacy preset conversion stops with a PHP type error (`str_contains()` on an array) and the page fails; QuarkWord leaves that value out (debug log) and renders the block's other supports. |
-| D21 | The inline style `wp-img-auto-sizes-contain` is queued when the content tags first run in a request, after the handles queued before them, so `AssetCollector.styles()` lists it there; WordPress enqueues it first in every page's head (`wp_head`, priority 0), content or not. A page prints it where WordPress does: `CollectedRenderedAssets` starts every head with it, once. |
+| D21 | The inline style `wp-img-auto-sizes-contain` is queued when the content tags first run in a request, after the handles queued before them, so `AssetCollector.styles()` lists it there; WordPress enqueues it first in every page's head (`wp_head`, priority 0), content or not. A page prints it where WordPress does, once, first in the head: `CollectedRenderedAssets` without the theme module, the theme module's style queue with it. |
 | D22 | WordPress counts the images before the main loop once a classic theme's `get_header` has run, and those of the `get_header_image_tag` context, as in the viewport, from its running hooks, which QuarkWord does not track yet; the front page adds these. Content filtered in another context while `the_content` runs (a template part's content, an excerpt a block filters) gets no loading attributes and is decided by `the_content`'s own pass, as in WordPress, and the header template part's context (`template_part_header`) is followed: its media are in the viewport wherever the part renders. |
 | D23 | There are no filters on the content tags: `wp_img_tag_add_width_and_height_attr`, `wp_img_tag_add_decoding_attr`, `wp_img_tag_add_loading_attr`, `wp_iframe_tag_add_loading_attr`, `wp_img_tag_add_auto_sizes`, `wp_content_img_tag`, `pre_wp_get_loading_optimization_attributes`, `wp_get_loading_optimization_attributes`, `wp_min_priority_img_pixels`, `max_srcset_image_width`, `wp_calculate_image_srcset(_meta)`, `wp_calculate_image_sizes`, `wp_get_attachment_image_attributes`; WordPress plugins change the result through them. Lazy loading is one switch for every context (`lazy-loading`), and the threshold is a configuration value where WordPress reads its filter at the first use of each request. |
 | D24 | (no longer a difference: on a secure request a srcset in rendered content switches the uploads folder's URL to `https` when its host is the request's, as WordPress does; a storage on another host keeps its `http` URLs in both) |

@@ -123,6 +123,40 @@ class StoredStylesTest {
                         + "/*# sourceURL=wp-style-engine-zz-inline-css */\n</style>\n");
     }
 
+    /** The tags with their priorities in the order they were added, each as the bare tag prints. */
+    @Test
+    void supportStyleTagsKeepTheirPriorityInInsertionOrder() {
+        CollectedAssets assets = new CollectedAssets(new StyleStores(), false);
+        assets.addSupportStyle(".p10a{}", 10);
+        assets.addSupportStyle(".p1{}", 1);
+        assets.addSupportStyle("a</style><b>", 10);
+        assertThat(assets.supportStyleTags())
+                .containsExactly(
+                        new AssetCollector.Timed(10, "<style>.p10a{}</style>\n"),
+                        new AssetCollector.Timed(1, "<style>.p1{}</style>\n"),
+                        new AssetCollector.Timed(10, "<style>a\\3c\\2fstyle><b></style>\n"));
+        assertThat(new CollectedAssets(new StyleStores(), false).supportStyleTags())
+                .isEmpty();
+    }
+
+    /** The stored CSS by handle in store order, the core store first, as the printed elements hold it. */
+    @Test
+    void storedStyleCssByHandle() {
+        RequestRenderScope scope = new RequestRenderScope();
+        store(scope, "zz", List.of(rule(".z", "color", "green")));
+        g93Rules(scope);
+        store(scope, "empty", List.of());
+        assertThat(scope.assets().storedStyleCss())
+                .containsExactly(
+                        Map.entry("core-block-supports", ".b{color:red;margin:0;}.a{color:red;}"),
+                        Map.entry("wp-style-engine-zz", ".z{color:green;}"));
+        assertThat(new RequestRenderScope().assets().storedStyleCss()).isEmpty();
+        // the banner of a prettified page is part of the core handle's CSS
+        RequestRenderScope debug = new RequestRenderScope(true);
+        assertThat(debug.assets().storedStyleCss())
+                .containsExactly(Map.entry("core-block-supports", "/**\n * Core styles: block-supports\n */\n"));
+    }
+
     @Test
     void emptyStoresPrintNothing() {
         RequestRenderScope scope = new RequestRenderScope();
@@ -271,20 +305,21 @@ class StoredStylesTest {
     /** php: the id is attribute-escaped, the sourceURL is rawurlencoded. */
     @Test
     void handleTextIsEscapedTwice() {
-        assertThat(StoredStyles.inlineStyleTag("a b/é.~_-", List.of(".z{}")))
+        assertThat(StoredStyles.inlineStyleTag("a b/\u00E9.~_-", List.of(".z{}")))
                 .isEqualTo(
-                        "<style id=\"a b/é.~_--inline-css\">\n.z{}\n/*# sourceURL=a%20b%2F%C3%A9.~_--inline-css */\n</style>\n");
+                        "<style id=\"a b/\u00E9.~_--inline-css\">\n.z{}\n/*# sourceURL=a%20b%2F%C3%A9.~_--inline-css */\n</style>\n");
         assertThat(StoredStyles.inlineStyleTag("q'\"<>&", List.of(".z{}")))
                 .isEqualTo(
                         "<style id=\"q&apos;&quot;&lt;&gt;&amp;-inline-css\">\n.z{}\n/*# sourceURL=q%27%22%3C%3E%26-inline-css */\n</style>\n");
         assertThat(StoredStyles.inlineStyleTag("e=+~*()!$,;:@[]", List.of(".z{}")))
                 .isEqualTo(
                         "<style id=\"e=+~*()!$,;:@[]-inline-css\">\n.z{}\n/*# sourceURL=e%3D%2B~%2A%28%29%21%24%2C%3B%3A%40%5B%5D-inline-css */\n</style>\n");
-        assertThat(StoredStyles.inlineStyleTag("😀", List.of(".z{}")))
-                .isEqualTo("<style id=\"😀-inline-css\">\n.z{}\n/*# sourceURL=%F0%9F%98%80-inline-css */\n</style>\n");
-        assertThat(StoredStyles.inlineStyleTag("tab\there\nx ", List.of(".z{}")))
+        assertThat(StoredStyles.inlineStyleTag("\uD83D\uDE00", List.of(".z{}")))
                 .isEqualTo(
-                        "<style id=\"tab\there\nx -inline-css\">\n.z{}\n/*# sourceURL=tab%09here%0Ax%C2%A0-inline-css */\n</style>\n");
+                        "<style id=\"\uD83D\uDE00-inline-css\">\n.z{}\n/*# sourceURL=%F0%9F%98%80-inline-css */\n</style>\n");
+        assertThat(StoredStyles.inlineStyleTag("tab\there\nx\u00A0", List.of(".z{}")))
+                .isEqualTo(
+                        "<style id=\"tab\there\nx\u00A0-inline-css\">\n.z{}\n/*# sourceURL=tab%09here%0Ax%C2%A0-inline-css */\n</style>\n");
         assertThat(StoredStyles.inlineStyleTag("", List.of(".z{}")))
                 .isEqualTo("<style id=\"-inline-css\">\n.z{}\n/*# sourceURL=-inline-css */\n</style>\n");
         assertThat(StoredStyles.inlineStyleTag("h", List.of())).isEmpty();
@@ -305,7 +340,7 @@ class StoredStylesTest {
         assertThat(StyleText.escape("a</styl")).isEqualTo("a</styl");
         assertThat(StyleText.escape("")).isEmpty();
         // Kelvin sign and other non-ASCII folds are not letters of the closer
-        assertThat(StyleText.escape("</Ktyle")).isEqualTo("</Ktyle");
+        assertThat(StyleText.escape("</\u212Atyle")).isEqualTo("</\u212Atyle");
         String plain = ".a{color:red}";
         assertThat(StyleText.escape(plain)).isSameAs(plain);
     }

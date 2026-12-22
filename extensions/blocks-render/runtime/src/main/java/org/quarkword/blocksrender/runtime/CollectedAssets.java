@@ -134,9 +134,7 @@ final class CollectedAssets implements AssetCollector {
     String printStoredStyles(Set<String> skipped) {
         // the stores are enqueued last, as wp_enqueue_stored_styles runs after every block has enqueued; a handle a
         // block enqueued earlier keeps its place in the queue
-        Map<String, String> storeCss = new LinkedHashMap<>();
-        StoredStyles.coreCss(stores, prettify).ifPresent(css -> storeCss.put(StoredStyles.CORE_HANDLE, css));
-        storeCss.putAll(StoredStyles.otherStores(stores, prettify));
+        Map<String, String> storeCss = storedStyleCss();
         Set<String> queue = new LinkedHashSet<>(styles);
         queue.addAll(storeCss.keySet());
         StringBuilder out = new StringBuilder();
@@ -147,11 +145,21 @@ final class CollectedAssets implements AssetCollector {
             List<String> css = new ArrayList<>(inline.getOrDefault(handle, List.of()));
             String stored = storeCss.get(handle);
             if (stored != null) {
-                StoredStyles.inlineData(stored).ifPresent(css::add);
+                css.add(stored);
             }
             out.append(StoredStyles.inlineStyleTag(handle, css));
         }
         return out.toString();
+    }
+
+    @Override
+    public Map<String, String> storedStyleCss() {
+        Map<String, String> raw = new LinkedHashMap<>();
+        StoredStyles.coreCss(stores, prettify).ifPresent(css -> raw.put(StoredStyles.CORE_HANDLE, css));
+        raw.putAll(StoredStyles.otherStores(stores, prettify));
+        Map<String, String> kept = new LinkedHashMap<>();
+        raw.forEach((handle, css) -> StoredStyles.inlineData(css).ifPresent(data -> kept.put(handle, data)));
+        return kept;
     }
 
     @Override
@@ -176,6 +184,15 @@ final class CollectedAssets implements AssetCollector {
             out.append(StoredStyles.supportStyleTag(style.css()));
         }
         return out.toString();
+    }
+
+    @Override
+    public List<Timed> supportStyleTags() {
+        List<Timed> tags = new ArrayList<>(supportStyles.size());
+        for (SupportStyle style : supportStyles) {
+            tags.add(new Timed(style.priority(), StoredStyles.supportStyleTag(style.css())));
+        }
+        return List.copyOf(tags);
     }
 
     @Override

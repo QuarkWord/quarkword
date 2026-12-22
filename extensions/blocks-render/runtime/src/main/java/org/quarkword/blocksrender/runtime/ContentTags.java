@@ -40,12 +40,6 @@ import org.quarkword.lib.wpkses.Kses;
 @ApplicationScoped
 public class ContentTags {
 
-    /** The inline style WordPress prints for images whose sizes start with {@code auto}. */
-    static final String AUTO_SIZES_HANDLE = "wp-img-auto-sizes-contain";
-
-    static final String AUTO_SIZES_CSS =
-            "img:is([sizes=auto i],[sizes^=\"auto,\" i]){contain-intrinsic-size:3000px 1500px}";
-
     private static final Set<String> DECODING = Set.of("async", "sync", "auto");
 
     private final RenderMedia media;
@@ -87,8 +81,8 @@ public class ContentTags {
         });
         if (first[0]) {
             AssetCollector assets = scope.assets();
-            assets.addInlineStyle(AUTO_SIZES_HANDLE, AUTO_SIZES_CSS);
-            assets.enqueueStyle(AUTO_SIZES_HANDLE);
+            assets.addInlineStyle(AssetCollector.AUTO_SIZES_HANDLE, AssetCollector.AUTO_SIZES_CSS);
+            assets.enqueueStyle(AssetCollector.AUTO_SIZES_HANDLE);
         }
     }
 
@@ -479,7 +473,7 @@ public class ContentTags {
 
     // --- attribute probes --------------------------------------------------------------------------------------
 
-    /** The value of the first {@code src="…"} (double quotes, at least one character) anywhere in the tag. */
+    /** The value of the first {@code src="..."} (double quotes, at least one character) anywhere in the tag. */
     private static String doubleQuotedSrc(String tag) {
         int from = 0;
         while (true) {
