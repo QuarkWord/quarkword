@@ -638,6 +638,34 @@ class StylePrinterTest {
         return styles;
     }
 
+    /**
+     * CSS a page adds to handles as its head prints (WordPress's later {@code wp_add_inline_style} calls) follows the
+     * CSS the rendering added, joined as each call's CSS is; a handle that only such CSS registers prints as an
+     * inline-only style, and a handle with neither registration nor CSS prints nothing.
+     */
+    @Test
+    void cssAddedWhilePrintingFollowsTheRequests() {
+        Map<String, RegisteredStyle> styles = new LinkedHashMap<>();
+        styles.put("qw-box-style", core("qw-box-style", SITE + "/wp-content/qw-box.css"));
+        StylePrinter printer = printer(styles, Map.of("qw-box-style", List.of(".a{}")), 0);
+        Set<String> printed = new HashSet<>();
+        List<String> queue = List.of("qw-box-style", "core-block-supports", "qw-nobody");
+        assertThat(printer.print(
+                        queue,
+                        SITE,
+                        Map.of(),
+                        printed,
+                        Map.of("qw-box-style", List.of(".b{}"), "core-block-supports", List.of(".c{}"))))
+                .isEqualTo(link("qw-box-style", SITE + "/wp-content/qw-box.css?ver=7.1.3")
+                        + "<style id=\"qw-box-style-inline-css\">\n.a{}\n.b{}\n"
+                        + "/*# sourceURL=qw-box-style-inline-css */\n</style>\n"
+                        + inlined("core-block-supports", ".c{}", "core-block-supports-inline-css"));
+        assertThat(printed).containsExactlyInAnyOrder("qw-box-style", "core-block-supports");
+        // the CSS is the page's own: a print without it knows nothing of the handle
+        assertThat(printer.print(List.of("core-block-supports"), SITE, Map.of(), new HashSet<>()))
+                .isEmpty();
+    }
+
     private static String page(
             Map<String, RegisteredStyle> styles, Map<String, List<String>> inline, List<String> queue, int limit) {
         StylePrinter printer = printer(styles, inline, limit);

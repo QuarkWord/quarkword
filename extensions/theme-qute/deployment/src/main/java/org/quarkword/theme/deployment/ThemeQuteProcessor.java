@@ -54,12 +54,15 @@ import org.quarkword.theme.runtime.ThemeTemplatePartFiles;
 import org.quarkword.theme.runtime.head.CanonicalLink;
 import org.quarkword.theme.runtime.head.CustomBackgroundStyles;
 import org.quarkword.theme.runtime.head.CustomLogoStyles;
+import org.quarkword.theme.runtime.head.PrintStyles;
 import org.quarkword.theme.runtime.head.RestLinks;
 import org.quarkword.theme.runtime.head.RobotsMeta;
 import org.quarkword.theme.runtime.head.ShortlinkTag;
 import org.quarkword.theme.runtime.head.SiteIcon;
 import org.quarkword.theme.runtime.head.TitleTag;
 import org.quarkword.theme.runtime.head.ViewportMeta;
+import org.quarkword.theme.runtime.styles.BlockCanvasStyles;
+import org.quarkword.theme.runtime.styles.PageStyleQueue;
 import org.quarkword.theme.runtime.styles.StylePrinter;
 import org.quarkword.theme.runtime.styles.ThemeStyleSource;
 
@@ -122,7 +125,10 @@ class ThemeQuteProcessor {
                 CustomBackgroundStyles.class,
                 SiteIcon.class,
                 StylePrinter.class,
-                ThemeStyleSource.class);
+                ThemeStyleSource.class,
+                PrintStyles.class,
+                PageStyleQueue.class,
+                BlockCanvasStyles.class);
     }
 
     /** QuarkWord's own document shell, read from the class path when the application starts. */

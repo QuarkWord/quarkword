@@ -73,7 +73,11 @@ import org.quarkword.theme.runtime.ThemePageRenderer;
  * broken Qute files. Each expected value is what WordPress printed for the same theme files, rows and request (the
  * host, ids and upload folder written as this test's own); the head holds the theme module's viewport, robots, title
  * and link run (REST API links, canonical link, shortlink) with the test's own items around them, and the footer only
- * the test's items: markers in place of the rest of WordPress's {@code wp_head} and {@code wp_footer} output.
+ * the test's items: markers in place of the rest of WordPress's {@code wp_head} and {@code wp_footer} output. The
+ * block canvas's head also holds its style queue as WordPress prints it with every stylesheet linked (the application's
+ * inline budget is 0), without WordPress's global styles, which are not printed yet: the bytes from
+ * {@code <style id="global-styles-inline-css">} through its {@code </style>} and the one line feed after it are removed
+ * from WordPress's page, every other byte stays.
  *
  * <p>The application holds {@code qwcanvas} (a block theme), {@code qwshellq} (a classic theme with its own
  * {@code qute/document.html}), {@code qwjsonphp} (a classic theme with a {@code theme.json} whose only index is an
@@ -108,9 +112,44 @@ class ThemePageRendererDbTest {
      * The head of the single post on the block canvas: the test's items around the theme module's own viewport,
      * robots, title and link run, in the order of their positions.
      */
-    static String head(Site site) {
+    static String head(Site site, String styles) {
         return ZERO + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n" + ROBOTS + ONE
-                + TITLE + links(site);
+                + TITLE + styles + links(site);
+    }
+
+    /**
+     * The style queue WordPress prints for the single post of {@code site} on {@code qwcanvas}, every stylesheet
+     * linked: the handles the blocks queued as they rendered ({@code wp-block-heading} queued by the tagline's probe),
+     * the block library, the skip link's style and the theme's styles.
+     */
+    static String canvasStyles(Site site) {
+        String h = site.home;
+        StringBuilder out = new StringBuilder("<style id=\"wp-img-auto-sizes-contain-inline-css\">\n"
+                + "img:is([sizes=auto i],[sizes^=\"auto,\" i]){contain-intrinsic-size:3000px 1500px}\n"
+                + "/*# sourceURL=wp-img-auto-sizes-contain-inline-css */\n</style>\n");
+        for (String block : List.of(
+                "site-title", "post-title", "paragraph", "image", "post-content", "group", "site-tagline", "heading")) {
+            out.append("<link rel='stylesheet' id='wp-block-")
+                    .append(block)
+                    .append("-css' href='")
+                    .append(h)
+                    .append("/wp-includes/blocks/")
+                    .append(block)
+                    .append("/style.min.css?ver=7.1.3' media='all' />\n");
+        }
+        return out.append("<link rel='stylesheet' id='wp-block-library-css' href='")
+                .append(h)
+                .append("/wp-includes/css/dist/block-library/common.min.css?ver=7.1.3' media='all' />\n")
+                .append("<link rel='stylesheet' id='wp-block-template-skip-link-css' href='")
+                .append(h)
+                .append("/wp-includes/css/wp-block-template-skip-link.min.css?ver=7.1.3' media='all' />\n")
+                .append("<link rel='stylesheet' id='qwcanvas-style-css' href='")
+                .append(h)
+                .append("/wp-content/themes/qwcanvas/style.css?ver=1.0' media='all' />\n")
+                .append("<link rel='stylesheet' id='qwcanvas-urls-css' href='")
+                .append(h)
+                .append("/wp-content/themes/qwcanvas/css/urls.css?ver=1.0' media='all' />\n")
+                .toString();
     }
 
     /** The head of the single post on a Qute page: the title comes first of its priority, there is no viewport. */
@@ -123,7 +162,12 @@ class ThemePageRendererDbTest {
 
     /** The canvas document up to the body of the single post of {@code site}. */
     static String canvasOpen(Site site) {
-        return "<!DOCTYPE html>\n<html lang=\"en-US\">\n<head>\n\t<meta charset=\"UTF-8\" />\n\t" + head(site)
+        return canvasOpen(site, "");
+    }
+
+    /** As {@link #canvasOpen(Site)}, with {@code styles} printed at their place. */
+    static String canvasOpen(Site site, String styles) {
+        return "<!DOCTYPE html>\n<html lang=\"en-US\">\n<head>\n\t<meta charset=\"UTF-8\" />\n\t" + head(site, styles)
                 + "</head>\n\n";
     }
 
@@ -152,7 +196,8 @@ class ThemePageRendererDbTest {
                     FooterFirst.class,
                     TaglineProbe.class)
             .overrideConfigKey("quarkword.theme.directories", PREPARED)
-            .overrideConfigKey("quarkword.theme.default", "qwcanvas");
+            .overrideConfigKey("quarkword.theme.default", "qwcanvas")
+            .overrideConfigKey("quarkword.theme.inline-styles-limit", "0");
 
     /** The classic theme {@code qwdisk} on disk: its index and single Qute templates. */
     static String prepare() {
@@ -383,7 +428,7 @@ class ThemePageRendererDbTest {
         RawHttp.Answer page = site.get(SINGLE, 0, "");
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.text())
-                .isEqualTo(canvasOpen(site)
+                .isEqualTo(canvasOpen(site, canvasStyles(site))
                         + "<body class=\"wp-singular post-template-default single single-post postid-"
                         + site.first.value() + " single-format-standard wp-embed-responsive wp-theme-qwcanvas\">\n\n"
                         + "<a class=\"skip-link screen-reader-text\" id=\"wp-skip-link\" href=\"#wp--skip-link--target\">"

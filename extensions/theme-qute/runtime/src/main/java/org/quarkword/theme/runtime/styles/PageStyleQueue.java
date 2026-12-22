@@ -1,0 +1,67 @@
+package org.quarkword.theme.runtime.styles;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import org.quarkword.blocksrender.AssetCollector;
+import org.quarkword.theme.PageContext;
+import org.quarkword.theme.ResolvedTemplate;
+
+/**
+ * The style queue a page prints at {@code wp_head} priority 8 ({@code wp_print_styles}), in WordPress's order.
+ *
+ * <p>On the block canvas of a block theme the blocks render before the head, so their handles are queued first:
+ * <ol>
+ *   <li>{@code wp-img-auto-sizes-contain}, first on every page, content or not;
+ *   <li>the handles the request's rendering queued, in the order they were first queued (the empty-template alert's
+ *       style before the blocks');
+ *   <li>then what the {@code wp_enqueue_scripts} callbacks queue, in their order: {@code wp-block-library}; the stored
+ *       styles with CSS ({@code core-block-supports}, then {@code wp-style-engine-{store}}); the skip link's style
+ *       {@code wp-block-template-skip-link} when the page's block template has content (the empty-template alert
+ *       counts, a template without a {@code main} too); the active theme's declared styles.
+ * </ol>
+ * A handle already queued keeps its first place. The global styles ({@code global-styles}) are not queued yet.
+ */
+@ApplicationScoped
+public class PageStyleQueue {
+
+    /** WordPress's shared block library stylesheet. */
+    static final String BLOCK_LIBRARY = "wp-block-library";
+
+    /** The skip link's stylesheet. */
+    static final String SKIP_LINK = "wp-block-template-skip-link";
+
+    @Inject
+    ThemeStyleSource themeStyles;
+
+    /** The style queue at {@code wp_head} 8 of the block canvas page {@code page}, whose rendering used {@code assets}. */
+    public List<String> canvasQueue(PageContext page, AssetCollector assets) {
+        Set<String> queue = new LinkedHashSet<>();
+        queue.add(AssetCollector.AUTO_SIZES_HANDLE);
+        queue.addAll(assets.styles());
+        queue.add(BLOCK_LIBRARY);
+        queue.addAll(assets.storedStyleCss().keySet());
+        if (templateHasContent(page)) {
+            queue.add(SKIP_LINK);
+        }
+        queue.addAll(themeStyles.handles());
+        return List.copyOf(queue);
+    }
+
+    /**
+     * Whether the page's block template has content as WordPress reads it: a template whose content PHP does not
+     * take as empty ({@code ""} or {@code "0"}), or the empty-template alert shown in its place.
+     */
+    static boolean templateHasContent(PageContext page) {
+        if (!(page.template() instanceof ResolvedTemplate.Block block)) {
+            return false;
+        }
+        if (block.emptyAlert()) {
+            return true;
+        }
+        String content = block.content();
+        return content != null && !content.isEmpty() && !content.equals("0");
+    }
+}

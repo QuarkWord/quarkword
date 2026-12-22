@@ -122,12 +122,27 @@ public class StylePrinter {
      * {@code inlined} print inline with their text.
      */
     public String print(List<String> queue, String siteUrl, Map<String, String> inlined, Set<String> printed) {
+        return print(queue, siteUrl, inlined, printed, Map.of());
+    }
+
+    /**
+     * As {@link #print(List, String, Map, Set)}, with {@code added}: the inline CSS the page adds to handles as it
+     * prints (WordPress's {@code wp_add_inline_style} calls of the head's own hooks, such as the stored styles), after
+     * the CSS the request's rendering added to each. A handle with added CSS and no registration is registered without
+     * a file, as those hooks register it.
+     */
+    public String print(
+            List<String> queue,
+            String siteUrl,
+            Map<String, String> inlined,
+            Set<String> printed,
+            Map<String, List<String>> added) {
         Set<String> done = printed == null ? new HashSet<>() : printed;
         Map<String, String> inline = inlined == null ? Map.of() : inlined;
-        Function<String, List<String>> extra = inlineCss();
+        Function<String, List<String>> extra = inlineCss(added == null ? Map.of() : added);
         Map<String, Optional<RegisteredStyle>> known = new HashMap<>();
         Function<String, Optional<RegisteredStyle>> lookup =
-                handle -> known.computeIfAbsent(handle, h -> registered(h, siteUrl));
+                handle -> known.computeIfAbsent(handle, h -> registered(h, siteUrl, extra));
         Set<String> failed = new HashSet<>();
         StringBuilder out = new StringBuilder();
         for (String handle : queue == null ? List.<String>of() : queue) {
@@ -140,6 +155,11 @@ public class StylePrinter {
 
     /** The registration of {@code handle} for a page of {@code siteUrl}, from the first source that answers it. */
     Optional<RegisteredStyle> registered(String handle, String siteUrl) {
+        return registered(handle, siteUrl, inlineCss(Map.of()));
+    }
+
+    private Optional<RegisteredStyle> registered(
+            String handle, String siteUrl, Function<String, List<String>> inlineCss) {
         for (StyleSource source : sources) {
             Optional<RegisteredStyle> style;
             try {
@@ -152,7 +172,7 @@ public class StylePrinter {
                 return style;
             }
         }
-        if (registry.registered(handle) || !inlineCss().apply(handle).isEmpty()) {
+        if (registry.registered(handle) || !inlineCss.apply(handle).isEmpty()) {
             return Optional.of(new RegisteredStyle(
                     handle,
                     Optional.empty(),
@@ -164,15 +184,27 @@ public class StylePrinter {
         return Optional.empty();
     }
 
-    private Function<String, List<String>> inlineCss() {
+    /** The inline CSS of each handle: the request's, then what {@code added} adds to it. */
+    private Function<String, List<String>> inlineCss(Map<String, List<String>> added) {
         return handle -> {
+            List<String> css;
             try {
-                List<String> css = assets.get().inlineStyles(handle);
-                return css == null ? List.of() : css;
+                css = assets.get().inlineStyles(handle);
             } catch (RuntimeException e) {
                 // no render scope outside a request: no inline CSS
-                return List.of();
+                css = List.of();
             }
+            List<String> more = added.get(handle);
+            if (more == null || more.isEmpty()) {
+                return css == null ? List.of() : css;
+            }
+            List<String> all = new ArrayList<>(css == null ? List.of() : css);
+            for (String each : more) {
+                if (each != null) {
+                    all.add(each);
+                }
+            }
+            return all;
         };
     }
 

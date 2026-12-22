@@ -599,6 +599,7 @@ them.
     escaped;
   - the parts that are empty or `0` left out, the rest joined with ` - `, and the whole texturized, fixed, escaped
     and with `WordPress` spelled right: `First post &#8211; Test`, `Test &#8211; Page 2 &#8211; Just another test site`.
+- At priority 8, the page's styles ("Where styles print"), on the block canvas of a block theme.
 - At priority 10, the link run, on every kind of theme:
   - `<link rel="https://api.w.org/" href="…" />` with the REST API's root, on every page, then `<link rel="alternate"
     title="JSON" type="application/json" href="…" />` with the route of what the request is about, from front's
@@ -682,6 +683,28 @@ from the site's root and the reference (`url(img/a.png)` in the theme `x`'s `css
 WordPress's own stylesheets are never printed inline: their files are not part of QuarkWord, so they print as links
 whose addresses answer 404 until the assets module serves them (an open gap). Script handles and script modules print
 nothing yet.
+
+#### Where styles print
+
+On the block canvas of a block theme (a block template, or no template at all) the blocks render before the head, and
+the head prints the page's style queue at `wp_head` priority 8, as WordPress's `wp_print_styles` does:
+- first `wp-img-auto-sizes-contain` (its inline CSS once), on every page, content or not;
+- then the handles the page's rendering queued, in the order they were first queued: the empty-template alert's style,
+  then each block's styles as the block finished rendering (inner blocks before the block around them), a handle of
+  another block library among them where it was queued;
+- then what WordPress's `wp_enqueue_scripts` callbacks queue, in their order: `wp-block-library`; the stored styles with
+  CSS (`core-block-supports`, with the duotone support's block rules after the other stored rules, then
+  `wp-style-engine-{store}`); `wp-block-template-skip-link` when the page's block template has content, whether a skip
+  link printed or not (no `main` element), the empty-template alert included; then the theme's declared styles.
+
+A handle already queued keeps its first place. The queue prints through `StylePrinter` with the configured inline
+budget; the printed handles are kept in the request's render scope, so a later print of the same page skips them.
+WordPress's global styles (`global-styles`, the `:root` duotone presets appended to them, the block style variation
+styles and the block custom CSS) are not printed yet (an open gap). The bare support style tags blocks add while they
+render (`AssetCollector.addSupportStyle`) print in the head at their own priority, after every `HeadContributor` of
+that priority, in the order they were added: priority 1 after the title, 10 after the link run. Nothing of one
+request's queue, inline CSS or printed handles reaches another request. A Qute page, and the block canvas of a classic
+theme, print no styles yet.
 
 ### Page templates
 
@@ -812,7 +835,7 @@ These are read when the application starts:
 |---|---|
 | D1 | A `stylesheet` option that names no installed theme exactly (no option, a value that is not a text, an empty text, a name no installed theme has, also a name with a trailing `/`, another case, a group directory, or a theme of a group without its group) renders the default theme (`quarkword.theme.default`), and a `template` option that is not the active theme's own template is ignored (the theme's own parent is used). Each is logged once per site and stored value, and the options are left as stored. WordPress gives visitors a blank 200 page and users who may switch themes a 500 error page, takes everything it reads through the `template` option from the theme that option names (the templates, `get_template_directory_uri()` and so the REST `template_uri`, a theme-mod default's `%1$s`, and `get_theme_file_uri()`'s fallback) while only `wp_get_theme()->parent()` and the REST `template` field keep the theme's own parent, and switches the options only when an administrator opens the themes screen. WordPress also takes a name with a trailing `/` as the theme it names, and a group directory as an existing broken theme. |
 | D2 | A theme WordPress would keep but that breaks later stops the build instead, so it is never installed: a broken theme (missing or invalid parent, a theme naming itself, a third generation, no index template, no `style.css`), with WordPress's message; a `theme.json` that is not a JSON object (an empty one included); one stylesheet installed in two places; a theme over the build's bounds (20,000 files and directories, 32 directory levels, a `theme.json` or `quarkword-theme.json` over 4 MiB); and a default theme that is not clear. WordPress keeps such a theme, hides a broken one from theme lists and still answers a single REST lookup of it, and fails or renders broken output when it is used. |
-| D3 | No theme switching at run time beyond the site options, no theme previews (`?wp_theme_preview=`), no Customizer, and no `switch_theme` side effects (`current_theme`, `theme_switched`, the widget snapshot, `theme_switch_menu_locations`, the block theme's `wp_classic_sidebars` mod). These are design non-goals. |
+| D3 | No theme switching at run time beyond the site options, no theme previews (`?wp_theme_preview=`), no Customizer, and no `switch_theme` side effects (`current_theme`, `theme_switched`, the widget snapshot, `theme_switch_menu_locations`, the block theme's `wp_classic_sidebars` mod). These are design non-goals. There is no Additional CSS (`custom_css`), which only the Customizer writes, so the `wp-custom-css` style WordPress prints at the end of a classic theme's head never prints. |
 | D4 | Every installed theme is available to every site of a network. There is no network enabling of themes (`allowedthemes`); this is a design non-goal. |
 | D5 | A support argument that WordPress stores and then fails on with a fatal error stops the build: a `post-thumbnails` argument that is not a list (or object), a `custom-logo` argument that is not an object (or list), `null` and `false` included, and a `custom-header` or `custom-background` argument that is a text, a number or `true`. WordPress stores such a call, and its next use of the support is a fatal error. |
 | D6 | A byte sequence in a `style.css` header that is not UTF-8 (a Latin-1 byte, or a character cut at the 8,192-byte limit) reads as one `?` per invalid sequence (each maximal invalid part: two Latin-1 bytes give `??`), as WordPress's REST JSON prints it. WordPress keeps the raw bytes, so its HTML pages carry them as they are; QuarkWord never writes bytes that are not UTF-8 into a page. The same holds for the raw text of a template file shown to a visitor in place of an empty template: each byte sequence that is not UTF-8 prints as U+FFFD, where WordPress prints the byte (`caf` and the Latin-1 `é` byte print as `caf` and U+FFFD). |
