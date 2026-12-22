@@ -172,6 +172,8 @@ class CoreBlockTypesTest {
         assertThat(styles.registered("wp-block-query")).isTrue();
         assertThat(styles.registered("wp-block-paragraph-theme")).isFalse();
         assertThat(styles.registered("wp-mediaelement")).isTrue();
+        assertThat(styles.registered("classic-theme-styles")).isTrue();
+        assertThat(styles.registered("wp-empty-template-alert")).isTrue();
         assertThat(styles.registered("qw-unknown")).isFalse();
     }
 
@@ -195,7 +197,7 @@ class CoreBlockTypesTest {
 
     private static List<String> withWordPressStyles(Map<String, ?> handles) {
         List<String> all = new ArrayList<>(handles.keySet());
-        all.add("wp-mediaelement");
+        all.addAll(List.of("mediaelement", "wp-mediaelement", "classic-theme-styles", "wp-empty-template-alert"));
         return all;
     }
 }

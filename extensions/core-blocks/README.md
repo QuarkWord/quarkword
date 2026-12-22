@@ -108,9 +108,21 @@ every call and registers:
   load separately from `init` on, which a block theme does and a classic theme does not;
 - the six shared handles (`wp-block-library`, `wp-block-library-theme`, `wp-block-editor`,
   `wp-block-editor-content`, `wp-block-directory`, `wp-block-template-skip-link`);
-- WordPress's own styles that QuarkWord's renderers enqueue: `wp-mediaelement`, the audio and video players' style.
+- WordPress's own styles that QuarkWord's pages enqueue: `mediaelement` and `wp-mediaelement` (which depends on it),
+  the audio and video players' styles; `classic-theme-styles`; `wp-empty-template-alert`, the empty-template alert's
+  style. WordPress registers these on both theme kinds.
 
 A handle it does not register is dropped when enqueued, as `wp_enqueue_style` drops it.
+
+It is also the `StyleSource` (blocks-render) of these handles, which the theme module prints them through. Each is
+registered as WordPress registers it: a core block's stylesheet under the page's site URL
+(`{site}/wp-includes/blocks/<name>/style.min.css`), every other stylesheet from the site's root
+(`/wp-includes/css/dist/block-library/common.min.css`, `/wp-includes/css/classic-themes.min.css`,
+`/wp-includes/css/wp-block-template-skip-link.min.css`, `/wp-includes/css/wp-empty-template-alert.min.css`), no
+stylesheet for a handle registered without one; `ver` WordPress's version (`4.2.17` for `mediaelement`); the
+dependencies WordPress gives `wp-mediaelement`, `wp-block-editor` and `wp-block-editor-content`, none for the others.
+No core stylesheet is ever printed inline. WordPress's CSS files are not part of QuarkWord yet: their addresses answer
+404 until the assets module serves them (an open gap).
 
 ### The content block renderers
 
@@ -1640,7 +1652,7 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D2 | `core/post-comments` is not registered. WordPress registers this hidden legacy block in PHP, without a `block.json` (php: style handles `wp-block-post-comments`, `wp-block-buttons` and `wp-block-button`, a render callback, API version 1). The core data holds only the types that have a `block.json`. The block still writes nothing, as WordPress writes it for a closed post (D71), but as an unregistered block it renders the blocks it holds first, so those take ids from the request's counters (a search inside it takes `wp-block-search__input-1`, and the next search `-2`) and leave other request state they set, such as an image lightbox's interactivity state, where WordPress never renders them. |
 | D3 | (no longer a difference: `CoreIcons.svg` gives each icon after `wp_kses` with the icon registry's SVG allow-list, as WordPress's icon registry holds it) |
 | D4 | (no longer a difference: the core types register in WordPress's order, which the core data records) |
-| D5 | The style registry holds the core block handles, the shared block library handles and `wp-mediaelement`, not every default style WordPress registers (php: 305 after `init` on a classic theme), so another WordPress default handle that a third-party renderer enqueues is dropped. A site that forces separate core block asset loading on or off (`should_load_separate_core_block_assets`) is not modelled. |
+| D5 | The style registry holds the core block handles, the shared block library handles and the few WordPress styles QuarkWord's pages enqueue (`mediaelement`, `wp-mediaelement`, `classic-theme-styles`, `wp-empty-template-alert`), not every default style WordPress registers (php: 305 after `init` on a classic theme), so another WordPress default handle that a third-party renderer enqueues is dropped. A site that forces separate core block asset loading on or off (`should_load_separate_core_block_assets`) is not modelled. |
 | D6 | A render's queued styles list `wp-img-auto-sizes-contain` when the content filters first run in the request (blocks-render's D21); WordPress enqueues it first in the page's head (`wp_head`, priority 0). A page prints it where WordPress does. |
 | D7 | A saved button width is written only when it is one CSS declaration that WordPress's `safecss_filter_attr` keeps as it is and that holds no `;`, even inside quotes (where safecss ends a declaration all the same); otherwise the whole width is left out (no `has-custom-width`, no declaration). WordPress writes the value raw, attribute-escaped only, so `1px;color:red` gives `style="width: 1px;color:red;"`: an author without `unfiltered_html` adds a declaration of their choosing. Percentages (written as a number) and dimension presets (written as a CSS variable) are unaffected. |
 | D8 | A button width saved as a list or an object, or a button dimension preset whose size is a list or an object, renders as if no width were saved. WordPress stops the page with a `TypeError`. |

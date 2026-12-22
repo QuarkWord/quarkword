@@ -13,7 +13,8 @@ import org.quarkword.testing.wpcoreblocks.CoreBlockFixtures;
 
 /**
  * The style handles WordPress registers for the theme's kind: the core blocks' handles (the per-block {@code -theme}
- * ones under a block theme only), the shared ones, and the audio and video players' style.
+ * ones under a block theme only), the shared ones, the audio and video players' styles, the classic theme styles and
+ * the empty template alert's style.
  */
 class CoreStyleRegistryTest {
 
@@ -59,6 +60,11 @@ class CoreStyleRegistryTest {
             // php: wp-mediaelement is registered with this stylesheet on every theme
             assertThat(registry.handles().get("wp-mediaelement"))
                     .isEqualTo(Optional.of("wp-includes/js/mediaelement/wp-mediaelement.min.css"));
+            // php: these are registered on both theme kinds, outside the core block data
+            assertThat(registry.handles().get("classic-theme-styles"))
+                    .isEqualTo(Optional.of("wp-includes/css/classic-themes.min.css"));
+            assertThat(registry.handles().get("wp-empty-template-alert"))
+                    .isEqualTo(Optional.of("wp-includes/css/wp-empty-template-alert.min.css"));
             assertThat(registry.registered("qw-unknown")).isFalse();
         }
     }
@@ -75,7 +81,10 @@ class CoreStyleRegistryTest {
 
     private static Map<String, Optional<String>> withPlayers(Map<String, Optional<String>> core) {
         Map<String, Optional<String>> all = new LinkedHashMap<>(core);
+        all.put("mediaelement", Optional.of("wp-includes/js/mediaelement/mediaelementplayer-legacy.min.css"));
         all.put("wp-mediaelement", Optional.of("wp-includes/js/mediaelement/wp-mediaelement.min.css"));
+        all.put("classic-theme-styles", Optional.of("wp-includes/css/classic-themes.min.css"));
+        all.put("wp-empty-template-alert", Optional.of("wp-includes/css/wp-empty-template-alert.min.css"));
         return all;
     }
 }
