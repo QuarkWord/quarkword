@@ -44,6 +44,7 @@ import org.quarkword.posts.PostTypes;
 import org.quarkword.posts.Posts;
 import org.quarkword.posts.SanitizeTitle;
 import org.quarkword.security.UserProfiles;
+import org.quarkword.taxonomy.PostClasses;
 import org.quarkword.taxonomy.Taxonomies;
 import org.quarkword.taxonomy.TermException;
 import org.quarkword.taxonomy.TermSnapshot;
@@ -51,7 +52,7 @@ import org.quarkword.taxonomy.Terms;
 
 /**
  * {@code core/post-template}, as WordPress's render callback writes it: {@code <ul wrapper>} and one
- * {@code <li class="…">} per post of the query, holding the template's inner blocks rendered for that post.
+ * {@code <li class="...">} per post of the query, holding the template's inner blocks rendered for that post.
  *
  * <ul>
  *   <li>The posts: with a truthy {@code query.inherit} in the block context, the main query's posts (none without a

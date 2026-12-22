@@ -634,7 +634,8 @@ no-results and total) each build the query from the block context's `query` and 
   after the last item. The wrapper's classes are the legacy `is-flex-container columns-<columns>` (the context's
   `displayLayout` of type `flex`, the value as PHP prints it), `has-link-color`, and for a grid layout with a column
   count `columns-<count>` through `sanitize_title` and, with a minimum column width, `has-native-responsive-grid`.
-  The item's classes are WordPress's `get_post_class('wp-block-post')`: the post's id, type and status, its format
+  The item's classes are WordPress's `get_post_class('wp-block-post')` (taxonomy's `PostClasses`, shared with the
+  theme layer): the post's id, type and status, its format
   (types that support formats), `post-password-required` or `post-password-protected`, `has-post-thumbnail` (a theme
   with `post-thumbnails`, a thumbnail id, no password required, and not `is_attachment(post)`: on an attachment's page
   a post one of whose fields equals that attachment's id, title or slug has none, which for an untitled attachment is

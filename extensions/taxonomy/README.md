@@ -303,6 +303,17 @@ the post's format slug and checks nothing (the caller has read the post first), 
 writes a post's `format` field through `PostFormats` (the auto-draft of `POST /quarkword/v1/drafts` gets the site's
 `default_post_format`), and its search lists the formats whose term `exists` on the site.
 
+### Post classes
+
+`PostClasses.classes(post, extra, terms, facts)` is WordPress's `get_post_class(extra, post)`, shared by every module
+that prints a post's classes (core-blocks' post template, the theme layer): the extra classes escaped, `post-{id}`,
+the type, `type-{type}`, `status-{status}`, `format-{format}` for a type with formats, `post-password-required` or
+`post-password-protected`, `has-post-thumbnail`, `sticky` (the home page's first page), `hentry`, and a class per
+term of each public taxonomy (`tag-{slug}`, `{taxonomy}-{slug}`, the term id for a slug `sanitize_html_class` leaves
+empty, numeric or made of dashes). `PostClasses.Facts` carries what depends on the site, the theme and the request
+(format support, public taxonomies, the password check, thumbnails, sticky posts, the attachment page);
+`PostClasses.namedBy` is WordPress's `is_attachment(post)` on an attachment's page.
+
 ### Post term filters
 
 The posts module's `PostQuery.taxQuery` holds the term filters; this module answers them through the posts module's

@@ -1,4 +1,4 @@
-package org.quarkword.coreblocks.runtime.blocks;
+package org.quarkword.taxonomy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -15,7 +15,6 @@ import org.quarkword.core.PostId;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.TermId;
 import org.quarkword.posts.PostSnapshot;
-import org.quarkword.taxonomy.TermSnapshot;
 
 /**
  * {@code get_post_class('wp-block-post')} with the posts, terms and answers of WordPress 7.1.3's php runs, and the
@@ -71,7 +70,7 @@ class PostClassesTest {
 
     @Test
     void termsGiveTheirSlugOrTheirId() {
-        // Café, 日本 (stored percent-encoded), 2024, 3.5 and Ünï on Kilo, in name order
+        // Caf\u00e9, \u65e5\u672c (stored percent-encoded), 2024, 3.5 and \u00dcn\u00ef on Kilo, in name order
         Map<String, List<TermSnapshot>> terms = new LinkedHashMap<>();
         terms.put(
                 "category",

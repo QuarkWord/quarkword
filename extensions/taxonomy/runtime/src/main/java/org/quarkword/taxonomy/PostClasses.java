@@ -1,4 +1,4 @@
-package org.quarkword.coreblocks.runtime.blocks;
+package org.quarkword.taxonomy;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -12,9 +12,9 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import org.quarkword.core.PostId;
+import org.quarkword.lib.wpformatting.Formatting;
 import org.quarkword.lib.wpkses.Kses;
 import org.quarkword.posts.PostSnapshot;
-import org.quarkword.taxonomy.TermSnapshot;
 
 /**
  * WordPress's {@code get_post_class(extra, post)} as post-template's items print it, in this order:
@@ -41,12 +41,14 @@ import org.quarkword.taxonomy.TermSnapshot;
  *       gives none.
  * </ol>
  *
- * A class given twice is kept once, at its first place. The values follow php runs of WordPress 7.1.3.
+ * A class given twice is kept once, at its first place. The values follow php runs of WordPress 7.1.3. Shared by the
+ * blocks that print post items (post-template) and the theme layer; {@link Facts} carries what depends on the site,
+ * the theme and the request.
  */
-final class PostClasses {
+public final class PostClasses {
 
     /** What the classes read besides the post and its terms: the site's, the theme's and the request's answers. */
-    interface Facts {
+    public interface Facts {
 
         /** {@code post_type_supports(type, 'post-formats')}. */
         boolean supportsFormats(String type);
@@ -83,7 +85,7 @@ final class PostClasses {
      * So an untitled attachment's page matches every post, through the empty fields, as php runs of WordPress show.
      * {@code mimeType} is the post's {@code post_mime_type} ({@code ""} for a post that is not an attachment).
      */
-    static boolean namedBy(PostSnapshot queried, PostSnapshot post, ZoneId zone, String mimeType) {
+    public static boolean namedBy(PostSnapshot queried, PostSnapshot post, ZoneId zone, String mimeType) {
         Set<String> values = new HashSet<>(fieldValues(post, zone, mimeType));
         return values.contains(Long.toString(queried.id().value()))
                 || values.contains(queried.title())
@@ -95,7 +97,7 @@ final class PostClasses {
      * {@code post_mime_type}. The comment count is always {@code 0}: QuarkWord stores no comments (the import skips
      * them).
      */
-    static List<String> fieldValues(PostSnapshot post, ZoneId zone, String mimeType) {
+    public static List<String> fieldValues(PostSnapshot post, ZoneId zone, String mimeType) {
         String never = "0000-00-00 00:00:00";
         return List.of(
                 Long.toString(post.id().value()),
@@ -134,7 +136,7 @@ final class PostClasses {
      * The classes of {@code post}, as listed above. {@code terms} gives the post's terms of a taxonomy, in WordPress's
      * order (by name); {@code facts} answers the rest.
      */
-    static List<String> classes(
+    public static List<String> classes(
             PostSnapshot post, List<String> extra, Function<String, List<TermSnapshot>> terms, Facts facts) {
         Objects.requireNonNull(post, "post");
         Objects.requireNonNull(extra, "extra");
@@ -151,7 +153,7 @@ final class PostClasses {
         if (facts.supportsFormats(post.type())) {
             String format = format(terms.apply("post_format"));
             classes.add("format-"
-                    + (format.isEmpty() || format.equals("0") ? "standard" : PhpValues.sanitizeHtmlClass(format)));
+                    + (format.isEmpty() || format.equals("0") ? "standard" : Formatting.sanitizeHtmlClass(format)));
         }
         boolean passwordRequired = facts.passwordRequired(post);
         if (passwordRequired) {
@@ -179,7 +181,7 @@ final class PostClasses {
                 if ("post_tag".equals(taxonomy)) {
                     classes.add("tag-" + part);
                 } else {
-                    String named = PhpValues.sanitizeHtmlClass(taxonomy + "-" + part);
+                    String named = Formatting.sanitizeHtmlClass(taxonomy + "-" + part);
                     classes.add(named.isEmpty() ? taxonomy + "-" + term.id().value() : named);
                 }
             }
@@ -197,7 +199,7 @@ final class PostClasses {
 
     /** The term's part of its class: its sanitized slug, or its id where WordPress takes the id. */
     private static String termPart(TermSnapshot term) {
-        String slug = PhpValues.sanitizeHtmlClass(term.slug());
+        String slug = Formatting.sanitizeHtmlClass(term.slug());
         if (slug.isEmpty() || org.quarkword.core.runtime.PhpValues.isNumeric(slug) || falseWithoutDashes(slug)) {
             return Long.toString(term.id().value());
         }
