@@ -176,6 +176,11 @@ QuarkWord services fire every event synchronously inside the transaction that ca
 `@ObservesAsync` observers once that transaction commits; asynchronous observers never hear of a change that was
 rolled back.
 
+`RemovedFilters` is WordPress's `remove_filter` for the rest of one request: `remove(name)` takes the callback of that
+WordPress name off (the theme module takes `prepend_attachment` off when an attachment template wins), and a filter
+bean asks `removed(name)` and leaves its value alone while it is removed. A removal never reaches another request.
+Outside an active request context (a job, a start-up observer) nothing is removed and neither method throws.
+
 ### Network capabilities
 
 Network services ask the `CapabilityCheck` bean before every write (`create_sites`, `delete_sites`, `manage_sites`;

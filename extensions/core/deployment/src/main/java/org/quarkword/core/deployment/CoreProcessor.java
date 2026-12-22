@@ -23,6 +23,7 @@ import org.quarkword.core.CapabilityCheck;
 import org.quarkword.core.FeatureDescriptor;
 import org.quarkword.core.FeatureRegistry;
 import org.quarkword.core.QuarkWordClock;
+import org.quarkword.core.RemovedFilters;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
 import org.quarkword.core.deployment.spi.SiteFeatureBuildItem;
@@ -32,6 +33,7 @@ import org.quarkword.core.runtime.NoPresetSite;
 import org.quarkword.core.runtime.PresetSite;
 import org.quarkword.core.runtime.RequestFeatureCache;
 import org.quarkword.core.runtime.RequestOptionCache;
+import org.quarkword.core.runtime.RequestRemovedHooks;
 import org.quarkword.core.runtime.SiteBinding;
 import org.quarkword.core.runtime.SiteResolution;
 import org.quarkword.core.runtime.SyntheticThemeConfig;
@@ -83,7 +85,9 @@ class CoreProcessor {
                 RequestFeatureCache.class,
                 FeatureResolver.class,
                 QuarkWordClock.class,
-                CapabilityCheck.class);
+                CapabilityCheck.class,
+                RemovedFilters.class,
+                RequestRemovedHooks.class);
     }
 
     /** The package whose beans may decide a request's site before QuarkWord code runs. */
