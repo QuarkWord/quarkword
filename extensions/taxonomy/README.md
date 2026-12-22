@@ -212,6 +212,21 @@ accents, so a term named `QWHybrid` or `qwhýbrid`, or a stored slug `SINGLE`, `
 template of `qwhybrid`'s `single` there and nothing here (a longer name such as `qwhybridé` finds nothing in either).
 This is an open gap of the collation, not a chosen difference.
 
+`ThemeTemplateSlugScope` is the posts module's `TemplateSlugScope`: the per-theme slug check of templates and template
+parts. A slug is taken when another post of the type has exactly that slug under a `wp_theme` term named exactly as
+the theme, and is published, or private and readable by the caller (with the type's `read_private_posts`, else the
+caller's own), as WordPress's query sees them; drafts, pending, scheduled and trashed posts never count. On update the
+theme is the post's first `wp_theme` term in name order, else the active stylesheet. Rows stored under the active
+theme's `compatibleWith` slug are not part of the check, as WordPress has no such slug: a `header` there and one under
+the stylesheet can both exist, and the newest wins when the part is resolved. A write looks up under share locks,
+behind the site's post lock, so two writers of one theme's `header` get `header` and `header-2`, and the writers of
+two themes both keep `header`. Names are compared exactly here too: a part under a term `QWHybrid` holds no name of
+`qwhybrid`'s, where WordPress's collation makes it `header-2`, and the first term is taken in code point order, where
+WordPress orders names by its collation. Both are open gaps of the collation. On an admin screen (which includes its
+importer) WordPress's check also counts draft, pending and scheduled posts, so a scheduled `header` and a draft
+`footer` give `header-2` and `footer-2` there, and `header` and `footer` from REST or the front; QuarkWord has no
+admin screen, and its import follows the front's rule: an open gap.
+
 `findForBinding` reads a term as WordPress's `core/term-data` block bindings source reads it (the core blocks module
 is its only user): anyone reads a term of a publicly queryable taxonomy, and a caller who holds `read` on the site,
 that is any member, a subscriber included, reads a term of any other registered taxonomy, where `find` asks a

@@ -49,6 +49,7 @@ import org.quarkword.taxonomy.runtime.TermCapabilityFacts;
 import org.quarkword.taxonomy.runtime.TermCounts;
 import org.quarkword.taxonomy.runtime.TermLookups;
 import org.quarkword.taxonomy.runtime.TermQueries;
+import org.quarkword.taxonomy.runtime.ThemeTemplateSlugScope;
 
 class TaxonomyProcessor {
 
@@ -82,7 +83,8 @@ class TaxonomyProcessor {
                 DeferredTermCounting.class,
                 RegisteredTermMeta.class,
                 ThemeTermPosts.class,
-                JpaThemeTermPosts.class);
+                JpaThemeTermPosts.class,
+                ThemeTemplateSlugScope.class);
     }
 
     @BuildStep
