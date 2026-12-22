@@ -290,6 +290,78 @@ class RestTemplatesDbTest {
     }
 
     @Test
+    void siteEditorSuggestionsAreRefused() throws Exception {
+        SiteId site = site("qwhybrid");
+        // each row's is_wp_suggestion values, in order; WordPress reads the first one and takes it as PHP's empty()
+        Map<String, String> rows = new LinkedHashMap<>();
+        rows.put("tpl-sugg", "[\"1\"]");
+        rows.put("tpl-plain", null);
+        rows.put("tpl-zero", "[\"0\"]");
+        rows.put("tpl-empty", "[\"\"]");
+        rows.put("tpl-false", "[\"false\"]");
+        rows.put("tpl-zerof", "[\"0.0\"]");
+        rows.put("tpl-space", "[\" \"]");
+        rows.put("tpl-arr", "[[]]");
+        rows.put("tpl-multi01", "[\"0\", \"1\"]");
+        rows.put("tpl-multi10", "[\"1\", \"0\"]");
+        rows.put("tpl-unlisted", "[\"1\"]");
+        rows.put("single-post-hello-world", "[\"1\"]");
+        rows.forEach((slug, values) -> template(
+                site,
+                slug,
+                "Row " + slug,
+                "qwhybrid",
+                values == null ? "{}" : "{\"is_wp_suggestion\": " + values + "}"));
+        String postRefusal =
+                "400 template is not one of page-templates/classic-tpl.php, tpl-plain, tpl-zero, tpl-empty,"
+                        + " tpl-arr, tpl-multi01, tpl-posts, category-news.";
+        Map<String, String> expected = new LinkedHashMap<>();
+        expected.put("post create \"tpl-sugg\"", postRefusal);
+        expected.put("post create \"tpl-zero\"", "201 tpl-zero / tpl-zero");
+        expected.put("post create \"tpl-empty\"", "201 tpl-empty / tpl-empty");
+        expected.put("post create \"tpl-false\"", postRefusal);
+        expected.put("post create \"tpl-arr\"", "201 tpl-arr / tpl-arr");
+        expected.put("post create \"tpl-multi01\"", "201 tpl-multi01 / tpl-multi01");
+        expected.put("post create \"tpl-multi10\"", postRefusal);
+        expected.put("post create \"tpl-plain\"", "201 tpl-plain / tpl-plain");
+        expected.put(
+                "page create \"tpl-sugg\"",
+                "400 template is not one of page-templates/classic-tpl.php, tpl-plain, tpl-zero, tpl-empty, tpl-arr,"
+                        + " tpl-multi01, category-news, tpl-default.");
+        expected.put("page create \"tpl-zero\"", "201 tpl-zero / tpl-zero");
+        long admin = administrator(site);
+        Map<String, String> answers = new LinkedHashMap<>();
+        for (String value : List.of(
+                "tpl-sugg",
+                "tpl-zero",
+                "tpl-empty",
+                "tpl-false",
+                "tpl-arr",
+                "tpl-multi01",
+                "tpl-multi10",
+                "tpl-plain")) {
+            answers.put("post create \"" + value + "\"", create(site, admin, "posts", value));
+        }
+        for (String value : List.of("tpl-sugg", "tpl-zero")) {
+            answers.put("page create \"" + value + "\"", create(site, admin, "pages", value));
+        }
+        assertThat(fileOrderFree(answers)).containsExactlyEntriesOf(fileOrderFree(expected));
+        // the editor offers what the page templates list offers
+        assertThat(availableTemplates(site, "page"))
+                .isEqualTo(fileOrderFree("{\"\":\"Default template\",\"page-templates/classic-tpl.php\":"
+                        + "\"Classic Tpl\",\"tpl-plain\":\"Row tpl-plain\",\"tpl-zero\":\"Row tpl-zero\","
+                        + "\"tpl-empty\":\"Row tpl-empty\",\"tpl-arr\":\"Row tpl-arr\","
+                        + "\"tpl-multi01\":\"Row tpl-multi01\",\"category-news\":\"category-news\","
+                        + "\"tpl-default\":\"Default Types\"}"));
+        assertThat(availableTemplates(site, "post"))
+                .isEqualTo(fileOrderFree("{\"\":\"Default template\",\"page-templates/classic-tpl.php\":"
+                        + "\"Classic Tpl\",\"tpl-plain\":\"Row tpl-plain\",\"tpl-zero\":\"Row tpl-zero\","
+                        + "\"tpl-empty\":\"Row tpl-empty\",\"tpl-arr\":\"Row tpl-arr\","
+                        + "\"tpl-multi01\":\"Row tpl-multi01\",\"tpl-posts\":\"For Posts\","
+                        + "\"category-news\":\"category-news\"}"));
+    }
+
+    @Test
     void classicThemesCheckTheirQuteTemplates() throws Exception {
         Map<String, String> classic = new LinkedHashMap<>();
         classic.put("page create \"page-templates/full.php\"", "201 page-templates/full.php / page-templates/full.php");
@@ -476,6 +548,14 @@ class RestTemplatesDbTest {
         return fileOrderFree(answers);
     }
 
+    /** A create of a published post through {@code base} sending {@code template}, answered as {@link #answer}. */
+    private String create(SiteId site, long admin, String base, String template) {
+        Response created = as(site, admin)
+                .body("{\"title\":\"x\",\"status\":\"publish\",\"template\":" + TextNode.valueOf(template) + "}")
+                .post("/wp-json/wp/v2/" + base);
+        return answer(created);
+    }
+
     private String answer(Response response) {
         JsonNode body = json(response.asString());
         int status = response.statusCode();
@@ -564,12 +644,18 @@ class RestTemplatesDbTest {
 
     /** A published {@code wp_template} row under the {@code wp_theme} term {@code theme}. */
     private void template(SiteId site, String slug, String title, String theme) {
+        template(site, slug, title, theme, "{}");
+    }
+
+    /** A published {@code wp_template} row with the meta object {@code meta}, under the term {@code theme}. */
+    private void template(SiteId site, String slug, String title, String theme, String meta) {
         String guid = "guid-" + UUID.randomUUID();
         Jdbc.update(
                 dataSource,
                 "insert into qw_post (site_id, type, status, slug, title, content, excerpt, published_at, created_at,"
-                        + " modified_at, comment_status, ping_status, guid) values (?, 'wp_template', 'publish', ?, ?,"
-                        + " ?, '', " + instant() + ", " + instant() + ", " + instant() + ", 'closed', 'closed', ?)",
+                        + " modified_at, comment_status, ping_status, guid, meta) values (?, 'wp_template', 'publish',"
+                        + " ?, ?, ?, '', " + instant() + ", " + instant() + ", " + instant() + ", 'closed', 'closed',"
+                        + " ?, " + json() + ")",
                 site.value(),
                 slug,
                 title,
@@ -577,17 +663,20 @@ class RestTemplatesDbTest {
                 instantText("2026-01-01T00:00:00Z"),
                 instantText("2026-01-01T00:00:00Z"),
                 instantText("2026-01-01T00:00:00Z"),
-                guid);
+                guid,
+                meta);
         long post = firstId("select id from qw_post where guid = ?", guid);
-        Jdbc.update(
-                dataSource,
-                "insert into qw_term (site_id, taxonomy, name, slug, parent_id, description) values (?, 'wp_theme', ?,"
-                        + " ?, null, '')",
-                site.value(),
-                theme,
-                theme);
-        long term = firstId(
-                "select id from qw_term where site_id = ? and taxonomy = 'wp_theme' and slug = ?", site.value(), theme);
+        String termQuery = "select id from qw_term where site_id = ? and taxonomy = 'wp_theme' and slug = ?";
+        if (Jdbc.rows(dataSource, termQuery, site.value(), theme).isEmpty()) {
+            Jdbc.update(
+                    dataSource,
+                    "insert into qw_term (site_id, taxonomy, name, slug, parent_id, description) values (?,"
+                            + " 'wp_theme', ?, ?, null, '')",
+                    site.value(),
+                    theme,
+                    theme);
+        }
+        long term = firstId(termQuery, site.value(), theme);
         Jdbc.update(
                 dataSource,
                 "insert into qw_term_assignment (site_id, post_id, term_id) values (?, ?, ?)",

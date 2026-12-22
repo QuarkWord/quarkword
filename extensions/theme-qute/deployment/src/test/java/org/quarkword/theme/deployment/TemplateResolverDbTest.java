@@ -272,6 +272,11 @@ class TemplateResolverDbTest {
         site.template(site.hello, "tpl-default");
         assertThat(site.win("/hello-world/"))
                 .isEqualTo(file("single", "qwhybrid//tpl-default", para("qwhybrid file tpl-default") + "\n"));
+        // a stored template the Site Editor made from a suggestion is not offered, yet a post naming it still uses it
+        PostId suggestion = site.row("tpl-sugg", null, "qwhybrid");
+        site.meta(suggestion, "{\"is_wp_suggestion\": [\"1\"]}");
+        site.template(site.hello, "tpl-sugg");
+        assertThat(site.win("/hello-world/")).isEqualTo(row("single", "qwhybrid//tpl-sugg", para("db tpl-sugg")));
 
         // on a page that has its own Qute page-about template
         Map<String, ResolvedTemplateSeen> about = new LinkedHashMap<>();
@@ -718,6 +723,17 @@ class TemplateResolverDbTest {
                 assign(post, term);
             }
             return post;
+        }
+
+        /** Replaces the post's meta object with {@code json}, past the services. */
+        void meta(PostId post, String json) {
+            Jdbc.update(
+                    dataSource,
+                    "update qw_post set meta = "
+                            + (TestDb.kind().equals("postgresql") ? "cast(? as json)" : "?")
+                            + " where id = ?",
+                    json,
+                    post.value());
         }
 
         /** A term row written past the services. */

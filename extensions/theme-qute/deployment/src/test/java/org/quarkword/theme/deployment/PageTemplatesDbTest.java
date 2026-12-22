@@ -420,6 +420,50 @@ class PageTemplatesDbTest {
     }
 
     @Test
+    void siteEditorSuggestionsAreNotOffered() throws Exception {
+        SiteId site = site("qwhybrid", "qwhybrid");
+        // each row's is_wp_suggestion values, in order; WordPress reads the first one and takes it as PHP's empty()
+        Map<String, String> rows = new LinkedHashMap<>();
+        rows.put("tpl-sugg", "[\"1\"]");
+        rows.put("tpl-plain", null);
+        rows.put("tpl-zero", "[\"0\"]");
+        rows.put("tpl-empty", "[\"\"]");
+        rows.put("tpl-false", "[\"false\"]");
+        rows.put("tpl-zerof", "[\"0.0\"]");
+        rows.put("tpl-space", "[\" \"]");
+        rows.put("tpl-arr", "[[]]");
+        rows.put("tpl-multi01", "[\"0\", \"1\"]");
+        rows.put("tpl-multi10", "[\"1\", \"0\"]");
+        rows.put("tpl-unlisted", "[\"1\"]");
+        rows.put("single-post-hello-world", "[\"1\"]");
+        rows.forEach((slug, values) -> {
+            PostId row = row(site, slug, "Row " + slug, "publish", "qwhybrid");
+            if (values != null) {
+                meta(row, "{\"is_wp_suggestion\": " + values + "}");
+            }
+        });
+        Map<String, String> offered = map(
+                "page-templates/classic-tpl.php",
+                "Classic Tpl",
+                "tpl-plain",
+                "Row tpl-plain",
+                "tpl-zero",
+                "Row tpl-zero",
+                "tpl-empty",
+                "Row tpl-empty",
+                "tpl-arr",
+                "Row tpl-arr",
+                "tpl-multi01",
+                "Row tpl-multi01");
+        // a suggestion stored under a file's slug hides the file and is not offered either
+        listing(
+                templates(site, "page"),
+                offered,
+                map("category-news", "category-news", "tpl-default", "Default Types"));
+        listing(templates(site, "post"), offered, map("tpl-posts", "For Posts", "category-news", "category-news"));
+    }
+
+    @Test
     void oddHeadersAsWordPress() throws Exception {
         SiteId site = site("qwheaders", "qwheaders");
         assertThat(templates(site, "page"))
@@ -644,6 +688,17 @@ class PageTemplatesDbTest {
                 post.value(),
                 term);
         return post;
+    }
+
+    /** Replaces the post's meta object with {@code json}, past the services. */
+    private void meta(PostId post, String json) {
+        Jdbc.update(
+                dataSource,
+                "update qw_post set meta = "
+                        + (TestDb.kind().equals("postgresql") ? "cast(? as json)" : "?")
+                        + " where id = ?",
+                json,
+                post.value());
     }
 
     private long firstId(String sql, Object... params) {

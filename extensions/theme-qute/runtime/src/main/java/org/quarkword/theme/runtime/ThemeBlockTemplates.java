@@ -1,5 +1,6 @@
 package org.quarkword.theme.runtime;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.nio.charset.StandardCharsets;
@@ -41,6 +42,9 @@ import org.quarkword.theme.ThemeRegistry;
 public class ThemeBlockTemplates implements BlockTemplates {
 
     private static final String TEMPLATE = "wp_template";
+    /** The meta key the Site Editor sets on a template it made from one of its suggestions. */
+    private static final String SUGGESTION = "is_wp_suggestion";
+
     private static final String HTML = ".html";
 
     private final ThemeRegistry registry;
@@ -197,7 +201,7 @@ public class ThemeBlockTemplates implements BlockTemplates {
                     BlockTemplate.CUSTOM,
                     Optional.of(row.id()),
                     file.isPresent(),
-                    !isDefaultType(slug),
+                    !isDefaultType(slug) && !isSuggestion(post),
                     post.title(),
                     postTypes,
                     renders.applyBlockHooksToTemplate(post.content(), Optional.of(post)),
@@ -259,6 +263,36 @@ public class ThemeBlockTemplates implements BlockTemplates {
 
     private static boolean isDefaultType(String slug) {
         return TemplateNames.defaultTypes().containsKey(slug);
+    }
+
+    /**
+     * Whether the row was made from one of the Site Editor's suggestions: its first {@code is_wp_suggestion} value is
+     * not empty in PHP's sense. Absent, null, false, zero, {@code ""}, {@code "0"} and an empty list are empty; any
+     * other text ({@code "false"}, {@code "0.0"}, a space) is not, and neither is an object (a PHP object, which PHP
+     * never takes as empty; a PHP array with keys is never empty either).
+     */
+    private static boolean isSuggestion(PostSnapshot post) {
+        List<JsonNode> values = post.meta(SUGGESTION);
+        if (values.isEmpty()) {
+            return false;
+        }
+        JsonNode value = values.get(0);
+        if (value == null || value.isNull() || value.isMissingNode()) {
+            return false;
+        }
+        if (value.isBoolean()) {
+            return value.booleanValue();
+        }
+        if (value.isNumber()) {
+            return value.decimalValue().signum() != 0;
+        }
+        if (value.isTextual()) {
+            return !value.textValue().isEmpty() && !value.textValue().equals("0");
+        }
+        if (value.isArray()) {
+            return !value.isEmpty();
+        }
+        return true;
     }
 
     /** The {@code customTemplates} title when PHP takes it as true (neither empty nor {@code "0"}), else the slug. */

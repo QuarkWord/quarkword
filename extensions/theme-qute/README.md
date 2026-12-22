@@ -386,13 +386,15 @@ are never used.
   gap, closed with the templates routes.
 - Titles, flags and post types follow WordPress: a file's title is the default template type's title for the default
   types (`Pages`, `Page: 404`, `Post Format: Aside`), else its `customTemplates` title when PHP takes it as true
-  (neither empty nor `0`, `0.0` or `-0.0`), else the slug; a row's title is the post's title. `isCustom` is false only
-  for the default types. `postTypes` comes from the slug's `customTemplates` entry, for a file and for a row that has
-  a file of its slug. `hasThemeFile` is true for a file and for a row with a file of its slug in the theme or its
-  parent. WordPress derives a display title for a row whose title is empty or its slug and whose slug starts with
-  `author-`, `page-`, `single-`, `tag-`, `category-` or `taxonomy-` (`Post: Hello world!`, `Not found: Page (about)`),
-  in its listings, its page templates and the empty-template alert alike; QuarkWord gives the stored title. This is
-  an open gap, closed with the renderer that prints the template.
+  (neither empty nor `0`, `0.0` or `-0.0`), else the slug; a row's title is the post's title. `isCustom` is false for
+  the default types and for a row the Site Editor made from one of its suggestions: its first `is_wp_suggestion`
+  value is not empty in PHP's sense (`1`, `false`, `0.0` and a space are not empty; no value, `""`, `0` and an empty
+  list are); an import keeps that meta with the other post meta. `postTypes` comes from the slug's `customTemplates`
+  entry, for a file and for a row that has a file of its slug. `hasThemeFile` is true for a file and for a row with
+  a file of its slug in the theme or its parent. WordPress derives a display title for a row whose title is empty or
+  its slug and whose slug starts with `author-`, `page-`, `single-`, `tag-`, `category-` or `taxonomy-` (`Post: Hello
+  world!`, `Not found: Page (about)`), in its listings, its page templates and the empty-template alert alike;
+  QuarkWord gives the stored title. This is an open gap, closed with the renderer that prints the template.
 - Every content goes through WordPress's block-hooks pass for templates (`BlockRenders.applyBlockHooksToTemplate`):
   hooked blocks inserted, every anchor's `metadata.ignoredHookedBlocks` written, and the active stylesheet given to
   each template part without a `theme`, also in a parent's file.
@@ -474,15 +476,21 @@ reader gives them for the same text.
   `page` only (`0` inside a list is a type). The types named get it whether they are public, registered or not.
 - A title keeps a NUL byte or a `!}` inside it as written, and a byte sequence that is not UTF-8 reads as `?` (D6).
 - The theme's files come first, then its parent's for paths the theme has no Qute file at: a theme's own file hides
-  its parent's file of the same path, with or without a header. Within a theme the files are in WordPress's order:
-  by name within each folder, byte by byte, each file by the name of its PHP file, and a folder's files where the
-  folder's name sorts (`o/B.php`, `o/a-b.php`, `o/a.i.php`, `o/a.php`, then `o.php`).
+  its parent's file of the same path, with or without a header. Within a theme the files are in WordPress's order,
+  which is sorted: WordPress lists a theme's files with PHP's `scandir`, which sorts each folder's names. So the
+  files go by name within each folder, byte by byte (ascending), each file by the name of its PHP file, and a
+  folder's files where the folder's name sorts (`o/B.php`, `o/a-b.php`, `o/a.i.php`, `o/a.php`, then `o.php`), and
+  QuarkWord's ascending byte order is WordPress's. Only the block template files that follow are unsorted in
+  WordPress, as "Block templates" says.
 - Then, for a public post type (`attachment` included) on a theme with block-templates support, every block template
-  of `BlockTemplates.all()` that is not one of WordPress's default template types, keyed by its slug and titled as
-  "Block templates" says. For a template with a theme file, the slug's `customTemplates` entry decides the types:
-  its `postTypes` (an empty list offers it to none), `page` when it names none; a template without an entry, and a
-  stored template without a file, is offered to every public type. A block template with the key of a Qute template
-  takes its place, with its own title.
+  of `BlockTemplates.all()` that `isCustom` marks, keyed by its slug and titled as "Block templates" says: neither one
+  of WordPress's default template types nor a stored template the Site Editor made from one of its suggestions. Such
+  a suggestion is not offered and a REST `template` naming it is refused, yet a post that names it still renders
+  with it ("Choosing the template"); a suggestion stored under a file's slug takes the file's place, so neither is
+  offered. For a template with a theme file, the slug's `customTemplates` entry decides the types: its `postTypes`
+  (an empty list offers it to none), `page` when it names none; a template without an entry, and a stored template
+  without a file, is offered to every public type. A block template with the key of a Qute template takes its place,
+  with its own title.
 - Titles are given as written: a `<script>` in a `Template Name` stays in the title, to be escaped where it is
   printed, as WordPress leaves it.
 - A stored template is listed with its stored title, so the derived titles of "Block templates" (`Post: Hello

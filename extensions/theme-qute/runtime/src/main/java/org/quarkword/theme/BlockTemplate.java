@@ -16,7 +16,8 @@ import org.quarkword.core.PostId;
  * @param source {@code custom} for a database row, {@code theme} for a file
  * @param wpId the row's post id; empty for a file
  * @param hasThemeFile for a row, whether the theme or its parent has a template file of the same slug; true for a file
- * @param isCustom false only for WordPress's default template types
+ * @param isCustom false for WordPress's default template types, and for a row the Site Editor made from one of its
+ *     suggestions (its first {@code is_wp_suggestion} value is not empty in PHP's sense)
  * @param title a file's title (the default type's title, else its {@code customTemplates} title, else the slug); a
  *     row's post title
  * @param postTypes the post types of the slug's {@code customTemplates} entry: for a file, and for a row with a file

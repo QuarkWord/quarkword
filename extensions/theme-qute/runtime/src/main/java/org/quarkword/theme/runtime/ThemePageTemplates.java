@@ -21,9 +21,11 @@ import org.quarkword.theme.runtime.QuteTemplateHeaders.QuteTemplate;
 /**
  * The page templates of the current site's active theme, as WordPress's {@code get_page_templates} lists them: first
  * the Qute templates with a {@code Template Name} header offered to the post type, the theme's, then its parent's for
- * paths the theme has no Qute file at; then, for a public post type, every custom block template (not one of
- * WordPress's default template types) the theme's {@code customTemplates} entry does not keep from that type. The
- * active theme and the database templates are read on every call; the Qute headers once per installed theme.
+ * paths the theme has no Qute file at; then, for a public post type, every custom block template the theme's
+ * {@code customTemplates} entry does not keep from that type. A custom block template is neither one of WordPress's
+ * default template types nor a row the Site Editor made from one of its suggestions ({@code is_wp_suggestion} not
+ * empty in PHP's sense). The active theme and the database templates are read on every call; the Qute headers once
+ * per installed theme.
  */
 @ApplicationScoped
 public class ThemePageTemplates implements PageTemplateCatalog {
