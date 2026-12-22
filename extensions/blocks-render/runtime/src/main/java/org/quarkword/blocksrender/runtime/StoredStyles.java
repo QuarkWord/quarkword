@@ -1,11 +1,11 @@
 package org.quarkword.blocksrender.runtime;
 
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import org.quarkword.blocksrender.StyleTags;
 import org.quarkword.lib.wpformatting.Formatting;
 import org.quarkword.lib.wpstyleengine.StyleEngine;
 import org.quarkword.lib.wpstyleengine.StyleStore;
@@ -27,7 +27,6 @@ final class StoredStyles {
     private static final String CORE_BANNER = "/**\n * Core styles: " + CORE_STORE + "\n */\n";
     private static final String STYLE_OPENER = "<style";
     private static final String STYLE_CLOSER = "</style>";
-    private static final char[] HEX = "0123456789ABCDEF".toCharArray();
 
     private StoredStyles() {}
 
@@ -67,26 +66,17 @@ final class StoredStyles {
     }
 
     /**
-     * The markup of an inline-only style: the tag with the id {@code {handle}-inline-css}, the inline CSS strings
-     * joined with newlines, the {@code sourceURL} comment naming the handle rawurlencoded, and the closing tag; each
-     * on its own line. Nothing when there is no CSS.
+     * The markup of an inline-only style, as {@link StyleTags#inline(String, List)} prints it: nothing when there is no
+     * CSS.
      */
     static String inlineStyleTag(String handle, List<String> css) {
         Objects.requireNonNull(handle, "handle");
-        if (css.isEmpty()) {
-            return "";
-        }
-        String id = handle + "-inline-css";
-        StringBuilder out = new StringBuilder();
-        out.append("<style id=\"").append(escapeAttribute(id)).append("\">\n");
-        out.append(StyleText.escape(String.join("\n", css)));
-        out.append("\n/*# sourceURL=").append(rawUrlEncode(handle)).append("-inline-css */\n</style>\n");
-        return out.toString();
+        return StyleTags.inline(handle, css);
     }
 
     /**
      * The data {@code wp_add_inline_style} keeps of {@code css}: text that holds {@code </style>} (any ASCII case)
-     * loses a wrapping style tag, from the first {@code <style…>} to the last {@code </style>}, and is trimmed as
+     * loses a wrapping style tag, from the first {@code <style...>} to the last {@code </style>}, and is trimmed as
      * PHP trims; {@code ""} and {@code "0"} are nothing.
      */
     static Optional<String> inlineData(String css) {
@@ -103,7 +93,7 @@ final class StoredStyles {
         return lastIndexIgnoreCase(css, STYLE_CLOSER) >= 0;
     }
 
-    /** {@code css} without the first {@code <style…>} and the closer at {@code lastCloser}, as the regex would cut. */
+    /** {@code css} without the first {@code <style...>} and the closer at {@code lastCloser}, as the regex would cut. */
     private static String withoutStyleTag(String css, int lastCloser) {
         int open = indexIgnoreCase(css, STYLE_OPENER, 0);
         if (open < 0) {
@@ -151,56 +141,8 @@ final class StoredStyles {
         return true;
     }
 
-    /** The bare tag {@code wp_enqueue_block_support_styles} prints: no id, the CSS escaped, a newline after. */
+    /** The bare tag {@code wp_enqueue_block_support_styles} prints, as {@link StyleTags#support(String)} prints it. */
     static String supportStyleTag(String css) {
-        return "<style>" + StyleText.escape(css) + "</style>\n";
-    }
-
-    /** The five characters the HTML API escapes in an attribute value it writes. */
-    static String escapeAttribute(String value) {
-        StringBuilder out = null;
-        for (int i = 0; i < value.length(); i++) {
-            char c = value.charAt(i);
-            String replacement = switch (c) {
-                case '<' -> "&lt;";
-                case '>' -> "&gt;";
-                case '&' -> "&amp;";
-                case '"' -> "&quot;";
-                case '\'' -> "&apos;";
-                default -> null;
-            };
-            if (replacement == null) {
-                if (out != null) {
-                    out.append(c);
-                }
-                continue;
-            }
-            if (out == null) {
-                out = new StringBuilder(value.length() + 16).append(value, 0, i);
-            }
-            out.append(replacement);
-        }
-        return out == null ? value : out.toString();
-    }
-
-    /** PHP's {@code rawurlencode}: every byte of the UTF-8 text but the unreserved characters as {@code %XX}. */
-    static String rawUrlEncode(String text) {
-        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
-        StringBuilder out = new StringBuilder(bytes.length + 16);
-        for (byte b : bytes) {
-            int c = b & 0xFF;
-            if ((c >= 'A' && c <= 'Z')
-                    || (c >= 'a' && c <= 'z')
-                    || (c >= '0' && c <= '9')
-                    || c == '-'
-                    || c == '_'
-                    || c == '.'
-                    || c == '~') {
-                out.append((char) c);
-            } else {
-                out.append('%').append(HEX[c >> 4]).append(HEX[c & 0xF]);
-            }
-        }
-        return out.toString();
+        return StyleTags.support(css);
     }
 }

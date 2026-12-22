@@ -228,8 +228,8 @@ final class CollectedAssets implements AssetCollector {
         return List.copyOf(modules);
     }
 
-    /** The inline CSS added to {@code handle}, in order (for the module's tests). */
-    List<String> inlineStyles(String handle) {
+    @Override
+    public List<String> inlineStyles(String handle) {
         return List.copyOf(inline.getOrDefault(handle, List.of()));
     }
 }

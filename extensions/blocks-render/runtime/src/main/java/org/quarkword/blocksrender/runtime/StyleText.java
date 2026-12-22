@@ -7,14 +7,15 @@ import java.util.Objects;
  * would end the element early, so its {@code <} and {@code /} are written as the CSS escapes {@code \3c} and
  * {@code \2f}. Everything else, the letters of the matched closer included, is kept as it is.
  */
-final class StyleText {
+public final class StyleText {
 
     private static final String CLOSER = "</style";
     private static final String ESCAPED = "\\3c\\2f";
 
     private StyleText() {}
 
-    static String escape(String css) {
+    /** {@code css} with every {@code </style}, in any ASCII case, written as {@code \3c\2f} and the rest of it. */
+    public static String escape(String css) {
         Objects.requireNonNull(css, "css");
         int first = indexOfCloser(css, 0);
         if (first < 0) {

@@ -11,7 +11,7 @@ import java.util.List;
  *
  * <p>A style handle is queued only when the {@link StyleRegistry} knows it or {@link #addInlineStyle} registered it,
  * as WordPress drops a handle nobody registered; script handles and module ids are queued as given. The
- * {@code ?args} part of a {@code handle?ver=…} is split off and dropped, where WordPress keeps it as the handle's
+ * {@code ?args} part of a {@code handle?ver=...} is split off and dropped, where WordPress keeps it as the handle's
  * query arguments. Nothing here prints a {@code <link>} or {@code <script>} tag.
  */
 public interface AssetCollector {
@@ -78,6 +78,9 @@ public interface AssetCollector {
 
     /** The queued style handles, in order. */
     List<String> styles();
+
+    /** The inline CSS added to {@code handle} ({@code wp_add_inline_style}), in order; empty when there is none. */
+    List<String> inlineStyles(String handle);
 
     /** The queued script handles, in order. */
     List<String> scripts();
