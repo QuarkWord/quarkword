@@ -955,8 +955,8 @@ no-results and total) each build the query from the block context's `query` and 
   `qwhybridé` is none in either). This is an open gap of the collation, not a chosen difference. The block is
   guarded for the request by `theme//slug` with the slug as written, only while the part's blocks render: a part
   holding itself, or a ring of parts, shows each once, and the guarded copy writes nothing (a debug install of
-  WordPress that displays errors
-  prints a message there); past the request's render budget (blocks-render D11) the block writes nothing. The content gets WordPress's block content filters (`shortcode_unautop`,
+  WordPress that displays errors prints a message there); past the request's render budget (blocks-render D11) the
+  block writes nothing. The content gets WordPress's block content filters (`shortcode_unautop`,
   `do_shortcode`, `do_blocks`, `wptexturize`, `convert_smilies`, the content tags in the `template_part_<area>`
   context, `autoembed`; no `wpautop`), and every `]]>` becomes `]]&gt;`. The area is the part's `header`, `footer` or
   `navigation-overlay`, anything else `uncategorized`; a header part's media are in the viewport wherever it renders.
@@ -1723,3 +1723,4 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D86 | (no longer a difference: reserved and never used) |
 | D87 | A `core/post-meta` key that is a PHP integer (`"1"`, or the number 1) and is not registered, or is registered but not shown in REST, for the context's `postType` or for every type: WordPress looks the key up in the type's registrations followed by every type's, merged by `array_merge`, which numbers the integer keys 0, 1, … in that order, so such a key prints its stored value once another integer key shown in REST takes its number (with `"2"` hidden and `"3"` and `"5"` shown, registered for every type in that order, on a post `"1"` and `"2"` print and `"3"` and `"5"` do not). QuarkWord prints an integer key only when that lookup and the key's own registration both allow it, so `"3"` and `"5"` keep the saved value as in WordPress and `"1"` and `"2"` keep it too (security). Only a plugin that registers integer meta keys can meet it. |
 | D88 | (no longer a difference: reserved and never used) |
+| D89 | (no longer a difference: reserved and never used) |
