@@ -60,6 +60,8 @@ import org.quarkword.theme.runtime.head.ShortlinkTag;
 import org.quarkword.theme.runtime.head.SiteIcon;
 import org.quarkword.theme.runtime.head.TitleTag;
 import org.quarkword.theme.runtime.head.ViewportMeta;
+import org.quarkword.theme.runtime.styles.StylePrinter;
+import org.quarkword.theme.runtime.styles.ThemeStyleSource;
 
 /** The build steps of the theme module. */
 class ThemeQuteProcessor {
@@ -118,7 +120,9 @@ class ThemeQuteProcessor {
                 ShortlinkTag.class,
                 CustomLogoStyles.class,
                 CustomBackgroundStyles.class,
-                SiteIcon.class);
+                SiteIcon.class,
+                StylePrinter.class,
+                ThemeStyleSource.class);
     }
 
     /** QuarkWord's own document shell, read from the class path when the application starts. */

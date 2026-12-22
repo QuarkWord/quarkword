@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.TextNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.List;
+import org.quarkword.blocksrender.runtime.StyleText;
 import org.quarkword.core.runtime.PhpValues;
 import org.quarkword.core.theme.ThemeMods;
 import org.quarkword.core.theme.ThemeSupportSet;
@@ -118,7 +119,7 @@ public class CustomBackgroundStyles implements HeadContributor {
                     .append(';');
         }
         String css = "\nbody.custom-background { " + Formatting.phpTrim(style.toString()) + " }\n";
-        return "<style id=\"custom-background-css\">" + escapeCloser(css) + "</style>\n";
+        return "<style id=\"custom-background-css\">" + StyleText.escape(css) + "</style>\n";
     }
 
     /**
@@ -158,39 +159,6 @@ public class CustomBackgroundStyles implements HeadContributor {
             hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
         }
         return hex ? "#" + unhashed : color;
-    }
-
-    /** {@code css} with every {@code </style}, in any ASCII case, written as {@code \3c\2f} and the rest of it. */
-    static String escapeCloser(String css) {
-        StringBuilder out = new StringBuilder(css.length());
-        int i = 0;
-        while (i < css.length()) {
-            if (closerAt(css, i)) {
-                out.append("\\3c\\2f");
-                i += 2;
-            } else {
-                out.append(css.charAt(i));
-                i++;
-            }
-        }
-        return out.toString();
-    }
-
-    private static boolean closerAt(String css, int at) {
-        String closer = "</style";
-        if (at + closer.length() > css.length()) {
-            return false;
-        }
-        for (int k = 0; k < closer.length(); k++) {
-            char c = css.charAt(at + k);
-            if (c >= 'A' && c <= 'Z') {
-                c = (char) (c + ('a' - 'A'));
-            }
-            if (c != closer.charAt(k)) {
-                return false;
-            }
-        }
-        return true;
     }
 
     /** PHP's {@code ===} of two stored values: the same type and the same value. */

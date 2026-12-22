@@ -17,7 +17,6 @@ import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Inject;
-import jakarta.inject.Singleton;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -40,11 +39,9 @@ import org.jboss.shrinkwrap.api.spec.JavaArchive;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocksrender.BlockRenders;
-import org.quarkword.blocksrender.StyleRegistry;
 import org.quarkword.core.PostId;
 import org.quarkword.core.SiteId;
 import org.quarkword.core.UserId;
-import org.quarkword.coreblocks.runtime.CoreStyleRegistry;
 import org.quarkword.front.FrontAnswer;
 import org.quarkword.front.FrontRenderer;
 import org.quarkword.front.FrontRequest;
@@ -101,7 +98,6 @@ class BlockTemplateHtmlDbTest {
                     Jdbc.class,
                     RawHttp.class,
                     ProbeRenderer.class,
-                    AlertStyleRegistered.class,
                     GenreTaxonomy.class,
                     PostFirstType.class,
                     AType.class,
@@ -144,29 +140,6 @@ class BlockTemplateHtmlDbTest {
 
     @PostType(key = "a-b", singularName = "AB", publicly = true, rewrite = false)
     static final class AbType {}
-
-    /**
-     * The style registry of the core blocks module, which also knows the empty-template alert's handle, as WordPress
-     * registers it; the core style data does not list that handle.
-     */
-    @Alternative
-    @Priority(1)
-    @Singleton
-    public static class AlertStyleRegistered implements StyleRegistry {
-
-        @Inject
-        CoreStyleRegistry core;
-
-        @Override
-        public boolean registered(String handle) {
-            return handle.equals("wp-empty-template-alert") || core.registered(handle);
-        }
-
-        @Override
-        public List<String> dependencies(String handle) {
-            return core.dependencies(handle);
-        }
-    }
 
     /**
      * Renders a front-end page as the block canvas renders its template: the template the resolver settles on (the

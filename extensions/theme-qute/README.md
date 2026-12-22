@@ -632,6 +632,57 @@ them.
   script are not printed (D13); the feed links are not printed yet.
 - There are no `document_title_*`, `wp_robots` or `wp_head` hooks yet; the separator is always `-`.
 
+### Styles
+
+A page's style queue prints through `StylePrinter`, as WordPress's `wp_print_styles` prints it, after
+`wp_maybe_inline_styles` picked the stylesheets printed inline. Where each handle's stylesheet is comes from the
+`StyleSource` beans (blocks-render): the core blocks module answers WordPress's own handles, and `ThemeStyleSource`
+the styles the active theme declares (`styles` of `quarkword-theme.json`). WordPress's own registration of a handle
+stands when a theme declares it again, as WordPress registers its styles before a theme's `functions.php` runs.
+
+A declared style is registered as a theme's `functions.php` registers it with `wp_enqueue_style`:
+- the declarations of a child theme come first, then its parent's (WordPress loads the child's `functions.php`
+  first); `ThemeStyleSource.handles()` lists the handles in that order. A handle declared twice keeps the first
+  declaration's `src`, `ver`, `deps`, `media` and queue place (the first `wp_enqueue_style` registers it), and its file
+  to inline is that of the last declaration with `path` (each `wp_style_add_data` replaces it), so a child redeclaring
+  its parent's handle can have the parent's file inlined under the child's address;
+- `src` is the file's URL in the declaring theme's directory, under the page's site URL, so a parent's style is in
+  the parent's directory;
+- `ver` is the declared one, else the active theme's `Version` (a child's version for its parent's styles too); an
+  empty one or `0` prints WordPress's version, `7.1.3`, as WordPress's default version stands in for it;
+- `media` is the declared one (`all` by default), `deps` the declared handles;
+- with `path`, the theme file is the one the head may print inline.
+
+`StylePrinter.print(queue, siteUrl, inlined, printed)` prints each handle once, after its dependencies; a handle
+already in `printed` is skipped, and each printed one is added to it:
+- a stylesheet kept as a file: `<link rel='stylesheet' id='{handle}-css' href='{src}?ver={ver}' media='{media}' />`
+  and a line feed, the handle and the media escaped as `esc_attr` escapes them, the address as `esc_url` escapes it
+  (a path from the site's root gets the site's URL in front; `ver` is rawurlencoded, after `&` when the address has a
+  query), then the handle's inline CSS (`<style id="{handle}-inline-css">`);
+- an inlined stylesheet: `<style id="{handle}-inline-css">`, the file's text, the handle's inline CSS after it, and
+  `/*# sourceURL={src} */` (the address sanitised as `esc_url_raw` sanitises it; `{handle}-inline-css` when the handle
+  has inline CSS of its own); a `</style` in the text is written `\3c\2f`;
+- a handle without a file: its inline CSS only.
+
+A handle that is not registered prints nothing, and neither does a handle that depends on one. A dependency cycle or a
+handle depending on itself, which makes WordPress run out of memory, is cut where it closes: each handle prints once.
+
+`StylePrinter.inline(queue, siteUrl, limit, printed)` is `wp_maybe_inline_styles`: of the queued handles not printed
+yet, the ones registered with a `src` and a file are taken by file size, smallest first (equal sizes in queue order),
+and inlined while their total stays within `limit` bytes, stopping at the first that would pass it. A file that can no
+longer be read, or whose size is no longer the one the build recorded (a theme directory changed since), is linked
+instead and counts for nothing; only the files the budget admits are read, each when the page prints. The file's
+text is read as UTF-8: bytes that are not UTF-8 print as U+FFFD, where WordPress prints the bytes. The relative `url()`
+references of an inlined file are rewritten as WordPress rewrites them: one after a lower-case `url(` (white space and
+a quote allowed) that does not start with `/`, `#`, `data:`, `http:` or `https:` becomes the stylesheet's directory
+from the site's root and the reference (`url(img/a.png)` in the theme `x`'s `css/a.css` becomes
+`url(/wp-content/themes/x/css/img/a.png)`), `/./` folded, `..` kept. `StylePrinter.limit()` is
+`quarkword.theme.inline-styles-limit` (40,000 by default, WordPress's `styles_inline_size_limit`).
+
+WordPress's own stylesheets are never printed inline: their files are not part of QuarkWord, so they print as links
+whose addresses answer 404 until the assets module serves them (an open gap). Script handles and script modules print
+nothing yet.
+
 ### Page templates
 
 The module implements core's `PageTemplateCatalog`: `pageTemplates(postType)` is WordPress's
@@ -748,11 +799,12 @@ Every key is checked with the other `quarkword.*` keys. These are fixed when the
 | `quarkword.theme.directories` | none | Directories of themes on disk, each read as a theme root. A relative path is taken from the directory the build runs in; the application reads the files at the absolute place the build found them. |
 | `quarkword.theme.default` | the only installed theme | The stylesheet of the default theme. It must name an installed theme, and it is needed when more than one theme is installed. With no theme installed, the build fails. |
 
-This one is read when the application starts:
+These are read when the application starts:
 
 | Key | Default | Meaning |
 |---|---|---|
 | `quarkword.theme.asset-cache-control` | `public, max-age=31536000, immutable` | The `Cache-Control` header of every theme file served under `/wp-content/themes/`. An empty value sends none. A value with a control character fails the start. |
+| `quarkword.theme.inline-styles-limit` | `40000` | The most bytes of stylesheets a page prints inline in place of links (WordPress's `styles_inline_size_limit`); `0` links every stylesheet. A negative value fails the start. |
 
 ## Differences from WordPress
 
