@@ -192,6 +192,9 @@ public class ItemStep implements ImportStep {
 
     private static final String NAV_MENU = "nav_menu";
 
+    /** The taxonomy whose term names the theme of a template or template part. */
+    private static final String THEME = "wp_theme";
+
     private static final String ADMIN_PATH = "/wp-admin/";
 
     @Inject
@@ -579,7 +582,8 @@ public class ItemStep implements ImportStep {
                     .add(ImportProblem.about(
                             INVALID_TYPE,
                             shown,
-                            "Failed to import “" + shown + "”: Invalid post type " + AuthorNames.shortened(type)));
+                            "Failed to import \u201c" + shown + "\u201d: Invalid post type "
+                                    + AuthorNames.shortened(type)));
             TermStep.skipKind(context.counts(), UNKNOWN_TYPE, OTHER_TYPES, type);
             return;
         }
@@ -590,7 +594,8 @@ public class ItemStep implements ImportStep {
                     .add(ImportProblem.about(
                             GLOBAL_STYLES_FILTERED,
                             shown,
-                            "The global styles “" + shown + "” were left out: the import's saves are filtered, and"
+                            "The global styles \u201c" + shown
+                                    + "\u201d were left out: the import's saves are filtered, and"
                                     + " global styles cannot be filtered yet."));
             context.counts().skip(GLOBAL_STYLES);
             return;
@@ -635,7 +640,8 @@ public class ItemStep implements ImportStep {
         if (existing.isPresent()) {
             String shown = AuthorNames.shortened(title);
             context.problems()
-                    .add(ImportProblem.about(EXISTS, shown, label(type) + " “" + shown + "” already exists."));
+                    .add(ImportProblem.about(
+                            EXISTS, shown, label(type) + " \u201c" + shown + "\u201d already exists."));
             record(context, key, row, existing.get(), false, pending, attachment ? batch.files.known(item) : null);
             // a post the importing user may not read is known from now on, and gets nothing
             Optional<PostSnapshot> post = find(existing.get());
@@ -672,20 +678,20 @@ public class ItemStep implements ImportStep {
                     counted = ATTACHMENTS_CREATED;
                 } else {
                     // no file: the post alone, so that what names it still finds it
-                    post = create(context, fields);
+                    post = create(context, fields, item);
                     if (post.isPresent() && outcome.failure().isPresent()) {
                         String shown = AuthorNames.shortened(title);
                         context.problems()
                                 .add(ImportProblem.about(
                                         FETCH_FAILED,
                                         shown,
-                                        "Failed to import " + label(type) + " “" + shown + "”: "
+                                        "Failed to import " + label(type) + " \u201c" + shown + "\u201d: "
                                                 + outcome.failure().get()));
                     }
                     counted = ATTACHMENTS_WITHOUT_FILE;
                 }
             } else {
-                post = create(context, fields);
+                post = create(context, fields, item);
             }
             if (post.isEmpty()) {
                 return;
@@ -822,9 +828,10 @@ public class ItemStep implements ImportStep {
     }
 
     /**
-     * Creates the post; empty when the posts module refuses it before writing anything, which is reported.
+     * Creates the post; empty when the posts module refuses it before writing anything, which is reported. A template
+     * or template part is made unique among the templates of the theme its item names, not the active theme's.
      */
-    private Optional<PostSnapshot> create(ImportContext context, Fields fields) {
+    private Optional<PostSnapshot> create(ImportContext context, Fields fields, WxrItem item) {
         PostChanges.Builder changes = PostChanges.builder()
                 .type(fields.type())
                 .status(fields.status())
@@ -844,6 +851,8 @@ public class ItemStep implements ImportStep {
         }
         fields.importId().ifPresent(changes::importId);
         fields.parent().ifPresent(changes::parent);
+        templateTheme(context, item, Math.max(0, context.config().maxItemTerms()))
+                .ifPresent(changes::templateTheme);
         try {
             return Optional.of(posts.create(changes.build()));
         } catch (PostException refused) {
@@ -859,6 +868,57 @@ public class ItemStep implements ImportStep {
             failed(context, label(fields.type()), fields.title(), "The importing user may not create this post.");
         }
         return Optional.empty();
+    }
+
+    /**
+     * The name of the item's first {@code wp_theme} term among the terms {@link #assign} reads (those that carry a
+     * slug, up to {@code limit} of them): the theme the post will be given. The term is found as {@link #assign}
+     * finds it, by its slug, so a term the site already has gives its own name, which may differ from the item's.
+     */
+    private Optional<String> templateTheme(ImportContext context, WxrItem item, int limit) {
+        int read = 0;
+        for (WxrItemTerm term : item.terms()) {
+            if (term.nicename() == null) {
+                continue;
+            }
+            if (read >= limit) {
+                break;
+            }
+            read++;
+            if (term.taxonomy().equals(THEME)) {
+                return Optional.of(themeName(context, term.nicename(), text(term.name())));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * The name of the {@code wp_theme} term {@link #findOrCreate} would give for {@code slug}: the site's term with
+     * that slug (or name), else the one an earlier import created for it, else a new one named {@code name}.
+     */
+    private String themeName(ImportContext context, String slug, String name) {
+        if (slug.isEmpty()) {
+            return name;
+        }
+        try {
+            Optional<TermSnapshot> existing = terms.exists(THEME, slug, OptionalLong.empty());
+            if (existing.isPresent()) {
+                return existing.get().name();
+            }
+            Optional<ImportMapEntity> row =
+                    map.find(context.site(), context.source(), ImportMap.Kind.TERM, TermEntries.slugKey(THEME, slug));
+            if (row.isPresent()) {
+                Optional<TermSnapshot> mapped = terms.find(TermId.of(row.get().newId), THEME);
+                if (mapped.isPresent()) {
+                    return mapped.get().name();
+                }
+            }
+        } catch (TermException | ForbiddenException refused) {
+            if (QuarkusTransaction.isRollbackOnly()) {
+                throw refused;
+            }
+        }
+        return name;
     }
 
     /** The alternative text among an attachment's meta rows: the first row's text. */
@@ -942,7 +1002,7 @@ public class ItemStep implements ImportStep {
                     .add(ImportProblem.about(
                             TERMS_OVER_LIMIT,
                             shown,
-                            "The " + label(post.type()) + " “" + shown + "” names " + (limit + leftOut)
+                            "The " + label(post.type()) + " \u201c" + shown + "\u201d names " + (limit + leftOut)
                                     + " terms: the first " + limit + " are imported, the others are left out."));
             context.counts().skip(TERMS_LEFT_OUT, leftOut);
         }
@@ -966,7 +1026,7 @@ public class ItemStep implements ImportStep {
                                 TERMS_FAILED,
                                 shown,
                                 "The " + AuthorNames.shortened(assignment.getKey()) + " terms of the "
-                                        + label(post.type()) + " “" + shown + "” could not be set."));
+                                        + label(post.type()) + " \u201c" + shown + "\u201d could not be set."));
             }
         }
     }
@@ -1211,7 +1271,8 @@ public class ItemStep implements ImportStep {
                 .add(ImportProblem.about(
                         FAILED,
                         shown,
-                        "Failed to import " + label + " “" + shown + "”" + (reason == null ? "" : ": " + reason)));
+                        "Failed to import " + label + " \u201c" + shown + "\u201d"
+                                + (reason == null ? "" : ": " + reason)));
         context.counts().add(FAILED_COUNT);
     }
 
@@ -1220,8 +1281,8 @@ public class ItemStep implements ImportStep {
         return ImportProblem.about(
                 META_FAILED,
                 shown,
-                "The meta value " + shown + " of the " + label(type) + " “" + AuthorNames.shortened(title)
-                        + "” could not be stored and was left out.");
+                "The meta value " + shown + " of the " + label(type) + " \u201c" + AuthorNames.shortened(title)
+                        + "\u201d could not be stored and was left out.");
     }
 
     /** The line WordPress's importer prints for a term of an item that it could not create. */

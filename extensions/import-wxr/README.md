@@ -354,6 +354,11 @@ type is not registered for. A `nav_menu` term is left out and counted, and a ter
 is reported and counted, as their definitions are. An item's first `max-item-terms` terms are read; the others are
 left out, counted (`terms_over_limit`) and reported in one line (`post_terms_over_limit`).
 
+**Templates.** A template or template part keeps its slug per theme: it is made unique among the templates of the
+theme its item names (the item's first `wp_theme` term that carries a slug, among the terms read), so the `header`
+parts of two themes both keep `header`, and each theme's `header` block finds its own (posts D47). WordPress's
+importer checks every one against the active theme, and renames another theme's `header` to `header-2`.
+
 **Meta.** Rows are added in the export's order, duplicates included. As in WordPress's importer, the rows of
 `_edit_lock`, `_wp_attached_file`, `_wp_attachment_metadata` and `_wp_font_face_file` are left out, and `_edit_last`
 names the user its author was mapped to (the value is read as a number; a row that names no author of the export is
