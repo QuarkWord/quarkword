@@ -544,6 +544,7 @@ unreadable body).
 | D59 | (no longer a difference: reserved for a navigation route difference and never used; the navigation routes and the fallback route differ only by D51's rendered content) |
 | D60 | The theme record links `wp:user-global-styles` (`/wp/v2/global-styles/<id>`, with the curie) only when a published `wp_global_styles` post exists on the site whose `wp_theme` term is named exactly the stylesheet (the newest one), for the active theme and the others alike. WordPress links the active theme always, classic themes included: its first read of the active theme by any caller who may see it (a contributor too) creates that post (title `Custom Styles`, name `wp-global-styles-<stylesheet>`). QuarkWord never writes on a read; the theme-qute module or a later global styles module may create the post at activation. |
 | D61 | (no longer a difference: reserved and never used) |
+| D62 | (no longer a difference: reserved and never used) |
 
 WordPress behaviour kept on purpose (not differences): `_fields` reduces a keyed collection by its keys
 (`/wp/v2/types?_fields=name` is `[]`), and a field below one already requested whole ends the list there
