@@ -18,8 +18,9 @@ import org.quarkword.front.Viewer;
  * <ul>
  *   <li>The Qute template is the first candidate, in list order, whose {@code qute/<name>.html} the active theme has,
  *       else its parent. Only a candidate ending in {@code .php} names one, and not when the name has an empty,
- *       {@code .} or {@code ..} segment, a backslash, a colon or a NUL, or is longer than 4,096 characters. Dot-named
- *       files are never theme files, and there is no core compatibility file.
+ *       {@code .} or {@code ..} segment, a backslash, a colon or a NUL, or is longer than 4,096 characters, and not
+ *       {@code document.php}: {@code qute/document.html} is the document shell, never a template. Dot-named files are
+ *       never theme files, and there is no core compatibility file.
  *   <li>Without block-templates support the Qute template wins, else the next getter is tried.
  *   <li>With it, the block templates of the candidates up to the Qute template's (all of them without one), each
  *       without its {@code .php} or {@code .html}, are asked of {@link BlockTemplates#find}. The first wins over the
@@ -41,6 +42,10 @@ public class TemplateResolver {
 
     private static final String PHP = ".php";
     private static final String INDEX = "index";
+
+    /** The document shell's name: {@code qute/document.html} prints the page around the template, never as one. */
+    static final String SHELL = "document";
+
     private static final String SUPPORT = "block-templates";
 
     @Inject
@@ -146,7 +151,7 @@ public class TemplateResolver {
             return Optional.empty();
         }
         String name = candidate.substring(0, candidate.length() - PHP.length());
-        if (!plainName(name)) {
+        if (!plainName(name) || name.equals(SHELL)) {
             return Optional.empty();
         }
         String path = "qute/" + name + ".html";

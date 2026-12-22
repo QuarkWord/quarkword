@@ -173,7 +173,10 @@ class BlockTemplateHtmlDbTest {
      * canvas with no template when there is none), or the template text of the {@code x-probe-template} header with
      * the id of {@code x-probe-id} (both Base64), for the viewer {@code x-probe-user} names (a visitor without it).
      * The answer carries the queued style handles in {@code x-probe-styles}.
+     * It takes the place of the theme module's page renderer.
      */
+    @Alternative
+    @Priority(1)
     @ApplicationScoped
     public static class ProbeRenderer implements FrontRenderer {
 

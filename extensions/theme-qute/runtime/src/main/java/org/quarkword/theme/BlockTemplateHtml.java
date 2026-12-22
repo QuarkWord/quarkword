@@ -93,6 +93,15 @@ public class BlockTemplateHtml {
     }
 
     /**
+     * Whether {@link #html} renders the blocks of {@code block} inside the main loop of the request's shown post
+     * (WordPress's {@code the_post()} before {@code do_blocks}): the request is singular, its main query holds exactly
+     * one post and the template's id is the active theme's.
+     */
+    public boolean inTheLoop(ResolvedTemplate.Block block, FrontRequest request) {
+        return block != null && loopPost(block.template(), request).isPresent();
+    }
+
+    /**
      * The canvas with no template content: {@code ""} for a visitor, {@code <h1>No matching template found</h1>} for a
      * logged-in viewer.
      */

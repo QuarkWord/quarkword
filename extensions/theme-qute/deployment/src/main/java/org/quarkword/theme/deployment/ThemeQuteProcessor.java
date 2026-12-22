@@ -26,13 +26,19 @@ import org.jboss.logging.Logger;
 import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
 import org.quarkword.theme.BlockTemplateHtml;
 import org.quarkword.theme.BodyClasses;
+import org.quarkword.theme.FooterContributor;
+import org.quarkword.theme.HeadContributor;
 import org.quarkword.theme.TemplateResolver;
 import org.quarkword.theme.ThemeDeclaration;
 import org.quarkword.theme.ThemeRegistry;
+import org.quarkword.theme.runtime.ActiveThemeGlobalSettings;
 import org.quarkword.theme.runtime.DeclarationException;
 import org.quarkword.theme.runtime.DeclarationReader;
 import org.quarkword.theme.runtime.DeclaredSupports;
+import org.quarkword.theme.runtime.DocumentShell;
 import org.quarkword.theme.runtime.EmptyTemplateAlert;
+import org.quarkword.theme.runtime.PageAssembler;
+import org.quarkword.theme.runtime.QuteFiles;
 import org.quarkword.theme.runtime.RecordedTheme;
 import org.quarkword.theme.runtime.RecordedThemes;
 import org.quarkword.theme.runtime.RegistryThemes;
@@ -40,6 +46,7 @@ import org.quarkword.theme.runtime.ThemeBlockTemplates;
 import org.quarkword.theme.runtime.ThemeBuildConfig;
 import org.quarkword.theme.runtime.ThemeConfig;
 import org.quarkword.theme.runtime.ThemeOptionsSeed;
+import org.quarkword.theme.runtime.ThemePageRenderer;
 import org.quarkword.theme.runtime.ThemePageTemplates;
 import org.quarkword.theme.runtime.ThemeRecorder;
 import org.quarkword.theme.runtime.ThemeTemplatePartFiles;
@@ -84,7 +91,20 @@ class ThemeQuteProcessor {
                 ThemePageTemplates.class,
                 BlockTemplateHtml.class,
                 EmptyTemplateAlert.class,
-                BodyClasses.class);
+                BodyClasses.class,
+                ThemePageRenderer.class,
+                PageAssembler.class,
+                DocumentShell.class,
+                QuteFiles.class,
+                ActiveThemeGlobalSettings.class,
+                HeadContributor.class,
+                FooterContributor.class);
+    }
+
+    /** QuarkWord's own document shell, read from the class path when the application starts. */
+    @BuildStep
+    NativeImageResourceBuildItem documentShell() {
+        return new NativeImageResourceBuildItem(DocumentShell.BUILT_IN);
     }
 
     /** A jar holding themes is an application archive, with or without a Jandex index. */

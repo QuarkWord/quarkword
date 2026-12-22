@@ -15,7 +15,9 @@ import io.quarkus.test.QuarkusExtensionTest;
 import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
 import io.vertx.core.http.HttpServerRequest;
+import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Inject;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -136,7 +138,10 @@ class BodyClassesDbTest {
      * Answers a front-end page with its body classes, space-separated, for the request's viewer; the extra classes are
      * the Base64 text of {@code x-probe-extra} (split as WordPress splits a text) or the Base64 JSON list of
      * {@code x-probe-extras}.
+     * It takes the place of the theme module's page renderer.
      */
+    @Alternative
+    @Priority(1)
     @ApplicationScoped
     public static class ProbeRenderer implements FrontRenderer {
 

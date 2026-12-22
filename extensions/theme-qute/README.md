@@ -435,8 +435,9 @@ canvas with no template, or nothing. It tries the getters of the template hierar
   active theme, else of its parent (`page-templates/full.php` is `qute/page-templates/full.html`). The first candidate
   in list order that has one gives the getter's Qute template. A candidate ending in `.html` or without an extension
   names none, nor does a name with an empty, `.` or `..` segment, a backslash or a colon (D9), a NUL byte (WordPress
-  finds no file either) or more than 4,096 characters. A `.php` file is never read, dot-named files are never
-  templates (D7), and there is no core compatibility file.
+  finds no file either) or more than 4,096 characters, nor does `document.php`: `qute/document.html` is the document
+  shell ("Rendering a page"). A `.php` file is never read, dot-named files are never templates (D7), and there is no
+  core compatibility file.
 - Without block-templates support (no block templates and no `theme.json`, in the theme or its parent) the Qute
   template wins, and a getter without one passes to the next: stored templates are never used.
 - With it, the block templates of the candidates up to and including the Qute template's (all of them without one),
@@ -496,6 +497,49 @@ canvas prints for a resolved block template.
   template; for a template file, the edit screen of the page's global post (`/wp-admin/post.php?post={id}&action=edit`)
   when there is one the viewer may edit; otherwise an empty address. QuarkWord has neither screen yet: the Site Editor
   address answers nothing until a site editor exists, an open gap.
+
+### Rendering a page
+
+With the theme module the front end's pages come from the active theme: `ThemePageRenderer` is the front module's
+renderer (its own minimal page steps aside), and it prints a page as WordPress does, the body first.
+- A `HEAD` request gets its status and headers and no body; nothing is rendered, as WordPress stops before the
+  template.
+- The template is resolved ("Choosing the template"). When the attachment getter's template wins, WordPress's
+  `prepend_attachment` filter is taken off `the_content` for the rest of the request (core's `RemovedFilters`), so an
+  attachment template shows the attachment's content without the media module's markup; a page whose `single`
+  template wins keeps it.
+- The body: a block template through `BlockTemplateHtml` ("Rendering a block template"); the block canvas with no
+  template, `""` for a visitor and `<h1>No matching template found</h1>` for a logged-in viewer; a Qute template
+  rendered with no data, so a file that names a value fails (see below). A classic theme with no template for the
+  request, whose only index is an `index.php` presence file, answers an empty page, with no document, head or footer
+  (D14).
+- Before the body renders, the request's render scope notes the page's render context: the site, the request's scheme
+  and host, the posts the visitor's post-password cookie unlocks, and the main loop when the template's blocks render
+  in it, so the first large image of a singular page's content gets `fetchpriority="high"` as in WordPress.
+- Then the head and the footer: every `HeadContributor` bean (WordPress's `wp_head` callbacks) and every
+  `FooterContributor` bean (`wp_footer`), each asked once, in the order of its `PagePosition` (the hook priority, then
+  the rank within it: WordPress's registration order), its markup printed as it is given. Rendering the body first
+  means every style a block queued, every id it took and every count it made is there when the head prints, as on
+  WordPress's block canvas.
+- Then the document around them: the theme's `qute/document.html`, else its parent's, else QuarkWord's own shell, which
+  prints the bytes of WordPress's block canvas (`template-canvas.php`):
+  `<!DOCTYPE html>`, `<html lang="en-US">`, `<head>`, a tab and `<meta charset="UTF-8" />`, a tab and the head, then
+  `</head>`, an empty line, `<body class="…">`, the body-open markup, the body and the footer, each on its own line.
+  A theme's shell is a Qute file that gets the page's data: `lang` (the whole `lang="…"` attribute: the site's
+  `WPLANG` option, `en_US` when empty, with `_` written `-`), `charset` (the `blog_charset` option, `UTF-8` when
+  empty), `head`, `bodyClass` (the body classes joined by one space), `bodyOpen` (empty for now), `body` and `footer`.
+  Every value is already escaped as WordPress escapes it at that place and prints as it is; text a shell writes
+  itself goes through Qute's HTML escaping. No locale reads right to left, so `dir="rtl"` never prints.
+- `qute/document.html` is the shell's name, never a template: a candidate `document.php` (a stored
+  `_wp_page_template`, an attachment whose type names it) passes to the next candidate, as if the file were absent.
+  WordPress has no shell file, so a classic theme there could use `document.php` as a template.
+- While the theme module is present, whether the theme has a `theme.json` (`wp_theme_has_theme_json()`) follows the
+  site's active theme: true when the theme or its parent has one, so a group block prints no inner container under
+  such a theme, as in WordPress. The merged global settings and styles are still WordPress's defaults; merging the
+  theme's own is not done yet.
+- A Qute file (a template or a shell) that does not parse or fails to render (a value or method its data does not
+  have) answers 500 with an empty body, and one error naming the theme and the file is logged (D15). A file is parsed
+  once per theme and path; nothing else is kept between pages.
 
 ### Body and post classes
 
@@ -665,3 +709,5 @@ This one is read when the application starts:
 | D10 | An entry of a `templateParts` or `customTemplates` list in `theme.json` whose `name` is a list or an object is skipped, and a `customTemplates` entry whose `postTypes` is neither a list nor an object (a text, for one) applies to `page`. WordPress fails with a type error on each: on the name as soon as it reads the list, and on such a `postTypes` when it lists the page templates. |
 | D11 | (no longer a difference: reserved and never used) |
 | D12 | (no longer a difference: reserved and never used) |
+| D14 | A classic theme whose index is an `index.php` presence file and that has no Qute template for the request renders an empty 200 page. WordPress runs that PHP file. PHP themes are not run, a design non-goal. |
+| D15 | A Qute file of the theme (a template or `qute/document.html`) that does not parse or fails to render answers 500 with an empty body and an error log naming the theme and the file. WordPress stops on a PHP error in a theme file with its critical-error page. |
