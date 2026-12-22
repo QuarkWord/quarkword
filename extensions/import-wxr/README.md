@@ -808,6 +808,7 @@ WordPress's importer case by case in the module's own tests, from recorded runs.
 | D68 | An export that lists more than `quarkword.import.max-definitions` authors and term definitions together (100,000 unless set) fails before anything is written (`quarkword_import_too_many_definitions`). WordPress has no limit: it reads any number into memory. |
 | D69 | An attachment's alternative text (its `_wp_attachment_image_alt` meta) is stored as the media library stores alternative text, cleaned as a text field: tags are stripped (`Alt <b>&</b>` becomes `Alt &`). WordPress's importer stores the meta as the export has it. |
 | D70 | An import that leaves the site without a published navigation menu ends by creating the fallback menu: a published `wp_navigation` "Navigation" holding a page list, authored by the importing user (when that user may create menus). WordPress's importer creates no menu; WordPress creates the same menu later, during the first page view of a navigation without one, which a QuarkWord page view never does (core-blocks D69). The site's pages show the same navigation either way; the difference is when the stored menu appears (`/wp/v2/navigation` lists it right after the import). |
+| D71 | (no longer a difference: reserved and never used) |
 
 ## Source policy
 

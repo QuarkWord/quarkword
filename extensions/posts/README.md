@@ -184,8 +184,8 @@ A save follows `wp_insert_post` and `wp_update_post`:
   the theme is the active stylesheet, or the one the caller names with `templateTheme` (D47); on update it is the
   post's first `wp_theme` term by name, else the active stylesheet. The `TemplateSlugScope` bean decides; the
   taxonomy module provides it, and without it a template is checked against every post of its type. A post saved
-  outside the trash takes its slug from trashed posts of
-  the searchable types that hold it: they get the `__trashed` suffix and keep their slug in `_wp_desired_post_slug`.
+  outside the trash takes its slug from trashed posts of the searchable types that hold it: they get the `__trashed`
+  suffix and keep their slug in `_wp_desired_post_slug`.
   A published post of a flat type records its previous slug and day in `_wp_old_slug` and `_wp_old_date`.
 - **Dates.** A post date is stored once, as the GMT instant, to the second; while a draft, pending or auto-draft post
   has no GMT date its date floats and its local date is its modification time. Local dates convert with the site's
@@ -679,6 +679,7 @@ for a save. A lock refresh therefore takes the site's post lock for a moment eve
 | D45 | A seeded random order (`orderby` holding `RAND(n)`) is random in QuarkWord: the same seed gives a different order on each query, where WordPress's MySQL `RAND(n)` gives the same order every time. A seed would need a per-database form (PostgreSQL seeds its generator per session, not per expression), and a repeatable random order serves no reader. |
 | D46 | (no longer a difference: reserved and never used) |
 | D47 | A new template or template part whose caller names its theme (`PostChanges.templateTheme`; the importer names the theme of the item's `wp_theme` term) is made unique among that theme's templates. WordPress's insert checks it against the active theme, since the new post has no term yet: a part imported for another theme is renamed when the active theme has one of that name (`header` becomes `header-2`, which no `header` block then finds), and one whose name its own theme already holds keeps it until the next save renames it. |
+| D48 | (no longer a difference: reserved and never used) |
 
 The parity tests (`-Pwp-parity`) compare slugs, slug truncation, keys, post type and status registration, local and
 GMT date conversions, the save filters of titles, content and excerpts, and the search tokenizer with WordPress
