@@ -11,7 +11,7 @@
   <artifactId>quarkword-it-theme</artifactId>
 
   <name>QuarkWord :: Integration tests :: Theme</name>
-  <description>A network whose themes are packaged in the application (the theme module), with WordPress's REST API (wp/v2), the front module and the content modules: the installed themes, each site's active theme, the theme files and the block editor's theme settings, tested over HTTP with Keycloak tokens in JVM mode and as a native executable.</description>
+  <description>A network whose themes are packaged in the application (the theme module), with WordPress's REST API (wp/v2), the front module, the content modules and the core blocks: the installed themes, each site's active theme, the theme files, the block editor's theme settings, the template a request resolves to and the theme's template parts, tested over HTTP with Keycloak tokens in JVM mode and as a native executable.</description>
 
   <properties>
     <automatic.module.name>org.quarkword.it.theme</automatic.module.name>
@@ -46,6 +46,20 @@
     <dependency>
       <groupId>org.quarkword</groupId>
       <artifactId>quarkword-taxonomy</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-core-blocks</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- WordPress's core block data (GPL), here from the test module that extracts it from the pinned release: the
+         data jar of the themes repository is not published. Without it no core block type is registered, so a
+         template-part block would render nothing. At compile scope so the packaged and native applications hold it
+         too; this application is never published or deployed. -->
+    <dependency>
+      <groupId>org.quarkword.testing</groupId>
+      <artifactId>quarkword-test-wp-core-blocks</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>
@@ -177,6 +191,19 @@
     <dependency>
       <groupId>org.quarkword</groupId>
       <artifactId>quarkword-blocks-render-deployment</artifactId>
+      <version>${project.version}</version>
+      <type>pom</type>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-core-blocks-deployment</artifactId>
       <version>${project.version}</version>
       <type>pom</type>
       <scope>test</scope>

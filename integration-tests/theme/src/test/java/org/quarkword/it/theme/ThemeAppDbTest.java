@@ -21,7 +21,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /**
- * A network whose eight themes are packaged in the application, over HTTP with real Keycloak tokens: JVM mode here,
+ * A network whose ten themes are packaged in the application, over HTTP with real Keycloak tokens: JVM mode here,
  * the packaged application in {@code ThemeAppIT}, a native executable in CI. The main site is {@code localhost} at
  * {@code /} and keeps the default theme {@code qwa-classic}; a test that switches a theme does it on a new site in a
  * subdirectory, as WordPress's theme switch does, by writing the site's {@code stylesheet} and {@code template}
@@ -62,7 +62,7 @@ class ThemeAppDbTest {
     void servesTheInstalledThemes() {
         // every installed theme, in the order WordPress lists them (by the bytes of <stylesheet>/style.css)
         Response all = as("alice").get("/wp-json/wp/v2/themes");
-        all.then().statusCode(200).header("X-WP-Total", "8").header("X-WP-TotalPages", "1");
+        all.then().statusCode(200).header("X-WP-Total", "10").header("X-WP-TotalPages", "1");
         assertThat(stylesheets(all))
                 .containsExactly(
                         "qwa-block:inactive",
@@ -72,7 +72,9 @@ class ThemeAppDbTest {
                         "qwa-headers:inactive",
                         "qwa-noname:inactive",
                         "qwa-sup:inactive",
-                        "qwa-\u00e9:inactive");
+                        "qwa-\u00e9:inactive",
+                        "qwhybrid:inactive",
+                        "qwhybridkid:inactive");
         // the active theme's record, as WordPress answers it for the same theme
         Response item = as("alice").get("/wp-json/wp/v2/themes/qwa-classic");
         item.then().statusCode(200).header("Allow", "GET");
