@@ -72,8 +72,9 @@ import org.quarkword.theme.runtime.ThemePageRenderer;
  * loader, the attachment template taking WordPress's {@code prepend_attachment} off, requests that share nothing, and
  * broken Qute files. Each expected value is what WordPress printed for the same theme files, rows and request (the
  * host, ids and upload folder written as this test's own); the head holds the theme module's viewport, robots, title
- * and link run (REST API links, canonical link, shortlink) with the test's own items around them, and the footer only
- * the test's items: markers in place of the rest of WordPress's {@code wp_head} and {@code wp_footer} output. The
+ * and link run (REST API links, canonical link, shortlink) with the test's own items around them, and the footer the
+ * speculation rules between the test's items: markers in place of the rest of WordPress's {@code wp_head} and
+ * {@code wp_footer} output. The
  * block canvas's head also holds its style queue as WordPress prints it with every stylesheet linked (the application's
  * inline budget is 0), without WordPress's global styles, which are not printed yet: the bytes from
  * {@code <style id="global-styles-inline-css">} through its {@code </style>} and the one line feed after it are removed
@@ -178,8 +179,18 @@ class ThemePageRendererDbTest {
                 + "/wp-content/themes/qwshellq/style.css?ver=1.0' media='all' />\n";
     }
 
-    /** The test's footer items, in the order of their positions. */
-    static final String FOOTER = "<!-- first -->\n<!-- late -->\n";
+    /**
+     * The footer of a visitor's page on {@code theme}: the test's item of priority 9, WordPress's speculation rules (as
+     * printed for the test themes, the theme's folder in the paths), the test's item of priority 20.
+     */
+    static String footer(String theme) {
+        return "<!-- first -->\n<script type=\"speculationrules\">\n{\"prefetch\":[{\"source\":\"document\",\"where\":"
+                + "{\"and\":[{\"href_matches\":\"/*\"},{\"not\":{\"href_matches\":[\"/wp-*.php\",\"/wp-admin/*\","
+                + "\"/wp-content/uploads/*\",\"/wp-content/*\",\"/wp-content/plugins/*\",\"/wp-content/themes/" + theme
+                + "/*\",\"/*\\\\?(.+)\"]}},{\"not\":{\"selector_matches\":\"a[rel~=\\\"nofollow\\\"]\"}},{\"not\":"
+                + "{\"selector_matches\":\".no-prefetch, .no-prefetch a\"}}]},\"eagerness\":\"conservative\"}]}\n"
+                + "</script>\n<!-- late -->\n";
+    }
 
     /** The canvas document up to the body of the single post of {@code site}. */
     static String canvasOpen(Site site) {
@@ -192,7 +203,13 @@ class ThemePageRendererDbTest {
                 + "</head>\n\n";
     }
 
-    static final String CANVAS_CLOSE = "\n" + FOOTER + "</body>\n</html>\n";
+    /** The footer of a logged-in viewer's page: no speculation rules between the test's items. */
+    static final String LOGGED_IN_FOOTER = "<!-- first -->\n<!-- late -->\n";
+
+    /** The end of a canvas document on {@code theme}. */
+    static String canvasClose(String theme) {
+        return "\n" + footer(theme) + "</body>\n</html>\n";
+    }
 
     static final String GROUP = "<!-- wp:group --><div class=\"wp-block-group\"><p>x</p></div><!-- /wp:group -->";
 
@@ -348,13 +365,13 @@ class ThemePageRendererDbTest {
         }
     }
 
-    /** A {@code wp_footer} item at priority 10, which prints before the one at priority 20. */
+    /** A {@code wp_footer} item at priority 9, which prints before WordPress's priority 10 and the one at priority 20. */
     @ApplicationScoped
     public static class FooterFirst implements FooterContributor {
 
         @Override
         public PagePosition position(PageContext page) {
-            return new PagePosition(10, 0);
+            return new PagePosition(9, 0);
         }
 
         @Override
@@ -467,7 +484,7 @@ class ThemePageRendererDbTest {
                         + " 768w, " + u + "sunset.png 1200w\" sizes=\"(max-width: 1024px) 100vw, 1024px\" />"
                         + "</figure>\n</div></main>\n\n<footer class=\"wp-block-template-part\"><p"
                         + " class=\"wp-block-site-tagline\">Just another test site</p>\n</footer>\n</div>"
-                        + CANVAS_CLOSE);
+                        + canvasClose("qwcanvas"));
     }
 
     @Test
@@ -480,7 +497,7 @@ class ThemePageRendererDbTest {
                         + "</head>\n<body class=\"wp-singular post-template-default single single-post postid-"
                         + site.first.value() + " single-format-standard wp-theme-qwshellq\">\n<header"
                         + " class=\"site-header\"><p class=\"site-title\">QW Shell Qute</p></header>\nqwshellq qute"
-                        + " index\n" + FOOTER + "</body>\n</html>\n");
+                        + " index\n" + footer("qwshellq") + "</body>\n</html>\n");
     }
 
     @Test
@@ -523,11 +540,11 @@ class ThemePageRendererDbTest {
         String visitor = json.get(SINGLE, 0, "").text();
         assertThat(visitor)
                 .startsWith(canvasOpen(json, classicStyles(json.home, false)) + "<body class=\"")
-                .endsWith("\">\n\n\n" + FOOTER + "</body>\n</html>\n");
+                .endsWith("\">\n\n\n" + footer("qwjsonphp") + "</body>\n</html>\n");
         String admin = json.get(SINGLE, json.admin, "").text();
         assertThat(admin)
                 .startsWith(canvasOpen(json, classicStyles(json.home, false)) + "<body class=\"")
-                .endsWith("\">\n\n<h1>No matching template found</h1>" + CANVAS_CLOSE);
+                .endsWith("\">\n\n<h1>No matching template found</h1>\n" + LOGGED_IN_FOOTER + "</body>\n</html>\n");
         // a classic theme with no template for the request prints nothing at all
         RawHttp.Answer none = site("qwphponly", "qwphponly").get(SINGLE, 0, "");
         assertThat(none.status()).isEqualTo(200);
@@ -547,13 +564,13 @@ class ThemePageRendererDbTest {
         site.meta(site.about, "{\"_wp_page_template\": [\"document.php\"]}");
         RawHttp.Answer page = site.get("/about/", 0, "");
         assertThat(page.status()).isEqualTo(200);
-        assertThat(page.text()).contains("</header>\nqwshellq qute index\n" + FOOTER + "</body>");
+        assertThat(page.text()).contains("</header>\nqwshellq qute index\n" + footer("qwshellq") + "</body>");
         // an attachment whose type names document.php among its candidates
         site.option("wp_attachment_pages_enabled", TextNode.valueOf("1"));
         PostId file = site.attachment("letter", "document/x");
         RawHttp.Answer attachment = site.follow("/?attachment_id=" + file.value());
         assertThat(attachment.status()).isEqualTo(200);
-        assertThat(attachment.text()).contains("</header>\nqwshellq qute index\n" + FOOTER + "</body>");
+        assertThat(attachment.text()).contains("</header>\nqwshellq qute index\n" + footer("qwshellq") + "</body>");
     }
 
     @Test
@@ -630,7 +647,9 @@ class ThemePageRendererDbTest {
         assertThat(missing.body()).isEmpty();
         assertThat(errors).singleElement().asString().contains("qwbroken").contains("qute/page.html");
         // the slot that works, in the built-in shell
-        assertThat(site.get("/", 0, "").text()).contains("<body class=\"").contains("\">\n\nok\n\n" + FOOTER);
+        assertThat(site.get("/", 0, "").text())
+                .contains("<body class=\"")
+                .contains("\">\n\nok\n\n" + footer("qwbroken"));
         // a shell calling a method its value does not have
         Site shell = site("qwbrokenshell", "qwbrokenshell");
         errors.clear();
@@ -658,7 +677,7 @@ class ThemePageRendererDbTest {
         // the file is back: the next request reads and renders it
         RawHttp.Answer back = site.get(SINGLE, 0, "");
         assertThat(back.status()).isEqualTo(200);
-        assertThat(back.text()).contains("\">\n\ndisk single\n\n" + FOOTER);
+        assertThat(back.text()).contains("\">\n\ndisk single\n\n" + footer("qwdisk"));
     }
 
     /** What the probe head item printed. */

@@ -54,6 +54,7 @@ public class BlockCanvasStyles {
         }
         assets.storedStyleCss().forEach((handle, css) -> added.put(handle, List.of(css)));
         Map<String, String> inlined = printer.inline(handles, page.siteUrl(), printer.limit(), printed.handles());
+        printed.inlined(inlined.keySet());
         return printer.print(handles, page.siteUrl(), inlined, printed.handles(), added);
     }
 
@@ -78,12 +79,17 @@ public class BlockCanvasStyles {
             added.put(AssetCollector.AUTO_SIZES_HANDLE, List.of(AssetCollector.AUTO_SIZES_CSS));
         }
         Map<String, String> inlined = printer.inline(handles, page.siteUrl(), printer.limit(), printed.handles());
+        printed.inlined(inlined.keySet());
         return printer.print(handles, page.siteUrl(), inlined, printed.handles(), added);
     }
 
     /**
      * The late styles a block theme's page prints in its footer ({@code print_late_styles}): the handles queued that
-     * the head did not print, in queue order, each a file; {@code ""} outside a request and outside any render.
+     * the head did not print, in queue order, each a file, except that the ones the page's body had queued may be
+     * inlined, as {@code wp_maybe_inline_styles} runs again at {@code wp_footer} priority 1 with a fresh budget over
+     * every queued handle that still has its file: the stylesheets the head linked count again, smallest first, and
+     * the pass stops at the first that would pass the budget (a handle queued while the footer prints comes after it
+     * and stays a file); {@code ""} outside a request and outside any render.
      */
     public String late(PageContext page) {
         RenderScope scope;
@@ -100,6 +106,25 @@ public class BlockCanvasStyles {
                 handles.add(handle);
             }
         }
-        return printer.print(handles, page.siteUrl(), Map.of(), printed.handles());
+        // wp_maybe_inline_styles at wp_footer 1: every queued handle that still has its file, the head's linked ones
+        // included (they use up the budget again), then the late handles the body queued; only the late ones print
+        List<String> body = printed.bodyQueue().orElse(List.of());
+        List<String> candidates = new ArrayList<>();
+        for (String handle : printed.handles()) {
+            if (!printed.inlined().contains(handle)) {
+                candidates.add(handle);
+            }
+        }
+        List<String> early = new ArrayList<>();
+        for (String handle : handles) {
+            if (body.contains(handle)) {
+                early.add(handle);
+                candidates.add(handle);
+            }
+        }
+        Map<String, String> inlined =
+                new LinkedHashMap<>(printer.inline(candidates, page.siteUrl(), printer.limit(), printed.inlined()));
+        inlined.keySet().retainAll(early);
+        return printer.print(handles, page.siteUrl(), inlined, printed.handles());
     }
 }

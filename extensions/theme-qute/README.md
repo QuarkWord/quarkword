@@ -713,8 +713,11 @@ request's queue, inline CSS or printed handles reaches another request.
 A block theme's page that a Qute template prints gets the head WordPress prints before the content renders:
 `wp-img-auto-sizes-contain`, `wp-block-library` and the theme's declared styles. The block styles the content queued
 print in the footer as late styles (`wp_footer` priority 20, `print_late_styles`): each handle the head did not print,
-in queue order, as a file. The block-support styles the content stored are not printed, as WordPress prints none it
-stores after its head.
+in queue order. The handles the content queued may print inline, as WordPress's `wp_maybe_inline_styles` runs again
+at `wp_footer` priority 1 with a fresh budget over every queued stylesheet that still has its file: the ones the head
+linked count again, smallest first, and the pass stops at the first that would pass the budget, so a head link can
+keep a late style a file. A handle queued while the footer prints stays a file.
+The block-support styles the content stored are not printed, as WordPress prints none it stores after its head.
 
 A classic theme's page, Qute or block canvas alike, is printed in the shape WordPress 7.1's hoist leaves it.
 WordPress prints a classic head before the content, captures the styles queued later and moves them into the head when
@@ -736,9 +739,39 @@ rewriting printed markup:
 
 The inline budget applies twice there, as in WordPress: to the head's queue, then to the late handles the body queued;
 handles queued in the footer stay files. The bare support style tags blocks add on a classic theme's page belong to
-its footer, where WordPress prints them; the footer does not print them yet. A theme declaring `wp-block-styles` gets
+its footer, where WordPress prints them ("The footer"). A theme declaring `wp-block-styles` gets
 each rendered core block's `wp-block-{name}-theme` stylesheet after its style on a block theme's canvas; a classic
 theme's pages get none, as in WordPress.
+
+### The footer
+
+The footer is every `FooterContributor` bean and every item the page's blocks added to `wp_footer` while rendering,
+printed as WordPress's `wp_footer` prints them: by priority, the beans of one priority in their order, then the added
+items of that priority in the order they were added.
+- At priority 0, the playlist templates the first playlist of the page adds.
+- On a classic theme's page, the bare support style tags blocks add, at their own priority (1 before the speculation
+  rules, 10 after the items below); a block theme prints them in its head.
+- At priority 10, first the speculation rules (`SpeculationRules`): for a visitor (no logged-in viewer) of a site
+  with a `permalink_structure`, `<script type="speculationrules">`, a line feed, the rule, a line feed and
+  `</script>`. The one `document` rule matches every link under the home path except the site's `wp-*.php` files and
+  `wp-admin`, the uploads, content and plugins folders, the active theme's and its parent's folders (the active
+  theme's first), links with a query string, `rel="nofollow"` links and links marked `.no-prefetch` or
+  `.no-prerender`. Each path is its URL's path (PHP's `parse_url`), the characters `\ + * ? : { } ( )` escaped with a
+  backslash and, with a colon in it, wrapped in braces; a path listed twice is listed once. The mode and eagerness
+  are `quarkword.theme.speculation.mode` and `.eagerness` ("Configuration"). The JSON is written as WordPress writes
+  it: `<` and `>` as `\u003C` and `\u003E`, `&` and `'` as they are, slashes unescaped and every character outside
+  ASCII as a `\uXXXX` escape. The uploads path is the site's `wp-content/uploads`, an open gap in two cases: on a
+  network site other than the main one WordPress excludes `…/wp-content/uploads/sites/<id>/*` where QuarkWord excludes
+  `…/wp-content/uploads/*`, and a storage serving uploads under another address is not reflected.
+- Then the duotone SVG filters the page's blocks used (`DuotoneFilters`), each once, first use first.
+- Then the items the blocks added at priority 10, in the order they were added: the image lightbox's overlay, a
+  classic theme's support style tags.
+- At priority 20, a block theme's late styles ("Where styles print"); a classic theme's are in its head.
+
+Script tags, script modules, the import map, module preloads and module data print nothing yet: their files come
+with the assets module (an open gap), so the footer has none of WordPress's footer scripts, the interactivity
+module's script and data, or the playlist's scripts. The emoji settings and loader scripts and the admin bar's markup
+are not printed (D13). There are no `wp_footer` or `wp_speculation_rules_*` hooks yet.
 
 ### Page templates
 
@@ -862,6 +895,8 @@ These are read when the application starts:
 |---|---|---|
 | `quarkword.theme.asset-cache-control` | `public, max-age=31536000, immutable` | The `Cache-Control` header of every theme file served under `/wp-content/themes/`. An empty value sends none. A value with a control character fails the start. |
 | `quarkword.theme.inline-styles-limit` | `40000` | The most bytes of stylesheets a page prints inline in place of links (WordPress's `styles_inline_size_limit`); `0` links every stylesheet. A negative value fails the start. |
+| `quarkword.theme.speculation.mode` | `auto` | The speculation rules' mode: `prefetch`, `prerender`, or `auto` for WordPress's default, `prefetch`. Any other value fails the start. |
+| `quarkword.theme.speculation.eagerness` | `auto` | The speculation rules' eagerness: `conservative`, `moderate`, `eager`, or `auto` for WordPress's default, `conservative`. Any other value fails the start, `immediate` included, which WordPress refuses for these rules (it prints its default instead). |
 
 ## Differences from WordPress
 
@@ -879,6 +914,6 @@ These are read when the application starts:
 | D10 | An entry of a `templateParts` or `customTemplates` list in `theme.json` whose `name` is a list or an object is skipped, and a `customTemplates` entry whose `postTypes` is neither a list nor an object (a text, for one) applies to `page`. WordPress fails with a type error on each: on the name as soon as it reads the list, and on such a `postTypes` when it lists the page templates. |
 | D11 | (no longer a difference: reserved and never used) |
 | D12 | (no longer a difference: reserved and never used) |
-| D13 | The design non-goals WordPress prints and QuarkWord does not. In the head: the RSD link (`<link rel="EditURI" type="application/rsd+xml" title="RSD" href="…/xmlrpc.php?rsd" />`, on the REST links' line), the generator meta (`<meta name="generator" content="WordPress 7.1.3" />`), the oEmbed discovery link of a singular page and the oEmbed host script, and the emoji styles (`wp-emoji-styles-inline-css`) and detection script. The admin bar: its `dashicons` and `admin-bar` styles, its markup at body open and the `admin-bar no-customize-support` body classes. Without the RSD link the canonical link, or the next item of the head, follows the REST links on the same line, as WordPress prints it once those items are removed. Design non-goals: emoji, the generator, RSD, oEmbed discovery and the admin bar. |
+| D13 | The design non-goals WordPress prints and QuarkWord does not. In the head: the RSD link (`<link rel="EditURI" type="application/rsd+xml" title="RSD" href="…/xmlrpc.php?rsd" />`, on the REST links' line), the generator meta (`<meta name="generator" content="WordPress 7.1.3" />`), the oEmbed discovery link of a singular page and the oEmbed host script, and the emoji styles (`wp-emoji-styles-inline-css`) and detection script. The admin bar: its `dashicons` and `admin-bar` styles, its markup at body open (or, for a theme that never opens the body, in the footer at `wp_footer` priority 1000) and the `admin-bar no-customize-support` body classes. At the end of the footer: the emoji settings (`<script id="wp-emoji-settings" type="application/json">`) and the emoji loader module script. Without the RSD link the canonical link, or the next item of the head, follows the REST links on the same line, as WordPress prints it once those items are removed. Design non-goals: emoji, the generator, RSD, oEmbed discovery and the admin bar. |
 | D14 | A classic theme whose index is an `index.php` presence file and that has no Qute template for the request renders an empty 200 page. WordPress runs that PHP file. PHP themes are not run, a design non-goal. |
 | D15 | A Qute file of the theme (a template or `qute/document.html`) that does not parse or fails to render answers 500 with an empty body and an error log naming the theme and the file. WordPress stops on a PHP error in a theme file with its critical-error page. |

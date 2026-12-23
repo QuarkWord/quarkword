@@ -9,13 +9,14 @@ import org.quarkword.blocksrender.RenderScope;
 
 /**
  * What one request's page has printed of its styles: the handles printed (WordPress's {@code wp_styles()->done}), so
- * a later print skips them, whether the block rules of the duotone support were stored, the handles the page's body
+ * a later print skips them, the ones it printed inline, whether the block rules of the duotone support were stored, the handles the page's body
  * had queued when it finished rendering, and the styles a classic theme's page prints just before {@code </head>}. It
  * lives in the request's render scope and ends with it.
  */
 public final class PrintedStyles {
 
     private final Set<String> handles = new LinkedHashSet<>();
+    private final Set<String> inlined = new LinkedHashSet<>();
     private boolean blockRulesStored;
     private List<String> bodyQueue;
     private String beforeHeadEnd = "";
@@ -31,6 +32,18 @@ public final class PrintedStyles {
     /** The printed handles, in print order; a print adds to it. */
     public Set<String> handles() {
         return handles;
+    }
+
+    /** The handles the head printed inline (WordPress set their {@code src} to false), in print order. */
+    Set<String> inlined() {
+        return inlined;
+    }
+
+    /** Notes handles the head printed inline. */
+    void inlined(Set<String> printedInline) {
+        if (printedInline != null) {
+            inlined.addAll(printedInline);
+        }
     }
 
     /** Notes the handles the page's body had queued when it finished rendering, in queue order. */

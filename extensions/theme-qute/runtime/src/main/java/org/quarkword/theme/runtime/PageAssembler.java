@@ -23,7 +23,9 @@ import org.quarkword.theme.PagePosition;
  * <p>Items the page's rendering added to a hook print after every bean of their priority, in the order they were
  * added, as a callback added while the body renders comes after the ones registered before: on the block canvas of a
  * block theme, the bare support style tags ({@code wp_enqueue_block_support_styles}) print in the head at their
- * priority.
+ * priority; on any page the footer markup blocks added (the playlist templates at priority 0, the image lightbox's
+ * overlay at 10) prints in the footer at its priority, and on a classic theme's page the support style tags join it
+ * there, in the one order the two were added in.
  */
 @ApplicationScoped
 public class PageAssembler {
@@ -49,7 +51,20 @@ public class PageAssembler {
 
     /** The markup {@code wp_footer} prints for {@code page}. */
     public String footer(PageContext page) {
-        return joined(footers, page, FooterContributor::position, FooterContributor::footer, List.of());
+        return joined(footers, page, FooterContributor::position, FooterContributor::footer, renderTimeFooter(page));
+    }
+
+    /**
+     * The footer items the page's rendering added: the footer markup and, on a classic theme, the support style tags,
+     * in the order they were added.
+     */
+    private List<AssetCollector.Timed> renderTimeFooter(PageContext page) {
+        try {
+            return renders.scope().assets().footerItems(!page.blockTheme());
+        } catch (IllegalStateException e) {
+            // outside a request and outside any render nothing was rendered
+            return List.of();
+        }
     }
 
     /** The head items the page's rendering added: the support style tags on a block theme's canvas. */

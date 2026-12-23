@@ -26,4 +26,26 @@ public interface ThemeConfig {
      */
     @WithDefault("40000")
     int inlineStylesLimit();
+
+    /** The speculation rules every page prints for a visitor, WordPress's {@code wp_get_speculation_rules}. */
+    Speculation speculation();
+
+    /** The mode and eagerness of the speculation rules. */
+    interface Speculation {
+
+        /**
+         * {@code prefetch}, {@code prerender}, or {@code auto} for WordPress's default ({@code prefetch}). Any other value
+         * stops the start.
+         */
+        @WithDefault("auto")
+        String mode();
+
+        /**
+         * {@code conservative}, {@code moderate}, {@code eager}, or {@code auto} for WordPress's default
+         * ({@code conservative}). Any other value stops the start, {@code immediate} included, which WordPress refuses
+         * for the rule it prints on every page.
+         */
+        @WithDefault("auto")
+        String eagerness();
+    }
 }

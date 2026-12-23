@@ -51,7 +51,9 @@ import org.quarkword.theme.runtime.ThemePageRenderer;
 import org.quarkword.theme.runtime.ThemePageTemplates;
 import org.quarkword.theme.runtime.ThemeRecorder;
 import org.quarkword.theme.runtime.ThemeTemplatePartFiles;
+import org.quarkword.theme.runtime.footer.DuotoneFilters;
 import org.quarkword.theme.runtime.footer.LateStyles;
+import org.quarkword.theme.runtime.footer.SpeculationRules;
 import org.quarkword.theme.runtime.head.CanonicalLink;
 import org.quarkword.theme.runtime.head.CustomBackgroundStyles;
 import org.quarkword.theme.runtime.head.CustomLogoStyles;
@@ -136,7 +138,9 @@ class ThemeQuteProcessor {
                 HoistedStyles.class,
                 BlockRegistryOrder.class,
                 HeadEndStyles.class,
-                LateStyles.class);
+                LateStyles.class,
+                SpeculationRules.class,
+                DuotoneFilters.class);
     }
 
     /** QuarkWord's own document shell, read from the class path when the application starts. */

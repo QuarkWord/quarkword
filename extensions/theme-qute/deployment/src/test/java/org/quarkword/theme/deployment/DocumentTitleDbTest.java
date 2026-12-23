@@ -335,17 +335,33 @@ class DocumentTitleDbTest {
         for (Map.Entry<String, String> row : pages.entrySet()) {
             String page = Bounded.bounded(row.getKey(), HOSTILE.length(), () -> site.page(row.getKey(), ""));
             assertThat(title(page)).as(row.getKey()).isEqualTo(row.getValue());
-            assertThat(page).as(row.getKey()).doesNotContain("<script").doesNotContain("<img src=x");
+            assertThat(ownScripts(page))
+                    .as(row.getKey())
+                    .doesNotContain("<script")
+                    .doesNotContain("<img src=x");
         }
         // the site name, on a single and in the tagline's place on the front page
         site.option("blogdescription", TextNode.valueOf(HOSTILE));
         String front = Bounded.bounded("tagline", HOSTILE.length(), () -> site.page("/", ""));
         assertThat(title(front)).isEqualTo("Test &#8211; " + printed);
-        assertThat(front).doesNotContain("<script").doesNotContain("<img src=x");
+        assertThat(ownScripts(front)).doesNotContain("<script").doesNotContain("<img src=x");
         site.option("blogname", TextNode.valueOf(HOSTILE));
         String single = Bounded.bounded("site name", HOSTILE.length(), () -> site.page(SINGLE, ""));
         assertThat(title(single)).isEqualTo("First post &#8211; " + printed);
-        assertThat(single).doesNotContain("<script").doesNotContain("<img src=x");
+        assertThat(ownScripts(single)).doesNotContain("<script").doesNotContain("<img src=x");
+    }
+
+    /** The page without its own speculation rules element (the one script it prints for a visitor). */
+    private static String ownScripts(String page) {
+        int start = page.indexOf("<script type=\"speculationrules\">\n");
+        if (start < 0) {
+            return page;
+        }
+        int end = page.indexOf("</script>\n", start);
+        String rest = page.substring(start + "<script type=\"speculationrules\">\n".length(), end);
+        // the rules hold no markup: only the escaped paths the page's site gives them
+        assertThat(rest).doesNotContain("<", ">");
+        return page.substring(0, start) + page.substring(end + "</script>\n".length());
     }
 
     /** The text of the page's {@code <title>} element, {@code (no title)} without one. */
