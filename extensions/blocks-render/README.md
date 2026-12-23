@@ -285,7 +285,11 @@ never see each other's ids, guards, caches or interactivity state (`RenderScopeS
   the request's (the verdicts come from the visitor's post-password cookie, and in a REST request also from its
   `password` parameter); its post and main-loop flag are the first render's, so a renderer takes its post from its
   own block context and `currentPost()`. Before any render it is a context for the request's current site with
-  nothing else known.
+  nothing else known. `noteRenderContext(ctx)` notes a context as a render does, so a page notes its own before its
+  blocks render.
+- `startHeader()` is `do_action('get_header')` for the request and `headerStarted()` tells whether it ran;
+  `mainLoopStarted()` tells whether a loop item that moves the main query has run (WordPress's
+  `$wp_query->before_loop` turned false). The theme module starts the header before a Qute template renders.
 - `inTheLoop()` is `in_the_loop()`: the `inTheLoop` of the innermost running loop item (`loopItem()`), false outside
   any. It answers for the main query: true in its items and in an inherit loop's items, and in a secondary query's
   item what it was around the item.
@@ -376,6 +380,10 @@ the application's chain beans:
   rendered: `wptexturize`, `convert_smilies` (nothing while the site's `use_smilies` option is off) and
   `wp_filter_content_tags` in the `template` context, for the scope's current post. That context gives images their
   `srcset` and `sizes` only, never `loading`, `decoding` or `fetchpriority`; the theme module runs the rest of the pass.
+- `texturize(text)` is `wptexturize` as the content chain's own step runs it, for text a page prints through it (the
+  document title's parts); it reads no render context and answers the same inside and outside a request.
+- `contentFilters(text)` counts its media in the main query's loop when the request's outer context says so or a loop
+  item of the main query runs (`inTheLoop()`), as an inherit query loop on a list page runs the main query's loop.
 
 ### Loop items and the post data
 
@@ -460,8 +468,9 @@ context (the top level starts from the current post's `postId` and `postType`; a
 its children receive everything it provides from its prepared attributes), the context filters, the inner content with
 the inner blocks rendered in place (unless the renderer skips them), the `BlockRenderer` for a dynamic block (the
 current post and `RenderScope.blockToRender()` are restored afterwards, whatever happens), the type's script, module
-and style handles enqueued on `RenderScope.assets()`, then the output filters; a block whose output is white space only
-gives its handles back.
+and style handles enqueued on `RenderScope.assets()` (a core block's `wp-block-{name}-theme` stylesheet right after its
+style handles when the active theme is a block theme declaring `wp-block-styles`, as WordPress queues it only there),
+then the output filters; a block whose output is white space only gives its handles back.
 
 Attributes follow `prepare_attributes_for_render`: each saved attribute is kept when valid for its schema and dropped
 otherwise, never converted (`"7"` stays a string for an `integer`, `"false"` a string for a `boolean`), unknown keys
@@ -1025,7 +1034,12 @@ is replaced inside it too; the content is rebuilt in one pass. The first call of
 in-viewport image of at least 50,000 pixels gets `fetchpriority="high"`, once per request; an existing `loading` or
 `fetchpriority` decides instead and is not counted. Outside the loop everything is lazy. A header template part's
 content (the `template_part_header` context, which the template-part block passes) is in the viewport wherever it
-renders, before, in or after the loop; there only an image of at least 50,000 pixels counts, and an iframe does not.
+renders, before, in or after the loop; there only a medium of at least 50,000 pixels counts, and the content tags
+hand an iframe over as 100 by 100 pixels, as WordPress does, so an iframe they filter is never counted.
+Once the page's header has started (`RenderScope.startHeader()`, a Qute template's page) and until the main query's
+loop starts, media outside the loop are in the viewport too: an image of at least 50,000 pixels counts and may take the
+high-priority slot, a smaller one does not count, by the same pixel rule for an iframe (never counted through the
+content tags); after the loop they are lazy again.
 The other areas' contexts (`template_part_footer`, `template_part_uncategorized`, ...) follow the loop. Media a renderer makes itself
 (a featured image), and the content tags of content filtered in another context (a template part's
 `template_part_<area>`, `the_excerpt`), get nothing while `the_content`'s `do_blocks` step renders them, as WordPress gives
@@ -1454,7 +1468,7 @@ core blocks' `block.json` files (GPL-2.0-or-later); they are configuration data 
 | D19 | `FluidTypography.fontSizeValue`'s settings argument is typed JSON: an object merged over the theme settings, or a boolean (the deprecated fluid switch). WordPress's `wp_get_typography_font_size_value` passes its settings argument through `wp_parse_args`, which also reads a text as a URL query string (`typography[fluid]=1` turns fluid typography on); QuarkWord treats a text, a number or a list as no override (debug log). No core caller passes text. |
 | D20 | A non-empty array where the typography support expects a text value (`style.typography.fontFamily`, `fontStyle`, `fontWeight`, `letterSpacing`, `textDecoration` or `textTransform`): WordPress's legacy preset conversion stops with a PHP type error (`str_contains()` on an array) and the page fails; QuarkWord leaves that value out (debug log) and renders the block's other supports. |
 | D21 | The inline style `wp-img-auto-sizes-contain` is queued when the content tags first run in a request, after the handles queued before them, so `AssetCollector.styles()` lists it there; WordPress enqueues it first in every page's head (`wp_head`, priority 0), content or not. A page prints it where WordPress does, once, first in the head: `CollectedRenderedAssets` without the theme module, the theme module's style queue with it. |
-| D22 | WordPress counts the images before the main loop once a classic theme's `get_header` has run, and those of the `get_header_image_tag` context, as in the viewport, from its running hooks, which QuarkWord does not track yet; the front page adds these. Content filtered in another context while `the_content` runs (a template part's content, an excerpt a block filters) gets no loading attributes and is decided by `the_content`'s own pass, as in WordPress, and the header template part's context (`template_part_header`) is followed: its media are in the viewport wherever the part renders. |
+| D22 | WordPress counts the media of the `get_header_image_tag` context as in the viewport, from its running hooks, which QuarkWord does not track yet; the Qute pages' header images come with their template API. The media before the main loop once the page's header has started are counted as WordPress counts them (`RenderScope.startHeader()`, which the theme module calls before a Qute template renders); WordPress takes them as in the viewport only until `get_footer` runs, which a Qute page does not mark yet. Content filtered in another context while `the_content` runs (a template part's content, an excerpt a block filters) gets no loading attributes and is decided by `the_content`'s own pass, as in WordPress, and the header template part's context (`template_part_header`) is followed: its media are in the viewport wherever the part renders. |
 | D23 | There are no filters on the content tags: `wp_img_tag_add_width_and_height_attr`, `wp_img_tag_add_decoding_attr`, `wp_img_tag_add_loading_attr`, `wp_iframe_tag_add_loading_attr`, `wp_img_tag_add_auto_sizes`, `wp_content_img_tag`, `pre_wp_get_loading_optimization_attributes`, `wp_get_loading_optimization_attributes`, `wp_min_priority_img_pixels`, `max_srcset_image_width`, `wp_calculate_image_srcset(_meta)`, `wp_calculate_image_sizes`, `wp_get_attachment_image_attributes`; WordPress plugins change the result through them. Lazy loading is one switch for every context (`lazy-loading`), and the threshold is a configuration value where WordPress reads its filter at the first use of each request. |
 | D24 | (no longer a difference: on a secure request a srcset in rendered content switches the uploads folder's URL to `https` when its host is the request's, as WordPress does; a storage on another host keeps its `http` URLs in both) |
 | D25 | An array where the layout support expects text: a `layout.type`, `layout.orientation`, `layout.justifyContent` or `layout.verticalAlignment` attribute that is a list or a map stops WordPress with a PHP type error (the layout definition lookup, `sanitize_title`, the alignment map lookup) and the page fails, as do a list or map `contentSize` or `wideSize` of a constrained layout (`explode`) and a list or map `tagName` of a group on any theme (`preg_quote`); QuarkWord treats the type as unknown (no layout class, the dangling `wp-block-<name>-`), leaves that orientation, justification or alignment out, treats such a size as unset and leaves such a group's markup as it is (debug log), and renders the block's other classes. |

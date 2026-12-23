@@ -378,10 +378,20 @@ public class ScopeRenderChains implements RenderChains {
         return ScopeAccess.run(() -> {
             RenderScope scope = ScopeAccess.current();
             RenderContext outer = scope.renderContext();
-            RenderContext ctx =
-                    new ItemContext(outer.site(), scope.currentPost(), outer.mainLoop(), outer, OptionalInt.empty());
+            RenderContext ctx = new ItemContext(
+                    outer.site(),
+                    scope.currentPost(),
+                    outer.mainLoop() || scope.inTheLoop(),
+                    outer,
+                    OptionalInt.empty());
             return Filters.apply(contentFilters, text, (filter, value) -> filter.apply(value, ctx));
         });
+    }
+
+    @Override
+    public String texturize(String text) {
+        Objects.requireNonNull(text, "text");
+        return ScopeAccess.run(() -> texturize.apply(text, ScopeAccess.current().renderContext()));
     }
 
     @Override

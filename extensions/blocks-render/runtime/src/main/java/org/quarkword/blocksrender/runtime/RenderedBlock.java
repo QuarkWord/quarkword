@@ -39,6 +39,9 @@ final class RenderedBlock implements BlockInstance {
 
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
 
+    /** The namespace of WordPress's own blocks. */
+    private static final String CORE_PREFIX = "core/";
+
     private final Pipeline pipeline;
     private final BlockTypes types;
     private final String name;
@@ -341,6 +344,10 @@ final class RenderedBlock implements BlockInstance {
             }
             for (String handle : type.styleHandles()) {
                 assets.enqueueStyle(handle);
+            }
+            if (name.startsWith(CORE_PREFIX) && pipeline.blockStyles()) {
+                // wp-block-styles on a block theme: the core block's own theme stylesheet after its style
+                assets.enqueueStyle("wp-block-" + name.substring(CORE_PREFIX.length()) + "-theme");
             }
             for (String handle : type.viewStyleHandles()) {
                 assets.enqueueStyle(handle);

@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import org.jboss.logging.Logger;
 import org.quarkword.blocks.BlockInstance;
@@ -26,6 +27,7 @@ import org.quarkword.blocksrender.BlockOutputFilter;
 import org.quarkword.blocksrender.BlockPreRender;
 import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.ForBlock;
+import org.quarkword.blocksrender.ThemeSupports;
 import org.quarkword.core.Filters;
 import org.quarkword.core.RenderContext;
 import org.quarkword.lib.wpblocks.Block;
@@ -86,6 +88,7 @@ public class Pipeline {
     private final ParseOptions parseOptions;
     private final RenderBudget budget;
     private final BlockBindings bindings;
+    private BooleanSupplier blockStyles = () -> false;
 
     @Inject
     public Pipeline(
@@ -95,14 +98,19 @@ public class Pipeline {
             @All List<InstanceHandle<BlockContextFilter>> context,
             @All List<InstanceHandle<BlockOutputFilter>> output,
             BlocksRenderConfig config,
-            BindingSources bindingSources) {
+            BindingSources bindingSources,
+            ThemeSupports theme) {
         this(
                 BlockTypes.of(registry),
                 fromBeans(preRender, data, context, output),
                 parseOptions(config.maxDepth()),
                 RenderBudget.of(config.maxBlocks(), config.maxOutput()),
                 bindingSources);
+        this.blockStyles = () -> theme.blockTheme() && theme.has(BLOCK_STYLES);
     }
+
+    /** The theme support that queues a core block's {@code -theme} stylesheet with its style. */
+    static final String BLOCK_STYLES = "wp-block-styles";
 
     /** The pipeline with the parser's own nesting cap, 1,024 levels, and the default render budget. */
     Pipeline(BlockTypes types, FilterSet filters) {
@@ -158,6 +166,15 @@ public class Pipeline {
      */
     int maxDepth() {
         return parseOptions.maxDepth();
+    }
+
+    /**
+     * Whether a rendered core block also queues its {@code wp-block-{name}-theme} stylesheet after its style handles:
+     * the active theme is a block theme declaring {@code wp-block-styles}, as WordPress queues those stylesheets only
+     * there (a classic theme's pages, Qute pages and block canvases alike, queue none).
+     */
+    boolean blockStyles() {
+        return blockStyles.getAsBoolean();
     }
 
     /** The block bindings processor over the registered sources. */

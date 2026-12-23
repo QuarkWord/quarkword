@@ -84,6 +84,32 @@ public interface RenderScope {
     RenderContext renderContext();
 
     /**
+     * Notes {@code ctx} as a render context of this request, as a render or a chain step of the request notes its own:
+     * the first context noted is the request's outer render context ({@link #renderContext()}), and once one says the
+     * request is secure, the rest of the request renders secure. A page notes its context this way before its blocks
+     * render.
+     */
+    void noteRenderContext(RenderContext ctx);
+
+    /**
+     * WordPress's {@code do_action('get_header')} for the request: the page's header has started, so the images and
+     * iframes given their loading attributes before the main query's loop starts are taken as in the viewport, as
+     * WordPress takes them on a classic theme's page between {@code get_header} and the loop. Calling it again changes
+     * nothing.
+     */
+    void startHeader();
+
+    /** Whether the page's header has started ({@link #startHeader()}) in this request. */
+    boolean headerStarted();
+
+    /**
+     * Whether the loop of the request's main query has started: a loop item that moves the main query
+     * ({@link LoopItem#movesMainQuery()}) has run in this request (WordPress's {@code $wp_query->before_loop} is then
+     * false for the rest of the request).
+     */
+    boolean mainLoopStarted();
+
+    /**
      * WordPress's {@code in_the_loop()}: the {@link LoopItem#inTheLoop()} of the innermost running loop item, false
      * outside any.
      */

@@ -97,6 +97,8 @@ public class RequestRenderScope implements RenderScope {
     private final RenderContext siteOnly;
     private RenderContext outerContext;
     private boolean secureNoted;
+    private boolean headerStarted;
+    private boolean mainLoopStarted;
     private Optional<String> secureHost = Optional.empty();
     private final Deque<RenderContext> stepContexts = new ArrayDeque<>();
     private long uniqidLast = -1;
@@ -384,6 +386,9 @@ public class RequestRenderScope implements RenderScope {
         Objects.requireNonNull(item, "item");
         Objects.requireNonNull(work, "work");
         postData = Optional.of(new PostData(post, item));
+        if (item.movesMainQuery()) {
+            mainLoopStarted = true;
+        }
         posts.push(new Frame(Optional.of(post), Optional.of(item)));
         loopItems.push(item);
         try {
@@ -452,7 +457,8 @@ public class RequestRenderScope implements RenderScope {
      * outer render context (a context the shared chains derive from it for a loop item is never noted), and once one
      * says the request is secure, the rest of the request renders secure (with the host the last such context named).
      */
-    void noteRenderContext(RenderContext ctx) {
+    @Override
+    public void noteRenderContext(RenderContext ctx) {
         Objects.requireNonNull(ctx, "ctx");
         if (ctx instanceof DerivedRenderContext) {
             // a loop item's or a block content pass's context: its request part is the outer context's already
@@ -467,6 +473,21 @@ public class RequestRenderScope implements RenderScope {
                 secureHost = ctx.requestHost();
             }
         }
+    }
+
+    @Override
+    public void startHeader() {
+        headerStarted = true;
+    }
+
+    @Override
+    public boolean headerStarted() {
+        return headerStarted;
+    }
+
+    @Override
+    public boolean mainLoopStarted() {
+        return mainLoopStarted;
     }
 
     /** Whether a render context of this request said the request is secure. */

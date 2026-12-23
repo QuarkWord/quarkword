@@ -16,10 +16,14 @@ import org.quarkword.blocksrender.ContentMedia;
  * as {@link ContentMedia#omitThreshold()}) are taken as in the viewport and the rest lazy; the first in-viewport image
  * of at least {@link ContentMedia#minPriorityPixels()} pixels gets {@code fetchpriority="high"}, once per request.
  * Outside the loop every medium is lazy. In the context of a header template part ({@code template_part_header}) every
- * medium is taken as in the viewport, in the loop or not, and an image counts only when it has at least
- * {@link ContentMedia#minPriorityPixels()} pixels (an iframe there is not counted). An existing {@code loading} or
- * {@code fetchpriority} decides instead and is not counted. The images before the main loop once a classic theme's
- * {@code get_header} has run, and the {@code get_header_image_tag} context, are not handled yet.
+ * medium is taken as in the viewport, in the loop or not, and a medium counts only when it has at least
+ * {@link ContentMedia#minPriorityPixels()} pixels. Once the page's header has started
+ * ({@link org.quarkword.blocksrender.RenderScope#startHeader()}, WordPress's {@code get_header}) and before the main
+ * query's loop starts, every medium outside the loop is taken as in the viewport too, and counts by the same pixel
+ * rule. The content tags hand an iframe over as 100 by 100 pixels, as WordPress does, so an iframe they filter in
+ * either case is never counted. An existing {@code loading} or
+ * {@code fetchpriority} decides instead and is not counted. The {@code get_header_image_tag} context is not handled
+ * yet.
  */
 @ApplicationScoped
 public class LoadingOptimization {
@@ -59,6 +63,16 @@ public class LoadingOptimization {
     }
 
     /**
+     * Whether the current render scope's page is between the start of its header and the start of the main query's
+     * loop ({@link org.quarkword.blocksrender.RenderScope#headerStarted()} and not
+     * {@link org.quarkword.blocksrender.RenderScope#mainLoopStarted()}); false outside a render scope.
+     */
+    static boolean afterTheHeaderBeforeTheLoop() {
+        RequestRenderScope scope = ScopeAccess.currentImplOrNull();
+        return scope != null && scope.headerStarted() && !scope.mainLoopStarted();
+    }
+
+    /**
      * {@link #attributes(String, Map, String, boolean, boolean)} for an image or an iframe a renderer makes itself (a
      * featured image, for one): inside another content filter when {@code the_content}'s {@code do_blocks} step is
      * rendering it ({@link ContentPass#inTheContent()}) and {@code context} is not {@code the_content}, as WordPress
@@ -79,7 +93,7 @@ public class LoadingOptimization {
      * {@code inTheContentOfAnotherContext} (the content filter is running and this is not its own pass: WordPress
      * decides those media when the content filter reaches them). Without both dimensions an image gets only its
      * {@code decoding} and nothing is counted. {@code mainLoop} is whether the rendering is in the loop of the main
-     * query.
+     * query. Whether the page's header has started before the main loop is the current render scope's.
      */
     public Map<String, String> attributes(
             ContentMedia media,
@@ -88,6 +102,24 @@ public class LoadingOptimization {
             String context,
             boolean inTheContentOfAnotherContext,
             boolean mainLoop) {
+        return attributes(
+                media, tag, attr, context, inTheContentOfAnotherContext, mainLoop, afterTheHeaderBeforeTheLoop());
+    }
+
+    /**
+     * {@link #attributes(ContentMedia, String, Map, String, boolean, boolean)} with {@code afterTheHeader}: whether the
+     * page's header has started and the main query's loop has not (WordPress's {@code did_action('get_header')} and
+     * {@code $wp_query->before_loop}). Outside the loop such a medium is taken as in the viewport and counts when it
+     * has at least {@link ContentMedia#minPriorityPixels()} pixels, an image or an iframe alike.
+     */
+    public Map<String, String> attributes(
+            ContentMedia media,
+            String tag,
+            Map<String, String> attr,
+            String context,
+            boolean inTheContentOfAnotherContext,
+            boolean mainLoop,
+            boolean afterTheHeader) {
         Objects.requireNonNull(media, "media");
         Objects.requireNonNull(attr, "attr");
         Objects.requireNonNull(context, "context");
@@ -142,12 +174,16 @@ public class LoadingOptimization {
         }
         boolean countedWhenLarge = false;
         if (inViewport == null && HEADER_CONTEXT.equals(context)) {
-            // a header part is taken as in the viewport wherever it renders; only a large image counts
+            // a header part is taken as in the viewport wherever it renders; only a large medium counts
             inViewport = true;
-            countedWhenLarge = img;
+            countedWhenLarge = true;
         } else if (inViewport == null && mainLoop) {
             inViewport = media.count() < media.omitThreshold();
             counted = true;
+        } else if (inViewport == null && afterTheHeader) {
+            // between the header and the main loop: in the viewport; only a large medium counts
+            inViewport = true;
+            countedWhenLarge = true;
         }
         if (Boolean.TRUE.equals(inViewport)) {
             if (img) {

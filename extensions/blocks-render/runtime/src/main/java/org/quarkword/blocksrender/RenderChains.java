@@ -108,9 +108,18 @@ public interface RenderChains {
 
     /**
      * {@code apply_filters('the_content', text)} for the scope's current post, in the scope's loop state: no post is
-     * pushed, no password form replaces the text, and nothing is replaced afterwards ({@code ]]>} stays).
+     * pushed, no password form replaces the text, and nothing is replaced afterwards ({@code ]]>} stays). Its media are
+     * in the main query's loop when the request's outer render context says so or a loop item of the main query is
+     * running ({@link RenderScope#inTheLoop()}), as an inherit query loop on a list page runs the main query's loop.
      */
     String contentFilters(String text);
+
+    /**
+     * WordPress's {@code wptexturize} over {@code text}, as the content chain's own step does it (the registered
+     * shortcodes' tags are left alone), for any text a page prints through it (the document title's parts). It reads no
+     * render context, so it answers the same inside and outside a request.
+     */
+    String texturize(String text);
 
     /**
      * The {@code the_title} filters ({@code TitleFilter} chain) over {@code text} for {@code post}, without the
