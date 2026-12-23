@@ -1,6 +1,7 @@
 package org.quarkword.blocksrender.runtime;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -14,9 +15,10 @@ import org.quarkword.lib.wpstyleengine.StyleStores;
 
 /**
  * The asset collector of one scope: three ordered queues without duplicates, the inline CSS by handle, the bare
- * support style tags and the footer markup. The stored styles are read from the scope's style stores when printed. A
- * style handle is queued only when the style registry knows it or the scope registered it through
- * {@link #addInlineStyle}; script handles and module ids are queued as given.
+ * support style tags and the footer markup (the last two with their hook priorities, in one insertion order). The
+ * stored styles are read from the scope's style stores when printed. A style handle is queued only when the style
+ * registry knows it or the scope registered it through {@link #addInlineStyle}; script handles and module ids are
+ * queued as given.
  */
 final class CollectedAssets implements AssetCollector {
 
@@ -34,9 +36,13 @@ final class CollectedAssets implements AssetCollector {
     private final Set<String> modules = new LinkedHashSet<>();
     private final Map<String, List<String>> inline = new LinkedHashMap<>();
     private final List<SupportStyle> supportStyles = new ArrayList<>();
-    private final List<String> footerMarkup = new ArrayList<>();
+    private final List<FooterItem> footerMarkup = new ArrayList<>();
+    /** The count of support styles and footer items added so far: the order of the hooks they stand for. */
+    private long added;
 
-    private record SupportStyle(String css, int priority) {}
+    private record SupportStyle(String css, int priority, long order) {}
+
+    private record FooterItem(String html, int priority, long order) {}
 
     /**
      * @param stores the scope's style stores, read when the stored styles are printed
@@ -117,12 +123,17 @@ final class CollectedAssets implements AssetCollector {
 
     @Override
     public void addSupportStyle(String css, int priority) {
-        supportStyles.add(new SupportStyle(Objects.requireNonNull(css, "css"), priority));
+        supportStyles.add(new SupportStyle(Objects.requireNonNull(css, "css"), priority, added++));
     }
 
     @Override
     public void addFooterMarkup(String html) {
-        footerMarkup.add(Objects.requireNonNull(html, "html"));
+        addFooterMarkup(html, 10);
+    }
+
+    @Override
+    public void addFooterMarkup(String html, int priority) {
+        footerMarkup.add(new FooterItem(Objects.requireNonNull(html, "html"), priority, added++));
     }
 
     @Override
@@ -197,7 +208,35 @@ final class CollectedAssets implements AssetCollector {
 
     @Override
     public List<String> footerMarkup() {
-        return List.copyOf(footerMarkup);
+        List<FooterItem> ordered = new ArrayList<>(footerMarkup);
+        // a stable sort: the items of one priority keep the order they were added in
+        ordered.sort(Comparator.comparingInt(FooterItem::priority));
+        List<String> markup = new ArrayList<>(ordered.size());
+        for (FooterItem item : ordered) {
+            markup.add(item.html());
+        }
+        return List.copyOf(markup);
+    }
+
+    @Override
+    public List<Timed> footerItems(boolean withSupportStyles) {
+        record Added(long order, Timed item) {}
+        List<Added> items = new ArrayList<>();
+        for (FooterItem item : footerMarkup) {
+            items.add(new Added(item.order(), new Timed(item.priority(), item.html())));
+        }
+        if (withSupportStyles) {
+            for (SupportStyle style : supportStyles) {
+                items.add(new Added(
+                        style.order(), new Timed(style.priority(), StoredStyles.supportStyleTag(style.css()))));
+            }
+        }
+        items.sort(Comparator.comparingLong(Added::order));
+        List<Timed> timed = new ArrayList<>(items.size());
+        for (Added each : items) {
+            timed.add(each.item());
+        }
+        return List.copyOf(timed);
     }
 
     @Override

@@ -79,6 +79,35 @@ class CollectedRenderedAssetsTest {
     }
 
     @Test
+    void theFooterPrintsTheAddedItemsByPriorityInTheOrderTheyWereAdded() {
+        // WordPress's order: the playlist templates (0), the support tag of 1, the SVG filters (10, hooked when it
+        // loads), then what the page added at 10 in the order it added it (the overlay, then the support tag)
+        RequestRenderScope scope = new RequestRenderScope();
+        scope.assets().addFooterMarkup("<div class=\"overlay\"></div>");
+        scope.assets().addSupportStyle(".early{}", 1);
+        scope.assets().addSupportStyle(".ten{}", 10);
+        scope.assets().addFooterMarkup("<script type=\"text/html\"></script>\n", 0);
+        String footer = classicPage(scope, DUOTONE).footer();
+        assertThat(footer).startsWith("<script type=\"text/html\"></script>\n<style>.early{}</style>\n<svg ");
+        assertThat(footer).endsWith("</svg><div class=\"overlay\"></div><style>.ten{}</style>\n");
+        // on a block theme the support tags are in the head, and the footer markup is around the SVG filters
+        RequestRenderScope block = new RequestRenderScope();
+        block.assets().addFooterMarkup("<div class=\"overlay\"></div>", 10);
+        block.assets().addSupportStyle(".ten{}", 10);
+        block.assets().addFooterMarkup("<script type=\"text/html\"></script>\n", 0);
+        CollectedRenderedAssets.Printed printed = ScopeAccess.runIn(block, () -> {
+            SupportsHarness.inTheme(
+                    "qwclassic",
+                    () -> SupportsPipelines.pipeline("qwclassic").doBlocks(DUOTONE, TestBlocks.Context.NONE));
+            return CollectedRenderedAssets.print(block, true, true);
+        });
+        assertThat(printed.footer())
+                .startsWith("<script type=\"text/html\"></script>\n<svg ")
+                .endsWith("</svg><div class=\"overlay\"></div>")
+                .doesNotContain("<style");
+    }
+
+    @Test
     void theOutputIsComputedOncePerRequest() {
         RequestRenderScope scope = new RequestRenderScope();
         CollectedRenderedAssets assets =

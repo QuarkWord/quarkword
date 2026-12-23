@@ -1127,10 +1127,11 @@ the `StyleRegistry` knows it or an `addInlineStyle` of the request registered it
 handles (`addInlineStyle(handle, css)`, `wp_add_inline_style` on a handle registered without a source, which it
 registers when the registry does not know it, as WordPress's callers do with `wp_register_style(handle, false)`: CSS holding
 `</style>` loses a wrapping `<style>` tag and is trimmed, and `""` and `"0"` are ignored, as there), the bare `<style>` tags of `wp_enqueue_block_support_styles` (`addSupportStyle(css, priority)`) and
-markup for the end of the body (`addFooterMarkup(html)`, `footerMarkup()`). `printStoredStyles()` is what
-`wp_enqueue_stored_styles` and the inline style printer produce for a classic theme's footer, hoisted into `<head>`
-by WordPress 7.1.3's template buffer: the style queue in enqueue order, with the stored-style handles enqueued at the
-end, as WordPress enqueues them after every block has enqueued: `core-block-supports` with the `block-supports`
+markup for the end of the body (`addFooterMarkup(html)` at `wp_footer` priority 10, `addFooterMarkup(html, priority)`;
+`footerMarkup()` in the order `wp_footer` prints it, by priority and then in the order added). `printStoredStyles()`
+is what `wp_enqueue_stored_styles` and the inline style printer produce for a classic theme's footer, hoisted into
+`<head>` by WordPress 7.1.3's template buffer: the style queue in enqueue order, with the stored-style handles enqueued
+at the end, as WordPress enqueues them after every block has enqueued: `core-block-supports` with the `block-supports`
 store's rules (merged by selector in first-added order, never optimized; prettified with the
 `/** Core styles: block-supports */` banner first when `quarkword.blocks-render.script-debug` is on, which also prints
 the banner alone for an empty store, as WordPress does), then `wp-style-engine-{store}` for every other store with CSS
@@ -1142,7 +1143,9 @@ and then in insertion order. Printing changes nothing, so the front page can pri
 `inlineStyles(handle)` gives the inline CSS of one handle, in order. For a page that prints its styles itself (the
 theme module), `storedStyleCss()` gives the stored-style handles' CSS, keyed by handle in the order
 `printStoredStyles()` queues them and as `addInlineStyle` would keep it, and `supportStyleTags()` the bare tags in
-insertion order, each with its priority (`Timed(priority, html)`). `AssetCollector.AUTO_SIZES_HANDLE` and
+insertion order, each with its priority (`Timed(priority, html)`); `footerItems()` the footer markup with its
+priorities, and `footerItems(true)` the footer markup and the support tags together, in the one order they were added
+in (a classic theme's support tags are `wp_footer` callbacks too). `AssetCollector.AUTO_SIZES_HANDLE` and
 `AUTO_SIZES_CSS` are the auto-sizes style's handle and CSS. The public `StyleTags` prints the same forms
 (`inline(handle, css)`; `inline(handle, css, sourceUrl)` for an inlined stylesheet named by its address; and
 `support(css)`) for other modules, and `runtime.StyleText.escape(css)` is the `</style` escape alone.
@@ -1153,12 +1156,15 @@ body, computed once per request from the request's scope. Every head starts with
 inline style, which WordPress prints on every page (README D21). For a classic theme (the active theme not a block
 theme; `quarkword.theme.synthetic.block-theme` false without a theme module) they are where WordPress 7.1.3's template
 buffer leaves them: the head gets `printStoredStyles()` and then the
-duotone support's `core-block-supports-duotone` (enqueued at `wp_footer` 10, after the stored styles), the body ends
-with the support tags of priorities below 10, the footer markup (the duotone SVG filters), then the support tags of
-priority 10 and above (a block-level presets tag follows the SVG filters, as WordPress's own `wp_footer` callback runs
-first). For a block theme the duotone rules join the `block-supports` store first and the head gets the stored styles and
-every support tag. With the theme module its own head places them as WordPress does (support tags at their priority,
-those of priority 1 after the title), and this bean is not asked. Outside a request and outside `ScopeAccess.run` both
+duotone support's `core-block-supports-duotone` (enqueued at `wp_footer` 10, after the stored styles), and the body
+ends with what `wp_footer` prints, by priority: the footer markup and the support tags of priorities below 10 (the
+playlist templates at 0, a support tag of 1), the duotone SVG filters, then the footer markup and support tags of
+priority 10 and above in the order they were added (WordPress hooks its duotone callback when it loads, before the
+callbacks a render adds: the image lightbox's overlay, a block-level presets tag). For a block theme the duotone rules
+join the `block-supports` store first and the head gets the stored styles and every support tag; the body ends with the
+footer markup around the SVG filters in the same priority order. With the theme module its own head and footer place
+them as WordPress does (support tags at their priority, those of priority 1 after the title), and this bean is not
+asked. Outside a request and outside `ScopeAccess.run` both
 are empty.
 
 ## Configuration

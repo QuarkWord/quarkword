@@ -361,6 +361,28 @@ class StoredStylesTest {
     }
 
     @Test
+    void footerItemsKeepTheirPrioritiesAndTheOrderTheyWereAddedIn() {
+        CollectedAssets assets = new CollectedAssets(new StyleStores(), false);
+        assets.addFooterMarkup("<div id=\"overlay\"></div>");
+        assets.addSupportStyle(".a{}", 10);
+        assets.addFooterMarkup("<script id=\"templates\"></script>", 0);
+        assets.addSupportStyle(".b{}", 1);
+        // printed by priority, the order they were added in within one
+        assertThat(assets.footerMarkup())
+                .containsExactly("<script id=\"templates\"></script>", "<div id=\"overlay\"></div>");
+        assertThat(assets.footerItems())
+                .containsExactly(
+                        new AssetCollector.Timed(10, "<div id=\"overlay\"></div>"),
+                        new AssetCollector.Timed(0, "<script id=\"templates\"></script>"));
+        assertThat(assets.footerItems(true))
+                .containsExactly(
+                        new AssetCollector.Timed(10, "<div id=\"overlay\"></div>"),
+                        new AssetCollector.Timed(10, "<style>.a{}</style>\n"),
+                        new AssetCollector.Timed(0, "<script id=\"templates\"></script>"),
+                        new AssetCollector.Timed(1, "<style>.b{}</style>\n"));
+    }
+
+    @Test
     void footerMarkupIsKeptInOrder() {
         CollectedAssets assets = new CollectedAssets(new StyleStores(), false);
         assertThat(assets.footerMarkup()).isEmpty();

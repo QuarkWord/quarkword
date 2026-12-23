@@ -1,5 +1,6 @@
 package org.quarkword.blocksrender;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -57,8 +58,20 @@ public interface AssetCollector {
      */
     void addSupportStyle(String css, int priority);
 
-    /** Adds markup printed at the end of the body, such as a duotone SVG. */
+    /**
+     * Adds markup printed at the end of the body at {@code wp_footer} priority 10, such as a duotone SVG: a callback
+     * WordPress hooks while the page renders.
+     */
     void addFooterMarkup(String html);
+
+    /**
+     * Adds markup printed at the end of the body at that {@code wp_footer} priority, after every item of a lower
+     * priority and after the items of its own priority added before it ({@code add_action('wp_footer', ..., priority)}
+     * while the page renders). A collector that keeps no priorities adds it as {@link #addFooterMarkup(String)} does.
+     */
+    default void addFooterMarkup(String html, int priority) {
+        addFooterMarkup(html);
+    }
 
     /**
      * The markup of the stored styles as WordPress prints them ({@code wp_enqueue_stored_styles} and the inline
@@ -94,8 +107,36 @@ public interface AssetCollector {
         return Map.of();
     }
 
-    /** The footer markup, in insertion order. */
+    /**
+     * The footer markup in the order {@code wp_footer} prints it: by priority, and within a priority in insertion
+     * order.
+     */
     List<String> footerMarkup();
+
+    /**
+     * The footer markup with its priorities, in insertion order. A collector that keeps no priorities answers its
+     * {@link #footerMarkup()}, each at priority 10.
+     */
+    default List<Timed> footerItems() {
+        return footerItems(false);
+    }
+
+    /**
+     * The items the page's rendering added to {@code wp_footer}, each with its priority, in insertion order: the footer
+     * markup and, with {@code supportStyles} (a classic theme's page, where {@code wp_enqueue_block_support_styles}
+     * hooks {@code wp_footer}), the bare support style tags as {@link #supportStyleTags()} gives them. A collector that
+     * keeps no priorities answers its {@link #footerMarkup()} at priority 10, then its support style tags.
+     */
+    default List<Timed> footerItems(boolean supportStyles) {
+        List<Timed> items = new ArrayList<>();
+        for (String html : footerMarkup()) {
+            items.add(new Timed(10, html));
+        }
+        if (supportStyles) {
+            items.addAll(supportStyleTags());
+        }
+        return List.copyOf(items);
+    }
 
     /** The queue lengths now, to roll back to. */
     Snapshot snapshot();
@@ -115,7 +156,7 @@ public interface AssetCollector {
     /** The queued script module ids, in order. */
     List<String> scriptModules();
 
-    /** A bare support style tag and the {@code wp_head} or {@code wp_footer} priority it prints at. */
+    /** Markup (a bare support style tag, a footer item) and the {@code wp_head} or {@code wp_footer} priority it prints at. */
     record Timed(int priority, String html) {}
 
     /** The lengths of the three queues at one moment. */

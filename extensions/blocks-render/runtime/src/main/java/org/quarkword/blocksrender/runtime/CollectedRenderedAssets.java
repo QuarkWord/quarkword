@@ -2,6 +2,8 @@ package org.quarkword.blocksrender.runtime;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -18,13 +20,15 @@ import org.quarkword.lib.wpstyleengine.StyleStores;
  * head into it: right before {@code </head>} come the style queue with the stored styles ({@code core-block-supports}
  * and {@code wp-style-engine-*}) and then the duotone support's {@code core-block-supports-duotone}, which
  * {@code wp_footer} enqueues; the duotone rules are never stored in {@code core-block-supports}, as the content is
- * rendered after the step that stores them. The end of the body has what {@code wp_footer} echoes: the bare support
- * style tags of priorities below 10, the footer markup with the duotone SVG filters, then the support style tags of
- * priority 10 and above. A block theme renders everything before the head: the duotone rules join the
- * {@code block-supports} store first, and the head has the style queue and every bare support style tag; the end of
- * the body has the footer markup and the SVG filters. The page asks once it has rendered all its content: the answer
- * is computed once per request (so the duotone output is taken once, after every post) and both methods give their
- * part of it. Outside a request and outside {@code ScopeAccess.run} nothing was collected and both are empty.
+ * rendered after the step that stores them. The end of the body has what {@code wp_footer} echoes, by priority: the
+ * items rendering added (the footer markup and the bare support style tags, in the order they were added) of
+ * priorities below 10, the duotone SVG filters (hooked at priority 10 when WordPress loads, so before any item added
+ * at that priority while rendering), then the added items of priority 10 and above. A block theme renders everything
+ * before the head: the duotone rules join the {@code block-supports} store first, and the head has the style queue
+ * and every bare support style tag; the end of the body has the footer markup around the SVG filters in the same
+ * priority order. The page asks once it has rendered all its content: the answer is computed once per request (so the
+ * duotone output is taken once, after every post) and both methods give their part of it. Outside a request and
+ * outside {@code ScopeAccess.run} nothing was collected and both are empty.
  */
 @ApplicationScoped
 public class CollectedRenderedAssets implements RenderedAssets {
@@ -82,14 +86,34 @@ public class CollectedRenderedAssets implements RenderedAssets {
                     + assets.printStoredStyles(PRINTED_FIRST)
                     + late.printStoredStyles()
                     + assets.printSupportStyles();
-            return new Printed(head, String.join("", assets.footerMarkup()) + String.join("", late.footerMarkup()));
+            return new Printed(head, footer(assets.footerItems(false), String.join("", late.footerMarkup())));
         }
         duotone.footerAssets(late, themeHasThemeJson, debug);
         String head = AUTO_SIZES + assets.printStoredStyles(PRINTED_FIRST) + late.printStoredStyles();
-        String footer = assets.printSupportStyles(Integer.MIN_VALUE, DUOTONE_FOOTER_PRIORITY)
-                + String.join("", assets.footerMarkup())
-                + String.join("", late.footerMarkup())
-                + assets.printSupportStyles(DUOTONE_FOOTER_PRIORITY, Integer.MAX_VALUE);
+        String footer = footer(assets.footerItems(true), String.join("", late.footerMarkup()));
         return new Printed(head, footer);
+    }
+
+    /**
+     * The end of the body: the items rendering added, by priority and in the order they were added within one, with
+     * the duotone SVG filters {@code duotone} before the first item of priority 10 or above.
+     */
+    static String footer(List<AssetCollector.Timed> added, String duotone) {
+        List<AssetCollector.Timed> ordered = new ArrayList<>(added);
+        // a stable sort: the items of one priority keep the order they were added in
+        ordered.sort(Comparator.comparingInt(AssetCollector.Timed::priority));
+        StringBuilder out = new StringBuilder();
+        boolean printed = false;
+        for (AssetCollector.Timed item : ordered) {
+            if (!printed && item.priority() >= DUOTONE_FOOTER_PRIORITY) {
+                out.append(duotone);
+                printed = true;
+            }
+            out.append(item.html());
+        }
+        if (!printed) {
+            out.append(duotone);
+        }
+        return out.toString();
     }
 }
