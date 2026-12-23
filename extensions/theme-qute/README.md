@@ -1,8 +1,8 @@
 # QuarkWord Theme Qute
 
-Installed themes for QuarkWord sites, read as WordPress reads them, and the template WordPress would choose for each
-front-end request. A theme is a directory with a `style.css` whose header comment names it, packaged in a jar or kept
-in a directory on disk.
+Installed themes for QuarkWord sites, read as WordPress reads them, the template WordPress would choose for each
+front-end request, and the page WordPress prints from it: the document, its head, the body and the footer. A theme is
+a directory with a `style.css` whose header comment names it, packaged in a jar or kept in a directory on disk.
 
 ## Installation
 
@@ -16,9 +16,10 @@ in a directory on disk.
 The extension brings `quarkword-core`, `quarkword-persistence`, `quarkword-front` (the front-end request a template
 is chosen for), `quarkword-blocks-render` (the block-hooks pass over templates, and the template-part files it reads
 through this module), `quarkword-posts` and `quarkword-taxonomy` (the stored templates and template parts),
-`quarkword-lib-wp-kses` (the header sanitising), `quarkword-lib-wp-formatting` (the texturized description) and the
-Quarkus HTTP layer. The core blocks module (`quarkword-core-blocks`) renders the template-part block; with this module
-beside it, the block also finds the active theme's part files.
+`quarkword-lib-wp-kses` (the header sanitising and the escaping of printed values), `quarkword-lib-wp-formatting` (the
+texturized description and title), `quarkword-lib-wp-html` (the skip link), `quarkword-lib-php-url`, the Quarkus HTTP
+layer and Qute (`quarkus-qute`), which renders a theme's Qute files. The core blocks module (`quarkword-core-blocks`)
+renders the template-part block; with this module beside it, the block also finds the active theme's part files.
 
 ## Using it
 
@@ -365,7 +366,8 @@ are never used.
   - the database: the site's published `wp_template` posts whose `wp_theme` term is named exactly the active
     stylesheet or the name the active theme's declaration gives as `compatibleWith` (its own declaration only: a
     child never sees the rows of its parent's compatible name, nor its parent's own rows); one query over both names,
-    newest first, the lower id first among equal dates;
+    newest first, the lower id first among equal dates. The core blocks module's template-part block reads stored
+    parts under the same two names; the rule is written in each module and kept in step;
   - the theme's template files (its own templates folder, `templates` or `block-templates`, read recursively; every
     `.html` file, the extension in any case) for slugs that have no row;
   - its parent's template files, for slugs neither has;
@@ -518,7 +520,10 @@ renderer (its own minimal page steps aside), and it prints a page as WordPress d
   in it, so the first large image of a singular page's content gets `fetchpriority="high"` as in WordPress. Before a
   Qute template renders the page's header is marked started (`RenderScope.startHeader()`, WordPress's `get_header`):
   a large image it prints before the main loop starts (a logo) is in the viewport and may take the high-priority slot,
-  as on a classic theme's page in WordPress.
+  as on a classic theme's page in WordPress. The footer's start (`get_footer`) is not marked yet: a Qute template is
+  one file, with no boundary between its content and its footer until the Qute API for themes gives it one, so on a
+  page without a main loop a large image near its end is still taken as in the viewport, where WordPress makes the
+  images after `get_footer` lazy (an open gap).
 - Then the head and the footer: every `HeadContributor` bean (WordPress's `wp_head` callbacks) and every
   `FooterContributor` bean (`wp_footer`), each asked once, in the order of its `PagePosition` (the hook priority, then
   the rank within it: WordPress's registration order), its markup printed as it is given. Rendering the body first
@@ -534,6 +539,10 @@ renderer (its own minimal page steps aside), and it prints a page as WordPress d
   empty), `head`, `bodyClass` (the body classes joined by one space), `bodyOpen` (empty for now), `body` and `footer`.
   Every value is already escaped as WordPress escapes it at that place and prints as it is; text a shell writes
   itself goes through Qute's HTML escaping. No locale reads right to left, so `dir="rtl"` never prints.
+- A theme's Qute files (its templates and its shell) render with the application's Qute engine, so the engine's
+  namespaces, `config:` (configuration values) and `inject:` (named beans), are reachable from a theme file. A theme is
+  a trusted input, installed and checked when the application is built, as WordPress trusts a theme's PHP: install
+  only themes you would let read the application's configuration.
 - `qute/document.html` is the shell's name, never a template: a candidate `document.php` (a stored
   `_wp_page_template`, an attachment whose type names it) passes to the next candidate, as if the file were absent.
   WordPress has no shell file, so a classic theme there could use `document.php` as a template.
@@ -544,6 +553,12 @@ renderer (its own minimal page steps aside), and it prints a page as WordPress d
 - A Qute file (a template or a shell) that does not parse or fails to render (a value or method its data does not
   have) answers 500 with an empty body, and one error naming the theme and the file is logged (D15). A file is parsed
   once per theme and path; nothing else is kept between pages.
+
+A page varies by its viewer, as in WordPress: a logged-in viewer gets the `logged-in` body class, the empty-template
+alert and no speculation rules, and a visitor's post-password cookie decides which protected posts show their
+content. The front module sends WordPress's no-cache headers to logged-in viewers, previews and posts with a password;
+a cache in front of the application (a proxy or a CDN) must still vary its entries on the session cookies
+(`quarkword_preview` and `wp-postpass_*`), or bypass them, so that no viewer is served a page made for another.
 
 ### Body and post classes
 
@@ -635,7 +650,9 @@ them.
   site's) or for an attachment without an image (a PDF without a preview).
 - Last, just before `</head>`, a classic theme's late styles ("Where styles print").
 - The RSD link, the generator meta, the oEmbed discovery link and host script, and the emoji styles and detection
-  script are not printed (D13); the feed links are not printed yet.
+  script are not printed (D13). The feed links are not printed yet: feeds are not served (an open gap).
+- On a preview WordPress also prints its preview script after the robots meta; no script prints yet ("The footer"),
+  so a preview's head has none (an open gap).
 - There are no `document_title_*`, `wp_robots` or `wp_head` hooks yet; the separator is always `-`.
 
 ### Styles
@@ -686,8 +703,9 @@ from the site's root and the reference (`url(img/a.png)` in the theme `x`'s `css
 `quarkword.theme.inline-styles-limit` (40,000 by default, WordPress's `styles_inline_size_limit`).
 
 WordPress's own stylesheets are never printed inline: their files are not part of QuarkWord, so they print as links
-whose addresses answer 404 until the assets module serves them (an open gap). Script handles and script modules print
-nothing yet.
+whose addresses answer 404 until the assets module serves them (an open gap), `wp-block-library`, the skip link's
+style and the empty-template alert's style included. Scripts, script modules, the import map and module data print
+nothing yet ("The footer").
 
 #### Where styles print
 
@@ -704,11 +722,12 @@ the head prints the page's style queue at `wp_head` priority 8, as WordPress's `
 
 A handle already queued keeps its first place. The queue prints through `StylePrinter` with the configured inline
 budget; the printed handles are kept in the request's render scope, so a later print of the same page skips them.
-WordPress's global styles (`global-styles`, the `:root` duotone presets appended to them, the block style variation
-styles and the block custom CSS) are not printed yet (an open gap). The bare support style tags blocks add while they
-render (`AssetCollector.addSupportStyle`) print in the head at their own priority, after every `HeadContributor` of
-that priority, in the order they were added: priority 1 after the title, 10 after the link run. Nothing of one
-request's queue, inline CSS or printed handles reaches another request.
+WordPress's global styles (`global-styles`, with the `:root` duotone presets appended to them and a block theme's custom
+CSS from its global styles), the block style variation styles, the block custom CSS and the font faces are not printed
+yet (an open gap): they come with the merged theme.json settings and styles. The bare support style tags blocks add
+while they render (`AssetCollector.addSupportStyle`) print in the head at their own priority, after every
+`HeadContributor` of that priority, in the order they were added: priority 1 after the title, 10 after the link run.
+Nothing of one request's queue, inline CSS or printed handles reaches another request.
 
 A block theme's page that a Qute template prints gets the head WordPress prints before the content renders:
 `wp-img-auto-sizes-contain`, `wp-block-library` and the theme's declared styles. The block styles the content queued
@@ -722,7 +741,8 @@ The block-support styles the content stored are not printed, as WordPress prints
 A classic theme's page, Qute or block canvas alike, is printed in the shape WordPress 7.1's hoist leaves it.
 WordPress prints a classic head before the content, captures the styles queued later and moves them into the head when
 the page ends; QuarkWord renders the body (and assembles the footer) first and builds that head directly, never
-rewriting printed markup:
+rewriting printed markup. WordPress's filters that turn the hoist off have no counterpart (there are no hooks yet), so
+this shape is always printed:
 - `wp-img-auto-sizes-contain`, then on a block canvas the handles its blocks queued, in their order (a canvas renders
   before the head in WordPress too);
 - `wp-block-library`: its `<link>`, or its inlined stylesheet followed by a blank line and its `sourceURL`; right after
@@ -920,3 +940,5 @@ These are read when the application starts:
 | D13 | The design non-goals WordPress prints and QuarkWord does not. In the head: the RSD link (`<link rel="EditURI" type="application/rsd+xml" title="RSD" href="…/xmlrpc.php?rsd" />`, on the REST links' line), the generator meta (`<meta name="generator" content="WordPress 7.1.3" />`), the oEmbed discovery link of a singular page and the oEmbed host script, and the emoji styles (`wp-emoji-styles-inline-css`) and detection script. The admin bar: its `dashicons` and `admin-bar` styles, its markup at body open (or, for a theme that never opens the body, in the footer at `wp_footer` priority 1000) and the `admin-bar no-customize-support` body classes. At the end of the footer: the emoji settings (`<script id="wp-emoji-settings" type="application/json">`) and the emoji loader module script. Without the RSD link the canonical link, or the next item of the head, follows the REST links on the same line, as WordPress prints it once those items are removed. Design non-goals: emoji, the generator, RSD, oEmbed discovery and the admin bar. |
 | D14 | A classic theme whose index is an `index.php` presence file and that has no Qute template for the request renders an empty 200 page. WordPress runs that PHP file. PHP themes are not run, a design non-goal. |
 | D15 | A Qute file of the theme (a template or `qute/document.html`) that does not parse or fails to render answers 500 with an empty body and an error log naming the theme and the file. WordPress stops on a PHP error in a theme file with its critical-error page. |
+| D16 | (no longer a difference: reserved and never used) |
+| D17 | (no longer a difference: reserved and never used) |
