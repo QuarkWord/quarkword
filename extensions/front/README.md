@@ -124,9 +124,12 @@ The module serves the pages itself (see [How a request is served](#how-a-request
 `org.quarkword.front.FrontRenderer` bean: `render(request, viewer, passwordState)` answers a `FrontAnswer` (status,
 headers, body); its headers are added to the ones the module computed and replace a header of the same name, whatever
 its case, and a `HEAD` request gets the headers only. An application or a theme module replaces the renderer with a
-bean of its own. Without one, the module's fallback page renders a minimal HTML page: the site's name, a post's title,
-date and content through the registered title and content filters (WordPress's password form in place of the content
-while the post's password is required, through the same filters as WordPress's `the_content` passes it), a list's linked titles with links to its previous and next page, or
+bean of its own. The theme module (`quarkword-theme-qute`) provides one: with it, every page is the active theme's,
+from the template WordPress would choose to the document, head and footer WordPress prints (see that module's
+README), and the fallback page below steps aside. Without one, the module's fallback page renders a minimal HTML
+page: the site's name, a post's title, date and content through the registered title and content filters
+(WordPress's password form in place of the content while the post's password is required, through the same filters
+as WordPress's `the_content` passes it), a list's linked titles with links to its previous and next page, or
 "Page not found". With the blocks-render module the form is that module's (`RenderChains.passwordForm`): under a
 block theme (`quarkword.theme.synthetic.block-theme` without a theme module) its submit button is wrapped in
 `<span class="wp-block-button">` and the `wp-block-button` stylesheet is queued with it, as WordPress does; otherwise,
@@ -276,13 +279,17 @@ never stored (D18). The preview sessions are the posts module's; the post-passwo
   as at most `quarkword.posts.query-date-spans` ranges of dates (512) over the years of the posts the query can find,
   so drafts and other types never widen it; an hour, minute or second reads the distinct dates of those posts, up to
   sixteen times that number. Above, the database compares the local date it computes (see the posts README).
-- Pages are the fallback page's until a theme provides a renderer: no templates, widgets, menus or comments.
-- Two requests are not yet read as WordPress reads them; both are carried to a later release:
+- Without the theme module, pages are the fallback page's: no templates, widgets, menus or comments.
+- Three requests are not yet read as WordPress reads them; each is carried to a later release:
   - a `paged` at or below -9223372036854775808 is read as PHP's largest integer, where WordPress keeps it as a float
     (so its `is_paged`, the previous and next links and the query total differ);
   - a search of only line breaks (`?s=%0A`) lists the password-protected posts to visitors too (15 found on the
     comparison site), where WordPress's search without terms hides them (14 found). Only the listing differs: the
-    protected content is never shown.
+    protected content is never shown;
+  - a site whose `home` address has a path holding characters outside ASCII (an accented letter written as it is,
+    not percent-encoded) has that path read with each such character as U+FFFD when requests are parsed, where
+    WordPress keeps the character; which pages this changes is not checked against WordPress yet. An ASCII or
+    percent-encoded path is read as WordPress reads it.
 
 ## Configuration
 
@@ -318,3 +325,4 @@ never stored (D18). The preview sessions are the posts module's; the post-passwo
 | D19 | The front end answers `GET` and `HEAD` only (and a `POST` to `wp-login.php`); any other method on a front-end path is left to the server's own 404 or 405, and no query variable is read from a form body. WordPress serves its front controller for every method, also reads public query variables from a form body, and answers 400 "A variable mismatch has been detected." when the query and the form give one variable different values, an answer that cannot arise here. |
 | D20 | A host application that registers a JAX-RS `ExceptionMapper` for `NotFoundException` or one of its supertypes (up to `Throwable`) makes Quarkus REST answer unmatched paths itself, so the front end's route never runs and the application's mapper answers the site's pages. |
 | D21 | On a 404 whose `pagename` path names a page the viewer may not read (a private page for a visitor), the blocks' main-query view has no queried object; WordPress's `get_queried_object()` still gives that page, so a block could print the title of a page the visitor may not see. |
+| D22 | (no longer a difference: reserved and never used) |

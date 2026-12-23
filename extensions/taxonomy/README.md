@@ -430,6 +430,7 @@ user's profile, a membership, the site's post lock, post rows, term rows, option
 | D27 | Deferred counting belongs to the calling thread, needs the `import` capability, and recounts nothing when it ends: the caller recounts the terms it touched with `TermCounting.recount`. WordPress's `wp_defer_term_counting` is global to the request and recounts the deferred terms when it is turned off. |
 | D28 | A loop in the stored parents ends the walk of `children` (each term listed once); WordPress's `get_term_children` never returns on such a loop and runs out of memory. |
 | D29 | (no longer a difference: reserved and never used) |
+| D30 | (no longer a difference: reserved and never used) |
 
 The parity tests (`-Pwp-parity`) compare taxonomy registration, the save filters of names, descriptions and slugs, ASCII
 lower-casing, PHP's integer cast of ids and order normalization with WordPress 7.1.3's functions (Tier A,

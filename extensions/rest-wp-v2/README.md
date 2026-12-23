@@ -153,11 +153,11 @@ link under an empty structure. Without the front module these links are plain (`
 
 ### Previews
 
-The front module serves front-end pages, previews included. Its viewer is the user of the `quarkword_preview` cookie
-that `POST /quarkword/v1/preview/session` sets and `DELETE` clears; no REST route reads that cookie. The links to a
-preview come from the autosaves routes' `preview_link` (`preview_id`, the caller's preview token as `preview_nonce`,
-`preview=true`); the token is the posts module's `PreviewTokens`. Without the front module, no front-end request is
-answered by QuarkWord.
+The front module serves front-end pages, previews included (through the active theme with the theme module). Its
+viewer is the user of the `quarkword_preview` cookie that `POST /quarkword/v1/preview/session` sets and `DELETE`
+clears; no REST route reads that cookie. The links to a preview come from the autosaves routes' `preview_link`
+(`preview_id`, the caller's preview token as `preview_nonce`, `preview=true`); the token is the posts module's
+`PreviewTokens`. Without the front module, no front-end request is answered by QuarkWord.
 
 ### Adding routes
 
@@ -545,6 +545,7 @@ unreadable body).
 | D60 | The theme record links `wp:user-global-styles` (`/wp/v2/global-styles/<id>`, with the curie) only when a published `wp_global_styles` post exists on the site whose `wp_theme` term is named exactly the stylesheet (the newest one), for the active theme and the others alike. WordPress links the active theme always, classic themes included: its first read of the active theme by any caller who may see it (a contributor too) creates that post (title `Custom Styles`, name `wp-global-styles-<stylesheet>`). QuarkWord never writes on a read; the theme-qute module or a later global styles module may create the post at activation. |
 | D61 | (no longer a difference: reserved and never used) |
 | D62 | (no longer a difference: reserved and never used) |
+| D63 | (no longer a difference: reserved and never used) |
 
 WordPress behaviour kept on purpose (not differences): `_fields` reduces a keyed collection by its keys
 (`/wp/v2/types?_fields=name` is `[]`), and a field below one already requested whole ends the list there
