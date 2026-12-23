@@ -84,10 +84,6 @@ playlist-garbled-ids-in-the-content footer D28 nothing is listed, so the playlis
 # The media module stores integer dimensions and the type the file name gives, so no case can show these.
 none html D29 a video track's width or height stored as text or a fraction counts as none; the media module stores integers
 none html D30 a track's type and icon come from the stored type; WordPress reads the file URL's extension through its default type list, which the stored type follows unless the URL does not end in the extension or quarkword.media.allowed-types maps the extension to another type
-# The playlist templates follow the footer markup added before them; WordPress prints them at priority 0.
-playlist-after-a-lightbox-in-the-content footer D31 the templates come after the lightbox overlay added before them; WordPress prints them first (wp_footer priority 0)
-# The comparison's footer holds only what a render adds to wp_footer; WordPress hooks the duotone filters when it loads.
-none footer D32 the lightbox overlay prints before the duotone SVG filters; WordPress prints the duotone filters first, and the comparison's footer aspect does not hold them
 # The interactivity directives are processed by neither side of the comparison: the harness renders with WordPress's processing off.
 none html D33 the directives are not processed on the server, so tab panels carry no hidden, accordion toggles no aria-expanded and navigation submenu toggles keep aria-expanded="false", the button-only search keeps its button's aria-label, aria-controls and type and its input's tabindex, a playlist track keeps its "Play" text, and a Query's router region sets no core/router url state, queues no router animation style and prints no router loading bar in the footer; WordPress processes them while it renders the page
 # A gallery of attached media reads only a post the viewer may read, with its password given where it has one.
@@ -95,9 +91,6 @@ none html D34 a gallery of attached media shows no images of a post the viewer m
 
 # The pages of many content blocks nested in tabs and accordions.
 mixed-*-in-the-content styles D6 wp-img-auto-sizes-contain is queued when the_content's content tags first run; WordPress enqueues it first in the page's head (wp_head, priority 0)
-mixed-big-*-in-the-content footer D31 the playlist templates come after the lightbox overlay added before them; WordPress prints them first (wp_footer priority 0)
-mixed-locked-*-in-the-content footer D31 the playlist templates come after the lightbox overlay added before them; WordPress prints them first (wp_footer priority 0)
-mixed-hostile*-in-the-content footer D31 the playlist templates come after the lightbox overlay added before them; WordPress prints them first (wp_footer priority 0)
 mixed-hostile*-in-the-content html D13 a tab anchor holding markup is escaped once in the button's aria-controls and id; WordPress escapes it twice there
 mixed-hostile*-in-the-content interactivityState D13 the core/tabs state lists a tab anchor as saved; WordPress lists it escaped
 # A lightbox image's id names an attachment only when it is a positive integer or a text of digits.

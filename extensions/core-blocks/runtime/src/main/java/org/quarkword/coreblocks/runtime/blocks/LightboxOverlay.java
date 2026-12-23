@@ -8,7 +8,8 @@ import org.quarkword.lib.wpkses.Kses;
 
 /**
  * The image lightbox's overlay, printed once at the end of the page's body when an image of the request got the
- * lightbox (WordPress's {@code block_core_image_print_lightbox_overlay} on {@code wp_footer}): the dialog with its close,
+ * lightbox (WordPress's {@code block_core_image_print_lightbox_overlay}, hooked to {@code wp_footer} at priority 10 when
+ * the first such image renders, so after the duotone SVG filters): the dialog with its close,
  * previous and next buttons, the two image containers the script fills, a live region and the scrim. The close buttons'
  * fill is {@code #000} and the scrim's background {@code #fff}; with a theme.json, the global styles' text colour and
  * background replace them when they are not empty as PHP reads them, escaped as attribute values (a value is never
@@ -16,6 +17,9 @@ import org.quarkword.lib.wpkses.Kses;
  * and line breaks included. The once-per-request mark is a slot of the request's {@link RenderScope}.
  */
 final class LightboxOverlay {
+
+    /** The {@code wp_footer} priority of the overlay. */
+    static final int OVERLAY_PRIORITY = 10;
 
     private static final String DEFAULT_CLOSE = "#000";
 
@@ -38,7 +42,8 @@ final class LightboxOverlay {
             close = colour(settings.style("color", "text").orElse(null), close);
             background = colour(settings.style("color", "background").orElse(null), background);
         }
-        scope.assets().addFooterMarkup(markup(close, background));
+        // block_core_image_print_lightbox_overlay, hooked to wp_footer at priority 10 while the image renders
+        scope.assets().addFooterMarkup(markup(close, background), OVERLAY_PRIORITY);
     }
 
     /**

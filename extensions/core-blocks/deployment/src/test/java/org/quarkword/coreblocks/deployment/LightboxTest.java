@@ -670,11 +670,12 @@ class LightboxTest {
     }
 
     /**
-     * QuarkWord differs here (README D32): on a classic theme's page the lightbox overlay prints before the duotone
-     * filters, whatever the blocks' order. WordPress 7.1.3 prints the duotone filters first.
+     * On a classic theme's page the duotone filters print before the lightbox overlay, whatever the blocks' order, as
+     * WordPress 7.1.3 prints them: its duotone callback is hooked to {@code wp_footer} at priority 10 when it loads,
+     * the overlay's at the same priority when the first lightbox image renders.
      */
     @Test
-    void theOverlayPrintsBeforeTheDuotoneFilters() {
+    void theDuotoneFiltersPrintBeforeTheOverlay() {
         String duotone = image(
                 "\"style\":{\"color\":{\"duotone\":[\"#000000\",\"#ffffff\"]}}",
                 "<figure class=\"wp-block-image\"><img src=\"" + SRC + "\" alt=\"\"/></figure>");
@@ -690,7 +691,7 @@ class LightboxTest {
             int overlay = footer.indexOf("class=\"wp-lightbox-overlay");
             int filters = footer.indexOf("wp-duotone-");
             assertThat(overlay).as(markup).isNotNegative();
-            assertThat(filters).as(markup).isGreaterThan(overlay);
+            assertThat(filters).as(markup).isNotNegative().isLessThan(overlay);
         }
     }
 

@@ -58,8 +58,9 @@ import org.quarkword.posts.PostSnapshot;
  * whole site.
  *
  * <p>The first playlist of a request that shows tracks queues the style {@code wp-mediaelement} and the script
- * {@code wp-playlist} and adds WordPress's playlist templates ({@link PlaylistTemplates}) to the footer, once; the
- * mark is a slot of the request's render scope. The track JSON is written as WordPress's {@code wp_json_encode} with
+ * {@code wp-playlist} and adds WordPress's playlist templates ({@link PlaylistTemplates}) to the footer at
+ * {@code wp_footer} priority 0, so before every footer item of a higher priority whenever it was added, once; the mark
+ * is a slot of the request's render scope. The track JSON is written as WordPress's {@code wp_json_encode} with
  * {@code JSON_HEX_TAG | JSON_UNESCAPED_SLASHES} writes it: {@code <} and {@code >} as <code>&#92;u003C</code> and
  * <code>&#92;u003E</code>, so no title closes the script. There is no {@code post_playlist} filter and no feed form.
  */
@@ -67,6 +68,9 @@ import org.quarkword.posts.PostSnapshot;
 public class PlaylistShortcode implements ShortcodeProvider {
 
     static final String NAME = "playlist";
+
+    /** The {@code wp_footer} priority of the playlist templates. */
+    static final int TEMPLATES_PRIORITY = 0;
 
     /** WordPress's padding and border around the player, taken off the theme's content width. */
     private static final int OUTER = 22;
@@ -242,7 +246,8 @@ public class PlaylistShortcode implements ShortcodeProvider {
             loaded.loaded = true;
             scope.assets().enqueueStyle("wp-mediaelement");
             scope.assets().enqueueScript("wp-playlist");
-            templates.html().ifPresent(scope.assets()::addFooterMarkup);
+            // wp_underscore_playlist_templates, hooked to wp_footer at priority 0
+            templates.html().ifPresent(html -> scope.assets().addFooterMarkup(html, TEMPLATES_PRIORITY));
         }
 
         String json = PhpJsonEncode.tryEncode(data)
