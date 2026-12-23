@@ -105,7 +105,9 @@ every call and registers:
   WordPress registers the handle without one (`wp-block-query`, for example);
 - each core block's `wp-block-<name>-theme` handle, under a block theme only
   (`quarkword.theme.synthetic.block-theme` without a theme module). WordPress registers these when core block assets
-  load separately from `init` on, which a block theme does and a classic theme does not;
+  load separately from `init` on, which a block theme does and a classic theme does not. A block theme that declares
+  the `wp-block-styles` support gets each rendered core block's `-theme` handle queued right after its style
+  (blocks-render);
 - the six shared handles (`wp-block-library`, `wp-block-library-theme`, `wp-block-editor`,
   `wp-block-editor-content`, `wp-block-directory`, `wp-block-template-skip-link`);
 - WordPress's own styles that QuarkWord's pages enqueue: `mediaelement` and `wp-mediaelement` (which depends on it),
@@ -1739,3 +1741,4 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D87 | A `core/post-meta` key that is a PHP integer (`"1"`, or the number 1) and is not registered, or is registered but not shown in REST, for the context's `postType` or for every type: WordPress looks the key up in the type's registrations followed by every type's, merged by `array_merge`, which numbers the integer keys 0, 1, … in that order, so such a key prints its stored value once another integer key shown in REST takes its number (with `"2"` hidden and `"3"` and `"5"` shown, registered for every type in that order, on a post `"1"` and `"2"` print and `"3"` and `"5"` do not). QuarkWord prints an integer key only when that lookup and the key's own registration both allow it, so `"3"` and `"5"` keep the saved value as in WordPress and `"1"` and `"2"` keep it too (security). Only a plugin that registers integer meta keys can meet it. |
 | D88 | (no longer a difference: reserved and never used) |
 | D89 | (no longer a difference: reserved and never used) |
+| D90 | (no longer a difference: reserved and never used) |
