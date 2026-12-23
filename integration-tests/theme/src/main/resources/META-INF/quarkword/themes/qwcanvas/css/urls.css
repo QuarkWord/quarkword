@@ -1,0 +1,5 @@
+.a{background:url(img/a.png)}
+.b{background:url("../b.png")}
+.c{background:url(/c)}
+.d{background:url(data:x)}
+.e{background:url(http://e/x)}

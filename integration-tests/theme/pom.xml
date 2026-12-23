@@ -11,7 +11,7 @@
   <artifactId>quarkword-it-theme</artifactId>
 
   <name>QuarkWord :: Integration tests :: Theme</name>
-  <description>A network whose themes are packaged in the application (the theme module), with WordPress's REST API (wp/v2), the front module, the content modules and the core blocks: the installed themes, each site's active theme, the theme files, the block editor's theme settings, the template a request resolves to and the theme's template parts, tested over HTTP with Keycloak tokens in JVM mode and as a native executable.</description>
+  <description>A network whose themes are packaged in the application (the theme module), with WordPress's REST API (wp/v2), the front module, the content modules, media and the core blocks: the installed themes, each site's active theme, the theme files, the block editor's theme settings, the template a request resolves to, the theme's template parts and whole front-end pages of a block theme and a Qute theme, tested over HTTP with Keycloak tokens in JVM mode and as a native executable.</description>
 
   <properties>
     <automatic.module.name>org.quarkword.it.theme</automatic.module.name>
@@ -51,6 +51,23 @@
     <dependency>
       <groupId>org.quarkword</groupId>
       <artifactId>quarkword-core-blocks</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- Media, with files on the server's disk and images resized in Java: the site icon and the post's image of the
+         whole pages are uploads. -->
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-media</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-media-storage-fs</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-media-image-imageio</artifactId>
       <version>${project.version}</version>
     </dependency>
     <!-- WordPress's core block data (GPL), here from the test module that extracts it from the pinned release: the
@@ -204,6 +221,45 @@
     <dependency>
       <groupId>org.quarkword</groupId>
       <artifactId>quarkword-core-blocks-deployment</artifactId>
+      <version>${project.version}</version>
+      <type>pom</type>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-media-deployment</artifactId>
+      <version>${project.version}</version>
+      <type>pom</type>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-media-storage-fs-deployment</artifactId>
+      <version>${project.version}</version>
+      <type>pom</type>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.quarkword</groupId>
+      <artifactId>quarkword-media-image-imageio-deployment</artifactId>
       <version>${project.version}</version>
       <type>pom</type>
       <scope>test</scope>
