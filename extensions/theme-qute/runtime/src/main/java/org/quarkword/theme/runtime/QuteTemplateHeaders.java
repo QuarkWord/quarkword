@@ -29,7 +29,8 @@ import org.quarkword.theme.ThemeRegistry;
  * <p>A Qute file {@code qute/<name>.html} stands for the PHP file {@code <name>.php}. The files read are those
  * directly in {@code qute/} and one folder down ({@code qute/page-templates/full.html}), except in a folder named
  * {@code CVS}, {@code node_modules}, {@code vendor} or {@code bower_components}, which WordPress skips; dot-named
- * files and folders are never indexed. They are listed in WordPress's order: by name within each folder, byte by
+ * files and folders are never indexed. The document shell, {@code qute/document.html}, is never one of them, even
+ * with a {@code Template Name} header. They are listed in WordPress's order: by name within each folder, byte by
  * byte, each file by the name of the PHP file it stands for, a folder's files where the folder's name sorts. Only the
  * first 8,192 bytes of each file are read.
  */
@@ -107,10 +108,17 @@ public class QuteTemplateHeaders {
         return List.copyOf(out);
     }
 
-    /** A file at {@code qute/<name>.html} or {@code qute/<folder>/<name>.html}, outside the skipped folders. */
+    /**
+     * A file at {@code qute/<name>.html} or {@code qute/<folder>/<name>.html}, outside the skipped folders, other than
+     * the document shell.
+     */
     private static Optional<Candidate> candidate(ThemeFile file) {
         String path = file.path();
         if (!path.startsWith(QUTE) || !path.endsWith(HTML) || path.length() <= QUTE.length() + HTML.length()) {
+            return Optional.empty();
+        }
+        // the document shell prints around every page and is never a template, whatever its headers say
+        if (path.equals(DocumentShell.FILE)) {
             return Optional.empty();
         }
         String rest = path.substring(QUTE.length());

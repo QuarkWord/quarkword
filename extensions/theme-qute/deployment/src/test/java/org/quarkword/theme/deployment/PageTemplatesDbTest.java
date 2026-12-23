@@ -45,8 +45,9 @@ import org.quarkword.security.SystemIdentity;
  * its parent's, then the block custom templates. The application holds {@code qwclassicb}, {@code qwhybrid} (declaring
  * {@code qwlegacy} compatible) and its child {@code qwhybridkid} with a {@code theme.json} of its own, {@code qwjsonkid}
  * (another child of {@code qwhybrid}), {@code qwheaders} (Qute files with odd headers), {@code qwptparent} and its
- * child {@code qwptkid}; {@code book} is a public post type and {@code secret} a private one. Rows are written past
- * the services and read by an anonymous visitor.
+ * child {@code qwptkid}, {@code qwptdoc} (a shell with a {@code Template Name} header) and its child
+ * {@code qwptdockid}; {@code book} is a public post type and {@code secret} a private one. Rows are written past the
+ * services and read by an anonymous visitor.
  */
 class PageTemplatesDbTest {
 
@@ -194,6 +195,18 @@ class PageTemplatesDbTest {
                 "qwptkid/qute/page-templates/retitled.html",
                 qute("Template Name: Kid Title\n", "qwptkid qute page-templates/retitled"));
         extra.put("qwptkid/qute/a-first.html", qute("Template Name: Kid Root\n", "qwptkid qute a-first"));
+
+        extra.put("qwptdoc/style.css", "/*\nTheme Name: QW Page Templates Doc\nVersion: 1.0\n*/\n");
+        extra.put("qwptdoc/qute/index.html", "qwptdoc qute index");
+        extra.put("qwptdoc/qute/document.html", qute("Template Name: Doc Shell\n", "<html>{body}</html>"));
+        extra.put("qwptdoc/qute/sub/document.html", qute("Template Name: Sub Document\n", "qwptdoc qute sub/document"));
+        extra.put(
+                "qwptdoc/qute/page-templates/full.html",
+                qute("Template Name: Full Width\n", "qwptdoc qute page-templates/full"));
+        extra.put(
+                "qwptdockid/style.css",
+                "/*\nTheme Name: QW Page Templates Doc Kid\nTemplate: qwptdoc\nVersion: 1.0\n*/\n");
+        extra.put("qwptdockid/qute/document.html", qute("Template Name: Kid Shell\n", "<html>{body}</html>"));
 
         extra.put("qwjsonkid/style.css", "/*\nTheme Name: QW Json Kid\nTemplate: qwhybrid\nVersion: 1.0\n*/\n");
         extra.put(
@@ -345,6 +358,27 @@ class PageTemplatesDbTest {
                         "Parent Root"));
         assertThat(templates(site, "post")).containsExactlyEntriesOf(map("page-templates/kid.php", "Kid File"));
         assertThat(templates(site, "book")).isEmpty();
+    }
+
+    /**
+     * {@code qute/document.html} is the shell printed around every page, never a page template, even with a
+     * {@code Template Name} header: WordPress has no shell file and lists a theme's {@code document.php} with such a
+     * header like any other. A {@code document.html} one folder down is an ordinary template file.
+     */
+    @Test
+    void theDocumentShellIsNeverAPageTemplate() throws Exception {
+        SiteId site = site("qwptdoc", "qwptdoc");
+        for (String type : List.of("page", "post")) {
+            assertThat(templates(site, type)).as(type).doesNotContainKey("document.php");
+        }
+        assertThat(templates(site, "page"))
+                .containsExactlyEntriesOf(
+                        map("page-templates/full.php", "Full Width", "sub/document.php", "Sub Document"));
+        SiteId kid = site("qwptdockid", "qwptdoc");
+        assertThat(templates(kid, "page"))
+                .containsExactlyEntriesOf(
+                        map("page-templates/full.php", "Full Width", "sub/document.php", "Sub Document"));
+        assertThat(logged).isEmpty();
     }
 
     @Test

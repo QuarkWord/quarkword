@@ -796,6 +796,9 @@ reader gives them for the same text.
   `page-templates/full.php`, the value WordPress stores for that template.
 - The files read are those directly in `qute/` and one folder down. Deeper files and the files of a folder named
   `CVS`, `node_modules`, `vendor` or `bower_components` (exactly; `Vendor` is read) are not, as in WordPress.
+- `qute/document.html` is the document shell ("Rendering a page"), never a page template, even with a `Template
+  Name` header, in the theme or its parent. WordPress has no shell file: it lists a classic theme's `document.php`
+  with such a header like any other file. A `document.html` one folder down is an ordinary file.
 - A file is offered when its `Template Name` is neither empty nor `0`; `0.0` and `-0.0` are titles. A missing name,
   an empty one and `0` all leave the file out.
 - `Template Post Type` is a comma list, each entry sanitised as a key (ASCII letters lower-cased, then everything
