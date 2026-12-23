@@ -1,15 +1,11 @@
 package org.quarkword.theme;
 
-import io.quarkus.arc.Arc;
-import io.quarkus.arc.ArcContainer;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.RenderChains;
-import org.quarkword.blocksrender.runtime.chain.TexturizeFilter;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.SiteOptions;
 import org.quarkword.front.FrontFlags;
@@ -60,12 +56,6 @@ public class DocumentTitle {
 
     @Inject
     RenderChains chains;
-
-    @Inject
-    BlockRenders renders;
-
-    @Inject
-    TexturizeFilter texturize;
 
     @Inject
     PostTypes types;
@@ -189,13 +179,8 @@ public class DocumentTitle {
         return Formatting.capitalPDangit(display(title), CapitalPMode.JUDICIOUS);
     }
 
-    /**
-     * {@code wptexturize}: the content's texturize, which reads no render context; the request's context is passed
-     * while a request is active, none outside one.
-     */
+    /** {@code wptexturize}, as the content's own step does it. */
     private String texturize(String text) {
-        ArcContainer container = Arc.container();
-        boolean inRequest = container != null && container.requestContext().isActive();
-        return texturize.apply(text, inRequest ? renders.scope().renderContext() : null);
+        return chains.texturize(text);
     }
 }

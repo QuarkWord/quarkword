@@ -12,7 +12,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
-import org.quarkword.blocksrender.runtime.SecureRendering;
+import org.quarkword.blocksrender.BlockRenders;
+import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.core.PostId;
 import org.quarkword.core.RemovedFilters;
 import org.quarkword.core.RenderContext;
@@ -38,6 +39,7 @@ import org.quarkword.theme.PageContext;
 import org.quarkword.theme.ResolvedTemplate;
 import org.quarkword.theme.TemplateResolver;
 import org.quarkword.theme.ThemeRegistry;
+import org.quarkword.theme.runtime.styles.PrintedStyles;
 
 /**
  * The front end's renderer while the theme module is present: a page of the site's active theme, printed as WordPress
@@ -55,9 +57,11 @@ import org.quarkword.theme.ThemeRegistry;
  *       Qute template rendered with no data.
  *       The blocks render inside the request's render scope, which first notes the page's render context: the
  *       request's site, scheme, host and post-password cookie, and the main loop when the template's blocks render in
- *       it.
+ *       it. Before a Qute template renders, the page's header is marked started (WordPress's {@code get_header}), so
+ *       the media it prints before the main loop get WordPress's loading attributes.
  *   <li>Then the head ({@code HeadContributor} beans) and the footer ({@code FooterContributor} beans), so what the
- *       body queued and counted is there when they print.
+ *       body queued and counted is there when they print. On a classic theme the footer is assembled first, so the
+ *       head holds the styles the footer queued, where WordPress's hoist moves them.
  *   <li>Then the document shell ({@link DocumentShell}) around them.
  * </ol>
  *
@@ -114,6 +118,9 @@ public class ThemePageRenderer implements FrontRenderer {
     @Inject
     PostUnlocks unlocks;
 
+    @Inject
+    BlockRenders renders;
+
     /** The render context of a page: the request's part, and the main loop's flag of the template pass. */
     private record PageRendering(
             SiteId site,
@@ -148,7 +155,12 @@ public class ThemePageRenderer implements FrontRenderer {
                 && (template instanceof ResolvedTemplate.Block || template instanceof ResolvedTemplate.Qute)) {
             removedFilters.remove(PREPEND_ATTACHMENT);
         }
-        SecureRendering.note(rendering(request, template, current));
+        Optional<RenderScope> scope = scope();
+        scope.ifPresent(s -> s.noteRenderContext(rendering(request, template, current)));
+        if (template instanceof ResolvedTemplate.Qute) {
+            // the Qute template prints the whole page, its header first: WordPress's get_header has run
+            scope.ifPresent(RenderScope::startHeader);
+        }
         Optional<String> body = switch (template) {
             case ResolvedTemplate.Block block -> Optional.of(blockTemplates.html(block, request, shown));
             case ResolvedTemplate.Canvas canvas -> Optional.of(blockTemplates.noTemplate(shown));
@@ -158,6 +170,7 @@ public class ThemePageRenderer implements FrontRenderer {
         if (body.isEmpty()) {
             return failed();
         }
+        scope.ifPresent(s -> PrintedStyles.of(s).bodyRendered(s.assets().styles()));
         PageContext page = new PageContext(
                 request,
                 shown,
@@ -165,8 +178,16 @@ public class ThemePageRenderer implements FrontRenderer {
                 template,
                 theme,
                 links.siteUrl());
-        String head = assembler.head(page);
-        String footer = assembler.footer(page);
+        String head;
+        String footer;
+        if (theme.active().blockTheme()) {
+            head = assembler.head(page);
+            footer = assembler.footer(page);
+        } else {
+            // a classic theme's head holds what the footer queued too, as WordPress's hoist moves it there
+            footer = assembler.footer(page);
+            head = assembler.head(page);
+        }
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("lang", new RawString(languageAttributes()));
         data.put("charset", new RawString(charset()));
@@ -204,6 +225,15 @@ public class ThemePageRenderer implements FrontRenderer {
     private String charset() {
         String charset = site.options().string("blog_charset", "");
         return Kses.escAttr(charset.isEmpty() ? "UTF-8" : charset);
+    }
+
+    /** The request's render scope; empty outside a request and outside any render. */
+    private Optional<RenderScope> scope() {
+        try {
+            return Optional.of(renders.scope());
+        } catch (IllegalStateException e) {
+            return Optional.empty();
+        }
     }
 
     /** The front-end page being rendered, as the front end noted it; empty outside a request. */

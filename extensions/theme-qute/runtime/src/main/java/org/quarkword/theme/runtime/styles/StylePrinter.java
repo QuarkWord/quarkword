@@ -297,16 +297,23 @@ public class StylePrinter {
             List<String> all = new ArrayList<>(css.size() + 1);
             all.add(text);
             all.addAll(css);
-            return css.isEmpty()
-                    ? StyleTags.inline(handle, all, KSES.escUrlRaw(style.src().orElse("")))
-                    : StyleTags.inline(handle, all);
+            return css.isEmpty() ? StyleTags.inline(handle, all, sourceUrl(style)) : StyleTags.inline(handle, all);
         }
         if (style.src().isEmpty()) {
             return StyleTags.inline(handle, css);
         }
-        return "<link rel='stylesheet' id='" + Kses.escAttr(handle + "-css") + "' href='"
-                + KSES.escUrl(href(style, siteUrl)) + "' media='" + Kses.escAttr(style.media()) + "' />\n"
-                + StyleTags.inline(handle, css);
+        return link(style, siteUrl) + StyleTags.inline(handle, css);
+    }
+
+    /** The {@code <link>} element of a registered stylesheet that stays a file, a newline after. */
+    static String link(RegisteredStyle style, String siteUrl) {
+        return "<link rel='stylesheet' id='" + Kses.escAttr(style.handle() + "-css") + "' href='"
+                + KSES.escUrl(href(style, siteUrl)) + "' media='" + Kses.escAttr(style.media()) + "' />\n";
+    }
+
+    /** The {@code sourceURL} an inlined stylesheet names: its {@code src}, as {@code esc_url_raw} gives it. */
+    static String sourceUrl(RegisteredStyle style) {
+        return KSES.escUrlRaw(style.src().orElse(""));
     }
 
     /**

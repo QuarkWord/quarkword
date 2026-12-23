@@ -51,6 +51,25 @@ public class PageStyleQueue {
     }
 
     /**
+     * The style queue at {@code wp_head} 8 of a block theme's page printed by a Qute template: WordPress prints that
+     * head before the content renders, so only what its hooks queue is there: {@code wp-img-auto-sizes-contain},
+     * {@code wp-block-library} and the active theme's declared styles. The handles the content queues print as late
+     * styles in the footer; the block-support styles it stores are not printed.
+     */
+    public List<String> slotQueue() {
+        Set<String> queue = new LinkedHashSet<>();
+        queue.add(AssetCollector.AUTO_SIZES_HANDLE);
+        queue.add(BLOCK_LIBRARY);
+        queue.addAll(themeStyles.handles());
+        return List.copyOf(queue);
+    }
+
+    /** The active theme's declared style handles, in enqueue order. */
+    public List<String> themeHandles() {
+        return themeStyles.handles();
+    }
+
+    /**
      * Whether the page's block template has content as WordPress reads it: a template whose content PHP does not
      * take as empty ({@code ""} or {@code "0"}), or the empty-template alert shown in its place.
      */

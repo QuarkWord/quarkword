@@ -515,12 +515,16 @@ renderer (its own minimal page steps aside), and it prints a page as WordPress d
   (D14).
 - Before the body renders, the request's render scope notes the page's render context: the site, the request's scheme
   and host, the posts the visitor's post-password cookie unlocks, and the main loop when the template's blocks render
-  in it, so the first large image of a singular page's content gets `fetchpriority="high"` as in WordPress.
+  in it, so the first large image of a singular page's content gets `fetchpriority="high"` as in WordPress. Before a
+  Qute template renders the page's header is marked started (`RenderScope.startHeader()`, WordPress's `get_header`):
+  a large image it prints before the main loop starts (a logo) is in the viewport and may take the high-priority slot,
+  as on a classic theme's page in WordPress.
 - Then the head and the footer: every `HeadContributor` bean (WordPress's `wp_head` callbacks) and every
   `FooterContributor` bean (`wp_footer`), each asked once, in the order of its `PagePosition` (the hook priority, then
   the rank within it: WordPress's registration order), its markup printed as it is given. Rendering the body first
   means every style a block queued, every id it took and every count it made is there when the head prints, as on
-  WordPress's block canvas.
+  WordPress's block canvas. On a classic theme the footer is assembled before the head, so the head holds the styles
+  the footer queued too, where WordPress's hoist moves them ("Where styles print").
 - Then the document around them: the theme's `qute/document.html`, else its parent's, else QuarkWord's own shell, which
   prints the bytes of WordPress's block canvas (`template-canvas.php`):
   `<!DOCTYPE html>`, `<html lang="en-US">`, `<head>`, a tab and `<meta charset="UTF-8" />`, a tab and the head, then
@@ -599,7 +603,7 @@ them.
     escaped;
   - the parts that are empty or `0` left out, the rest joined with ` - `, and the whole texturized, fixed, escaped
     and with `WordPress` spelled right: `First post &#8211; Test`, `Test &#8211; Page 2 &#8211; Just another test site`.
-- At priority 8, the page's styles ("Where styles print"), on the block canvas of a block theme.
+- At priority 8, the page's styles ("Where styles print"), on every page.
 - At priority 10, the link run, on every kind of theme:
   - `<link rel="https://api.w.org/" href="…" />` with the REST API's root, on every page, then `<link rel="alternate"
     title="JSON" type="application/json" href="…" />` with the route of what the request is about, from front's
@@ -629,6 +633,7 @@ them.
   each the attachment's image for that square box as WordPress picks it (the full file when no smaller one fits).
   Nothing prints without an icon, for an id that names no attachment of the site (a deleted one, a page, another
   site's) or for an attachment without an image (a PDF without a preview).
+- Last, just before `</head>`, a classic theme's late styles ("Where styles print").
 - The RSD link, the generator meta, the oEmbed discovery link and host script, and the emoji styles and detection
   script are not printed (D13); the feed links are not printed yet.
 - There are no `document_title_*`, `wp_robots` or `wp_head` hooks yet; the separator is always `-`.
@@ -703,8 +708,37 @@ WordPress's global styles (`global-styles`, the `:root` duotone presets appended
 styles and the block custom CSS) are not printed yet (an open gap). The bare support style tags blocks add while they
 render (`AssetCollector.addSupportStyle`) print in the head at their own priority, after every `HeadContributor` of
 that priority, in the order they were added: priority 1 after the title, 10 after the link run. Nothing of one
-request's queue, inline CSS or printed handles reaches another request. A Qute page, and the block canvas of a classic
-theme, print no styles yet.
+request's queue, inline CSS or printed handles reaches another request.
+
+A block theme's page that a Qute template prints gets the head WordPress prints before the content renders:
+`wp-img-auto-sizes-contain`, `wp-block-library` and the theme's declared styles. The block styles the content queued
+print in the footer as late styles (`wp_footer` priority 20, `print_late_styles`): each handle the head did not print,
+in queue order, as a file. The block-support styles the content stored are not printed, as WordPress prints none it
+stores after its head.
+
+A classic theme's page, Qute or block canvas alike, is printed in the shape WordPress 7.1's hoist leaves it.
+WordPress prints a classic head before the content, captures the styles queued later and moves them into the head when
+the page ends; QuarkWord renders the body (and assembles the footer) first and builds that head directly, never
+rewriting printed markup:
+- `wp-img-auto-sizes-contain`, then on a block canvas the handles its blocks queued, in their order (a canvas renders
+  before the head in WordPress too);
+- `wp-block-library`: its `<link>`, or its inlined stylesheet followed by a blank line and its `sourceURL`; right after
+  it a line feed, the late core block styles in block registry order (`BlockTypeRegistry.all()`: the core types in the
+  core data's order, then the application's) and the library's own inline CSS in a `wp-block-library-inline-css-extra`
+  element, when there are any; then a line feed;
+- `classic-theme-styles` when the theme has no `theme.json`;
+- the late styles of other block libraries in registry order, after a line feed, when there are any; then a line feed
+  where WordPress's block styles placeholder stood and one where its global styles stand (not printed yet);
+- the skip link's style on a block canvas whose template has content, then the theme's declared styles;
+- just before `</head>`, followed by a line feed: the other handles the body queued, the stored block-support styles
+  (on a canvas with the duotone block rules), the handles queued while the footer was assembled, then
+  `core-block-supports-duotone` with the duotone presets used and the duotone block rules.
+
+The inline budget applies twice there, as in WordPress: to the head's queue, then to the late handles the body queued;
+handles queued in the footer stay files. The bare support style tags blocks add on a classic theme's page belong to
+its footer, where WordPress prints them; the footer does not print them yet. A theme declaring `wp-block-styles` gets
+each rendered core block's `wp-block-{name}-theme` stylesheet after its style on a block theme's canvas; a classic
+theme's pages get none, as in WordPress.
 
 ### Page templates
 

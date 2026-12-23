@@ -1,19 +1,24 @@
 package org.quarkword.theme.runtime.styles;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import org.quarkword.blocksrender.RenderScope;
 
 /**
  * What one request's page has printed of its styles: the handles printed (WordPress's {@code wp_styles()->done}), so
- * a later print skips them, and whether the block rules of the duotone support were stored. It lives in the request's
- * render scope and ends with it.
+ * a later print skips them, whether the block rules of the duotone support were stored, the handles the page's body
+ * had queued when it finished rendering, and the styles a classic theme's page prints just before {@code </head>}. It
+ * lives in the request's render scope and ends with it.
  */
 public final class PrintedStyles {
 
     private final Set<String> handles = new LinkedHashSet<>();
     private boolean blockRulesStored;
+    private List<String> bodyQueue;
+    private String beforeHeadEnd = "";
 
     private PrintedStyles() {}
 
@@ -26,6 +31,25 @@ public final class PrintedStyles {
     /** The printed handles, in print order; a print adds to it. */
     public Set<String> handles() {
         return handles;
+    }
+
+    /** Notes the handles the page's body had queued when it finished rendering, in queue order. */
+    public void bodyRendered(List<String> queued) {
+        bodyQueue = queued == null ? List.of() : List.copyOf(queued);
+    }
+
+    /** The handles the page's body had queued when it finished rendering; empty when it was not noted. */
+    Optional<List<String>> bodyQueue() {
+        return Optional.ofNullable(bodyQueue);
+    }
+
+    /** The styles printed just before {@code </head>}: what a classic theme's head left for its end. */
+    String beforeHeadEnd() {
+        return beforeHeadEnd;
+    }
+
+    void beforeHeadEnd(String markup) {
+        beforeHeadEnd = markup == null ? "" : markup;
     }
 
     /** Marks the duotone block rules stored; whether they were not stored before. */

@@ -6,10 +6,13 @@ import org.quarkword.theme.HeadContributor;
 import org.quarkword.theme.PageContext;
 import org.quarkword.theme.PagePosition;
 import org.quarkword.theme.runtime.styles.BlockCanvasStyles;
+import org.quarkword.theme.runtime.styles.HoistedStyles;
 
 /**
- * WordPress's {@code wp_print_styles} at {@code wp_head} priority 8: on the block canvas of a block theme, the page's
- * style queue ({@link BlockCanvasStyles}). Other pages print nothing here yet.
+ * WordPress's {@code wp_print_styles} at {@code wp_head} priority 8, in the layout of the page: on a block theme, the
+ * block canvas's style queue ({@link BlockCanvasStyles#head}) or, for a page a Qute template prints, the queue
+ * WordPress's head holds before the content renders ({@link BlockCanvasStyles#slotHead}); on a classic theme, canvas or
+ * Qute page alike, the hoisted shape ({@link HoistedStyles#classic}).
  */
 @ApplicationScoped
 public class PrintStyles implements HeadContributor {
@@ -19,6 +22,9 @@ public class PrintStyles implements HeadContributor {
     @Inject
     BlockCanvasStyles canvas;
 
+    @Inject
+    HoistedStyles hoisted;
+
     @Override
     public PagePosition position(PageContext page) {
         return POSITION;
@@ -26,6 +32,9 @@ public class PrintStyles implements HeadContributor {
 
     @Override
     public String head(PageContext page) {
-        return page.canvas() && page.blockTheme() ? canvas.head(page) : "";
+        if (!page.blockTheme()) {
+            return hoisted.classic(page);
+        }
+        return page.canvas() ? canvas.head(page) : canvas.slotHead(page);
     }
 }

@@ -51,9 +51,11 @@ import org.quarkword.theme.runtime.ThemePageRenderer;
 import org.quarkword.theme.runtime.ThemePageTemplates;
 import org.quarkword.theme.runtime.ThemeRecorder;
 import org.quarkword.theme.runtime.ThemeTemplatePartFiles;
+import org.quarkword.theme.runtime.footer.LateStyles;
 import org.quarkword.theme.runtime.head.CanonicalLink;
 import org.quarkword.theme.runtime.head.CustomBackgroundStyles;
 import org.quarkword.theme.runtime.head.CustomLogoStyles;
+import org.quarkword.theme.runtime.head.HeadEndStyles;
 import org.quarkword.theme.runtime.head.PrintStyles;
 import org.quarkword.theme.runtime.head.RestLinks;
 import org.quarkword.theme.runtime.head.RobotsMeta;
@@ -62,6 +64,8 @@ import org.quarkword.theme.runtime.head.SiteIcon;
 import org.quarkword.theme.runtime.head.TitleTag;
 import org.quarkword.theme.runtime.head.ViewportMeta;
 import org.quarkword.theme.runtime.styles.BlockCanvasStyles;
+import org.quarkword.theme.runtime.styles.BlockRegistryOrder;
+import org.quarkword.theme.runtime.styles.HoistedStyles;
 import org.quarkword.theme.runtime.styles.PageStyleQueue;
 import org.quarkword.theme.runtime.styles.StylePrinter;
 import org.quarkword.theme.runtime.styles.ThemeStyleSource;
@@ -128,7 +132,11 @@ class ThemeQuteProcessor {
                 ThemeStyleSource.class,
                 PrintStyles.class,
                 PageStyleQueue.class,
-                BlockCanvasStyles.class);
+                BlockCanvasStyles.class,
+                HoistedStyles.class,
+                BlockRegistryOrder.class,
+                HeadEndStyles.class,
+                LateStyles.class);
     }
 
     /** QuarkWord's own document shell, read from the class path when the application starts. */

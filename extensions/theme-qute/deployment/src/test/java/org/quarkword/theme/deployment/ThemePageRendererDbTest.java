@@ -154,7 +154,28 @@ class ThemePageRendererDbTest {
 
     /** The head of the single post on a Qute page: the title comes first of its priority, there is no viewport. */
     static String quteHead(Site site) {
-        return ZERO + TITLE + ROBOTS + ONE + links(site);
+        return ZERO + TITLE + ROBOTS + ONE + classicStyles(site.home, true) + links(site);
+    }
+
+    /**
+     * The styles WordPress prints at priority 8 on a classic theme's page whose content queued no block style, every
+     * stylesheet linked: the auto-sizes style, the block library, the line feeds of the hoist, then the classic theme
+     * styles and the theme's style when the theme has no {@code theme.json} ({@code qwshellq}); without them when it
+     * has one ({@code qwjsonphp}).
+     */
+    static String classicStyles(String h, boolean withoutThemeJson) {
+        String start = "<style id=\"wp-img-auto-sizes-contain-inline-css\">\n"
+                + "img:is([sizes=auto i],[sizes^=\"auto,\" i]){contain-intrinsic-size:3000px 1500px}\n"
+                + "/*# sourceURL=wp-img-auto-sizes-contain-inline-css */\n</style>\n"
+                + "<link rel='stylesheet' id='wp-block-library-css' href='" + h
+                + "/wp-includes/css/dist/block-library/common.min.css?ver=7.1.3' media='all' />\n\n";
+        if (!withoutThemeJson) {
+            return start + "\n\n";
+        }
+        return start + "<link rel='stylesheet' id='classic-theme-styles-css' href='" + h
+                + "/wp-includes/css/classic-themes.min.css?ver=7.1.3' media='all' />\n\n\n"
+                + "<link rel='stylesheet' id='qwshellq-style-css' href='" + h
+                + "/wp-content/themes/qwshellq/style.css?ver=1.0' media='all' />\n";
     }
 
     /** The test's footer items, in the order of their positions. */
@@ -501,11 +522,11 @@ class ThemePageRendererDbTest {
         Site json = site("qwjsonphp", "qwjsonphp");
         String visitor = json.get(SINGLE, 0, "").text();
         assertThat(visitor)
-                .startsWith(canvasOpen(json) + "<body class=\"")
+                .startsWith(canvasOpen(json, classicStyles(json.home, false)) + "<body class=\"")
                 .endsWith("\">\n\n\n" + FOOTER + "</body>\n</html>\n");
         String admin = json.get(SINGLE, json.admin, "").text();
         assertThat(admin)
-                .startsWith(canvasOpen(json) + "<body class=\"")
+                .startsWith(canvasOpen(json, classicStyles(json.home, false)) + "<body class=\"")
                 .endsWith("\">\n\n<h1>No matching template found</h1>" + CANVAS_CLOSE);
         // a classic theme with no template for the request prints nothing at all
         RawHttp.Answer none = site("qwphponly", "qwphponly").get(SINGLE, 0, "");
