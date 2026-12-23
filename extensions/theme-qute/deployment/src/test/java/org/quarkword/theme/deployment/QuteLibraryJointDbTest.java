@@ -40,15 +40,14 @@ class QuteLibraryJointDbTest {
     @RegisterExtension
     static final QuarkusExtensionTest app = ThemeApp.with(
                     jar -> PageSites.theme(
-                            jar,
-                            "qwshellq",
-                            Map.of("qute/index.html", "qwshellq qute index\n{inject:qwProbe.content}")),
+                            jar, "qwshellq", Map.of("qute/index.html", "qwshellq qute index\n" + QuteProbe.SLOT)),
                     QuteLibraryJointDbTest.class,
                     HeadLines.class,
                     PageSites.class,
                     Jdbc.class,
                     RawHttp.class,
                     QuteProbe.class,
+                    QuteProbe.ContentType.class,
                     QuteProbe.BoxType.class,
                     QuteProbe.BoxRenderer.class,
                     QuteProbe.ProbeStyles.class,

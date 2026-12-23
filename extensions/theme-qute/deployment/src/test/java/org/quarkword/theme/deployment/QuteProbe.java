@@ -2,12 +2,9 @@ package org.quarkword.theme.deployment;
 
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import io.quarkus.arc.Unremovable;
-import io.quarkus.qute.RawString;
-import io.quarkus.qute.TemplateData;
 import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import jakarta.inject.Named;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,19 +24,25 @@ import org.quarkword.theme.PageContext;
 import org.quarkword.theme.PagePosition;
 
 /**
- * What a test theme's Qute template calls until Qute pages get their own API: {@code {inject:qwProbe.content}} prints
- * the shown post's content through the content filters, as a classic theme's loop prints {@code the_content()}, inside
- * the request's render scope while the page's body renders. A request with the {@code x-case: extras} header also
- * adds inline CSS to the block library's handle, puts a block of another library ({@code qw/box}, whose style carries
- * inline CSS) before the content, and queues a style of its own and the quote block's style while the footer is
- * assembled ({@link FooterQueue}). With {@code x-case: logo} it first prints, in a comment, the loading attributes an
- * 800 by 600 image gets before the main loop ({@code wp_get_attachment_image}) and the request's media count after.
+ * The test block {@code qwprobe/content}, which a test theme's Qute template prints with
+ * {@code {blocks:render('<!-- wp:qwprobe/content /-->')}}: the shown post's content through the content filters, as a
+ * classic theme's loop prints {@code the_content()}, inside the request's render scope while the page's body renders.
+ * A request with the {@code x-case: extras} header also adds inline CSS to the block library's handle, puts a block of
+ * another library ({@code qw/box}, whose style carries inline CSS) before the content, and queues a style of its own
+ * and the quote block's style while the footer is assembled ({@link FooterQueue}). With {@code x-case: logo} it first
+ * prints, in a comment, the loading attributes an 800 by 600 image gets before the main loop
+ * ({@code wp_get_attachment_image}) and the request's media count after. Its block type is registered by
+ * {@link ContentType}.
  */
-@Named("qwProbe")
 @ApplicationScoped
 @Unremovable
-@TemplateData
-public class QuteProbe {
+public class QuteProbe implements BlockRenderer {
+
+    /** The block's name. */
+    static final String NAME = "qwprobe/content";
+
+    /** The slot text printing the block. */
+    static final String SLOT = "{blocks:render('<!-- wp:qwprobe/content /-->')}";
 
     static final String EXTRAS = "extras";
 
@@ -61,8 +64,14 @@ public class QuteProbe {
     @Inject
     LoadingOptimization loading;
 
+    @Override
+    public String blockName() {
+        return NAME;
+    }
+
     /** The shown post's content through the content filters, in the main loop; {@code ""} without a post. */
-    public RawString content() {
+    @Override
+    public String render(BlockRenderContext context) {
         RenderScope scope = renders.scope();
         String logo = "";
         if (LOGO.equals(wanted(current))) {
@@ -79,13 +88,13 @@ public class QuteProbe {
         }
         Optional<RenderPost> post = scope.currentPost();
         if (post.isEmpty()) {
-            return new RawString(logo);
+            return logo;
         }
         if (extras) {
             scope.assets().addInlineStyle("qw-box-style", ".qw-box{color:blue}");
         }
         String content = (extras ? "<!-- wp:qw/box /-->" : "") + post.get().content();
-        return new RawString(logo + renders.withLoopPost(post.get(), () -> chains.contentFilters(content)));
+        return logo + renders.withLoopPost(post.get(), () -> chains.contentFilters(content));
     }
 
     /** The request's {@code x-case} header; {@code null} without one. */
@@ -93,6 +102,18 @@ public class QuteProbe {
         return current.getCurrent() == null
                 ? null
                 : current.getCurrent().request().getHeader("x-case");
+    }
+
+    /** The {@code qwprobe/content} block type. */
+    @ApplicationScoped
+    public static class ContentType implements BlockTypeProvider {
+
+        @Override
+        public List<BlockType> blockTypes() {
+            return List.of(BlockType.builder(NAME)
+                    .attributes(JsonNodeFactory.instance.objectNode())
+                    .build());
+        }
     }
 
     /** The {@code qw/box} block type, with the style of its own library. */

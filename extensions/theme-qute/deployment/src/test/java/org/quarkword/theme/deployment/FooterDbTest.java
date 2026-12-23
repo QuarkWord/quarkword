@@ -72,7 +72,7 @@ import org.quarkword.theme.runtime.styles.BlockCanvasStyles;
 class FooterDbTest {
 
     static final String SINGLE = "/2026/01/05/first-post/";
-    static final String PROBE = "{inject:qwProbe.content}";
+    static final String PROBE = QuteProbe.SLOT;
     static final String MARK = "<!--qw-footer-->";
     static final String CANVAS_FOOTER = "</footer>\n</div>\n";
 
@@ -133,6 +133,7 @@ class FooterDbTest {
                     Jdbc.class,
                     RawHttp.class,
                     QuteProbe.class,
+                    QuteProbe.ContentType.class,
                     QuteProbe.BoxType.class,
                     QuteProbe.BoxRenderer.class,
                     QuteProbe.FooterQueue.class,

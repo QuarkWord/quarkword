@@ -1,8 +1,6 @@
 package org.quarkword.theme.runtime;
 
-import io.quarkus.qute.Engine;
 import io.quarkus.qute.Template;
-import io.quarkus.qute.Variant;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -15,13 +13,14 @@ import java.util.Optional;
 import org.quarkword.theme.ActiveThemeView;
 import org.quarkword.theme.InstalledTheme;
 import org.quarkword.theme.ThemeFile;
+import org.quarkword.theme.runtime.qute.ThemeEngine;
 
 /**
  * The document around a page: the active theme's {@code qute/document.html}, else its parent's, else QuarkWord's own
- * shell, which prints the bytes of WordPress's block canvas ({@code template-canvas.php}). Each is rendered with the
- * page's data: {@code lang} (the {@code html} element's language attribute), {@code charset}, {@code head},
- * {@code bodyClass}, {@code bodyOpen}, {@code body} and {@code footer}, every value already escaped as WordPress
- * escapes it there.
+ * shell, which prints the bytes of WordPress's block canvas ({@code template-canvas.php}), each parsed with the theme
+ * engine ({@link ThemeEngine}). Each is rendered with the page's data: {@code lang} (the {@code html} element's
+ * language attribute), {@code charset}, {@code head}, {@code bodyClass}, {@code bodyOpen}, {@code body} and
+ * {@code footer}, every value already escaped as WordPress escapes it there.
  */
 @ApplicationScoped
 public class DocumentShell {
@@ -33,7 +32,7 @@ public class DocumentShell {
     static final String FILE = "qute/document.html";
 
     @Inject
-    Engine engine;
+    ThemeEngine engine;
 
     @Inject
     QuteFiles files;
@@ -46,10 +45,7 @@ public class DocumentShell {
             if (in == null) {
                 throw new IllegalStateException("missing resource " + BUILT_IN);
             }
-            builtIn = engine.parse(
-                    new String(in.readAllBytes(), StandardCharsets.UTF_8),
-                    Variant.forContentType(Variant.TEXT_HTML),
-                    BUILT_IN);
+            builtIn = engine.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8), BUILT_IN);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

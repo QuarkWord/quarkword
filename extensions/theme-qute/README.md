@@ -539,10 +539,9 @@ renderer (its own minimal page steps aside), and it prints a page as WordPress d
   empty), `head`, `bodyClass` (the body classes joined by one space), `bodyOpen` (empty for now), `body` and `footer`.
   Every value is already escaped as WordPress escapes it at that place and prints as it is; text a shell writes
   itself goes through Qute's HTML escaping. No locale reads right to left, so `dir="rtl"` never prints.
-- A theme's Qute files (its templates and its shell) render with the application's Qute engine, so the engine's
-  namespaces, `config:` (configuration values) and `inject:` (named beans), are reachable from a theme file. A theme is
-  a trusted input, installed and checked when the application is built, as WordPress trusts a theme's PHP: install
-  only themes you would let read the application's configuration.
+- A theme's Qute files (its templates and its shell) are parsed and rendered by an engine of their own, never by the
+  application's Qute engine: they reach the page's data and the `blocks:` and `theme:` namespaces, and nothing of the
+  application (no configuration value, no bean, no class), as "Qute in themes" describes.
 - `qute/document.html` is the shell's name, never a template: a candidate `document.php` (a stored
   `_wp_page_template`, an attachment whose type names it) passes to the next candidate, as if the file were absent.
   WordPress has no shell file, so a classic theme there could use `document.php` as a template.
@@ -551,14 +550,45 @@ renderer (its own minimal page steps aside), and it prints a page as WordPress d
   such a theme, as in WordPress. The merged global settings and styles are still WordPress's defaults; merging the
   theme's own is not done yet.
 - A Qute file (a template or a shell) that does not parse or fails to render (a value or method its data does not
-  have) answers 500 with an empty body, and one error naming the theme and the file is logged (D15). A file is parsed
-  once per theme and path; nothing else is kept between pages.
+  have) answers 500 with an empty body, and an error naming the theme and the file is logged (D15): once per file and
+  message while the application runs, not on every request (later ones are logged at debug level, and after 1,000
+  distinct failures no more errors are logged). A file is parsed once per theme and path; nothing else is kept
+  between pages.
 
 A page varies by its viewer, as in WordPress: a logged-in viewer gets the `logged-in` body class, the empty-template
 alert and no speculation rules, and a visitor's post-password cookie decides which protected posts show their
 content. The front module sends WordPress's no-cache headers to logged-in viewers, previews and posts with a password;
 a cache in front of the application (a proxy or a CDN) must still vary its entries on the session cookies
 (`quarkword_preview` and `wp-postpass_*`), or bypass them, so that no viewer is served a page made for another.
+
+### Qute in themes
+
+A theme's Qute files (`qute/*.html`, its shell `qute/document.html`) are Qute templates read as HTML: a value they
+print is escaped (`<`, `>`, `&`, `"` and `'` as `&#39;`) unless it is markup the page's data gives as such, which
+prints as it is. They are parsed by the theme engine, which gives a theme file only this:
+- the sections `{#if}`, `{#for}`, `{#each}`, `{#let}` and `{#when}` (with `{#else}`, `{#is}` and `{#case}` in them);
+  a loop's variables use the `<alias>_` prefix (`{item_index}`, `{it_hasNext}`). Any other section fails the parse:
+  `{#include}`, `{#insert}`, `{#eval}`, `{#fragment}`, `{#capture}`, `{#with}`, `{#cache}`, and also `{#set}` and
+  `{#switch}`, which Qute knows as other names of `{#let}` and `{#when}`.
+- the page's data (maps and lists of values), the operators `?:`, `&&`, `||` and `!`, and `or`; the `{#if}`
+  comparison operators and `ifTruthy`; the members Qute gives maps, lists and collections (`size`, `keys`,
+  `get`, an index such as `0`, `entrySet`); and integer ranges in `{#for}`. Nothing is reached by reflection: a
+  value or member the data does not have fails the render (rendering is strict), `raw`, `safe`,
+  `class` and `getClass()` included, so a theme file cannot print a value unescaped.
+- the namespaces `blocks:` and `theme:`. Any other namespace (`config:`, `inject:`, `cdi:`, Qute's own `data:`, any
+  name) fails the parse, wherever it stands: in a section tag (`{#if config:x}`), a method's parameter
+  (`{x.or(config:y)}`, `{x ?: config:y}`) or a part no render would reach (`{#if false}{inject:x}{/if}`).
+- `{blocks:render(text)}` prints `text` (a literal or a value of the data) rendered as WordPress's
+  `do_blocks(text)` renders it, unescaped, as WordPress prints it: `{blocks:render('<!-- wp:site-title /-->')}`.
+
+A line holding only a section tag or a `{! … !}` comment is dropped with its line end. Block markup is text:
+`<!-- wp:group {"layout":{"type":"constrained"}} -->`, `{"a":1}` and `{}` print as written. A `{` followed by a name
+and `:` or `(` is an expression, so CSS or a script written as `.a{color:red}` or `{a:1}` fails the parse (the name
+reads as a namespace); write `{ ` with a space (`.a{ color:red }`) or wrap the text in `{|…|}`, which prints what is
+between the delimiters as it is: `{|.a{color:red}|}` prints `.a{color:red}`.
+
+A file that fails the parse or the render answers 500 with an empty body (D15, "Rendering a page"); its error, naming
+the theme, the file and the line, is logged once per file and message.
 
 ### Body and post classes
 
@@ -939,6 +969,6 @@ These are read when the application starts:
 | D12 | (no longer a difference: reserved and never used) |
 | D13 | The design non-goals WordPress prints and QuarkWord does not. In the head: the RSD link (`<link rel="EditURI" type="application/rsd+xml" title="RSD" href="…/xmlrpc.php?rsd" />`, on the REST links' line), the generator meta (`<meta name="generator" content="WordPress 7.1.3" />`), the oEmbed discovery link of a singular page and the oEmbed host script, and the emoji styles (`wp-emoji-styles-inline-css`) and detection script. The admin bar: its `dashicons` and `admin-bar` styles, its markup at body open (or, for a theme that never opens the body, in the footer at `wp_footer` priority 1000) and the `admin-bar no-customize-support` body classes. At the end of the footer: the emoji settings (`<script id="wp-emoji-settings" type="application/json">`) and the emoji loader module script. Without the RSD link the canonical link, or the next item of the head, follows the REST links on the same line, as WordPress prints it once those items are removed. Design non-goals: emoji, the generator, RSD, oEmbed discovery and the admin bar. |
 | D14 | A classic theme whose index is an `index.php` presence file and that has no Qute template for the request renders an empty page with the request's status (200, or 404 for a missing page). WordPress runs that PHP file. PHP themes are not run, a design non-goal. |
-| D15 | A Qute file of the theme (a template or `qute/document.html`) that does not parse or fails to render answers 500 with an empty body and an error log naming the theme and the file. WordPress stops on a PHP error in a theme file with its critical-error page. |
+| D15 | A Qute file of the theme (a template or `qute/document.html`) that does not parse or fails to render answers 500 with an empty body and an error log naming the theme and the file. WordPress stops on a PHP error in a theme file with its critical-error page. The error is logged once per file and message, not on every request. |
 | D16 | (no longer a difference: reserved and never used) |
 | D17 | (no longer a difference: reserved and never used) |

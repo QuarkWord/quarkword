@@ -57,6 +57,7 @@ class FooterInlineBudgetDbTest {
                     Jdbc.class,
                     RawHttp.class,
                     QuteProbe.class,
+                    QuteProbe.ContentType.class,
                     QuteProbe.BoxType.class,
                     QuteProbe.BoxRenderer.class,
                     QuteProbe.FooterQueue.class,

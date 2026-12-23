@@ -632,14 +632,14 @@ class ThemePageRendererDbTest {
     @Test
     void brokenQuteFilesAnswerAPlainError() throws Exception {
         Site site = site("qwbroken", "qwbroken");
-        // a slot that does not parse, twice: each request answers 500 and logs once
+        // a slot that does not parse, twice: each request answers 500, the first one logs the error
+        errors.clear();
         for (int i = 0; i < 2; i++) {
-            errors.clear();
             RawHttp.Answer broken = site.get(SINGLE, 0, "");
             assertThat(broken.status()).isEqualTo(500);
             assertThat(broken.body()).isEmpty();
-            assertThat(errors).singleElement().asString().contains("qwbroken").contains("qute/single.html");
         }
+        assertThat(errors).singleElement().asString().contains("qwbroken").contains("qute/single.html");
         // a slot naming a value it is not given
         errors.clear();
         RawHttp.Answer missing = site.get("/about/", 0, "");

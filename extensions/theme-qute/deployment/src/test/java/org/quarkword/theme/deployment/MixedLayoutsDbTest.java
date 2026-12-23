@@ -40,7 +40,7 @@ import org.quarkword.security.SystemIdentity;
 class MixedLayoutsDbTest {
 
     static final String SINGLE = "/2026/01/05/first-post/";
-    static final String PROBE = "{inject:qwProbe.content}";
+    static final String PROBE = QuteProbe.SLOT;
 
     /** A paragraph whose links have a colour, and an image with a duotone filter of custom colours. */
     static final String MIXED_POST = "<!-- wp:paragraph {\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":"
@@ -80,6 +80,7 @@ class MixedLayoutsDbTest {
                     Jdbc.class,
                     RawHttp.class,
                     QuteProbe.class,
+                    QuteProbe.ContentType.class,
                     QuteProbe.BoxType.class,
                     QuteProbe.BoxRenderer.class,
                     QuteProbe.ProbeStyles.class,
