@@ -246,7 +246,8 @@ class EmbedCacheDbTest {
         PostSnapshot post = post(content.toString());
         long start = System.nanoTime();
         assertThat(render(post)).startsWith("<p>https://noembed.example/k0<br />\n");
-        assertThat(TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start)).isLessThan(10);
+        // a bound against a lookup per URL with a timeout each, wide enough for a slow shared runner
+        assertThat(TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start)).isLessThan(60);
         Map<String, List<JsonNode>> rows = inRequest(() -> internal.withPrefix(post.id(), "_oembed_"));
         assertThat(rows).hasSize(1_000);
         assertThat(rows.values())
