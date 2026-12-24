@@ -149,51 +149,56 @@ class ThemePagesDbTest {
     static void pagesAsWordPress(BiFunction<String, String, RequestSpecification> as) {
         SoftAssertions pages = new SoftAssertions();
         for (String theme : THEMES) {
-            PageSite site = site(as, theme);
-            for (Map.Entry<String, String> request : REQUESTS.entrySet()) {
-                pages.assertThat(site.get(as, request.getValue(), null))
-                        .as("%s %s", theme, request.getKey())
-                        .isEqualTo(site.expected(request.getKey()));
-            }
-            // the password form's cookie unlocks the protected post
-            Response unlock = as.apply(null, site.domain)
-                    .contentType(ContentType.URLENC)
-                    .body("post_password=pw1")
-                    .post("/wp-login.php?action=postpass");
-            String cookie = unlock.header("Set-Cookie");
-            pages.assertThat(cookie).as("%s password cookie", theme).isNotNull();
-            if (cookie != null) {
-                pages.assertThat(site.get(as, "/2026/01/06/secret/", cookie.substring(0, cookie.indexOf(';'))))
-                        .as("%s protected-unlocked", theme)
-                        .isEqualTo(site.expected("protected-unlocked"));
-            }
-            // a static front page and a page for the posts
-            site.option(as, "show_on_front", "\"page\"");
-            site.option(as, "page_on_front", site.tokens.get("{contact}"));
-            site.option(as, "page_for_posts", site.tokens.get("{about}"));
-            try {
-                pages.assertThat(site.get(as, "/", null))
-                        .as("%s staticfront", theme)
-                        .isEqualTo(site.expected("staticfront"));
-                pages.assertThat(site.get(as, "/about/", null))
-                        .as("%s postspage", theme)
-                        .isEqualTo(site.expected("postspage"));
-            } finally {
-                site.option(as, "show_on_front", "\"posts\"");
-                site.option(as, "page_on_front", "0");
-                site.option(as, "page_for_posts", "0");
-            }
-            // a site asking search engines not to index it
-            site.setPublic(as, 0);
-            try {
-                pages.assertThat(site.get(as, "/2026/01/05/first-post/", null))
-                        .as("%s private-single", theme)
-                        .isEqualTo(site.expected("private-single"));
-            } finally {
-                site.setPublic(as, 1);
-            }
+            sitePages(pages, as, site(as, theme));
         }
         pages.assertAll();
+    }
+
+    /** The pages of {@link #pagesAsWordPress} for one page site, each checked into {@code pages}. */
+    static void sitePages(SoftAssertions pages, BiFunction<String, String, RequestSpecification> as, PageSite site) {
+        String theme = site.theme;
+        for (Map.Entry<String, String> request : REQUESTS.entrySet()) {
+            pages.assertThat(site.get(as, request.getValue(), null))
+                    .as("%s %s", theme, request.getKey())
+                    .isEqualTo(site.expected(request.getKey()));
+        }
+        // the password form's cookie unlocks the protected post
+        Response unlock = as.apply(null, site.domain)
+                .contentType(ContentType.URLENC)
+                .body("post_password=pw1")
+                .post("/wp-login.php?action=postpass");
+        String cookie = unlock.header("Set-Cookie");
+        pages.assertThat(cookie).as("%s password cookie", theme).isNotNull();
+        if (cookie != null) {
+            pages.assertThat(site.get(as, "/2026/01/06/secret/", cookie.substring(0, cookie.indexOf(';'))))
+                    .as("%s protected-unlocked", theme)
+                    .isEqualTo(site.expected("protected-unlocked"));
+        }
+        // a static front page and a page for the posts
+        site.option(as, "show_on_front", "\"page\"");
+        site.option(as, "page_on_front", site.tokens.get("{contact}"));
+        site.option(as, "page_for_posts", site.tokens.get("{about}"));
+        try {
+            pages.assertThat(site.get(as, "/", null))
+                    .as("%s staticfront", theme)
+                    .isEqualTo(site.expected("staticfront"));
+            pages.assertThat(site.get(as, "/about/", null))
+                    .as("%s postspage", theme)
+                    .isEqualTo(site.expected("postspage"));
+        } finally {
+            site.option(as, "show_on_front", "\"posts\"");
+            site.option(as, "page_on_front", "0");
+            site.option(as, "page_for_posts", "0");
+        }
+        // a site asking search engines not to index it
+        site.setPublic(as, 0);
+        try {
+            pages.assertThat(site.get(as, "/2026/01/05/first-post/", null))
+                    .as("%s private-single", theme)
+                    .isEqualTo(site.expected("private-single"));
+        } finally {
+            site.setPublic(as, 1);
+        }
     }
 
     /** The page site of {@code theme}, made on first use. */
