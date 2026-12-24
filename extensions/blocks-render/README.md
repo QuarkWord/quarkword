@@ -258,9 +258,10 @@ for each, and an application or a theme module replaces one by declaring its own
 - `ViewportMediaQueries` is `WP_Theme_JSON::get_viewport_media_queries`: the theme's `settings.viewport` breakpoints
   (or 480px and 782px) as the media queries the responsive layouts, block visibility and block states use.
 - `RegisteredBlockStyles` is `WP_Block_Styles_Registry`: the layout support asks it whether a block's `is-style-*`
-  variation is registered before taking that variation's `blockGap` as the gap fallback. The default answers from the
-  registered types' `styles` (block.json); a theme module that registers theme.json partial variations replaces it
-  (D48).
+  variation is registered before taking that variation's `blockGap` as the gap fallback, and the pipeline asks it once
+  per request for the inline CSS of each block type that renders (`inlineStyles`, none by default). The default answers
+  from the registered types' `styles` (block.json); the theme module replaces it with one that adds the active theme's
+  declared block styles. Theme.json partial variations are not registered (D48).
 - `BlockStyleVariationCss` renders one block style variation instance's stylesheet; the shipped `NoVariationCss`
   answers `""` until a theme-styles module renders theme.json stylesheets (D33).
 
@@ -473,7 +474,12 @@ the inner blocks rendered in place (unless the renderer skips them), the `BlockR
 current post and `RenderScope.blockToRender()` are restored afterwards, whatever happens), the type's script, module
 and style handles enqueued on `RenderScope.assets()` (a core block's `wp-block-{name}-theme` stylesheet right after its
 style handles when the active theme is a block theme declaring `wp-block-styles`, as WordPress queues it only there),
-then the output filters; a block whose output is white space only gives its handles back.
+then the output filters; a block whose output is white space only gives its handles back. The first time a type renders
+in the request, the inline CSS of its registered block styles (`RegisteredBlockStyles.inlineStyles`) is added to its
+first style handle, as WordPress adds it to that handle once for the page: it prints with the handle, so exactly when a
+block of the type renders, whatever its `is-style-*` class, on a block theme's and a classic theme's pages alike. A
+type whose style handle the registry does not know gets none; WordPress adds such a type's CSS (and a type's without
+a style handle) to `wp-block-library`, which every page prints: an open gap, M3h.
 
 Attributes follow `prepare_attributes_for_render`: each saved attribute is kept when valid for its schema and dropped
 otherwise, never converted (`"7"` stays a string for an `integer`, `"false"` a string for a `boolean`), unknown keys
@@ -1297,7 +1303,7 @@ priority is WordPress's, the position the order of the callbacks registered at t
 | `AnchorSupport` | `wp_apply_anchor_support` | wrapper registry, 100 |
 | `DefaultFluidTypography` (`FluidTypography`) | `wp_get_typography_font_size_value`, `wp_get_typography_value_and_unit`, `wp_get_computed_fluid_typography_value` | |
 | `DefaultViewportMediaQueries` (`ViewportMediaQueries`) | `WP_Theme_JSON::get_viewport_media_queries` | |
-| `DefaultRegisteredBlockStyles` (`RegisteredBlockStyles`) | `WP_Block_Styles_Registry::is_registered` for the styles of block.json | |
+| `DefaultRegisteredBlockStyles` (`RegisteredBlockStyles`) | `WP_Block_Styles_Registry::is_registered` for the styles of block.json; no inline CSS | |
 | `NoVariationCss` (`BlockStyleVariationCss`) | the variation stylesheet of `wp_render_block_style_variation_support_styles` (empty, D33) | |
 | `BlockSelectors` | `wp_get_block_css_selector` | |
 | `Supports`, `ParsedBlocks` | `block_has_support`, `wp_should_skip_block_supports_serialization`, the parsed block as `serialize()` and `wp_json_encode` see it | |

@@ -37,6 +37,8 @@ final class CollectedAssets implements AssetCollector {
     private final Map<String, List<String>> inline = new LinkedHashMap<>();
     private final List<SupportStyle> supportStyles = new ArrayList<>();
     private final List<FooterItem> footerMarkup = new ArrayList<>();
+    /** The block types whose registered styles' inline CSS this scope has added to their handle. */
+    private final Set<String> styledTypes = new LinkedHashSet<>();
     /** The count of support styles and footer items added so far: the order of the hooks they stand for. */
     private long added;
 
@@ -250,6 +252,19 @@ final class CollectedAssets implements AssetCollector {
         truncate(styles, snapshot.styles());
         truncate(scripts, snapshot.scripts());
         truncate(modules, snapshot.modules());
+    }
+
+    /**
+     * Whether this is the first time the block type {@code name} asks for its registered styles' inline CSS in this
+     * scope; records it.
+     */
+    boolean firstStylesOf(String name) {
+        return styledTypes.add(name);
+    }
+
+    /** Whether the style handle {@code handle} is in the queue. */
+    boolean queued(String handle) {
+        return styles.contains(withoutArgs(handle));
     }
 
     /** Whether any queue grew since {@code snapshot}. */

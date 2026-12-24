@@ -28,6 +28,7 @@ import org.quarkword.blocksrender.BlockPreRender;
 import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.ForBlock;
 import org.quarkword.blocksrender.ThemeSupports;
+import org.quarkword.blocksrender.supports.RegisteredBlockStyles;
 import org.quarkword.core.Filters;
 import org.quarkword.core.RenderContext;
 import org.quarkword.lib.wpblocks.Block;
@@ -88,6 +89,7 @@ public class Pipeline {
     private final ParseOptions parseOptions;
     private final RenderBudget budget;
     private final BlockBindings bindings;
+    private final RegisteredBlockStyles registeredStyles;
     private BooleanSupplier blockStyles = () -> false;
 
     @Inject
@@ -99,13 +101,15 @@ public class Pipeline {
             @All List<InstanceHandle<BlockOutputFilter>> output,
             BlocksRenderConfig config,
             BindingSources bindingSources,
-            ThemeSupports theme) {
+            ThemeSupports theme,
+            RegisteredBlockStyles registeredStyles) {
         this(
                 BlockTypes.of(registry),
                 fromBeans(preRender, data, context, output),
                 parseOptions(config.maxDepth()),
                 RenderBudget.of(config.maxBlocks(), config.maxOutput()),
-                bindingSources);
+                bindingSources,
+                registeredStyles);
         this.blockStyles = () -> theme.blockTheme() && theme.has(BLOCK_STYLES);
     }
 
@@ -127,12 +131,24 @@ public class Pipeline {
         this(types, filters, parseOptions, budget, BindingSources.none());
     }
 
+    /** The pipeline with no block style registering inline CSS. */
     Pipeline(
             BlockTypes types,
             FilterSet filters,
             ParseOptions parseOptions,
             RenderBudget budget,
             BindingSources bindingSources) {
+        this(types, filters, parseOptions, budget, bindingSources, (block, style) -> false);
+    }
+
+    Pipeline(
+            BlockTypes types,
+            FilterSet filters,
+            ParseOptions parseOptions,
+            RenderBudget budget,
+            BindingSources bindingSources,
+            RegisteredBlockStyles registeredStyles) {
+        this.registeredStyles = Objects.requireNonNull(registeredStyles, "registeredStyles");
         this.types = Objects.requireNonNull(types, "types");
         this.filters = Objects.requireNonNull(filters, "filters");
         this.parseOptions = Objects.requireNonNull(parseOptions, "parseOptions");
@@ -175,6 +191,21 @@ public class Pipeline {
      */
     boolean blockStyles() {
         return blockStyles.getAsBoolean();
+    }
+
+    /**
+     * The inline CSS of the styles registered for the block type {@code name}
+     * ({@link RegisteredBlockStyles#inlineStyles}); empty when the registry fails, which is logged.
+     */
+    List<String> registeredInlineStyles(String name) {
+        List<String> css;
+        try {
+            css = registeredStyles.inlineStyles(name);
+        } catch (RuntimeException e) {
+            LOG.debugf(e, "the registered block styles of %s could not be read", name);
+            return List.of();
+        }
+        return css == null ? List.of() : css;
     }
 
     /** The block bindings processor over the registered sources. */

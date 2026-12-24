@@ -345,6 +345,7 @@ final class RenderedBlock implements BlockInstance {
             for (String handle : type.styleHandles()) {
                 assets.enqueueStyle(handle);
             }
+            addRegisteredStyles(assets);
             if (name.startsWith(CORE_PREFIX) && pipeline.blockStyles()) {
                 // wp-block-styles on a block theme: the core block's own theme stylesheet after its style
                 assets.enqueueStyle("wp-block-" + name.substring(CORE_PREFIX.length()) + "-theme");
@@ -358,6 +359,28 @@ final class RenderedBlock implements BlockInstance {
             assets.rollbackTo(snapshot);
         }
         return content;
+    }
+
+    /**
+     * The inline CSS of the type's registered block styles, added to the type's first style handle the first time the
+     * type renders in the request, as WordPress adds it to that handle once ({@code wp_add_inline_style}): it prints
+     * whenever the handle is queued, which a render of the type does. A handle the style registry does not know (not
+     * queued) gets none.
+     */
+    private void addRegisteredStyles(CollectedAssets assets) {
+        List<String> handles = type.styleHandles();
+        if (handles.isEmpty() || !assets.firstStylesOf(name)) {
+            return;
+        }
+        String handle = handles.get(0);
+        if (!assets.queued(handle)) {
+            return;
+        }
+        for (String css : pipeline.registeredInlineStyles(name)) {
+            if (css != null) {
+                assets.addInlineStyle(handle, css);
+            }
+        }
     }
 
     /**
