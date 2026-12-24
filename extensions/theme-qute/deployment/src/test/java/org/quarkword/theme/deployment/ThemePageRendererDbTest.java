@@ -82,10 +82,10 @@ import org.quarkword.theme.runtime.ThemePageRenderer;
  *
  * <p>The application holds {@code qwcanvas} (a block theme), {@code qwshellq} (a classic theme with its own
  * {@code qute/document.html}), {@code qwjsonphp} (a classic theme with a {@code theme.json} whose only index is an
- * {@code index.php} presence file), {@code qwphponly} (a classic theme with only that file), and two broken themes:
- * {@code qwbroken} (a slot that does not parse and one that names a missing value) and {@code qwbrokenshell} (a shell
- * that calls a missing method), and {@code qwdisk}, a classic theme in a directory made for this test, whose single
- * template is moved away and back while the application runs.
+ * {@code index.php} presence file) and {@code qwphponly} (a classic theme with only that file). A directory made for
+ * this test holds {@code qwdisk}, a classic theme whose single template is moved away and back while the application
+ * runs, and two themes whose files break after the build (which refuses a broken file): {@code qwbroken} (a slot that
+ * does not parse and one that names a missing value) and {@code qwbrokenshell} (a shell that calls a missing method).
  */
 class ThemePageRendererDbTest {
 
@@ -245,6 +245,17 @@ class ThemePageRendererDbTest {
             Files.writeString(DISK.resolve("style.css"), "/*\nTheme Name: QW Disk\nVersion: 1.0\n*/\n");
             Files.writeString(DISK.resolve("qute/index.html"), "disk index\n");
             Files.writeString(DISK.resolve("qute/single.html"), "disk single\n");
+            Path root = WORK.resolve("root");
+            Files.createDirectories(root.resolve("qwbroken/qute"));
+            Files.writeString(root.resolve("qwbroken/style.css"), "/*\nTheme Name: QW Broken\nVersion: 1.0\n*/\n");
+            Files.writeString(root.resolve("qwbroken/qute/index.html"), "ok\n");
+            Files.writeString(root.resolve("qwbroken/qute/single.html"), "ok\n");
+            Files.writeString(root.resolve("qwbroken/qute/page.html"), "ok\n");
+            Files.createDirectories(root.resolve("qwbrokenshell/qute"));
+            Files.writeString(
+                    root.resolve("qwbrokenshell/style.css"), "/*\nTheme Name: QW Broken Shell\nVersion: 1.0\n*/\n");
+            Files.writeString(root.resolve("qwbrokenshell/qute/index.html"), "ok\n");
+            Files.writeString(root.resolve("qwbrokenshell/qute/document.html"), "<html {lang}>{body}</html>\n");
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -268,13 +279,6 @@ class ThemePageRendererDbTest {
         add(jar, "qwjsonphp/index.php", "");
         add(jar, "qwphponly/style.css", "/*\nTheme Name: QW Php Only\nVersion: 1.0\n*/\n");
         add(jar, "qwphponly/index.php", "");
-        add(jar, "qwbroken/style.css", "/*\nTheme Name: QW Broken\nVersion: 1.0\n*/\n");
-        add(jar, "qwbroken/qute/index.html", "ok\n");
-        add(jar, "qwbroken/qute/single.html", "{#if x}open\n");
-        add(jar, "qwbroken/qute/page.html", "{missing}\n");
-        add(jar, "qwbrokenshell/style.css", "/*\nTheme Name: QW Broken Shell\nVersion: 1.0\n*/\n");
-        add(jar, "qwbrokenshell/qute/index.html", "ok\n");
-        add(jar, "qwbrokenshell/qute/document.html", "<html {lang.nosuch()}>{body}</html>\n");
     }
 
     private static void add(JavaArchive jar, String path, String text) {
@@ -631,6 +635,10 @@ class ThemePageRendererDbTest {
 
     @Test
     void brokenQuteFilesAnswerAPlainError() throws Exception {
+        Path root = WORK.resolve("root");
+        Files.writeString(root.resolve("qwbroken/qute/single.html"), "{#if x}open\n");
+        Files.writeString(root.resolve("qwbroken/qute/page.html"), "{missing}\n");
+        Files.writeString(root.resolve("qwbrokenshell/qute/document.html"), "<html {lang.nosuch()}>{body}</html>\n");
         Site site = site("qwbroken", "qwbroken");
         // a slot that does not parse, twice: each request answers 500, the first one logs the error
         errors.clear();

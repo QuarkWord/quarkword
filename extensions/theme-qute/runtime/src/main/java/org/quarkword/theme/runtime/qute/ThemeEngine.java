@@ -46,13 +46,7 @@ public class ThemeEngine {
 
     @Inject
     public ThemeEngine(BlocksNamespace blocks, ThemeNamespace theme) {
-        EngineBuilder builder = Engine.builder()
-                .addSectionHelper(new IfSectionHelper.Factory())
-                .addSectionHelper(new LoopSectionHelper.Factory(
-                        LoopSectionHelper.Factory.ITERATION_METADATA_PREFIX_ALIAS_UNDERSCORE))
-                .addSectionHelper(new SetSectionHelper.Factory())
-                .addSectionHelper(new WhenSectionHelper.Factory())
-                .addSectionHelper(new LoopSectionFactory())
+        EngineBuilder builder = sections(Engine.builder())
                 .addValueResolver(ValueResolvers.mapResolver())
                 // the variables {#for}, {#each} and {#let} open are Qute's own mappers
                 .addValueResolver(ValueResolvers.mapperResolver())
@@ -66,11 +60,24 @@ public class ThemeEngine {
                 .addNamespaceResolver(blocks)
                 .addNamespaceResolver(theme)
                 .addResultMapper(new HtmlEscaper(List.of(Variant.TEXT_HTML)))
-                .strictRendering(true)
-                .removeStandaloneLines(true);
+                .strictRendering(true);
         // the Qute API's types, answered by name
         ApiResolvers.all().forEach(builder::addValueResolver);
         this.engine = builder.build();
+    }
+
+    /**
+     * The sections of {@link #SECTIONS} and the parser's settings, the same for the engine and for the build's check
+     * ({@link ThemeQuteCheck}), so both parse a file alike.
+     */
+    static EngineBuilder sections(EngineBuilder builder) {
+        return builder.addSectionHelper(new IfSectionHelper.Factory())
+                .addSectionHelper(new LoopSectionHelper.Factory(
+                        LoopSectionHelper.Factory.ITERATION_METADATA_PREFIX_ALIAS_UNDERSCORE))
+                .addSectionHelper(new SetSectionHelper.Factory())
+                .addSectionHelper(new WhenSectionHelper.Factory())
+                .addSectionHelper(new LoopSectionFactory())
+                .removeStandaloneLines(true);
     }
 
     /**

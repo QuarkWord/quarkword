@@ -552,9 +552,10 @@ renderer (its own minimal page steps aside), and it prints a page as WordPress d
   site's active theme: true when the theme or its parent has one, so a group block prints no inner container under
   such a theme, as in WordPress. The merged global settings and styles are still WordPress's defaults; merging the
   theme's own is not done yet.
-- A Qute file (a template or a shell) that does not parse or fails to render (a root, member or method the Qute API
-  does not have) answers 500 with an empty body, and an error naming the theme and the file is logged (D15): once per
-  file and message while the application runs, not on every request (later ones are logged at debug level, and after
+- The build refuses a Qute file that reaches past the Qute API ("Qute in themes"). A Qute file (a template or a
+  shell) that does not parse or fails to render once the application runs (a directory theme's file edited after the
+  build) answers 500 with an empty body, and an error naming the theme and the file is logged (D15): once per file
+  and message while the application runs, not on every request (later ones are logged at debug level, and after
   1,000 distinct failures no more errors are logged). A file is parsed once per theme and path; nothing else is kept
   between pages.
 
@@ -593,8 +594,24 @@ and `:` or `(` is an expression, so CSS or a script written as `.a{color:red}` o
 reads as a namespace); write `{ ` with a space (`.a{ color:red }`) or wrap the text in `{|…|}`, which prints what is
 between the delimiters as it is: `{|.a{color:red}|}` prints `.a{color:red}`.
 
-A file that fails the parse or the render answers 500 with an empty body (D15, "Rendering a page"); its error, naming
-the theme, the file and the line, is logged once per file and message.
+The build checks every `qute/**/*.html` file of every installed theme, packaged or in a directory, with the theme
+engine's own parser, what no page would reach included (inside `{#if false}`). A file stops the build (D15) when it
+does not parse, uses a section or a namespace outside the lists above, prints a root its kind does not have (a
+template has `site`, `request`, `posts` and `post`; the page's parts, such as `{bodyClass}`, are the shell's), or a
+member the value before it does not have (`{site.nosuch}`, `{site.name.raw}`, `{post.getClass()}`). Each problem is
+one build error naming the file, the line and the expression, such as
+`QuarkWord theme: /srv/themes/mine/qute/index.html: line 3: site has no member nosuch`; at most 20 are listed per
+file. Besides a kind's roots, a file prints the names a `{#let}` binds (inside it), `post` inside `{#loop}`, and inside
+a `{#for}` or `{#each}` its variable (`it` for `{#each}`) and that variable's iteration values: its name followed by
+`_count`, `_index`, `_indexParity`, `_hasNext`, `_isFirst`, `_isLast`, `_odd`, `_even`, `_isOdd` or `_isEven`. A
+value's members are those "The Qute API" lists, those Qute gives a list (`size`, `isEmpty`, `first`, `last`, `get`,
+an index such as `0`, `take`, `takeLast`, `contains`) and those Qute gives every value (`or`, `?:`, `ifTruthy`,
+`&&`, `||`, `this`); a text or a number has no other. Sections nested more than 256 levels deep (rendered, a few
+hundred more would run out of stack), and a file over 64 MiB, which the application never reads, stop the build too.
+
+A file that fails the parse or the render once the application runs (a directory theme's file edited after the build)
+answers 500 with an empty body (D15, "Rendering a page"); its error, naming the theme, the file and the line, is logged
+once per file and message.
 
 ### The Qute API
 
@@ -1099,7 +1116,7 @@ These are read when the application starts:
 | D12 | (no longer a difference: reserved and never used) |
 | D13 | The design non-goals WordPress prints and QuarkWord does not. In the head: the RSD link (`<link rel="EditURI" type="application/rsd+xml" title="RSD" href="…/xmlrpc.php?rsd" />`, on the REST links' line), the generator meta (`<meta name="generator" content="WordPress 7.1.3" />`), the oEmbed discovery link of a singular page and the oEmbed host script, and the emoji styles (`wp-emoji-styles-inline-css`) and detection script. The admin bar: its `dashicons` and `admin-bar` styles, its markup at body open (or, for a theme that never opens the body, in the footer at `wp_footer` priority 1000) and the `admin-bar no-customize-support` body classes. At the end of the footer: the emoji settings (`<script id="wp-emoji-settings" type="application/json">`) and the emoji loader module script. Without the RSD link the canonical link, or the next item of the head, follows the REST links on the same line, as WordPress prints it once those items are removed. Design non-goals: emoji, the generator, RSD, oEmbed discovery and the admin bar. |
 | D14 | A classic theme whose index is an `index.php` presence file and that has no Qute template for the request renders an empty page with the request's status (200, or 404 for a missing page). WordPress runs that PHP file. PHP themes are not run, a design non-goal. |
-| D15 | A Qute file of the theme (a template or `qute/document.html`) that does not parse or fails to render answers 500 with an empty body and an error log naming the theme and the file. WordPress stops on a PHP error in a theme file with its critical-error page. The error is logged once per file and message, not on every request. |
+| D15 | A theme Qute file (a template or `qute/document.html`) that fails the build's check (a parse error, or a section, namespace, root or member outside the Qute API) stops the build with an error naming the file, the line and the expression. A directory theme's Qute file edited after the build that then does not parse or fails to render answers 500 with an empty body and an error log naming the theme and the file, logged once per file and message, not on every request. WordPress stops on a PHP error in a theme file when the page runs it, with its critical-error page. |
 | D16 | (no longer a difference: reserved and never used) |
 | D17 | (no longer a difference: reserved and never used) |
 | D18 | A shell that prints `{head}` twice prints the whole head twice; WordPress's second `wp_head()` prints only the callbacks that print on every call (the title, the robots meta, the REST, canonical and short links), not the styles it printed already. A shell that prints `{body}` twice prints the template's text twice, rendered once; WordPress runs a template it includes twice again. A page with two heads or two bodies is broken markup in both; QuarkWord keeps one assembled head and one rendered body. |

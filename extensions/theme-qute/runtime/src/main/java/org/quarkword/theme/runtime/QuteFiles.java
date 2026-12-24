@@ -18,11 +18,11 @@ import org.quarkword.theme.runtime.qute.ThemeEngine;
  * The Qute files of the installed themes, each parsed once per theme and path with the theme engine
  * ({@link ThemeEngine}) as HTML (a {@code String} value is escaped, a {@code RawString} printed as given) and rendered
  * with the data a caller gives. Rendering is strict: a value or method the data does not have fails the render. A file
- * that cannot be read, does not parse or fails to render gives no text; a parse failure is kept, so the file is not
- * parsed again, but a file that cannot be read is not: it is read again on the next call. Each failure is logged as an
- * error once per theme, file and message while the application runs (at most {@value Failures#LIMIT} distinct ones,
- * then no more), and at debug level when it comes again. What is kept depends only on the theme and the file, never
- * on a site.
+ * that cannot be read, does not parse (sections nested too deeply for the parser included) or fails to render gives no
+ * text; a parse failure is kept, so the file is not parsed again, but a file that cannot be read is not: it is read
+ * again on the next call. Each failure is logged as an error once per theme, file and message while the application
+ * runs (at most {@value Failures#LIMIT} distinct ones, then no more), and at debug level when it comes again. What is
+ * kept depends only on the theme and the file, never on a site.
  */
 @ApplicationScoped
 public class QuteFiles {
@@ -61,12 +61,50 @@ public class QuteFiles {
             log(theme, file, "cannot be used", template.failure());
             return Optional.empty();
         }
-        try {
-            return Optional.of(template.template().data(data).render());
-        } catch (TemplateException e) {
-            log(theme, file, "failed to render", e.getMessage());
+        Rendered rendered = render(template.template(), data);
+        if (rendered.failure() != null) {
+            log(theme, file, "failed to render", rendered.failure());
             return Optional.empty();
         }
+        return Optional.of(rendered.text());
+    }
+
+    /** A rendered file's text, or why it failed to render. */
+    record Rendered(String text, String failure) {}
+
+    /**
+     * Renders a parsed file. Whatever Qute throws while it renders is a failure, never an exception: a
+     * {@code TemplateException} with its message, another exception (or one Qute wraps without a message) with its
+     * type and message, and a render that runs out of stack (sections nested deeper than the thread's stack allows)
+     * with one message of its own.
+     */
+    static Rendered render(Template template, Object data) {
+        try {
+            return new Rendered(template.data(data).render(), null);
+        } catch (RuntimeException | StackOverflowError e) {
+            if (overflow(e)) {
+                return new Rendered(null, "the sections are nested too deeply to be rendered");
+            }
+            if (e instanceof TemplateException
+                    && e.getMessage() != null
+                    && !e.getMessage().isEmpty()) {
+                return new Rendered(null, e.getMessage());
+            }
+            // an exception out of the data, which Qute may wrap without a message of its own
+            Throwable cause = e instanceof TemplateException && e.getCause() != null ? e.getCause() : e;
+            return new Rendered(null, cause.getClass().getName() + ": " + cause.getMessage());
+        }
+    }
+
+    /** Whether {@code failure} is, or was caused by, a stack overflow. */
+    private static boolean overflow(Throwable failure) {
+        Throwable cause = failure;
+        for (int i = 0; cause != null && i < 20; i++, cause = cause.getCause()) {
+            if (cause instanceof StackOverflowError) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void log(InstalledTheme theme, ThemeFile file, String what, String message) {
@@ -86,6 +124,12 @@ public class QuteFiles {
             return new Parsed(engine.parse(text, key.stylesheet() + "/" + key.path()), null);
         } catch (TemplateException e) {
             return new Parsed(null, e.getMessage());
+        } catch (StackOverflowError e) {
+            // Qute parses sections recursively: past a few thousand nested levels its parser runs out of stack
+            return new Parsed(
+                    null,
+                    "Theme file " + key.stylesheet() + "/" + key.path()
+                            + ": line 1: the sections are nested too deeply to be parsed");
         }
     }
 

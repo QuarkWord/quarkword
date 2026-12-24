@@ -198,7 +198,9 @@ class PageTemplatesDbTest {
 
         extra.put("qwptdoc/style.css", "/*\nTheme Name: QW Page Templates Doc\nVersion: 1.0\n*/\n");
         extra.put("qwptdoc/qute/index.html", "qwptdoc qute index");
-        extra.put("qwptdoc/qute/document.html", qute("Template Name: Doc Shell\n", "<html>{body}</html>"));
+        extra.put(
+                "qwptdoc/qute/document.html",
+                qute("Template Name: Doc Shell\nTemplate Post Type: post\n", "<html>{body}</html>"));
         extra.put("qwptdoc/qute/sub/document.html", qute("Template Name: Sub Document\n", "qwptdoc qute sub/document"));
         extra.put(
                 "qwptdoc/qute/page-templates/full.html",
@@ -363,7 +365,9 @@ class PageTemplatesDbTest {
     /**
      * {@code qute/document.html} is the shell printed around every page, never a page template, even with a
      * {@code Template Name} header: WordPress has no shell file and lists a theme's {@code document.php} with such a
-     * header like any other. A {@code document.html} one folder down is an ordinary template file.
+     * header like any other, for the post types its {@code Template Post Type} header names (here {@code post} for
+     * the parent's shell; the child's has none, so pages). A {@code document.html} one folder down is an ordinary
+     * template file.
      */
     @Test
     void theDocumentShellIsNeverAPageTemplate() throws Exception {
@@ -374,10 +378,12 @@ class PageTemplatesDbTest {
         assertThat(templates(site, "page"))
                 .containsExactlyEntriesOf(
                         map("page-templates/full.php", "Full Width", "sub/document.php", "Sub Document"));
+        assertThat(templates(site, "post")).isEmpty();
         SiteId kid = site("qwptdockid", "qwptdoc");
         assertThat(templates(kid, "page"))
                 .containsExactlyEntriesOf(
                         map("page-templates/full.php", "Full Width", "sub/document.php", "Sub Document"));
+        assertThat(templates(kid, "post")).isEmpty();
         assertThat(logged).isEmpty();
     }
 

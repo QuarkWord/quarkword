@@ -158,7 +158,6 @@ class QutePageApiDbTest {
                         shell.replace("{head}", "{head}{head}").replace("{body}", "{body}{body}"),
                         "qute/index.html",
                         COUNTED));
-        variant(jar, "qwapiqslot", Map.of("qute/index.html", "{bodyClass}\n"));
         variant(
                 jar,
                 "qwapiqnobody",
@@ -429,10 +428,6 @@ class QutePageApiDbTest {
                 .contains("<main id=\"main\">\n</main>\n")
                 .doesNotContain("counted")
                 .contains(FooterFlag.STARTED);
-        // a template reaches only the page's data roots: one printing a part of the shell fails
-        RawHttp.Answer slot = sites().site("qwapiqslot").get(SINGLE, "");
-        assertThat(slot.status()).isEqualTo(500);
-        assertThat(slot.body()).isEmpty();
     }
 
     // ---- the expected values

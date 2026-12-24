@@ -189,10 +189,11 @@ class ThemeEngineTest {
     void largeFilesAreCheckedInBoundedTime() {
         // deep nesting and many expressions: the walk visits each expression once (the size is in sections and
         // expressions), and the whole parse stays within the time bound
-        String nested = "{#if x.or(y)}".repeat(500) + "{z ?: w}" + "{/if}".repeat(500);
+        String nested =
+                "{#if x.or(y)}".repeat(QuteWalk.MOST_NESTED) + "{z ?: w}" + "{/if}".repeat(QuteWalk.MOST_NESTED);
         String wide = "<p>{a.or(b)} {#if c}{d}{/if}</p>\n".repeat(20_000);
         Template deep = plain(nested);
-        assertThat(Bounded.bounded("nested sections", 1_001, () -> QuteWalk.problems(deep)))
+        assertThat(Bounded.bounded("nested sections", 2 * QuteWalk.MOST_NESTED + 1, () -> QuteWalk.problems(deep)))
                 .isEmpty();
         Template many = plain(wide + "{#if q}{config:x}{/if}");
         assertThat(Bounded.bounded("expressions", 80_000, () -> QuteWalk.problems(many)))
