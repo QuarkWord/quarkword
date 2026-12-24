@@ -157,7 +157,7 @@ nothing. The build reads and checks it.
   "styles": [{"handle": "x-style", "src": "style.min.css", "deps": [], "ver": "1.5", "media": "all", "path": true}],
   "blockStyles": [{"block": "core/list", "name": "checkmark-list", "label": "Checkmark", "inlineStyle": "ul{}"}],
   "patternCategories": [{"name": "x_page", "label": "Pages", "description": "Whole pages"}],
-  "bindingSources": ["x/format"]
+  "bindingSources": ["twentytwentyfive/format"]
 }
 ```
 
@@ -170,9 +170,9 @@ nothing. The build reads and checks it.
 | `removeSupports` | list of feature names | Each is `remove_theme_support`. |
 | `editorStyles` | list of files | Editor style sheets; each adds the `editor-style` support, as `add_editor_style` does. |
 | `styles` | list of objects | The theme's style sheets: `handle` and `src` (a file of this theme) are required; `deps` defaults to `[]`, `ver` to the active theme's `Version`, `media` to `all`, and `path` (whether the head may inline the file) to false. |
-| `blockStyles` | list of objects | Block styles: `block`, `name` and `label`, and an optional `inlineStyle`. |
+| `blockStyles` | list of objects | Block styles: `block`, `name` and `label`, and an optional `inlineStyle`; registered while the theme, or a child of it, is active (below). |
 | `patternCategories` | list of objects | Pattern categories: `name` and `label`, and an optional `description`; registered while the theme, or a child of it, is active ("Patterns"). |
-| `bindingSources` | list of names | Block binding sources, as `namespace/name` in lower-case letters, digits and hyphens. |
+| `bindingSources` | list of names | Block binding sources QuarkWord provides, by name: only `twentytwentyfive/format` (below). |
 
 A theme's supports are made in WordPress's order, with WordPress's rules for each feature:
 1. `core-block-patterns` and `widgets-block-editor`, which every theme has.
@@ -197,8 +197,8 @@ The build fails on a declaration it cannot read, naming the file and the JSON po
 (`<root>/my-theme/quarkword-theme.json: /supports/3/1: ...`):
 - text that is not one JSON object, a key that appears twice, or a NUL character in any key or text;
 - an unknown key, at any level outside a support's arguments, and a value of the wrong JSON type;
-- a `version` other than 1, or none, and a `compatibleWith`, `contentWidth` or binding source name outside the rules
-  of the table;
+- a `version` other than 1, or none, a `compatibleWith` or `contentWidth` outside the rules of the table, and a binding
+  source name that is not `namespace/name` in lower-case letters, digits and hyphens or not one QuarkWord provides;
 - a `supports` entry that is not a list starting with a non-empty feature name;
 - an argument WordPress stores and then fails on (D5);
 - a style `src` or editor style that is not a file of the declaring theme, or that is under `qute/` or a PHP file
@@ -209,6 +209,22 @@ The build fails on a declaration it cannot read, naming the file and the JSON po
 The calls WordPress answers with a notice store what WordPress stores, and the build log names each with its file and
 pointer: `html5` without a list (a text stores nothing; no argument or an empty list stores comment-list,
 comment-form and search-form), `post-formats` without a list (stores nothing), and a removal that does nothing.
+
+Block styles are `register_block_style` calls: the theme's, then its parent's, after the styles the block types declare
+in their `block.json`; a style declared again for the same block replaces the earlier one in its place. They are the
+current site's: another site's theme does not register them, so there a block keeps its saved `is-style-*` class and no
+CSS comes with it. A style's `inlineStyle` is added to the block type's own stylesheet handle (`wp-block-list` for
+`core/list`) and printed with it, so it prints, once, exactly when a block of that type renders on the page, whatever
+its style class, on a block theme's canvas and a classic theme's page alike (in a classic theme's head among the
+content's styles after `wp-block-library`). The text is printed as written, as `wp_add_inline_style` prints it.
+
+QuarkWord runs no theme PHP, so a theme cannot register a binding source of its own; it declares, by name, one that
+QuarkWord implements for it. `twentytwentyfive/format` (label `Post format name`), what WordPress's default theme
+registers, gives the format name of WordPress's global post (each post template item's own post; at the top level of a
+page the main query's post, the first one on a list page): `Link`, `Quote` and the other formats' English names, and
+`""` for a format WordPress does not know. It gives nothing, so the saved text stays, for a standard post (no format,
+`standard`, `0`), a post type without formats, no global post, and while neither the active theme nor its parent
+declares the source.
 
 ### The active theme
 

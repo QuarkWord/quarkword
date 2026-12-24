@@ -87,6 +87,13 @@ public final class DeclarationReader {
     private static final Set<String> BLOCK_STYLE_KEYS = Set.of("block", "name", "label", "inlineStyle");
     private static final Set<String> CATEGORY_KEYS = Set.of("name", "label", "description");
 
+    /**
+     * The block bindings sources a theme may declare: the sources QuarkWord implements in Java for the themes whose
+     * {@code functions.php} registers them, each answering only while a theme declaring it (or a child of one)
+     * is active.
+     */
+    private static final List<String> BINDING_SOURCES = List.of(FormatBindingSource.NAME);
+
     /** The characters WordPress's stylesheet pattern leaves out of a theme directory name. */
     private static final String NOT_IN_STYLESHEET = "/:<>*?\"|";
 
@@ -422,6 +429,12 @@ public final class DeclarationReader {
                             "/bindingSources/" + i,
                             "\"" + shown(sources.get(i)) + "\" is not a namespace and a name of lower-case letters,"
                                     + " digits and hyphens separated by / (as theme/format)");
+                }
+                if (!BINDING_SOURCES.contains(sources.get(i))) {
+                    throw new DeclarationException(
+                            "/bindingSources/" + i,
+                            "\"" + shown(sources.get(i)) + "\" is not a block bindings source QuarkWord provides (only "
+                                    + String.join(", ", BINDING_SOURCES) + ")");
                 }
             }
             return sources;

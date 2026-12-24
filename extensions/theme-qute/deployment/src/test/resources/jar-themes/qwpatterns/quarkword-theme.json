@@ -1,1 +1,1 @@
-{"version":1,"removeSupports":["core-block-patterns"],"patternCategories":[{"name":"qwp_page","label":"Pages","description":"Whole pages"}]}
+{"version":1,"removeSupports":["core-block-patterns"],"patternCategories":[{"name":"qwp_page","label":"Pages","description":"Whole pages"}],"blockStyles":[{"block":"core/list","name":"qwp-check","label":"Check","inlineStyle":"ul.is-style-qwp-check { list-style-type: square; }\nul.is-style-qwp-check li { padding-inline-start: 2px; }"},{"block":"core/list","name":"qwp-plain","label":"Plain"}],"bindingSources":["twentytwentyfive/format"]}

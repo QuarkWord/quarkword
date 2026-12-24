@@ -63,7 +63,7 @@ class ThemeDeclarationTest {
                     {"name": "x_page", "label": "Pages", "description": "Whole pages"},
                     {"name": "x_post", "label": "Posts"}
                   ],
-                  "bindingSources": ["x/format", "x-2/post-format-0"]
+                  "bindingSources": ["twentytwentyfive/format"]
                 }
                 """, FILES, "qwa-decl");
 
@@ -101,7 +101,7 @@ class ThemeDeclarationTest {
                 .containsExactly(
                         new PatternCategory("x_page", "Pages", Optional.of("Whole pages")),
                         new PatternCategory("x_post", "Posts", Optional.empty()));
-        assertThat(declaration.bindingSources()).containsExactly("x/format", "x-2/post-format-0");
+        assertThat(declaration.bindingSources()).containsExactly("twentytwentyfive/format");
 
         assertThat(DeclarationReader.read("{\"version\": 1}", FILES)).isEqualTo(ThemeDeclaration.NONE);
         assertThat(DeclarationReader.read("{\"version\": 1, \"compatibleWith\": \"qwa-group/qwa-nested\"}", FILES)
@@ -182,6 +182,10 @@ class ThemeDeclarationTest {
         refusals.put("binding-source-capitals", "/bindingSources/0: \"Theme/Format\"" + binding);
         refusals.put("binding-source-one-part", "/bindingSources/0: \"format\"" + binding);
         refusals.put("binding-source-three-parts", "/bindingSources/0: \"a/b/c\"" + binding);
+        refusals.put(
+                "binding-source-unknown",
+                "/bindingSources/1: \"acme/x\" is not a block bindings source QuarkWord provides (only"
+                        + " twentytwentyfive/format)");
         Map<String, String> jsonErrors = new LinkedHashMap<>();
         jsonErrors.put("not-json", ": not valid JSON: Unexpected end-of-input");
         jsonErrors.put("trailing-text", "not valid JSON: Unrecognized token 'x'");
