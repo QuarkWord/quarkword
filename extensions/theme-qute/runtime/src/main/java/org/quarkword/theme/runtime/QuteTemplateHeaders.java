@@ -14,7 +14,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import org.jboss.logging.Logger;
 import org.quarkword.core.WordPressKeys;
 import org.quarkword.theme.FileHeaders;
@@ -42,9 +41,6 @@ public class QuteTemplateHeaders {
     private static final String QUTE = "qute/";
     private static final String HTML = ".html";
     private static final String PHP = ".php";
-
-    /** The folders WordPress never looks into for theme files. */
-    private static final Set<String> SKIPPED = Set.of("CVS", "node_modules", "vendor", "bower_components");
 
     private static final Map<String, String> HEADERS = headers();
 
@@ -100,7 +96,7 @@ public class QuteTemplateHeaders {
         for (ThemeFile file : theme.files("qute")) {
             candidate(file).ifPresent(candidates::add);
         }
-        candidates.sort(Comparator.comparing(Candidate::segments, QuteTemplateHeaders::compareSegments));
+        candidates.sort(Comparator.comparing(Candidate::segments, ThemeFileOrder::compare));
         List<QuteTemplate> out = new ArrayList<>(candidates.size());
         for (Candidate candidate : candidates) {
             out.add(header(candidate));
@@ -123,7 +119,7 @@ public class QuteTemplateHeaders {
         }
         String rest = path.substring(QUTE.length());
         String[] segments = rest.split("/", -1);
-        if (segments.length > 2 || (segments.length == 2 && SKIPPED.contains(segments[0]))) {
+        if (segments.length > 2 || (segments.length == 2 && ThemeFileOrder.SKIPPED.contains(segments[0]))) {
             return Optional.empty();
         }
         String last = segments[segments.length - 1];
@@ -138,17 +134,6 @@ public class QuteTemplateHeaders {
         }
         names.add(phpName.getBytes(StandardCharsets.UTF_8));
         return Optional.of(new Candidate(file, key, names));
-    }
-
-    /** Folder by folder, by the bytes of each name; a shorter path first when one is the start of the other. */
-    private static int compareSegments(List<byte[]> a, List<byte[]> b) {
-        for (int i = 0; i < Math.min(a.size(), b.size()); i++) {
-            int order = Arrays.compareUnsigned(a.get(i), b.get(i));
-            if (order != 0) {
-                return order;
-            }
-        }
-        return Integer.compare(a.size(), b.size());
     }
 
     private static QuteTemplate header(Candidate candidate) {

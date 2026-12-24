@@ -69,6 +69,8 @@ import org.quarkword.theme.runtime.head.ShortlinkTag;
 import org.quarkword.theme.runtime.head.SiteIcon;
 import org.quarkword.theme.runtime.head.TitleTag;
 import org.quarkword.theme.runtime.head.ViewportMeta;
+import org.quarkword.theme.runtime.patterns.PatternFiles;
+import org.quarkword.theme.runtime.patterns.ThemePatternSource;
 import org.quarkword.theme.runtime.qute.BlocksNamespace;
 import org.quarkword.theme.runtime.qute.PageApi;
 import org.quarkword.theme.runtime.qute.ThemeEngine;
@@ -105,9 +107,9 @@ class ThemeQuteProcessor {
 
     /**
      * The registry, core's theme interface over it, the template part files, the block templates, the template
-     * resolver, the page templates and the block template markup (with its empty-template alert) are reached only
-     * through interfaces and injection points of other modules or the page renderer, and the option seeding only
-     * through its observers: none of them may be removed.
+     * resolver, the page templates, the block template markup (with its empty-template alert) and the theme's
+     * patterns are reached only through interfaces and injection points of other modules or the page renderer, and
+     * the option seeding only through its observers: none of them may be removed.
      */
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
@@ -130,6 +132,7 @@ class ThemeQuteProcessor {
                 BlocksNamespace.class,
                 ThemeNamespace.class,
                 PageApi.class,
+                ThemePatternSource.class,
                 ActiveThemeGlobalSettings.class,
                 HeadContributor.class,
                 FooterContributor.class,
@@ -170,8 +173,9 @@ class ThemeQuteProcessor {
 
     /**
      * Indexes the themes of every application archive (the application included) and of every configured directory,
-     * fails the build on each broken theme, each {@code quarkword-theme.json} that cannot be read and each Qute file
-     * that fails the check of {@link #quteProblems}, and records the index for the running application.
+     * fails the build on each broken theme, each {@code quarkword-theme.json} that cannot be read, each Qute file
+     * that fails the check of {@link #quteProblems} and each pattern file without a Title or a Slug
+     * ({@link #patternChecks}), and records the index for the running application.
      */
     @BuildStep
     @Record(ExecutionTime.STATIC_INIT)
@@ -184,7 +188,8 @@ class ThemeQuteProcessor {
             BuildProducer<NativeImageResourceBuildItem> resources,
             BuildProducer<HotDeploymentWatchedFileBuildItem> watched) {
         List<ThemeIndexer.ScannedRoot> scanned = new ArrayList<>();
-        List<String> quteProblems = new ArrayList<>();
+        List<String> fileProblems = new ArrayList<>();
+        List<String> patternWarnings = new ArrayList<>();
         for (ApplicationArchive archive : archives.getAllArchives()) {
             String origin =
                     archiveName(archive, archive == archives.getRootArchive()) + "!/" + ThemeIndexer.THEMES_PATH;
@@ -195,7 +200,10 @@ class ThemeQuteProcessor {
                             ThemeIndexer.scan(new ThemeRoot(origin, base, true), ThemeIndexer.Limits.DEFAULT);
                     scanned.add(root);
                     // read while the archive is open
-                    quteProblems.addAll(quteProblems(root));
+                    fileProblems.addAll(quteProblems(root));
+                    PatternCheck patterns = patternChecks(root);
+                    fileProblems.addAll(patterns.problems());
+                    patternWarnings.addAll(patterns.warnings());
                 }
             });
         }
@@ -204,15 +212,19 @@ class ThemeQuteProcessor {
             ThemeIndexer.ScannedRoot root =
                     ThemeIndexer.scan(new ThemeRoot(base.toString(), base, false), ThemeIndexer.Limits.DEFAULT);
             scanned.add(root);
-            quteProblems.addAll(quteProblems(root));
+            fileProblems.addAll(quteProblems(root));
+            PatternCheck patterns = patternChecks(root);
+            fileProblems.addAll(patterns.problems());
+            patternWarnings.addAll(patterns.warnings());
         }
+        patternWarnings.forEach(LOG::warn);
         ThemeIndexer.Result result = ThemeIndexer.resolve(scanned, config.defaultTheme());
         result.warnings().forEach(LOG::warn);
         DeclarationCheck declarations = declarations(result.themes());
         declarations.warnings().forEach(LOG::warn);
         List<String> problems = new ArrayList<>(result.problems());
         problems.addAll(declarations.problems());
-        problems.addAll(quteProblems);
+        problems.addAll(fileProblems);
         for (String problem : problems) {
             errors.produce(new ValidationErrorBuildItem(new IllegalStateException("QuarkWord theme: " + problem)));
         }
@@ -332,6 +344,54 @@ class ThemeQuteProcessor {
             }
         }
         return problems;
+    }
+
+    /**
+     * What the build learnt from the pattern files of one root's themes.
+     *
+     * @param problems each fails the build, naming the file
+     * @param warnings the slugs WordPress warns about, naming the file
+     */
+    record PatternCheck(List<String> problems, List<String> warnings) {}
+
+    /**
+     * The header of every pattern file ({@link PatternFiles}) of the themes of one root, read once: a file without a
+     * Slug, or with a missing or empty Title, stops the build, naming it (WordPress skips it with a notice); a slug
+     * WordPress warns about is a warning. A plain pattern file too large to be read stops the build as a Qute file
+     * does ({@link #quteProblems} names a Qute pattern file that is).
+     */
+    static PatternCheck patternChecks(ThemeIndexer.ScannedRoot scanned) {
+        List<String> problems = new ArrayList<>();
+        List<String> warnings = new ArrayList<>();
+        for (ThemeIndexer.Candidate candidate : scanned.candidates()) {
+            Path theme = scanned.root().base().resolve(candidate.stylesheet());
+            for (int i = 0; i < candidate.files().size(); i++) {
+                String file = candidate.files().get(i);
+                if (!PatternFiles.isPatternFile(file)) {
+                    continue;
+                }
+                String where = scanned.root().origin() + "/" + candidate.stylesheet() + "/" + file;
+                if (candidate.sizes().get(i) > ThemeFile.READ_LIMIT) {
+                    if (!PatternFiles.isQute(file)) {
+                        problems.add(where + ": larger than " + ThemeFile.READ_LIMIT + " bytes, so it is never read");
+                    }
+                    continue;
+                }
+                byte[] bytes;
+                try {
+                    bytes = Files.readAllBytes(theme.resolve(file));
+                } catch (IOException | RuntimeException e) {
+                    if (!PatternFiles.isQute(file)) {
+                        problems.add(where + ": the file cannot be read: " + e);
+                    }
+                    continue;
+                }
+                PatternFiles.Parsed parsed = PatternFiles.parse(file, bytes);
+                parsed.problem().ifPresent(problem -> problems.add(where + ": " + problem));
+                parsed.warning().ifPresent(warning -> warnings.add("QuarkWord theme: " + where + ": " + warning));
+            }
+        }
+        return new PatternCheck(List.copyOf(problems), List.copyOf(warnings));
     }
 
     private static String archiveName(ApplicationArchive archive, boolean root) {

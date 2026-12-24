@@ -171,7 +171,7 @@ nothing. The build reads and checks it.
 | `editorStyles` | list of files | Editor style sheets; each adds the `editor-style` support, as `add_editor_style` does. |
 | `styles` | list of objects | The theme's style sheets: `handle` and `src` (a file of this theme) are required; `deps` defaults to `[]`, `ver` to the active theme's `Version`, `media` to `all`, and `path` (whether the head may inline the file) to false. |
 | `blockStyles` | list of objects | Block styles: `block`, `name` and `label`, and an optional `inlineStyle`. |
-| `patternCategories` | list of objects | Pattern categories: `name` and `label`, and an optional `description`. |
+| `patternCategories` | list of objects | Pattern categories: `name` and `label`, and an optional `description`; registered while the theme, or a child of it, is active ("Patterns"). |
 | `bindingSources` | list of names | Block binding sources, as `namespace/name` in lower-case letters, digits and hyphens. |
 
 A theme's supports are made in WordPress's order, with WordPress's rules for each feature:
@@ -598,20 +598,23 @@ and `:` or `(` is an expression, so CSS or a script written as `.a{color:red}` o
 reads as a namespace); write `{ ` with a space (`.a{ color:red }`) or wrap the text in `{|…|}`, which prints what is
 between the delimiters as it is: `{|.a{color:red}|}` prints `.a{color:red}`.
 
-The build checks every `qute/**/*.html` file of every installed theme, packaged or in a directory, with the theme
-engine's own parser, what no page would reach included (inside `{#if false}`). A file stops the build (D15) when it
-does not parse, uses a section or a namespace outside the lists above, prints a root its kind does not have (a
-template has `site`, `request`, `posts` and `post`; the page's parts, such as `{bodyClass}`, are the shell's), or a
-member the value before it does not have (`{site.nosuch}`, `{site.name.raw}`, `{post.getClass()}`). Each problem is
-one build error naming the file, the line and the expression, such as
+The build checks every `qute/**/*.html` file and every Qute pattern (`patterns/**/*.qute.html`, "Patterns") of every
+installed theme, packaged or in a directory, with the theme engine's own parser, what no page would reach included
+(inside `{#if false}`). A file stops the build (D15) when it does not parse, uses a section or a namespace outside the
+lists above, prints a root its kind does not have (a template has `site`, `request`, `posts` and `post`; the page's
+parts, such as `{bodyClass}`, are the shell's; a pattern has `site` only, and no `{#loop}`), or a member the value
+before it does not have (`{site.nosuch}`, `{site.name.raw}`, `{post.getClass()}`). Each problem is one build error
+naming the file, the line and the expression, such as
 `QuarkWord theme: /srv/themes/mine/qute/index.html: line 3: site has no member nosuch`; at most 20 are listed per
-file. Besides a kind's roots, a file prints the names a `{#let}` binds (inside it), `post` inside `{#loop}`, and inside
-a `{#for}` or `{#each}` its variable (`it` for `{#each}`) and that variable's iteration values: its name followed by
-`_count`, `_index`, `_indexParity`, `_hasNext`, `_isFirst`, `_isLast`, `_odd`, `_even`, `_isOdd` or `_isEven`. A
-value's members are those "The Qute API" lists, those Qute gives a list (`size`, `isEmpty`, `first`, `last`, `get`,
-an index such as `0`, `take`, `takeLast`, `contains`) and those Qute gives every value (`or`, `?:`, `ifTruthy`,
-`&&`, `||`, `this`); a text or a number has no other. Sections nested more than 256 levels deep (rendered, a few
-hundred more would run out of stack), and a file over 64 MiB, which the application never reads, stop the build too.
+file. The lines are the file's own, also after a comment, a `{|…|}` block or a tag spanning lines (Qute itself counts
+only the line ends of the text between its tags). Besides a kind's roots, a file prints the names a `{#let}` binds
+(inside it), `post` inside `{#loop}`, and inside a `{#for}` or `{#each}` its variable (`it` for `{#each}`) and that
+variable's iteration values: its name followed by `_count`, `_index`, `_indexParity`, `_hasNext`, `_isFirst`, `_isLast`,
+`_odd`, `_even`, `_isOdd` or `_isEven`. A value's members are those "The Qute API" lists, those Qute gives a list
+(`size`, `isEmpty`, `first`, `last`, `get`, an index such as `0`, `take`, `takeLast`, `contains`) and those Qute gives
+every value (`or`, `?:`, `ifTruthy`, `&&`, `||`, `this`); a text or a number has no other. Sections nested more than 256
+levels deep (rendered, a few hundred more would run out of stack), and a file over 64 MiB, which the application never
+reads, stop the build too.
 
 A file that fails the parse or the render once the application runs (a directory theme's file edited after the build)
 answers 500 with an empty body (D15, "Rendering a page"); its error, naming the theme, the file and the line, is logged
@@ -739,6 +742,84 @@ The page renders in one pass of its shell ("Rendering a page"): the header is ma
 template renders where the shell first prints `{body}` (a repeated `{body}` prints the same text again), and the
 footer is marked started once the template is done, or when the pass ends if the shell never prints `{body}`. A
 shell that prints `{head}` or `{footer}` twice prints the same markup twice (D18).
+
+### Patterns
+
+A theme's patterns are the `.html` files under its `patterns` folder, at any depth, except in a folder named `CVS`,
+`node_modules`, `vendor` or `bower_components`, which WordPress does not look into. WordPress reads a theme's
+`patterns/**/*.php` files and runs them; QuarkWord never runs PHP, so a pattern file is block markup with its header in
+a leading HTML comment (D17), and a `.php` file there is not a pattern:
+
+```html
+<!--
+Title: Hero
+Slug: my-theme/hero
+Categories: banner, my-theme_page
+Viewport Width: 1200
+-->
+<!-- wp:paragraph --><p>Hello</p><!-- /wp:paragraph -->
+```
+
+A `.qute.html` file is a pattern written in Qute, its header in a leading Qute comment:
+
+```html
+{!
+Title: Welcome
+Slug: my-theme/welcome
+!}
+<!-- wp:paragraph --><p><a href="{site.url}">{site.name}</a> <img src="{theme:asset('assets/hero.png')}" alt=""></p>
+<!-- /wp:paragraph -->
+```
+
+The header is read as WordPress reads a pattern file's ("File headers": the first 8,192 bytes, a `Name: value` line,
+the name in any case, the first such line only), with WordPress's rules:
+- A value on the comment's closing line ends before the closer (`Slug: my/hero -->` is `my/hero`; `!}` in a Qute
+  pattern), as WordPress cuts `*/` in a PHP pattern file.
+- `Slug` and `Title` are required: a file without a `Slug`, or whose `Title` is missing, empty or `0` (also when a
+  later `Title:` line has a value), stops the build, naming the file (D16).
+- A slug with characters other than ASCII letters, digits, `/`, `_`, `-` and those between `Z` and `a` (`[`, `\`, `]`,
+  `^`, the backtick) is logged as a build warning naming the file and registered as it is.
+- `Description` is always set, `""` without one. `Keywords`, `Categories`, `Block Types`, `Post Types` and
+  `Template Types` are lists, split on commas and white space, the empty pieces and the pieces `0` dropped and
+  duplicates kept (`call to-action, text` is `call`, `to-action`, `text`; a value of separators only is an empty list).
+  WordPress keeps the other pieces' positions when it drops a `0` piece, so its REST answer prints such a list as an
+  object (`{"0":"a","2":"b"}`); QuarkWord keeps a list (`["a","b"]`).
+- `Viewport Width` is the integer PHP reads at the start of the text: `1200px` is 1200, `abc` 0, `12.7` 12, `1e3` 1000,
+  beyond 64-bit integers the largest or smallest one (an overflowing exponent such as `1e999` is 0). `Inserter` is
+  true only for `yes` or `true` in any case. These and the lists are left out when empty or `0` (`00` is a width
+  of 0).
+
+A plain file's markup is its text after the leading comment's `-->` and one line end (`\n` or `\r\n`); a file that does
+not start with `<!--` is markup through and through. A Qute pattern is rendered by the theme engine each time its
+markup is read, for the current site, with the `site` root and the `blocks:` and `theme:` namespaces ("The Qute API"):
+`{#loop}`, `request`, `post` and the page's parts are not a pattern's, and the build checks it as it checks every Qute
+file ("Qute in themes"). Its comment prints nothing, and when nothing else follows `!}` on its line that line end goes
+too. Block markup is text in a Qute pattern as in a template; CSS or a script with braces such as `.a{color:red}`
+fails the parse: write `{ ` with a space or wrap it in `{|…|}`.
+
+The registry (`BlockPatternRegistry`, so the REST routes `/wp/v2/block-patterns/patterns` and the pattern block) holds,
+for the current site's active theme, as WordPress registers them:
+1. the core patterns, when an application registers them;
+2. the active theme's pattern files, then its parent's, each theme's in WordPress's order: by name within each folder,
+   byte by byte, a folder's files where the folder's name sorts (`sub/a.html` before `sub-a.html`); a slug already
+   registered is skipped, so the first file of a slug in a theme wins, a child's file hides its parent's file
+   of that slug, and a theme pattern named like a core pattern is not registered;
+3. the patterns of the application's `BlockPatternProvider` beans, as a plugin's registered on `init`: one named like a
+   theme pattern replaces it where it stood, a new one comes last.
+
+A theme pattern has no `source`. Its markup is made when it is read: the file's markup, or the Qute pattern rendered
+for the site, then the block-hooks pass WordPress's pattern registry runs, which gives every template part block
+without a `theme` the active stylesheet (a child's, when a child theme is active) and writes the attribute JSON anew,
+as WordPress writes the attributes it decoded itself: `--` as `\u002d\u002d`, an empty object (`{}`) as `[]`.
+
+The pattern categories are the core categories and the application's (`BlockPatternCategoryProvider`), then the active
+theme's `patternCategories` ("The theme declaration"), then its parent's, as WordPress runs a child's `functions.php`
+before its parent's; a category declared again under a name replaces the earlier one where it stood.
+
+Each site sees its own active theme's patterns and categories. A theme's pattern files are read once, when its
+patterns are first asked for, and kept for the theme, never for a site; WordPress caches the headers in a site
+transient, which has no counterpart. A directory theme's pattern file edited after the build is read as it stands
+then; one whose `Title` or `Slug` went missing is skipped with a warning, as WordPress skips it.
 
 ### Body and post classes
 
@@ -1121,6 +1202,6 @@ These are read when the application starts:
 | D13 | The design non-goals WordPress prints and QuarkWord does not. In the head: the RSD link (`<link rel="EditURI" type="application/rsd+xml" title="RSD" href="…/xmlrpc.php?rsd" />`, on the REST links' line), the generator meta (`<meta name="generator" content="WordPress 7.1.3" />`), the oEmbed discovery link of a singular page and the oEmbed host script, and the emoji styles (`wp-emoji-styles-inline-css`) and detection script. The admin bar: its `dashicons` and `admin-bar` styles, its markup at body open (or, for a theme that never opens the body, in the footer at `wp_footer` priority 1000) and the `admin-bar no-customize-support` body classes. At the end of the footer: the emoji settings (`<script id="wp-emoji-settings" type="application/json">`) and the emoji loader module script. Without the RSD link the canonical link, or the next item of the head, follows the REST links on the same line, as WordPress prints it once those items are removed. Design non-goals: emoji, the generator, RSD, oEmbed discovery and the admin bar. |
 | D14 | A classic theme whose index is an `index.php` presence file and that has no Qute template for the request renders an empty page with the request's status (200, or 404 for a missing page). WordPress runs that PHP file. PHP themes are not run, a design non-goal. |
 | D15 | A theme Qute file (a template or `qute/document.html`) that fails the build's check (a parse error, or a section, namespace, root or member outside the Qute API) stops the build with an error naming the file, the line and the expression. A directory theme's Qute file edited after the build that then does not parse or fails to render answers 500 with an empty body and an error log naming the theme and the file, logged once per file and message, not on every request. WordPress stops on a PHP error in a theme file when the page runs it, with its critical-error page. |
-| D16 | (no longer a difference: reserved and never used) |
-| D17 | (no longer a difference: reserved and never used) |
+| D16 | A pattern file without a `Slug`, or whose `Title` is missing or empty, stops the build, naming the file; WordPress skips it with a notice. A broken theme never reaches a running application (as D2). |
+| D17 | A theme's patterns are `patterns/**/*.html` files, the header in a leading HTML comment, and `patterns/**/*.qute.html` files, the header in a leading Qute comment and the markup rendered for each site; WordPress reads only `patterns/**/*.php` files, runs them, and ignores `.html` files. QuarkWord never runs PHP. |
 | D18 | A shell that prints `{head}` twice prints the whole head twice; WordPress's second `wp_head()` prints only the callbacks that print on every call (the title, the robots meta, the REST, canonical and short links), not the styles it printed already. A shell that prints `{body}` twice prints the template's text twice, rendered once; WordPress runs a template it includes twice again. A page with two heads or two bodies is broken markup in both; QuarkWord keeps one assembled head and one rendered body. |

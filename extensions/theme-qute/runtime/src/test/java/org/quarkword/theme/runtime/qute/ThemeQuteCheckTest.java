@@ -162,5 +162,37 @@ class ThemeQuteCheckTest {
         assertThat(ThemeQuteCheck.kindOf("qute/sub/document.html")).contains(Kind.TEMPLATE);
         assertThat(ThemeQuteCheck.kindOf("qute/notes.txt")).isEmpty();
         assertThat(ThemeQuteCheck.kindOf("templates/index.html")).isEmpty();
+        assertThat(ThemeQuteCheck.kindOf("patterns/hero.qute.html")).contains(Kind.PATTERN);
+        assertThat(ThemeQuteCheck.kindOf("patterns/sub/hero.qute.html")).contains(Kind.PATTERN);
+        assertThat(ThemeQuteCheck.kindOf("patterns/hero.html")).isEmpty();
+        assertThat(ThemeQuteCheck.kindOf("parts/hero.qute.html")).isEmpty();
+    }
+
+    @Test
+    void linesAreTheFilesAfterCommentsSpanningLines() {
+        // a pattern's header comment: Qute counts none of its line ends
+        assertThat(ThemeQuteCheck.problems("{!\nTitle: T\nSlug: s/t\n!}\n<p>{request.search}</p>\n", Kind.PATTERN))
+                .containsExactly("line 5: a pattern has no root request");
+        assertThat(ThemeQuteCheck.problems("{!\nTitle: T\n!} {request.search}\n{post.title}", Kind.PATTERN))
+                .containsExactly("line 3: a pattern has no root request", "line 4: a pattern has no root post");
+        // comments further down, a text block and a parse error after them
+        assertThat(ThemeQuteCheck.problems(
+                        "<p>{site.nosuch}</p>\n{! a\nb !}\n{|\n{x}\n|}\n{! c\n\nd !}{config:x}\n", Kind.TEMPLATE))
+                .containsExactly(
+                        "line 1: site has no member nosuch",
+                        "line 9: the namespace config: is not available to a theme file, in {config:x}");
+        // a section tag and an expression spanning lines, a quoted brace, JSON and an escaped brace as text
+        assertThat(ThemeQuteCheck.problems(
+                        "{#if\nsite.name}\n{site.or('}\n')}{/if}\n<!-- wp:group {\"a\":\n{}} -->\n\\{x\n}\n{request.search}",
+                        Kind.PATTERN))
+                .containsExactly("line 9: a pattern has no root request");
+        assertThat(ThemeQuteCheck.problems("{!\na\n!}\n{#if site.name}\n", Kind.PATTERN))
+                .singleElement()
+                .asString()
+                .startsWith("line ");
+        // an unclosed comment runs to the end of the file, where the error is; the message stops at its first line end
+        assertThat(ThemeQuteCheck.problems("{!\nTitle: T\nSlug: s/t\n<p>a</p>\n", Kind.PATTERN))
+                .containsExactly("line 5: unexpected non-text buffer at the end of the template - unexpected state"
+                        + " [COMMENT]: !");
     }
 }

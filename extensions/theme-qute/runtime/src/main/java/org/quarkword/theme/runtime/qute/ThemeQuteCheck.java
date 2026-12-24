@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import org.quarkword.theme.qute.ThemeQuteApi;
+import org.quarkword.theme.runtime.patterns.PatternFiles;
 
 /**
  * The check every Qute file of every theme passes when the application is built: what the theme engine refuses when
@@ -75,8 +76,9 @@ public final class ThemeQuteCheck {
 
     /**
      * The kind of the theme file at {@code path} (relative to its theme, with {@code /}): {@link Kind#SHELL} for
-     * {@code qute/document.html}, {@link Kind#TEMPLATE} for any other {@code .html} file under {@code qute/}; nothing
-     * for any other file.
+     * {@code qute/document.html}, {@link Kind#TEMPLATE} for any other {@code .html} file under {@code qute/},
+     * {@link Kind#PATTERN} for a {@code .qute.html} pattern file ({@link PatternFiles#isQute}); nothing for any
+     * other file.
      */
     public static Optional<Kind> kindOf(String path) {
         if (path.equals(SHELL_FILE)) {
@@ -84,6 +86,9 @@ public final class ThemeQuteCheck {
         }
         if (path.startsWith("qute/") && path.endsWith(".html")) {
             return Optional.of(Kind.TEMPLATE);
+        }
+        if (PatternFiles.isQute(path)) {
+            return Optional.of(Kind.PATTERN);
         }
         return Optional.empty();
     }
@@ -94,7 +99,8 @@ public final class ThemeQuteCheck {
      * included), each {@code {#set}} or {@code {#switch}} section, each root outside the kind's roots and each member
      * the value before it does not have; sections nested more than {@link QuteWalk#MOST_NESTED} deep. At most
      * {@link #MOST_PROBLEMS}, the first in the file, then a last line saying how many more were found. Empty when the
-     * file is usable.
+     * file is usable. The lines are the file's own: Qute does not count the line ends inside a comment
+     * (<code>{! ... !}</code>, such as a pattern's header), so its line numbers are mapped back to the file's.
      */
     public static List<String> problems(String text, Kind kind) {
         Engine engine = ThemeEngine.sections(Engine.builder()).build();
@@ -103,7 +109,7 @@ public final class ThemeQuteCheck {
             template = engine.parse(text, Variant.forContentType(Variant.TEXT_HTML), "check");
         } catch (TemplateException e) {
             int line = e.getOrigin() == null ? 1 : e.getOrigin().getLine();
-            return List.of(LINE + line + ": " + parseMessage(e.getMessage()));
+            return List.of(LINE + fileLines(text, new int[] {line})[0] + ": " + parseMessage(e.getMessage()));
         } catch (StackOverflowError e) {
             return List.of(TOO_DEEP);
         }
@@ -120,7 +126,85 @@ public final class ThemeQuteCheck {
                     Integer.parseInt(walked.substring(LINE.length(), colon)), -1, walked.substring(colon + 2)));
         }
         new Names(kind, found).walk(template.getNodes());
-        return found.lines();
+        return found.lines(text);
+    }
+
+    /**
+     * The file's lines of Qute's {@code lines} (ascending). Qute counts only the line ends of the text between its
+     * tags: none inside a comment (<code>{! ... !}</code>, such as a pattern's header), a text block
+     * (<code>{| ... |}</code>), a section tag or an expression spanning lines. A line Qute names maps to the last line of
+     * the file that Qute counts as it (the text after such a comment's end, for one).
+     */
+    static int[] fileLines(String text, int[] lines) {
+        int[] mapped = lines.clone();
+        int quteLine = 1;
+        int fileLine = 1;
+        int next = 0;
+        int i = 0;
+        int n = text.length();
+        while (next < lines.length && i < n) {
+            char c = text.charAt(i);
+            if (c == '\\' && i + 1 < n && text.charAt(i + 1) == '{') {
+                i += 2;
+                continue;
+            }
+            if (c == '{' && i + 1 < n) {
+                int stop = tagEnd(text, i);
+                if (stop > i) {
+                    for (int j = i; j < stop; j++) {
+                        if (text.charAt(j) == '\n') {
+                            fileLine++;
+                        }
+                    }
+                    i = stop;
+                    continue;
+                }
+            }
+            if (c == '\n') {
+                while (next < lines.length && lines[next] == quteLine) {
+                    mapped[next++] = fileLine;
+                }
+                quteLine++;
+                fileLine++;
+            }
+            i++;
+        }
+        while (next < lines.length) {
+            mapped[next] = lines[next] - quteLine + fileLine;
+            next++;
+        }
+        return mapped;
+    }
+
+    /**
+     * Where the comment, text block or tag that the {@code {} at {@code at} opens ends (after its last character), or
+     * {@code at} when that {@code {} is text: a tag starts with a letter, a digit, {@code _}, {@code #}, {@code /} or
+     * {@code @}, and ends at the first {@code }} outside a quoted literal.
+     */
+    private static int tagEnd(String text, int at) {
+        char first = text.charAt(at + 1);
+        int n = text.length();
+        if (first == '!' || first == '|') {
+            int end = text.indexOf(first == '!' ? "!}" : "|}", at + 2);
+            return end < 0 ? n : end + 2;
+        }
+        if (!(Character.isLetterOrDigit(first) || first == '_' || first == '#' || first == '/' || first == '@')) {
+            return at;
+        }
+        char quote = 0;
+        for (int j = at + 1; j < n; j++) {
+            char c = text.charAt(j);
+            if (quote != 0) {
+                if (c == quote) {
+                    quote = 0;
+                }
+            } else if (c == '\'' || c == '"') {
+                quote = c;
+            } else if (c == '}') {
+                return j + 1;
+            }
+        }
+        return n;
     }
 
     /**
@@ -152,9 +236,15 @@ public final class ThemeQuteCheck {
             }
         }
 
-        List<String> lines() {
+        /** The problems with the lines of {@code text}, the file Qute counted them in. */
+        List<String> lines(String text) {
+            List<Problem> kept = new ArrayList<>(first);
+            int[] fileLines =
+                    fileLines(text, kept.stream().mapToInt(Problem::line).toArray());
             List<String> lines = new ArrayList<>();
-            first.forEach(p -> lines.add(LINE + p.line() + ": " + p.message()));
+            for (int i = 0; i < kept.size(); i++) {
+                lines.add(LINE + fileLines[i] + ": " + kept.get(i).message());
+            }
             if (more > 0) {
                 lines.add("and " + more + " more problems");
             }
@@ -162,13 +252,25 @@ public final class ThemeQuteCheck {
         }
     }
 
-    /** Qute's parse message without its "Parser error in template [id:line]: " start. */
+    /** The longest parse message given; Qute's may quote the rest of the file. */
+    static final int MESSAGE_LIMIT = 200;
+
+    /**
+     * Qute's parse message without its "Parser error in template [id:line]: " start, cut at its first line end (Qute
+     * quotes the text it could not finish, an unclosed comment's up to the end of the file) and to
+     * {@link #MESSAGE_LIMIT} characters.
+     */
     private static String parseMessage(String message) {
         if (message == null) {
             return "the file cannot be parsed";
         }
         int end = message.startsWith("Parser error") ? message.indexOf("]: ") : -1;
-        return end < 0 ? message : message.substring(end + 3);
+        String text = end < 0 ? message : message.substring(end + 3);
+        int lineEnd = text.indexOf('\n');
+        if (lineEnd >= 0) {
+            text = text.substring(0, lineEnd);
+        }
+        return text.length() > MESSAGE_LIMIT ? text.substring(0, MESSAGE_LIMIT) : text;
     }
 
     private record Problem(int line, int column, String message) {}
