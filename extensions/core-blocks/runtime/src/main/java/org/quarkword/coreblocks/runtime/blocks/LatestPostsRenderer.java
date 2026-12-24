@@ -18,6 +18,7 @@ import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.runtime.BlocksConfig;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.LoopItem;
+import org.quarkword.blocksrender.PostThumbnails;
 import org.quarkword.blocksrender.RenderChains;
 import org.quarkword.blocksrender.RenderChains.ExcerptOverrides;
 import org.quarkword.blocksrender.RenderScope;
@@ -25,7 +26,6 @@ import org.quarkword.blocksrender.supports.BlockWrapper;
 import org.quarkword.core.RenderPost;
 import org.quarkword.core.SiteContext;
 import org.quarkword.core.UserId;
-import org.quarkword.coreblocks.PostThumbnails;
 import org.quarkword.lib.phpdate.DateLocale;
 import org.quarkword.lib.phpdate.SiteZone;
 import org.quarkword.lib.phpdate.WpDates;
@@ -45,7 +45,7 @@ import org.quarkword.taxonomy.Terms;
 
 /**
  * {@code core/latest-posts}, as WordPress's render callback writes it: {@code <ul wrapper>}, then one
- * {@code <li>…</li>} and a line feed per post, then {@code </ul>}; an empty list when no post is found.
+ * {@code <li>\u2026</li>} and a line feed per post, then {@code </ul>}; an empty list when no post is found.
  *
  * <p>The posts are the site's published posts of type {@code post} (never a private, draft or scheduled one, whoever
  * views), sticky posts in their place, read as WordPress's {@code WP_Query} reads the attributes:
@@ -279,7 +279,7 @@ public class LatestPostsRenderer implements BlockRenderer {
                 chains.getExcerpt(post, new ExcerptOverrides(OptionalInt.of(shape.excerptLength()), Optional.empty()));
         if (shape.readMore() && excerpt.endsWith(MORE)) {
             excerpt = excerpt.substring(0, excerpt.length() - MORE.length())
-                    + "… <a class=\"wp-block-latest-posts__read-more\" href=\"" + link
+                    + "\u2026 <a class=\"wp-block-latest-posts__read-more\" href=\"" + link
                     + "\" rel=\"noopener\">Read more<span class=\"screen-reader-text\">: " + Kses.escAttr(title)
                     + "</span></a>";
         }

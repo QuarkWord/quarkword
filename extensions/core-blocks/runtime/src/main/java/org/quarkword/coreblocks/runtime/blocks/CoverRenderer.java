@@ -10,9 +10,9 @@ import java.util.Optional;
 import org.quarkword.blocks.BlockRenderContext;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocksrender.BlockRenders;
+import org.quarkword.blocksrender.PostThumbnails;
 import org.quarkword.core.PostId;
 import org.quarkword.core.RenderPost;
-import org.quarkword.coreblocks.PostThumbnails;
 import org.quarkword.lib.wphtml.HtmlTagProcessor;
 import org.quarkword.lib.wpkses.Kses;
 

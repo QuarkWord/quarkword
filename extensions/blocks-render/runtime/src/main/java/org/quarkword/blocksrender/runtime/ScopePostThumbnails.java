@@ -1,4 +1,4 @@
-package org.quarkword.coreblocks.runtime;
+package org.quarkword.blocksrender.runtime;
 
 import com.fasterxml.jackson.databind.node.TextNode;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -11,14 +11,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import org.quarkword.blocksrender.BlockRenders;
+import org.quarkword.blocksrender.PostThumbnails;
 import org.quarkword.blocksrender.RenderMedia;
 import org.quarkword.blocksrender.RenderMedia.AttachmentView;
 import org.quarkword.blocksrender.RenderMedia.ImageSource;
 import org.quarkword.blocksrender.RenderScope;
-import org.quarkword.blocksrender.runtime.LoadingOptimization;
 import org.quarkword.core.PostId;
 import org.quarkword.core.runtime.PhpValues;
-import org.quarkword.coreblocks.PostThumbnails;
 import org.quarkword.posts.FeaturedImages;
 import org.quarkword.posts.PostSnapshot;
 

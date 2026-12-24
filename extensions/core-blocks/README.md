@@ -86,13 +86,11 @@ Inject these beans:
   `services()` in WordPress's order.
 - `PlaylistTemplates`: `html()`, the Underscore templates of the playlist.
 
-The core renderers read featured images through `PostThumbnails` (`@ApplicationScoped`), WordPress's post thumbnail
-template functions in the request's render scope: `thumbnailId(post)` (`get_post_thumbnail_id`, the post read as the
-viewer reads it, so a post the viewer may not read has none), `html(post, size, attr)` (`get_the_post_thumbnail`: the
-caller's `class` or `attachment-<size> size-<size>`, then `wp-post-image`; the loading attributes of the
-`the_post_thumbnail` context, none while `the_content` renders the caller; the full image for a size the theme does
-not register), `url(post, size)` (`get_the_post_thumbnail_url`) and `alt(post)` (the thumbnail's raw alternative
-text).
+The core renderers read featured images through blocks-render's `PostThumbnails`, WordPress's post thumbnail template
+functions in the request's render scope (`get_post_thumbnail_id`, `get_the_post_thumbnail`,
+`get_the_post_thumbnail_url`, the thumbnail's alternative text, `update_post_thumbnail_cache`), and the site logo
+block writes blocks-render's `CustomLogo` (`get_custom_logo`) inside its wrapper. Both live in blocks-render, so the
+theme module can print the same bytes; see its README ("Template tags").
 
 The data is trusted: it comes from the pinned, hash-checked release, and the icons are still sanitised as
 WordPress sanitises them before anything prints them. Lookups only look names up, so no name reaches a file path.
@@ -904,7 +902,8 @@ no-results and total) each build the query from the block context's `query` and 
   its markup. An empty tagline or `0` writes nothing. The tag is `p` for the integer 0 (the default), `h1` to `h6`,
   else `p` (D77); a legacy `textAlign` that is not empty adds `has-text-align-<textAlign>`.
 - `core/site-logo` (`SiteLogoRenderer`): `<div wrapper><a href="<home>/" class="custom-logo-link" rel="home"><img
-  ... /></a></div>`, the image the `custom_logo` theme mod names (see below). It names an attachment when PHP reads it
+  ... /></a></div>`, the image the `custom_logo` theme mod names (see below), written by blocks-render's `CustomLogo`
+  (`get_custom_logo`). It names an attachment when PHP reads it
   as true and it is a number or a numeric text whose `(int)` is above 0 (`" 7"`, `"7.9"` and `"7e0"` name attachment 7;
   `"7abc"`, `"-7"`, `true` and a list name none). Nothing is written, and no style queued, when it names nothing or
   names an attachment of the site that is not an image with a file (a PDF, a page, a deleted attachment). The image

@@ -11,13 +11,11 @@ import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
 import org.quarkword.coreblocks.CoreAssetData;
 import org.quarkword.coreblocks.CoreIcons;
 import org.quarkword.coreblocks.PlaylistTemplates;
-import org.quarkword.coreblocks.PostThumbnails;
 import org.quarkword.coreblocks.SocialServices;
 import org.quarkword.coreblocks.runtime.ClasspathCoreAssetData;
 import org.quarkword.coreblocks.runtime.CoreBlockTypes;
 import org.quarkword.coreblocks.runtime.CoreBlocksConfig;
 import org.quarkword.coreblocks.runtime.CoreStyleRegistry;
-import org.quarkword.coreblocks.runtime.ScopePostThumbnails;
 import org.quarkword.coreblocks.runtime.blocks.AccordionItemRenderer;
 import org.quarkword.coreblocks.runtime.blocks.AccordionRenderer;
 import org.quarkword.coreblocks.runtime.blocks.ArchivesRenderer;
@@ -123,8 +121,8 @@ class CoreBlocksProcessor {
 
     /**
      * The block type registry and the render scope look the provider and the style registry up at start-up, the
-     * pipeline looks the core renderers and block filters up, and the renderers use the data beans and the post
-     * thumbnails, so none of them may be removed.
+     * pipeline looks the core renderers and block filters up, and the renderers use the data beans, so none of them
+     * may be removed. The post thumbnails moved to blocks-render, whose processor keeps them.
      */
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
@@ -136,8 +134,6 @@ class CoreBlocksProcessor {
                 CoreIcons.class,
                 SocialServices.class,
                 PlaylistTemplates.class,
-                PostThumbnails.class,
-                ScopePostThumbnails.class,
                 BlockQueries.class,
                 HeadingRenderer.class,
                 ListRenderer.class,

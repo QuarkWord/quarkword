@@ -1068,6 +1068,27 @@ and `thumbnail`, and `wp_get_attachment_link`. `MediaRenderMedia` serves them fr
 attachments, with the site's image sizes and the theme's content width; without the media module the
 default bean answers no attachment and the content tags add only the loading attributes.
 
+### Template tags: post thumbnails and the custom logo
+
+Two of WordPress's template tags live here as public types, so that the core block renderers and the theme
+module print the same bytes (each an `@ApplicationScoped` bean, reading the current site on every call and running in
+the request's render scope):
+
+- `PostThumbnails`: `thumbnailId(post)` (`get_post_thumbnail_id`, the post read as the viewer reads it, so a post the
+  viewer may not read has none), `html(post, size, attr)` (`get_the_post_thumbnail`: the caller's `class` or
+  `attachment-<size> size-<size>`, then `wp-post-image`; the loading attributes of the `the_post_thumbnail` context,
+  none while `the_content` renders the caller; the full image for a size the theme does not register), `url(post,
+  size)` (`get_the_post_thumbnail_url`), `alt(post)` (the thumbnail's raw alternative text) and `prime(posts)`
+  (`update_post_thumbnail_cache`).
+- `CustomLogo`: `html()` is `get_custom_logo()`: the attachment the `custom_logo` mod names (the `site_logo` option
+  first) as `wp_get_attachment_image(id, 'full')` with `class="custom-logo"`, the site name as its alternative text
+  when the attachment has none, in the viewport and never counted (it takes the high-priority slot when it is large
+  enough), inside `<a href="HOME/" class="custom-logo-link" rel="home">` (`aria-current="page"` on the unpaged front
+  page and the unpaged blog home that is not the posts page), or inside `<span class="custom-logo-link">` with an
+  empty alternative text on the unpaged front page of a theme whose `custom-logo` support asks for
+  `unlink-homepage-logo`. `logo(resize)` gives the parts, the image written at the dimensions `resize` gives (the site
+  logo block's width).
+
 ### The block-hooks pass
 
 `BlockHooksFilter` (`org.quarkword.blocksrender.runtime.chain`, a `ContentFilter` at WordPress's `the_content`
@@ -1265,6 +1286,8 @@ priority is WordPress's, the position the order of the callbacks registered at t
 | `EmbedShortcode`, `EmbedCache` | `WP_Embed::shortcode`, the `_oembed_*` post meta | `[embed]` |
 | `HttpsMigration` | `wp_update_https_migration_required` | `update_option_home` |
 | `LoadingOptimization` | `wp_get_loading_optimization_attributes` | |
+| `PostThumbnails` (`ScopePostThumbnails`) | `get_post_thumbnail_id`, `get_the_post_thumbnail`, `get_the_post_thumbnail_url`, `update_post_thumbnail_cache` | |
+| `CustomLogo` (`SiteCustomLogo`) | `get_custom_logo` | |
 | `RequestRenderScope`, `Ids` | the request's globals and statics: `$post`, the post data (`$pages`, `$page`, `$more`), `wp_unique_id`, `wp_unique_prefixed_id`, `in_the_loop`, `uniqid`, the renderers' seen-id guards, the object cache of posts | |
 | `ScopeInteractivityData` | `wp_interactivity_state`, `wp_interactivity_config` (collected, not printed) | |
 | `ScopeRenderChains` | `get_the_title`, `post_password_required`, `get_the_password_form`, `the_content()`, `the_excerpt()`, `_wp_apply_block_content_filters`, `generate_postdata`'s page state, `get_the_content()`, `wp_link_pages`, `apply_filters('the_content')`, `apply_filters('the_title')`, `WP_Embed::run_shortcode`, `WP_Embed::autoembed`, the text pass of `get_the_block_template_html` | |

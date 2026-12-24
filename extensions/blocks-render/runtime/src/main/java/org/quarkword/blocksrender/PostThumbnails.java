@@ -1,4 +1,4 @@
-package org.quarkword.coreblocks;
+package org.quarkword.blocksrender;
 
 import java.util.Collection;
 import java.util.Map;
