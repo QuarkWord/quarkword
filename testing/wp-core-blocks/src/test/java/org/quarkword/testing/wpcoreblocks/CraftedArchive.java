@@ -12,7 +12,8 @@ import java.util.zip.ZipOutputStream;
 
 /**
  * A small archive shaped like a WordPress release, with made-up data in the places the extractor reads: one block,
- * one icon, an icon manifest, a social services function, a playlist templates function and the shared stylesheets.
+ * one icon, an icon manifest, a social services function, a playlist templates function, the shared stylesheets, and
+ * a core patterns registration function with two listed pattern files and one unlisted.
  */
 final class CraftedArchive {
 
@@ -65,6 +66,72 @@ final class CraftedArchive {
             }
             """;
 
+    static final String PATTERNS = """
+            <?php
+            /**
+             * Made-up patterns.
+             */
+            function _register_core_block_patterns_and_categories() {
+            	$should_register = get_theme_support( 'core-block-patterns' );
+
+            	if ( $should_register ) {
+            		$names = array(
+            			'alpha-posts',
+            			'beta',
+            		);
+
+            		foreach ( $names as $name ) {
+            			$pattern           = require __DIR__ . '/block-patterns/' . $name . '.php';
+            			$pattern['source'] = 'core';
+            			register_block_pattern( 'core/' . $name, $pattern );
+            		}
+            	}
+
+            	register_block_pattern_category(
+            		'one',
+            		array(
+            			'label'       => _x( 'One', 'Block pattern category' ),
+            			'description' => __( 'The first.' ),
+            		)
+            	);
+            	register_block_pattern_category( 'two', array( 'label' => _x( 'Two', 'c' ), 'description' => __( 'It\\'s <b>' ) ) );
+            }
+
+            /** Never read: the rest of the file. */
+            function other_logic( $x ) {
+            	if ( $x ) {
+            		return wp_remote_get( $x );
+            	}
+            }
+            """;
+
+    static final String ALPHA = """
+            <?php
+            /**
+             * A made-up pattern.
+             */
+
+            return array(
+            	'title'      => _x( 'Alpha posts', 'Block pattern title' ),
+            	'blockTypes' => array( 'core/query' ),
+            	'categories' => array( 'one' ),
+            	'content'    => '<!-- wp:paragraph --><p>' . esc_attr( __( 'It\\'s <b> & &amp; "q"' ) ) . '</p><!-- /wp:paragraph -->'
+            		. esc_html( __( 'x' ) ),
+            );
+            """;
+
+    static final String BETA = """
+            <?php
+            return array(
+            	'title'      => _x( 'Beta', 'Block pattern title' ),
+            	'categories' => array( 'two' ),
+            	'content'    => '<p>b</p>',
+            );
+            """;
+
+    /** Not in the registration function's list, so never read: it holds what the evaluator refuses. */
+    static final String UNLISTED = "<?php\nreturn array( 'title' => 'U', 'viewportWidth' => 500, 'content' => $x );\n";
+
     /** What the crafted media file's templates print. */
     static final String PLAYLIST = "<script type=\"text/html\" id=\"tmpl-x\">\n\t[{{ x }}]\ttail\n</script>\n\t";
 
@@ -89,6 +156,10 @@ final class CraftedArchive {
         entries.put("wordpress/wp-includes/assets/icon-library-manifest.php", MANIFEST);
         entries.put("wordpress/wp-includes/blocks/social-link.php", SOCIAL);
         entries.put("wordpress/wp-includes/media.php", MEDIA);
+        entries.put("wordpress/wp-includes/block-patterns.php", PATTERNS);
+        entries.put("wordpress/wp-includes/block-patterns/alpha-posts.php", ALPHA);
+        entries.put("wordpress/wp-includes/block-patterns/beta.php", BETA);
+        entries.put("wordpress/wp-includes/block-patterns/unlisted.php", UNLISTED);
         for (String css : new String[] {
             "css/dist/block-library/common.min.css",
             "css/dist/block-library/theme.min.css",

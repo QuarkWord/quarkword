@@ -11,7 +11,14 @@
  *   icons     the icon library manifest the release includes, _x() giving its text;
  *   social    block_core_social_link_services();
  *   playlist  the output of wp_underscore_playlist_templates();
- *   styles    every registered style handle starting with "wp-block-", mapped to its src (false when none).
+ *   styles    every registered style handle starting with "wp-block-", mapped to its src (false when none);
+ *   order     the registered core block type names, in registration order;
+ *   patterns  every registered pattern named "core/...", as the pattern registry lists them, in its order;
+ *   corePatternFiles  each of those patterns' file as WordPress requires it (the array it returns), by name;
+ *   categories  every registered pattern category, as the category registry lists them, in its order;
+ *   templateUri  get_template_directory_uri();
+ *   themePatterns  for each PHP file of the active theme's patterns/ folder, by file name, what including it prints
+ *              (ob_start, include, ob_get_clean, as the pattern registry reads a theme's pattern file).
  */
 error_reporting(E_ALL & ~E_DEPRECATED);
 if ($argc !== 3) {
@@ -79,6 +86,21 @@ foreach (wp_styles()->registered as $handle => $dependency) {
         $styles[$handle] = $dependency->src;
     }
 }
+$qwPatterns = array();
+$qwPatternFiles = array();
+foreach (WP_Block_Patterns_Registry::get_instance()->get_all_registered() as $qwPattern) {
+    if (0 === strpos($qwPattern['name'], 'core/')) {
+        $qwPatterns[] = $qwPattern;
+        $qwPatternFiles[$qwPattern['name']] =
+            require ABSPATH . WPINC . '/block-patterns/' . substr($qwPattern['name'], 5) . '.php';
+    }
+}
+$qwThemePatterns = array();
+foreach (glob(get_template_directory() . '/patterns/*.php') ?: array() as $qwFile) {
+    ob_start();
+    include $qwFile;
+    $qwThemePatterns[basename($qwFile)] = ob_get_clean();
+}
 $out = json_encode(
     array(
         'icons' => include ABSPATH . WPINC . '/assets/icon-library-manifest.php',
@@ -89,6 +111,11 @@ $out = json_encode(
             array_keys(WP_Block_Type_Registry::get_instance()->get_all_registered()),
             function ($name) { return 0 === strpos($name, 'core/'); }
         )),
+        'patterns' => $qwPatterns,
+        'corePatternFiles' => (object) $qwPatternFiles,
+        'categories' => WP_Block_Pattern_Categories_Registry::get_instance()->get_all_registered(),
+        'templateUri' => get_template_directory_uri(),
+        'themePatterns' => (object) $qwThemePatterns,
     ),
     JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
 );

@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +22,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.quarkword.lib.wpblocks.WpBlocks;
 import org.quarkword.testing.wpcoreblocks.build.ExtractCoreAssets;
 import org.quarkword.testing.wporacle.PinnedDownload;
 import org.quarkword.testing.wporacle.WordPressSources;
@@ -30,7 +32,8 @@ import org.quarkword.testing.wporacle.WordPressSources;
  * {@code target/wp-release/} and booted without a database by {@code src/test/php/core-assets-driver.php}, once on a
  * classic theme and once on Twenty Twenty-Five. The icon manifest, the social link services, the playlist templates
  * (byte for byte), the registered {@code wp-block-*} style handles with their stylesheets and the registration order of
- * the core block types must equal the extracted files. Active only with {@code -Pwp-parity}.
+ * the core block types must equal the extracted files, and so must the core patterns and pattern categories
+ * WordPress's registries hold. Active only with {@code -Pwp-parity}.
  */
 @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
 class CoreAssetPhpParityTest {
@@ -40,7 +43,10 @@ class CoreAssetPhpParityTest {
     static final int MAX_ENTRIES = 20_000;
     static final long MAX_BYTES = 512L * 1024 * 1024;
 
-    private final ObjectMapper json = new ObjectMapper();
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    /** The driver's answer per theme: one php run each, shared by this class and the theme pattern test. */
+    private static final Map<String, JsonNode> RUNS = new HashMap<>();
 
     @Test
     void classicThemeMatchesTheExtractedData() throws Exception {
@@ -50,6 +56,51 @@ class CoreAssetPhpParityTest {
     @Test
     void blockThemeMatchesTheExtractedData() throws Exception {
         compare("twentytwentyfive", true);
+    }
+
+    /**
+     * The core patterns as WordPress's registry lists them on a classic theme: each name in order, title, categories,
+     * block types and the {@code core} source; the content as WordPress's pattern file gives it, which the registry
+     * holds re-serialized the way it re-serializes a pattern it reads; and the categories with their labels and
+     * descriptions.
+     */
+    @Test
+    void corePatternsAsRegistered() throws Exception {
+        JsonNode php = run("classic");
+        JsonNode data = CoreAssets.json("data/core-patterns.json");
+        JsonNode registered = php.path("patterns");
+        assertThat(names(data)).as("pattern names").containsExactlyElementsOf(names(registered));
+        assertThat(data).hasSize(11);
+        for (int i = 0; i < data.size(); i++) {
+            JsonNode pattern = data.get(i);
+            JsonNode wordPress = registered.get(i);
+            String name = pattern.path("name").asText();
+            assertThat(pattern.path("title")).as(name).isEqualTo(wordPress.path("title"));
+            assertThat(pattern.path("categories")).as(name).isEqualTo(wordPress.path("categories"));
+            assertThat(pattern.path("blockTypes")).as(name).isEqualTo(wordPress.path("blockTypes"));
+            assertThat(wordPress.path("source").asText()).as(name).isEqualTo("core");
+            List<String> fields = new ArrayList<>(keys(wordPress));
+            fields.remove("source");
+            assertThat(keys(pattern)).as(name).containsExactlyInAnyOrderElementsOf(fields);
+            String content = pattern.path("content").textValue();
+            assertThat(content)
+                    .as(name + " content as the file gives it")
+                    .isEqualTo(php.path("corePatternFiles")
+                            .path(name)
+                            .path("content")
+                            .textValue());
+            assertThat(WpBlocks.serializeCanonicalAsPhpArrays(WpBlocks.parse(content)))
+                    .as(name + " content as the registry holds it")
+                    .isEqualTo(wordPress.path("content").textValue());
+        }
+        JsonNode categories = CoreAssets.json("data/core-pattern-categories.json");
+        assertThat(categories).as("categories").isEqualTo(php.path("categories"));
+    }
+
+    private static List<String> names(JsonNode list) {
+        List<String> names = new ArrayList<>();
+        list.forEach(item -> names.add(item.path("name").asText()));
+        return names;
     }
 
     private void compare(String theme, boolean blockTheme) throws Exception {
@@ -110,7 +161,17 @@ class CoreAssetPhpParityTest {
         return keys;
     }
 
-    private JsonNode run(String theme) throws Exception {
+    /** The driver's answer on {@code theme}, from one php run per theme. */
+    static synchronized JsonNode run(String theme) throws Exception {
+        JsonNode known = RUNS.get(theme);
+        if (known == null) {
+            known = runPhp(theme);
+            RUNS.put(theme, known);
+        }
+        return known;
+    }
+
+    private static JsonNode runPhp(String theme) throws Exception {
         Path tree = releaseTree();
         Path log = Path.of("target/core-assets-php-" + theme + ".log").toAbsolutePath();
         Process process = new ProcessBuilder(
@@ -133,7 +194,7 @@ class CoreAssetPhpParityTest {
         if (process.exitValue() != 0) {
             throw new IOException("php exited with " + process.exitValue() + "; see " + log);
         }
-        return json.readTree(out);
+        return JSON.readTree(out);
     }
 
     /** The release's {@code wordpress/} directory, unpacked once from the pinned archive under {@code target/}. */

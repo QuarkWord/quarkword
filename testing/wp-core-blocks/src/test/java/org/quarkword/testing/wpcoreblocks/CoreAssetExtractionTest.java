@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -42,10 +43,12 @@ class CoreAssetExtractionTest {
                         "data/social-services.json",
                         "data/playlist-templates.html",
                         "data/style-handles.json",
-                        "data/block-order.json")
+                        "data/block-order.json",
+                        "data/core-patterns.json",
+                        "data/core-pattern-categories.json")
                 .isSorted()
                 .doesNotContain(CoreAssetExtraction.INDEX)
-                .hasSize(115 + 88 + 5);
+                .hasSize(115 + 88 + 7);
         assertThat(CoreAssets.blockNames()).hasSize(115).contains("core/paragraph", "core/social-link");
     }
 
@@ -101,6 +104,8 @@ class CoreAssetExtractionTest {
         assertThat(Files.readAllLines(root.resolve("index.txt")))
                 .containsExactly(
                         "data/block-order.json",
+                        "data/core-pattern-categories.json",
+                        "data/core-patterns.json",
                         "data/icons.json",
                         "data/playlist-templates.html",
                         "data/social-services.json",
@@ -121,6 +126,17 @@ class CoreAssetExtractionTest {
                 .isEqualTo("<svg>it's a \\ path</svg>");
         assertThat(Files.readString(root.resolve("data/playlist-templates.html")))
                 .isEqualTo(CraftedArchive.PLAYLIST);
+        // the listed patterns in the list's order, evaluated in English with WordPress's escaping; the unlisted file
+        // is never read
+        assertThat(json.readTree(root.resolve("data/core-patterns.json").toFile()))
+                .isEqualTo(json.readTree("[{\"name\":\"core/alpha-posts\",\"title\":\"Alpha posts\",\"blockTypes\":"
+                        + "[\"core/query\"],\"categories\":[\"one\"],\"content\":\"<!-- wp:paragraph --><p>It&#039;s "
+                        + "&lt;b&gt; &amp; &amp; &quot;q&quot;</p><!-- /wp:paragraph -->x\"},{\"name\":\"core/beta\","
+                        + "\"title\":\"Beta\",\"categories\":[\"two\"],\"content\":\"<p>b</p>\"}]"));
+        assertThat(json.readTree(
+                        root.resolve("data/core-pattern-categories.json").toFile()))
+                .isEqualTo(json.readTree("[{\"name\":\"one\",\"label\":\"One\",\"description\":\"The first.\"},"
+                        + "{\"name\":\"two\",\"label\":\"Two\",\"description\":\"It's <b>\"}]"));
         JsonNode handles = json.readTree(root.resolve("data/style-handles.json").toFile());
         List<JsonNode> alpha = new ArrayList<>();
         handles.path("blocks").forEach(handle -> {
@@ -237,6 +253,224 @@ class CoreAssetExtractionTest {
                         zip, sha256(Files.readAllBytes(zip)), dir.resolve("s"), dir.resolve("out")))
                 .isInstanceOf(IOException.class)
                 .hasMessageContaining("blocks/legacy-widget/block.json");
+    }
+
+    @Test
+    void corePatternsAreExtracted() {
+        JsonNode patterns = CoreAssets.json("data/core-patterns.json");
+        List<String> rows = new ArrayList<>();
+        patterns.forEach(pattern -> rows.add(
+                pattern.path("name").asText() + " | " + pattern.path("title").asText()
+                        + " | " + pattern.path("categories") + " | " + pattern.path("blockTypes") + " | "
+                        + keys(pattern)));
+        String query = " | [\"query\"] | [\"core/query\"] | [name, title, blockTypes, categories, content]";
+        String overlay = " | [\"navigation\"] | [\"core/template-part/navigation-overlay\"]"
+                + " | [name, title, blockTypes, categories, content]";
+        assertThat(rows)
+                .containsExactly(
+                        "core/query-standard-posts | Standard" + query,
+                        "core/query-medium-posts | Image at left" + query,
+                        "core/query-small-posts | Small image and title" + query,
+                        "core/query-grid-posts | Grid" + query,
+                        "core/query-large-title-posts | Large title" + query,
+                        "core/query-offset-posts | Offset" + query,
+                        "core/navigation-overlay | Navigation Overlay" + overlay,
+                        "core/navigation-overlay-black-bg | Overlay with black background" + overlay,
+                        "core/navigation-overlay-accent-bg | Overlay with orange background" + overlay,
+                        "core/navigation-overlay-centered | Overlay with centered navigation" + overlay,
+                        "core/navigation-overlay-centered-with-extras | Overlay with site info and CTA" + overlay);
+        patterns.forEach(pattern -> assertThat(pattern.path("content").asText())
+                .as(pattern.path("name").asText())
+                .startsWith("<!-- wp:")
+                .doesNotContain(CoreAssetExtraction.TEMPLATE_URI));
+        List<String> categories = new ArrayList<>();
+        CoreAssets.json("data/core-pattern-categories.json")
+                .forEach(category -> categories.add(category.path("name").asText() + " "
+                        + category.path("label").asText() + " " + keys(category)
+                        + (category.path("description").asText().isEmpty() ? " empty" : "")));
+        String fields = " [name, label, description]";
+        assertThat(categories)
+                .containsExactly(
+                        "banner Banners" + fields,
+                        "buttons Buttons" + fields,
+                        "columns Columns" + fields,
+                        "text Text" + fields,
+                        "query Posts" + fields,
+                        "featured Featured" + fields,
+                        "call-to-action Call to action" + fields,
+                        "team Team" + fields,
+                        "testimonials Testimonials" + fields,
+                        "services Services" + fields,
+                        "contact Contact" + fields,
+                        "about About" + fields,
+                        "portfolio Portfolio" + fields,
+                        "gallery Gallery" + fields,
+                        "media Media" + fields,
+                        "videos Videos" + fields,
+                        "audio Audio" + fields,
+                        "posts Posts" + fields,
+                        "footer Footers" + fields,
+                        "header Headers" + fields,
+                        "navigation Navigation" + fields);
+    }
+
+    /**
+     * The extraction fails closed: anything in a listed pattern file outside the closed call set, or a registration
+     * function of another shape, stops it with the file and the token named, and nothing is written.
+     */
+    @Test
+    void patternsOutsideTheCallSetStop() throws Exception {
+        String alpha = "wordpress/wp-includes/block-patterns/alpha-posts.php";
+        String registration = "wordpress/wp-includes/block-patterns.php";
+        String content = "'content'    => '<!-- wp:paragraph -->";
+        Map<String, String[]> refusals = new LinkedHashMap<>();
+        refusals.put("a variable", new String[] {alpha, content, "'content' => $content, 'x' => '", "'$content'"});
+        refusals.put("a condition", new String[] {alpha, content, "'content' => true ? 'a' : '", "'true'"});
+        refusals.put(
+                "another call", new String[] {alpha, content, "'content' => sprintf( '%s', 'x' ) . '", "'sprintf'"});
+        refusals.put(
+                "a site value",
+                new String[] {alpha, content, "'content' => get_bloginfo( 'name' ) . '", "'get_bloginfo'"});
+        refusals.put("a number", new String[] {alpha, content, "'content' => 5 . '", "'5'"});
+        refusals.put(
+                "esc_url over a call",
+                new String[] {alpha, content, "'content' => esc_url( home_url() ) . '", "'home_url'"});
+        refusals.put("esc_url over another scheme", new String[] {
+            alpha, content, "'content' => esc_url( 'javascript:alert(1)' ) . '", "esc_url over something other than"
+        });
+        refusals.put("esc_url over an unsafe tail", new String[] {
+            alpha,
+            content,
+            "'content' => esc_url( get_template_directory_uri() . '/\"><script>' ) . '",
+            "template URL tail"
+        });
+        refusals.put("the theme URL outside esc_url", new String[] {
+            alpha, content, "'content' => get_template_directory_uri() . '", "'get_template_directory_uri'"
+        });
+        refusals.put(
+                "a field the extractor does not know",
+                new String[] {alpha, content, "'viewportWidth' => array(), " + content, "viewportWidth"});
+        refusals.put("a missing pattern file", new String[] {
+            registration,
+            "'beta',",
+            "'beta', 'gamma',",
+            "the archive holds no wordpress/wp-includes/block-patterns/gamma.php"
+        });
+        refusals.put(
+                "a name that is a path", new String[] {registration, "'beta',", "'../beta',", "unexpected file name"});
+        refusals.put("an extra statement in the function", new String[] {
+            registration,
+            "\tregister_block_pattern_category(\n",
+            "\tadd_filter( 'x', 'y' );\n\tregister_block_pattern_category(\n",
+            "expected register_block_pattern_category"
+        });
+        refusals.put("a statement added to the loop", new String[] {
+            registration,
+            "$pattern['source'] = 'core';",
+            "$pattern['source'] = 'core'; $pattern['inserter'] = false;",
+            "expected register_block_pattern"
+        });
+        refusals.put("another source", new String[] {registration, "= 'core';", "= 'theme';", "expected 'core'"});
+        refusals.put(
+                "another pattern registered",
+                new String[] {registration, "$name, $pattern )", "$name, $other )", "expected $pattern"});
+        refusals.put(
+                "no support check",
+                new String[] {registration, "if ( $should_register )", "if ( true )", "expected $should_register"});
+        refusals.put(
+                "a list that is not literal", new String[] {registration, "'beta',\n", "'beta' . 'x',\n", "offset"});
+        refusals.put(
+                "a label not given by _x",
+                new String[] {registration, "_x( 'One', 'Block pattern category' )", "__( 'One' )", "expected _x"});
+        refusals.put("a second registration function", new String[] {
+            registration,
+            "/** Never read",
+            CraftedArchive.PATTERNS.substring(CraftedArchive.PATTERNS.indexOf("function _register")) + "/** Never read",
+            "occurs more than once"
+        });
+        for (Map.Entry<String, String[]> refusal : refusals.entrySet()) {
+            String[] change = refusal.getValue();
+            Map<String, String> entries = CraftedArchive.entries();
+            String original = entries.get(change[0]);
+            assertThat(original).as(refusal.getKey()).contains(change[1]);
+            entries.put(change[0], original.replace(change[1], change[2]));
+            Path zip = CraftedArchive.write(Files.createTempFile(dir, "p", ".zip"), entries);
+            Path out = dir.resolve("refused");
+            assertThatThrownBy(() -> CoreAssetExtraction.writeSums(
+                            zip, sha256(Files.readAllBytes(zip)), dir.resolve("refused-sums"), out))
+                    .as(refusal.getKey())
+                    .isInstanceOf(IOException.class)
+                    .hasMessageContaining(
+                            refusal.getKey().contains("missing")
+                                            || refusal.getKey().contains("path")
+                                    ? "wordpress/wp-includes/block-patterns/"
+                                    : change[0])
+                    .hasMessageContaining(change[3]);
+            assertThat(out).as(refusal.getKey()).doesNotExist();
+            assertThat(dir.resolve("refused-sums")).as(refusal.getKey()).doesNotExist();
+        }
+    }
+
+    /** A theme's pattern file that prints its markup: the inline text and the closed calls' output. */
+    @Test
+    void textPatternsEvaluate() throws Exception {
+        String file = """
+                <?php
+                /**
+                 * Title: Made up
+                 * Slug: x/made-up
+                 */
+                ?>
+                <!-- wp:image -->
+                <img src="<?php echo esc_url( get_template_directory_uri() ); ?>/a.png" alt="<?php esc_attr_e( 'A "b"', 'x' ); ?>"/>
+                <img src="<?php echo esc_url( get_template_directory_uri() . '/b.webp' ); ?>"/>
+                <p><?php esc_html_e( 'We\\'re &amp; <here>', 'x' ); ?></p>
+                <p><?php echo esc_html_x( 'Text', 'ctx', 'x' ); ?> <?php echo esc_attr__( 'T', 'x' ); ?></p>
+                <p><?php printf( esc_html__( 'Made with %1$s and %2$s', 'x' ), '<a href="' . esc_url( 'https://example.org/a?b=1' ) . '">x</a>', esc_html__( 'y', 'x' ) ); ?></p>
+                <p><?php echo wp_kses_post( _x( 'A<br /><sub>b</sub> <a href="#" rel="nofollow">c</a> <span lang="es">d</span>', 'c', 'x' ) ); ?></p>
+                <!-- /wp:image -->
+                """;
+        assertThat(CoreAssetExtraction.evaluatePattern("made-up.php", file))
+                .isEqualTo("<!-- wp:image -->\n<img src=\"{theme:templateUri}/a.png\" alt=\"A &quot;b&quot;\"/>\n"
+                        + "<img src=\"{theme:templateUri}/b.webp\"/>\n<p>We&#039;re &amp; &lt;here&gt;</p>\n"
+                        + "<p>Text T</p>\n<p>Made with <a href=\"https://example.org/a?b=1\">x</a> and y</p>\n"
+                        + "<p>A<br /><sub>b</sub> <a href=\"#\" rel=\"nofollow\">c</a> <span lang=\"es\">d</span></p>\n"
+                        + "<!-- /wp:image -->\n");
+        for (String[] refused : new String[][] {
+            {"<?php if ( is_user_logged_in() ) : ?>x<?php endif; ?>", "'if'"},
+            {"<?php echo $title; ?>", "'$title'"},
+            {"<?php esc_html_e( 'a', 'x' ); $count = 1; ?>", "'$count'"},
+            {"<?php printf( esc_html__( 'By %s', 'x' ), $name ); ?>", "'$name'"},
+            {"<?php printf( esc_html__( 'By %s', 'x' ), get_bloginfo( 'name' ) ); ?>", "'get_bloginfo'"},
+            {"<?php printf( esc_html__( 'By %d', 'x' ), 'a' ); ?>", "printf format"},
+            {"<?php printf( esc_html__( 'By %s', 'x' ), 'a', 'b' ); ?>", "printf argument"},
+            {"<?php echo wp_kses_post( __( '<script>x</script>', 'x' ) ); ?>", "'<script>'"},
+            {"<?php echo wp_kses_post( __( '<a href=\"javascript:x\">x</a>', 'x' ) ); ?>", "wp_kses_post"},
+            {"<?= 'x' ?>", "an open tag other than <?php"},
+            {"<?php esc_html_e( 'a' . 'b', 'x' ); ?>", "offset"},
+            {"<?php echo esc_html( 'a &foo; b' ); ?>", "&foo;"},
+            {"<?php echo esc_html( 'a &#1; b' ); ?>", "&#1;"},
+            {"<?php echo esc_attr( 'a &#55296; b' ); ?>", "&#55296;"},
+            {"<?php echo esc_html( 'a &#65534; b' ); ?>", "&#65534;"},
+            {"<?php echo wp_kses_post( __( 'A<br/>B', 'x' ) ); ?>", "'<br/>'"},
+            {"<?php echo esc_url( 'http://example.org/a%0ab' ); ?>", "esc_url over something other than"},
+            {"<?php echo esc_url( 'http://example.org/a%0Db' ); ?>", "esc_url over something other than"},
+            {"<?php echo esc_url( get_template_directory_uri() . '/a%0A.png' ); ?>", "template URL tail"},
+            {"<?php echo esc_url( get_template_directory_uri() . $tail ); ?>", "offset"},
+            {"<?php # comment\n ?>", "'#"}
+        }) {
+            assertThatThrownBy(() -> CoreAssetExtraction.evaluatePattern("refused.php", "<?php\n?>\n" + refused[0]))
+                    .as(refused[0])
+                    .isInstanceOf(IOException.class)
+                    .hasMessageContaining("refused.php")
+                    .hasMessageContaining(refused[1]);
+        }
+    }
+
+    private static List<String> keys(JsonNode object) {
+        List<String> keys = new ArrayList<>();
+        object.fieldNames().forEachRemaining(keys::add);
+        return keys;
     }
 
     @Test

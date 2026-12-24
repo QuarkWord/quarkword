@@ -1,8 +1,8 @@
 # WordPress core block data for tests
 
 WordPress 7.1.3's core block data, extracted at build time from the pinned release archive, for the tests of the
-modules that work with core blocks (blocks-render, core-blocks, the core blocks integration test). Test scope only:
-never published, never in the BOM.
+modules that work with core blocks (blocks-render, core-blocks, theme-qute, the core blocks integration test). Test
+scope only: never published, never in the BOM.
 
 ## What the build extracts
 
@@ -16,12 +16,32 @@ download (fetched once into `.cache/wp-source/` of the project root and SHA-256 
   services and the playlist templates, which WordPress keeps in PHP source, as JSON and HTML;
 - `data/style-handles.json`: the style handles WordPress registers for the core blocks, with their stylesheets;
 - `data/block-order.json`: the order in which WordPress registers the core blocks;
+- `data/core-patterns.json`: the core block patterns WordPress registers while the theme supports
+  `core-block-patterns`, in its order: the name (`core/<file>`) and the fields of each pattern file, in English;
+- `data/core-pattern-categories.json`: the core pattern categories in registration order, with their labels and
+  descriptions, in English;
 - `index.txt`: every file above, sorted.
 
 The extractor checks the archive's SHA-256 first, reads only `wordpress/wp-includes/`, and reads the PHP sources
 with a fail-closed reader of their literal grammar, never with php. It writes nothing unless every file has the
 sum `src/main/resources/org/quarkword/testing/wpcoreblocks/wp-core-assets-7.1.3.sha256` expects, and then moves the
 whole tree into place.
+
+The core patterns come from one function of `wp-includes/block-patterns.php`, the one that registers the core
+patterns and categories, read in its exact shape: the `core-block-patterns` support check, the literal list of pattern
+names, the loop that requires each `block-patterns/<name>.php`, marks it `core` and registers it as `core/<name>`, then
+one category registration per category, each with an `_x` label and an `__` description. Any other statement in that
+function stops the extraction; the rest of the file (the patterns WordPress loads from wordpress.org) is never read.
+Each listed pattern file is evaluated by a closed evaluator (`CoreAssetExtraction.evaluatePattern`): string literals,
+concatenation and arrays, the translation calls (`__`, `_x`, `esc_html__`, `esc_html_e`, `esc_html_x`, `esc_attr__`,
+`esc_attr_e`, `esc_attr_x`, in English), `esc_html` and `esc_attr` (`'` as `&#039;`, an entity already there kept),
+`esc_url` over an `http(s)` URL literal of URL-safe characters, `wp_kses_post` over text with a few plain inline tags,
+`printf` with `%s` and `%n$s`, `echo`, and `get_template_directory_uri()` only inside `esc_url` with a URL-safe literal
+tail, which becomes the token `{theme:templateUri}` (the parent theme's URL, resolved per site). A variable, a
+condition, any other call or construct, an unknown entity or tag, an input WordPress would print otherwise (a numeric
+entity of a code point it does not keep, `<br/>` in `wp_kses_post`, `%0a`/`%0d` in `esc_url`), a listed file that is
+missing or a pattern field
+the extractor does not know stops the extraction, naming the file and the token.
 
 The data is WordPress's, licensed GPL-2.0-or-later (see `NOTICE`): it exists only as build output. The sources hold
 the extractor and the expected sums, nothing else from WordPress. The extractor is one JDK-only source file, and the
@@ -58,16 +78,23 @@ data; that module is never published or deployed.
 
 - `CoreAssetExtractionTest` checks the extracted tree against its sums and runs the extractor on crafted archives: a
   wrong archive digest, an entry that leaves the tree, PHP the reader does not know, a file whose sum differs, a
-  missing source and an archive without a widget block each stop it, with nothing written.
+  missing source and an archive without a widget block each stop it, with nothing written. It lists the eleven core
+  patterns and the 21 categories, and stops the extraction on crafted pattern files and registration functions outside
+  the evaluator's grammar.
 - `PhpLiteralReaderTest` covers the reader of the PHP literals.
 - `CoreBlockHandlesTest` checks every core type's handles against the table recorded from WordPress's block type
   registry (`core-block-handles.json`).
 - `CoreAssetPhpParityTest` (`-Pwp-parity`, php 8.4) boots WordPress 7.1.3 without a database, on a classic theme and
   on Twenty Twenty-Five, and compares the icon manifest, the social link services, the playlist templates (byte for
-  byte), the registered style handles with their stylesheets and the registration order with the extracted files.
+  byte), the registered style handles with their stylesheets and the registration order with the extracted files, and
+  the core patterns and categories with WordPress's pattern registries.
+- `ThemePatternEvaluationPhpParityTest` (`-Pwp-parity`) evaluates every pattern file of Twenty Twenty-Five from the
+  pinned archive and compares each output, with the token replaced by WordPress's `get_template_directory_uri()`, with
+  what including the file prints on WordPress. The evaluated files stay under `target/theme-patterns/`.
 
 ```bash
-mvn -pl testing/wp-core-blocks -am verify -Pwp-parity -Dtest='CoreAssetPhpParityTest' -Dsurefire.failIfNoSpecifiedTests=false
+mvn -pl testing/wp-core-blocks -am verify -Pwp-parity \
+  -Dtest='CoreAssetPhpParityTest,ThemePatternEvaluationPhpParityTest' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
 ## A new WordPress release

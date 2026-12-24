@@ -184,8 +184,8 @@ class CoreBlockTypesTest {
         for (String path : CoreAssets.index()) {
             expected.add(CoreAssets.RESOURCE_ROOT + path);
         }
-        // the index and its 208 files: 115 block.json, 88 icons and 5 data files
-        assertThat(expected).hasSize(209);
+        // the index and its 210 files: 115 block.json, 88 icons and 7 data files
+        assertThat(expected).hasSize(211);
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(NATIVE_RESOURCES)) {
             assertThat(in).isNotNull();
             List<String> registered = new String(in.readAllBytes(), StandardCharsets.UTF_8)
