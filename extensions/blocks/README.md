@@ -172,10 +172,26 @@ A `BlockPatternProvider` bean registers `BlockPattern`s (`BlockPattern.builder(n
 `description`, `viewportWidth`, `inserter`, `categories`, `keywords`, `blockTypes`, `postTypes`, `templateTypes`
 and `source`; an absent optional is a property the pattern does not set) and a `BlockPatternCategoryProvider` bean
 registers `BlockPatternCategory`s (`name`, optional `label` and `description`). Both are read by `order()` then class
-name like the type providers. A pattern or category registered again under the same name **replaces** the earlier one
-where it stood, as WordPress's pattern and category registries do (types refuse duplicates instead).
-`BlockPatternRegistry.all()`/`find(name)` and `BlockPatternCategoryRegistry.all()` answer what is registered, in
-registration order.
+name like the type providers, once, at start-up. A pattern or category registered again under the same name
+**replaces** the earlier one where it stood, as WordPress's pattern and category registries do (types refuse
+duplicates instead). A pattern's markup may be given as a supplier (`BlockPattern.builder(name, title, supplier)`),
+asked each time the markup is read, as WordPress produces a theme pattern's markup when it is read; its viewport width
+is any 64-bit integer, as PHP's are.
+
+Patterns and categories that depend on the current site, such as its active theme's, come from `SitePatternSource`
+beans (`patterns()`, `categories()`, `order()`: the core patterns 0, a theme's 100), which the registries ask on every
+call, by order then class name, so each site sees its own. A source answers immutable lists computed per installed
+theme and keeps nothing of a site. The registries merge them as WordPress's registries hold them after `init`:
+1. the sources' patterns in order, a name an earlier source registered skipped (WordPress skips a theme pattern whose
+   name is taken: the core's comes first);
+2. then the providers' patterns, as a plugin's registered on `init`: a name already there replaced where it stood, a
+   new one at the end;
+3. the categories: the providers' (the core categories first), then the sources', a name registered again replaced
+   where it stood.
+
+`BlockPatternRegistry.all()`/`find(name)` and `BlockPatternCategoryRegistry.all()` answer what is registered for the
+caller's site, in registration order; outside a site they answer for the default theme. A lookup by name asks each
+source's list in turn, so it stays linear in the patterns registered.
 
 QuarkWord ships no pattern (rest-wp-v2 D52). It ships WordPress's 21 core pattern categories
 (`CoreBlockPatternCategories`, order 0, so they come first), by name and label in WordPress's order, with
@@ -261,8 +277,9 @@ Each row is pinned by a test of `BlockTypeAssetsTest` and listed in `runtime/src
 
 ## Limits
 
-- The registries are per application, not per site: every site of a network sees the same block types, renderers,
-  patterns and categories, as WordPress's plugins register them network-wide.
+- The block types, renderers and the providers' patterns and categories are per application, not per site: every
+  site of a network sees the same, as WordPress's plugins register them network-wide. Only the `SitePatternSource`
+  patterns and categories (the active theme's) differ by site.
 - WordPress's core block types, their renderers and its core patterns are not registered (rest-wp-v2 D50, D51, D52);
   an application registers what its editor needs. The core pattern categories are (D53).
 - A type's attributes under its supports follow WordPress 7.1.3's recorded block supports; a support WordPress adds

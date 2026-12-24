@@ -41,6 +41,32 @@ public final class Registries {
     }
 
     /**
+     * The beans, by their order, then by bean class name (as {@link #read} orders providers), kept to be asked on each
+     * call.
+     */
+    public static <P> List<P> beans(Instance<P> beans, ToIntFunction<P> order) {
+        record Entry<P>(P bean, int order, String className) {}
+        List<Entry<P>> entries = new ArrayList<>();
+        for (Instance.Handle<P> handle : beans.handles()) {
+            P bean = handle.get();
+            entries.add(new Entry<>(
+                    bean,
+                    order.applyAsInt(bean),
+                    handle.getBean().getBeanClass().getName()));
+        }
+        entries.sort(Comparator.<Entry<P>>comparingInt(Entry::order).thenComparing(Entry::className));
+        return entries.stream().map(Entry::bean).toList();
+    }
+
+    /** The objects by their order, then by class name, as {@link #beans} orders beans. */
+    public static <P> List<P> ordered(List<P> objects, ToIntFunction<P> order) {
+        return objects.stream()
+                .sorted(Comparator.<P>comparingInt(order)
+                        .thenComparing(o -> o.getClass().getName()))
+                .toList();
+    }
+
+    /**
      * The items keyed by name, in order; an item registered again replaces the earlier one in the earlier one's
      * position, as WordPress's pattern and pattern category registries do.
      */

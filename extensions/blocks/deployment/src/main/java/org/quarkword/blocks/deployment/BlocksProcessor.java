@@ -9,6 +9,7 @@ import org.quarkword.blocks.BlockPatternProvider;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockRendering;
 import org.quarkword.blocks.BlockTypeProvider;
+import org.quarkword.blocks.SitePatternSource;
 import org.quarkword.blocks.runtime.BlocksConfig;
 import org.quarkword.core.deployment.spi.QuarkWordConfigKeysBuildItem;
 
@@ -22,8 +23,8 @@ class BlocksProcessor {
     }
 
     /**
-     * The registries look their providers and renderers up at start-up, and the block rendering is called through
-     * its SPI by other modules, so none of them may be removed.
+     * The registries look their providers, renderers and site pattern sources up at start-up, and the block rendering
+     * is called through its SPI by other modules, so none of them may be removed.
      */
     @BuildStep
     UnremovableBeanBuildItem unremovable() {
@@ -32,7 +33,8 @@ class BlocksProcessor {
                 BlockRenderer.class,
                 BlockRendering.class,
                 BlockPatternProvider.class,
-                BlockPatternCategoryProvider.class);
+                BlockPatternCategoryProvider.class,
+                SitePatternSource.class);
     }
 
     /** The attributes block supports add, read by {@code BlockSupports} at run time. */
