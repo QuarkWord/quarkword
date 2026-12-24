@@ -202,12 +202,14 @@ public final class BlockHooks {
     /**
      * The pass WordPress's pattern registry runs over a registered pattern's content
      * ({@code apply_block_hooks_to_content} with the pattern as its context): no wrapper and no post, the hooked
-     * blocks inserted and every anchor's ignored list written down.
+     * blocks inserted and every anchor's ignored list written down. The blocks are written as WordPress writes the
+     * blocks it decoded itself ({@link WpBlocks#serializeCanonicalAsPhpArrays}): an empty attribute object comes out
+     * as {@code []}.
      */
     public String applyToPattern(String content, String stylesheet) {
         Objects.requireNonNull(content, "content");
         Objects.requireNonNull(stylesheet, "stylesheet");
-        return reserialise(content, stylesheet, null, true);
+        return reserialise(content, stylesheet, null, true, true);
     }
 
     /** The wrapper's attributes: the decoded {@code _wp_ignored_hooked_blocks} meta, or none. */
@@ -346,13 +348,19 @@ public final class BlockHooks {
      * form. {@code suppressedType} is the wrapper's type, whose blocks get nothing before or after them.
      */
     private String reserialise(String content, String stylesheet, String suppressedType, boolean record) {
+        return reserialise(content, stylesheet, suppressedType, record, false);
+    }
+
+    /** The pass; with {@code phpArrays}, the blocks written as {@link WpBlocks#serializeCanonicalAsPhpArrays} does. */
+    private String reserialise(
+            String content, String stylesheet, String suppressedType, boolean record, boolean phpArrays) {
         List<Block> blocks = ZeroChunks.normalise(WpBlocks.parse(content, parseOptions));
         Pass pass = new Pass(stylesheet, suppressedType, presentSingles(content), record);
         List<Block> out = new ArrayList<>(blocks.size());
         for (List<Block> group : visit(blocks, null, new ArrayList<>(0), pass)) {
             out.addAll(group);
         }
-        return WpBlocks.serializeCanonical(out);
+        return phpArrays ? WpBlocks.serializeCanonicalAsPhpArrays(out) : WpBlocks.serializeCanonical(out);
     }
 
     /** The single-instance hooked types the content already names: they are left out of this pass. */

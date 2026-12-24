@@ -19,32 +19,43 @@ final class BlockSerializer {
         }
         if (block.rawOpener() != null) {
             out.append(block.rawOpener());
-            appendContent(out, block, false);
+            appendContent(out, block, false, false);
             if (block.rawCloser() != null) {
                 out.append(block.rawCloser());
             }
             return;
         }
         StringBuilder content = new StringBuilder();
-        appendContent(content, block, false);
-        String attributes = block.rawAttributes().orElseGet(() -> canonicalAttributes(block));
+        appendContent(content, block, false, false);
+        String attributes = block.rawAttributes().orElseGet(() -> canonicalAttributes(block, false));
         appendDelimited(out, block.name(), attributes, content);
     }
 
     static void appendCanonical(StringBuilder out, Block block) {
+        appendCanonical(out, block, false);
+    }
+
+    /**
+     * As {@link #appendCanonical(StringBuilder, Block)}; with {@code phpArrays}, every block's attributes are written
+     * as PHP encodes them again once it has decoded them to arrays ({@link PhpArrays}).
+     */
+    static void appendCanonical(StringBuilder out, Block block, boolean phpArrays) {
         if (block.isFreeform()) {
             out.append(block.innerHtml());
             return;
         }
         StringBuilder content = new StringBuilder();
-        appendContent(content, block, true);
-        appendDelimited(out, block.name(), canonicalAttributes(block), content);
+        appendContent(content, block, true, phpArrays);
+        appendDelimited(out, block.name(), canonicalAttributes(block, phpArrays), content);
     }
 
     /** Null when the block has no attributes, as WordPress then writes none. */
-    private static String canonicalAttributes(Block block) {
+    private static String canonicalAttributes(Block block, boolean phpArrays) {
         ObjectNode attributes = block.attributesView();
-        return attributes.isEmpty() ? null : WordPressJson.write(attributes);
+        if (attributes.isEmpty()) {
+            return null;
+        }
+        return WordPressJson.write(phpArrays ? PhpArrays.roundTrip(attributes) : attributes);
     }
 
     /** The void form when there is no content, else opener, content and closer; {@code core/} is dropped. */
@@ -61,7 +72,7 @@ final class BlockSerializer {
         out.append("-->").append(content).append("<!-- /wp:").append(shortName).append(" -->");
     }
 
-    private static void appendContent(StringBuilder out, Block block, boolean canonical) {
+    private static void appendContent(StringBuilder out, Block block, boolean canonical, boolean phpArrays) {
         List<Block> inner = block.innerBlocks();
         int next = 0;
         for (String chunk : block.innerContent()) {
@@ -71,7 +82,7 @@ final class BlockSerializer {
             }
             Block child = inner.get(next++);
             if (canonical) {
-                appendCanonical(out, child);
+                appendCanonical(out, child, phpArrays);
             } else {
                 append(out, child);
             }

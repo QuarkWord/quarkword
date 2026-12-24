@@ -161,6 +161,9 @@ compare equal.
   PHP `json_encode` output (slashes and non-ASCII as they are, U+2028/U+2029 escaped, `1.0` as
   `1`, `1e20` as `1.0e+20`) with backslash, `--`, `<`, `>`, `&` and quote written as `\u005c`,
   `\u002d\u002d`, `\u003c`, `\u003e`, `\u0026` and `\u0022`, so the text can never end the comment.
+- `serializeCanonicalAsPhpArrays`: as `serializeCanonical`, for blocks WordPress decoded itself before it
+  serializes them again (its block-hooks pass over a registered pattern): the attributes are PHP arrays by then, so
+  an empty object is written `[]`, an object keyed `0`, `1`, ... a list, and an integer beyond 64 bits a float.
 
 ## Mapping blocks
 

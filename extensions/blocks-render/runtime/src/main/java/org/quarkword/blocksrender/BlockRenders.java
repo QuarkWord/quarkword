@@ -101,7 +101,8 @@ public interface BlockRenders {
     /**
      * The block-hooks pass WordPress's pattern registry runs over a registered pattern's content when the pattern is
      * read: no post and no wrapper, the hooked blocks inserted, the active stylesheet as the theme of every template
-     * part without one, and every anchor block's hooked types written into its {@code metadata.ignoredHookedBlocks}.
+     * part without one, and every anchor block's hooked types written into its {@code metadata.ignoredHookedBlocks};
+     * the attributes are written as WordPress writes those it decoded itself (an empty object as {@code []}).
      * Content the parser refuses (beyond the render depth left, inside a render) comes back as given.
      */
     String applyBlockHooksToPattern(String content);

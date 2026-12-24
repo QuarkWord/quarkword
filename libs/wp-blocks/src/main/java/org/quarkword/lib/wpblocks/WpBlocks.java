@@ -76,6 +76,21 @@ public final class WpBlocks {
         return out.toString();
     }
 
+    /**
+     * As {@link #serializeCanonical}, for blocks WordPress has parsed itself before it serializes them again, as
+     * {@code serialize_blocks} does after the block-hooks pass ({@code apply_block_hooks_to_content}): their
+     * attributes are PHP arrays by then, so an empty object is written {@code []}, an object keyed 0, 1, ... as a
+     * list, and an integer beyond 64 bits as the float PHP reads it as.
+     */
+    public static String serializeCanonicalAsPhpArrays(List<Block> blocks) {
+        Objects.requireNonNull(blocks, "blocks");
+        StringBuilder out = new StringBuilder();
+        for (Block b : blocks) {
+            BlockSerializer.appendCanonical(out, Objects.requireNonNull(b, "block"), true);
+        }
+        return out.toString();
+    }
+
     private static final String BLOCK_COMMENT = "<!-- wp:";
 
     /**

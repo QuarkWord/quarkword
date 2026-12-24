@@ -1,11 +1,7 @@
 package org.quarkword.lib.wpblocks;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import java.util.Iterator;
-import java.util.Map;
 
 /**
  * Removes block custom CSS from block markup, as WordPress does when content is saved by a user who may not edit CSS:
@@ -69,7 +65,7 @@ final class CustomCss {
             } else {
                 // A number that overflows to infinity cannot be encoded; WordPress then writes no attributes at all.
                 if (!hasInfinity(changed)) {
-                    out.append(WordPressJson.write(asPhpRoundTrip(changed)));
+                    out.append(WordPressJson.write(PhpArrays.roundTrip(changed)));
                 }
                 copied = jsonEnd;
             }
@@ -78,32 +74,6 @@ final class CustomCss {
             return content;
         }
         return out.append(content, copied, content.length()).toString();
-    }
-
-    /** The value PHP's decode-to-arrays and encode give back for {@code node}. */
-    private static JsonNode asPhpRoundTrip(JsonNode node) {
-        if (node instanceof ObjectNode object) {
-            if (object.isEmpty() || sequentialKeys(object)) {
-                ArrayNode list = JsonNodeFactory.instance.arrayNode();
-                object.forEach(value -> list.add(asPhpRoundTrip(value)));
-                return list;
-            }
-            ObjectNode copy = JsonNodeFactory.instance.objectNode();
-            for (Iterator<Map.Entry<String, JsonNode>> it = object.fields(); it.hasNext(); ) {
-                Map.Entry<String, JsonNode> entry = it.next();
-                copy.set(entry.getKey(), asPhpRoundTrip(entry.getValue()));
-            }
-            return copy;
-        }
-        if (node instanceof ArrayNode array) {
-            ArrayNode copy = JsonNodeFactory.instance.arrayNode();
-            array.forEach(value -> copy.add(asPhpRoundTrip(value)));
-            return copy;
-        }
-        if (node.isBigInteger() && node.bigIntegerValue().bitLength() > 63) {
-            return JsonNodeFactory.instance.numberNode(node.doubleValue());
-        }
-        return node;
     }
 
     private static boolean hasInfinity(JsonNode node) {
@@ -116,16 +86,5 @@ final class CustomCss {
             }
         }
         return false;
-    }
-
-    private static boolean sequentialKeys(ObjectNode object) {
-        int expected = 0;
-        for (Iterator<String> names = object.fieldNames(); names.hasNext(); ) {
-            if (!names.next().equals(Integer.toString(expected))) {
-                return false;
-            }
-            expected++;
-        }
-        return true;
     }
 }

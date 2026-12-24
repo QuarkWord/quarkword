@@ -207,7 +207,8 @@ not passed on.
   written onto their anchors, so a type hooked around `core/post-content` lands there as around any block. No wrapper
   stands for the template, so the row's `_wp_ignored_hooked_blocks` meta is not read: it changes nothing in WordPress
   either. `applyBlockHooksToPattern(content)` is the pass the pattern registry runs over a registered pattern: no
-  post, no wrapper, the types written onto their anchors. They read only the post's type and meta; content the parser
+  post, no wrapper, the types written onto their anchors, and the blocks written back as WordPress writes a pattern
+  it decoded itself (an empty attribute object as `[]`). They read only the post's type and meta; content the parser
   refuses comes back as given.
 - `withLoopPost(post, item, work)` is one loop item, `the_post()`: the post is `RenderScope.currentPost()` and
   `RenderScope.loopItem()` is `item` for the duration, both restored afterwards. `LoopItem` names the query that set
