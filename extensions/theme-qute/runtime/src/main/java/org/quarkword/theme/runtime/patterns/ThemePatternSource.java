@@ -3,6 +3,7 @@ package org.quarkword.theme.runtime.patterns;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -54,8 +55,9 @@ public class ThemePatternSource implements SitePatternSource {
     /** One theme's pattern file and its pattern. */
     private record PatternFile(ThemeFile file, PatternFiles.Pattern pattern) {}
 
-    /** The patterns and categories of one active theme. */
-    private record Registered(List<BlockPattern> patterns, List<BlockPatternCategory> categories) {}
+    /** The patterns of one active theme in order, the same by name, and its categories. */
+    private record Registered(
+            List<BlockPattern> patterns, Map<String, BlockPattern> byName, List<BlockPatternCategory> categories) {}
 
     private final ThemeRegistry registry;
     private final BlockRenders renders;
@@ -79,6 +81,14 @@ public class ThemePatternSource implements SitePatternSource {
     @Override
     public List<BlockPattern> patterns() {
         return active().patterns();
+    }
+
+    /** The active theme's pattern named {@code name}, from the index kept with the list: no scan. */
+    @Override
+    public Optional<BlockPattern> find(String name) {
+        return name == null
+                ? Optional.empty()
+                : Optional.ofNullable(active().byName().get(name));
     }
 
     @Override
@@ -106,7 +116,8 @@ public class ThemePatternSource implements SitePatternSource {
                 }
             }
         }
-        return new Registered(List.copyOf(bySlug.values()), ThemePatternCategories.of(view));
+        return new Registered(
+                List.copyOf(bySlug.values()), Collections.unmodifiableMap(bySlug), ThemePatternCategories.of(view));
     }
 
     /** The markup of a pattern each time it is read. */

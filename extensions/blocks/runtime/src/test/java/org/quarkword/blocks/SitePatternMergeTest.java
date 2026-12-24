@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
@@ -19,17 +21,40 @@ import org.junit.jupiter.api.Test;
  */
 class SitePatternMergeTest {
 
-    /** A site source answering whatever its list holds when asked. */
-    private record Source(int order, AtomicReference<List<BlockPattern>> answer, List<BlockPatternCategory> categories)
+    /**
+     * A site source answering whatever its list holds when asked, and looking a name up in an index of that list, made
+     * once per list, as a source holding its patterns by name does.
+     */
+    private record Source(
+            int order,
+            AtomicReference<List<BlockPattern>> answer,
+            AtomicReference<Map<String, BlockPattern>> index,
+            List<BlockPatternCategory> categories)
             implements SitePatternSource {
 
         Source(int order, List<BlockPattern> patterns, List<BlockPatternCategory> categories) {
-            this(order, new AtomicReference<>(patterns), categories);
+            this(order, new AtomicReference<>(patterns), new AtomicReference<>(indexOf(patterns)), categories);
+        }
+
+        void answer(List<BlockPattern> patterns) {
+            answer.set(patterns);
+            index.set(indexOf(patterns));
+        }
+
+        private static Map<String, BlockPattern> indexOf(List<BlockPattern> patterns) {
+            Map<String, BlockPattern> byName = new HashMap<>();
+            patterns.forEach(pattern -> byName.putIfAbsent(pattern.name(), pattern));
+            return byName;
         }
 
         @Override
         public List<BlockPattern> patterns() {
             return answer.get();
+        }
+
+        @Override
+        public Optional<BlockPattern> find(String name) {
+            return Optional.ofNullable(index.get().get(name));
         }
     }
 
@@ -95,10 +120,44 @@ class SitePatternMergeTest {
         assertThat(names(registry.all())).containsExactly("qwpatterns/full | Full Fields");
 
         // another site's theme answers next
-        site.answer().set(List.of(pattern("qwapiq/other", "Other")));
+        site.answer(List.of(pattern("qwapiq/other", "Other")));
         assertThat(names(registry.all())).containsExactly("qwapiq/other | Other");
         assertThat(registry.find("qwpatterns/full")).isEmpty();
         assertThat(registry.find("qwapiq/other")).isPresent();
+    }
+
+    @Test
+    void lookupsAskEachSourcesOwnFind() {
+        BlockPattern hidden = pattern("x/hidden", "Found by the source");
+        SitePatternSource source = new SitePatternSource() {
+            @Override
+            public List<BlockPattern> patterns() {
+                return List.of(pattern("x/listed", "Listed"));
+            }
+
+            @Override
+            public Optional<BlockPattern> find(String name) {
+                return "x/hidden".equals(name) ? Optional.of(hidden) : SitePatternSource.super.find(name);
+            }
+
+            @Override
+            public List<BlockPatternCategory> categories() {
+                return List.of();
+            }
+
+            @Override
+            public int order() {
+                return 100;
+            }
+        };
+        BlockPatternRegistry registry = new BlockPatternRegistry(List.of(), List.of(source));
+        assertThat(registry.find("x/hidden")).containsSame(hidden);
+        assertThat(registry.find("x/listed").map(BlockPattern::title)).contains("Listed");
+        assertThat(names(registry.all())).containsExactly("x/listed | Listed");
+        // the default lookup scans the list
+        assertThat(new SourceA().find("x/two").map(BlockPattern::title)).contains("from A");
+        assertThat(new SourceA().find("x/none")).isEmpty();
+        assertThat(new SourceA().find(null)).isEmpty();
     }
 
     @Test

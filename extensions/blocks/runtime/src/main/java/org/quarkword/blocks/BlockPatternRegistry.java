@@ -71,7 +71,10 @@ public class BlockPatternRegistry {
         return List.copyOf(merged.values());
     }
 
-    /** The pattern of the current site registered under exactly this name. */
+    /**
+     * The pattern of the current site registered under exactly this name: a provider's, else the first source's that
+     * finds it ({@link SitePatternSource#find}), so a lookup costs what the sources' own lookups cost.
+     */
     public Optional<BlockPattern> find(String name) {
         if (name == null) {
             return Optional.empty();
@@ -81,10 +84,9 @@ public class BlockPatternRegistry {
             return Optional.of(registered);
         }
         for (SitePatternSource source : sources) {
-            for (BlockPattern pattern : source.patterns()) {
-                if (name.equals(pattern.name())) {
-                    return Optional.of(pattern);
-                }
+            Optional<BlockPattern> found = source.find(name);
+            if (found.isPresent()) {
+                return found;
             }
         }
         return Optional.empty();
