@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.core.PostId;
@@ -41,6 +42,7 @@ import org.quarkword.theme.TemplateResolver;
 import org.quarkword.theme.ThemeRegistry;
 import org.quarkword.theme.runtime.qute.PageApi;
 import org.quarkword.theme.runtime.qute.PageTokens;
+import org.quarkword.theme.runtime.qute.PostApis;
 import org.quarkword.theme.runtime.qute.QutePage;
 import org.quarkword.theme.runtime.qute.QutePage.Kind;
 import org.quarkword.theme.runtime.styles.PrintedStyles;
@@ -62,12 +64,12 @@ import org.quarkword.theme.runtime.styles.PrintedStyles;
  *       it. A block template renders through {@link BlockTemplateHtml}, and the canvas with no template as its
  *       heading, before anything else, as on WordPress's block canvas.
  *   <li>The document shell ({@link DocumentShell}) renders once, with the page's roots of the Qute API
- *       ({@link QutePage}). For a Qute template the page's header is marked started first (WordPress's
- *       {@code get_header}), so the media the shell prints before the main loop get WordPress's loading attributes;
- *       the template renders where the shell first prints {@code body} (a repeated {@code body} prints the same text),
- *       and the page's footer is marked started (WordPress's {@code get_footer}) when it is done, or when the pass ends
- *       if the shell never prints {@code body}. For {@code head} and {@code footer} the shell prints the page's
- *       stand-ins ({@link PageTokens}).
+ *       ({@link QutePage}), the main query's posts among them ({@link PostApis}). For a Qute template the page's
+ *       header is marked started first (WordPress's {@code get_header}), so the media the shell prints before the
+ *       main loop get WordPress's loading attributes; the template renders where the shell first prints {@code body}
+ *       (a repeated {@code body} prints the same text), and the page's footer is marked started (WordPress's
+ *       {@code get_footer}) when it is done, or when the pass ends if the shell never prints {@code body}. For
+ *       {@code head} and {@code footer} the shell prints the page's stand-ins ({@link PageTokens}).
  *   <li>Then the head ({@code HeadContributor} beans) and the footer ({@code FooterContributor} beans), so what the
  *       page queued and counted is there when they print; they take the place of their stand-ins. On a classic theme
  *       the footer is assembled first, so the head holds the styles the footer queued, where WordPress's hoist moves
@@ -133,6 +135,9 @@ public class ThemePageRenderer implements FrontRenderer {
     @Inject
     PageApi api;
 
+    @Inject
+    PostApis postApis;
+
     /** The source of each page's stand-ins for its head and footer. */
     private final SecureRandom random = new SecureRandom();
 
@@ -185,6 +190,14 @@ public class ThemePageRenderer implements FrontRenderer {
             case ResolvedTemplate.None none -> "";
         };
         PageTokens tokens = PageTokens.create(random);
+        // the main query's posts, shared by the roots posts and post
+        PostApis.PagePosts[] posts = new PostApis.PagePosts[1];
+        Supplier<PostApis.PagePosts> pagePosts = () -> {
+            if (posts[0] == null) {
+                posts[0] = postApis.posts(request);
+            }
+            return posts[0];
+        };
         QutePage[] page = new QutePage[1];
         boolean[] bodyFailed = new boolean[1];
         page[0] = QutePage.builder()
@@ -208,6 +221,8 @@ public class ThemePageRenderer implements FrontRenderer {
                 .root("footer", tokens::footer)
                 .root("site", api::site)
                 .root("request", () -> api.request(request))
+                .root("posts", pagePosts::get)
+                .root("post", () -> postApis.global(pagePosts.get()))
                 .build(Kind.SHELL);
         Optional<String> html = shell.render(theme, page[0]);
         if (html.isEmpty() || bodyFailed[0]) {

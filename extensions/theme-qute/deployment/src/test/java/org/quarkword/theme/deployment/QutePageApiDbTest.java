@@ -128,9 +128,15 @@ class QutePageApiDbTest {
             .overrideConfigKey("quarkword.theme.default", "qwapiq")
             .overrideConfigKey("quarkword.theme.inline-styles-limit", "0");
 
-    /** {@code qwapiq}, its child, and variants of it under other names, each with some files of its own. */
+    /** The template these pages print: a line of text, where the theme's own template prints the main loop. */
+    static final String INDEX = "qwapiq index\n";
+
+    /**
+     * {@code qwapiq} with the template {@link #INDEX}, its child, and variants of it under other names, each with some
+     * files of its own.
+     */
     static void themes(JavaArchive jar) {
-        PageSites.theme(jar, "qwapiq", Map.of());
+        PageSites.theme(jar, "qwapiq", Map.of("qute/index.html", INDEX));
         jar.addAsResource(
                 new StringAsset("/*\nTheme Name: QW Api Qute Kid\nTemplate: qwapiq\nVersion: 1.0\n*/\n"),
                 PageSites.THEMES + "qwapiqkid/style.css");
@@ -159,8 +165,14 @@ class QutePageApiDbTest {
                 Map.of("qute/document.html", shell.replace("{body}", ""), "qute/index.html", COUNTED));
     }
 
-    /** {@code qwapiq}'s files under the name {@code name}, those of {@code replaced} with the given text. */
-    private static void variant(JavaArchive jar, String name, Map<String, String> replaced) {
+    /**
+     * {@code qwapiq}'s files under the name {@code name}, its template {@link #INDEX}, those of {@code given} with the
+     * given text.
+     */
+    private static void variant(JavaArchive jar, String name, Map<String, String> given) {
+        Map<String, String> replaced = new LinkedHashMap<>();
+        replaced.put("qute/index.html", INDEX);
+        replaced.putAll(given);
         Path root = Path.of(PageSites.JAR_THEMES + "qwapiq");
         try (Stream<Path> files = Files.walk(root)) {
             files.filter(Files::isRegularFile)

@@ -19,8 +19,9 @@ import java.util.List;
  * The Qute engine of theme files; the application's own Qute engine never parses them. A file is parsed as HTML,
  * so every value it prints is escaped unless it is a {@code RawString}. It reaches only what this engine gives it:
  * <ul>
- *   <li>the sections of {@link #SECTIONS}; any other section ({@code include}, {@code insert}, {@code eval},
- *       {@code fragment}, {@code capture}, {@code with}, ...) fails the parse, as do {@code set} and {@code switch},
+ *   <li>the sections of {@link #SECTIONS}, {@code loop} the main query's loop ({@link LoopSectionFactory}); any
+ *       other section ({@code include}, {@code insert}, {@code eval}, {@code fragment}, {@code capture},
+ *       {@code with}, ...) fails the parse, as do {@code set} and {@code switch},
  *       the names Qute gives {@code let} and {@code when} as well;
  *   <li>the namespaces of {@link #NAMESPACES}; any other ({@code config:}, {@code inject:}, {@code cdi:}, Qute's own
  *       {@code data:}) fails the parse, wherever the expression stands ({@link QuteWalk});
@@ -51,6 +52,7 @@ public class ThemeEngine {
                         LoopSectionHelper.Factory.ITERATION_METADATA_PREFIX_ALIAS_UNDERSCORE))
                 .addSectionHelper(new SetSectionHelper.Factory())
                 .addSectionHelper(new WhenSectionHelper.Factory())
+                .addSectionHelper(new LoopSectionFactory())
                 .addValueResolver(ValueResolvers.mapResolver())
                 // the variables {#for}, {#each} and {#let} open are Qute's own mappers
                 .addValueResolver(ValueResolvers.mapperResolver())

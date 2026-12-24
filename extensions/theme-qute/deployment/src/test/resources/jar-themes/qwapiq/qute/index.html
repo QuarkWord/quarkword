@@ -1,1 +1,8 @@
-qwapiq index
+{#if request.search}<p class="search-title">Search: {request.searchQuery}</p>
+{/if}{#loop}<article id="post-{post.id}" class="{post.classes}">
+{#if request.singular}<h1>{post.title}</h1>{#else}<h2><a href="{post.permalink}">{post.title}</a></h2>{/if}
+{post.thumbnail}
+{#if request.singular}{post.content}{#else}{post.excerpt}{/if}
+</article>
+{#else}<p>Nothing found.</p>
+{/loop}

@@ -569,7 +569,8 @@ a cache in front of the application (a proxy or a CDN) must still vary its entri
 A theme's Qute files (`qute/*.html`, its shell `qute/document.html`) are Qute templates read as HTML: a value they
 print is escaped (`<`, `>`, `&`, `"` and `'` as `&#39;`) unless it is markup the Qute API gives as such, which
 prints as it is. They are parsed by the theme engine, which gives a theme file only this:
-- the sections `{#if}`, `{#for}`, `{#each}`, `{#let}` and `{#when}` (with `{#else}`, `{#is}` and `{#case}` in them);
+- the sections `{#if}`, `{#for}`, `{#each}`, `{#let}` and `{#when}` (with `{#else}`, `{#is}` and `{#case}` in them),
+  and `{#loop}` with its `{#else}`, the main query's loop ("The Qute API");
   a loop's variables use the `<alias>_` prefix (`{item_index}`, `{it_hasNext}`). Any other section fails the parse:
   `{#include}`, `{#insert}`, `{#eval}`, `{#fragment}`, `{#capture}`, `{#with}`, `{#cache}`, and also `{#set}` and
   `{#switch}`, which Qute knows as other names of `{#let}` and `{#when}`.
@@ -611,8 +612,9 @@ A root or member a file may not print fails the render, as does a name the API d
 the first time the page prints it and kept for that page only; a value printed twice is computed once. Every value
 that stands for a WordPress template tag is that tag's output, escaped as WordPress escapes it there, and prints as
 it is; WordPress's unescaped tags (the logo, the header image, `do_blocks`) print their markup as WordPress prints it.
-Every other value is plain text that Qute escapes where it is printed (`'` as `&#39;`), and text stored by an author
-or a visitor (a site name holding `{site.name}`) is never read as Qute.
+Every other value is plain text that Qute escapes where it is printed (`'` as `&#39;`), except the names of terms and
+authors, which print as `esc_html` writes them (see `post` below), and text stored by an author or a visitor (a site
+name holding `{site.name}`) is never read as Qute.
 
 The page's parts, for the shell:
 
@@ -649,6 +651,61 @@ The page's parts, for the shell:
 | `request.pageNumber` | `max(1, get_query_var('paged'))` | the list page shown, a number |
 | `request.searchQuery` | `get_search_query()` | the search text attribute-escaped, printed as it is |
 | `request.searchText` | `get_search_query(false)` | the search text as given, plain text that Qute escapes |
+
+`posts`, the page's main query, and `{#loop}`, its loop:
+
+| Member | WordPress | Value |
+|---|---|---|
+| `posts.empty` | `! have_posts()` | true when the page shows no post |
+| `posts.size` | `$wp_query->post_count` | the number of posts the page shows |
+| `posts.found` | `$wp_query->found_posts` | the number of posts found on all the list pages |
+| `posts.maxPages` | `$wp_query->max_num_pages` | the number of list pages, 0 without posts |
+
+`posts` is not a list: the posts print through `{#loop}…{#else}…{/loop}`, WordPress's
+`if ( have_posts() ) : while ( have_posts() ) : the_post(); … endwhile; else : … endif;`. Its block renders once per
+post, in the main query's order (on a singular page, the post it shows), each as one item of the main loop: the post
+is the global post and the post data, the page is in the loop and the main loop has started, so the post's images get
+the loading attributes of WordPress's main loop. Inside the block `post` is the item's post. `{#else}` renders when
+the page shows no post. The section takes no parameter, and a file whose kind has no `posts` (a pattern) fails the
+render. A `{#loop}` inside a running `{#loop}` prints nothing, neither its block nor its `{#else}`: in WordPress a
+`while ( have_posts() )` loop inside the loop rewinds the main query, so the outer loop never ends.
+
+`post`, the loop's post; outside a loop, WordPress's global post at the moment the file prints it: before any loop
+the post a singular page shows, else the first post of the list page; after a loop the last post of that loop, as
+WordPress leaves it when the loop ends. On a page without posts each member prints what its tag prints with no global
+post: nothing (`post.terms(…)` is an empty list), except `post.author.link`, the author base address (`/author/`):
+
+| Member | WordPress | Value |
+|---|---|---|
+| `post.title` | `the_title()` | the title through the title filters, `Protected: ` or `Private: ` first, unescaped |
+| `post.titleAttribute` | `the_title_attribute()` | the same title, tags stripped, attribute-escaped |
+| `post.permalink` | `the_permalink()` | the post's address, as `esc_url` writes it |
+| `post.content` | `the_content()` | the content page the request shows through the content filters, unescaped |
+| `post.excerpt` | `the_excerpt()` | the excerpt through the excerpt filters, unescaped |
+| `post.classes` | `post_class()` | the post classes joined by one space, attribute-escaped ("Body and post classes") |
+| `post.thumbnail` | `the_post_thumbnail()` | the featured image at `post-thumbnail`, unescaped; empty without one |
+| `post.id`, `type`, `slug` | `get_the_ID()`, `get_post_type()`, `post_name` | plain values |
+| `post.author.name` | `esc_html(get_the_author())` | the display name through `ent2ncr`, as `esc_html` writes it |
+| `post.author.link` | `get_author_posts_url()` | the author's archive address, as `esc_url` writes it |
+| `post.terms('category')` | `get_the_terms()` | the post's terms of a public taxonomy, by name (see below) |
+
+Each term of `post.terms(…)` has `name` (as `esc_html` writes it), `slug` (plain) and `link` (`get_term_link()`, as
+`esc_url` writes it).
+
+`post.content` and `post.thumbnail` printed inside `{#loop}` are the loop's item; printed outside a loop the global
+post is set up as the main query sets it up but not in the loop, so its images get the loading attributes WordPress
+gives the images printed before or after the loop (none lazy before the loop starts, lazy after it).
+`post.content` follows the main query as `the_content()` does: on a list page the text stops at the more tag with
+WordPress's `(more…)` link, on the post's own page it shows the page the request asks for; while the post's password
+is required (the visitor's post-password cookie unlocks each post on its own) it is WordPress's password form, and
+`post.excerpt` is WordPress's text "There is no excerpt because this is a protected post." A term name and a display
+name are stored with `&`, `<` and `>` already written as references, as WordPress stores them, so they print as
+`esc_html` prints them (a reference is not encoded again) rather than as plain text Qute would escape a second time.
+A display name first goes through `ent2ncr`, as WordPress's `the_author` filter runs it (lib-wp-formatting's
+`Formatting.ent2ncr`), so a stored `Tom &amp; Jerry` prints `Tom &#038; Jerry`; WordPress's `the_author()` prints the
+name unescaped, QuarkWord never does. A taxonomy that is not public,
+or a name that is no taxonomy, gives no terms. Text stored by an author (a title holding `{site.name}`) is never read
+as Qute.
 
 The `theme:` namespace gives the addresses of the active theme's files, each as `esc_url` writes it and printed as it
 is: `{theme:asset('assets/header.png')}` is `get_theme_file_uri()` (the theme's file, else its parent's),
@@ -690,7 +747,8 @@ viewer and the site's active theme, read afresh on every call:
 - The admin bar's `admin-bar no-customize-support` never prints: the admin bar is not part of QuarkWord's front end.
   `rtl` never prints: no locale reads right to left yet.
 
-A post's classes (`get_post_class`) are taxonomy's `PostClasses`, shared with the blocks that print post items.
+A post's classes (`get_post_class`) are taxonomy's `PostClasses`, shared with the blocks that print post items and
+printed by `post.classes` ("The Qute API").
 
 ### The head
 
