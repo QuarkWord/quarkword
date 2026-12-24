@@ -56,7 +56,11 @@ Themes are found when the application is built, in two kinds of theme root:
   holding that folder is read whether or not it has a Jandex index, so a theme can ship as a plain jar. Its files are
   read from the class path, also in a native executable;
 - each directory listed in `quarkword.theme.directories`. Its files are read from disk when the application runs, at
-  the place the build found them.
+  the place the build found them. In development mode (`quarkus dev`), a file or a folder added to, removed from or
+  renamed in the directory or any folder under it (a new theme folder included) restarts the application, as an edit
+  of a file the build found does; the restart indexes and checks the themes again. In any other mode the directory's
+  themes and files are those the build found: a file or a theme added later is never used, and each Qute file is read
+  once, when a page first uses it.
 
 Each root is read as WordPress reads `wp-content/themes`:
 - A sub-directory with a `style.css` is a theme, named by its directory (the stylesheet). One without is a group: its
