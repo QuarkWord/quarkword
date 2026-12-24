@@ -103,6 +103,17 @@ public interface RenderScope {
     boolean headerStarted();
 
     /**
+     * WordPress's {@code do_action('get_footer')} for the request: the page's footer has started, so the images and
+     * iframes given their loading attributes from now on outside the main query's loop are no longer taken as in the
+     * viewport because the header has started, as WordPress stops taking them so once {@code get_footer} has run (a
+     * page whose template runs no loop included). Calling it again changes nothing.
+     */
+    void startFooter();
+
+    /** Whether the page's footer has started ({@link #startFooter()}) in this request. */
+    boolean footerStarted();
+
+    /**
      * Whether the loop of the request's main query has started: a loop item that moves the main query
      * ({@link LoopItem#movesMainQuery()}) has run in this request (WordPress's {@code $wp_query->before_loop} is then
      * false for the rest of the request).

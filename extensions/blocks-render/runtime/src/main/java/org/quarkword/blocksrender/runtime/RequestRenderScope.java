@@ -98,6 +98,7 @@ public class RequestRenderScope implements RenderScope {
     private RenderContext outerContext;
     private boolean secureNoted;
     private boolean headerStarted;
+    private boolean footerStarted;
     private boolean mainLoopStarted;
     private Optional<String> secureHost = Optional.empty();
     private final Deque<RenderContext> stepContexts = new ArrayDeque<>();
@@ -483,6 +484,16 @@ public class RequestRenderScope implements RenderScope {
     @Override
     public boolean headerStarted() {
         return headerStarted;
+    }
+
+    @Override
+    public void startFooter() {
+        footerStarted = true;
+    }
+
+    @Override
+    public boolean footerStarted() {
+        return footerStarted;
     }
 
     @Override

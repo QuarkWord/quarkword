@@ -17,6 +17,7 @@ import org.quarkword.blocksrender.BlockPreRender;
 import org.quarkword.blocksrender.BlockRenders;
 import org.quarkword.blocksrender.BlocksRenderConfig;
 import org.quarkword.blocksrender.CustomLogo;
+import org.quarkword.blocksrender.HeaderImage;
 import org.quarkword.blocksrender.MainQueryView;
 import org.quarkword.blocksrender.PostThumbnails;
 import org.quarkword.blocksrender.RenderChains;
@@ -26,6 +27,7 @@ import org.quarkword.blocksrender.StyleRegistry;
 import org.quarkword.blocksrender.TemplatePartFiles;
 import org.quarkword.blocksrender.runtime.ScopePostThumbnails;
 import org.quarkword.blocksrender.runtime.SiteCustomLogo;
+import org.quarkword.blocksrender.runtime.SiteHeaderImage;
 import org.quarkword.blocksrender.supports.WrapperSupport;
 import org.quarkword.core.ContentFilter;
 import org.quarkword.core.ExcerptFilter;
@@ -71,7 +73,7 @@ class BlocksRenderProcessor {
      * The chain beans, the block filter beans and the shortcode providers are looked up as {@code @All} lists, the
      * render scope through the container, the block rendering by the callers of the blocks SPI, the render API, chains,
      * main-query view and template part files by renderers in other modules, the block bindings sources as an
-     * {@code @All} list too, and the template tags (post thumbnails, custom logo) by the core renderers
+     * {@code @All} list too, and the template tags (post thumbnails, custom logo, header image) by the core renderers
      * and the theme module, so none of them may be removed as unused.
      */
     @BuildStep
@@ -100,7 +102,9 @@ class BlocksRenderProcessor {
                 PostThumbnails.class,
                 ScopePostThumbnails.class,
                 CustomLogo.class,
-                SiteCustomLogo.class);
+                SiteCustomLogo.class,
+                HeaderImage.class,
+                SiteHeaderImage.class);
     }
 
     /** Without the media module, the beans typed on it are left out of the application. */
