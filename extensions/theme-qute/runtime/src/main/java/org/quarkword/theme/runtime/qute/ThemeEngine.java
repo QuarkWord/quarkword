@@ -1,6 +1,7 @@
 package org.quarkword.theme.runtime.qute;
 
 import io.quarkus.qute.Engine;
+import io.quarkus.qute.EngineBuilder;
 import io.quarkus.qute.HtmlEscaper;
 import io.quarkus.qute.IfSectionHelper;
 import io.quarkus.qute.LoopSectionHelper;
@@ -23,9 +24,10 @@ import java.util.List;
  *       the names Qute gives {@code let} and {@code when} as well;
  *   <li>the namespaces of {@link #NAMESPACES}; any other ({@code config:}, {@code inject:}, {@code cdi:}, Qute's own
  *       {@code data:}) fails the parse, wherever the expression stands ({@link QuteWalk});
- *   <li>maps, lists, collections, the variables its sections open, {@code or}, {@code ?:}, {@code &&} and {@code ||}
- *       on the data it is given, and nothing by reflection: a member the data does not have, {@code raw},
- *       {@code safe} and {@code class} included, fails the render (rendering is strict).
+ *   <li>the Qute API's roots and members ({@link ApiResolvers}), maps, lists, collections, the variables its sections
+ *       open, {@code or}, {@code ?:}, {@code &&} and {@code ||} on the data it is given, and nothing by
+ *       reflection: a member the data does not have, {@code raw}, {@code safe} and {@code class} included, fails the
+ *       render (rendering is strict).
  * </ul>
  * A line holding only a section tag or a comment is dropped with its line end, as in the application's engine. The
  * engine is built once; it keeps no state of a site or a request.
@@ -42,8 +44,8 @@ public class ThemeEngine {
     private final Engine engine;
 
     @Inject
-    public ThemeEngine(BlocksNamespace blocks) {
-        this.engine = Engine.builder()
+    public ThemeEngine(BlocksNamespace blocks, ThemeNamespace theme) {
+        EngineBuilder builder = Engine.builder()
                 .addSectionHelper(new IfSectionHelper.Factory())
                 .addSectionHelper(new LoopSectionHelper.Factory(
                         LoopSectionHelper.Factory.ITERATION_METADATA_PREFIX_ALIAS_UNDERSCORE))
@@ -60,10 +62,13 @@ public class ThemeEngine {
                 .addValueResolver(ValueResolvers.logicalAndResolver())
                 .addValueResolver(ValueResolvers.logicalOrResolver())
                 .addNamespaceResolver(blocks)
+                .addNamespaceResolver(theme)
                 .addResultMapper(new HtmlEscaper(List.of(Variant.TEXT_HTML)))
                 .strictRendering(true)
-                .removeStandaloneLines(true)
-                .build();
+                .removeStandaloneLines(true);
+        // the Qute API's types, answered by name
+        ApiResolvers.all().forEach(builder::addValueResolver);
+        this.engine = builder.build();
     }
 
     /**

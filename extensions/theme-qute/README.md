@@ -512,36 +512,39 @@ renderer (its own minimal page steps aside), and it prints a page as WordPress d
   template wins keeps it.
 - The body: a block template through `BlockTemplateHtml` ("Rendering a block template"); the block canvas with no
   template, `""` for a visitor and `<h1>No matching template found</h1>` for a logged-in viewer; a Qute template
-  rendered with no data, so a file that names a value fails (see below). A classic theme with no template for the
-  request, whose only index is an `index.php` presence file, answers an empty page, with no document, head or footer
-  (D14).
+  rendered with the Qute API ("The Qute API"), so a file that names anything else fails (see below). A classic theme
+  with no template for the request, whose only index is an `index.php` presence file, answers an empty page, with no
+  document, head or footer (D14).
 - Before the body renders, the request's render scope notes the page's render context: the site, the request's scheme
   and host, the posts the visitor's post-password cookie unlocks, and the main loop when the template's blocks render
-  in it, so the first large image of a singular page's content gets `fetchpriority="high"` as in WordPress. Before a
-  Qute template renders the page's header is marked started (`RenderScope.startHeader()`, WordPress's `get_header`):
-  a large image it prints before the main loop starts (a logo) is in the viewport and may take the high-priority slot,
-  as on a classic theme's page in WordPress. The footer's start (`get_footer`) is not marked yet: a Qute template is
-  one file, with no boundary between its content and its footer until the Qute API for themes gives it one, so on a
-  page without a main loop a large image near its end is still taken as in the viewport, where WordPress makes the
-  images after `get_footer` lazy (an open gap).
-- Then the head and the footer: every `HeadContributor` bean (WordPress's `wp_head` callbacks) and every
-  `FooterContributor` bean (`wp_footer`), each asked once, in the order of its `PagePosition` (the hook priority, then
-  the rank within it: WordPress's registration order), its markup printed as it is given. Rendering the body first
-  means every style a block queued, every id it took and every count it made is there when the head prints, as on
-  WordPress's block canvas. On a classic theme the footer is assembled before the head, so the head holds the styles
-  the footer queued too, where WordPress's hoist moves them ("Where styles print").
-- Then the document around them: the theme's `qute/document.html`, else its parent's, else QuarkWord's own shell, which
-  prints the bytes of WordPress's block canvas (`template-canvas.php`):
+  in it, so the first large image of a singular page's content gets `fetchpriority="high"` as in WordPress. A block
+  template (and the canvas with no template) renders before anything else, as on WordPress's block canvas.
+- Then the document: the theme's `qute/document.html`, else its parent's, else QuarkWord's own shell, which prints the
+  bytes of WordPress's block canvas (`template-canvas.php`):
   `<!DOCTYPE html>`, `<html lang="en-US">`, `<head>`, a tab and `<meta charset="UTF-8" />`, a tab and the head, then
   `</head>`, an empty line, `<body class="…">`, the body-open markup, the body and the footer, each on its own line.
-  A theme's shell is a Qute file that gets the page's data: `lang` (the whole `lang="…"` attribute: the site's
-  `WPLANG` option, `en_US` when empty, with `_` written `-`), `charset` (the `blog_charset` option, `UTF-8` when
-  empty), `head`, `bodyClass` (the body classes joined by one space), `bodyOpen` (empty for now), `body` and `footer`.
-  Every value is already escaped as WordPress escapes it at that place and prints as it is; text a shell writes
-  itself goes through Qute's HTML escaping. No locale reads right to left, so `dir="rtl"` never prints.
+  The shell renders once per page, in one pass, with the roots of the Qute API ("The Qute API"): what it prints
+  before `{body}` renders first, then the body, then the rest, as a classic theme's `header.php`, template and
+  `footer.php` run in WordPress. No locale reads right to left, so `dir="rtl"` never prints.
+- On a page whose template is a Qute file, the page's header is marked started (`RenderScope.startHeader()`,
+  WordPress's `get_header`) before the pass, so a large image the shell prints before the main loop starts (a logo, a
+  header image) is in the viewport and may take the high-priority slot, as on a classic theme's page in WordPress.
+  The template renders where the shell first prints `{body}`, and the page's footer is marked started once it is done
+  (`RenderScope.startFooter()`, WordPress's `get_footer`), so an image the shell prints after the body is lazy and
+  not counted, as WordPress treats the images after `get_footer`. A shell that never prints `{body}` renders no
+  template, and the footer is marked started when the pass ends; WordPress has no page without its template.
+- Then the head and the footer: every `HeadContributor` bean (WordPress's `wp_head` callbacks) and every
+  `FooterContributor` bean (`wp_footer`), each asked once, in the order of its `PagePosition` (the hook priority, then
+  the rank within it: WordPress's registration order), its markup printed as it is given. Where the shell printed
+  `{head}` and `{footer}` the pass left a stand-in of the page (a random value between two NUL characters, which no
+  text of the page can hold), each replaced now by the assembled head or footer. Assembling them after the pass
+  means every style a block queued, every id it took and every count it made is there when the head prints, as on
+  WordPress's block canvas. On a classic theme the footer is assembled before the head, so the head holds the styles
+  the footer queued too, where WordPress's hoist moves them ("Where styles print"). A block the shell prints after
+  `{footer}` has its style printed in the head as well; WordPress prints no style queued after `wp_footer()`.
 - A theme's Qute files (its templates and its shell) are parsed and rendered by an engine of their own, never by the
-  application's Qute engine: they reach the page's data and the `blocks:` and `theme:` namespaces, and nothing of the
-  application (no configuration value, no bean, no class), as "Qute in themes" describes.
+  application's Qute engine: they reach the Qute API's roots and the `blocks:` and `theme:` namespaces, and nothing of
+  the application (no configuration value, no bean, no class), as "Qute in themes" describes.
 - `qute/document.html` is the shell's name, never a template: a candidate `document.php` (a stored
   `_wp_page_template`, an attachment whose type names it) passes to the next candidate, as if the file were absent.
   WordPress has no shell file, so a classic theme there could use `document.php` as a template.
@@ -549,10 +552,10 @@ renderer (its own minimal page steps aside), and it prints a page as WordPress d
   site's active theme: true when the theme or its parent has one, so a group block prints no inner container under
   such a theme, as in WordPress. The merged global settings and styles are still WordPress's defaults; merging the
   theme's own is not done yet.
-- A Qute file (a template or a shell) that does not parse or fails to render (a value or method its data does not
-  have) answers 500 with an empty body, and an error naming the theme and the file is logged (D15): once per file and
-  message while the application runs, not on every request (later ones are logged at debug level, and after 1,000
-  distinct failures no more errors are logged). A file is parsed once per theme and path; nothing else is kept
+- A Qute file (a template or a shell) that does not parse or fails to render (a root, member or method the Qute API
+  does not have) answers 500 with an empty body, and an error naming the theme and the file is logged (D15): once per
+  file and message while the application runs, not on every request (later ones are logged at debug level, and after
+  1,000 distinct failures no more errors are logged). A file is parsed once per theme and path; nothing else is kept
   between pages.
 
 A page varies by its viewer, as in WordPress: a logged-in viewer gets the `logged-in` body class, the empty-template
@@ -564,22 +567,24 @@ a cache in front of the application (a proxy or a CDN) must still vary its entri
 ### Qute in themes
 
 A theme's Qute files (`qute/*.html`, its shell `qute/document.html`) are Qute templates read as HTML: a value they
-print is escaped (`<`, `>`, `&`, `"` and `'` as `&#39;`) unless it is markup the page's data gives as such, which
+print is escaped (`<`, `>`, `&`, `"` and `'` as `&#39;`) unless it is markup the Qute API gives as such, which
 prints as it is. They are parsed by the theme engine, which gives a theme file only this:
 - the sections `{#if}`, `{#for}`, `{#each}`, `{#let}` and `{#when}` (with `{#else}`, `{#is}` and `{#case}` in them);
   a loop's variables use the `<alias>_` prefix (`{item_index}`, `{it_hasNext}`). Any other section fails the parse:
   `{#include}`, `{#insert}`, `{#eval}`, `{#fragment}`, `{#capture}`, `{#with}`, `{#cache}`, and also `{#set}` and
   `{#switch}`, which Qute knows as other names of `{#let}` and `{#when}`.
-- the page's data (maps and lists of values), the operators `?:`, `&&`, `||` and `!`, and `or`; the `{#if}`
-  comparison operators and `ifTruthy`; the members Qute gives maps, lists and collections (`size`, `keys`,
+- the Qute API's roots and their members ("The Qute API"), the operators `?:`, `&&`, `||` and `!`, and `or`; the
+  `{#if}` comparison operators and `ifTruthy`; the members Qute gives maps, lists and collections (`size`, `keys`,
   `get`, an index such as `0`, `entrySet`); and integer ranges in `{#for}`. Nothing is reached by reflection: a
-  value or member the data does not have fails the render (rendering is strict), `raw`, `safe`,
-  `class` and `getClass()` included, so a theme file cannot print a value unescaped.
+  value or member the data does not have fails the render (rendering is strict), `raw`, `safe`, `class` and
+  `getClass()` included, so a theme file cannot print a value unescaped.
 - the namespaces `blocks:` and `theme:`. Any other namespace (`config:`, `inject:`, `cdi:`, Qute's own `data:`, any
   name) fails the parse, wherever it stands: in a section tag (`{#if config:x}`), a method's parameter
   (`{x.or(config:y)}`, `{x ?: config:y}`) or a part no render would reach (`{#if false}{inject:x}{/if}`).
 - `{blocks:render(text)}` prints `text` (a literal or a value of the data) rendered as WordPress's
   `do_blocks(text)` renders it, unescaped, as WordPress prints it: `{blocks:render('<!-- wp:site-title /-->')}`.
+  `{theme:asset('path')}`, `{theme:parentAsset('path')}` and `{theme:templateUri}` print the addresses of the
+  theme's files ("The Qute API").
 
 A line holding only a section tag or a `{! … !}` comment is dropped with its line end. Block markup is text:
 `<!-- wp:group {"layout":{"type":"constrained"}} -->`, `{"a":1}` and `{}` print as written. A `{` followed by a name
@@ -589,6 +594,73 @@ between the delimiters as it is: `{|.a{color:red}|}` prints `.a{color:red}`.
 
 A file that fails the parse or the render answers 500 with an empty body (D15, "Rendering a page"); its error, naming
 the theme, the file and the line, is logged once per file and message.
+
+### The Qute API
+
+A theme's Qute files print the page through roots that QuarkWord makes for each page from the current site and
+request, and through the `blocks:` and `theme:` namespaces; nothing else of the application is reachable. Which roots
+a file may print depends on its kind:
+
+| File | Roots |
+|---|---|
+| The shell, `qute/document.html` | `site`, `request`, `posts`, `post`, `head`, `footer`, `bodyClass`, `bodyOpen`, `lang`, `charset`, `body` |
+| A template, `qute/*.html` | `site`, `request`, `posts`, `post` |
+| A pattern written in Qute | `site` |
+
+A root or member a file may not print fails the render, as does a name the API does not have. Each value is computed
+the first time the page prints it and kept for that page only; a value printed twice is computed once. Every value
+that stands for a WordPress template tag is that tag's output, escaped as WordPress escapes it there, and prints as
+it is; WordPress's unescaped tags (the logo, the header image, `do_blocks`) print their markup as WordPress prints it.
+Every other value is plain text that Qute escapes where it is printed (`'` as `&#39;`), and text stored by an author
+or a visitor (a site name holding `{site.name}`) is never read as Qute.
+
+The page's parts, for the shell:
+
+| Root | WordPress | Value |
+|---|---|---|
+| `head` | `wp_head()` | the head's markup (see "Rendering a page") |
+| `footer` | `wp_footer()` | the footer's markup |
+| `body` | the template | the page's template, rendered once where the shell first prints it |
+| `bodyClass` | `body_class()` | the body classes joined by one space, each attribute-escaped ("Body and post classes") |
+| `bodyOpen` | `wp_body_open()` | empty |
+| `lang` | `language_attributes()` | the whole `lang="…"` attribute |
+| `charset` | `bloginfo('charset')` | the `blog_charset` option, `UTF-8` when empty, attribute-escaped |
+
+`site`, the current site:
+
+| Member | WordPress | Value |
+|---|---|---|
+| `site.name` | `bloginfo('name')` | the site name through `wptexturize`, `convert_chars` and `esc_html` |
+| `site.description` | `bloginfo('description')` | the tagline through the same filters |
+| `site.url` | `esc_url(home_url('/'))` | the home page's address |
+| `site.customLogo` | `get_custom_logo()` | the logo's link and image, unescaped; empty without a logo |
+| `site.headerImage` | `get_header_image_tag()` | the header image, unescaped; empty without one |
+| `site.charset` | `get_bloginfo('charset')` | plain text: `UTF-8` when no character set is stored |
+| `site.language` | `get_bloginfo('language')` | plain text: the `WPLANG` option with `_` written `-`, `en-US` when empty |
+
+`request`, the kind of page the request asks for:
+
+| Member | WordPress | Value |
+|---|---|---|
+| `request.singular`, `single`, `page`, `attachment` | `is_singular()`, `is_single()`, `is_page()`, `is_attachment()` | true or false |
+| `request.home`, `frontPage` | `is_home()`, `is_front_page()` | true or false |
+| `request.archive`, `category`, `tag`, `tax`, `author`, `date` | `is_archive()`, `is_category()`, ... `is_date()` | true or false |
+| `request.search`, `notFound`, `paged` | `is_search()`, `is_404()`, `is_paged()` | true or false |
+| `request.pageNumber` | `max(1, get_query_var('paged'))` | the list page shown, a number |
+| `request.searchQuery` | `get_search_query()` | the search text attribute-escaped, printed as it is |
+| `request.searchText` | `get_search_query(false)` | the search text as given, plain text that Qute escapes |
+
+The `theme:` namespace gives the addresses of the active theme's files, each as `esc_url` writes it and printed as it
+is: `{theme:asset('assets/header.png')}` is `get_theme_file_uri()` (the theme's file, else its parent's),
+`{theme:parentAsset('a.png')}` is `get_parent_theme_file_uri()` (always the parent's, the theme's own without a
+parent) and `{theme:templateUri}` is `get_template_directory_uri()`. A path is used as given (`../x` stays, a space is
+written `%20`); only its leading slashes are dropped. The addresses are built on the site's address and follow the
+request's scheme. The theme's files are served by the theme file route ("Theme files").
+
+The page renders in one pass of its shell ("Rendering a page"): the header is marked started before the pass, the
+template renders where the shell first prints `{body}` (a repeated `{body}` prints the same text again), and the
+footer is marked started once the template is done, or when the pass ends if the shell never prints `{body}`. A
+shell that prints `{head}` or `{footer}` twice prints the same markup twice (D18).
 
 ### Body and post classes
 
@@ -972,3 +1044,4 @@ These are read when the application starts:
 | D15 | A Qute file of the theme (a template or `qute/document.html`) that does not parse or fails to render answers 500 with an empty body and an error log naming the theme and the file. WordPress stops on a PHP error in a theme file with its critical-error page. The error is logged once per file and message, not on every request. |
 | D16 | (no longer a difference: reserved and never used) |
 | D17 | (no longer a difference: reserved and never used) |
+| D18 | A shell that prints `{head}` twice prints the whole head twice; WordPress's second `wp_head()` prints only the callbacks that print on every call (the title, the robots meta, the REST, canonical and short links), not the styles it printed already. A shell that prints `{body}` twice prints the template's text twice, rendered once; WordPress runs a template it includes twice again. A page with two heads or two bodies is broken markup in both; QuarkWord keeps one assembled head and one rendered body. |

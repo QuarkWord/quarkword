@@ -591,6 +591,21 @@ class BodyClassesDbTest {
     }
 
     @Test
+    void staticFrontLaterPage() throws Exception {
+        // the static front page asked for as a later list page: the page's classes and the paged ones
+        for (String theme : List.of("qwshellq", "qwcanvas")) {
+            Site site = site(theme, theme);
+            site.option("show_on_front", "\"page\"");
+            site.option("page_on_front", Long.toString(site.contact.value()));
+            assertThat(site.classes("/page/2/"))
+                    .as(theme)
+                    .isEqualTo("home paged wp-singular page-template-default page page-id-" + site.contact.value()
+                            + (theme.equals("qwcanvas") ? " wp-embed-responsive" : "") + " paged-2 page-paged-2"
+                            + " wp-theme-" + theme);
+        }
+    }
+
+    @Test
     void childThemeClasses() throws Exception {
         Site kid = site("qwhybridkid", "qwhybrid");
         assertThat(kid.classes("/"))

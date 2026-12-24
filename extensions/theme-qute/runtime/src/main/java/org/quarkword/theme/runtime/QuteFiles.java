@@ -5,7 +5,6 @@ import io.quarkus.qute.TemplateException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -43,10 +42,10 @@ public class QuteFiles {
     ThemeEngine engine;
 
     /**
-     * The text of {@code file} of {@code theme} rendered with {@code data}; empty, with the failure logged, when the
-     * file cannot be read, does not parse or fails to render.
+     * The text of {@code file} of {@code theme} rendered with {@code data} (a page of the Qute API, {@code QutePage},
+     * or a map); empty, with the failure logged, when the file cannot be read, does not parse or fails to render.
      */
-    public Optional<String> render(InstalledTheme theme, ThemeFile file, Map<String, Object> data) {
+    public Optional<String> render(InstalledTheme theme, ThemeFile file, Object data) {
         Key key = new Key(theme.stylesheet(), file.path());
         Parsed template = parsed.get(key);
         if (template == null) {

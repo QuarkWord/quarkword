@@ -300,6 +300,12 @@ class LinkTagsDbTest {
                     .as("%s static front", theme)
                     .isEqualTo(site.expand(REST + alt("pages/{contact}") + "<link rel=\"canonical\" href=\"{H}/\" />\n"
                             + "<link rel='shortlink' href='{H}/' />\n"));
+            // the static front page asked for as a later list page: its content page 2 is the canonical link
+            assertThat(linkRun(site.page("/page/2/", "")))
+                    .as("%s static front, later page", theme)
+                    .isEqualTo(
+                            site.expand(REST + alt("pages/{contact}") + "<link rel=\"canonical\" href=\"{H}/2/\" />\n"
+                                    + "<link rel='shortlink' href='{H}/' />\n"));
             assertThat(linkRun(site.page("/about/", "")))
                     .as("%s posts page", theme)
                     .isEqualTo(site.expand(REST));

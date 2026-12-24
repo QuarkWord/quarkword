@@ -6,7 +6,7 @@ import io.quarkus.qute.RawString;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashMap;
+import java.security.SecureRandom;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -39,6 +39,10 @@ import org.quarkword.theme.PageContext;
 import org.quarkword.theme.ResolvedTemplate;
 import org.quarkword.theme.TemplateResolver;
 import org.quarkword.theme.ThemeRegistry;
+import org.quarkword.theme.runtime.qute.PageApi;
+import org.quarkword.theme.runtime.qute.PageTokens;
+import org.quarkword.theme.runtime.qute.QutePage;
+import org.quarkword.theme.runtime.qute.QutePage.Kind;
 import org.quarkword.theme.runtime.styles.PrintedStyles;
 
 /**
@@ -53,16 +57,21 @@ import org.quarkword.theme.runtime.styles.PrintedStyles;
  *       template loader takes it off.
  *   <li>A classic theme with no template for the request (its only index an {@code index.php} file, which QuarkWord
  *       never runs) answers an empty page: no document, head or footer.
- *   <li>The body: a block template through {@link BlockTemplateHtml}, the canvas with no template as its heading, a
- *       Qute template rendered with no data.
- *       The blocks render inside the request's render scope, which first notes the page's render context: the
+ *   <li>The blocks render inside the request's render scope, which first notes the page's render context: the
  *       request's site, scheme, host and post-password cookie, and the main loop when the template's blocks render in
- *       it. Before a Qute template renders, the page's header is marked started (WordPress's {@code get_header}), so
- *       the media it prints before the main loop get WordPress's loading attributes.
+ *       it. A block template renders through {@link BlockTemplateHtml}, and the canvas with no template as its
+ *       heading, before anything else, as on WordPress's block canvas.
+ *   <li>The document shell ({@link DocumentShell}) renders once, with the page's roots of the Qute API
+ *       ({@link QutePage}). For a Qute template the page's header is marked started first (WordPress's
+ *       {@code get_header}), so the media the shell prints before the main loop get WordPress's loading attributes;
+ *       the template renders where the shell first prints {@code body} (a repeated {@code body} prints the same text),
+ *       and the page's footer is marked started (WordPress's {@code get_footer}) when it is done, or when the pass ends
+ *       if the shell never prints {@code body}. For {@code head} and {@code footer} the shell prints the page's
+ *       stand-ins ({@link PageTokens}).
  *   <li>Then the head ({@code HeadContributor} beans) and the footer ({@code FooterContributor} beans), so what the
- *       body queued and counted is there when they print. On a classic theme the footer is assembled first, so the
- *       head holds the styles the footer queued, where WordPress's hoist moves them.
- *   <li>Then the document shell ({@link DocumentShell}) around them.
+ *       page queued and counted is there when they print; they take the place of their stand-ins. On a classic theme
+ *       the footer is assembled first, so the head holds the styles the footer queued, where WordPress's hoist moves
+ *       them.
  * </ol>
  *
  * A Qute file that does not parse or fails to render answers 500 with an empty body. Nothing is kept between pages;
@@ -121,6 +130,12 @@ public class ThemePageRenderer implements FrontRenderer {
     @Inject
     BlockRenders renders;
 
+    @Inject
+    PageApi api;
+
+    /** The source of each page's stand-ins for its head and footer. */
+    private final SecureRandom random = new SecureRandom();
+
     /** The render context of a page: the request's part, and the main loop's flag of the template pass. */
     private record PageRendering(
             SiteId site,
@@ -157,21 +172,53 @@ public class ThemePageRenderer implements FrontRenderer {
         }
         Optional<RenderScope> scope = scope();
         scope.ifPresent(s -> s.noteRenderContext(rendering(request, template, current)));
-        if (template instanceof ResolvedTemplate.Qute) {
+        boolean qute = template instanceof ResolvedTemplate.Qute;
+        if (qute) {
             // the Qute template prints the whole page, its header first: WordPress's get_header has run
             scope.ifPresent(RenderScope::startHeader);
         }
-        Optional<String> body = switch (template) {
-            case ResolvedTemplate.Block block -> Optional.of(blockTemplates.html(block, request, shown));
-            case ResolvedTemplate.Canvas canvas -> Optional.of(blockTemplates.noTemplate(shown));
-            case ResolvedTemplate.Qute qute -> quteFiles.render(qute.theme(), qute.file(), Map.of());
-            case ResolvedTemplate.None none -> Optional.of("");
+        // a block template (or the canvas) renders before anything else, as WordPress's block canvas renders it first
+        String blockBody = switch (template) {
+            case ResolvedTemplate.Block block -> blockTemplates.html(block, request, shown);
+            case ResolvedTemplate.Canvas canvas -> blockTemplates.noTemplate(shown);
+            case ResolvedTemplate.Qute ignored -> "";
+            case ResolvedTemplate.None none -> "";
         };
-        if (body.isEmpty()) {
+        PageTokens tokens = PageTokens.create(random);
+        QutePage[] page = new QutePage[1];
+        boolean[] bodyFailed = new boolean[1];
+        page[0] = QutePage.builder()
+                .root("lang", () -> new RawString(languageAttributes()))
+                .root("charset", () -> new RawString(Kses.escAttr(api.charset())))
+                .root("head", tokens::head)
+                .root(
+                        "bodyClass",
+                        () -> new RawString(String.join(" ", bodyClasses.classes(request, shown, List.of()))))
+                .root("bodyOpen", () -> new RawString(""))
+                .root("body", () -> {
+                    if (!(template instanceof ResolvedTemplate.Qute slot)) {
+                        return new RawString(blockBody);
+                    }
+                    // the page's template renders where the shell prints the body, once; then the footer starts
+                    Optional<String> text = quteFiles.render(slot.theme(), slot.file(), page[0].as(Kind.TEMPLATE));
+                    scope.ifPresent(RenderScope::startFooter);
+                    bodyFailed[0] = text.isEmpty();
+                    return new RawString(text.orElse(""));
+                })
+                .root("footer", tokens::footer)
+                .root("site", api::site)
+                .root("request", () -> api.request(request))
+                .build(Kind.SHELL);
+        Optional<String> html = shell.render(theme, page[0]);
+        if (html.isEmpty() || bodyFailed[0]) {
             return failed();
         }
+        if (qute) {
+            // a shell that never printed the body: the page's footer starts when the pass ends
+            scope.ifPresent(RenderScope::startFooter);
+        }
         scope.ifPresent(s -> PrintedStyles.of(s).bodyRendered(s.assets().styles()));
-        PageContext page = new PageContext(
+        PageContext context = new PageContext(
                 request,
                 shown,
                 password == null ? PasswordState.NOT_REQUIRED : password,
@@ -181,26 +228,15 @@ public class ThemePageRenderer implements FrontRenderer {
         String head;
         String footer;
         if (theme.active().blockTheme()) {
-            head = assembler.head(page);
-            footer = assembler.footer(page);
+            head = assembler.head(context);
+            footer = assembler.footer(context);
         } else {
             // a classic theme's head holds what the footer queued too, as WordPress's hoist moves it there
-            footer = assembler.footer(page);
-            head = assembler.head(page);
+            footer = assembler.footer(context);
+            head = assembler.head(context);
         }
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("lang", new RawString(languageAttributes()));
-        data.put("charset", new RawString(charset()));
-        data.put("head", new RawString(head));
-        data.put("bodyClass", new RawString(String.join(" ", bodyClasses.classes(request, shown, List.of()))));
-        data.put("bodyOpen", new RawString(""));
-        data.put("body", new RawString(body.get()));
-        data.put("footer", new RawString(footer));
-        Optional<String> html = shell.render(theme, data);
-        if (html.isEmpty()) {
-            return failed();
-        }
-        return new FrontAnswer(request.status(), Map.of(), html.get().getBytes(StandardCharsets.UTF_8));
+        String filled = tokens.fill(html.get(), head, footer);
+        return new FrontAnswer(request.status(), Map.of(), filled.getBytes(StandardCharsets.UTF_8));
     }
 
     /** A theme file that failed: 500 and an empty body (the error is logged where it failed). */
@@ -209,22 +245,11 @@ public class ThemePageRenderer implements FrontRenderer {
     }
 
     /**
-     * WordPress's {@code language_attributes()} for an HTML page: {@code lang="..."} from {@code get_bloginfo('language')},
-     * the site's {@code WPLANG} option ({@code en_US} when PHP reads it as empty) with {@code _} written {@code -},
-     * attribute-escaped.
+     * WordPress's {@code language_attributes()} for an HTML page: {@code lang="..."} from {@code get_bloginfo('language')}
+     * ({@link PageApi#language()}), attribute-escaped.
      */
     private String languageAttributes() {
-        String locale = site.options().string("WPLANG", "");
-        if (locale.isEmpty() || locale.equals("0")) {
-            locale = "en_US";
-        }
-        return "lang=\"" + Kses.escAttr(locale.replace('_', '-')) + "\"";
-    }
-
-    /** {@code bloginfo('charset')}: the site's {@code blog_charset} option, {@code UTF-8} when empty, escaped. */
-    private String charset() {
-        String charset = site.options().string("blog_charset", "");
-        return Kses.escAttr(charset.isEmpty() ? "UTF-8" : charset);
+        return "lang=\"" + Kses.escAttr(api.language()) + "\"";
     }
 
     /** The request's render scope; empty outside a request and outside any render. */

@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 import java.util.Optional;
 import org.quarkword.theme.ActiveThemeView;
 import org.quarkword.theme.InstalledTheme;
@@ -18,9 +17,10 @@ import org.quarkword.theme.runtime.qute.ThemeEngine;
 /**
  * The document around a page: the active theme's {@code qute/document.html}, else its parent's, else QuarkWord's own
  * shell, which prints the bytes of WordPress's block canvas ({@code template-canvas.php}), each parsed with the theme
- * engine ({@link ThemeEngine}). Each is rendered with the page's data: {@code lang} (the {@code html} element's
- * language attribute), {@code charset}, {@code head}, {@code bodyClass}, {@code bodyOpen}, {@code body} and
- * {@code footer}, every value already escaped as WordPress escapes it there.
+ * engine ({@link ThemeEngine}). Each is rendered once per page with the page's roots of the Qute API (a
+ * {@code QutePage} of the shell's kind): {@code lang} (the {@code html} element's language attribute),
+ * {@code charset}, {@code head}, {@code bodyClass}, {@code bodyOpen}, {@code body}, {@code footer}, {@code site} and
+ * {@code request}, every value that stands for markup already escaped as WordPress escapes it there.
  */
 @ApplicationScoped
 public class DocumentShell {
@@ -52,10 +52,10 @@ public class DocumentShell {
     }
 
     /**
-     * The page: the shell of {@code theme} (its own, its parent's, else the built-in) rendered with {@code data};
-     * empty, with an error logged, when the theme's shell does not parse or fails to render.
+     * The page: the shell of {@code theme} (its own, its parent's, else the built-in) rendered with {@code data} (the
+     * page's roots); empty, with an error logged, when the theme's shell does not parse or fails to render.
      */
-    public Optional<String> render(ActiveThemeView theme, Map<String, Object> data) {
+    public Optional<String> render(ActiveThemeView theme, Object data) {
         for (InstalledTheme installed : theme.chain()) {
             Optional<ThemeFile> file = installed.file(FILE);
             if (file.isPresent()) {

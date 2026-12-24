@@ -32,7 +32,7 @@ class ThemeEngineTest {
     /** What the stand-in {@code do_blocks} was asked to render. */
     private final List<String> rendered = new CopyOnWriteArrayList<>();
 
-    private final ThemeEngine engine = new ThemeEngine(new BlocksNamespace(renders()));
+    private final ThemeEngine engine = new ThemeEngine(new BlocksNamespace(renders()), new ThemeNamespace(null, null));
 
     @Test
     void engineReachesOnlyTheApi() {

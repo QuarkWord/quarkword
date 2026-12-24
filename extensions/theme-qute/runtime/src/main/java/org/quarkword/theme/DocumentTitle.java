@@ -169,8 +169,11 @@ public class DocumentTitle {
         return WpDates.mysql2date(format, mysql, true, zone, DateLocale.enUs()).orElse("");
     }
 
-    /** {@code get_bloginfo(..., 'display')}'s filters: {@code wptexturize}, {@code convert_chars}, {@code esc_html}. */
-    private String display(String value) {
+    /**
+     * {@code get_bloginfo(..., 'display')}'s filters, as {@code bloginfo()} prints a value: {@code wptexturize},
+     * {@code convert_chars}, {@code esc_html}.
+     */
+    public String display(String value) {
         return Kses.escAttr(Formatting.convertChars(texturize(value)));
     }
 

@@ -66,7 +66,9 @@ import org.quarkword.theme.runtime.head.SiteIcon;
 import org.quarkword.theme.runtime.head.TitleTag;
 import org.quarkword.theme.runtime.head.ViewportMeta;
 import org.quarkword.theme.runtime.qute.BlocksNamespace;
+import org.quarkword.theme.runtime.qute.PageApi;
 import org.quarkword.theme.runtime.qute.ThemeEngine;
+import org.quarkword.theme.runtime.qute.ThemeNamespace;
 import org.quarkword.theme.runtime.styles.BlockCanvasStyles;
 import org.quarkword.theme.runtime.styles.BlockRegistryOrder;
 import org.quarkword.theme.runtime.styles.HoistedStyles;
@@ -121,6 +123,8 @@ class ThemeQuteProcessor {
                 QuteFiles.class,
                 ThemeEngine.class,
                 BlocksNamespace.class,
+                ThemeNamespace.class,
+                PageApi.class,
                 ActiveThemeGlobalSettings.class,
                 HeadContributor.class,
                 FooterContributor.class,
