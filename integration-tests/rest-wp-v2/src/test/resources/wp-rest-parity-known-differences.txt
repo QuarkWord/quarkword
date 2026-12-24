@@ -367,9 +367,10 @@ f10 req2:body:/content/rendered D51 the menu's navigation link: WordPress render
 f10 req5:body:/content/rendered D51 the menu's navigation link (embed context): WordPress renders the core block, QuarkWord without the core-blocks module renders nothing
 f10 req6:body:/3/content/rendered D51 the menu's navigation link (edit context): WordPress renders the core block, QuarkWord without the core-blocks module renders nothing
 f10 req7:body:/content/rendered D51 the menu's navigation link (edit context): WordPress renders the core block, QuarkWord without the core-blocks module renders nothing
-# D52, D53 (f05): no core, theme or wordpress.org patterns; the core pattern categories with QuarkWord's descriptions.
-none * D52 f05 turns WordPress's core patterns off and uses a theme without patterns, and the harness has no network for wordpress.org's, so both sides list the test patterns only
-f05 req8:body:/*/description D53 the core pattern categories: WordPress's descriptions; QuarkWord's own
+# D52, D53 (f05): no wordpress.org patterns; this application has neither the core data nor a theme module, so the
+# core pattern categories carry QuarkWord's descriptions.
+none * D52 f05 turns WordPress's core patterns off and uses a theme without patterns, as this application has no core data and no theme module, and the harness has no network for wordpress.org's, so both sides list the test patterns only
+f05 req8:body:/*/description D53 the core pattern categories without the core data: WordPress's descriptions; QuarkWord's own
 # D54 (f06): without the theme module (this application), one theme only, the synthetic quarkword: alice's lists of
 # every installed theme and the items of the others.
 f06 req14:header:x-wp-total D54 alice's full list: WordPress counts every installed theme (4); QuarkWord without a theme module has the synthetic theme only
@@ -389,7 +390,7 @@ none * D55 the proxy's allow-list, untrusted filter, own-site refusal and defaul
 
 # D53, D60 (f09): inside the preload map, the entries show the differences their routes show elsewhere: the pattern
 # category descriptions and the active theme's user global styles link with its curie.
-f09 req*:body:/~1wp~1v2~1block-patterns~1categories/body/*/description D53 the preloaded core pattern categories: WordPress's descriptions; QuarkWord's own
+f09 req*:body:/~1wp~1v2~1block-patterns~1categories/body/*/description D53 the preloaded core pattern categories without the core data: WordPress's descriptions; QuarkWord's own
 f09 req*:body:/~1wp~1v2~1themes*/body/0/_links/wp:user-global-styles D60 the preloaded active theme: WordPress links (and creates on this read) its user global styles post; QuarkWord links it only when the post exists and never writes on a read
 f09 req*:body:/~1wp~1v2~1themes*/body/0/_links/curies D60 the preloaded active theme: WordPress's curie comes with its wp:user-global-styles link; QuarkWord's classic theme record has no wp: link without that post, and so no curie
 
