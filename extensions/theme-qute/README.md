@@ -1009,7 +1009,8 @@ while they render (`AssetCollector.addSupportStyle`) print in the head at their 
 Nothing of one request's queue, inline CSS or printed handles reaches another request.
 
 A block theme's page that a Qute template prints gets the head WordPress prints before the content renders:
-`wp-img-auto-sizes-contain`, `wp-block-library` and the theme's declared styles. The block styles the content queued
+`wp-img-auto-sizes-contain`, `wp-block-library`, `classic-theme-styles` when neither the theme nor its parent has a
+`theme.json`, and the theme's declared styles. The block styles the content queued
 print in the footer as late styles (`wp_footer` priority 20, `print_late_styles`): each handle the head did not print,
 in queue order. The handles the content queued may print inline, as WordPress's `wp_maybe_inline_styles` runs again
 at `wp_footer` priority 1 with a fresh budget over every queued stylesheet that still has its file: the ones the head

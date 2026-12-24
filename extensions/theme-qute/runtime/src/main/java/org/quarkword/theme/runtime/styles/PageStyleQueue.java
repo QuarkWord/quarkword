@@ -58,15 +58,19 @@ public class PageStyleQueue {
     }
 
     /**
-     * The style queue at {@code wp_head} 8 of a block theme's page printed by a Qute template: WordPress prints that
-     * head before the content renders, so only what its hooks queue is there: {@code wp-img-auto-sizes-contain},
-     * {@code wp-block-library} and the active theme's declared styles. The handles the content queues print as late
-     * styles in the footer; the block-support styles it stores are not printed.
+     * The style queue at {@code wp_head} 8 of the block theme's page {@code page} printed by a Qute template: WordPress
+     * prints that head before the content renders, so only what its hooks queue is there:
+     * {@code wp-img-auto-sizes-contain}, {@code wp-block-library}, {@code classic-theme-styles} when neither the theme
+     * nor its parent has a {@code theme.json}, and the active theme's declared styles. The handles the content queues
+     * print as late styles in the footer; the block-support styles it stores are not printed.
      */
-    public List<String> slotQueue() {
+    public List<String> slotQueue(PageContext page) {
         Set<String> queue = new LinkedHashSet<>();
         queue.add(AssetCollector.AUTO_SIZES_HANDLE);
         queue.add(BLOCK_LIBRARY);
+        if (!page.theme().themeJsonLists().present()) {
+            queue.add(HoistedStyles.CLASSIC_THEME_STYLES);
+        }
         queue.addAll(themeStyles.handles());
         return List.copyOf(queue);
     }

@@ -22,8 +22,9 @@ import org.quarkword.security.SystemIdentity;
  *
  * <ul>
  *   <li>a block theme whose page a Qute template prints: the head holds only what WordPress's head queues before the
- *       content renders; the block styles the content queued print as late styles in the footer, and the block-support
- *       styles it stored are not printed at all;
+ *       content renders (the classic theme styles after the block library when the theme has no {@code theme.json});
+ *       the block styles the content queued print as late styles in the footer, and the block-support styles it
+ *       stored are not printed at all;
  *   <li>a classic theme with a {@code theme.json} whose page is a block template of the database: the blocks' styles
  *       in the head in the order they rendered, the blank lines of the hoist after the block library, and the stored
  *       block-support styles and the duotone styles just before {@code </head>};
@@ -63,6 +64,7 @@ class MixedLayoutsDbTest {
     static final QuarkusExtensionTest app = ThemeApp.with(
                     jar -> {
                         PageSites.theme(jar, "qwhybrid", Map.of("qute/single.html", PROBE));
+                        PageSites.theme(jar, "qwpatterns", Map.of("qute/single.html", PROBE));
                         PageSites.theme(jar, "qwclassicjson", Map.of());
                         PageSites.theme(jar, "qwcanvas", Map.of("quarkword-theme.json", WITH_BLOCK_STYLES));
                         PageSites.theme(
@@ -105,6 +107,20 @@ class MixedLayoutsDbTest {
         String footer = text.substring(text.indexOf("</figure>"), text.indexOf("</body>"));
         assertThat(footer).endsWith(HeadLines.block(h, "paragraph") + HeadLines.block(h, "image"));
         assertThat(text).doesNotContain("core-block-supports", "wp-elements-1 a:where");
+    }
+
+    @Test
+    void blockThemeWithoutThemeJsonQutePage() throws Exception {
+        // a block theme without a theme.json: WordPress's head queues the classic theme styles after the block library
+        PageSites.Site site = sites().site("qwpatterns");
+        String h = site.home;
+        RawHttp.Answer page = site.get(SINGLE, "");
+        assertThat(PageSites.head(page, "<head>\n\t<meta charset=\"UTF-8\" />\n\t"))
+                .isEqualTo(HeadLines.ROBOTS
+                        + HeadLines.AUTO
+                        + HeadLines.library(h)
+                        + HeadLines.classicThemeStyles(h)
+                        + links(site));
     }
 
     @Test

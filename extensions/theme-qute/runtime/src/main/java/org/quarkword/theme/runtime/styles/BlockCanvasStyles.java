@@ -16,9 +16,10 @@ import org.quarkword.theme.PageContext;
  * The styles the head of a block theme's canvas page prints at {@code wp_head} priority 8, as WordPress prints them
  * once the blocks have rendered: the duotone support's block rules are stored in the {@code block-supports} store
  * first (WordPress's {@code wp_enqueue_scripts} 9), then the queue of {@link PageStyleQueue} is printed through
- * {@link StylePrinter}, with the configured inline budget. The stored styles' CSS and the {@code wp-img-auto-sizes-contain}
- * CSS are added to their handles as the head's hooks add them; the auto-sizes CSS is printed once, whether the
- * content filters already queued it or not. The printed handles are kept in the request's {@link PrintedStyles}.
+ * {@link StylePrinter}, with the configured inline budget. The stored styles' CSS and the
+ * {@code wp-img-auto-sizes-contain} CSS are added to their handles as the head's hooks add them; the auto-sizes CSS
+ * is printed once, whether the content filters already queued it or not. The printed handles are kept in the
+ * request's {@link PrintedStyles}.
  * Outside a request and outside any render nothing was rendered, and the head prints {@code ""}.
  */
 @ApplicationScoped
@@ -59,9 +60,9 @@ public class BlockCanvasStyles {
     }
 
     /**
-     * The style markup of a block theme's page printed by a Qute template ({@link PageStyleQueue#slotQueue()}): the
-     * handles its content queued are left for the footer's late styles; {@code ""} outside a request and outside any
-     * render.
+     * The style markup of a block theme's page printed by a Qute template
+     * ({@link PageStyleQueue#slotQueue(PageContext)}): the handles its content queued are left for the footer's late
+     * styles; {@code ""} outside a request and outside any render.
      */
     public String slotHead(PageContext page) {
         RenderScope scope;
@@ -73,7 +74,7 @@ public class BlockCanvasStyles {
         }
         AssetCollector assets = scope.assets();
         PrintedStyles printed = PrintedStyles.of(scope);
-        List<String> handles = queue.slotQueue();
+        List<String> handles = queue.slotQueue(page);
         Map<String, List<String>> added = new LinkedHashMap<>();
         if (assets.inlineStyles(AssetCollector.AUTO_SIZES_HANDLE).isEmpty()) {
             added.put(AssetCollector.AUTO_SIZES_HANDLE, List.of(AssetCollector.AUTO_SIZES_CSS));
