@@ -108,6 +108,16 @@ public final class Formatting {
     }
 
     /**
+     * {@code ent2ncr}: each named character reference WordPress knows (the HTML 4 names, {@code &brkbar;},
+     * {@code &hibar;} and {@code &die;}) written as its numeric reference, {@code &amp;} as {@code &#38;} and
+     * {@code &nbsp;} as {@code &#160;}; names match exactly, case included, with their {@code ;}. Every other text
+     * is kept ({@code &apos;}, {@code &AMP;}, {@code &amp} without {@code ;}, numeric references).
+     */
+    public static String ent2ncr(String text) {
+        return Ent2Ncr.apply(Objects.requireNonNull(text, "text"));
+    }
+
+    /**
      * {@code capital_P_dangit} with WordPress's English opening curly double quote ({@code &#8220;}). See
      * {@link #capitalPDangit(String, CapitalPMode, TexturizeStrings)}.
      */

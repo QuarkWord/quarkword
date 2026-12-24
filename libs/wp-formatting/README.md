@@ -1,6 +1,6 @@
 # quarkword-lib-wp-formatting
 
-WordPress's text formatters for plain Java: `wpautop`, `wptexturize`, `convert_smilies`, `convert_chars`,
+WordPress's text formatters for plain Java: `wpautop`, `wptexturize`, `convert_smilies`, `convert_chars`, `ent2ncr`,
 `capital_P_dangit`, `force_balance_tags`, `wp_trim_words`, `wp_html_excerpt`, `excerpt_remove_footnotes`, the excerpt
 `wp_trim_excerpt` builds, `wp_html_split` and `wp_replace_in_html_tags`, with the output of WordPress 7.1.3, odd cases
 included. Immutable, thread-safe, no global state, settings as arguments and builders instead of options and filters.
@@ -98,6 +98,7 @@ String cut = Excerpts.htmlExcerpt("<b>Hello</b> &amp; world", 8, "...");   // "H
 | `Smilies.Builder.imageBaseUrl` | `includes_url('images/smilies/')` |
 | `Smilies.codes()` | the keys of the default `$wpsmiliestrans` |
 | `Formatting.convertChars` | `convert_chars` |
+| `Formatting.ent2ncr` | `ent2ncr`: the HTML 4 named references, `&brkbar;`, `&hibar;` and `&die;` as numeric ones |
 | `Formatting.capitalPDangit(text, mode[, strings])` | `capital_P_dangit` |
 | `CapitalPMode.forFilter(name)` | the `current_filter()` test in `capital_P_dangit` |
 | `Formatting.forceBalanceTags` | `force_balance_tags` |
