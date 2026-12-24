@@ -43,9 +43,7 @@ import org.quarkword.security.SystemIdentity;
  * inline budget of 0, as the application is configured here), without its {@code global-styles} element (exactly the
  * bytes from {@code <style id="global-styles-inline-css">} through its {@code </style>} and the one line feed
  * after it),
- * which is not printed yet. On {@code qwpatterns}, a block theme without a {@code theme.json}, the part compared is the
- * one the block styles print in: the styles from the auto-sizes style through the block library's link. The host and
- * the post's date are this test's own.
+ * which is not printed yet. The host and the post's date are this test's own.
  */
 class ThemeBlockStylesDbTest {
 
@@ -132,10 +130,26 @@ class ThemeBlockStylesDbTest {
         return "<link rel=\"https://api.w.org/\" href=\"" + h + "/wp-json/\" />";
     }
 
-    /** The head's styles of a {@code qwpatterns} page whose blocks queued {@code blocks}, through the library. */
-    static String patternsStyles(String h, String blocks) {
-        return BLOCK_THEME_START + blocks + library(h);
+    /**
+     * The head of a {@code qwpatterns} page whose blocks queued {@code blocks}: a block theme without a
+     * {@code theme.json}, so the classic theme styles follow the block library.
+     */
+    static String patternsHead(String h, String blocks) {
+        return patternsHead(h, blocks, "");
     }
+
+    /** As {@link #patternsHead(String, String)}, with the stored block-support styles {@code supports}. */
+    static String patternsHead(String h, String blocks, String supports) {
+        return BLOCK_THEME_START + blocks + library(h) + classicThemeStyles(h) + supports + skipLink(h) + api(h);
+    }
+
+    static final String GROUP_SUPPORTS = "<style id=\"core-block-supports-inline-css\">\n"
+            + ".wp-container-core-group-is-layout-c1359bfd > :where(:not(.alignleft):not(.alignright)"
+            + ":not(.alignfull)){max-width:500px;margin-left:auto !important;margin-right:auto !important;}"
+            + ".wp-container-core-group-is-layout-c1359bfd > .alignwide{max-width:500px;}"
+            + ".wp-container-core-group-is-layout-c1359bfd .alignfull{max-width:none;}\n"
+            + "/*# sourceURL=core-block-supports-inline-css */\n"
+            + "</style>\n";
 
     static String list(String className) {
         return "<!-- wp:list {\"className\":\"" + className + "\"} --><ul class=\"wp-block-list " + className
@@ -153,12 +167,12 @@ class ThemeBlockStylesDbTest {
         // a block theme: the file index (a paragraph), then a saved index with lists
         PageSites.Site none = sites().site("qwpatterns");
         String h = none.home;
-        assertThat(blockStyles(none.get("/", ""))).isEqualTo(patternsStyles(h, block(h, "paragraph")));
+        assertThat(head(none.get("/", ""))).isEqualTo(patternsHead(h, block(h, "paragraph")));
 
         PageSites.Site checked = sites().site("qwpatterns");
         checked.template("qwpatterns", "index", list("is-style-qwp-check"));
         RawHttp.Answer page = checked.get("/", "");
-        assertThat(blockStyles(page)).isEqualTo(patternsStyles(checked.home, block(checked.home, "list") + LIST_CSS));
+        assertThat(head(page)).isEqualTo(patternsHead(checked.home, block(checked.home, "list") + LIST_CSS));
         assertThat(page.text()).contains("<div class=\"wp-site-blocks\">" + listHtml("is-style-qwp-check") + "</div>");
 
         // two lists of the style and one of the style without CSS: the CSS once
@@ -167,14 +181,26 @@ class ThemeBlockStylesDbTest {
                 "qwpatterns",
                 "index",
                 list("is-style-qwp-check") + "\n" + list("is-style-qwp-plain") + "\n" + list("is-style-qwp-check"));
-        assertThat(blockStyles(twice.get("/", "")))
-                .isEqualTo(patternsStyles(twice.home, block(twice.home, "list") + LIST_CSS));
+        assertThat(head(twice.get("/", ""))).isEqualTo(patternsHead(twice.home, block(twice.home, "list") + LIST_CSS));
+
+        // with a constrained group: the classic theme styles before the stored block-support styles
+        PageSites.Site grouped = sites().site("qwpatterns");
+        grouped.template(
+                "qwpatterns",
+                "index",
+                "<!-- wp:group {\"layout\":{\"type\":\"constrained\",\"contentSize\":\"500px\"}} --><div"
+                        + " class=\"wp-block-group\"><!-- wp:paragraph --><p>in</p><!-- /wp:paragraph --></div>"
+                        + "<!-- /wp:group -->" + list("is-style-qwp-check"));
+        String g = grouped.home;
+        assertThat(head(grouped.get("/", "")))
+                .isEqualTo(patternsHead(
+                        g, block(g, "paragraph") + block(g, "group") + block(g, "list") + LIST_CSS, GROUP_SUPPORTS));
 
         // a list of a style nobody registered: its class as saved, and the CSS, since a list rendered
         PageSites.Site other = sites().site("qwpatterns");
         other.template("qwpatterns", "index", list("is-style-qwp-other"));
         RawHttp.Answer otherPage = other.get("/", "");
-        assertThat(blockStyles(otherPage)).isEqualTo(patternsStyles(other.home, block(other.home, "list") + LIST_CSS));
+        assertThat(head(otherPage)).isEqualTo(patternsHead(other.home, block(other.home, "list") + LIST_CSS));
         assertThat(otherPage.text()).contains(listHtml("is-style-qwp-other"));
 
         // a classic theme: the CSS on the list's handle among the content's styles, after the block library
@@ -289,16 +315,6 @@ class ThemeBlockStylesDbTest {
     static String head(RawHttp.Answer answer) {
         assertThat(answer.status()).isEqualTo(200);
         return PageSites.head(answer, "<head>\n");
-    }
-
-    /** A block theme's head up to the block library's link, which ends it here. */
-    static String blockStyles(RawHttp.Answer answer) {
-        String head = head(answer);
-        String library = "id='wp-block-library-css'";
-        if (head.indexOf(library) < 0) {
-            throw new AssertionError("no block library in " + head);
-        }
-        return head.substring(0, head.indexOf("\n", head.indexOf(library)) + 1);
     }
 
     /** A classic page's styles from the block library's link through the classic theme styles' link. */

@@ -17,7 +17,8 @@ import org.quarkword.theme.ResolvedTemplate;
  *   <li>{@code wp-img-auto-sizes-contain}, first on every page, content or not;
  *   <li>the handles the request's rendering queued, in the order they were first queued (the empty-template alert's
  *       style before the blocks');
- *   <li>then what the {@code wp_enqueue_scripts} callbacks queue, in their order: {@code wp-block-library}; the stored
+ *   <li>then what the {@code wp_enqueue_scripts} callbacks queue, in their order: {@code wp-block-library};
+ *       {@code classic-theme-styles} when neither the theme nor its parent has a {@code theme.json}; the stored
  *       styles with CSS ({@code core-block-supports}, then {@code wp-style-engine-{store}}); the skip link's style
  *       {@code wp-block-template-skip-link} when the page's block template has content (the empty-template alert
  *       counts, a template without a {@code main} too); the active theme's declared styles.
@@ -36,12 +37,18 @@ public class PageStyleQueue {
     @Inject
     ThemeStyleSource themeStyles;
 
-    /** The style queue at {@code wp_head} 8 of the block canvas page {@code page}, whose rendering used {@code assets}. */
+    /**
+     * The style queue at {@code wp_head} 8 of the block canvas page {@code page}, whose rendering used
+     * {@code assets}.
+     */
     public List<String> canvasQueue(PageContext page, AssetCollector assets) {
         Set<String> queue = new LinkedHashSet<>();
         queue.add(AssetCollector.AUTO_SIZES_HANDLE);
         queue.addAll(assets.styles());
         queue.add(BLOCK_LIBRARY);
+        if (!page.theme().themeJsonLists().present()) {
+            queue.add(HoistedStyles.CLASSIC_THEME_STYLES);
+        }
         queue.addAll(assets.storedStyleCss().keySet());
         if (templateHasContent(page)) {
             queue.add(SKIP_LINK);

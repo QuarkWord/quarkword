@@ -993,10 +993,11 @@ the head prints the page's style queue at `wp_head` priority 8, as WordPress's `
 - then the handles the page's rendering queued, in the order they were first queued: the empty-template alert's style,
   then each block's styles as the block finished rendering (inner blocks before the block around them), a handle of
   another block library among them where it was queued;
-- then what WordPress's `wp_enqueue_scripts` callbacks queue, in their order: `wp-block-library`; the stored styles with
-  CSS (`core-block-supports`, with the duotone support's block rules after the other stored rules, then
-  `wp-style-engine-{store}`); `wp-block-template-skip-link` when the page's block template has content, whether a skip
-  link printed or not (no `main` element), the empty-template alert included; then the theme's declared styles.
+- then what WordPress's `wp_enqueue_scripts` callbacks queue, in their order: `wp-block-library`;
+  `classic-theme-styles` when neither the theme nor its parent has a `theme.json` (as on a classic theme's page); the
+  stored styles with CSS (`core-block-supports`, with the duotone support's block rules after the other stored rules,
+  then `wp-style-engine-{store}`); `wp-block-template-skip-link` when the page's block template has content, whether a
+  skip link printed or not (no `main` element), the empty-template alert included; then the theme's declared styles.
 
 A handle already queued keeps its first place. The queue prints through `StylePrinter` with the configured inline
 budget; the printed handles are kept in the request's render scope, so a later print of the same page skips them.
