@@ -32,10 +32,11 @@ implementation and may change.
 ### The WordPress core data
 
 The core data is WordPress's own: every core `block.json`, the icon library's SVG files, the social link services,
-the playlist templates, the list of core style handles and the core blocks' registration order, from the SHA-256
-pinned WordPress 7.1.3 release. It is licensed under the GPL, so this Apache-licensed module neither contains nor
-depends on it. The data jar `org.quarkword:quarkword-wp-core-assets` carries it (built by the `quarkword-themes`
-repository; not yet published to a Maven repository), and the module reads it from the class path under
+the playlist templates, the list of core style handles, the core blocks' registration order, and the core block
+patterns and pattern categories, from the SHA-256 pinned WordPress 7.1.3 release. It is licensed under the GPL, so
+this Apache-licensed module neither contains nor depends on it. The data jar `org.quarkword:quarkword-wp-core-assets`
+carries it (built by the `quarkword-themes` repository; not yet published to a Maven repository), and the module
+reads it from the class path under
 `org/quarkword/wpcoreassets/7.1.3/`: `index.txt` lists every file, `wp-includes/` mirrors the files of the release,
 and `data/` holds the data WordPress keeps in PHP source, converted to JSON and HTML.
 
@@ -54,6 +55,7 @@ An application decides whether it ships the data jar. Without it:
 - a saved core block renders as WordPress renders a block of an unregistered type: its saved HTML, which is empty
   for a dynamic block such as `<!-- wp:latest-posts /-->`;
 - the style registry counts every handle as registered, as blocks-render's default does;
+- no core pattern is registered, and the core pattern categories keep the blocks module's descriptions;
 - the data beans are empty.
 
 In a native image, every file the index lists is held as a resource when the data jar is on the class path at build
@@ -94,6 +96,26 @@ theme module can print the same bytes; see its README ("Template tags").
 
 The data is trusted: it comes from the pinned, hash-checked release, and the icons are still sanitised as
 WordPress sanitises them before anything prints them. Lookups only look names up, so no name reaches a file path.
+
+### Core patterns and pattern categories
+
+With the core data, the module registers WordPress's eleven core block patterns (`core/query-standard-posts`,
+`core/query-medium-posts`, `core/query-small-posts`, `core/query-grid-posts`, `core/query-large-title-posts`,
+`core/query-offset-posts`, `core/navigation-overlay`, `core/navigation-overlay-black-bg`,
+`core/navigation-overlay-accent-bg`, `core/navigation-overlay-centered`,
+`core/navigation-overlay-centered-with-extras`) through `CorePatternSource`, a `SitePatternSource` of order 0 (blocks
+module): they come first in the pattern registry, before the active theme's patterns and the application's, each with
+its title, categories and block types and the source `core`, for every site whose active theme supports
+`core-block-patterns`. Every theme does, unless its declaration removes the support (`removeSupports`, theme module);
+then the site has none, as WordPress registers none when a theme removes the support. The support is read on every
+call, so each site sees its own. A pattern's markup is the pattern file's, in English, given the block-hooks pass of
+WordPress's pattern registry each time it is read (blocks-render), as WordPress gives it when it reads a pattern: the
+REST API and the pattern block both see it.
+
+`CorePatternCategories` (a `BlockPatternCategoryProvider` of order 1) gives the 21 core pattern categories WordPress's
+labels and descriptions, replacing in place those the blocks module registers first with descriptions of its own.
+WordPress registers its categories whatever the theme supports, and so does the module. Neither registers anything
+without the data. WordPress also loads patterns from wordpress.org; QuarkWord never does (rest-wp-v2 D52).
 
 ### Registered style handles
 
@@ -949,10 +971,12 @@ no-results and total) each build the query from the block context's `query` and 
   `wpautop`, texturize or other content filter runs: a post's content chain does that around the block.
 - `core/pattern` (`PatternRenderer`): the blocks of the pattern of the `BlockPatternRegistry` its `slug` names
   (exactly), in place of the block, with no wrapper; a slug PHP calls empty, or one naming no registered pattern,
-  writes nothing. WordPress's core patterns and a theme's patterns are not registered before the theme engine (D75).
+  writes nothing. The registry holds the core patterns (with the core data, "Core patterns and pattern categories"),
+  the active theme's patterns (with the theme module) and the application's.
   The block is guarded by its slug for the request; the guarded copy writes nothing, where a debug install of
   WordPress that displays errors prints a "block rendering halted" message. The registered markup gets the
-  block-hooks pass the pattern registry runs, is rendered with `do_blocks`, and the rendered markup then gets
+  block-hooks pass the pattern registry runs once (a core or theme pattern when its source makes its markup, an
+  application bean's pattern here), is rendered with `do_blocks`, and the rendered markup then gets
   `autoembed`; no shortcode or other content filter runs.
 - `core/template-part` (`TemplatePartRenderer`): `<tag wrapper>content</tag>` for the template part its `slug`
   names. The `slug` must be a text, and the `theme` the active stylesheet exactly, or the stylesheet the active theme
@@ -1486,7 +1510,9 @@ blocks module's, and the oEmbed limit blocks-render's:
 - The deployment tests take the data from `testing/wp-core-blocks` (the same extractor, run at build time) and check
   the 115 core types (each its `block.json` with its handles, in WordPress's registration order), every icon against
   WordPress's icon registry, the style registry of a classic theme, and that every data file is a native-image
-  resource.
+  resource. `CorePatternsDbTest` checks the core patterns first in the registry, none without `core-block-patterns`,
+  the categories' labels and descriptions, a pattern block rendering a core pattern, and one block-hooks pass over a
+  core pattern's markup.
 - Each content block has hand tests of its own (`<Block>Test`, and `<Block>DbTest` where it reads posts or
   attachments, on PostgreSQL and MySQL), with values taken from WordPress 7.1.3 runs. `HostileAttributesTest` checks
   that no saved attribute adds an element, an attribute or a CSS declaration WordPress would not write, and
@@ -1725,7 +1751,7 @@ blocks module's, and the oEmbed limit blocks-render's:
 | D72 | The rss block writes nothing, as QuarkWord fetches no outbound feed in this version; WordPress fetches the feed and lists its items, or writes an error notice visitors see when the fetch fails or the feed is empty. A `feedURL` that is the site's own address writes WordPress's notice on both, as no fetch is involved. |
 | D73 | loginout's `displayLoginAsForm` for a visitor renders the log-in link, keeping WordPress's `has-login-form` class; the link follows `redirectToCurrent`, where WordPress's form always returns to the current address (its hidden `redirect_to`). QuarkWord signs users in through its identity provider, never through a front-end password form; WordPress prints `wp_login_form` (a form posting a user name and password to `wp-login.php`). The log-out link carries no `_wpnonce`, where WordPress adds a per-user nonce that its `wp-login.php` checks before it signs the user out. |
 | D74 | (no longer a difference: reserved and never used; the log-in and log-out links keep WordPress's `wp-login.php` addresses, D73) |
-| D75 | A pattern block naming one of WordPress's core patterns (`core/query-standard-posts` and the like) or a theme's pattern renders nothing: neither is registered before the theme engine reads them (rest-wp-v2 D52). WordPress registers its core patterns and the active theme's patterns, and renders them. |
+| D75 | (no longer a difference: the core patterns come from the core data and the active theme's patterns from the theme module, and a pattern block renders them as WordPress does) |
 | D76 | Without the theme module (`quarkword-theme-qute`), a template part found only as a theme file (`parts/<slug>.html`) renders nothing: the default `TemplatePartFiles` answers none. WordPress renders the file's blocks in the file's area. With the theme module, the active theme's part files render as in WordPress (that module's differences apply). A part stored in the database renders as in WordPress, and wins over the file in both. |
 | D77 | A site title or site tagline `level` other than the JSON integer 0 that PHP does not read as an integer from 1 to 6 renders the block's default tag (`h1` for the title, `p` for the tagline), as post titles do (D36); WordPress writes the tag it gets (`<h7>`, `<h-1>`, `<h10>` for `"1e1"`, `<h9223372036854775807>`, `<h-9223372036854775808>` for `9223372036854775808`, and `<h0>` for `"0"`, `0.0`, `-0.0` and `1e400`). |
 | D78 | The blocks inside a navigation (its own inner blocks), a navigation link and a navigation submenu are rendered once. WordPress renders them twice and keeps the second output, so its work doubles with each level of nesting: a link inside 15 nested links or submenus is rendered 32,768 times. QuarkWord's output differs only where the discarded render leaves a trace: an id from `wp_unique_id` (a search inside a navigation, a link or a submenu, and every such id after it on the page), the first image's `fetchpriority` and the lazy-loading count, the name counter of a navigation nested in them, the order of the script modules when a navigation nested in a navigation's own blocks becomes interactive by them (it queues the navigation's module before the modules of the blocks after it, which WordPress's discarded render queued first), the request's "has submenus" flag that a navigation nested in a navigation stopped by its nesting guard sets (WordPress renders that navigation in the discarded render, so later navigations count as having submenus; QuarkWord renders nothing there), and the submenu colour switch. The discarded render also puts each published synced pattern's blocks into the `core/block`s of the navigation's own blocks, in place of their saved inner blocks, before its nesting guard looks at them; QuarkWord looks into those synced patterns the same way (not under a post template, a comment template or a comments block, which WordPress renders from copies, and not into patterns or template parts), so a navigation they hold stops the navigation as in WordPress. WordPress gives the submenu block colour support for the rest of the request once a submenu with a submenu has rendered, so every later submenu writes its own colours on its item as well as on its list; its discarded render switches that on before the kept one, so the first coloured submenu inside a link or a submenu gets them too. A navigation whose blocks come from a menu (its `ref`) but that also has saved inner blocks, which the editor never saves but an import or hand-edited content can, is a further case: WordPress still renders those inner blocks once and discards them, so their traces show (a nested navigation's "has submenus" flag and the module it queues for later navigations, their styles, names and ids), while QuarkWord never renders them. QuarkWord keeps the switch per request and, before a link or a submenu renders its inner blocks (or writes nothing), switches it on when a submenu among them would: one with a label, that renders, and with an inner block that is a link or submenu with a label that renders, or a block of another kind. It differs only for that other kind of block when it writes nothing (an empty HTML block): QuarkWord switches the support on there, WordPress does not. |

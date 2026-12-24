@@ -49,6 +49,7 @@ import org.quarkword.multisite.Sites;
 import org.quarkword.persistence.SiteScope;
 import org.quarkword.persistence.runtime.OptionWrites;
 import org.quarkword.security.SystemIdentity;
+import org.quarkword.testing.wpcoreblocks.CoreAssets;
 
 /**
  * The active theme's patterns and pattern categories, on both databases: the pattern registry, the REST routes and the
@@ -58,9 +59,10 @@ import org.quarkword.security.SystemIdentity;
  * pass's markup (the active stylesheet stamped on template parts), the theme's categories after the others.
  *
  * <p>WordPress ran with a plugin registering on {@code init} a pattern under a name the theme has, a pattern of its own
- * and a category (here the provider bean {@link Plugin}), without the core patterns (this application has none), and
- * with the site name {@code Tom & "Jerry" <b>}. The host is this test's own; the core categories' descriptions are
- * QuarkWord's own (rest-wp-v2 D53).
+ * and a category (here the provider bean {@link Plugin}), without the core patterns ({@code core-block-patterns}
+ * removed, as {@code qwpatterns}' declaration removes it), and with the site name {@code Tom & "Jerry" <b>}. The host
+ * is this test's own. This application has the core data, so the core categories' descriptions are WordPress's, those
+ * of the data; {@code qwapiq} and {@code qwrv} keep the support, so their sites list the core patterns first.
  */
 class ThemePatternsDbTest {
 
@@ -69,10 +71,24 @@ class ThemePatternsDbTest {
 
     static final String SITE_NAME = "Tom & \"Jerry\" <b>";
 
+    /** The core patterns, which a site whose theme keeps {@code core-block-patterns} lists first. */
+    static final List<String> CORE_PATTERNS = List.of(
+            "core/query-standard-posts",
+            "core/query-medium-posts",
+            "core/query-small-posts",
+            "core/query-grid-posts",
+            "core/query-large-title-posts",
+            "core/query-offset-posts",
+            "core/navigation-overlay",
+            "core/navigation-overlay-black-bg",
+            "core/navigation-overlay-accent-bg",
+            "core/navigation-overlay-centered",
+            "core/navigation-overlay-centered-with-extras");
+
     /** The host of WordPress's run, replaced by each site's own. */
     static final String HOST = "http://example.org";
 
-    /** The names of the core pattern categories, whose descriptions are QuarkWord's own. */
+    /** The names of the core pattern categories, whose descriptions come from the core data. */
     static final Set<String> CORE_CATEGORIES = Set.of(
             "banner",
             "buttons",
@@ -512,20 +528,25 @@ class ThemePatternsDbTest {
     @Test
     void filesAsWordPressWalksThem() throws Exception {
         SiteId site = site("qwrv", "qwrv");
+        // the core patterns first (qwrv keeps core-block-patterns), then the theme's files, then the plugin's
+        List<String> expected = new ArrayList<>(CORE_PATTERNS.stream()
+                .map(name -> name + " | " + coreTitle(name) + " | null")
+                .toList());
+        expected.addAll(List.of(
+                "qwrv/dup | Sub dir A | null",
+                "qwrv/subdash | Sub dash B | null",
+                "qwrv/subdot | Sub dot | null",
+                "qwrv/vwinf | VW inf | 0",
+                "qwrv/vwninf | VW ninf | 0",
+                "qwpatterns/vw-0 | Plugin VW | null",
+                "qwplug/extra | Plugin Extra | null"));
         assertThat(inRequest(
                         site,
                         () -> patterns.all().stream()
                                 .map(p -> p.name() + " | " + p.title() + " | "
                                         + p.viewportWidth().map(String::valueOf).orElse("null"))
                                 .toList()))
-                .containsExactly(
-                        "qwrv/dup | Sub dir A | null",
-                        "qwrv/subdash | Sub dash B | null",
-                        "qwrv/subdot | Sub dot | null",
-                        "qwrv/vwinf | VW inf | 0",
-                        "qwrv/vwninf | VW ninf | 0",
-                        "qwpatterns/vw-0 | Plugin VW | null",
-                        "qwplug/extra | Plugin Extra | null");
+                .containsExactlyElementsOf(expected);
     }
 
     @Test
@@ -541,9 +562,16 @@ class ThemePatternsDbTest {
                     .isEqualTo(json((kid ? REST_KID : REST).replace(HOST, home(site))));
             Response listed = get(site, admin, "/wp-json/wp/v2/block-patterns/categories");
             assertThat(listed.statusCode()).as(stylesheet).isEqualTo(200);
-            assertThat(categoriesWithoutCoreDescriptions(json(listed.asString())))
+            JsonNode answered = json(listed.asString());
+            assertThat(categoriesWithoutCoreDescriptions(answered))
                     .as(stylesheet)
                     .isEqualTo(categoriesWithoutCoreDescriptions(json(kid ? CATEGORIES_KID : CATEGORIES)));
+            JsonNode data = CoreAssets.json("data/core-pattern-categories.json");
+            for (int i = 0; i < data.size(); i++) {
+                assertThat(answered.get(i).get("description"))
+                        .as(stylesheet + " " + data.get(i).get("name"))
+                        .isEqualTo(data.get(i).get("description"));
+            }
         }
     }
 
@@ -571,6 +599,8 @@ class ThemePatternsDbTest {
         json(REST).forEach(item -> themeNames.add(item.get("name").asText()));
         List<String> categoryNames = new ArrayList<>();
         json(CATEGORIES).forEach(item -> categoryNames.add(item.get("name").asText()));
+        List<String> apiqNames = new ArrayList<>(CORE_PATTERNS);
+        apiqNames.addAll(List.of("qwpatterns/vw-0", "qwplug/extra"));
         List<String> plainCategories =
                 categoryNames.stream().filter(name -> !name.equals("qwp_page")).toList();
         ExecutorService threads = Executors.newFixedThreadPool(2);
@@ -585,7 +615,7 @@ class ThemePatternsDbTest {
                             SiteId site = mine ? withPatterns : without;
                             long admin = mine ? patternsAdmin : withoutAdmin;
                             assertThat(names(get(site, admin, "/wp-json/wp/v2/block-patterns/patterns")))
-                                    .isEqualTo(mine ? themeNames : List.of("qwpatterns/vw-0", "qwplug/extra"));
+                                    .isEqualTo(mine ? themeNames : apiqNames);
                             assertThat(names(get(site, admin, "/wp-json/wp/v2/block-patterns/categories")))
                                     .isEqualTo(mine ? categoryNames : plainCategories);
                             assertThat(inRequest(site, () -> renders.doBlocks(block("dynamic"))))
@@ -641,7 +671,17 @@ class ThemePatternsDbTest {
         return lines.stream().map(line -> line.replace(HOST, home)).toList();
     }
 
-    /** The categories with the descriptions of the core categories left out. */
+    /** The title of the core pattern {@code name} in the core data. */
+    private static String coreTitle(String name) {
+        for (JsonNode pattern : CoreAssets.json("data/core-patterns.json")) {
+            if (pattern.get("name").asText().equals(name)) {
+                return pattern.get("title").asText();
+            }
+        }
+        return "";
+    }
+
+    /** The categories with the descriptions of the core categories left out (they are compared with the data). */
     private static JsonNode categoriesWithoutCoreDescriptions(JsonNode list) {
         JsonNode copy = list.deepCopy();
         copy.forEach(item -> {

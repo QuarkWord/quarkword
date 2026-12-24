@@ -222,7 +222,7 @@
     },
     {
       "id": "patterns-core",
-      "title": "a core pattern of WordPress: rendered by WordPress, not registered in QuarkWord",
+      "title": "a core pattern of WordPress: a Query of the latest post, from the core data",
       "url": "/",
       "markup": "<!-- wp:pattern {\"slug\":\"core/query-standard-posts\"} /-->"
     }

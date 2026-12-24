@@ -29,8 +29,9 @@ import org.quarkword.lib.wpkses.Kses;
 /**
  * The WordPress core data on the class path, under {@value #ROOT}: {@code index.txt} lists every file, the
  * {@code wp-includes/} tree holds the files WordPress ships ({@code blocks/<name>/block.json}, the icon library's
- * SVGs), and {@code data/} the icon manifest, the social services, the playlist templates, the core style handles and
- * the order WordPress registers the core blocks in. Everything is read once, when the bean is made, which is before
+ * SVGs), and {@code data/} the icon manifest, the social services, the playlist templates, the core style handles,
+ * the order WordPress registers the core blocks in, the core block patterns and the core pattern categories.
+ * Everything is read once, when the bean is made, which is before
  * the block type registry asks for the core types; an icon's SVG is sanitised when it is first asked for, and kept. A
  * file the index lists but the class path lacks, or a data file that is not what the layout says, stops the
  * application: the data is incomplete. Without {@code index.txt} the data is absent, and one start-up line says so.
@@ -57,6 +58,8 @@ public class ClasspathCoreAssetData implements CoreAssetData, CoreIcons, SocialS
     private static final String PLAYLIST_TEMPLATES = "data/playlist-templates.html";
     private static final String STYLE_HANDLES = "data/style-handles.json";
     private static final String BLOCK_ORDER = "data/block-order.json";
+    private static final String CORE_PATTERNS = "data/core-patterns.json";
+    private static final String CORE_PATTERN_CATEGORIES = "data/core-pattern-categories.json";
     private static final String CORE = "core/";
 
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -90,6 +93,8 @@ public class ClasspathCoreAssetData implements CoreAssetData, CoreIcons, SocialS
     private final Map<String, Service> services;
     private final Optional<String> playlistTemplates;
     private final List<StyleHandle> styleHandles;
+    private final List<CorePattern> corePatterns;
+    private final List<CorePatternCategory> corePatternCategories;
     private final Map<String, Optional<String>> sanitizedIcons = new ConcurrentHashMap<>();
 
     private record StyleHandle(String handle, boolean theme, Optional<String> path) {}
@@ -97,6 +102,22 @@ public class ClasspathCoreAssetData implements CoreAssetData, CoreIcons, SocialS
     private record Icon(String label, String file) {}
 
     private record Service(String name, String icon) {}
+
+    /**
+     * A core block pattern as WordPress's pattern file gives it, in English: its name ({@code core/<file>}), title,
+     * markup as the file holds it, and the fields the file sets.
+     */
+    public record CorePattern(
+            String name,
+            String title,
+            String content,
+            Optional<String> description,
+            Optional<List<String>> categories,
+            Optional<List<String>> keywords,
+            Optional<List<String>> blockTypes) {}
+
+    /** A core pattern category as WordPress registers it, in English. */
+    public record CorePatternCategory(String name, String label, String description) {}
 
     /** The data on the class path of the application. */
     public ClasspathCoreAssetData() {
@@ -116,12 +137,21 @@ public class ClasspathCoreAssetData implements CoreAssetData, CoreIcons, SocialS
             this.services = Map.of();
             this.playlistTemplates = Optional.empty();
             this.styleHandles = List.of();
+            this.corePatterns = List.of();
+            this.corePatternCategories = List.of();
             return;
         }
         List<String> paths =
                 text(index.get()).lines().filter(line -> !line.isEmpty()).toList();
         Set<String> listed = new HashSet<>(paths);
-        for (String required : List.of(ICONS, SOCIAL_SERVICES, PLAYLIST_TEMPLATES, STYLE_HANDLES, BLOCK_ORDER)) {
+        for (String required : List.of(
+                ICONS,
+                SOCIAL_SERVICES,
+                PLAYLIST_TEMPLATES,
+                STYLE_HANDLES,
+                BLOCK_ORDER,
+                CORE_PATTERNS,
+                CORE_PATTERN_CATEGORIES)) {
             if (!listed.contains(required)) {
                 throw incomplete(required + " is not in " + INDEX);
             }
@@ -142,6 +172,8 @@ public class ClasspathCoreAssetData implements CoreAssetData, CoreIcons, SocialS
         this.services = services(loader);
         this.playlistTemplates = Optional.of(text(required(loader, PLAYLIST_TEMPLATES)));
         this.styleHandles = styleHandles(loader);
+        this.corePatterns = corePatterns(loader);
+        this.corePatternCategories = corePatternCategories(loader);
     }
 
     private static ClassLoader classLoader() {
@@ -257,6 +289,18 @@ public class ClasspathCoreAssetData implements CoreAssetData, CoreIcons, SocialS
         return Collections.unmodifiableMap(handles);
     }
 
+    // core patterns (implementation: the core pattern source and categories read them)
+
+    /** The core block patterns, in the order WordPress registers them; empty without the data. */
+    public List<CorePattern> corePatterns() {
+        return corePatterns;
+    }
+
+    /** The core pattern categories, in the order WordPress registers them; empty without the data. */
+    public List<CorePatternCategory> corePatternCategories() {
+        return corePatternCategories;
+    }
+
     // reading
 
     /**
@@ -341,6 +385,74 @@ public class ClasspathCoreAssetData implements CoreAssetData, CoreIcons, SocialS
                             textField(entry.getValue(), "icon", SOCIAL_SERVICES)));
         }
         return services;
+    }
+
+    private static List<CorePattern> corePatterns(ClassLoader loader) {
+        JsonNode list = json(loader, CORE_PATTERNS);
+        if (!list.isArray()) {
+            throw incomplete(CORE_PATTERNS + " is not a list");
+        }
+        Set<String> known = Set.of("name", "title", "content", "description", "categories", "keywords", "blockTypes");
+        List<CorePattern> patterns = new ArrayList<>();
+        Set<String> names = new HashSet<>();
+        for (JsonNode entry : list) {
+            if (!entry.isObject()) {
+                throw incomplete(CORE_PATTERNS + " has an entry that is not an object");
+            }
+            for (Map.Entry<String, JsonNode> field : entry.properties()) {
+                if (!known.contains(field.getKey())) {
+                    throw incomplete(CORE_PATTERNS + " has an entry with the unknown field " + field.getKey());
+                }
+            }
+            String name = textField(entry, "name", CORE_PATTERNS);
+            if (!name.startsWith(CORE) || !names.add(name)) {
+                throw incomplete(CORE_PATTERNS + " names " + name + ", not a core pattern or twice");
+            }
+            patterns.add(new CorePattern(
+                    name,
+                    textField(entry, "title", CORE_PATTERNS),
+                    textField(entry, "content", CORE_PATTERNS),
+                    entry.has("description")
+                            ? Optional.of(textField(entry, "description", CORE_PATTERNS))
+                            : Optional.empty(),
+                    texts(entry, "categories"),
+                    texts(entry, "keywords"),
+                    texts(entry, "blockTypes")));
+        }
+        return List.copyOf(patterns);
+    }
+
+    private static Optional<List<String>> texts(JsonNode entry, String field) {
+        JsonNode value = entry.get(field);
+        if (value == null) {
+            return Optional.empty();
+        }
+        if (!value.isArray()) {
+            throw incomplete(CORE_PATTERNS + " has a " + field + " that is not a list");
+        }
+        List<String> texts = new ArrayList<>();
+        for (JsonNode item : value) {
+            if (!item.isTextual()) {
+                throw incomplete(CORE_PATTERNS + " has a " + field + " item that is not a text");
+            }
+            texts.add(item.textValue());
+        }
+        return Optional.of(List.copyOf(texts));
+    }
+
+    private static List<CorePatternCategory> corePatternCategories(ClassLoader loader) {
+        JsonNode list = json(loader, CORE_PATTERN_CATEGORIES);
+        if (!list.isArray()) {
+            throw incomplete(CORE_PATTERN_CATEGORIES + " is not a list");
+        }
+        List<CorePatternCategory> categories = new ArrayList<>();
+        for (JsonNode entry : list) {
+            categories.add(new CorePatternCategory(
+                    textField(entry, "name", CORE_PATTERN_CATEGORIES),
+                    textField(entry, "label", CORE_PATTERN_CATEGORIES),
+                    textField(entry, "description", CORE_PATTERN_CATEGORIES)));
+        }
+        return List.copyOf(categories);
     }
 
     private static String textField(JsonNode object, String field, String file) {

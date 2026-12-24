@@ -68,15 +68,6 @@ class PatternTest {
         assertThat(html.styles()).containsExactly("wp-block-paragraph", "wp-block-pattern");
     }
 
-    @Test
-    void corePatternAbsent() {
-        // WordPress registers its core patterns, and renders this one as a Query of the latest post; they are not
-        // registered before the theme engine (D75)
-        CoreRenders.Rendered html = render("<!-- wp:pattern {\"slug\":\"core/query-standard-posts\"} /-->");
-        assertThat(html.html()).isEmpty();
-        assertThat(html.styles()).isEmpty();
-    }
-
     private CoreRenders.Rendered render(String markup) {
         return CoreRenders.doBlocks(rendering, markup, Optional.empty());
     }

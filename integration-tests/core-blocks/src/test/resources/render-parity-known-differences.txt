@@ -185,9 +185,6 @@ site-tagline-levels-out html D77 site tagline levels 7, -1, "1e1", "0" and 0.0 r
 # The log-in block prints the log-in link where WordPress prints its password form, and its log-out link carries no nonce.
 loginout-visitor-form html D73 displayLoginAsForm for a visitor renders the log-in link with the has-login-form class, following redirectToCurrent; WordPress prints wp_login_form, whose hidden redirect_to is always the current address
 loginout-user html D73 the log-out link carries no _wpnonce; WordPress adds the user's nonce
-# A pattern naming a core or theme pattern renders nothing before the theme engine registers them.
-patterns-core html D75 core/query-standard-posts renders nothing; WordPress renders its core pattern, a Query of the latest post
-patterns-core styles D75 nothing is rendered, so no style is queued; WordPress queues the styles of its core pattern's blocks
 # Without the theme module (this test application has none) a template part found only as a theme file renders nothing.
 none html D76 the test application has no theme module, so a template part only a theme file holds renders nothing; the cases write database parts only, which render as in WordPress
 # A template part's content tags queue the image sizes fix's style; WordPress enqueues it in the page's head.

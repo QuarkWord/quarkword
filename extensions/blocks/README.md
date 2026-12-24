@@ -191,11 +191,14 @@ theme and keeps nothing of a site. The registries merge them as WordPress's regi
 
 `BlockPatternRegistry.all()`/`find(name)` and `BlockPatternCategoryRegistry.all()` answer what is registered for the
 caller's site, in registration order; outside a site they answer for the default theme. A lookup by name asks each
-source's list in turn, so it stays linear in the patterns registered.
+source's `find` in turn (a source answers from its own index; the default scans its list).
 
-QuarkWord ships no pattern (rest-wp-v2 D52). It ships WordPress's 21 core pattern categories
+This module registers no pattern itself: WordPress's core patterns come from the core-blocks module with the core
+data (a `SitePatternSource` of order 0), a theme's from the theme module, and no pattern is ever loaded from
+wordpress.org (rest-wp-v2 D52). The module registers WordPress's 21 core pattern categories
 (`CoreBlockPatternCategories`, order 0, so they come first), by name and label in WordPress's order, with
-descriptions written by QuarkWord (rest-wp-v2 D53):
+descriptions written by QuarkWord; with the core data, the core-blocks module replaces them in place with WordPress's
+labels and descriptions (rest-wp-v2 D53):
 
 | Name | Label | Description |
 |---|---|---|

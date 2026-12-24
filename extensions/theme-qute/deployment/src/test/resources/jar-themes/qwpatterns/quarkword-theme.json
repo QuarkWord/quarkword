@@ -1,1 +1,1 @@
-{"version":1,"patternCategories":[{"name":"qwp_page","label":"Pages","description":"Whole pages"}]}
+{"version":1,"removeSupports":["core-block-patterns"],"patternCategories":[{"name":"qwp_page","label":"Pages","description":"Whole pages"}]}

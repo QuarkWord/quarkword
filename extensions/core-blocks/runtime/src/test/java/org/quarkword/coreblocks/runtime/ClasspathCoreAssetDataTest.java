@@ -43,6 +43,14 @@ class ClasspathCoreAssetDataTest {
                         + "\"block\":\"core/alpha\",\"kind\":\"theme\",\"path\":null}],\"shared\":[{\"handle\":"
                         + "\"wp-block-library\",\"block\":null,\"kind\":\"shared\",\"path\":\"common.css\"}]}");
         files.put("data/block-order.json", "[\"core/beta\",\"core/alpha\"]");
+        files.put(
+                "data/core-patterns.json",
+                "[{\"name\":\"core/two\",\"title\":\"Two\",\"blockTypes\":[\"core/query\"],\"categories\":"
+                        + "[\"query\"],\"content\":\"<p>2</p>\"},{\"name\":\"core/one\",\"title\":\"One\","
+                        + "\"content\":\"<p>1</p>\"}]");
+        files.put(
+                "data/core-pattern-categories.json",
+                "[{\"name\":\"query\",\"label\":\"Posts\",\"description\":\"Made-up words.\"}]");
         files.put("wp-includes/blocks/alpha/block.json", "{\"name\":\"core/alpha\",\"title\":\"Alpha\"}");
         files.put("wp-includes/blocks/beta/block.json", "{\"name\":\"core/beta\",\"title\":\"Beta\"}");
         files.put("wp-includes/images/icon-library/made-up.svg", "<svg>m</svg>\n");
@@ -83,6 +91,58 @@ class ClasspathCoreAssetDataTest {
                         Map.entry("wp-block-alpha", Optional.of("wp-includes/blocks/alpha/style.min.css")),
                         Map.entry("wp-block-library", Optional.of("common.css")));
         assertThat(data.styleHandles(true)).containsKey("wp-block-alpha-theme");
+    }
+
+    @Test
+    void corePatternsAndCategoriesInTheirOrder() throws IOException {
+        ClasspathCoreAssetData data = new ClasspathCoreAssetData(complete());
+        assertThat(data.corePatterns())
+                .containsExactly(
+                        new ClasspathCoreAssetData.CorePattern(
+                                "core/two",
+                                "Two",
+                                "<p>2</p>",
+                                Optional.empty(),
+                                Optional.of(List.of("query")),
+                                Optional.empty(),
+                                Optional.of(List.of("core/query"))),
+                        new ClasspathCoreAssetData.CorePattern(
+                                "core/one",
+                                "One",
+                                "<p>1</p>",
+                                Optional.empty(),
+                                Optional.empty(),
+                                Optional.empty(),
+                                Optional.empty()));
+        assertThat(data.corePatternCategories())
+                .containsExactly(new ClasspathCoreAssetData.CorePatternCategory("query", "Posts", "Made-up words."));
+    }
+
+    @Test
+    void badCorePatternsStopTheApplication() throws IOException {
+        for (String patterns : List.of(
+                "{}",
+                "[{\"name\":\"core/a\",\"title\":\"A\"}]",
+                "[{\"name\":\"other/a\",\"title\":\"A\",\"content\":\"\"}]",
+                "[{\"name\":\"core/a\",\"title\":\"A\",\"content\":\"\",\"viewportWidth\":500}]",
+                "[{\"name\":\"core/a\",\"title\":\"A\",\"content\":\"\",\"categories\":\"query\"}]",
+                "[{\"name\":\"core/a\",\"title\":\"A\",\"content\":\"\"},"
+                        + "{\"name\":\"core/a\",\"title\":\"B\",\"content\":\"\"}]")) {
+            Map<String, String> files = tree();
+            files.put("data/core-patterns.json", patterns);
+            ClassLoader loader = loader(files, List.copyOf(files.keySet()));
+            assertThatThrownBy(() -> new ClasspathCoreAssetData(loader))
+                    .as(patterns)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("data/core-patterns.json");
+        }
+        Map<String, String> files = tree();
+        List<String> index = new ArrayList<>(files.keySet());
+        index.remove("data/core-pattern-categories.json");
+        ClassLoader loader = loader(files, index);
+        assertThatThrownBy(() -> new ClasspathCoreAssetData(loader))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("data/core-pattern-categories.json");
     }
 
     @Test
@@ -218,6 +278,8 @@ class ClasspathCoreAssetDataTest {
             assertThat(data.services()).isEmpty();
             assertThat(data.html()).isEmpty();
             assertThat(data.styleHandles(true)).isEmpty();
+            assertThat(data.corePatterns()).isEmpty();
+            assertThat(data.corePatternCategories()).isEmpty();
             assertThat(new CoreBlockTypes(data).blockTypes()).isEmpty();
             assertThat(ClasspathCoreAssetData.indexedPaths(empty)).isEmpty();
         }
