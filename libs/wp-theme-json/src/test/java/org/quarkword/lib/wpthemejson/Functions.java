@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import org.quarkword.lib.wpstyleengine.StyleEngine;
 import org.quarkword.testing.wporacle.OracleJson;
 
 /**
@@ -142,7 +143,7 @@ final class Functions {
                     ThemeFileUris.resolve(merged(in, environment, Origin.CUSTOM), uris(in))
                             .rawData();
                 case "user_content" -> userContent(in, environment);
-                default -> throw new IllegalArgumentException("no library function for " + fn);
+                default -> styles(fn, in, environment);
             };
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -346,6 +347,248 @@ final class Functions {
         out.set("data", read.data().rawData());
         ArrayNode warnings = out.putArray("warnings");
         read.warnings().forEach(w -> warnings.add(USER_NOTICE + w));
+        return out;
+    }
+
+    // nodes, declarations, fluid sizes, preset variables and classes
+
+    /** WordPress's origins in their order: the stylesheet's default. */
+    static final List<Origin> VALID_ORIGINS = List.of(Origin.values());
+
+    private static JsonNode styles(String fn, ObjectNode in, ThemeJsonEnvironment environment)
+            throws IOException, InterruptedException {
+        return switch (fn) {
+            case "nodes" -> nodes(in, environment);
+            case "fluid" -> fluid(in);
+            case "stylesheet" -> stylesheet(in, environment);
+            case "kebab" -> NODES.textNode(StyleEngine.toKebabCase(PhpArrays.toPhpString(in.path("text"))));
+            case "properties" -> properties(in);
+            case "protected" -> protectedCall(in.path("name").asText(), in.path("args"));
+            default -> throw new IllegalArgumentException("no library function for " + fn);
+        };
+    }
+
+    /** The case's document: the merged data of its theme context, or its data constructed for its origin. */
+    static ThemeJson document(ObjectNode in, ThemeJsonEnvironment environment)
+            throws IOException, InterruptedException {
+        if (in.path("merged").asBoolean(false)) {
+            return merged(in, environment, Origin.CUSTOM);
+        }
+        return environment.create(in.path("data"), origin(in));
+    }
+
+    /** The site's settings the case was run with: given by php, or the merged document's own. */
+    private static JsonNode siteSettings(ObjectNode in, ThemeJson document) {
+        return in.has("siteSettings") ? in.get("siteSettings") : document.settings();
+    }
+
+    private static JsonNode nodes(ObjectNode in, ThemeJsonEnvironment environment)
+            throws IOException, InterruptedException {
+        ThemeJson document = document(in, environment);
+        ObjectNode out = NODES.objectNode();
+        ArrayNode style = out.putArray("style");
+        document.styleNodes(
+                        in.path("includeVariations").asBoolean(false),
+                        in.path("excludeBlockNodes").asBoolean(false))
+                .forEach(n -> style.add(node(n)));
+        ArrayNode setting = out.putArray("setting");
+        document.settingNodes().forEach(n -> setting.add(node(n)));
+        return out;
+    }
+
+    /** A node as the driver writes it. */
+    static JsonNode node(StyleNode n) {
+        ObjectNode out = NODES.objectNode();
+        out.set("path", keys(n.path()));
+        out.put("selector", n.selector());
+        out.put("media_query", n.mediaQuery());
+        out.put("name", n.name());
+        out.set("selectors", n.selectors() == null ? NODES.nullNode() : n.selectors());
+        ArrayNode variations = out.putArray("variations");
+        for (StyleNode v : n.variations()) {
+            ObjectNode variation = variations.addObject();
+            variation.set("path", keys(v.path()));
+            variation.put("selector", v.selector());
+            variation.set("name", key(v.name()));
+        }
+        return out;
+    }
+
+    /** Keys as PHP holds them: a canonical decimal integer is an integer key. */
+    private static ArrayNode keys(List<String> path) {
+        ArrayNode out = NODES.arrayNode();
+        path.forEach(k -> out.add(key(k)));
+        return out;
+    }
+
+    private static JsonNode key(String k) {
+        return isIntegerKey(k) ? NODES.numberNode(Long.parseLong(k)) : NODES.textNode(k);
+    }
+
+    private static JsonNode fluid(ObjectNode in) {
+        List<String> warnings = new ArrayList<>();
+        JsonNode value;
+        if (in.has("args")) {
+            JsonNode args = in.get("args");
+            JsonNode scale = PhpArrays.get(args, "scale_factor");
+            value = FluidTypography.computed(
+                            arg(args, "minimum_viewport_width"),
+                            arg(args, "maximum_viewport_width"),
+                            arg(args, "minimum_font_size"),
+                            arg(args, "maximum_font_size"),
+                            PhpArrays.isSet(scale) ? scale.asDouble() : 0,
+                            warnings)
+                    .<JsonNode>map(NODES::textNode)
+                    .orElse(NODES.nullNode());
+        } else if (in.has("raw")) {
+            JsonNode options = in.path("options");
+            List<String> units = new ArrayList<>();
+            if (options.has("acceptable_units")) {
+                options.get("acceptable_units").forEach(u -> units.add(u.asText()));
+            } else {
+                units.addAll(FluidTypography.DEFAULT_UNITS);
+            }
+            value = FluidTypography.valueAndUnit(
+                            in.get("raw"),
+                            options.path("coerce_to").asText(""),
+                            options.has("root_size_value")
+                                    ? options.get("root_size_value").asDouble()
+                                    : FluidTypography.DEFAULT_ROOT_SIZE,
+                            units,
+                            warnings)
+                    .<JsonNode>map(v -> {
+                        ObjectNode o = NODES.objectNode();
+                        o.put("value", v.value());
+                        o.put("unit", v.unit());
+                        return o;
+                    })
+                    .orElse(NODES.nullNode());
+        } else {
+            value = FluidTypography.sizeNode(
+                    in.path("preset"),
+                    in.has("settings") ? in.get("settings") : null,
+                    in.get("siteSettings"),
+                    warnings);
+            if (value.isMissingNode()) {
+                value = NODES.nullNode();
+            }
+        }
+        return answer(value, warnings);
+    }
+
+    private static JsonNode arg(JsonNode args, String key) {
+        JsonNode value = PhpArrays.get(args, key);
+        return PhpArrays.isSet(value) ? value : NODES.nullNode();
+    }
+
+    private static JsonNode stylesheet(ObjectNode in, ThemeJsonEnvironment environment)
+            throws IOException, InterruptedException {
+        ThemeJson document = document(in, environment);
+        List<Origin> origins = VALID_ORIGINS;
+        if (in.has("origins")) {
+            origins = new ArrayList<>();
+            for (JsonNode o : in.get("origins")) {
+                origins.add(Origin.of(o.asText()));
+            }
+        }
+        List<String> types = new ArrayList<>();
+        in.path("types").forEach(t -> types.add(t.asText()));
+        List<String> warnings = new ArrayList<>();
+        StringBuilder css = new StringBuilder();
+        List<StyleNode> settingNodes = document.settingNodes();
+        if (types.contains("variables")) {
+            css.append(
+                    PresetCss.variables(document.tree(), settingNodes, origins, siteSettings(in, document), warnings));
+        }
+        if (types.contains("presets")) {
+            css.append(PresetCss.classes(document.tree(), settingNodes, origins));
+        }
+        for (String type : types) {
+            if (!type.equals("variables") && !type.equals("presets")) {
+                throw new IllegalArgumentException("no library side for the stylesheet type " + type);
+            }
+        }
+        ObjectNode out = NODES.objectNode();
+        out.put("css", css.toString());
+        ArrayNode list = out.putArray("warnings");
+        warnings.forEach(list::add);
+        return out;
+    }
+
+    private static JsonNode properties(ObjectNode in) {
+        JsonNode args = in.path("args");
+        Map<String, List<String>> properties = StyleProperties.PROPERTIES;
+        JsonNode given = args.path(2);
+        if (given.isObject()) {
+            properties = new LinkedHashMap<>();
+            for (Map.Entry<String, JsonNode> e : given.properties()) {
+                List<String> path = new ArrayList<>();
+                e.getValue().forEach(k -> path.add(k.asText()));
+                properties.put(e.getKey(), path);
+            }
+        }
+        List<String> warnings = new ArrayList<>();
+        JsonNode selector = args.path(4);
+        List<Rulesets.Declaration> declarations = StyleProperties.compute(
+                args.path(0),
+                args.has(1) ? args.get(1) : NODES.objectNode(),
+                properties,
+                args.has(3) && !args.get(3).isNull() ? args.get(3) : null,
+                selector.isTextual() ? selector.textValue() : null,
+                !PhpArrays.isEmpty(args.path(5)),
+                in.get("siteSettings"),
+                warnings);
+        return answer(declarations(declarations), warnings);
+    }
+
+    private static JsonNode protectedCall(String name, JsonNode args) {
+        return switch (name) {
+            case "append_to_selector" ->
+                NODES.textNode(
+                        Selectors.append(args.path(0).asText(), args.path(1).asText()));
+            case "prepend_to_selector" ->
+                NODES.textNode(
+                        Selectors.prepend(args.path(0).asText(), args.path(1).asText()));
+            case "split_selector_list" -> {
+                ArrayNode out = NODES.arrayNode();
+                Selectors.split(args.path(0).asText()).forEach(out::add);
+                yield out;
+            }
+            case "scope_selector" ->
+                NODES.textNode(
+                        Selectors.scope(args.path(0).asText(), args.path(1).asText()));
+            case "get_block_style_variation_selector" ->
+                NODES.textNode(
+                        Selectors.variation(args.path(0).asText(), args.path(1).asText()));
+            case "to_ruleset" -> {
+                List<Rulesets.Declaration> list = new ArrayList<>();
+                for (JsonNode d : args.path(1)) {
+                    list.add(new Rulesets.Declaration(
+                            d.path("name").asText(), d.has("value") ? d.get("value") : NODES.nullNode()));
+                }
+                yield NODES.textNode(Rulesets.toRuleset(args.path(0).asText(), list));
+            }
+            case "compute_theme_vars" -> declarations(PresetCss.themeVariables(args.path(0)));
+            case "get_feature_selector" ->
+                NODES.textNode(PresetCss.featureSelector(
+                        args.path(0), args.path(1).asText(), args.path(2).asText()));
+            default -> throw new IllegalArgumentException("no library side for " + name);
+        };
+    }
+
+    private static JsonNode declarations(List<Rulesets.Declaration> declarations) {
+        ArrayNode out = NODES.arrayNode();
+        for (Rulesets.Declaration d : declarations) {
+            out.addObject().put("name", d.name()).set("value", d.value());
+        }
+        return out;
+    }
+
+    private static JsonNode answer(JsonNode value, List<String> warnings) {
+        ObjectNode out = NODES.objectNode();
+        out.set("value", value);
+        ArrayNode list = out.putArray("warnings");
+        warnings.forEach(list::add);
         return out;
     }
 

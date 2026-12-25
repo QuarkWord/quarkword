@@ -102,14 +102,14 @@ public record BlockMetadata(
                 JsonNode old = PhpArrays.get(PhpArrays.get(supports, feature[0]), "__experimentalSelector");
                 if (old.isTextual()) {
                     ObjectNode node = PhpArrays.NODES.objectNode();
-                    node.put("root", scope(root, old.textValue()));
+                    node.put("root", Selectors.scope(root, old.textValue()));
                     selectors.put(feature[1], node);
                 }
             }
         }
 
         Map<String, String> elements = new LinkedHashMap<>();
-        List<String> rootParts = explode(root);
+        List<String> rootParts = Selectors.explode(root);
         for (String[] element : ELEMENTS) {
             List<String> parts = new ArrayList<>();
             for (String part : rootParts) {
@@ -118,7 +118,7 @@ public record BlockMetadata(
                     parts.add(element[1]);
                     break;
                 }
-                parts.add(prepend(element[1], part + " "));
+                parts.add(Selectors.prepend(element[1], part + " "));
             }
             elements.put(element[0], String.join(",", parts));
         }
@@ -130,16 +130,16 @@ public record BlockMetadata(
         } else {
             JsonNode old = PhpArrays.get(PhpArrays.get(supports, "color"), "__experimentalDuotone");
             if (old.isTextual() && !PhpArrays.isEmpty(old)) {
-                duotone = scope(root, old.textValue());
+                duotone = Selectors.scope(root, old.textValue());
             }
         }
 
         Map<String, String> variations = new LinkedHashMap<>();
         for (String style : type.styleNames()) {
-            variations.put(style, variationSelector(style, root));
+            variations.put(style, Selectors.variation(style, root));
         }
         for (String style : registeredStyles) {
-            variations.put(style, variationSelector(style, root));
+            variations.put(style, Selectors.variation(style, root));
         }
 
         JsonNode states = PhpArrays.get(declared, "states");
@@ -167,140 +167,5 @@ public record BlockMetadata(
             return old.textValue();
         }
         return ".wp-block-" + name.replace("core/", "").replace('/', '-');
-    }
-
-    /** PHP's {@code explode(',', $text)}. */
-    static List<String> explode(String text) {
-        List<String> parts = new ArrayList<>();
-        int start = 0;
-        for (int i = text.indexOf(','); i >= 0; i = text.indexOf(',', start)) {
-            parts.add(text.substring(start, i));
-            start = i + 1;
-        }
-        parts.add(text.substring(start));
-        return parts;
-    }
-
-    /**
-     * {@code split_selector_list}: the parts of a selector list, split at the commas outside parentheses, brackets,
-     * quotes and comments, each trimmed of spaces, tabs and line breaks; empty parts are dropped.
-     */
-    static List<String> split(String selector) {
-        List<String> parts = new ArrayList<>();
-        for (String part : parts(selector)) {
-            if (!part.isEmpty()) {
-                parts.add(part);
-            }
-        }
-        return parts;
-    }
-
-    /** The trimmed parts of a selector list, empty ones kept (as {@code prepend_to_selector} sees them). */
-    static List<String> parts(String selector) {
-        List<String> parts = new ArrayList<>();
-        int depth = 0;
-        char quote = 0;
-        int start = 0;
-        int n = selector.length();
-        for (int i = 0; i < n; i++) {
-            char c = selector.charAt(i);
-            if (quote != 0) {
-                if (c == '\\') {
-                    i++;
-                } else if (c == quote) {
-                    quote = 0;
-                }
-                continue;
-            }
-            if (c == '\\') {
-                i++;
-            } else if (c == '"' || c == '\'') {
-                quote = c;
-            } else if (c == '/' && i + 1 < n && selector.charAt(i + 1) == '*') {
-                int end = selector.indexOf("*/", i + 2);
-                i = end < 0 ? n : end + 1;
-            } else if (c == '(' || c == '[') {
-                depth++;
-            } else if ((c == ')' || c == ']') && depth > 0) {
-                depth--;
-            } else if (c == ',' && depth == 0) {
-                parts.add(trim(selector.substring(start, i)));
-                start = i + 1;
-            }
-        }
-        parts.add(trim(selector.substring(start)));
-        return parts;
-    }
-
-    /** {@code prepend_to_selector}: each part of the list prefixed, joined with {@code ", "}. */
-    static String prepend(String selector, String prefix) {
-        List<String> out = new ArrayList<>();
-        for (String part : parts(selector)) {
-            out.add(prefix + part);
-        }
-        return String.join(", ", out);
-    }
-
-    /**
-     * {@code scope_selector}: every part of the selector inside every part of the scope, joined with {@code ", "}; an
-     * empty scope keeps the selector.
-     */
-    static String scope(String scope, String selector) {
-        if (scope.isEmpty()) {
-            return selector;
-        }
-        List<String> out = new ArrayList<>();
-        List<String> selectors = split(selector);
-        for (String outer : split(scope)) {
-            for (String inner : selectors) {
-                out.add(outer + " " + inner);
-            }
-        }
-        return String.join(", ", out);
-    }
-
-    /**
-     * The variation's selector: {@code .is-style-<name>} after the first run of characters other than white space and
-     * colons in each part of the block's selector, or the class alone for an empty selector ({@code ""}, {@code "0"}).
-     */
-    static String variationSelector(String name, String selector) {
-        String variation = ".is-style-" + name;
-        if (PhpArrays.isEmpty(PhpArrays.NODES.textNode(selector))) {
-            return variation;
-        }
-        List<String> out = new ArrayList<>();
-        for (String part : split(selector)) {
-            int i = 0;
-            while (i < part.length() && (part.charAt(i) == ':' || isSpace(part.charAt(i)))) {
-                i++;
-            }
-            int j = i;
-            while (j < part.length() && part.charAt(j) != ':' && !isSpace(part.charAt(j))) {
-                j++;
-            }
-            out.add(j > i ? part.substring(0, j) + variation + part.substring(j) : part);
-        }
-        return String.join(", ", out);
-    }
-
-    private static String trim(String s) {
-        int a = 0;
-        int b = s.length();
-        while (a < b && isTrimmed(s.charAt(a))) {
-            a++;
-        }
-        while (b > a && isTrimmed(s.charAt(b - 1))) {
-            b--;
-        }
-        return s.substring(a, b);
-    }
-
-    /** White space as a regular expression's {@code \\s} knows it. */
-    private static boolean isSpace(char c) {
-        return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == 0x0B;
-    }
-
-    private static boolean isTrimmed(char c) {
-        return c == ' ' || c == '\t' || c == '\n' || c == '\r';
     }
 }

@@ -5,12 +5,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 /**
  * Fluid font sizes from given settings: the node's settings over the site's at the top level. Expected values are
- * WordPress's answers for the same preset and settings.
+ * WordPress's answers for the same preset and settings; the parity tier runs the whole preset and settings grid on two
+ * sites.
  */
 class FluidTypographyTest {
 
@@ -156,5 +159,32 @@ class FluidTypographyTest {
                         warnings))
                 .isEmpty();
         assertThat(warnings).hasSize(2).containsOnly(FluidTypography.RAW_SIZE_WARNING);
+    }
+
+    /** A user layout whose wide size cannot be read changes every fluid size of the default theme. */
+    @Test
+    @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
+    void ha42UserWideSizeChangesClamp() throws Exception {
+        String sheet = null;
+        for (String user : new String[] {
+            null,
+            "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"settings\":{\"layout\":{\"wideSize\":"
+                    + "\"calc(100% - 1px)\"}}}"
+        }) {
+            ThemeJsonParityTest.OriginContext context =
+                    ThemeJsonParityTest.styleContext(user == null ? "fluid-theme" : "fluid-theme-user", user);
+            Map<String, JsonNode> ours = OriginsParity.assertMatch(OriginsParity.cases(
+                    context,
+                    OriginsParity.calls(
+                            "variables",
+                            OriginsParity.call("stylesheet", "merged", true)
+                                    .set("types", PhpArrays.NODES.arrayNode().add("variables")))));
+            String css = ours.values().iterator().next().path("css").asText();
+            assertThat(css).contains("clamp(");
+            if (sheet != null) {
+                assertThat(css).isNotEqualTo(sheet);
+            }
+            sheet = css;
+        }
     }
 }

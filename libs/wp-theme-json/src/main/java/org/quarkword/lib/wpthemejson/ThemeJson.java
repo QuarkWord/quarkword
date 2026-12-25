@@ -76,7 +76,33 @@ public final class ThemeJson {
         return ThemeData.of(data);
     }
 
+    /**
+     * {@code get_style_nodes}: the nodes WordPress writes style rules for, in its order: the root styles
+     * ({@code body}), each root element and its pseudo classes, then per block type its node, viewports, pseudo
+     * classes, custom states and elements.
+     *
+     * @param includeBlockStyleVariations whether each block node lists the block style variations the document styles
+     * @param excludeBlockNodes whether the block nodes are left out, as core's block-node filter leaves them out of the
+     *     front end's stylesheet
+     */
+    public List<StyleNode> styleNodes(boolean includeBlockStyleVariations, boolean excludeBlockNodes) {
+        return StyleNodes.styleNodes(data, environment, includeBlockStyleVariations, excludeBlockNodes);
+    }
+
+    /**
+     * {@code get_setting_nodes}: the root settings ({@code :root}) and each block's settings with the block's selector
+     * and feature selectors, or none when the document has no settings.
+     */
+    public List<StyleNode> settingNodes() {
+        return StyleNodes.settingNodes(data, environment);
+    }
+
     ThemeJsonEnvironment environment() {
         return environment;
+    }
+
+    /** The document's data itself, for the package's writers, which only read it. */
+    JsonNode tree() {
+        return data;
     }
 }

@@ -42,6 +42,7 @@ class ThemeJsonParityTest {
         cases.addAll(constructionCases());
         cases.addAll(mergeCases());
         cases.addAll(originCases());
+        cases.addAll(styleCases());
 
         Map<String, ParityCases.Answer> answers = ParityCases.run(cases);
         PhpSanitizeTitle titles = PhpSanitizeTitle.fromPhp(EMPTY, units(cases));
@@ -906,5 +907,148 @@ class ThemeJsonParityTest {
     static ParityCases.ParityCase userContentCase(String id, String content) {
         ObjectNode in = NODES.objectNode().put("userContent", content);
         return new ParityCases.ParityCase(id, "user_content", in, EMPTY.withUserContent(content));
+    }
+
+    // nodes, selectors, declarations, fluid sizes, preset variables and classes
+
+    /** A theme context on the default theme, with the user's content (or none). */
+    static OriginContext styleContext(String id, String userContent) {
+        return originContext(id, DEFAULT_THEME, DEFAULT_THEME, null, userContent, null, null, false, false);
+    }
+
+    static final Path STYLE_CASES = Path.of("src/test/resources/style-cases.json");
+
+    /**
+     * The style cases of {@code style-cases.json}: selector helpers, {@code to_ruleset}, custom variables, kebab case,
+     * the fluid functions, style properties, nodes and the variables and presets stylesheets of constructed documents
+     * (with own block types) and of whole theme chains.
+     */
+    static List<ParityCases.ParityCase> styleCases() throws java.io.IOException, InterruptedException {
+        JsonNode all = OracleJson.MAPPER.readTree(STYLE_CASES.toFile());
+        ParityCases.Session own = EMPTY.withBlockTypes((ArrayNode) all.path("blockTypes"));
+        ParityCases.Session full = ParityCases.Session.of("qwtj-full");
+        List<OriginContext> contexts = new ArrayList<>();
+        // every own theme, and the default theme with and without a user layout whose wide size cannot be read
+        for (String theme : TestThemes.OWN) {
+            String template = TestThemes.CHILDREN.contains(theme) ? "qwtj-parent" : theme;
+            contexts.add(originContext("style-" + theme, theme, template, null, null, null, null, false, false));
+        }
+        contexts.add(styleContext("style-default-theme", null));
+        contexts.add(styleContext(
+                "style-default-theme-wide-unusable",
+                "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,"
+                        + "\"settings\":{\"layout\":{\"wideSize\":\"calc(100% - 1px)\"}}}"));
+        for (JsonNode c : all.path("contexts")) {
+            String theme = c.path("theme").asText();
+            contexts.add(originContext(
+                    "style-" + c.path("id").asText(),
+                    theme,
+                    c.path("template").asText(theme),
+                    null,
+                    c.path("userContent").isTextual() ? c.path("userContent").asText() : null,
+                    null,
+                    null,
+                    false,
+                    false));
+        }
+        // what php's functions read from the site: inputs of the library's side, asked first
+        List<ParityCases.ParityCase> first = new ArrayList<>();
+        List<ParityCases.Session> sites = List.of(EMPTY, own, full);
+        for (int i = 0; i < sites.size(); i++) {
+            first.add(
+                    new ParityCases.ParityCase("style-site-" + i, "global_settings", NODES.objectNode(), sites.get(i)));
+        }
+        for (OriginContext c : contexts) {
+            first.add(new ParityCases.ParityCase(c.id() + "-supports", "supports_settings", c.args(), c.session()));
+        }
+        Map<String, ParityCases.Answer> known = ParityCases.run(first);
+        Map<ParityCases.Session, JsonNode> site = new HashMap<>();
+        for (int i = 0; i < sites.size(); i++) {
+            site.put(sites.get(i), known.get("style-site-" + i).value());
+        }
+
+        List<ParityCases.ParityCase> cases = new ArrayList<>();
+        for (JsonNode c : all.path("protected")) {
+            ObjectNode in = NODES.objectNode().put("name", c.path("name").asText());
+            in.set("args", c.path("args"));
+            cases.add(parityCase("style-protected-" + c.path("id").asText(), "protected", in));
+        }
+        int n = 0;
+        for (JsonNode text : all.path("kebab")) {
+            cases.add(
+                    parityCase("style-kebab-" + n++, "kebab", NODES.objectNode().set("text", text)));
+        }
+        for (JsonNode c : all.path("fluid")) {
+            ParityCases.Session session = c.path("site").asText().equals("qwtj-full") ? full : EMPTY;
+            ObjectNode in = NODES.objectNode();
+            in.set("preset", c.path("preset"));
+            if (c.has("settings")) {
+                in.set("settings", c.get("settings"));
+            }
+            in.set("siteSettings", site.get(session));
+            cases.add(new ParityCases.ParityCase("style-fluid-" + c.path("id").asText(), "fluid", in, session));
+        }
+        for (JsonNode c : all.path("fluidRaw")) {
+            ObjectNode in = NODES.objectNode();
+            in.set("raw", c.path("raw"));
+            in.set("options", c.path("options"));
+            cases.add(parityCase("style-fluid-" + c.path("id").asText(), "fluid", in));
+        }
+        for (JsonNode c : all.path("fluidArgs")) {
+            cases.add(parityCase(
+                    "style-fluid-" + c.path("id").asText(),
+                    "fluid",
+                    NODES.objectNode().set("args", c.path("args"))));
+        }
+        for (JsonNode c : all.path("properties")) {
+            ObjectNode in = NODES.objectNode();
+            in.set("args", c.path("args"));
+            in.set("siteSettings", site.get(EMPTY));
+            cases.add(parityCase("style-properties-" + c.path("id").asText(), "properties", in));
+        }
+        JsonNode docs = all.path("documents");
+        for (JsonNode c : all.path("stylesheets")) {
+            ObjectNode in = NODES.objectNode();
+            in.set("data", docs.path(c.path("doc").asText()));
+            if (c.has("origin")) {
+                in.set("origin", c.get("origin"));
+            }
+            in.set("types", c.path("types"));
+            if (c.has("origins")) {
+                in.set("origins", c.get("origins"));
+            }
+            in.set("siteSettings", site.get(own));
+            cases.add(new ParityCases.ParityCase("style-sheet-" + c.path("id").asText(), "stylesheet", in, own));
+        }
+        for (JsonNode c : all.path("nodes")) {
+            ObjectNode in = NODES.objectNode();
+            in.set("data", docs.path(c.path("doc").asText()));
+            in.set("includeVariations", c.path("includeVariations"));
+            in.set("excludeBlockNodes", c.path("excludeBlockNodes"));
+            cases.add(new ParityCases.ParityCase("style-nodes-" + c.path("id").asText(), "nodes", in, own));
+        }
+        for (OriginContext c : contexts) {
+            ObjectNode args = c.args().deepCopy();
+            args.set("supportValues", known.get(c.id() + "-supports").value().path("support"));
+            args.put("merged", true);
+            for (boolean variations : new boolean[] {false, true}) {
+                for (boolean exclude : new boolean[] {false, true}) {
+                    ObjectNode in =
+                            args.deepCopy().put("includeVariations", variations).put("excludeBlockNodes", exclude);
+                    cases.add(new ParityCases.ParityCase(
+                            c.id() + "-nodes-" + variations + "-" + exclude, "nodes", in, c.session()));
+                }
+            }
+            for (String types : List.of("variables", "presets", "variables presets")) {
+                ObjectNode in = args.deepCopy();
+                ArrayNode list = in.putArray("types");
+                for (String type : types.split(" ")) {
+                    list.add(type);
+                }
+                cases.add(new ParityCases.ParityCase(
+                        c.id() + "-sheet-" + types.replace(' ', '-'), "stylesheet", in, c.session()));
+            }
+        }
+        return cases;
     }
 }

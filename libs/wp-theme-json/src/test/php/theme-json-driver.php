@@ -57,6 +57,18 @@
  *   theme_uris         resolve_theme_file_uris(get_merged_data())->get_raw_data();
  *   user_content       {data: get_user_data()->get_raw_data(), warnings: the case's notices} (the session's userContent
  *                      is the post's content).
+ Style functions ({merged: true} reads get_merged_data(); else {data, origin?} is constructed):
+ *   nodes              {merged | data, includeVariations?, excludeBlockNodes?}: {style: get_style_nodes, setting:
+ *                      get_setting_nodes}, each node as {path, selector, media_query, name, selectors, variations};
+ *                      excludeBlockNodes adds core's wp_filter_out_block_nodes for the call;
+ *   fluid              {preset, settings?}: wp_get_typography_font_size_value; {raw, options?}:
+ *                      wp_get_typography_value_and_unit; {args}: wp_get_computed_fluid_typography_value; each as
+ *                      {value, warnings: the case's notice messages};
+ *   stylesheet         {merged | data, types, origins?, options?}: {css: get_stylesheet(types, origins, options),
+ *                      warnings};
+ *   kebab              {text}: _wp_to_kebab_case;
+ *   global_settings    wp_get_global_settings();
+ *   properties         {args}: WP_Theme_JSON's compute_style_properties(...args) as {value, warnings}.
  * The typed tree writes an array as ["a", [[key, value]...]] with keys ["i", "<int>"] or ["s", "<string>"], an int as
  * ["i", "<digits>"], a float as ["f", "<16 hex digits of its IEEE 754 bits, big-endian>"], a string as ["s", text], a
  * boolean as ["b", value] and null as ["n"].
@@ -339,6 +351,84 @@ function qwtj_fn_origins(array $c) {
         case 'user_content':
             $data = WP_Theme_JSON_Resolver::get_user_data()->get_raw_data();
             return array('data' => $data, 'warnings' => $GLOBALS['qwtj_notices'][$c['id']] ?? array());
+    }
+    return qwtj_fn_styles($c);
+}
+
+// nodes, declarations, fluid sizes, preset variables and classes
+
+/** A style or setting node as the parity tests compare it: the parts the library's StyleNode holds. */
+function qwtj_node(array $n) {
+    $variations = array();
+    foreach ($n['variations'] ?? array() as $v) {
+        $variations[] = array('path' => $v['path'], 'selector' => $v['selector'], 'name' => $v['name']);
+    }
+    return array(
+        'path' => $n['path'],
+        'selector' => $n['selector'] ?? null,
+        'media_query' => $n['media_query'] ?? null,
+        'name' => $n['name'] ?? null,
+        'selectors' => $n['selectors'] ?? null,
+        'variations' => $variations,
+    );
+}
+
+/** The tree a case names: the merged data, or its data constructed for its origin (theme by default). */
+function qwtj_document(array $c) {
+    if (!empty($c['merged'])) {
+        return WP_Theme_JSON_Resolver::get_merged_data();
+    }
+    return new WP_Theme_JSON($c['data'], $c['origin'] ?? 'theme');
+}
+
+/**
+ * The case's notices with the "<function>(<name>): " prefix removed, without the theme files' decode notices (they
+ * belong to reading the data, which the resolver does, whenever the site's settings are read again).
+ */
+function qwtj_messages(array $c) {
+    $out = array();
+    foreach ($GLOBALS['qwtj_notices'][$c['id']] ?? array() as $notice) {
+        if (!str_starts_with($notice, 'wp_trigger_error(wp_json_file_decode)')) {
+            $out[] = substr($notice, strpos($notice, '): ') + 3);
+        }
+    }
+    return $out;
+}
+
+function qwtj_fn_styles(array $c) {
+    switch ($c['fn']) {
+        case 'nodes':
+            $tree = qwtj_document($c)->get_raw_data();
+            $metadata = QWTJ_Theme_JSON::call('get_blocks_metadata', array());
+            if (!empty($c['excludeBlockNodes'])) {
+                add_filter('wp_theme_json_get_style_nodes', 'wp_filter_out_block_nodes');
+            }
+            $options = array('include_block_style_variations' => !empty($c['includeVariations']));
+            $style = QWTJ_Theme_JSON::call('get_style_nodes', array($tree, $metadata, $options));
+            remove_filter('wp_theme_json_get_style_nodes', 'wp_filter_out_block_nodes');
+            $setting = QWTJ_Theme_JSON::call('get_setting_nodes', array($tree, $metadata));
+            return array('style' => array_map('qwtj_node', $style), 'setting' => array_map('qwtj_node', $setting));
+        case 'fluid':
+            if (array_key_exists('args', $c)) {
+                $value = wp_get_computed_fluid_typography_value($c['args']);
+            } elseif (array_key_exists('raw', $c)) {
+                $value = wp_get_typography_value_and_unit($c['raw'], $c['options'] ?? array());
+            } else {
+                $value = array_key_exists('settings', $c)
+                    ? wp_get_typography_font_size_value($c['preset'], $c['settings'])
+                    : wp_get_typography_font_size_value($c['preset']);
+            }
+            return array('value' => $value, 'warnings' => qwtj_messages($c));
+        case 'stylesheet':
+            $css = qwtj_document($c)->get_stylesheet($c['types'], $c['origins'] ?? null, $c['options'] ?? array());
+            return array('css' => $css, 'warnings' => qwtj_messages($c));
+        case 'kebab':
+            return _wp_to_kebab_case($c['text']);
+        case 'global_settings':
+            return wp_get_global_settings();
+        case 'properties':
+            $value = QWTJ_Theme_JSON::call('compute_style_properties', $c['args']);
+            return array('value' => $value, 'warnings' => qwtj_messages($c));
     }
     throw new InvalidArgumentException('no driver function ' . $c['fn']);
 }

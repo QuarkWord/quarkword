@@ -341,4 +341,59 @@ class HostileInputTest {
                 () -> ThemeJsonOrigins.blocks(deep).rawData());
         assertThat(blocks.path("version").intValue()).isEqualTo(3);
     }
+
+    // nodes, declarations, fluid sizes, preset variables and classes
+
+    @Test
+    void presetCssIsBounded() {
+        // 3,000-entry palettes for 20 blocks: 60,000 variables and 180,000 classes
+        String palettes = palettes();
+        ThemeJsonEnvironment own = ThemeJsonEnvironment.of(paletteBlocks(), PhpSanitizeTitle.ascii());
+        ThemeJson document = own.create(ThemeJsonFiles.decode(palettes).data(), Origin.THEME);
+        List<Origin> origins = List.of(Origin.values());
+        String variables = bounded(
+                "4 MiB of palettes as variables",
+                palettes.length(),
+                () -> PresetCss.variables(
+                        document.tree(),
+                        document.settingNodes(),
+                        origins,
+                        NODES.objectNode(),
+                        new java.util.ArrayList<>()));
+        assertThat(variables.split("--wp--preset--color--", -1)).hasSize(60_001);
+        String classes = bounded(
+                "4 MiB of palettes as classes",
+                palettes.length(),
+                () -> PresetCss.classes(document.tree(), document.settingNodes(), origins));
+        assertThat(classes.split("!important;", -1)).hasSize(180_001);
+
+        // settings.custom nested 100,000 levels deep, built in code
+        ObjectNode settings = NODES.objectNode();
+        ObjectNode node = settings.putObject("custom");
+        for (int i = 0; i < 100_000; i++) {
+            node = node.putObject("k");
+        }
+        node.put("leaf", 1);
+        List<Rulesets.Declaration> custom =
+                bounded("100,000 levels of custom", 100_000 * 8, () -> PresetCss.themeVariables(settings));
+        assertThat(custom).hasSize(1);
+        assertThat(custom.get(0).name()).hasSize("--wp--custom--".length() + 100_000 * 3 + "leaf".length());
+
+        // a selector list of 100,000 parts with a pseudo class appended to each
+        String selector = ".a, ".repeat(99_999) + ".a";
+        String appended =
+                bounded("100,000 selector parts", selector.length(), () -> Selectors.append(selector, ":hover"));
+        assertThat(appended).hasSize(selector.length() + 100_000 * ":hover".length());
+
+        // a fluid size whose texts are a megabyte long
+        String huge = "9".repeat(1_000_000) + "px";
+        FluidTypography.Result result = bounded(
+                "1 MB font size",
+                huge.length(),
+                () -> FluidTypography.fontSizeValue(
+                        NODES.objectNode().put("size", huge),
+                        NODES.objectNode().set("typography", NODES.objectNode().put("fluid", true)),
+                        null));
+        assertThat(result.value()).isPresent();
+    }
 }
