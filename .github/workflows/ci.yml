@@ -139,6 +139,7 @@ jobs:
             testing/wp-render-parity/target/surefire-reports/TEST-org.quarkword.testing.wprenderparity.RenderFixturesInstallDbTest.xml \
             integration-tests/core-blocks/target/surefire-reports/TEST-org.quarkword.it.coreblocks.RenderParityDbTest.xml \
             integration-tests/core-blocks/target/surefire-reports/TEST-org.quarkword.it.coreblocks.SingularRenderParityDbTest.xml \
+            integration-tests/core-blocks/target/surefire-reports/TEST-org.quarkword.it.coreblocks.PageParityDbTest.xml \
             extensions/core-blocks/deployment/target/surefire-reports/TEST-org.quarkword.coreblocks.deployment.ClassicMarkupParityTest.xml \
             extensions/core-blocks/deployment/target/surefire-reports/TEST-org.quarkword.coreblocks.deployment.LbMarkupParityTest.xml \
             extensions/core-blocks/deployment/target/surefire-reports/TEST-org.quarkword.coreblocks.deployment.LbtopMarkupParityTest.xml
@@ -182,13 +183,14 @@ jobs:
             integration-tests/media/target/surefire-reports/TEST-*ParityDbTest.xml \
             integration-tests/import-wxr/target/surefire-reports/TEST-*ParityDbTest.xml \
             integration-tests/core-blocks/target/surefire-reports/TEST-*ParityDbTest.xml
-          mvn -B -ntp -pl integration-tests/rest-wp-v2,integration-tests/media,integration-tests/import-wxr,integration-tests/core-blocks -am verify -Pwp-parity -Dtest='RestParityDbTest,MediaParityDbTest,ImportParityDbTest,RenderParityDbTest,SingularRenderParityDbTest' -Dsurefire.failIfNoSpecifiedTests=false -Dwp.media.require-editor=true -DtestDb=mysql
+          mvn -B -ntp -pl integration-tests/rest-wp-v2,integration-tests/media,integration-tests/import-wxr,integration-tests/core-blocks -am verify -Pwp-parity -Dtest='RestParityDbTest,MediaParityDbTest,ImportParityDbTest,RenderParityDbTest,SingularRenderParityDbTest,PageParityDbTest' -Dsurefire.failIfNoSpecifiedTests=false -Dwp.media.require-editor=true -DtestDb=mysql
           bash .github/scripts/require-tests-ran.sh \
             integration-tests/rest-wp-v2/target/surefire-reports/TEST-org.quarkword.it.restwp.RestParityDbTest.xml \
             integration-tests/media/target/surefire-reports/TEST-org.quarkword.it.media.MediaParityDbTest.xml \
             integration-tests/import-wxr/target/surefire-reports/TEST-org.quarkword.it.importwxr.ImportParityDbTest.xml \
             integration-tests/core-blocks/target/surefire-reports/TEST-org.quarkword.it.coreblocks.RenderParityDbTest.xml \
-            integration-tests/core-blocks/target/surefire-reports/TEST-org.quarkword.it.coreblocks.SingularRenderParityDbTest.xml
+            integration-tests/core-blocks/target/surefire-reports/TEST-org.quarkword.it.coreblocks.SingularRenderParityDbTest.xml \
+            integration-tests/core-blocks/target/surefire-reports/TEST-org.quarkword.it.coreblocks.PageParityDbTest.xml
       - name: WordPress libvips media parity
         if: matrix.java == 25
         # as the JDK 21 step above: the report, removed first (the build wrote a skipped one), must show the test ran;
