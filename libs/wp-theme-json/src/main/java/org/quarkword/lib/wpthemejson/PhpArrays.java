@@ -299,6 +299,62 @@ public final class PhpArrays {
         return out;
     }
 
+    /**
+     * PHP's {@code ===}: the same type and value (an absent value is {@code null}; integers and floats differ; arrays
+     * have the same keys in the same order with identical values), without recursion.
+     */
+    static boolean identical(JsonNode a, JsonNode b) {
+        Deque<JsonNode[]> work = new ArrayDeque<>();
+        work.push(new JsonNode[] {a, b});
+        while (!work.isEmpty()) {
+            JsonNode[] pair = work.pop();
+            JsonNode x = pair[0];
+            JsonNode y = pair[1];
+            boolean xNull = x.isMissingNode() || x.isNull();
+            boolean yNull = y.isMissingNode() || y.isNull();
+            if (xNull || yNull) {
+                if (xNull != yNull) {
+                    return false;
+                }
+                continue;
+            }
+            if (isArray(x) || isArray(y)) {
+                if (!isArray(x) || !isArray(y) || x.size() != y.size()) {
+                    return false;
+                }
+                Iterator<Map.Entry<String, JsonNode>> xs = asObject(x).fields();
+                Iterator<Map.Entry<String, JsonNode>> ys = asObject(y).fields();
+                while (xs.hasNext()) {
+                    Map.Entry<String, JsonNode> ex = xs.next();
+                    Map.Entry<String, JsonNode> ey = ys.next();
+                    if (!ex.getKey().equals(ey.getKey())) {
+                        return false;
+                    }
+                    work.push(new JsonNode[] {ex.getValue(), ey.getValue()});
+                }
+                continue;
+            }
+            boolean xInt = x.isIntegralNumber() && fitsLong(x);
+            boolean yInt = y.isIntegralNumber() && fitsLong(y);
+            if (x.isNumber() && y.isNumber()) {
+                if (xInt != yInt || (xInt ? x.longValue() != y.longValue() : x.doubleValue() != y.doubleValue())) {
+                    return false;
+                }
+            } else if (x.isTextual() && y.isTextual()) {
+                if (!x.textValue().equals(y.textValue())) {
+                    return false;
+                }
+            } else if (x.isBoolean() && y.isBoolean()) {
+                if (x.booleanValue() != y.booleanValue()) {
+                    return false;
+                }
+            } else {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** The position {@code key} names in a list: a canonical non-negative decimal integer, else -1. */
     private static int listIndex(String key) {
         int n = key.length();

@@ -3,6 +3,7 @@ package org.quarkword.lib.wpthemejson;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.nio.file.Path;
@@ -39,6 +40,7 @@ class ThemeJsonParityTest {
         cases.addAll(numberCases());
         cases.addAll(migrationCases());
         cases.addAll(constructionCases());
+        cases.addAll(mergeCases());
 
         Map<String, ParityCases.Answer> answers = ParityCases.run(cases);
         PhpSanitizeTitle titles = PhpSanitizeTitle.fromPhp(EMPTY, units(cases));
@@ -633,5 +635,91 @@ class ThemeJsonParityTest {
         blocks.set("core/navigation-link", navigation);
         docs.put("style-keys", positions);
         return docs;
+    }
+
+    // merge
+
+    static final Path MERGE_CASES = Path.of("src/test/resources/merge-cases.json");
+
+    /** The own themes whose files are merged over a default origin, alone or as a parent and its child. */
+    private static final List<List<String>> THEME_CHAINS = List.of(
+            List.of("qwtj-defaults"),
+            List.of("qwtj-defaults-on"),
+            List.of("qwtj-full"),
+            List.of("qwtj-v1"),
+            List.of("qwtj-v2"),
+            List.of("qwtj-v2-scale"),
+            List.of("qwtj-v3-scale"),
+            List.of("qwtj-scale-odd"),
+            List.of("qwtj-refs"),
+            List.of("qwtj-parent", "qwtj-child"),
+            List.of("qwtj-parent", "qwtj-child-v2"));
+
+    /** A blocks origin of QuarkWord's own values. */
+    static final String OWN_BLOCKS = "{\"version\":3,\"settings\":{\"blocks\":{\"core/button\":{\"color\":"
+            + "{\"palette\":[{\"slug\":\"b-2\",\"color\":\"#0e0e0e\",\"name\":\"Button two\"}]}}}},"
+            + "\"styles\":{\"blocks\":{\"core/group\":{\"spacing\":{\"padding\":\"1px\"}},"
+            + "\"core/button\":{\"color\":{\"text\":\"#0f0f0f\"}}}}}";
+
+    /** A user origin of QuarkWord's own values, with presets of the theme and custom origins. */
+    static final String OWN_USER = "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"settings\":{\"color\":"
+            + "{\"palette\":{\"theme\":[{\"slug\":\"own\",\"color\":\"#0a0b0c\",\"name\":\"Own\"}],"
+            + "\"custom\":[{\"slug\":\"mine\",\"color\":\"#0c0b0a\",\"name\":\"Mine\"}]}},"
+            + "\"typography\":{\"fontSizes\":{\"custom\":[{\"slug\":\"small\",\"size\":\"3px\"}]}}},"
+            + "\"styles\":{\"color\":{\"text\":\"#0d0d0d\"},\"background\":{\"backgroundImage\":"
+            + "{\"url\":\"user.png\"}}}}";
+
+    static List<ParityCases.ParityCase> mergeCases() throws java.io.IOException, InterruptedException {
+        List<ParityCases.ParityCase> cases = new ArrayList<>();
+        // hand-written chains, the unit tests' among them
+        for (JsonNode c : OracleJson.MAPPER.readTree(MERGE_CASES.toFile()).path("cases")) {
+            ObjectNode in = c.deepCopy();
+            String id = in.remove("id").asText();
+            String fn = in.remove("fn").asText();
+            cases.add(new ParityCases.ParityCase(id, fn, in, EMPTY));
+        }
+        // the own themes' files over an own default origin and over WordPress's default origin, read at test time
+        JsonNode own = SanitizerTest.json(ThemeJsonImmutabilityTest.OWN_DEFAULT);
+        JsonNode core = ThemeJsonFiles.decode(
+                        java.nio.file.Files.readString(ReleaseTree.ensure().resolve("wp-includes/theme.json")))
+                .data();
+        for (String base : List.of("own", "core")) {
+            JsonNode defaults = base.equals("own") ? own : core;
+            for (List<String> themes : THEME_CHAINS) {
+                ObjectNode in = NODES.objectNode();
+                ArrayNode docs = in.putArray("docs");
+                docs.addObject().put("origin", "default").set("data", defaults);
+                for (String theme : themes) {
+                    docs.addObject().put("origin", "theme").set("data", themeFile(theme, "theme.json"));
+                }
+                cases.add(new ParityCases.ParityCase(
+                        "merge-" + base + "-" + String.join("-", themes), "merge", in, EMPTY));
+            }
+            // the four origins, then each of the parent's style variations as user data
+            ObjectNode in = NODES.objectNode();
+            ArrayNode docs = in.putArray("docs");
+            docs.addObject().put("origin", "default").set("data", defaults);
+            docs.addObject().put("origin", "blocks").set("data", SanitizerTest.json(OWN_BLOCKS));
+            docs.addObject().put("origin", "theme").set("data", themeFile("qwtj-full", "theme.json"));
+            docs.addObject().put("origin", "custom").set("data", SanitizerTest.json(OWN_USER));
+            cases.add(new ParityCases.ParityCase("merge-" + base + "-four-origins", "merge", in, EMPTY));
+            for (String variation : List.of("pvar.json", "shared.json")) {
+                ObjectNode chain = NODES.objectNode();
+                ArrayNode steps = chain.putArray("docs");
+                steps.addObject().put("origin", "default").set("data", defaults);
+                steps.addObject().put("origin", "theme").set("data", themeFile("qwtj-parent", "theme.json"));
+                steps.addObject().put("origin", "custom").set("data", themeFile("qwtj-parent", "styles/" + variation));
+                cases.add(
+                        new ParityCases.ParityCase("merge-" + base + "-variation-" + variation, "merge", chain, EMPTY));
+            }
+        }
+        return cases;
+    }
+
+    /** An own theme's file as the resolver decodes it. */
+    private static JsonNode themeFile(String theme, String file) throws java.io.IOException {
+        return ThemeJsonFiles.decode(java.nio.file.Files.readString(
+                        TestThemes.DIR.resolve(theme).resolve(file)))
+                .data();
     }
 }

@@ -73,8 +73,27 @@ final class Functions {
                 decoded.warnings().forEach(w -> warnings.add(FILE_WARNING + w));
                 yield out;
             }
-            default -> throw new IllegalArgumentException("no library function for " + fn);
+            default -> merging(fn, in, environment);
         };
+    }
+
+    // merge
+
+    private static JsonNode merging(String fn, ObjectNode in, ThemeJsonEnvironment environment) {
+        if (!fn.equals("merge")) {
+            throw new IllegalArgumentException("no library function for " + fn);
+        }
+        ThemeJson result = environment.empty();
+        ArrayNode steps = NODES.arrayNode();
+        for (JsonNode doc : in.path("docs")) {
+            Origin origin = doc.has("origin") ? Origin.of(doc.get("origin").asText()) : Origin.THEME;
+            result = result.merge(environment.create(doc.get("data"), origin));
+            ObjectNode step = steps.addObject();
+            step.set("raw", result.rawData());
+            step.set("settings", result.settings());
+            step.set("data", result.data());
+        }
+        return steps;
     }
 
     private static Origin origin(ObjectNode in) {

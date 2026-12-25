@@ -37,6 +37,10 @@
  *   decode_file        {text}: the text as a theme's theme.json file (written under target/theme-json-files/), read as
  *                      the resolver reads it and constructed for the theme origin: {data: get_raw_data(), warnings:
  *                      [the case's notices with the file path written as <path>]}.
+ * Merge functions:
+ *   merge              {docs: [{data, origin?}...]}: new WP_Theme_JSON() merged with each document constructed for its
+ *                      origin, in order; after every step {raw: get_raw_data(), settings: get_settings(),
+ *                      data: get_data()}.
  * The typed tree writes an array as ["a", [[key, value]...]] with keys ["i", "<int>"] or ["s", "<string>"], an int as
  * ["i", "<digits>"], a float as ["f", "<16 hex digits of its IEEE 754 bits, big-endian>"], a string as ["s", text], a
  * boolean as ["b", value] and null as ["n"].
@@ -232,6 +236,29 @@ function qwtj_fn_construction(array $c) {
                 $warnings[] = str_replace($path, '<path>', $notice);
             }
             return array('data' => $raw, 'warnings' => $warnings);
+    }
+    return qwtj_fn_merge($c);
+}
+
+// merge
+
+function qwtj_fn_merge(array $c) {
+    switch ($c['fn']) {
+        case 'merge':
+            $result = new WP_Theme_JSON();
+            $steps = array();
+            foreach ($c['docs'] as $doc) {
+                $incoming = array_key_exists('origin', $doc)
+                    ? new WP_Theme_JSON($doc['data'], $doc['origin'])
+                    : new WP_Theme_JSON($doc['data']);
+                $result->merge($incoming);
+                $steps[] = array(
+                    'raw' => $result->get_raw_data(),
+                    'settings' => $result->get_settings(),
+                    'data' => $result->get_data(),
+                );
+            }
+            return $steps;
     }
     throw new InvalidArgumentException('no driver function ' . $c['fn']);
 }

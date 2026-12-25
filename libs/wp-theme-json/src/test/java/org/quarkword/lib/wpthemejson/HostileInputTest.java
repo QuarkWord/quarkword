@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.management.ThreadMXBean;
@@ -234,5 +235,47 @@ class HostileInputTest {
                         .isEmpty())
                 .isTrue();
         System.out.println("a one million step scale: " + (System.nanoTime() - start) / 1_000_000 + " ms");
+    }
+
+    // merge
+
+    @Test
+    void mergeIsBounded() {
+        String palettes = palettes();
+        ThemeJsonEnvironment own = ThemeJsonEnvironment.of(paletteBlocks(), PhpSanitizeTitle.ascii());
+        ThemeJson defaults = own.create(SanitizerTest.json(ThemeJsonImmutabilityTest.OWN_DEFAULT), Origin.DEFAULT);
+        ThemeJson theme = own.create(ThemeJsonFiles.decode(palettes).data(), Origin.THEME);
+        JsonNode data = bounded(
+                "3,000-entry palettes for 20 blocks merged and viewed",
+                palettes.length(),
+                () -> own.empty().merge(defaults).merge(theme).merge(theme).data());
+        assertThat(data.path("settings")
+                        .path("blocks")
+                        .path("qwtj/b19")
+                        .path("color")
+                        .path("palette")
+                        .size())
+                .isEqualTo(3000);
+
+        ObjectNode root = NODES.objectNode().put("version", 3);
+        ObjectNode custom = root.putObject("settings").putObject("custom");
+        ObjectNode node = custom;
+        ArrayNode lists = custom.putArray("l");
+        for (int i = 0; i < 100_000; i++) {
+            node = node.putObject(i % 2 == 0 ? "k" : "0");
+            lists = lists.addArray();
+        }
+        node.put("leaf", true);
+        lists.add(1);
+        ThemeJsonEnvironment environment = ThemeJsonEnvironment.of(List.of(), PhpSanitizeTitle.ascii());
+        ThemeJson deep = environment.create(root, Origin.THEME);
+        // as text, each object level takes six characters and each list level two
+        int size = 100_000 * 8;
+        ThemeJson once =
+                bounded("100,000 levels merged", size, () -> environment.empty().merge(deep));
+        ThemeJson twice = bounded("100,000 levels merged twice", 2 * size, () -> once.merge(deep));
+        JsonNode viewed = bounded("100,000 levels viewed", size, twice::data);
+        assertThat(viewed.path("settings").path("custom").path("k").isContainerNode())
+                .isTrue();
     }
 }

@@ -1,8 +1,11 @@
 package org.quarkword.lib.wpthemejson;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * One theme.json document of one origin, as {@code WP_Theme_JSON} holds it after construction. Immutable and
@@ -22,7 +25,10 @@ public final class ThemeJson {
         this.warnings = List.copyOf(warnings);
     }
 
-    /** What construction read as absent because of the environment's {@link UserDataLimits}; empty without caps. */
+    /**
+     * What construction (and, for a merged document, each merge) read as absent because of the environment's
+     * {@link UserDataLimits}; empty without caps.
+     */
     public List<String> warnings() {
         return warnings;
     }
@@ -35,6 +41,39 @@ public final class ThemeJson {
     /** {@code get_raw_data()}: the document's data, a copy. */
     public JsonNode rawData() {
         return PhpArrays.copy(data);
+    }
+
+    /**
+     * {@code merge($incoming)}: a new document of this document's origin and environment holding the incoming document
+     * merged into this one as WordPress merges theme.json origins; neither document changes. Objects merge key by key
+     * and lists index by index; preset lists per origin, {@code spacing.units} and {@code background.backgroundImage}
+     * are replaced whole; spacing sizes are recomputed from the spacing scales of all origins; incoming theme presets
+     * are named after and filtered by the default presets as the {@code default*} settings ask.
+     */
+    public ThemeJson merge(ThemeJson incoming) {
+        Objects.requireNonNull(incoming, "incoming");
+        List<String> mergeWarnings = new ArrayList<>();
+        JsonNode merged = Merge.merge(data, incoming.data, environment, mergeWarnings);
+        Set<String> all = new LinkedHashSet<>(warnings);
+        all.addAll(incoming.warnings);
+        all.addAll(mergeWarnings);
+        return new ThemeJson(environment, origin, merged, new ArrayList<>(all));
+    }
+
+    /** {@code get_settings()}: the document's {@code settings}, a copy (an empty object when it has none). */
+    public JsonNode settings() {
+        JsonNode settings = PhpArrays.get(data, "settings");
+        return PhpArrays.isSet(settings) ? PhpArrays.copy(settings) : PhpArrays.NODES.objectNode();
+    }
+
+    /**
+     * {@code get_data()}: the view the editor and the REST API read, a new tree. Each preset list holds the theme then
+     * the custom presets keyed by slug (a custom preset replaces a theme preset of the same slug in place); a settings
+     * node that sets every appearance tool says {@code appearanceTools: true} instead of the tools that are
+     * {@code true}; every object is sorted by key as PHP sorts array keys.
+     */
+    public JsonNode data() {
+        return ThemeData.of(data);
     }
 
     ThemeJsonEnvironment environment() {
