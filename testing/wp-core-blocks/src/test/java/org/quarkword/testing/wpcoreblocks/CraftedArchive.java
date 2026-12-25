@@ -174,12 +174,118 @@ final class CraftedArchive {
             <!-- /wp:image -->
             """;
 
+    /**
+     * A made-up {@code functions.php} of the default theme in the shape the conversion reads: guarded functions, each
+     * hooked, registering a post format support, an editor style sheet, the theme's style sheet with the file to
+     * inline, a block style, two pattern categories and the format binding source, whose callback is a guarded
+     * function without a hook.
+     */
+    static final String THEME_FUNCTIONS = """
+            <?php
+            /**
+             * Made-up functions of a test theme.
+             */
+
+            if ( ! function_exists( 'madeup_formats' ) ) :
+            	/**
+            	 * Adds the post formats.
+            	 */
+            	function madeup_formats() {
+            		add_theme_support( 'post-formats', array( 'aside', 'video' ) );
+            	}
+            endif;
+            add_action( 'after_setup_theme', 'madeup_formats' );
+
+            if ( ! function_exists( 'madeup_editor_style' ) ) :
+            	function madeup_editor_style() {
+            		add_editor_style( 'assets/css/editor.css' );
+            	}
+            endif;
+            add_action( 'after_setup_theme', 'madeup_editor_style' );
+
+            if ( ! function_exists( 'madeup_styles' ) ) :
+            	function madeup_styles() {
+            		$suffix = SCRIPT_DEBUG ? '' : '.min';
+            		$src    = 'style' . $suffix . '.css';
+
+            		wp_enqueue_style(
+            			'madeup-style',
+            			get_parent_theme_file_uri( $src ),
+            			array(),
+            			wp_get_theme()->get( 'Version' )
+            		);
+            		wp_style_add_data(
+            			'madeup-style',
+            			'path',
+            			get_parent_theme_file_path( $src )
+            		);
+            	}
+            endif;
+            add_action( 'wp_enqueue_scripts', 'madeup_styles' );
+
+            if ( ! function_exists( 'madeup_block_styles' ) ) :
+            	function madeup_block_styles() {
+            		register_block_style(
+            			'core/list',
+            			array(
+            				'name'         => 'dashes',
+            				'label'        => __( 'Dashes', 'madeup' ),
+            				'inline_style' => 'ul.is-style-dashes { list-style-type: "-"; }',
+            			)
+            		);
+            	}
+            endif;
+            add_action( 'init', 'madeup_block_styles' );
+
+            if ( ! function_exists( 'madeup_categories' ) ) :
+            	function madeup_categories() {
+            		register_block_pattern_category(
+            			'madeup_page',
+            			array(
+            				'label'       => __( 'Made-up pages', 'madeup' ),
+            				'description' => __( 'Pages for a test.', 'madeup' ),
+            			)
+            		);
+            		register_block_pattern_category(
+            			'madeup_other',
+            			array(
+            				'label'       => __( 'Others', 'madeup' ),
+            				'description' => __( 'Other things.', 'madeup' ),
+            			)
+            		);
+            	}
+            endif;
+            add_action( 'init', 'madeup_categories' );
+
+            if ( ! function_exists( 'madeup_bindings' ) ) :
+            	function madeup_bindings() {
+            		register_block_bindings_source(
+            			'twentytwentyfive/format',
+            			array(
+            				'label'              => _x( 'Format', 'Label for a test', 'madeup' ),
+            				'get_value_callback' => 'madeup_format_value',
+            			)
+            		);
+            	}
+            endif;
+            add_action( 'init', 'madeup_bindings' );
+
+            if ( ! function_exists( 'madeup_format_value' ) ) :
+            	function madeup_format_value() {
+            		$slug = get_post_format();
+            		if ( $slug && 'standard' !== $slug ) {
+            			return get_post_format_string( $slug ) . '}';
+            		}
+            	}
+            endif;
+            """;
+
     private CraftedArchive() {}
 
     /**
      * The entries of an archive holding a made-up default theme (no WordPress text): the root files the conversion
-     * copies or skips, one file in each copied folder, two pattern files and folder entries, beside a file of another
-     * theme and one of wp-includes, which the conversion never reads.
+     * copies, reads or skips, files in each copied folder, two pattern files and folder entries, beside a file of
+     * another theme and one of wp-includes, which the conversion never reads.
      */
     static Map<String, String> themeEntries() {
         Map<String, String> entries = new LinkedHashMap<>();
@@ -195,7 +301,7 @@ final class CraftedArchive {
         entries.put(THEME + "contributing.txt", "how to");
         entries.put(THEME + "package.json", "{}");
         entries.put(THEME + "package-lock.json", "{}");
-        entries.put(THEME + "functions.php", "<?php\nadd_action( 'init', 'x' );\n");
+        entries.put(THEME + "functions.php", THEME_FUNCTIONS);
         entries.put(THEME + "templates/", "");
         entries.put(THEME + "templates/index.html", "<!-- wp:paragraph --><p>i</p><!-- /wp:paragraph -->\n");
         entries.put(THEME + "parts/header.html", "<!-- wp:paragraph --><p>h</p><!-- /wp:paragraph -->\n");
@@ -205,6 +311,7 @@ final class CraftedArchive {
         entries.put(THEME + "assets/fonts/", "");
         entries.put(THEME + "assets/fonts/f/f.woff2", "font");
         entries.put(THEME + "assets/a.png", "image");
+        entries.put(THEME + "assets/css/editor.css", "p{}");
         entries.put(THEME + "patterns/", "");
         entries.put(THEME + "patterns/a.php", THEME_A);
         entries.put(THEME + "patterns/b.php", THEME_B);

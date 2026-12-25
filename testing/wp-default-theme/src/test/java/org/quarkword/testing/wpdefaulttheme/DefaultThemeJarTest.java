@@ -2,6 +2,8 @@ package org.quarkword.testing.wpdefaulttheme;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.qute.Engine;
 import io.quarkus.qute.Expression;
 import io.quarkus.qute.NamespaceResolver;
@@ -13,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -22,8 +25,8 @@ import org.junit.jupiter.api.Test;
 import org.quarkword.testing.wpcoreblocks.build.CoreAssetExtraction;
 
 /**
- * The converted default theme on this module's class path: its file counts, no PHP file, the pattern files' leading
- * comments, the Qute patterns' only expression, and every file's sum.
+ * The converted default theme on this module's class path: its file counts, no PHP file, the declaration's keys, the
+ * pattern files' leading comments, the Qute patterns' only expression, and every file's sum.
  */
 class DefaultThemeJarTest {
 
@@ -34,15 +37,21 @@ class DefaultThemeJarTest {
     @Test
     void theThemeHoldsItsFilesAndNoPhp() throws Exception {
         List<String> files = files();
-        assertThat(files).hasSize(230).noneMatch(file -> file.endsWith(".php"));
+        assertThat(files).hasSize(231).noneMatch(file -> file.endsWith(".php"));
         assertThat(files)
-                .contains("style.css", "style.min.css", "theme.json", "screenshot.png", "templates/index.html")
+                .contains(
+                        "style.css",
+                        "style.min.css",
+                        "theme.json",
+                        "screenshot.png",
+                        "quarkword-theme.json",
+                        "templates/index.html")
                 .doesNotContain("readme.txt", "contributing.txt", "package.json", "package-lock.json");
         assertThat(files.stream().filter(file -> file.startsWith("templates/"))).hasSize(8);
         assertThat(files.stream().filter(file -> file.startsWith("parts/"))).hasSize(7);
         assertThat(files.stream().filter(file -> file.startsWith("styles/"))).hasSize(32);
         assertThat(files.stream().filter(file -> file.startsWith("assets/"))).hasSize(81);
-        assertThat(files.stream().filter(file -> file.indexOf('/') < 0)).hasSize(4);
+        assertThat(files.stream().filter(file -> file.indexOf('/') < 0)).hasSize(5);
         List<String> patterns =
                 files.stream().filter(file -> file.startsWith("patterns/")).toList();
         assertThat(patterns).hasSize(98).allMatch(file -> file.indexOf('/', "patterns/".length()) < 0);
@@ -51,6 +60,29 @@ class DefaultThemeJarTest {
         assertThat(patterns.stream().filter(file -> !file.endsWith(".qute.html")))
                 .hasSize(68)
                 .allMatch(file -> file.endsWith(".html"));
+    }
+
+    /** The theme declaration is one JSON object with exactly its seven keys, in the order the conversion writes. */
+    @Test
+    void theDeclarationHoldsItsSevenKeys() throws Exception {
+        JsonNode declaration = new ObjectMapper()
+                .readTree(root().resolve("quarkword-theme.json").toFile());
+        assertThat(declaration.isObject()).isTrue();
+        List<String> keys = new ArrayList<>();
+        declaration.fieldNames().forEachRemaining(keys::add);
+        assertThat(keys)
+                .containsExactly(
+                        "version",
+                        "supports",
+                        "editorStyles",
+                        "styles",
+                        "blockStyles",
+                        "patternCategories",
+                        "bindingSources");
+        assertThat(declaration.path("version").isInt()).isTrue();
+        assertThat(declaration.path("version").intValue()).isEqualTo(1);
+        assertThat(declaration.path("bindingSources")).hasSize(1);
+        assertThat(declaration.path("bindingSources").get(0).asText()).isEqualTo("twentytwentyfive/format");
     }
 
     @Test

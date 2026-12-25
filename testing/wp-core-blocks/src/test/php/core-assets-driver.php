@@ -24,7 +24,15 @@
  *   themeRegistered  every registered pattern whose name starts with the active theme's slug and "/", as the pattern
  *              registry lists them, in its order (the registry drops a pattern's filePath once it has read the file);
  *   themePatternFiles  the active theme's pattern files as the theme reads them (wp_get_theme()->get_block_patterns()),
- *              by file name relative to patterns/, each with its slug.
+ *              by file name relative to patterns/, each with its slug;
+ *   templateDir  get_template_directory();
+ *   themeVersion  wp_get_theme()->get('Version');
+ *   themeSupports  get_theme_support() of post-formats and editor-style, and the editor_styles global;
+ *   themeStyles  after do_action('wp_enqueue_scripts') (its output discarded): every registered style handle whose src
+ *              lies in the active theme's or its parent's folder, with its src, deps, ver, args (the media) and extra
+ *              data, in registration order, and those of them in the style queue;
+ *   blockStyles  WP_Block_Styles_Registry's registered block styles, by block type and style name;
+ *   bindingSources  every registered block bindings source, by name, with its name and label.
  */
 error_reporting(E_ALL & ~E_DEPRECATED);
 if ($argc !== 3) {
@@ -118,6 +126,36 @@ $qwThemePatternFiles = array();
 foreach (wp_get_theme()->get_block_patterns() as $qwFile => $qwData) {
     $qwThemePatternFiles[$qwFile] = array('slug' => $qwData['slug'] ?? null);
 }
+$qwSupports = array(
+    'post-formats' => get_theme_support('post-formats'),
+    'editor-style' => get_theme_support('editor-style'),
+    'editor_styles' => $GLOBALS['editor_styles'] ?? null,
+);
+ob_start();
+do_action('wp_enqueue_scripts');
+ob_end_clean();
+$qwThemeStyles = array();
+$qwThemeQueue = array();
+foreach (wp_styles()->registered as $qwHandle => $qwDependency) {
+    $qwSrc = is_string($qwDependency->src) ? $qwDependency->src : '';
+    if (0 === strpos($qwSrc, get_template_directory_uri() . '/')
+            || 0 === strpos($qwSrc, get_stylesheet_directory_uri() . '/')) {
+        $qwThemeStyles[$qwHandle] = array(
+            'src' => $qwDependency->src,
+            'deps' => $qwDependency->deps,
+            'ver' => $qwDependency->ver,
+            'args' => $qwDependency->args,
+            'extra' => (object) $qwDependency->extra,
+        );
+        if (in_array($qwHandle, wp_styles()->queue, true)) {
+            $qwThemeQueue[] = $qwHandle;
+        }
+    }
+}
+$qwBindingSources = array();
+foreach (get_all_registered_block_bindings_sources() as $qwName => $qwSource) {
+    $qwBindingSources[$qwName] = array('name' => $qwSource->name, 'label' => $qwSource->label);
+}
 $out = json_encode(
     array(
         'icons' => include ABSPATH . WPINC . '/assets/icon-library-manifest.php',
@@ -136,6 +174,12 @@ $out = json_encode(
         'themeFiles' => $qwThemeFiles,
         'themeRegistered' => $qwThemeRegistered,
         'themePatternFiles' => (object) $qwThemePatternFiles,
+        'templateDir' => get_template_directory(),
+        'themeVersion' => wp_get_theme()->get('Version'),
+        'themeSupports' => $qwSupports,
+        'themeStyles' => array('registered' => (object) $qwThemeStyles, 'queue' => $qwThemeQueue),
+        'blockStyles' => (object) WP_Block_Styles_Registry::get_instance()->get_all_registered(),
+        'bindingSources' => (object) $qwBindingSources,
     ),
     JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
 );

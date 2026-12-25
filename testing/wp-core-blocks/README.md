@@ -61,13 +61,25 @@ output directory: `style.css`, `style.min.css`, `theme.json`, `screenshot.png` a
 `patterns/<name>.html`: the file's header comment (the text between its leading `/**` and `*/`, unchanged) as an HTML
 comment, a line feed, then the markup the file prints, from the closed evaluator above. A pattern whose markup holds
 the theme's URL becomes `patterns/<name>.qute.html` instead, with the header as a Qute comment and the URL as
-`{theme:templateUri}`. `readme.txt`, `contributing.txt`, `package.json`, `package-lock.json` and `functions.php` are
-not converted.
+`{theme:templateUri}`. `readme.txt`, `contributing.txt`, `package.json` and `package-lock.json` are not converted.
+
+The theme's `functions.php` becomes the theme declaration `quarkword-theme.json` (`defaultThemeDeclaration`). The file
+is read as data, never run, and only in the shape it has: guarded functions (`if ( ! function_exists( ... ) ) :`), each
+hooked with `add_action`, whose bodies make only the calls of their hook with literal arguments:
+`add_theme_support` and `add_editor_style` on `after_setup_theme`; on `wp_enqueue_scripts` the two variables of the
+style file name (`SCRIPT_DEBUG` read as false), `wp_enqueue_style` with the theme's version and `wp_style_add_data`
+with the same file to inline; `register_block_style`, `register_block_pattern_category` and
+`register_block_bindings_source` on `init`. A binding source must be one QuarkWord provides
+(`twentytwentyfive/format`), and the guarded function it names as its callback, which has no hook, is not read. The
+declaration lists, in this order, `version`, `supports`, `editorStyles`, `styles` (without `ver`, so the active
+theme's version applies, and with `path`), `blockStyles`, `patternCategories` and `bindingSources`, each in call order.
+A style or editor style file must be a file of the converted theme.
 
 Any other file or folder at the theme's root or in `patterns/`, a pattern file that does not open with its header
 comment, a header holding `-->`, `--!>`, `{!` or `!}` (or opening with `>` or `->`) or ending past the first 8 KiB,
 a Qute pattern whose markup holds a `{` that is not followed by `"` or `}` and does not start the token, a pattern file
-that returns a value, or anything the evaluator refuses stops the conversion, naming the file and the token. It writes
+that returns a value, anything the evaluator refuses, a theme without `functions.php`, or any statement, call, hook,
+variable or argument of `functions.php` outside its shape stops the conversion, naming the file and the token. It writes
 nothing unless every file has the sum of testing/wp-default-theme's `wp-default-theme-7.1.3.sha256`. On the command
 line, `--default-theme` converts and checks, and `--write-default-theme-sums` converts and writes that sums file.
 
@@ -111,14 +123,17 @@ data; that module is never published or deployed.
 - `ThemePatternEvaluationPhpParityTest` (`-Pwp-parity`) evaluates every pattern file of Twenty Twenty-Five from the
   pinned archive and compares each output, with the token replaced by WordPress's `get_template_directory_uri()`, with
   what including the file prints on WordPress. The evaluated files stay under `target/theme-patterns/`.
-- `CoreAssetExtractionTest` also converts crafted default themes: the files copied and the patterns converted, every
-  input outside the conversion's shape stopping it with nothing written, and the bounds of a theme of 5,000 pattern
-  files and of a 4 MiB pattern.
+- `CoreAssetExtractionTest` also converts crafted default themes: the files copied, the patterns converted and the
+  declaration written from a made-up `functions.php`, every input outside the conversion's shape (in the pattern files
+  and in `functions.php`) stopping it with nothing written, and the bounds of a theme of 5,000 pattern files and of a
+  4 MiB pattern.
 - `DefaultThemePhpParityTest` (`-Pwp-parity`) converts the default theme of the pinned archive under
   `target/default-theme-check/`, checked against testing/wp-default-theme's sums, and compares it with WordPress booted
-  on the theme: the converted folder holds WordPress's list of the theme's files without the five left out, and each
-  pattern WordPress registers for the theme has a converted file holding the pattern file's header comment and what
-  including the file prints on WordPress.
+  on the theme: the converted folder holds WordPress's list of the theme's files without the five left out and with the
+  declaration, each pattern WordPress registers for the theme has a converted file holding the pattern file's header
+  comment and what including the file prints on WordPress, and the declaration registers what WordPress registers for
+  the theme (its post formats, editor style sheet, style sheet with its source, dependencies, version, media and file
+  to inline, block style, pattern categories and binding source).
 
 ```bash
 mvn -pl testing/wp-core-blocks -am verify -Pwp-parity \

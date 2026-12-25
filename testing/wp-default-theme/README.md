@@ -17,15 +17,18 @@ download (fetched once into `.cache/wp-source/` of the project root and SHA-256 
   comment, a line feed, then the markup the file prints in English, evaluated by the extractor's closed pattern
   evaluator;
 - `patterns/<name>.qute.html` in place of `.html` for a pattern whose markup holds the theme's URL: the header comment
-  as a Qute comment and the URL as `{theme:templateUri}`, resolved per site when the pattern is read.
+  as a Qute comment and the URL as `{theme:templateUri}`, resolved per site when the pattern is read;
+- `quarkword-theme.json`, the theme declaration, from the theme's `functions.php` read as data and never run: its post
+  formats, its editor style sheet, its style sheet (with the file to inline and the active theme's version), its
+  block style, its two pattern categories and the post format binding source QuarkWord provides.
 
-The theme's `readme.txt`, `contributing.txt`, `package.json`, `package-lock.json` and `functions.php` are not
-converted; no PHP file is in the jar. Any other file or folder at the theme's root, any other file in `patterns/`, a
-pattern file outside the evaluator's grammar, a header comment that would end the wrapping comment early or end past
-the first 8 KiB, a Qute pattern whose markup would print another Qute expression, or a pattern file that returns a
-value stops the build, naming the file and the token. Nothing is written unless every converted file has the sum
-`src/main/resources/org/quarkword/testing/wpdefaulttheme/wp-default-theme-7.1.3.sha256` expects; the tree is built
-beside its final place and moved there whole.
+The theme's `readme.txt`, `contributing.txt`, `package.json` and `package-lock.json` are not converted; no PHP file
+is in the jar. Any other file or folder at the theme's root, any other file in `patterns/`, a pattern file outside the
+evaluator's grammar, a header comment that would end the wrapping comment early or end past the first 8 KiB, a Qute
+pattern whose markup would print another Qute expression, a pattern file that returns a value, or a `functions.php`
+outside the shape the extractor reads stops the build, naming the file and the token. Nothing is written unless every
+converted file has the sum `src/main/resources/org/quarkword/testing/wpdefaulttheme/wp-default-theme-7.1.3.sha256`
+expects; the tree is built beside its final place and moved there whole.
 
 A test application that has the jar on its class path installs the theme as a jar theme: the theme module makes any
 jar holding `META-INF/quarkword/themes` an application archive, so the jar needs no Jandex index.
@@ -39,10 +42,10 @@ in the extractor of testing/wp-core-blocks, which the `quarkword-themes` reposit
 
 ## Tests
 
-- `DefaultThemeJarTest` checks the converted theme on the class path: 230 files (four root files, 8 templates,
-  7 parts, 32 styles, 81 assets, 68 `.html` and 30 `.qute.html` patterns) and no PHP file, every pattern's header
-  comment, the Qute patterns' only expression (`{theme:templateUri}`, as Qute itself parses and renders them) and
-  every file's sum.
+- `DefaultThemeJarTest` checks the converted theme on the class path: 231 files (five root files with the
+  declaration, 8 templates, 7 parts, 32 styles, 81 assets, 68 `.html` and 30 `.qute.html` patterns) and no PHP file,
+  the declaration's seven keys, every pattern's header comment, the Qute patterns' only expression
+  (`{theme:templateUri}`, as Qute itself parses and renders them) and every file's sum.
 - testing/wp-core-blocks' `CoreAssetExtractionTest` runs the conversion on crafted archives, and its
   `DefaultThemePhpParityTest` (`-Pwp-parity`) compares the conversion of the release with WordPress booted on the
   theme.

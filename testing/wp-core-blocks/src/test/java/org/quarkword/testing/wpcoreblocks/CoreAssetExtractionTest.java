@@ -18,6 +18,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -485,8 +486,8 @@ class CoreAssetExtractionTest {
 
     /**
      * The theme's files are copied byte for byte, its pattern files become a header comment, a line feed and the
-     * evaluated markup ({@code .qute.html} with the theme URL token when the markup holds the theme's URL), and the
-     * notices, build files and {@code functions.php} are left out.
+     * evaluated markup ({@code .qute.html} with the theme URL token when the markup holds the theme's URL), its
+     * {@code functions.php} becomes the theme declaration, and the notices and build files are left out.
      */
     @Test
     void defaultThemeFilesConverted() throws Exception {
@@ -500,6 +501,7 @@ class CoreAssetExtractionTest {
         Path root = out.resolve(CoreAssetExtraction.DEFAULT_THEME_ROOT);
         List<String> copied = List.of(
                 "assets/a.png",
+                "assets/css/editor.css",
                 "assets/fonts/f/f.woff2",
                 "parts/header.html",
                 "screenshot.png",
@@ -512,6 +514,7 @@ class CoreAssetExtractionTest {
         List<String> expectedFiles = new ArrayList<>(copied);
         expectedFiles.add("patterns/a.html");
         expectedFiles.add("patterns/b.qute.html");
+        expectedFiles.add("quarkword-theme.json");
         assertThat(relativeFiles(root)).containsExactlyInAnyOrderElementsOf(expectedFiles);
         for (String file : copied) {
             assertThat(Files.readString(root.resolve(file)))
@@ -536,6 +539,273 @@ class CoreAssetExtractionTest {
         assertThat(CoreAssetExtraction.convertPattern("patterns/a.php", CraftedArchive.THEME_A))
                 .isEqualTo(new CoreAssetExtraction.ConvertedPattern(
                         "a.html", Files.readString(root.resolve("patterns/a.html"))));
+    }
+
+    /** The declaration a made-up {@code functions.php} of the recorded shape gives, as the conversion writes it. */
+    static final String DECLARATION = """
+            {
+              "version": 1,
+              "supports": [
+                [
+                  "post-formats",
+                  [
+                    "aside",
+                    "video"
+                  ]
+                ]
+              ],
+              "editorStyles": [
+                "assets/css/editor.css"
+              ],
+              "styles": [
+                {
+                  "handle": "madeup-style",
+                  "src": "style.min.css",
+                  "path": true
+                }
+              ],
+              "blockStyles": [
+                {
+                  "block": "core/list",
+                  "name": "dashes",
+                  "label": "Dashes",
+                  "inlineStyle": "ul.is-style-dashes { list-style-type: \\"-\\"; }"
+                }
+              ],
+              "patternCategories": [
+                {
+                  "name": "madeup_page",
+                  "label": "Made-up pages",
+                  "description": "Pages for a test."
+                },
+                {
+                  "name": "madeup_other",
+                  "label": "Others",
+                  "description": "Other things."
+                }
+              ],
+              "bindingSources": [
+                "twentytwentyfive/format"
+              ]
+            }
+            """;
+
+    /**
+     * A {@code functions.php} of the recorded shape gives the declaration of what it registers: the support call, the
+     * editor style, the style with the file to inline and no version (the active theme's), the block style, the
+     * categories in call order and the binding source, whose callback is not read.
+     */
+    @Test
+    void defaultThemeDeclarationWritten() throws Exception {
+        assertThat(CoreAssetExtraction.defaultThemeDeclaration(CraftedArchive.THEME_FUNCTIONS))
+                .isEqualTo(DECLARATION);
+        Path zip = CraftedArchive.write(dir.resolve("t.zip"), CraftedArchive.themeEntries());
+        Path out = dir.resolve("out");
+        CoreAssetExtraction.writeDefaultThemeSums(zip, sha256(Files.readAllBytes(zip)), dir.resolve("s"), out);
+        assertThat(Files.readString(out.resolve(CoreAssetExtraction.DEFAULT_THEME_ROOT + "/quarkword-theme.json")))
+                .isEqualTo(DECLARATION);
+        // a category without a description, a block style without CSS, and no file to inline
+        String lean = CraftedArchive.THEME_FUNCTIONS
+                .replace("\t\t\t\t'description' => __( 'Other things.', 'madeup' ),\n", "")
+                .replace("\t\t\t\t'inline_style' => 'ul.is-style-dashes { list-style-type: \"-\"; }',\n", "")
+                .replace(
+                        "\t\twp_style_add_data(\n\t\t\t'madeup-style',\n\t\t\t'path',\n"
+                                + "\t\t\tget_parent_theme_file_path( $src )\n\t\t);\n",
+                        "");
+        assertThat(lean).isNotEqualTo(CraftedArchive.THEME_FUNCTIONS);
+        assertThat(CoreAssetExtraction.defaultThemeDeclaration(lean))
+                .isEqualTo(DECLARATION
+                        .replace(",\n      \"path\": true", "")
+                        .replace(",\n      \"inlineStyle\": \"ul.is-style-dashes { list-style-type: \\\"-\\\"; }\"", "")
+                        .replace(",\n      \"description\": \"Other things.\"", ""));
+    }
+
+    /**
+     * A {@code functions.php} outside the recorded shape stops the conversion, naming the file and the token, with
+     * nothing written; so does a theme without one.
+     */
+    @Test
+    void defaultThemeFunctionsOutsideTheShapeStop() throws Exception {
+        String formats = "add_action( 'after_setup_theme', 'madeup_formats' );";
+        String styles = "\t\twp_style_add_data(";
+        String src = "$src    = 'style' . $suffix . '.css';";
+        String end = "endif;\n";
+        String last = "\t\t\treturn get_post_format_string( $slug ) . '}';\n\t\t}\n\t}\nendif;\n";
+        String guarded = "if ( ! function_exists( 'madeup_formats' ) ) :";
+        String category = "\t\tregister_block_pattern_category(\n\t\t\t'madeup_other',";
+        Map<String, String[]> refusals = new LinkedHashMap<>();
+        refusals.put(
+                "an unguarded function", new String[] {guarded, "function madeup_x() {\n}\n" + guarded, "'function"});
+        refusals.put(
+                "a guarded function with no add_action",
+                new String[] {"add_action( 'init', 'madeup_block_styles' );", "", "madeup_block_styles"});
+        refusals.put(
+                "a hook WordPress registers no such call on",
+                new String[] {formats, "add_action( 'init', 'madeup_formats' );", "'add_theme_support'"});
+        refusals.put(
+                "a hook outside the shape",
+                new String[] {formats, "add_action( 'wp_head', 'madeup_formats' );", "'wp_head'"});
+        refusals.put(
+                "an add_action with a priority",
+                new String[] {formats, "add_action( 'after_setup_theme', 'madeup_formats', 5 );", "expected )"});
+        refusals.put(
+                "an add_action of another function",
+                new String[] {formats, "add_action( 'after_setup_theme', 'madeup_other' );", "'madeup_other'"});
+        refusals.put(
+                "wp_enqueue_script",
+                new String[] {styles, "\t\twp_enqueue_script( 'x', 'y' );\n" + styles, "'wp_enqueue_script"});
+        refusals.put("add_filter", new String[] {last, last + "add_filter( 'x', 'y' );\n", "'add_filter"});
+        refusals.put("include", new String[] {last, last + "include 'x.php';\n", "'include"});
+        refusals.put("a closing tag", new String[] {last, last + "?>\n", "'?>"});
+        refusals.put(
+                "a variable other than the two", new String[] {src, "$file   = 'style' . $suffix . '.css';", "'$file"});
+        refusals.put(
+                "a variable outside the style function",
+                new String[] {"\t\tadd_editor_style(", "\t\t$suffix = '';\n\t\tadd_editor_style(", "'$suffix"});
+        refusals.put(
+                "a debug switch other than SCRIPT_DEBUG", new String[] {"SCRIPT_DEBUG ?", "WP_DEBUG ?", "'WP_DEBUG"});
+        refusals.put("a guarded function never hooked and no callback", new String[] {
+            last,
+            last + "if ( ! function_exists( 'madeup_extra' ) ) :\n\tfunction madeup_extra() {\n\t}\nendif;\n",
+            "madeup_extra"
+        });
+        refusals.put("a function guarded twice", new String[] {
+            last,
+            last + "if ( ! function_exists( 'madeup_formats' ) ) :\n\tfunction madeup_formats() {\n\t}\nendif;\n",
+            "'madeup_formats' is guarded twice"
+        });
+        refusals.put(
+                "a guard naming another function",
+                new String[] {guarded, "if ( ! function_exists( 'madeup_other' ) ) :", "madeup_formats"});
+        refusals.put(
+                "a binding source QuarkWord does not provide",
+                new String[] {"'twentytwentyfive/format',", "'acme/x',", "'acme/x'"});
+        refusals.put("a source callback that is no function of the file", new String[] {
+            "'get_value_callback' => 'madeup_format_value',",
+            "'get_value_callback' => 'madeup_missing',",
+            "madeup_missing"
+        });
+        refusals.put("a source option outside the shape", new String[] {
+            "'get_value_callback' => 'madeup_format_value',",
+            "'get_value_callback' => 'madeup_format_value',\n\t\t\t\t'uses_context' => array( 'postId' ),",
+            "'uses_context'"
+        });
+        refusals.put(
+                "a style file outside the theme",
+                new String[] {src, "$src    = '../x' . $suffix . '.css';", "'../x.min.css'"});
+        refusals.put(
+                "a style file the theme lacks",
+                new String[] {src, "$src    = 'other' . $suffix . '.css';", "'other.min.css'"});
+        refusals.put(
+                "a style that is a PHP file", new String[] {src, "$src    = 'functions' . '.php';", "'functions.php'"});
+        refusals.put(
+                "an editor style the theme lacks",
+                new String[] {"'assets/css/editor.css'", "'assets/css/none.css'", "'assets/css/none.css'"});
+        refusals.put(
+                "a style version other than the theme's",
+                new String[] {"wp_get_theme()->get( 'Version' )", "'1.0'", "'1.0'"});
+        refusals.put("style dependencies", new String[] {"\t\t\tarray(),", "\t\t\tarray( 'x' ),", "'x'"});
+        refusals.put("a style data key other than path", new String[] {"\t\t\t'path',", "\t\t\t'rtl',", "'rtl'"});
+        refusals.put("a file to inline other than the style's", new String[] {
+            "get_parent_theme_file_path( $src )", "get_parent_theme_file_path( 'style.css' )", "'style.css'"
+        });
+        refusals.put("style data of a handle never enqueued", new String[] {
+            "\t\t\t'madeup-style',\n\t\t\t'path',", "\t\t\t'other-style',\n\t\t\t'path',", "'other-style'"
+        });
+        refusals.put("a third pattern category with a non-literal label", new String[] {
+            category,
+            "\t\tregister_block_pattern_category(\n\t\t\t'madeup_third',\n\t\t\tarray( 'label' => $label )\n\t\t);\n"
+                    + category,
+            "'$label"
+        });
+        refusals.put("a block style option outside the shape", new String[] {
+            "'name'         => 'dashes',", "'name' => 'dashes', 'style_handle' => 'x',", "'style_handle'"
+        });
+        refusals.put(
+                "a guard with braces", new String[] {guarded + "\n", guarded.replace(" :", " {") + "\n", "expected :"});
+        refusals.put(
+                "a support argument that is not a literal",
+                new String[] {"array( 'aside', 'video' )", "get_formats()", "'get_formats"});
+        refusals.put("a second end of the guard", new String[] {end + formats, end + end + formats, "'endif"});
+        refusals.put(
+                "a block style without a label",
+                new String[] {"\t\t\t\t'label'        => __( 'Dashes', 'madeup' ),\n", "", "'label'"});
+        refusals.put(
+                "an option given twice",
+                new String[] {"'name'         => 'dashes',", "'name' => 'dashes', 'name' => 'dots',", "'name'"});
+        refusals.put("a variable assigned twice", new String[] {src, src + "\n\t\t" + src, "'$src"});
+        refusals.put(
+                "a hooked function that registers nothing",
+                new String[] {"\t\tadd_editor_style( 'assets/css/editor.css' );\n", "", "registers nothing"});
+        refusals.put("a style enqueued twice", new String[] {
+            styles,
+            "\t\twp_enqueue_style( 'madeup-style', get_parent_theme_file_uri( $src ), array(),"
+                    + " wp_get_theme()->get( 'Version' ) );\n" + styles,
+            "'madeup-style' is enqueued twice"
+        });
+        refusals.put("a binding source registered twice", new String[] {
+            "\t\tregister_block_bindings_source(",
+            "\t\tregister_block_bindings_source( 'twentytwentyfive/format', array( 'label' => 'x',"
+                    + " 'get_value_callback' => 'madeup_format_value' ) );\n\t\tregister_block_bindings_source(",
+            "registered twice"
+        });
+        refusals.put(
+                "a heredoc in a callback body",
+                new String[] {"\t\t$slug = get_post_format();", "\t\t$slug = <<<EOT\nx\nEOT;", "'<<<EOT"});
+        String slug = "\t\t$slug = get_post_format();";
+        refusals.put("a backtick in a callback body", new String[] {slug, "\t\t$slug = `x`;", "'`x`"});
+        refusals.put("an attribute in a callback body", new String[] {slug, "\t\t#[Attr]\n" + slug, "'#[Attr]"});
+        refusals.put("a closing tag in a callback body", new String[] {slug, "\t\t?>x<?php\n" + slug, "'?>x<?php"});
+        refusals.put(
+                "a closing tag in a line comment of a callback body",
+                new String[] {slug, "\t\t// a ?> b\n" + slug, "a closing tag inside a line comment"});
+        refusals.put("no open tag", new String[] {"<?php\n/**", "<?hh\n/**", "does not open with <?php"});
+        refusals.put("another theme support", new String[] {
+            "add_theme_support( 'post-formats', array( 'aside', 'video' ) )",
+            "add_theme_support( 'html5', array( 'script' ) )",
+            "'html5'"
+        });
+        refusals.put(
+                "keyed post formats",
+                new String[] {"array( 'aside', 'video' )", "array( 'a' => 'aside' )", "not a list of texts"});
+        refusals.put(
+                "a second support argument",
+                new String[] {"array( 'aside', 'video' ) )", "array( 'aside', 'video' ), 'x' )", "expected )"});
+        // the theme's files are not needed to refuse these, so the declaration alone refuses them as well
+        Set<String> needFiles = Set.of("a style file the theme lacks", "an editor style the theme lacks");
+        for (Map.Entry<String, String[]> refusal : refusals.entrySet()) {
+            String[] change = refusal.getValue();
+            assertThat(CraftedArchive.THEME_FUNCTIONS).as(refusal.getKey()).contains(change[0]);
+            Map<String, String> entries = CraftedArchive.themeEntries();
+            String key = CraftedArchive.THEME + "functions.php";
+            entries.put(key, CraftedArchive.THEME_FUNCTIONS.replace(change[0], change[1]));
+            Path zip = CraftedArchive.write(Files.createTempFile(dir, "f", ".zip"), entries);
+            Path out = dir.resolve("refused");
+            Path sums = dir.resolve("refused-sums");
+            assertThatThrownBy(() ->
+                            CoreAssetExtraction.writeDefaultThemeSums(zip, sha256(Files.readAllBytes(zip)), sums, out))
+                    .as(refusal.getKey())
+                    .isInstanceOf(IOException.class)
+                    .hasMessageContaining(key)
+                    .hasMessageContaining(change[2]);
+            assertThat(out).as(refusal.getKey()).doesNotExist();
+            assertThat(sums).as(refusal.getKey()).doesNotExist();
+            if (!needFiles.contains(refusal.getKey())) {
+                assertThatThrownBy(() -> CoreAssetExtraction.defaultThemeDeclaration(entries.get(key)))
+                        .as(refusal.getKey())
+                        .isInstanceOf(IOException.class)
+                        .hasMessageContaining(key)
+                        .hasMessageContaining(change[2]);
+            }
+        }
+        Map<String, String> none = CraftedArchive.themeEntries();
+        none.remove(CraftedArchive.THEME + "functions.php");
+        Path zip = CraftedArchive.write(dir.resolve("none.zip"), none);
+        assertThatThrownBy(() -> CoreAssetExtraction.writeDefaultThemeSums(
+                        zip, sha256(Files.readAllBytes(zip)), dir.resolve("s"), dir.resolve("none")))
+                .isInstanceOf(IOException.class)
+                .hasMessageContaining(CraftedArchive.THEME + "functions.php");
+        assertThat(dir.resolve("none")).doesNotExist();
     }
 
     /**
