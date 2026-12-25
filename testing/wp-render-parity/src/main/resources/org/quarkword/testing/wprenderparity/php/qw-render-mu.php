@@ -194,6 +194,12 @@ if ( isset( $GLOBALS['qw_render_case'] ) ) {
  * post of the context's postId (else the global post; the div is empty without one) get_the_title(), whether
  * post_password_required() (1 or 0), get_the_password_form(), get_the_excerpt(); then for the main query
  * get_pagenum_link(2) and paginate_links() with its defaults (empty when it gives nothing).
+ *
+ * qw-test/patterns prints the block pattern registry: inside <pre class="qw-probe-patterns">, one line per registered
+ * pattern in registry order, its name, title, description, categories, keywords, blockTypes, postTypes,
+ * templateTypes, inserter, viewportWidth and source joined by "|"; then inside <pre class="qw-probe-categories">, one
+ * line per registered pattern category, its name, label and description joined by "|". A list is joined by ",", a
+ * boolean is 1 or 0, an absent key is "-", and each field is escaped with esc_html.
  */
 add_action(
 	'init',
@@ -219,6 +225,12 @@ add_action(
 			array(
 				'uses_context'    => array( 'postId', 'postType' ),
 				'render_callback' => 'qw_render_chains',
+			)
+		);
+		register_block_type(
+			'qw-test/patterns',
+			array(
+				'render_callback' => 'qw_render_patterns',
 			)
 		);
 	}
@@ -290,4 +302,51 @@ function qw_render_chains( $attributes, $content, $block ) {
 	$lines[] = 'pagenum: ' . get_pagenum_link( 2 );
 	$lines[] = 'paginate: ' . (string) paginate_links();
 	return '<div class="qw-chains">' . implode( "\n", $lines ) . '</div>';
+}
+
+function qw_render_patterns_field( $item, $key ) {
+	if ( ! array_key_exists( $key, $item ) ) {
+		return '-';
+	}
+	$value = $item[ $key ];
+	if ( is_array( $value ) ) {
+		$value = implode( ',', $value );
+	} elseif ( is_bool( $value ) ) {
+		$value = $value ? '1' : '0';
+	}
+	return esc_html( (string) $value );
+}
+
+function qw_render_patterns( $attributes, $content, $block ) {
+	$keys     = array(
+		'name',
+		'title',
+		'description',
+		'categories',
+		'keywords',
+		'blockTypes',
+		'postTypes',
+		'templateTypes',
+		'inserter',
+		'viewportWidth',
+		'source',
+	);
+	$patterns = array();
+	foreach ( WP_Block_Patterns_Registry::get_instance()->get_all_registered() as $pattern ) {
+		$fields = array();
+		foreach ( $keys as $key ) {
+			$fields[] = qw_render_patterns_field( $pattern, $key );
+		}
+		$patterns[] = implode( '|', $fields );
+	}
+	$categories = array();
+	foreach ( WP_Block_Pattern_Categories_Registry::get_instance()->get_all_registered() as $category ) {
+		$fields = array();
+		foreach ( array( 'name', 'label', 'description' ) as $key ) {
+			$fields[] = qw_render_patterns_field( $category, $key );
+		}
+		$categories[] = implode( '|', $fields );
+	}
+	return '<pre class="qw-probe-patterns">' . implode( "\n", $patterns ) . '</pre>'
+		. '<pre class="qw-probe-categories">' . implode( "\n", $categories ) . '</pre>';
 }

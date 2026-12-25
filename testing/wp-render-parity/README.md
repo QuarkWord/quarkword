@@ -108,6 +108,17 @@ The fixture sets:
     `inpass` (a paragraph, a `core/post-excerpt` of four words and an image of `photo`), `mutual_a` and `mutual_b`
     (each a paragraph and a `core/post-content`, on the same day), and `ghostly`, written by `gone`, a deleted user;
   - pages: `pg_locked_root` (private, titled as `pg_grand`) and its child `pg_under_locked`.
+- `pages`: whole pages on WordPress's default theme. A site in `UTC` with dated permalinks
+  (`/%year%/%monthnum%/%day%/%postname%/`; plain permalinks print no speculation rules), titled `Test` with the
+  tagline `Just another test site`, ten posts per page. Users `admin`, `jane` (author, `Jane Doe`) and `mallory`
+  (author, a display name holding a closing `title` tag, a script and quotes); categories `uncategorized`, `news` and
+  `hostile-cat` (a name holding markup, an ampersand and quotes), the tag `featured`; the attachment `sunset` (JPEG
+  1200×800, alt `A sunset`). Posts: `filler-01` to `filler-11` (one paragraph each, on one day), `hello-world`,
+  `a-link` and `a-quote` (formats `link` and `quote`), `first-post` (by `jane`, in `news` and `featured`, featured
+  image `sunset`, a paragraph and an image of `sunset`), `secret` (password `pw1`), `hostile` (by `mallory`, in
+  `hostile-cat`, a title holding markup and a Qute expression) and `draft-idea` (a draft). Pages `about`, its child
+  `team`, and `contact` (template `page-no-title`); the navigation menu `main`, linking `about` and `contact`. It
+  registers no pattern and no meta key.
 
 ## Case files
 
@@ -267,7 +278,7 @@ in the other modes; its term archive classes and REST paths are the places only 
 
 ### The probe blocks
 
-The must-use plugin registers three blocks of the harness's own when a case's options set `qw_render_probes` to `"1"`;
+The must-use plugin registers four blocks of the harness's own when a case's options set `qw_render_probes` to `"1"`;
 the QuarkWord side has their twins.
 
 - `qw-test/probe` (context `postId`, `postType`) prints `<p class="qw-probe">`, then, pipe-separated and escaped with
@@ -284,6 +295,12 @@ the QuarkWord side has their twins.
   escaped, for the post of the context's `postId` (else the global post; an empty `div` without one):
   `get_the_title()`, `post_password_required()` as `1` or `0`, `get_the_password_form()` and `get_the_excerpt()`;
   then for the main query `get_pagenum_link(2)` and `paginate_links()` with its defaults (empty when it gives nothing).
+- `qw-test/patterns` prints the block pattern registry: inside `<pre class="qw-probe-patterns">`, one line per
+  registered pattern in registry order, its `name`, `title`, `description`, `categories`, `keywords`, `blockTypes`,
+  `postTypes`, `templateTypes`, `inserter`, `viewportWidth` and `source` joined by `|`; then inside
+  `<pre class="qw-probe-categories">`, one line per registered pattern category, its `name`, `label` and `description`
+  joined by `|`. A list is joined by `,`, a boolean is `1` or `0`, an absent key is `-`, and each field is escaped
+  with `esc_html`.
 
 ### The echo binding source
 

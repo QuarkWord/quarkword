@@ -1,0 +1,317 @@
+{
+  "timezone": "UTC",
+  "permalinkStructure": "/%year%/%monthnum%/%day%/%postname%/",
+  "options": {
+    "blogname": "Test",
+    "blogdescription": "Just another test site",
+    "posts_per_page": 10
+  },
+  "users": [
+    {
+      "ref": "admin",
+      "login": "admin",
+      "role": "administrator",
+      "displayName": "Admin",
+      "email": "admin@example.org"
+    },
+    {
+      "ref": "jane",
+      "login": "jane",
+      "role": "author",
+      "displayName": "Jane Doe",
+      "email": "jane@example.org"
+    },
+    {
+      "ref": "mallory",
+      "login": "mallory",
+      "role": "author",
+      "displayName": "</title><script>x</script>'\"",
+      "email": "mallory@example.org"
+    }
+  ],
+  "terms": [
+    {
+      "ref": "uncategorized",
+      "taxonomy": "category",
+      "name": "Uncategorized",
+      "slug": "uncategorized"
+    },
+    {
+      "ref": "news",
+      "taxonomy": "category",
+      "name": "News",
+      "slug": "news"
+    },
+    {
+      "ref": "hostile-cat",
+      "taxonomy": "category",
+      "name": "<b>x</b> & 'y'",
+      "slug": "hostile-cat"
+    },
+    {
+      "ref": "featured",
+      "taxonomy": "post_tag",
+      "name": "Featured",
+      "slug": "featured"
+    }
+  ],
+  "posts": [
+    {
+      "ref": "filler-01",
+      "id": 1001,
+      "title": "Filler 1",
+      "slug": "filler-01",
+      "content": "<!-- wp:paragraph -->\n<p>Filler 1.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-01 08:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "filler-02",
+      "id": 1002,
+      "title": "Filler 2",
+      "slug": "filler-02",
+      "content": "<!-- wp:paragraph -->\n<p>Filler 2.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-01 09:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "filler-03",
+      "id": 1003,
+      "title": "Filler 3",
+      "slug": "filler-03",
+      "content": "<!-- wp:paragraph -->\n<p>Filler 3.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-01 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "filler-04",
+      "id": 1004,
+      "title": "Filler 4",
+      "slug": "filler-04",
+      "content": "<!-- wp:paragraph -->\n<p>Filler 4.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-01 11:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "filler-05",
+      "id": 1005,
+      "title": "Filler 5",
+      "slug": "filler-05",
+      "content": "<!-- wp:paragraph -->\n<p>Filler 5.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-01 12:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "filler-06",
+      "id": 1006,
+      "title": "Filler 6",
+      "slug": "filler-06",
+      "content": "<!-- wp:paragraph -->\n<p>Filler 6.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-01 13:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "filler-07",
+      "id": 1007,
+      "title": "Filler 7",
+      "slug": "filler-07",
+      "content": "<!-- wp:paragraph -->\n<p>Filler 7.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-01 14:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "filler-08",
+      "id": 1008,
+      "title": "Filler 8",
+      "slug": "filler-08",
+      "content": "<!-- wp:paragraph -->\n<p>Filler 8.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-01 15:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "filler-09",
+      "id": 1009,
+      "title": "Filler 9",
+      "slug": "filler-09",
+      "content": "<!-- wp:paragraph -->\n<p>Filler 9.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-01 16:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "filler-10",
+      "id": 1010,
+      "title": "Filler 10",
+      "slug": "filler-10",
+      "content": "<!-- wp:paragraph -->\n<p>Filler 10.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-01 17:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "filler-11",
+      "id": 1011,
+      "title": "Filler 11",
+      "slug": "filler-11",
+      "content": "<!-- wp:paragraph -->\n<p>Filler 11.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-01 18:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "hello-world",
+      "id": 1012,
+      "title": "Hello world!",
+      "slug": "hello-world",
+      "content": "<!-- wp:paragraph -->\n<p>Welcome.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-02 09:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "a-link",
+      "id": 1013,
+      "title": "A link",
+      "slug": "a-link",
+      "content": "<!-- wp:paragraph -->\n<p>A link post.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-03 09:00:00",
+      "termRefs": [
+        "uncategorized"
+      ],
+      "format": "link"
+    },
+    {
+      "ref": "a-quote",
+      "id": 1014,
+      "title": "A quote",
+      "slug": "a-quote",
+      "content": "<!-- wp:paragraph -->\n<p>A quote post.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-03 10:00:00",
+      "termRefs": [
+        "uncategorized"
+      ],
+      "format": "quote"
+    },
+    {
+      "ref": "first-post",
+      "id": 1015,
+      "title": "First post",
+      "slug": "first-post",
+      "authorRef": "jane",
+      "content": "<!-- wp:paragraph -->\n<p>The first post's words.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:image {\"id\":{id:sunset},\"sizeSlug\":\"full\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-full\"><img src=\"http://example.org/wp-content/uploads/2026/01/sunset.jpg\" alt=\"A sunset\" class=\"wp-image-{id:sunset}\"/></figure>\n<!-- /wp:image -->",
+      "dateLocal": "2026-01-05 10:00:00",
+      "termRefs": [
+        "news",
+        "featured"
+      ],
+      "thumbnailRef": "sunset"
+    },
+    {
+      "ref": "secret",
+      "id": 1016,
+      "title": "Secret",
+      "slug": "secret",
+      "content": "<!-- wp:paragraph -->\n<p>Hidden words.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-06 09:00:00",
+      "password": "pw1",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "hostile",
+      "id": 1017,
+      "title": "\"><img src=x onerror=1>{site.name}",
+      "slug": "hostile",
+      "authorRef": "mallory",
+      "content": "<!-- wp:paragraph -->\n<p>Hostile words.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-07 09:00:00",
+      "termRefs": [
+        "hostile-cat"
+      ]
+    },
+    {
+      "ref": "draft-idea",
+      "id": 1018,
+      "status": "draft",
+      "title": "Draft idea",
+      "slug": "draft-idea",
+      "content": "<!-- wp:paragraph -->\n<p>Not yet.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-08 09:00:00",
+      "termRefs": [
+        "uncategorized"
+      ]
+    },
+    {
+      "ref": "about",
+      "id": 1020,
+      "type": "page",
+      "title": "About",
+      "slug": "about",
+      "content": "<!-- wp:paragraph -->\n<p>About us.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-02 08:00:00"
+    },
+    {
+      "ref": "team",
+      "id": 1021,
+      "type": "page",
+      "title": "Team",
+      "slug": "team",
+      "parentRef": "about",
+      "content": "<!-- wp:paragraph -->\n<p>The team.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-02 08:30:00"
+    },
+    {
+      "ref": "contact",
+      "id": 1022,
+      "type": "page",
+      "title": "Contact",
+      "slug": "contact",
+      "content": "<!-- wp:paragraph -->\n<p>Write to us.</p>\n<!-- /wp:paragraph -->",
+      "dateLocal": "2026-01-02 09:00:00",
+      "meta": {
+        "_wp_page_template": "page-no-title"
+      }
+    },
+    {
+      "ref": "main",
+      "id": 1023,
+      "type": "wp_navigation",
+      "title": "Main",
+      "slug": "main",
+      "content": "<!-- wp:navigation-link {\"label\":\"About\",\"type\":\"page\",\"id\":{id:about},\"url\":\"http://example.org/about/\",\"kind\":\"post-type\"} /-->\n\n<!-- wp:navigation-link {\"label\":\"Contact\",\"type\":\"page\",\"id\":{id:contact},\"url\":\"http://example.org/contact/\",\"kind\":\"post-type\"} /-->",
+      "dateLocal": "2026-01-02 10:00:00"
+    }
+  ],
+  "attachments": [
+    {
+      "ref": "sunset",
+      "id": 1101,
+      "fixture": "jpeg:1200x800",
+      "fileName": "sunset.jpg",
+      "title": "Sunset",
+      "alt": "A sunset",
+      "dateLocal": "2026-01-04 09:00:00"
+    }
+  ]
+}
