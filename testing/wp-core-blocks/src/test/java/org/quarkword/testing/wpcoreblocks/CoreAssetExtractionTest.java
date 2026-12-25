@@ -56,10 +56,12 @@ class CoreAssetExtractionTest {
                         "data/style-handles.json",
                         "data/block-order.json",
                         "data/core-patterns.json",
-                        "data/core-pattern-categories.json")
+                        "data/core-pattern-categories.json",
+                        "wp-includes/theme.json",
+                        "wp-includes/theme-i18n.json")
                 .isSorted()
                 .doesNotContain(CoreAssetExtraction.INDEX)
-                .hasSize(115 + 88 + 7);
+                .hasSize(115 + 88 + 7 + 2);
         assertThat(CoreAssets.blockNames()).hasSize(115).contains("core/paragraph", "core/social-link");
     }
 
@@ -125,7 +127,9 @@ class CoreAssetExtractionTest {
                         "wp-includes/blocks/legacy-widget/block.json",
                         "wp-includes/blocks/omega/block.json",
                         "wp-includes/blocks/widget-group/block.json",
-                        "wp-includes/images/icon-library/alpha.svg");
+                        "wp-includes/images/icon-library/alpha.svg",
+                        "wp-includes/theme-i18n.json",
+                        "wp-includes/theme.json");
         assertThat(json.readTree(root.resolve("data/block-order.json").toFile()).toString())
                 .isEqualTo("[\"core/legacy-widget\",\"core/widget-group\",\"core/omega\",\"core/alpha\"]");
         assertThat(json.readTree(root.resolve("data/icons.json").toFile()))
@@ -265,6 +269,46 @@ class CoreAssetExtractionTest {
                         zip, sha256(Files.readAllBytes(zip)), dir.resolve("s"), dir.resolve("out")))
                 .isInstanceOf(IOException.class)
                 .hasMessageContaining("blocks/legacy-widget/block.json");
+    }
+
+    @Test
+    void coreThemeJsonAndItsTranslatablePathsAreCopiedByteForByte() throws Exception {
+        Path zip = CraftedArchive.write(dir.resolve("a.zip"), CraftedArchive.entries());
+        Path sums = dir.resolve("sums");
+        Path out = dir.resolve("out");
+        CoreAssetExtraction.writeSums(zip, sha256(Files.readAllBytes(zip)), sums, out);
+        Path root = out.resolve(CoreAssetExtraction.ROOT);
+        byte[] themeJson = CraftedArchive.CORE_THEME_JSON.getBytes(StandardCharsets.UTF_8);
+        byte[] themeI18n = CraftedArchive.CORE_THEME_I18N.getBytes(StandardCharsets.UTF_8);
+        assertThat(Files.readAllBytes(root.resolve("wp-includes/theme.json"))).isEqualTo(themeJson);
+        assertThat(Files.readAllBytes(root.resolve("wp-includes/theme-i18n.json")))
+                .isEqualTo(themeI18n);
+        assertThat(Files.readAllLines(sums))
+                .contains(
+                        sha256(themeI18n) + "  wp-includes/theme-i18n.json",
+                        sha256(themeJson) + "  wp-includes/theme.json");
+        assertThat(Files.readAllLines(root.resolve(CoreAssetExtraction.INDEX)))
+                .contains("wp-includes/theme-i18n.json", "wp-includes/theme.json");
+    }
+
+    @Test
+    void refusesAnArchiveWithoutCoreThemeJsonOrItsTranslatablePaths() throws Exception {
+        for (String file : List.of("theme.json", "theme-i18n.json")) {
+            Map<String, String> entries = CraftedArchive.entries();
+            entries.remove("wordpress/wp-includes/" + file);
+            // a file of the same name elsewhere is not the core one
+            entries.put("wordpress/wp-includes/blocks/alpha/" + file, "{}");
+            entries.put("wordpress/wp-content/themes/other/" + file, "{}");
+            Path zip = CraftedArchive.write(Files.createTempFile(dir, "core", ".zip"), entries);
+            Path out = dir.resolve("out");
+            assertThatThrownBy(() ->
+                            CoreAssetExtraction.writeSums(zip, sha256(Files.readAllBytes(zip)), dir.resolve("s"), out))
+                    .as(file)
+                    .isInstanceOf(IOException.class)
+                    .hasMessageContaining("the archive holds no wordpress/wp-includes/" + file);
+            assertThat(out).as(file).doesNotExist();
+            assertThat(dir.resolve("s")).as(file).doesNotExist();
+        }
     }
 
     @Test

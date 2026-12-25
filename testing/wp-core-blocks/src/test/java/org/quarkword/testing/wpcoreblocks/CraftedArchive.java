@@ -12,10 +12,21 @@ import java.util.zip.ZipOutputStream;
 
 /**
  * A small archive shaped like a WordPress release, with made-up data in the places the extractor reads: one block,
- * one icon, an icon manifest, a social services function, a playlist templates function, the shared stylesheets, and
- * a core patterns registration function with two listed pattern files and one unlisted.
+ * one icon, an icon manifest, a social services function, a playlist templates function, the shared stylesheets, a
+ * core patterns registration function with two listed pattern files and one unlisted, and a core theme.json with its
+ * translatable paths.
  */
 final class CraftedArchive {
+
+    /**
+     * A made-up core {@code theme.json}: carriage returns, a non-ASCII character and no final line feed, which the
+     * extraction keeps byte for byte.
+     */
+    static final String CORE_THEME_JSON =
+            "{\r\n\t\"version\": 3,\r\n\t\"settings\": { \"custom\": { \"made-up\": \"caf\u00e9 \\/ x\" } }\r\n}";
+
+    /** A made-up core {@code theme-i18n.json}. */
+    static final String CORE_THEME_I18N = "{\n  \"settings\": { \"custom\": { \"made-up\": \"Made-up label\" } }\n}\n";
 
     static final String MANIFEST = """
             <?php
@@ -334,6 +345,8 @@ final class CraftedArchive {
         entries.put("wordpress/wp-includes/blocks/omega/block.json", "{\"name\":\"core/omega\"}\n");
         entries.put("wordpress/wp-includes/blocks/omega.php", "<?php\n");
         entries.put("wordpress/wp-includes/images/icon-library/alpha.svg", "<svg/>");
+        entries.put("wordpress/wp-includes/theme.json", CORE_THEME_JSON);
+        entries.put("wordpress/wp-includes/theme-i18n.json", CORE_THEME_I18N);
         entries.put("wordpress/wp-includes/assets/icon-library-manifest.php", MANIFEST);
         entries.put("wordpress/wp-includes/blocks/social-link.php", SOCIAL);
         entries.put("wordpress/wp-includes/media.php", MEDIA);

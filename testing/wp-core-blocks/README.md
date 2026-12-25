@@ -20,6 +20,8 @@ download (fetched once into `.cache/wp-source/` of the project root and SHA-256 
   `core-block-patterns`, in its order: the name (`core/<file>`) and the fields of each pattern file, in English;
 - `data/core-pattern-categories.json`: the core pattern categories in registration order, with their labels and
   descriptions, in English;
+- `wp-includes/theme.json` and `wp-includes/theme-i18n.json`: WordPress's core theme.json defaults and their
+  translatable paths, unchanged (the extraction stops when either is missing);
 - `index.txt`: every file above, sorted.
 
 The extractor checks the archive's SHA-256 first, reads only `wordpress/wp-includes/`, and reads the PHP sources
@@ -110,7 +112,8 @@ data; that module is never published or deployed.
 
 - `CoreAssetExtractionTest` checks the extracted tree against its sums and runs the extractor on crafted archives: a
   wrong archive digest, an entry that leaves the tree, PHP the reader does not know, a file whose sum differs, a
-  missing source and an archive without a widget block each stop it, with nothing written. It lists the eleven core
+  missing source, an archive without a widget block and one without the core `theme.json` or `theme-i18n.json` each
+  stop it, with nothing written; those two files are copied byte for byte. It lists the eleven core
   patterns and the 21 categories, and stops the extraction on crafted pattern files and registration functions outside
   the evaluator's grammar.
 - `PhpLiteralReaderTest` covers the reader of the PHP literals.
@@ -119,7 +122,8 @@ data; that module is never published or deployed.
 - `CoreAssetPhpParityTest` (`-Pwp-parity`, php 8.4) boots WordPress 7.1.3 without a database, on a classic theme and
   on Twenty Twenty-Five, and compares the icon manifest, the social link services, the playlist templates (byte for
   byte), the registered style handles with their stylesheets and the registration order with the extracted files, and
-  the core patterns and categories with WordPress's pattern registries.
+  the core patterns and categories with WordPress's pattern registries; the extracted core `theme.json` and
+  `theme-i18n.json` must be the release's files, byte for byte.
 - `ThemePatternEvaluationPhpParityTest` (`-Pwp-parity`) evaluates every pattern file of Twenty Twenty-Five from the
   pinned archive and compares each output, with the token replaced by WordPress's `get_template_directory_uri()`, with
   what including the file prints on WordPress. The evaluated files stay under `target/theme-patterns/`.

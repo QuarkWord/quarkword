@@ -33,7 +33,8 @@ import org.quarkword.testing.wporacle.WordPressSources;
  * classic theme and once on Twenty Twenty-Five. The icon manifest, the social link services, the playlist templates
  * (byte for byte), the registered {@code wp-block-*} style handles with their stylesheets and the registration order of
  * the core block types must equal the extracted files, and so must the core patterns and pattern categories
- * WordPress's registries hold. Active only with {@code -Pwp-parity}.
+ * WordPress's registries hold. The core {@code theme.json} and {@code theme-i18n.json} must be the release's files,
+ * byte for byte. Active only with {@code -Pwp-parity}.
  */
 @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
 class CoreAssetPhpParityTest {
@@ -95,6 +96,19 @@ class CoreAssetPhpParityTest {
         }
         JsonNode categories = CoreAssets.json("data/core-pattern-categories.json");
         assertThat(categories).as("categories").isEqualTo(php.path("categories"));
+    }
+
+    /** The core theme.json and its translatable paths are the release's own files, unchanged. */
+    @Test
+    void coreThemeJsonIsTheReleaseFile() throws Exception {
+        Path tree = releaseTree();
+        for (String file : List.of("wp-includes/theme.json", "wp-includes/theme-i18n.json")) {
+            byte[] release = Files.readAllBytes(tree.resolve(file));
+            assertThat(release.length).as(file).isPositive();
+            assertThat(CoreAssetExtractionTest.sha256(CoreAssets.read(file)))
+                    .as(file)
+                    .isEqualTo(CoreAssetExtractionTest.sha256(release));
+        }
     }
 
     private static List<String> names(JsonNode list) {
