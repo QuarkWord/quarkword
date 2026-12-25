@@ -647,7 +647,10 @@ reads, stop the build too.
 
 A file that fails the parse or the render once the application runs (a directory theme's file edited after the build)
 answers 500 with an empty body (D15, "Rendering a page"); its error, naming the theme, the file and the line, is logged
-once per file and message.
+once per file and message. The error is bounded as the build's: at most 20 problems, then how many more, each message
+one line of at most 200 characters (Qute's message may quote the rest of the file or a whole expression). A parse
+error or a refused section or namespace names the file's own line; a render failure is cut the same way but keeps the
+line Qute names.
 
 ### The Qute API
 

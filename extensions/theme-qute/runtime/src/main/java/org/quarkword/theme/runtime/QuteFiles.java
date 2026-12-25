@@ -13,6 +13,7 @@ import org.jboss.logging.Logger;
 import org.quarkword.theme.InstalledTheme;
 import org.quarkword.theme.ThemeFile;
 import org.quarkword.theme.runtime.qute.ThemeEngine;
+import org.quarkword.theme.runtime.qute.ThemeQuteCheck;
 
 /**
  * The Qute files of the installed themes, each parsed once per theme and path with the theme engine
@@ -76,7 +77,8 @@ public class QuteFiles {
      * Renders a parsed file. Whatever Qute throws while it renders is a failure, never an exception: a
      * {@code TemplateException} with its message, another exception (or one Qute wraps without a message) with its
      * type and message, and a render that runs out of stack (sections nested deeper than the thread's stack allows)
-     * with one message of its own.
+     * with one message of its own. A message is cut as the build cuts a problem's ({@link ThemeQuteCheck#oneLine}),
+     * since Qute's may quote a whole expression; the line it names is Qute's, not mapped to the file's.
      */
     static Rendered render(Template template, Object data) {
         try {
@@ -88,11 +90,11 @@ public class QuteFiles {
             if (e instanceof TemplateException
                     && e.getMessage() != null
                     && !e.getMessage().isEmpty()) {
-                return new Rendered(null, e.getMessage());
+                return new Rendered(null, ThemeQuteCheck.oneLine(e.getMessage()));
             }
             // an exception out of the data, which Qute may wrap without a message of its own
             Throwable cause = e instanceof TemplateException && e.getCause() != null ? e.getCause() : e;
-            return new Rendered(null, cause.getClass().getName() + ": " + cause.getMessage());
+            return new Rendered(null, ThemeQuteCheck.oneLine(cause.getClass().getName() + ": " + cause.getMessage()));
         }
     }
 

@@ -175,6 +175,58 @@ class ThemeEngineTest {
                 .isEmpty();
     }
 
+    @Test
+    void manyProblemsAreCutAsTheBuildCutsThem() {
+        String text = "<p>{config:x}</p>\n".repeat(25);
+        assertThatThrownBy(() -> engine.parse(text, "qwt/qute/index.html"))
+                .isInstanceOf(TemplateException.class)
+                .hasMessage("Theme file qwt/qute/index.html: "
+                        + String.join("; ", ThemeQuteCheck.problems(text, ThemeQuteCheck.Kind.TEMPLATE)))
+                .hasMessageContaining("line 20: the namespace config:")
+                .hasMessageNotContaining("line 21: ")
+                .hasMessageEndingWith("in {config:x}; and 5 more problems");
+    }
+
+    @Test
+    void aParseErrorIsOneShortLine() {
+        // an unclosed comment: Qute quotes the rest of the file in its message
+        String open = "<p>a</p>\n{!" + "c".repeat(1 << 20) + "\nmore\n";
+        assertThatThrownBy(() -> engine.parse(open, "qwt/qute/index.html"))
+                .isInstanceOf(TemplateException.class)
+                .satisfies(e -> {
+                    String prefix = "Theme file qwt/qute/index.html: line ";
+                    assertThat(e.getMessage()).startsWith(prefix).doesNotContain("\n");
+                    assertThat(e.getMessage().length())
+                            .isLessThanOrEqualTo(prefix.length() + "2: ".length() + ThemeQuteCheck.MESSAGE_LIMIT);
+                });
+    }
+
+    @Test
+    void linesAreTheFilesAsAtBuildTime() {
+        // a comment and a tag spanning lines before the problem: Qute counts none of their line ends
+        Map<String, String> texts = new LinkedHashMap<>();
+        texts.put(
+                "{! one\ntwo\nthree !}\n<p>{config:x}</p>\n",
+                "line 4: the namespace config: is not available to a theme file, in {config:x}");
+        texts.put(
+                "{! one\ntwo !}\n{#if\nsite.name}\n<p>{config:x}</p>{/if}\n",
+                "line 5: the namespace config: is not available to a theme file, in {config:x}");
+        texts.forEach((text, line) -> {
+            assertThat(ThemeQuteCheck.problems(text, ThemeQuteCheck.Kind.TEMPLATE))
+                    .containsExactly(line);
+            assertThatThrownBy(() -> engine.parse(text, "qwt/qute/index.html"))
+                    .as(text)
+                    .hasMessage("Theme file qwt/qute/index.html: " + line);
+        });
+        // a parse error: an unterminated tag, at its own line
+        String unterminated = "{! one\ntwo !}\n<p>{site.name\n" + "<p>b</p>\n".repeat(100);
+        String built = ThemeQuteCheck.problems(unterminated, ThemeQuteCheck.Kind.TEMPLATE)
+                .get(0);
+        assertThat(built).startsWith("line 3: ");
+        assertThatThrownBy(() -> engine.parse(unterminated, "qwt/qute/index.html"))
+                .hasMessage("Theme file qwt/qute/index.html: " + built);
+    }
+
     /** {@code text} parsed by a plain engine with the if, let and when sections and nothing checked. */
     private static Template plain(String text) {
         return Engine.builder()

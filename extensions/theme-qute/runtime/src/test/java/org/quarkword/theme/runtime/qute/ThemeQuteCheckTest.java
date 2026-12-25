@@ -183,7 +183,8 @@ class ThemeQuteCheckTest {
                         "line 9: the namespace config: is not available to a theme file, in {config:x}");
         // a section tag and an expression spanning lines, a quoted brace, JSON and an escaped brace as text
         assertThat(ThemeQuteCheck.problems(
-                        "{#if\nsite.name}\n{site.or('}\n')}{/if}\n<!-- wp:group {\"a\":\n{}} -->\n\\{x\n}\n{request.search}",
+                        "{#if\nsite.name}\n{site.or('}\n')}{/if}\n<!-- wp:group {\"a\":\n"
+                                + "{}} -->\n\\{x\n}\n{request.search}",
                         Kind.PATTERN))
                 .containsExactly("line 9: a pattern has no root request");
         assertThat(ThemeQuteCheck.problems("{!\na\n!}\n{#if site.name}\n", Kind.PATTERN))
@@ -194,5 +195,52 @@ class ThemeQuteCheckTest {
         assertThat(ThemeQuteCheck.problems("{!\nTitle: T\nSlug: s/t\n<p>a</p>\n", Kind.PATTERN))
                 .containsExactly("line 5: unexpected non-text buffer at the end of the template - unexpected state"
                         + " [COMMENT]: !");
+    }
+
+    @Test
+    void anUnterminatedTagIsReportedAtItsOwnLine() {
+        String after = "<p>b</p>\n".repeat(500);
+        assertThat(ThemeQuteCheck.problems("<p>a</p>\n{a\n" + after, Kind.TEMPLATE))
+                .singleElement()
+                .asString()
+                .startsWith("line 2: ");
+        // after a comment and a tag spanning lines, whose line ends Qute does not count
+        assertThat(ThemeQuteCheck.problems("{! a\nb !}\n{#if\nsite.name}{/if}\n{site.name\n" + after, Kind.TEMPLATE))
+                .singleElement()
+                .asString()
+                .startsWith("line 5: ");
+    }
+
+    @Test
+    void longMessagesAreCut() {
+        // an expression quoted in a problem is cut, as a parse message is
+        String expression = "{config:" + "x".repeat(1_000) + "}";
+        List<String> problems = ThemeQuteCheck.problems("<p>a</p>\n" + expression, Kind.TEMPLATE);
+        assertThat(problems).hasSize(1);
+        assertThat(problems.get(0))
+                .startsWith("line 2: the namespace config: is not available to a theme file, in {config:xxx")
+                .hasSize("line 2: ".length() + ThemeQuteCheck.MESSAGE_LIMIT);
+        // an unclosed comment of one long line: Qute quotes it, the message keeps its first 200 characters
+        List<String> open = ThemeQuteCheck.problems("<p>a</p>\n{!" + "c".repeat(1 << 20), Kind.TEMPLATE);
+        assertThat(open).hasSize(1);
+        assertThat(open.get(0)).startsWith("line 2: ").doesNotContain("\n");
+        assertThat(open.get(0).length()).isLessThanOrEqualTo("line 2: ".length() + ThemeQuteCheck.MESSAGE_LIMIT);
+        // a character written as two (U+1F600) across the limit is left out whole, never cut in half
+        String across = "a".repeat(ThemeQuteCheck.MESSAGE_LIMIT - 1) + "\uD83D\uDE00b";
+        assertThat(ThemeQuteCheck.oneLine(across)).isEqualTo("a".repeat(ThemeQuteCheck.MESSAGE_LIMIT - 1));
+        assertThat(ThemeQuteCheck.oneLine("a".repeat(ThemeQuteCheck.MESSAGE_LIMIT - 2) + "\uD83D\uDE00b"))
+                .hasSize(ThemeQuteCheck.MESSAGE_LIMIT)
+                .endsWith("\uD83D\uDE00");
+        // through a parse message and a problem's expression, the pair at every offset around the limit
+        for (int pad = 0; pad < 40; pad++) {
+            for (String text : List.of(
+                    "{!" + "c".repeat(90 + pad) + "\uD83D\uDE00".repeat(40),
+                    "{config:x('" + "c".repeat(110 + pad) + "\uD83D\uDE00".repeat(40) + "')}")) {
+                String problem = ThemeQuteCheck.problems(text, Kind.TEMPLATE).get(0);
+                assertThat(Character.isHighSurrogate(problem.charAt(problem.length() - 1)))
+                        .as(problem)
+                        .isFalse();
+            }
+        }
     }
 }

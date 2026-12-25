@@ -84,14 +84,23 @@ public class ThemeEngine {
      * Parses a theme file as HTML with the theme engine and runs {@link QuteWalk} over it.
      *
      * @throws TemplateException on a parse error, an unregistered section, a {@code set} or {@code switch} section, or
-     *     a namespace outside {@link #NAMESPACES} ({@code data:} included); the message names the file, the line and
-     *     the section or namespace
+     *     a namespace outside {@link #NAMESPACES} ({@code data:} included); the message names the file, the file's
+     *     line and the section or namespace, as the build's check gives them ({@link ThemeQuteCheck#walkLines},
+     *     {@link ThemeQuteCheck#parseLine}): at most {@link ThemeQuteCheck#MOST_PROBLEMS} problems and how many more,
+     *     each message one line of at most {@link ThemeQuteCheck#MESSAGE_LIMIT} characters
      */
     public Template parse(String text, String id) {
-        Template template = engine.parse(text, Variant.forContentType(Variant.TEXT_HTML), id);
+        Template template;
+        try {
+            template = engine.parse(text, Variant.forContentType(Variant.TEXT_HTML), id);
+        } catch (TemplateException e) {
+            // Qute's message may quote the rest of the file: only its first line is kept, cut short
+            throw new TemplateException("Theme file " + id + ": " + ThemeQuteCheck.parseLine(text, e));
+        }
         List<String> problems = QuteWalk.problems(template);
         if (!problems.isEmpty()) {
-            throw new TemplateException("Theme file " + id + ": " + String.join("; ", problems));
+            throw new TemplateException(
+                    "Theme file " + id + ": " + String.join("; ", ThemeQuteCheck.walkLines(text, problems)));
         }
         return template;
     }

@@ -98,9 +98,10 @@ public final class ThemeQuteCheck {
      * unregistered section included), each namespace outside {@code blocks} and {@code theme} ({@code data:}
      * included), each {@code {#set}} or {@code {#switch}} section, each root outside the kind's roots and each member
      * the value before it does not have; sections nested more than {@link QuteWalk#MOST_NESTED} deep. At most
-     * {@link #MOST_PROBLEMS}, the first in the file, then a last line saying how many more were found. Empty when the
-     * file is usable. The lines are the file's own: Qute does not count the line ends inside a comment
-     * (<code>{! ... !}</code>, such as a pattern's header), so its line numbers are mapped back to the file's.
+     * {@link #MOST_PROBLEMS}, the first in the file, then a last line saying how many more were found; each message
+     * is cut at its first line end and to {@link #MESSAGE_LIMIT} characters. Empty when the file is usable. The lines
+     * are the file's own: Qute does not count the line ends inside a comment (<code>{! ... !}</code>, such as a
+     * pattern's header), so its line numbers are mapped back to the file's.
      */
     public static List<String> problems(String text, Kind kind) {
         Engine engine = ThemeEngine.sections(Engine.builder()).build();
@@ -108,8 +109,7 @@ public final class ThemeQuteCheck {
         try {
             template = engine.parse(text, Variant.forContentType(Variant.TEXT_HTML), "check");
         } catch (TemplateException e) {
-            int line = e.getOrigin() == null ? 1 : e.getOrigin().getLine();
-            return List.of(LINE + fileLines(text, new int[] {line})[0] + ": " + parseMessage(e.getMessage()));
+            return List.of(parseLine(text, e));
         } catch (StackOverflowError e) {
             return List.of(TOO_DEEP);
         }
@@ -119,14 +119,38 @@ public final class ThemeQuteCheck {
         } catch (StackOverflowError e) {
             return List.of(TOO_DEEP);
         }
+        Found found = found(walk);
+        new Names(kind, found).walk(template.getNodes());
+        return found.lines(text);
+    }
+
+    /**
+     * The problems {@link QuteWalk#problems} found in {@code text}, given as {@link #problems} gives them: at most
+     * {@link #MOST_PROBLEMS}, the first in the file, then a last line saying how many more were found, each with the
+     * file's own line. The theme engine's message for a file it refuses once the application runs.
+     */
+    static List<String> walkLines(String text, List<String> walk) {
+        return found(walk).lines(text);
+    }
+
+    /**
+     * Qute's parse error {@code e} for {@code text} as {@code "line N: message"}: the line is the file's own (as
+     * {@link #problems} gives it), the message is cut at its first line end and to {@link #MESSAGE_LIMIT} characters.
+     */
+    static String parseLine(String text, TemplateException e) {
+        int line = e.getOrigin() == null ? 1 : e.getOrigin().getLine();
+        return LINE + fileLines(text, new int[] {line})[0] + ": " + parseMessage(e.getMessage());
+    }
+
+    /** The walk's problems ({@code "line N: message"}, Qute's lines) in a {@link Found}. */
+    private static Found found(List<String> walk) {
         Found found = new Found();
         for (String walked : walk) {
             int colon = walked.indexOf(':');
             found.add(new Problem(
                     Integer.parseInt(walked.substring(LINE.length(), colon)), -1, walked.substring(colon + 2)));
         }
-        new Names(kind, found).walk(template.getNodes());
-        return found.lines(text);
+        return found;
     }
 
     /**
@@ -179,7 +203,8 @@ public final class ThemeQuteCheck {
     /**
      * Where the comment, text block or tag that the {@code {} at {@code at} opens ends (after its last character), or
      * {@code at} when that {@code {} is text: a tag starts with a letter, a digit, {@code _}, {@code #}, {@code /} or
-     * {@code @}, and ends at the first {@code }} outside a quoted literal.
+     * {@code @}, and ends at the first {@code }} outside a quoted literal. A tag that never ends is text too: Qute
+     * stops at it, so the lines after it are counted as the file's.
      */
     private static int tagEnd(String text, int at) {
         char first = text.charAt(at + 1);
@@ -204,12 +229,14 @@ public final class ThemeQuteCheck {
                 return j + 1;
             }
         }
-        return n;
+        return at;
     }
 
     /**
      * The first {@link #MOST_PROBLEMS} problems of a file in the order of the file (one per line and message), and how
-     * many more were found: a file full of problems costs no more memory than one with a few.
+     * many more were found: a file full of problems costs no more memory than one with a few. "More" counts the
+     * problems found past the first, not distinct ones: a line and message found again after it was left out of the
+     * first is counted again, as an exact count would have to keep every one.
      */
     private static final class Found {
 
@@ -243,7 +270,7 @@ public final class ThemeQuteCheck {
                     fileLines(text, kept.stream().mapToInt(Problem::line).toArray());
             List<String> lines = new ArrayList<>();
             for (int i = 0; i < kept.size(); i++) {
-                lines.add(LINE + fileLines[i] + ": " + kept.get(i).message());
+                lines.add(LINE + fileLines[i] + ": " + oneLine(kept.get(i).message()));
             }
             if (more > 0) {
                 lines.add("and " + more + " more problems");
@@ -252,7 +279,10 @@ public final class ThemeQuteCheck {
         }
     }
 
-    /** The longest parse message given; Qute's may quote the rest of the file. */
+    /**
+     * The longest message given for a problem: Qute's parse message may quote the rest of the file, and a problem
+     * quotes its expression.
+     */
     static final int MESSAGE_LIMIT = 200;
 
     /**
@@ -265,12 +295,21 @@ public final class ThemeQuteCheck {
             return "the file cannot be parsed";
         }
         int end = message.startsWith("Parser error") ? message.indexOf("]: ") : -1;
-        String text = end < 0 ? message : message.substring(end + 3);
-        int lineEnd = text.indexOf('\n');
-        if (lineEnd >= 0) {
-            text = text.substring(0, lineEnd);
+        return oneLine(end < 0 ? message : message.substring(end + 3));
+    }
+
+    /**
+     * {@code message} cut at its first line end and to {@link #MESSAGE_LIMIT} characters, never inside a character
+     * written as two (a surrogate pair): the line a theme file's problem or failure is logged as.
+     */
+    public static String oneLine(String message) {
+        int lineEnd = message.indexOf('\n');
+        String text = lineEnd < 0 ? message : message.substring(0, lineEnd);
+        if (text.length() <= MESSAGE_LIMIT) {
+            return text;
         }
-        return text.length() > MESSAGE_LIMIT ? text.substring(0, MESSAGE_LIMIT) : text;
+        int end = Character.isHighSurrogate(text.charAt(MESSAGE_LIMIT - 1)) ? MESSAGE_LIMIT - 1 : MESSAGE_LIMIT;
+        return text.substring(0, end);
     }
 
     private record Problem(int line, int column, String message) {}
