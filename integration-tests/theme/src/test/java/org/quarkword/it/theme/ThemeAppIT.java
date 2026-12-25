@@ -4,13 +4,14 @@ import static io.restassured.RestAssured.given;
 
 import io.quarkus.test.junit.QuarkusIntegrationTest;
 import io.restassured.specification.RequestSpecification;
+import java.util.function.BiFunction;
 import org.junit.jupiter.api.Test;
 
 /**
  * The packaged application (the JVM jar, or the native executable in CI) seeds the default theme, serves the installed
  * themes and serves their files, with the themes and their files read from the application itself, resolves a hybrid
- * theme's templates through the application's test probe and renders whole pages of a block theme, a Qute theme and a
- * theme written with the Qute API.
+ * theme's templates through the application's test probe, renders whole pages of a block theme, a Qute theme and a
+ * theme written with the Qute API, and renders and serves WordPress's default theme, read from the application.
  * The site switch and the block editor settings run in JVM mode only: they are overridden here without {@code @Test},
  * so they do not run.
  */
@@ -41,6 +42,21 @@ class ThemeAppIT extends ThemeAppDbTest {
                     given().header("Host", host).redirects().follow(false);
             return user == null ? request : request.auth().oauth2(keycloak.getAccessToken(user));
         });
+    }
+
+    /**
+     * As {@code DefaultThemeAppDbTest}: the default theme's pages carry its structure, and its files (patterns, Qute
+     * patterns and theme files read from the application) are served.
+     */
+    @Test
+    void rendersTheDefaultTheme() {
+        BiFunction<String, String, RequestSpecification> as = (user, host) -> {
+            RequestSpecification request =
+                    given().header("Host", host).redirects().follow(false);
+            return user == null ? request : request.auth().oauth2(keycloak.getAccessToken(user));
+        };
+        DefaultThemeAppDbTest.pagesCarryTheThemesStructure(as);
+        DefaultThemeAppDbTest.servesTheThemesFiles(as);
     }
 
     /** As {@code TemplatesAppDbTest}: a single post and a category archive on a site of the hybrid theme. */

@@ -11,7 +11,7 @@
   <artifactId>quarkword-it-theme</artifactId>
 
   <name>QuarkWord :: Integration tests :: Theme</name>
-  <description>A network whose themes are packaged in the application (the theme module), with WordPress's REST API (wp/v2), the front module, the content modules, media and the core blocks: the installed themes, each site's active theme, the theme files, the block editor's theme settings, the template a request resolves to, the theme's template parts and whole front-end pages of a block theme and a Qute theme, tested over HTTP with Keycloak tokens in JVM mode and as a native executable.</description>
+  <description>A network whose themes are packaged in the application (the theme module), with WordPress's REST API (wp/v2), the front module, the content modules, media and the core blocks: the installed themes, each site's active theme, the theme files, the block editor's theme settings, the template a request resolves to, the theme's template parts, whole front-end pages of a block theme and a Qute theme, and WordPress's default theme (from the test jar that converts it), tested over HTTP with Keycloak tokens in JVM mode and as a native executable.</description>
 
   <properties>
     <automatic.module.name>org.quarkword.it.theme</automatic.module.name>
@@ -77,6 +77,15 @@
     <dependency>
       <groupId>org.quarkword.testing</groupId>
       <artifactId>quarkword-test-wp-core-blocks</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- WordPress's default theme (GPL), converted at build time from the same pinned release by the test module that
+         packages it as a theme in its jar: its files, its patterns (the Qute ones printing the site's own address) and
+         its declaration. At compile scope for the same reason as the core block data: the packaged and native
+         applications read it from the application. -->
+    <dependency>
+      <groupId>org.quarkword.testing</groupId>
+      <artifactId>quarkword-test-wp-default-theme</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>

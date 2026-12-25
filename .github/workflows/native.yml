@@ -97,8 +97,10 @@ jobs:
       # The core-blocks image holds WordPress's core block data (from testing/wp-core-blocks, which extracts it from the
       # pinned release) and renders a core block and a block that renders itself until the request's render depth stops
       # it, on a worker thread's stack.
-      # The theme image holds eight themes packaged in the application and serves them: the installed themes and the
-      # active theme over REST, the default theme seeded on every site, and the theme files read from the executable.
+      # The theme image holds fifteen themes packaged in the application, WordPress's default theme among them (from
+      # testing/wp-default-theme, which converts it from the pinned release), and serves them: the installed themes and
+      # the active theme over REST, the configured default theme seeded on every site, the theme files read from the
+      # executable, and whole pages, the default theme's with its patterns and Qute patterns read from the executable.
       # The builds are capped (C1 JIT for the builder, eight threads); no application sets a native-image build
       # argument of its own, so these are the whole list (append here when one does).
       - name: Build native executables and run the integration tests
