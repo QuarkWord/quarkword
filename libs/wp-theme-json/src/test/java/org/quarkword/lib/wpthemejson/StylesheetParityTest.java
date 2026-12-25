@@ -3,6 +3,7 @@ package org.quarkword.lib.wpthemejson;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
@@ -13,8 +14,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.quarkword.testing.wporacle.OracleJson;
 
@@ -25,6 +29,7 @@ import org.quarkword.testing.wporacle.OracleJson;
 class StylesheetParityTest {
 
     static final Path SHEET_CASES = Path.of("src/test/resources/sheet-cases.json");
+    private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
 
     /**
      * The driver itself: a session's {@code wp_get_global_stylesheet()} has the SHA-256 recorded when the behaviour was
@@ -40,8 +45,10 @@ class StylesheetParityTest {
         String evening =
                 variationContent(tree.resolve("wp-content/themes/" + defaultTheme + "/styles/01-evening.json"));
         Map<String, ParityCases.Session> sessions = new LinkedHashMap<>();
-        for (JsonNode c : OracleJson.MAPPER.readTree(SHEET_CASES.toFile())) {
-            sessions.put(c.path("id").asText(), session(c));
+        for (JsonNode c : OracleJson.MAPPER.readTree(SHEET_CASES.toFile()).path("sessions")) {
+            if (c.path("id").asText().equals("empty")) {
+                sessions.put("empty", session(c, tree));
+            }
         }
         sessions.put("tt5", ParityCases.Session.of(defaultTheme));
         sessions.put("tt4", ParityCases.Session.of("twentytwentyfour"));
@@ -97,15 +104,281 @@ class StylesheetParityTest {
         return OracleJson.MAPPER.writeValueAsString(content);
     }
 
-    private static ParityCases.Session session(JsonNode c) {
-        ParityCases.Session session = ParityCases.Session.of(c.path("theme").asText());
-        if (c.has("template")) {
-            session = session.withTemplate(c.get("template").asText());
+    /** The default themes the cases name by placeholder: their content is read from the release tree only. */
+    private static final Map<String, String> DEFAULT_THEMES =
+            Map.of("@default", "twentytwentyfive", "@previous", "twentytwentyfour");
+
+    private static String theme(JsonNode c) {
+        String theme = c.path("theme").asText();
+        return DEFAULT_THEMES.getOrDefault(theme, theme);
+    }
+
+    /**
+     * The session of a case: its theme and template, its theme supports, its customizer CSS, the block styles it
+     * registers and its user post content (given, or a style variation of the theme taken by its position among the
+     * theme's style files).
+     */
+    private static ParityCases.Session session(JsonNode c, Path tree) throws IOException {
+        String theme = theme(c);
+        String content =
+                c.path("userContent").isTextual() ? c.get("userContent").asText() : null;
+        if (c.has("userVariation")) {
+            Path styles = tree.resolve("wp-content/themes/" + theme + "/styles");
+            List<Path> files;
+            try (Stream<Path> list = Files.list(styles)) {
+                files = list.filter(p -> p.getFileName().toString().endsWith(".json"))
+                        .sorted()
+                        .toList();
+            }
+            content = variationContent(files.get(c.get("userVariation").asInt()));
         }
-        if (c.has("userContent")) {
-            session = session.withUserContent(c.get("userContent").asText());
+        return new ParityCases.Session(
+                theme,
+                c.has("template") ? c.get("template").asText() : null,
+                c.path("supports").isObject() ? (ObjectNode) c.get("supports") : null,
+                content,
+                c.path("customizerCss").isTextual() ? c.get("customizerCss").asText() : null,
+                null,
+                c.path("blockStyles").isObject() ? (ObjectNode) c.get("blockStyles") : null);
+    }
+
+    /** The global stylesheet types compared one by one, by WordPress's names. */
+    static final List<String> TYPES = List.of("variables", "styles", "presets", "base-layout-styles", "custom-css");
+
+    /**
+     * Every sheet case of {@code sheet-cases.json} (the inputs the behaviour was read with: own and default themes,
+     * theme supports, user posts): the library's chain (the core origin from the release tree, the session's block
+     * types, the theme folders' texts, the theme supports php reports, the user post read by {@link UserContent}) gives
+     * WordPress's {@code wp_get_global_stylesheet()}, each type alone and {@code wp_get_global_settings()}: seven
+     * comparisons per session, the stylesheets compared as text.
+     */
+    @TestFactory
+    @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
+    Stream<DynamicTest> wholeStylesheetsMatchWordPress() throws Exception {
+        Path tree = ReleaseTree.ensure();
+        TestThemes.writeHostile();
+        long start = System.nanoTime();
+        JsonNode sessions = OracleJson.MAPPER.readTree(SHEET_CASES.toFile()).path("sessions");
+        List<ParityCases.ParityCase> cases = new ArrayList<>();
+        Map<String, ObjectNode> args = new LinkedHashMap<>();
+        Map<String, ParityCases.Session> bySession = new LinkedHashMap<>();
+        for (JsonNode c : sessions) {
+            String id = c.path("id").asText();
+            ParityCases.Session session = session(c, tree);
+            ObjectNode in = NODES.objectNode();
+            in.put("stylesheet", session.theme());
+            in.put("template", session.template() == null ? session.theme() : session.template());
+            in.put("userContent", session.userContent());
+            args.put(id, in);
+            bySession.put(id, session);
+            cases.add(new ParityCases.ParityCase(id + "-supports", "supports_settings", in, session));
+            cases.add(new ParityCases.ParityCase(id + "-default", "global_stylesheet", in, session));
+            for (String type : TYPES) {
+                ObjectNode typed = in.deepCopy();
+                typed.putArray("types").add(type);
+                cases.add(new ParityCases.ParityCase(id + "-" + type, "global_stylesheet", typed, session));
+            }
+            cases.add(new ParityCases.ParityCase(id + "-settings", "global_settings", in, session));
         }
-        return session;
+        Map<String, ParityCases.Answer> answers = ParityCases.run(cases);
+        AtomicInteger comparisons = new AtomicInteger();
+        List<DynamicTest> tests = new ArrayList<>();
+        for (Map.Entry<String, ObjectNode> e : args.entrySet()) {
+            String id = e.getKey();
+            tests.add(DynamicTest.dynamicTest(id, () -> {
+                ThemeJsonEnvironment environment = ParityCases.environment(bySession.get(id), PhpSanitizeTitle.ascii())
+                        .withLimits(UserDataLimits.none());
+                ObjectNode in = e.getValue().deepCopy();
+                in.set("supportValues", answers.get(id + "-supports").value().path("support"));
+                List<String> differences = new ArrayList<>();
+                compare(differences, id + "-default", Functions.ours("global_stylesheet", in, environment), answers);
+                for (String type : TYPES) {
+                    ObjectNode typed = in.deepCopy();
+                    typed.putArray("types").add(type);
+                    compare(
+                            differences,
+                            id + "-" + type,
+                            Functions.ours("global_stylesheet", typed, environment),
+                            answers);
+                }
+                String settings = Functions.comparable(Functions.ours("global_settings", in, environment));
+                if (!settings.equals(
+                        Functions.comparable(answers.get(id + "-settings").value()))) {
+                    differences.add(id + "-settings differs");
+                }
+                comparisons.addAndGet(2 + TYPES.size());
+                assertThat(differences).as(id).isEmpty();
+            }));
+        }
+        tests.add(DynamicTest.dynamicTest("every session compared", () -> {
+            System.out.printf(
+                    "lib-wp-theme-json whole stylesheets: %d sessions, %d comparisons, %.1f s%n",
+                    args.size(), comparisons.get(), (System.nanoTime() - start) / 1e9);
+            assertThat(comparisons.get()).isEqualTo(args.size() * (2 + TYPES.size()));
+        }));
+        return tests.stream();
+    }
+
+    private static void compare(
+            List<String> differences, String id, JsonNode ours, Map<String, ParityCases.Answer> answers) {
+        String wordpress = answers.get(id).value().path("css").asText();
+        String css = ours.path("css").asText();
+        if (!css.equals(wordpress)) {
+            differences.add(id + ": " + firstDifference(wordpress, css));
+        }
+    }
+
+    /** Where two texts first differ, with some context from each. */
+    static String firstDifference(String wordpress, String ours) {
+        int i = 0;
+        while (i < wordpress.length() && i < ours.length() && wordpress.charAt(i) == ours.charAt(i)) {
+            i++;
+        }
+        int from = Math.max(0, i - 80);
+        return "at " + i + " of " + wordpress.length() + "/" + ours.length() + ": WordPress ..."
+                + wordpress.substring(from, Math.min(wordpress.length(), i + 160)) + " | ours ..."
+                + ours.substring(from, Math.min(ours.length(), i + 160));
+    }
+
+    /**
+     * Constructed documents on own block types (layout supports, gap defaults, feature, duotone and custom CSS
+     * selectors, variations) through {@code get_stylesheet} with every option (scope, root selector, variations, root
+     * layout rules left out, base layout rules only), the block-node filter, the {@code disable-layout-styles} support
+     * and the custom origin; the custom CSS helper on its inputs; and the layout definitions.
+     */
+    @Test
+    @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
+    void stylesheetOptionsMatchWordPress() throws Exception {
+        JsonNode all = OracleJson.MAPPER.readTree(SHEET_CASES.toFile());
+        ParityCases.Session session = ParityCases.Session.of("qwtj-empty")
+                .withBlockTypes((ArrayNode) all.path("blockTypes"))
+                .withBlockStyles((ObjectNode) all.path("blockStyles"));
+        List<ParityCases.ParityCase> cases = new ArrayList<>();
+        cases.add(new ParityCases.ParityCase("site", "global_settings", NODES.objectNode(), session));
+        cases.add(new ParityCases.ParityCase("definitions", "layout_definitions", NODES.objectNode(), session));
+        List<List<String>> typeSets = List.of(TYPES, List.of("styles"));
+        for (Map.Entry<String, JsonNode> doc : all.path("documents").properties()) {
+            int n = 0;
+            for (JsonNode options : all.path("options")) {
+                for (List<String> types : typeSets) {
+                    ObjectNode in = NODES.objectNode();
+                    in.set("data", doc.getValue());
+                    types.forEach(in.putArray("types")::add);
+                    in.set("options", options);
+                    cases.add(new ParityCases.ParityCase(
+                            doc.getKey() + "-" + n++ + "-" + types.size(), "sheet", in, session));
+                }
+            }
+            for (String flag : List.of("excludeBlockNodes", "disableLayoutStyles")) {
+                ObjectNode in = NODES.objectNode().put(flag, true);
+                in.set("data", doc.getValue());
+                in.putArray("types").add("styles");
+                cases.add(new ParityCases.ParityCase(doc.getKey() + "-" + flag, "sheet", in, session));
+            }
+            ObjectNode custom = NODES.objectNode().put("origin", "custom");
+            custom.set("data", doc.getValue());
+            custom.putArray("types").add("styles").add("variables");
+            cases.add(new ParityCases.ParityCase(doc.getKey() + "-custom-origin", "sheet", custom, session));
+        }
+        int n = 0;
+        for (JsonNode css : all.path("customCss").path("css")) {
+            for (JsonNode selector : all.path("customCss").path("selectors")) {
+                ObjectNode in = NODES.objectNode();
+                in.set("css", css);
+                in.set("selector", selector);
+                cases.add(new ParityCases.ParityCase("custom-css-" + n++, "custom_css", in, session));
+            }
+        }
+        Map<String, ParityCases.Answer> answers = ParityCases.run(cases);
+        ThemeJsonEnvironment environment =
+                ParityCases.environment(session, PhpSanitizeTitle.ascii()).withLimits(UserDataLimits.none());
+        JsonNode site = answers.get("site").value();
+        List<String> differences = new ArrayList<>();
+        for (ParityCases.ParityCase c : cases.subList(1, cases.size())) {
+            ObjectNode in = c.in().deepCopy();
+            in.set("siteSettings", site);
+            String ours = Functions.comparable(Functions.ours(c.fn(), in, environment));
+            String wordpress = Functions.comparable(answers.get(c.id()).value());
+            if (!ours.equals(wordpress)) {
+                differences.add(c.id() + ": " + firstDifference(wordpress, ours));
+            }
+        }
+        System.out.println("lib-wp-theme-json stylesheet options: " + (cases.size() - 1) + " comparisons");
+        assertThat(differences).isEmpty();
+    }
+
+    /**
+     * The user's block style variations reach the merged data (the session registers them) and print when variations
+     * are asked for, but never in the global stylesheet.
+     */
+    @Test
+    @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
+    void userVariationsStayOutOfGlobalStyles() throws Exception {
+        Path tree = ReleaseTree.ensure();
+        JsonNode entry = null;
+        for (JsonNode c : OracleJson.MAPPER.readTree(SHEET_CASES.toFile()).path("sessions")) {
+            if (c.path("id").asText().equals("u-section")) {
+                entry = c;
+            }
+        }
+        assertThat(entry).isNotNull();
+        ParityCases.Session session = session(entry, tree);
+        ObjectNode in = NODES.objectNode();
+        in.put("stylesheet", session.theme());
+        in.put("template", session.theme());
+        in.put("userContent", session.userContent());
+        in.put("merged", true);
+        in.putArray("types").add("styles");
+        in.putObject("options").put("include_block_style_variations", true);
+        ObjectNode global = in.deepCopy();
+        global.remove("options");
+        global.remove("merged");
+        List<ParityCases.ParityCase> cases = List.of(
+                new ParityCases.ParityCase("supports", "supports_settings", in, session),
+                new ParityCases.ParityCase("variations", "sheet", in, session),
+                new ParityCases.ParityCase("global", "global_stylesheet", global, session));
+        Map<String, ParityCases.Answer> answers = ParityCases.run(cases);
+        ThemeJsonEnvironment environment =
+                ParityCases.environment(session, PhpSanitizeTitle.ascii()).withLimits(UserDataLimits.none());
+        in.set("supportValues", answers.get("supports").value().path("support"));
+        global.set("supportValues", answers.get("supports").value().path("support"));
+        String wordpress = answers.get("variations").value().path("css").asText();
+        assertThat(wordpress.split("is-style-qwtj-part-", -1)).hasSize(3);
+        assertThat(Functions.ours("sheet", in, environment).path("css").asText())
+                .isEqualTo(wordpress);
+        String sheet = answers.get("global").value().path("css").asText();
+        assertThat(sheet).doesNotContain("is-style-");
+        assertThat(Functions.ours("global_stylesheet", global, environment)
+                        .path("css")
+                        .asText())
+                .isEqualTo(sheet);
+    }
+
+    /**
+     * A block type whose selector list has 100,000 parts, styled with declarations, a block gap, custom CSS, an element
+     * with a pseudo class and a viewport: WordPress's whole stylesheet of it.
+     */
+    @Test
+    @EnabledIfSystemProperty(named = "wp.version", matches = ".+")
+    void longSelectorMatchesWordPress() throws Exception {
+        String selector = ".a, ".repeat(99_999) + ".a";
+        ArrayNode types = NODES.arrayNode();
+        ObjectNode type = types.addObject().put("name", "qwtj/x");
+        type.putObject("selectors").put("root", selector);
+        type.putObject("supports").put("layout", true);
+        ParityCases.Session session = ParityCases.Session.of("qwtj-empty").withBlockTypes(types);
+        ObjectNode in = NODES.objectNode();
+        in.set("data", SanitizerTest.json(HostileInputTest.everyRule("qwtj/x")));
+        TYPES.forEach(in.putArray("types")::add);
+        ParityCases.ParityCase c = new ParityCases.ParityCase("long-selector", "sheet", in, session);
+        JsonNode wordpress = ParityCases.run(List.of(c)).get(c.id()).value();
+        ThemeJsonEnvironment environment =
+                ParityCases.environment(session, PhpSanitizeTitle.ascii()).withLimits(UserDataLimits.none());
+        String ours = Functions.ours("sheet", in, environment).path("css").asText();
+        assertThat(ours.length()).isGreaterThan(10_000_000);
+        assertThat(ours.equals(wordpress.path("css").asText()))
+                .as(firstDifference(wordpress.path("css").asText(), ours))
+                .isTrue();
     }
 
     /**
