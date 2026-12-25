@@ -237,7 +237,8 @@ registers, gives the format name of WordPress's global post (each post template 
 page the main query's post, the first one on a list page): `Link`, `Quote` and the other formats' English names, and
 `""` for a format WordPress does not know. It gives nothing, so the saved text stays, for a standard post (no format,
 `standard`, `0`), a post type without formats, no global post, and while neither the active theme nor its parent
-declares the source.
+declares the source. In a Qute theme's `{#loop}` each post is the global post while `{post.content}` prints, as in
+WordPress's loop around `the_content()`.
 
 ### The active theme
 

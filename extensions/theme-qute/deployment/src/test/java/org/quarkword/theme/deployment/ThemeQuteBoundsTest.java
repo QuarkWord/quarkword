@@ -10,13 +10,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.quarkword.theme.ThemeFile;
+import org.quarkword.theme.runtime.patterns.PatternFiles;
 
 /**
  * The build's check of theme Qute files past the usual sizes finishes within a minute per theme root and never stops
@@ -29,6 +32,11 @@ class ThemeQuteBoundsTest {
     private static final Duration LIMIT = Duration.ofSeconds(60);
 
     private static final int MEBIBYTES = 4 * 1024 * 1024;
+
+    private static final int PATTERN_FILES = 5_000;
+
+    /** The 5,000 pattern files take about a tenth of a second here: a bound of more than eight times that. */
+    private static final Duration PATTERNS_LIMIT = Duration.ofSeconds(5);
 
     private static final Path WORK = Path.of("target/theme-qute-bounds").toAbsolutePath();
 
@@ -112,6 +120,64 @@ class ThemeQuteBoundsTest {
         } finally {
             Files.setPosixFilePermissions(index, PosixFilePermissions.fromString("rw-r--r--"));
         }
+    }
+
+    @Test
+    @Order(6)
+    void fiveThousandPatternFilesBuild() throws IOException {
+        // a block theme with 5,000 pattern files, half of them Qute patterns: the build's checks find nothing, and
+        // the theme's patterns are listed by their headers, all within the bound
+        Path root = WORK.resolve("patterns");
+        ThemeApp.deleteTree(root);
+        Path theme = root.resolve("qwbounds");
+        Files.createDirectories(theme.resolve("templates"));
+        Files.createDirectories(theme.resolve("patterns"));
+        Files.writeString(theme.resolve("style.css"), "/*\nTheme Name: QW Bounds\nVersion: 1.0\n*/\n");
+        Files.writeString(
+                theme.resolve("templates/index.html"), "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->\n");
+        for (int i = 0; i < PATTERN_FILES / 2; i++) {
+            String name = String.format("p-%04d", i);
+            Files.writeString(
+                    theme.resolve("patterns/" + name + ".html"),
+                    "<!--\nTitle: Plain " + i + "\nSlug: qwbounds/" + name + "\nCategories: text\n-->\n"
+                            + "<!-- wp:paragraph --><p>" + name + "</p><!-- /wp:paragraph -->\n");
+            String qute = String.format("q-%04d", i);
+            Files.writeString(
+                    theme.resolve("patterns/" + qute + ".qute.html"),
+                    "{!\nTitle: Qute " + i + "\nSlug: qwbounds/" + qute + "\n!}\n<!-- wp:image --><figure"
+                            + " class=\"wp-block-image\"><img src=\"{theme:templateUri}/assets/" + qute + ".webp\""
+                            + " alt=\"\"/></figure><!-- /wp:image -->\n");
+        }
+        List<String> slugs = assertTimeoutPreemptively(PATTERNS_LIMIT, () -> {
+            ThemeIndexer.ScannedRoot scanned =
+                    ThemeIndexer.scan(new ThemeRoot(root.toString(), root, false), ThemeIndexer.Limits.DEFAULT);
+            assertThat(scanned.problems()).isEmpty();
+            assertThat(ThemeQuteProcessor.quteProblems(scanned)).isEmpty();
+            ThemeQuteProcessor.PatternCheck check = ThemeQuteProcessor.patternChecks(scanned);
+            assertThat(check.problems()).isEmpty();
+            assertThat(check.warnings()).isEmpty();
+            assertThat(ThemeIndexer.resolve(List.of(scanned), Optional.empty()).problems())
+                    .isEmpty();
+            return listed(root.resolve("qwbounds"), scanned.candidates().get(0).files());
+        });
+        assertThat(slugs).hasSize(PATTERN_FILES);
+        assertThat(slugs.get(0)).isEqualTo("qwbounds/p-0000");
+        assertThat(slugs.get(PATTERN_FILES / 2)).isEqualTo("qwbounds/q-0000");
+        assertThat(slugs.get(PATTERN_FILES - 1)).isEqualTo("qwbounds/q-2499");
+    }
+
+    /** The slugs of the theme's pattern files, in the order the theme registers them, as their headers give them. */
+    private static List<String> listed(Path theme, List<String> files) throws IOException {
+        List<String> patterns = new ArrayList<>(
+                files.stream().filter(PatternFiles::isPatternFile).toList());
+        patterns.sort(PatternFiles.ORDER);
+        List<String> slugs = new ArrayList<>();
+        for (String file : patterns) {
+            PatternFiles.parse(file, Files.readAllBytes(theme.resolve(file)))
+                    .pattern()
+                    .ifPresent(pattern -> slugs.add(pattern.slug()));
+        }
+        return slugs;
     }
 
     /** A theme root holding the classic theme {@code qwbounds}, its index {@code text}. */

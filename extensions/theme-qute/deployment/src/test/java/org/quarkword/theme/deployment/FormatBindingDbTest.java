@@ -23,6 +23,7 @@ import org.jboss.shrinkwrap.api.spec.JavaArchive;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.quarkword.blocksrender.BlockRenders;
+import org.quarkword.core.PostId;
 import org.quarkword.core.SiteId;
 import org.quarkword.media.Media;
 import org.quarkword.multisite.Sites;
@@ -59,6 +60,7 @@ class FormatBindingDbTest {
         PageSites.theme(jar, "qwpatterns", Map.of());
         PageSites.theme(jar, "qwpatternskid", Map.of());
         PageSites.theme(jar, "qwcanvas", Map.of());
+        PageSites.theme(jar, "qwformatq", Map.of());
     }
 
     /** In a post template each item's format name, a standard post's saved text; at the top level the saved text. */
@@ -90,6 +92,34 @@ class FormatBindingDbTest {
                     .as(theme)
                     .isEqualTo(SAVED);
         }
+    }
+
+    /**
+     * Inside a classic Qute theme's loop each post is the global post while its content prints: a list of a link
+     * post, a quote post and a standard post shows the two format names and the saved text, newest first, as WordPress
+     * printed them for the theme's PHP twin, whose loop prints {@code the_content()} in an article.
+     */
+    @Test
+    void formatNamesInAQuteLoop() throws Exception {
+        PageSites.Site site = sites().site("qwformatq");
+        long link = post(site, "post", "f-link", "F link", "2026-01-08T09:00:00Z");
+        long quote = post(site, "post", "f-quote", "F quote", "2026-01-08T10:00:00Z");
+        long plain = post(site, "post", "f-plain", "F plain", "2026-01-08T11:00:00Z");
+        for (long post : List.of(link, quote, plain)) {
+            site.content(PostId.of(post), BOUND);
+        }
+        format(site, link, "post-format-link");
+        format(site, quote, "post-format-quote");
+        RawHttp.Answer answer = site.get("/2026/01/08/", "");
+        String page = answer.text();
+        assertThat(answer.status()).as(page).isEqualTo(200);
+        int from = page.indexOf("<article>");
+        int to = page.lastIndexOf("</article>");
+        assertThat(from).as(page).isNotNegative();
+        assertThat(page.substring(from, to + "</article>".length()))
+                .isEqualTo("<article><p class=\"wp-block-paragraph\">Saved</p></article>"
+                        + "<article><p class=\"wp-block-paragraph\">Quote</p></article>"
+                        + "<article><p class=\"wp-block-paragraph\">Link</p></article>");
     }
 
     /**
