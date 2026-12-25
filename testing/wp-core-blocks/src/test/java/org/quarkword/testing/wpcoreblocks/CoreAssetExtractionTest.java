@@ -2,14 +2,18 @@ package org.quarkword.testing.wpcoreblocks;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,6 +26,12 @@ import org.quarkword.testing.wpcoreblocks.build.CoreAssetExtraction;
 class CoreAssetExtractionTest {
 
     private static final String SOCIAL = "wordpress/wp-includes/blocks/social-link.php";
+
+    /** The bound of the 5,000-pattern conversion: at least 8 times what it takes on the development host. */
+    static final long MANY_PATTERNS_BOUND_SECONDS = 10;
+
+    /** The bound of each 4 MiB pattern conversion: at least 8 times what it takes on the development host. */
+    static final long LARGE_PATTERN_BOUND_SECONDS = 10;
 
     @TempDir
     Path dir;
@@ -145,11 +155,12 @@ class CoreAssetExtractionTest {
             }
         });
         assertThat(json.createArrayNode().addAll(alpha).toString())
-                .isEqualTo(
-                        "[{\"handle\":\"wp-block-alpha\",\"block\":\"core/alpha\",\"kind\":\"style\","
-                                + "\"path\":\"wp-includes/blocks/alpha/style.min.css\"},"
-                                + "{\"handle\":\"wp-block-alpha-editor\",\"block\":\"core/alpha\",\"kind\":\"editor\",\"path\":null},"
-                                + "{\"handle\":\"wp-block-alpha-theme\",\"block\":\"core/alpha\",\"kind\":\"theme\",\"path\":null}]");
+                .isEqualTo("[{\"handle\":\"wp-block-alpha\",\"block\":\"core/alpha\",\"kind\":\"style\","
+                        + "\"path\":\"wp-includes/blocks/alpha/style.min.css\"},"
+                        + "{\"handle\":\"wp-block-alpha-editor\",\"block\":\"core/alpha\","
+                        + "\"kind\":\"editor\",\"path\":null},"
+                        + "{\"handle\":\"wp-block-alpha-theme\",\"block\":\"core/alpha\","
+                        + "\"kind\":\"theme\",\"path\":null}]");
         assertThat(Files.readAllLines(sums)).noneMatch(line -> line.endsWith("  " + CoreAssetExtraction.INDEX));
         assertThat(files(dir.resolve("first"))).isEqualTo(files(out));
     }
@@ -422,12 +433,15 @@ class CoreAssetExtractionTest {
                  */
                 ?>
                 <!-- wp:image -->
-                <img src="<?php echo esc_url( get_template_directory_uri() ); ?>/a.png" alt="<?php esc_attr_e( 'A "b"', 'x' ); ?>"/>
+                <img src="<?php echo esc_url( get_template_directory_uri() ); ?>/a.png" \
+                alt="<?php esc_attr_e( 'A "b"', 'x' ); ?>"/>
                 <img src="<?php echo esc_url( get_template_directory_uri() . '/b.webp' ); ?>"/>
                 <p><?php esc_html_e( 'We\\'re &amp; <here>', 'x' ); ?></p>
                 <p><?php echo esc_html_x( 'Text', 'ctx', 'x' ); ?> <?php echo esc_attr__( 'T', 'x' ); ?></p>
-                <p><?php printf( esc_html__( 'Made with %1$s and %2$s', 'x' ), '<a href="' . esc_url( 'https://example.org/a?b=1' ) . '">x</a>', esc_html__( 'y', 'x' ) ); ?></p>
-                <p><?php echo wp_kses_post( _x( 'A<br /><sub>b</sub> <a href="#" rel="nofollow">c</a> <span lang="es">d</span>', 'c', 'x' ) ); ?></p>
+                <p><?php printf( esc_html__( 'Made with %1$s and %2$s', 'x' ), \
+                '<a href="' . esc_url( 'https://example.org/a?b=1' ) . '">x</a>', esc_html__( 'y', 'x' ) ); ?></p>
+                <p><?php echo wp_kses_post( _x( 'A<br /><sub>b</sub> <a href="#" rel="nofollow">c</a> \
+                <span lang="es">d</span>', 'c', 'x' ) ); ?></p>
                 <!-- /wp:image -->
                 """;
         assertThat(CoreAssetExtraction.evaluatePattern("made-up.php", file))
@@ -464,6 +478,242 @@ class CoreAssetExtractionTest {
                     .isInstanceOf(IOException.class)
                     .hasMessageContaining("refused.php")
                     .hasMessageContaining(refused[1]);
+        }
+    }
+
+    // ---- the default theme's conversion on crafted archives ----
+
+    /**
+     * The theme's files are copied byte for byte, its pattern files become a header comment, a line feed and the
+     * evaluated markup ({@code .qute.html} with the theme URL token when the markup holds the theme's URL), and the
+     * notices, build files and {@code functions.php} are left out.
+     */
+    @Test
+    void defaultThemeFilesConverted() throws Exception {
+        Map<String, String> entries = CraftedArchive.themeEntries();
+        Path zip = CraftedArchive.write(dir.resolve("t.zip"), entries);
+        String sum = sha256(Files.readAllBytes(zip));
+        Path sums = dir.resolve("theme.sha256");
+        CoreAssetExtraction.writeDefaultThemeSums(zip, sum, sums, dir.resolve("first"));
+        Path out = dir.resolve("out");
+        CoreAssetExtraction.convertDefaultTheme(zip, sum, sums, out);
+        Path root = out.resolve(CoreAssetExtraction.DEFAULT_THEME_ROOT);
+        List<String> copied = List.of(
+                "assets/a.png",
+                "assets/fonts/f/f.woff2",
+                "parts/header.html",
+                "screenshot.png",
+                "style.css",
+                "style.min.css",
+                "styles/a.json",
+                "styles/blocks/b.json",
+                "templates/index.html",
+                "theme.json");
+        List<String> expectedFiles = new ArrayList<>(copied);
+        expectedFiles.add("patterns/a.html");
+        expectedFiles.add("patterns/b.qute.html");
+        assertThat(relativeFiles(root)).containsExactlyInAnyOrderElementsOf(expectedFiles);
+        for (String file : copied) {
+            assertThat(Files.readString(root.resolve(file)))
+                    .as(file)
+                    .isEqualTo(entries.get(CraftedArchive.THEME + file));
+        }
+        assertThat(Files.readString(root.resolve("patterns/a.html")))
+                .isEqualTo("<!--\n * Title: A\n * Slug: twentytwentyfive/a\n * Categories: text\n -->\n"
+                        + "<!-- wp:paragraph -->\n<p>Plain text</p>\n<!-- /wp:paragraph -->\n");
+        assertThat(Files.readString(root.resolve("patterns/b.qute.html")))
+                .isEqualTo("{!\n * Title: B\n * Slug: twentytwentyfive/b\n !}\n<!-- wp:image -->\n"
+                        + "<figure class=\"wp-block-image\"><img src=\"{theme:templateUri}/assets/a.png\" alt=\"\"/>"
+                        + "</figure>\n<!-- /wp:image -->\n<!-- wp:image {\"id\":1} -->\n"
+                        + "<figure class=\"wp-block-image\"><img src=\"{theme:templateUri}/assets/b.png\" alt=\"\"/>"
+                        + "</figure>\n<!-- /wp:image -->\n");
+        // the sums file lists every output once; the run leaves only the theme's folder behind
+        assertThat(sumLines(sums)).hasSize(expectedFiles.size());
+        try (Stream<Path> themes = Files.list(root.getParent())) {
+            assertThat(themes.map(path -> path.getFileName().toString()))
+                    .containsExactly(CoreAssetExtraction.DEFAULT_THEME);
+        }
+        assertThat(CoreAssetExtraction.convertPattern("patterns/a.php", CraftedArchive.THEME_A))
+                .isEqualTo(new CoreAssetExtraction.ConvertedPattern(
+                        "a.html", Files.readString(root.resolve("patterns/a.html"))));
+    }
+
+    /**
+     * A crafted default theme outside the shape the conversion knows stops it, naming the file and the token, with
+     * nothing written.
+     */
+    @Test
+    void defaultThemeOutsideTheShapeStops() throws Exception {
+        String a = "patterns/a.php";
+        String b = "patterns/b.php";
+        String print = "esc_html_e( 'Plain text', 'twentytwentyfive' );";
+        String between = "<!-- /wp:image -->\n<!-- wp:image {\"id\":1} -->";
+        Map<String, String[]> refusals = new LinkedHashMap<>();
+        refusals.put("a variable", new String[] {a, print, "echo $x;", "'$x'"});
+        refusals.put("a condition", new String[] {a, print, "if ( true ) { echo 'x'; }", "'if'"});
+        refusals.put(
+                "a call outside the set", new String[] {a, print, "echo do_shortcode( '[x]' );", "'do_shortcode'"});
+        refusals.put(
+                "a header holding -->", new String[] {a, " * Categories: text", " * Categories: a --> b", "'-->'"});
+        refusals.put("a header holding --!>", new String[] {a, " * Categories: text", " * Categories: --!>", "'--!>'"});
+        refusals.put("a header holding !}", new String[] {b, " * Title: B", " * Title: B !} x", "'!}'"});
+        refusals.put("a header holding {!", new String[] {b, " * Title: B", " * Title: B {! x", "'{!'"});
+        refusals.put("a header opening with >", new String[] {a, "/**\n", "/**>\n", "opens with '>'"});
+        refusals.put("a header opening with ->", new String[] {a, "/**\n", "/**->\n", "opens with '->'"});
+        refusals.put("no white space after the open tag", new String[] {a, "<?php\n/**", "<?php/**", "/** header"});
+        refusals.put(
+                "a header ending past 8 KiB",
+                new String[] {a, " * Categories: text", " * Description: " + "x".repeat(8200), "8192 bytes"});
+        refusals.put("no header first", new String[] {a, "<?php\n/**", "<?php\necho 'x';\n/**", "/** header"});
+        refusals.put("{site.name} in a token file", new String[] {
+            b, between, "<!-- /wp:image -->\n<p>{site.name}</p>\n<!-- wp:image {\"id\":1} -->", "'{site.name}'"
+        });
+        refusals.put("{config:x} in a token file", new String[] {
+            b, between, "<!-- /wp:image -->\n<p>{config:x}</p>\n<!-- wp:image {\"id\":1} -->", "'{config:x}'"
+        });
+        refusals.put("an include in a token file", new String[] {
+            b, between, "<!-- /wp:image -->\n{#include x /}\n<!-- wp:image {\"id\":1} -->", "'{#include x /}'"
+        });
+        refusals.put("a pattern returning an array", new String[] {
+            "patterns/c.php", null, "<?php\n/**\n * Title: C\n */\nreturn array( 'title' => 'C' );\n", "returns a value"
+        });
+        refusals.put("a root file", new String[] {"extra.php", null, "<?php\n", "which is not a file or folder"});
+        refusals.put("a root folder", new String[] {"inc/x.php", null, "<?php\n", "which is not a file or folder"});
+        refusals.put("a root folder entry", new String[] {"inc/", null, "", "which is not a file or folder"});
+        refusals.put(
+                "a patterns sub-folder",
+                new String[] {"patterns/sub/x.php", null, CraftedArchive.THEME_A, "not a file"});
+        refusals.put(
+                "a pattern name that is not plain",
+                new String[] {"patterns/X.php", null, CraftedArchive.THEME_A, "not a file"});
+        refusals.put("a pattern that is not PHP", new String[] {"patterns/a.html", null, "<p>x</p>", "not a file"});
+        for (Map.Entry<String, String[]> refusal : refusals.entrySet()) {
+            String[] change = refusal.getValue();
+            Map<String, String> entries = CraftedArchive.themeEntries();
+            String key = CraftedArchive.THEME + change[0];
+            if (change[1] == null) {
+                assertThat(entries).as(refusal.getKey()).doesNotContainKey(key);
+                entries.put(key, change[2]);
+            } else {
+                String original = entries.get(key);
+                assertThat(original).as(refusal.getKey()).contains(change[1]);
+                entries.put(key, original.replace(change[1], change[2]));
+            }
+            Path zip = CraftedArchive.write(Files.createTempFile(dir, "t", ".zip"), entries);
+            Path out = dir.resolve("refused");
+            Path sums = dir.resolve("refused-sums");
+            assertThatThrownBy(() ->
+                            CoreAssetExtraction.writeDefaultThemeSums(zip, sha256(Files.readAllBytes(zip)), sums, out))
+                    .as(refusal.getKey())
+                    .isInstanceOf(IOException.class)
+                    .hasMessageContaining(key)
+                    .hasMessageContaining(change[3]);
+            assertThat(out).as(refusal.getKey()).doesNotExist();
+            assertThat(sums).as(refusal.getKey()).doesNotExist();
+        }
+
+        Path zip = CraftedArchive.write(dir.resolve("t.zip"), CraftedArchive.themeEntries());
+        String sum = sha256(Files.readAllBytes(zip));
+        Path sums = dir.resolve("theme.sha256");
+        CoreAssetExtraction.writeDefaultThemeSums(zip, sum, sums, dir.resolve("first"));
+        Path out = dir.resolve("out");
+        assertThatThrownBy(() -> CoreAssetExtraction.convertDefaultTheme(zip, "0".repeat(64), sums, out))
+                .isInstanceOf(IOException.class)
+                .hasMessageContaining("SHA-256 mismatch");
+        Map<String, String> changed = CraftedArchive.themeEntries();
+        changed.put(CraftedArchive.THEME + "patterns/a.php", CraftedArchive.THEME_A.replace("Plain", "Other"));
+        Path other = CraftedArchive.write(dir.resolve("other.zip"), changed);
+        assertThatThrownBy(() ->
+                        CoreAssetExtraction.convertDefaultTheme(other, sha256(Files.readAllBytes(other)), sums, out))
+                .isInstanceOf(IOException.class)
+                .hasMessageContaining("changed patterns/a.html");
+        // an entry name twice: the second of two same-length names is renamed to the first in the archive's bytes
+        Map<String, String> twice = CraftedArchive.themeEntries();
+        twice.put(CraftedArchive.THEME + "styles/z.json", "{}\n");
+        Path twiceZip = CraftedArchive.write(dir.resolve("twice.zip"), twice);
+        byte[] raw = Files.readAllBytes(twiceZip);
+        byte[] from = (CraftedArchive.THEME + "styles/z.json").getBytes(StandardCharsets.UTF_8);
+        byte[] to = (CraftedArchive.THEME + "styles/a.json").getBytes(StandardCharsets.UTF_8);
+        int renamed = 0;
+        for (int i = 0; i + from.length <= raw.length; i++) {
+            if (Arrays.equals(raw, i, i + from.length, from, 0, from.length)) {
+                System.arraycopy(to, 0, raw, i, to.length);
+                renamed++;
+            }
+        }
+        assertThat(renamed).as("local and central names").isEqualTo(2);
+        Files.write(twiceZip, raw);
+        assertThatThrownBy(
+                        () -> CoreAssetExtraction.writeDefaultThemeSums(twiceZip, sha256(raw), dir.resolve("s"), out))
+                .isInstanceOf(IOException.class)
+                .hasMessageContaining(CraftedArchive.THEME + "styles/a.json twice");
+        Map<String, String> noStyle = CraftedArchive.themeEntries();
+        noStyle.remove(CraftedArchive.THEME + "style.css");
+        Path unstyled = CraftedArchive.write(dir.resolve("unstyled.zip"), noStyle);
+        assertThatThrownBy(() -> CoreAssetExtraction.writeDefaultThemeSums(
+                        unstyled, sha256(Files.readAllBytes(unstyled)), dir.resolve("s"), out))
+                .isInstanceOf(IOException.class)
+                .hasMessageContaining(CraftedArchive.THEME + "style.css");
+        assertThat(out).doesNotExist();
+    }
+
+    /**
+     * A crafted default theme of 5,000 pattern files converts within its bound, and so does one with a pattern of
+     * 4 MiB; one whose 4 MiB pattern never ends its header comment stops within it.
+     */
+    @Test
+    void defaultThemeConversionIsBounded() throws Exception {
+        Map<String, String> many = CraftedArchive.themeEntries();
+        for (int i = 0; i < 5000; i++) {
+            many.put(
+                    CraftedArchive.THEME + "patterns/p-" + i + ".php", CraftedArchive.THEME_A.replace("/a", "/p-" + i));
+        }
+        Path manyZip = CraftedArchive.write(dir.resolve("many.zip"), many);
+        Path manyOut = dir.resolve("many");
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(MANY_PATTERNS_BOUND_SECONDS),
+                () -> CoreAssetExtraction.writeDefaultThemeSums(
+                        manyZip, sha256(Files.readAllBytes(manyZip)), dir.resolve("many.sha256"), manyOut));
+        try (Stream<Path> files = Files.list(manyOut.resolve(CoreAssetExtraction.DEFAULT_THEME_ROOT + "/patterns"))) {
+            assertThat(files).hasSize(5002);
+        }
+
+        String unit = "<!-- wp:paragraph -->\n<p>x</p>\n<!-- /wp:paragraph -->\n";
+        String body = unit.repeat((4 << 20) / unit.length() + 1);
+        Map<String, String> large = CraftedArchive.themeEntries();
+        large.put(CraftedArchive.THEME + "patterns/a.php", CraftedArchive.THEME_A + body);
+        Path largeZip = CraftedArchive.write(dir.resolve("large.zip"), large);
+        Path largeOut = dir.resolve("large");
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(LARGE_PATTERN_BOUND_SECONDS),
+                () -> CoreAssetExtraction.writeDefaultThemeSums(
+                        largeZip, sha256(Files.readAllBytes(largeZip)), dir.resolve("large.sha256"), largeOut));
+        assertThat(Files.size(largeOut.resolve(CoreAssetExtraction.DEFAULT_THEME_ROOT + "/patterns/a.html")))
+                .isGreaterThan(4L << 20);
+
+        Map<String, String> open = CraftedArchive.themeEntries();
+        open.put(CraftedArchive.THEME + "patterns/a.php", "<?php\n/**\n * Title: A\n" + body);
+        Path openZip = CraftedArchive.write(dir.resolve("open.zip"), open);
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(LARGE_PATTERN_BOUND_SECONDS),
+                () -> assertThatThrownBy(() -> CoreAssetExtraction.writeDefaultThemeSums(
+                                openZip, sha256(Files.readAllBytes(openZip)), dir.resolve("open.sha256"), dir))
+                        .isInstanceOf(IOException.class)
+                        .hasMessageContaining("8192 bytes"));
+    }
+
+    private static List<String> sumLines(Path sums) throws IOException {
+        return Files.readAllLines(sums).stream()
+                .filter(line -> !line.startsWith("#"))
+                .toList();
+    }
+
+    private static List<String> relativeFiles(Path root) throws IOException {
+        try (Stream<Path> walk = Files.walk(root)) {
+            return walk.filter(Files::isRegularFile)
+                    .map(path -> root.relativize(path).toString())
+                    .sorted()
+                    .toList();
         }
     }
 

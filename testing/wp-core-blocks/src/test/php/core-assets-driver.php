@@ -18,7 +18,13 @@
  *   categories  every registered pattern category, as the category registry lists them, in its order;
  *   templateUri  get_template_directory_uri();
  *   themePatterns  for each PHP file of the active theme's patterns/ folder, by file name, what including it prints
- *              (ob_start, include, ob_get_clean, as the pattern registry reads a theme's pattern file).
+ *              (ob_start, include, ob_get_clean, as the pattern registry reads a theme's pattern file);
+ *   themeFiles  the active theme's files as WordPress lists them (wp_get_theme()->get_files(null, -1, true) keys,
+ *              relative to the theme folder, in WordPress's order);
+ *   themeRegistered  every registered pattern whose name starts with the active theme's slug and "/", as the pattern
+ *              registry lists them, in its order (the registry drops a pattern's filePath once it has read the file);
+ *   themePatternFiles  the active theme's pattern files as the theme reads them (wp_get_theme()->get_block_patterns()),
+ *              by file name relative to patterns/, each with its slug.
  */
 error_reporting(E_ALL & ~E_DEPRECATED);
 if ($argc !== 3) {
@@ -101,6 +107,17 @@ foreach (glob(get_template_directory() . '/patterns/*.php') ?: array() as $qwFil
     include $qwFile;
     $qwThemePatterns[basename($qwFile)] = ob_get_clean();
 }
+$qwThemeFiles = array_keys(wp_get_theme()->get_files(null, -1, true));
+$qwThemeRegistered = array();
+foreach (WP_Block_Patterns_Registry::get_instance()->get_all_registered() as $qwPattern) {
+    if (0 === strpos($qwPattern['name'], get_stylesheet() . '/')) {
+        $qwThemeRegistered[] = $qwPattern;
+    }
+}
+$qwThemePatternFiles = array();
+foreach (wp_get_theme()->get_block_patterns() as $qwFile => $qwData) {
+    $qwThemePatternFiles[$qwFile] = array('slug' => $qwData['slug'] ?? null);
+}
 $out = json_encode(
     array(
         'icons' => include ABSPATH . WPINC . '/assets/icon-library-manifest.php',
@@ -116,6 +133,9 @@ $out = json_encode(
         'categories' => WP_Block_Pattern_Categories_Registry::get_instance()->get_all_registered(),
         'templateUri' => get_template_directory_uri(),
         'themePatterns' => (object) $qwThemePatterns,
+        'themeFiles' => $qwThemeFiles,
+        'themeRegistered' => $qwThemeRegistered,
+        'themePatternFiles' => (object) $qwThemePatternFiles,
     ),
     JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
 );

@@ -94,7 +94,8 @@ final class CraftedArchive {
             			'description' => __( 'The first.' ),
             		)
             	);
-            	register_block_pattern_category( 'two', array( 'label' => _x( 'Two', 'c' ), 'description' => __( 'It\\'s <b>' ) ) );
+            	register_block_pattern_category( 'two', array( 'label' => _x( 'Two', 'c' ), \
+            'description' => __( 'It\\'s <b>' ) ) );
             }
 
             /** Never read: the rest of the file. */
@@ -115,7 +116,8 @@ final class CraftedArchive {
             	'title'      => _x( 'Alpha posts', 'Block pattern title' ),
             	'blockTypes' => array( 'core/query' ),
             	'categories' => array( 'one' ),
-            	'content'    => '<!-- wp:paragraph --><p>' . esc_attr( __( 'It\\'s <b> & &amp; "q"' ) ) . '</p><!-- /wp:paragraph -->'
+            	'content'    => '<!-- wp:paragraph --><p>' . esc_attr( __( 'It\\'s <b> & &amp; "q"' ) ) \
+            . '</p><!-- /wp:paragraph -->'
             		. esc_html( __( 'x' ) ),
             );
             """;
@@ -135,7 +137,79 @@ final class CraftedArchive {
     /** What the crafted media file's templates print. */
     static final String PLAYLIST = "<script type=\"text/html\" id=\"tmpl-x\">\n\t[{{ x }}]\ttail\n</script>\n\t";
 
+    /** Where the release keeps its default theme. */
+    static final String THEME = "wordpress/wp-content/themes/twentytwentyfive/";
+
+    /** A made-up pattern file of the default theme that prints plain text. */
+    static final String THEME_A = """
+            <?php
+            /**
+             * Title: A
+             * Slug: twentytwentyfive/a
+             * Categories: text
+             */
+
+            ?>
+            <!-- wp:paragraph -->
+            <p><?php esc_html_e( 'Plain text', 'twentytwentyfive' ); ?></p>
+            <!-- /wp:paragraph -->
+            """;
+
+    /** A made-up pattern file of the default theme with the two shapes of the theme's URL. */
+    static final String THEME_B = """
+            <?php
+            /**
+             * Title: B
+             * Slug: twentytwentyfive/b
+             */
+
+            ?>
+            <!-- wp:image -->
+            <figure class="wp-block-image"><img src="<?php echo esc_url( get_template_directory_uri() ); ?>\
+            /assets/a.png" alt=""/></figure>
+            <!-- /wp:image -->
+            <!-- wp:image {"id":1} -->
+            <figure class="wp-block-image"><img src="<?php echo esc_url( get_template_directory_uri() \
+            . '/assets/b.png' ); ?>" alt=""/></figure>
+            <!-- /wp:image -->
+            """;
+
     private CraftedArchive() {}
+
+    /**
+     * The entries of an archive holding a made-up default theme (no WordPress text): the root files the conversion
+     * copies or skips, one file in each copied folder, two pattern files and folder entries, beside a file of another
+     * theme and one of wp-includes, which the conversion never reads.
+     */
+    static Map<String, String> themeEntries() {
+        Map<String, String> entries = new LinkedHashMap<>();
+        entries.put("wordpress/", "");
+        entries.put("wordpress/wp-includes/version.php", "<?php\n");
+        entries.put("wordpress/wp-content/themes/other/functions.php", "<?php\n");
+        entries.put(THEME, "");
+        entries.put(THEME + "style.css", "/*\nTheme Name: Made up\n*/\n");
+        entries.put(THEME + "style.min.css", "a{}");
+        entries.put(THEME + "theme.json", "{\"version\":3}\n");
+        entries.put(THEME + "screenshot.png", "not really a png");
+        entries.put(THEME + "readme.txt", "notices");
+        entries.put(THEME + "contributing.txt", "how to");
+        entries.put(THEME + "package.json", "{}");
+        entries.put(THEME + "package-lock.json", "{}");
+        entries.put(THEME + "functions.php", "<?php\nadd_action( 'init', 'x' );\n");
+        entries.put(THEME + "templates/", "");
+        entries.put(THEME + "templates/index.html", "<!-- wp:paragraph --><p>i</p><!-- /wp:paragraph -->\n");
+        entries.put(THEME + "parts/header.html", "<!-- wp:paragraph --><p>h</p><!-- /wp:paragraph -->\n");
+        entries.put(THEME + "styles/a.json", "{}\n");
+        entries.put(THEME + "styles/blocks/b.json", "{\"x\":1}\n");
+        entries.put(THEME + "assets/", "");
+        entries.put(THEME + "assets/fonts/", "");
+        entries.put(THEME + "assets/fonts/f/f.woff2", "font");
+        entries.put(THEME + "assets/a.png", "image");
+        entries.put(THEME + "patterns/", "");
+        entries.put(THEME + "patterns/a.php", THEME_A);
+        entries.put(THEME + "patterns/b.php", THEME_B);
+        return entries;
+    }
 
     /** The entries of a valid crafted archive, by name. */
     static Map<String, String> entries() {

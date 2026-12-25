@@ -51,6 +51,26 @@ so tests and applications read the same tree.
 A build without the archive in the cache downloads it once (about 37 MB). `-DwpSourceDir=<dir>` points the cache
 elsewhere.
 
+## The default theme conversion
+
+The extractor also converts the release's default block theme (`CoreAssetExtraction.convertDefaultTheme`), which
+testing/wp-default-theme runs at build time to package the theme for tests. It reads only
+`wordpress/wp-content/themes/twentytwentyfive/` and writes under `META-INF/quarkword/themes/twentytwentyfive/` of the
+output directory: `style.css`, `style.min.css`, `theme.json`, `screenshot.png` and every file under `templates/`,
+`parts/`, `styles/` and `assets/`, unchanged, and each `patterns/<name>.php` converted (`convertPattern`) to
+`patterns/<name>.html`: the file's header comment (the text between its leading `/**` and `*/`, unchanged) as an HTML
+comment, a line feed, then the markup the file prints, from the closed evaluator above. A pattern whose markup holds
+the theme's URL becomes `patterns/<name>.qute.html` instead, with the header as a Qute comment and the URL as
+`{theme:templateUri}`. `readme.txt`, `contributing.txt`, `package.json`, `package-lock.json` and `functions.php` are
+not converted.
+
+Any other file or folder at the theme's root or in `patterns/`, a pattern file that does not open with its header
+comment, a header holding `-->`, `--!>`, `{!` or `!}` (or opening with `>` or `->`) or ending past the first 8 KiB,
+a Qute pattern whose markup holds a `{` that is not followed by `"` or `}` and does not start the token, a pattern file
+that returns a value, or anything the evaluator refuses stops the conversion, naming the file and the token. It writes
+nothing unless every file has the sum of testing/wp-default-theme's `wp-default-theme-7.1.3.sha256`. On the command
+line, `--default-theme` converts and checks, and `--write-default-theme-sums` converts and writes that sums file.
+
 ## Using it in tests
 
 - `CoreAssets` reads the extracted tree: `index()`, `blockNames()`, `blockJson(name)`, `json(path)`, `read(path)` and
@@ -91,16 +111,26 @@ data; that module is never published or deployed.
 - `ThemePatternEvaluationPhpParityTest` (`-Pwp-parity`) evaluates every pattern file of Twenty Twenty-Five from the
   pinned archive and compares each output, with the token replaced by WordPress's `get_template_directory_uri()`, with
   what including the file prints on WordPress. The evaluated files stay under `target/theme-patterns/`.
+- `CoreAssetExtractionTest` also converts crafted default themes: the files copied and the patterns converted, every
+  input outside the conversion's shape stopping it with nothing written, and the bounds of a theme of 5,000 pattern
+  files and of a 4 MiB pattern.
+- `DefaultThemePhpParityTest` (`-Pwp-parity`) converts the default theme of the pinned archive under
+  `target/default-theme-check/`, checked against testing/wp-default-theme's sums, and compares it with WordPress booted
+  on the theme: the converted folder holds WordPress's list of the theme's files without the five left out, and each
+  pattern WordPress registers for the theme has a converted file holding the pattern file's header comment and what
+  including the file prints on WordPress.
 
 ```bash
 mvn -pl testing/wp-core-blocks -am verify -Pwp-parity \
-  -Dtest='CoreAssetPhpParityTest,ThemePatternEvaluationPhpParityTest' -Dsurefire.failIfNoSpecifiedTests=false
+  -Dtest='CoreAssetPhpParityTest,ThemePatternEvaluationPhpParityTest,DefaultThemePhpParityTest' \
+  -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
 ## A new WordPress release
 
 Run the extractor with `--write-sums` on the new archive to write the sums file, review the changed files, and pin the
-same sums in the themes repository, whose extractor must stay byte-identical to this one.
+same sums in the themes repository, whose extractor must stay byte-identical to this one. Do the same for the default
+theme with `--write-default-theme-sums` and testing/wp-default-theme's sums file.
 
 ## Source policy
 
