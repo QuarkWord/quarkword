@@ -7,7 +7,8 @@
  * Description: The render parity harness's must-use plugin (QuarkWord test code, written for this harness). Loaded in
  * every process of a render site: it registers the fixtures' custom post types, taxonomies, block patterns and post
  * meta keys and the harness's echo binding source, turns interactivity directive processing off, applies a render
- * case's request settings, and registers the harness's probe blocks when the case's options ask for them.
+ * case's request settings, removes what QuarkWord never prints from a page case, and registers the harness's probe
+ * blocks when the case's options ask for them.
  */
 
 // Harness rule: directives stay as the blocks emit them (QuarkWord does not process them either).
@@ -145,6 +146,32 @@ if ( isset( $GLOBALS['qw_render_case'] ) ) {
 			},
 			1000
 		);
+	}
+	/*
+	 * A page case (mode "page") compares the whole page: WordPress's side leaves out what QuarkWord never prints by
+	 * design (the emoji script and styles, the generator tag, the RSD link, oEmbed discovery links and host script, the
+	 * admin bar) and the feed links (an open gap until a later slice), and prints every file style as a link (the style
+	 * budget 0), so the comparison does not depend on the inlined files' text.
+	 */
+	if ( 'page' === $qw_case['mode'] ) {
+		add_action(
+			'init',
+			static function () {
+				remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+				remove_action( 'wp_enqueue_scripts', 'wp_enqueue_emoji_styles' );
+				remove_action( 'wp_print_styles', 'print_emoji_styles' );
+				remove_action( 'wp_head', 'rsd_link' );
+				remove_action( 'wp_head', 'wp_generator' );
+				remove_action( 'wp_head', 'wp_oembed_add_discovery_links', 4 );
+				remove_action( 'wp_head', 'wp_oembed_add_discovery_links' );
+				remove_action( 'wp_head', 'wp_oembed_add_host_js' );
+				add_filter( 'show_admin_bar', '__return_false' );
+				remove_action( 'wp_head', 'feed_links', 2 );
+				remove_action( 'wp_head', 'feed_links_extra', 3 );
+			},
+			0
+		);
+		add_filter( 'styles_inline_size_limit', '__return_zero' );
 	}
 	unset( $qw_case, $qw_name, $qw_value, $qw_structure, $qw_user );
 }

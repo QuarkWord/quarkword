@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -58,6 +59,7 @@ class WordPressRenderSiteDbTest {
 
     static RenderCases cases;
     static JsonNode recorded;
+    static ScenarioDatabase database;
     static WordPressRenderSite site;
     static Map<String, RenderResult> results;
 
@@ -69,14 +71,21 @@ class WordPressRenderSiteDbTest {
         try (InputStream in = WordPressRenderSiteDbTest.class.getClassLoader().getResourceAsStream(RECORDED)) {
             recorded = new ObjectMapper().readTree(in);
         }
-        site = WordPressRenderSite.start(cases.fixtures(), cases.theme());
+        database = ScenarioDatabase.start();
+        site = WordPressRenderSite.start(cases.fixtures(), cases.theme(), database);
         results = site.renderAll(cases.cases());
     }
 
     @AfterAll
     static void stop() {
-        if (site != null) {
-            site.close();
+        try {
+            if (site != null) {
+                site.close();
+            }
+        } finally {
+            if (database != null) {
+                database.close();
+            }
         }
     }
 
@@ -104,7 +113,9 @@ class WordPressRenderSiteDbTest {
         return fields;
     }
 
-    /** {@code html} with every {@code post-<recorded id>} class token replaced by the base fixture's id of that post. */
+    /**
+     * {@code html} with every {@code post-<recorded id>} class token replaced by the base fixture's id of that post.
+     */
     static String withBaseIds(String html, RenderFixtures fixtures) {
         StringBuilder out = new StringBuilder();
         int from = 0;
@@ -382,6 +393,156 @@ class WordPressRenderSiteDbTest {
         assertThatThrownBy(() -> site.renderAll(tooMany))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("at most " + WordPressRenderSite.MAX_BATCH);
+        // a page case counts four: 51 of them are refused before any runs, as are 50 with one other case
+        List<RenderCase> pages = pageCopies(51);
+        assertThatThrownBy(() -> site.renderAll(pages))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("at most " + WordPressRenderSite.MAX_BATCH)
+                .hasMessageContaining("not 204");
+        List<RenderCase> mixed = new ArrayList<>(pageCopies(50));
+        mixed.add(find("probe-paged"));
+        assertThatThrownBy(() -> site.renderAll(mixed))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not 201");
+    }
+
+    /**
+     * 50 page cases fill a batch; they take 10 to 18 seconds here, so the batch limit (4 minutes) holds them with more
+     * than three times the room on runners 2.5 times slower.
+     */
+    @Test
+    void fiftyPagesFitOneBatch() {
+        List<RenderCase> pages = pageCopies(50);
+        long started = System.nanoTime();
+        Map<String, RenderResult> out = site.renderAll(pages);
+        Duration took = Duration.ofNanos(System.nanoTime() - started);
+        System.out.println("fifty page cases took " + took.toMillis() + " ms");
+        assertThat(out).hasSize(50);
+        assertThat(out.values()).allSatisfy(r -> assertThat(r.status()).isEqualTo(200));
+        assertThat(took).isLessThan(WordPressRenderSite.BATCH_TIMEOUT);
+        assertThat(site.checksums()).isEqualTo(site.dumpChecksums());
+    }
+
+    static List<RenderCase> pageCopies(int n) {
+        RenderCase front = find("page-front");
+        List<RenderCase> out = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            out.add(new RenderCase(
+                    front.id() + "-" + i,
+                    front.title(),
+                    front.url(),
+                    front.get(),
+                    front.cookies(),
+                    front.postPassword(),
+                    front.asUser(),
+                    front.permalinkStructure(),
+                    front.options(),
+                    front.markup(),
+                    front.mode(),
+                    front.writes()));
+        }
+        return out;
+    }
+
+    /**
+     * A page case runs WordPress's template loader after the main query, with the design non-goals and the feed links
+     * removed and every file style printed as a link; the status is the one the request ended with. Expected lines
+     * from a recorded run of the default theme through WordPress's own front-end path.
+     */
+    @Test
+    void pageModeRendersTheTemplate() {
+        RenderResult notFound = results.get("page-not-found");
+        assertThat(notFound.status()).isEqualTo(404);
+        assertThat(notFound.html())
+                .startsWith("<!DOCTYPE html>\n<html lang=\"en-US\">\n<head>\n")
+                .contains("</head>\n\n<body class=\"error404 wp-embed-responsive wp-theme-twentytwentyfive\">\n")
+                .contains("\n<a class=\"skip-link screen-reader-text\" id=\"wp-skip-link\""
+                        + " href=\"#wp--skip-link--target\">Skip to content</a><div class=\"wp-site-blocks\">"
+                        + "<header class=\"wp-block-template-part\">\n")
+                .contains("\n<link rel='stylesheet' id='twentytwentyfive-style-css'"
+                        + " href='http://example.org/wp-content/themes/twentytwentyfive/style.min.css?ver=1.5'"
+                        + " media='all' />\n")
+                .doesNotContain("wp-emoji", "EditURI", "name=\"generator\"", "application/rss+xml")
+                .doesNotContain("wp-block-template-skip-link-inline-css")
+                .endsWith("</body>\n</html>\n");
+        assertThat(notFound.mainQuery()).isEqualTo("0 0 0");
+        assertThat(notFound.footer()).isEmpty();
+        assertThat(notFound.notices()).isEmpty();
+
+        RenderResult front = results.get("page-front");
+        assertThat(front.status()).isEqualTo(200);
+        assertThat(front.html())
+                .startsWith("<!DOCTYPE html>\n")
+                .contains("</head>\n\n<body class=\"home blog wp-embed-responsive wp-theme-twentytwentyfive\">\n")
+                .contains("\n<a class=\"skip-link screen-reader-text\" id=\"wp-skip-link\""
+                        + " href=\"#wp--skip-link--target\">Skip to content</a><div class=\"wp-site-blocks\">"
+                        + "<header class=\"wp-block-template-part\">\n")
+                .doesNotContain("wp-emoji", "EditURI", "name=\"generator\"", "application/rss+xml");
+        // an archive prints the extra feed links in WordPress; the page case removes them with the main ones
+        RenderResult category = results.get("page-category");
+        assertThat(category.status()).isEqualTo(200);
+        assertThat(category.html())
+                .contains("</head>\n\n<body class=\"archive category category-news category-"
+                        + site.ids().get("news") + " wp-embed-responsive wp-theme-twentytwentyfive\">\n")
+                .doesNotContain("wp-emoji", "EditURI", "name=\"generator\"", "application/rss+xml");
+        // the modes that render markup answer 200
+        assertThat(results.get("search-button-only").status()).isEqualTo(200);
+
+        WordPressRenderSite.GlobalSettingsDump settings = site.globalSettings();
+        assertThat(settings.themeHasThemeJson()).isTrue();
+        assertThat(settings.settings().get("useRootPaddingAwareAlignments").isBoolean())
+                .isTrue();
+        assertThat(settings.settings().get("useRootPaddingAwareAlignments").booleanValue())
+                .isTrue();
+        assertThat(settings.styles().isObject()).isTrue();
+        assertThat(site.runDir().resolve("global-settings.json")).isRegularFile();
+
+        try (WordPressRenderSite classic =
+                WordPressRenderSite.start(cases.fixtures(), WordPressRenderSite.CLASSIC_THEME, database)) {
+            RenderResult page = classic.render(pageCase("classic-front", "/", Optional.empty()));
+            assertThat(page.status()).isEqualTo(200);
+            assertThat(page.html()).isEmpty();
+            WordPressRenderSite.GlobalSettingsDump classicSettings = classic.globalSettings();
+            assertThat(classicSettings.themeHasThemeJson()).isFalse();
+            assertThat(classicSettings
+                            .settings()
+                            .get("useRootPaddingAwareAlignments")
+                            .isBoolean())
+                    .isTrue();
+            assertThat(classicSettings
+                            .settings()
+                            .get("useRootPaddingAwareAlignments")
+                            .booleanValue())
+                    .isFalse();
+        }
+    }
+
+    /** A request WordPress answers with a redirect exits before the page: the case fails, naming the status. */
+    @Test
+    void aRedirectingPageCaseFails() {
+        RenderCase redirect =
+                pageCase("page-redirect", "/?p=1001", Optional.of("/%year%/%monthnum%/%day%/%postname%/"));
+        assertThatThrownBy(() -> site.render(redirect))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("render-case.php exited with")
+                .hasMessageContaining("the request exited before its page was rendered, with status 301");
+        assertThat(site.checksums()).isEqualTo(site.dumpChecksums());
+    }
+
+    static RenderCase pageCase(String id, String url, Optional<String> permalinkStructure) {
+        return new RenderCase(
+                id,
+                "a page",
+                url,
+                Optional.empty(),
+                Map.of(),
+                Optional.empty(),
+                Optional.empty(),
+                permalinkStructure,
+                Map.of(),
+                "",
+                RenderCase.PAGE,
+                RenderCase.Writes.NONE);
     }
 
     static List<String> texts(JsonNode array) {

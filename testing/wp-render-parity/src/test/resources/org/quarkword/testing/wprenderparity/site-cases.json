@@ -184,6 +184,28 @@
         ]
       },
       "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{\"v\":\"New\"}}}}} --><p>Old</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"qw-test/echo\",\"args\":{}}}}} --><p>Kept</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pub\"}}}}} --><p>Saved pub</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_hidden\"}}}}} --><p>Saved hidden</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_pageonly\"}}}}} --><p>Saved pageonly</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_every\"}}}}} --><p>Saved every</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_dflt\"}}}}} --><p>Saved dflt</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_nokey\"}}}}} --><p>Saved nokey</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"_qw_prot\"}}}}} --><p>Saved prot</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_multi\"}}}}} --><p>Saved multi</p><!-- /wp:paragraph --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"core/post-meta\",\"args\":{\"key\":\"qw_url\"}}}}} --><p>Saved url</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "page-front",
+      "title": "the front page, rendered through the template loader",
+      "url": "/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "page-category",
+      "title": "a category archive, rendered through the template loader",
+      "url": "/?cat={id:news}",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "page-not-found",
+      "title": "a path that names nothing, rendered through the template loader",
+      "url": "/nope/",
+      "permalinkStructure": "/%year%/%monthnum%/%day%/%postname%/",
+      "markup": "",
+      "mode": "page"
     }
   ]
 }

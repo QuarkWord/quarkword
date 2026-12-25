@@ -125,8 +125,8 @@ A case file is a JSON object with `fixtures` (a fixture set's name, or a class p
 | `permalinkStructure` | Optional: the structure for this case. |
 | `options` | Optional: option values read during the case, as stored values (WordPress's `pre_option_<name>`). |
 | `writes` | Optional: `posts` (a post with a fixture post's ref replaces it and keeps its id; a new ref adds a post with a free id) and `options` (written with `update_option`), written before the main query runs and undone after the case. |
-| `markup` | The block markup rendered after the main query has run. |
-| `mode` | `do_blocks` (default) or `the_content` (the full filter chain, for the main query's first post). |
+| `markup` | The block markup rendered after the main query has run; empty (`""`) in `page` mode. |
+| `mode` | `do_blocks` (default), `the_content` (the filter chain, the main query's first post) or `page`. |
 
 ## The normaliser
 
@@ -138,9 +138,10 @@ the case's writes do not know (other than `post-format-<slug>`, the term of a po
 Three steps run in order, each linear in the length of the text:
 
 1. **Term and user ids** in a fixed list of places become `{T:<ref>}` and `{U:<ref>}`: the classes `cat-item-N`,
-   `term-N`, `tag-link-N` and `author-N`; the query parameters `cat`, `tag_id` and `author` (after `?`, `&`,
-   `&amp;` or `&#038;`); and `data-term-id="N"`. An id that names no ref, or a ref of the other kind, is kept.
-   Post ids are never replaced.
+   `term-N`, `tag-link-N`, `category-N`, `tag-N` (a term archive's body classes) and `author-N`; the query
+   parameters `cat`, `tag_id` and `author` (after `?`, `&`, `&amp;` or `&#038;`); `data-term-id="N"`; and the REST
+   paths `/wp/v2/categories/N`, `/wp/v2/tags/N` and `/wp/v2/users/N` of a page's alternate links. An id that names
+   no ref, or a ref of the other kind, is kept. Post ids are never replaced.
 2. **uniqid values**: a word of 13 lower-case hex digits becomes `{uniqid:n}`, numbered by first appearance, when it
    has the shape of PHP's `uniqid()` at the case's render time: its first 8 digits a second within 600 seconds of
    it, its last 5 a microsecond (at most `f423f`). Other 13-digit words, an ISBN or a timestamp in milliseconds, are
@@ -184,7 +185,10 @@ Set-up, each step a php process (`src/main/resources/org/quarkword/testing/wpren
    writers take it. A post's modification date is its `modifiedLocal`, else its date, never the time of the set-up.
 4. One warm-up request outside any transaction, so that WordPress's first-request writes (cron, widgets, transients,
    theme mods) are stored, then the dump: a copy of every table in a second database, each table's checksum and its
-   id counter.
+   id counter. The warm-up request also records the active theme's resolved settings and styles
+   (`wp_get_global_settings()`, `wp_get_global_styles()`, `wp_theme_has_theme_json()`), served by
+   `globalSettings()` and written to the run folder as `global-settings.json`. The install step cannot record them:
+   it runs in install mode, which loads no theme code, and activates the theme last.
 
 The custom post types and taxonomies are registered on every request by the harness's must-use plugin
 (`qw-render-mu.php`), from a file the site writes beside it, with WordPress's defaults plus the fixture's arguments.
@@ -213,15 +217,53 @@ order; the interactivity state and config by namespace; the `block-supports` sty
 engine's stylesheet of that store, not prettified); the footer markup the render added (the output of each
 `wp_footer` callback added during the render that printed something, run with output buffering, in priority order,
 white space kept); the second the render started (the other side pins its clock to it); the main query as
-`<found_posts> <max_num_pages> <paged>`; PHP warnings, notices and `_doing_it_wrong` messages; and the id of every ref (the fixtures', the post format terms `post-format-<slug>` and
-the posts the case wrote).
+`<found_posts> <max_num_pages> <paged>`; PHP warnings, notices and `_doing_it_wrong` messages; the id of every ref
+(the fixtures', the post format terms `post-format-<slug>` and the posts the case wrote); and the status (the one
+the request ended with in `page` mode, 200 in the modes that render markup).
 
 Bounds: a case process gets 60 seconds, and the install, set-up and warm-up processes of `start` share 6 minutes;
-a process that runs over is killed with its children. `renderAll` takes at most 200 cases and 4 minutes in all; callers split their cases into batches of that size. Each
-case's input, output and log stay in the run's `cases/` folder. `start` deletes the run folders that earlier,
-finished test JVMs left beside its own.
+a process that runs over is killed with its children. `renderAll` takes at most 200 units and 4 minutes in all: a
+case of a mode that renders markup is one unit, a page case four (50 page cases take 10 to 18 seconds here); callers
+split their cases into batches of that size. Each case's input, output and log stay in the run's `cases/`
+folder. `start` deletes the run folders that earlier, finished test JVMs left beside its own.
 
 Without GD, WordPress generates no image sizes; `-Dwp.media.require-editor=true` makes a missing GD fail the start.
+
+### The page mode
+
+A `page` case renders the whole page for its request, as a visitor's request gets it: on WordPress's side
+`render-case.php` defines `WP_USE_THEMES` before WordPress boots, starts output buffering before `wp()`, and after it
+runs `wp-includes/template-loader.php`; the page is the buffer and the status is `http_response_code()` (the php
+CLI sends no headers, so headers are not compared). The main query is recorded as in the other modes; the footer
+markup is empty (the page holds it). A request that WordPress answers with a redirect exits before its page: it
+writes no output, so the case fails, and the log names the status it exited with. Page cases ask for canonical
+URLs only.
+
+For page cases only, the must-use plugin removes on WordPress's side what QuarkWord does not print by design (the
+emoji script and styles, the generator tag, the RSD link, the oEmbed discovery links and host script, the admin bar)
+and the feed links (an open gap of M3l), and sets the style budget to 0 (`styles_inline_size_limit`), so every file
+style prints as a link and the comparison never depends on the text of an inlined file.
+
+The comparison takes each side's page through `PageNormalizer.withoutOpenGaps`, which removes on both sides the
+elements a later slice prints, each with the one line feed after it, and nothing else. Each element is matched by its
+tag name and its identifying attributes, whatever their order:
+
+| Element | Identified by | Slice |
+| --- | --- | --- |
+| `style` | `id="global-styles-inline-css"` (theme.json global styles) | M3h |
+| `style` | `id="block-style-variation-styles-inline-css"` | M3h |
+| `style` | `class="wp-fonts-local"` (font faces) | M3h |
+| `script` | `id="wp-importmap"` and `type="importmap"` | M3j |
+| `link` | `rel="modulepreload"` (the start tag only) | M3j |
+| `script` | `type="module"` and an `id` ending `-js-module` | M3j |
+| `script` | an `id` starting `wp-script-module-data-` | M3j |
+| `script` | an `id` ending `-js` and a `src` (the comment reply script among them) | M3j |
+| `script` | an `id` ending `-js-before`, `-js-after` or `-js-extra` | M3j |
+
+The speculation rules (`<script type="speculationrules">`) are compared, and so is every other style and link,
+the skip-link styles' link among them (at budget 0 WordPress prints it as a link). `PageNormalizer.head` and
+`body` split a page at the first `</head>` and the line feed after it. Ids in a page go through `RenderNormalizer` as
+in the other modes; its term archive classes and REST paths are the places only pages print.
 
 ### The probe blocks
 
@@ -309,5 +351,6 @@ file of its folder.
 5. Run it on both databases. A difference QuarkWord keeps on purpose gets a row of the core blocks module's README
    "Differences from WordPress" and a line of `render-parity-known-differences.txt`; anything else is a bug to fix.
 
-Every case runs in its own php process; `renderAll` takes the cases in batches of at most 200, each within 4 minutes,
-so no oracle call of a CI run comes near its 10-minute limit however many families there are.
+Every case runs in its own php process; `renderAll` takes the cases in batches of at most 200 units (a page case
+counts four), each within 4 minutes, so no oracle call of a CI run comes near its 10-minute limit however many
+families there are.

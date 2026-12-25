@@ -96,6 +96,13 @@ class RenderCasesTest {
                 "{\"fixtures\":\"base\",\"cases\":[{\"id\":\"a\",\"url\":\"/\",\"markup\":\"\",\"mode\":\"x\"}]}",
                 "mode");
         refused(
+                "{\"fixtures\":\"base\",\"cases\":[{\"id\":\"a\",\"url\":\"/\",\"markup\":\"\",\"mode\":\"pages\"}]}",
+                "mode must be do_blocks, the_content or page");
+        refused(
+                "{\"fixtures\":\"base\",\"cases\":[{\"id\":\"a\",\"url\":\"/\",\"markup\":\"<p>x</p>\","
+                        + "\"mode\":\"page\"}]}",
+                "markup must be empty in page mode");
+        refused(
                 "{\"fixtures\":\"base\",\"cases\":[{\"id\":\"a\",\"url\":\"/\",\"markup\":\"\",\"asUser\":\"news\"}]}",
                 "user");
         refused(
@@ -107,10 +114,12 @@ class RenderCasesTest {
                         + "{\"id\":\"a\",\"url\":\"/\",\"markup\":\"\"}]}",
                 "case a");
         refused(
-                "{\"fixtures\":\"base\",\"cases\":[{\"id\":\"a\",\"url\":\"/\",\"markup\":\"\",\"cookies\":{\"a;b\":\"x\"}}]}",
+                "{\"fixtures\":\"base\",\"cases\":[{\"id\":\"a\",\"url\":\"/\",\"markup\":\"\","
+                        + "\"cookies\":{\"a;b\":\"x\"}}]}",
                 "cookie");
         refused(
-                "{\"fixtures\":\"base\",\"cases\":[{\"id\":\"a\",\"url\":\"/\",\"markup\":\"\",\"postPassword\":\"\"}]}",
+                "{\"fixtures\":\"base\",\"cases\":[{\"id\":\"a\",\"url\":\"/\",\"markup\":\"\","
+                        + "\"postPassword\":\"\"}]}",
                 "postPassword");
         refused(
                 "{\"fixtures\":\"base\",\"cases\":[{\"id\":\"a\",\"url\":\"/\",\"markup\":\"\",\"user\":\"bob\"}]}",
@@ -134,6 +143,15 @@ class RenderCasesTest {
                                 "ok")
                         .theme())
                 .isEqualTo("twentytwentyfive");
+    }
+
+    @Test
+    void aPageCaseRendersTheTemplate() {
+        RenderCases file = RenderCases.parse(
+                "{\"fixtures\":\"base\",\"cases\":[{\"id\":\"a\",\"url\":\"/nope/\",\"markup\":\"\","
+                        + "\"mode\":\"page\"}]}",
+                "page");
+        assertThat(file.cases().get(0).mode()).isEqualTo(RenderCase.PAGE).isEqualTo("page");
     }
 
     private static void refused(String json, String message) {

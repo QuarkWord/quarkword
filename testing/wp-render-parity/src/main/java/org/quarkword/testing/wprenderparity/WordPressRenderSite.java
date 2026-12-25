@@ -52,9 +52,11 @@ import org.quarkword.testing.wpscenario.WordPressTree;
  * its database drop-in, its classic theme ({@value #CLASSIC_THEME}) and the uploads. Keys and salts are constants.
  * The site's address is {@value #HOME}.
  *
- * <p>Bounds: a php process gets {@link #CASE_TIMEOUT} (the install, set-up and warm-up steps of {@link #start} share {@link #START_TIMEOUT}) and is killed with its
- * children when it runs over. {@link #renderAll} runs at most {@value #MAX_BATCH} cases within {@link #BATCH_TIMEOUT}
- * in total, so a caller that splits its cases into batches keeps every call well inside a CI step's limits.
+ * <p>Bounds: a php process gets {@link #CASE_TIMEOUT} (the install, set-up and warm-up steps of {@link #start} share
+ * {@link #START_TIMEOUT}) and is killed with its children when it runs over. {@link #renderAll} runs at most
+ * {@value #MAX_BATCH} units within {@link #BATCH_TIMEOUT} in total (a case of a mode that renders markup is one unit, a
+ * page case {@value #PAGE_UNITS}), so a caller that splits its cases into batches keeps every call well inside a CI
+ * step's limits.
  */
 public final class WordPressRenderSite implements AutoCloseable {
 
@@ -71,8 +73,10 @@ public final class WordPressRenderSite implements AutoCloseable {
     public static final Duration CASE_TIMEOUT = Duration.ofSeconds(60);
     /** The most {@link #start} may take for its php steps together: install, set-up, warm-up and dump. */
     public static final Duration START_TIMEOUT = Duration.ofMinutes(6);
-    /** The most cases one {@link #renderAll} call takes. */
+    /** The most units one {@link #renderAll} call takes: cases of the modes that render markup, one unit each. */
     public static final int MAX_BATCH = 200;
+    /** The units a page case counts in a batch (a whole page takes about four markup renders). */
+    public static final int PAGE_UNITS = 4;
     /** The most one {@link #renderAll} call may take in total. */
     public static final Duration BATCH_TIMEOUT = Duration.ofMinutes(4);
 
@@ -101,6 +105,8 @@ public final class WordPressRenderSite implements AutoCloseable {
     private Map<String, Long> dumpCounters = Map.of();
     private int cases;
     private boolean closed;
+    /** What the warm-up request recorded of the active theme's settings. */
+    private GlobalSettingsDump globalSettings;
     /** Why the dump could not be restored after a case; the site refuses every later case then. */
     private String broken;
     /** The {@link System#nanoTime()} by which {@link #start} must be done. */
@@ -142,7 +148,9 @@ public final class WordPressRenderSite implements AutoCloseable {
         }
     }
 
-    /** {@link #start(RenderFixtures, String)} on a server the caller owns; the site's databases are dropped on close. */
+    /**
+     * {@link #start(RenderFixtures, String)} on a server the caller owns; the site's databases are dropped on close.
+     */
     public static WordPressRenderSite start(RenderFixtures fixtures, String theme, ScenarioDatabase database) {
         return start(fixtures, theme, database, false);
     }
@@ -189,6 +197,19 @@ public final class WordPressRenderSite implements AutoCloseable {
         return site;
     }
 
+    /**
+     * What the warm-up request ({@code warmUpAndDump}: a normal process, the theme active, the fixtures written)
+     * recorded for the active theme: {@code wp_get_global_settings()}, {@code wp_get_global_styles()} and
+     * {@code wp_theme_has_theme_json()}, as WordPress returns them (also written to the run folder as
+     * {@code global-settings.json}).
+     */
+    public record GlobalSettingsDump(JsonNode settings, JsonNode styles, boolean themeHasThemeJson) {}
+
+    /** The active theme's resolved settings and styles, as the warm-up request recorded them. */
+    public GlobalSettingsDump globalSettings() {
+        return globalSettings;
+    }
+
     /** Every fixture ref with its WordPress id, plus the post format terms ({@code post-format-<slug>}) it made. */
     public Map<String, Long> ids() {
         return Collections.unmodifiableMap(ids);
@@ -230,13 +251,17 @@ public final class WordPressRenderSite implements AutoCloseable {
     }
 
     /**
-     * Renders up to {@value #MAX_BATCH} cases, each in its own process, within {@link #BATCH_TIMEOUT} in all; the
-     * results by case id, in order.
+     * Renders up to {@value #MAX_BATCH} units of cases (a page case counts {@value #PAGE_UNITS}), each case in its own
+     * process, within {@link #BATCH_TIMEOUT} in all; the results by case id, in order.
      */
     public Map<String, RenderResult> renderAll(List<RenderCase> batch) {
-        if (batch.size() > MAX_BATCH) {
-            throw new IllegalArgumentException(
-                    "a batch holds at most " + MAX_BATCH + " cases, not " + batch.size() + "; split it");
+        int units = 0;
+        for (RenderCase c : batch) {
+            units += units(c);
+        }
+        if (units > MAX_BATCH) {
+            throw new IllegalArgumentException("a batch holds at most " + MAX_BATCH + " units (a page case counts "
+                    + PAGE_UNITS + "), not " + units + "; split it");
         }
         long deadline = System.nanoTime() + BATCH_TIMEOUT.toNanos();
         Map<String, RenderResult> results = new LinkedHashMap<>();
@@ -252,6 +277,11 @@ public final class WordPressRenderSite implements AutoCloseable {
             }
         }
         return results;
+    }
+
+    /** The units {@code c} counts in a batch. */
+    public static int units(RenderCase c) {
+        return RenderCase.PAGE.equals(c.mode()) ? PAGE_UNITS : 1;
     }
 
     private RenderResult render(RenderCase c, Duration limit) {
@@ -329,7 +359,8 @@ public final class WordPressRenderSite implements AutoCloseable {
                 out.path("renderedAtEpochSecond").asLong(),
                 out.path("mainQuery").asText(),
                 texts(out.path("notices")),
-                caseIds);
+                caseIds,
+                out.path("status").asInt());
     }
 
     /** Stops nothing it does not own: drops the site's databases, and stops the server when it started it. */
@@ -645,7 +676,25 @@ public final class WordPressRenderSite implements AutoCloseable {
         writes.putObject("options");
         in.put("markup", "");
         in.put("mode", RenderCase.DO_BLOCKS);
-        php("render-case.php", List.of(), in, runDir.resolve("warm-up"), startLimit());
+        in.put("globalSettings", true);
+        JsonNode out = php("render-case.php", List.of(), in, runDir.resolve("warm-up"), startLimit());
+        JsonNode settings = out.path("globalSettings");
+        JsonNode styles = out.path("globalStyles");
+        JsonNode hasThemeJson = out.path("themeHasThemeJson");
+        if (!settings.isObject() || !styles.isObject() || !hasThemeJson.isBoolean()) {
+            throw new IllegalStateException(
+                    "the warm-up request recorded no global settings: " + runDir.resolve("warm-up"));
+        }
+        globalSettings = new GlobalSettingsDump(settings, styles, hasThemeJson.booleanValue());
+        ObjectNode dump = NODES.objectNode();
+        dump.set("settings", settings);
+        dump.set("styles", styles);
+        dump.put("themeHasThemeJson", hasThemeJson.booleanValue());
+        try {
+            Files.writeString(runDir.resolve("global-settings.json"), JSON.writeValueAsString(dump));
+        } catch (IOException e) {
+            throw new UncheckedIOException("cannot write the global settings of " + runDir, e);
+        }
         sql(() -> {
             try (Statement statement = connection.createStatement()) {
                 statement.execute("CREATE DATABASE `" + dumpName() + "` CHARACTER SET utf8mb4");

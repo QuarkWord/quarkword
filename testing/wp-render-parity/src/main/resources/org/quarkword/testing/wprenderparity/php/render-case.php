@@ -14,18 +14,28 @@
  * 4. the case's writes (posts and options), stored as an administrator stores them;
  * 5. wp() runs the main query for the request;
  * 6. the markup is rendered with do_blocks, or in the_content mode through the_content filters with the main query's
- *    first post set up; the second the render starts is recorded.
- * The output holds the html, the style, script and script module handles queued during the render (in queue order),
- * the interactivity state and config, the block-supports styles the render stored (unprettified), the footer markup
- * the render added (the non-empty output of each wp_footer callback added during the render, run with output
- * buffering, in priority order), the main query as "<found_posts> <max_num_pages> <paged>", and the notices.
+ *    first post set up; the second the render starts is recorded. In page mode WP_USE_THEMES is defined before
+ *    WordPress boots, output buffering starts before wp(), and after it the template loader renders the whole page,
+ *    as a visitor's request does; the page is the buffer. A page request that exits (a redirect) writes no output,
+ *    so the case fails; a shutdown function names the status it exited with.
+ * The output holds the html (the page in page mode), the style, script and script module handles queued during the
+ * render (in queue order), the interactivity state and config, the block-supports styles the render stored
+ * (unprettified), the footer markup the render added (the non-empty output of each wp_footer callback added during
+ * the render, run with output buffering, in priority order; none in page mode, where the page holds the footer), the
+ * main query as "<found_posts> <max_num_pages> <paged>", the notices and the status (http_response_code() in page
+ * mode, 200 otherwise). When the input asks for it ("globalSettings" true, the warm-up request), the output also holds
+ * the active theme's wp_get_global_settings(), wp_get_global_styles() and wp_theme_has_theme_json().
  */
 
 if ( 3 !== $argc ) {
 	fwrite( STDERR, "usage: php render-case.php <input.json> <output.json>\n" );
 	exit( 2 );
 }
-$qw_in = json_decode( file_get_contents( $argv[1] ), true, 512, JSON_THROW_ON_ERROR );
+$qw_in   = json_decode( file_get_contents( $argv[1] ), true, 512, JSON_THROW_ON_ERROR );
+$qw_page = 'page' === $qw_in['mode'];
+if ( $qw_page ) {
+	define( 'WP_USE_THEMES', true );
+}
 
 if ( $qw_in['transaction'] ) {
 	define( 'QW_RENDER_TRANSACTION', true );
@@ -43,6 +53,7 @@ $GLOBALS['qw_render_case']    = array(
 	'options'            => $qw_in['options'],
 	'permalinkStructure' => $qw_in['permalinkStructure'],
 	'userId'             => $qw_in['userId'],
+	'mode'               => $qw_in['mode'],
 );
 $GLOBALS['qw_render_notices'] = array();
 set_error_handler(
@@ -79,6 +90,25 @@ if ( $qw_in['writes']['posts'] || $qw_in['writes']['options'] ) {
 		update_option( $qw_name, $qw_value );
 	}
 	wp_set_current_user( $qw_visitor );
+}
+
+if ( $qw_page ) {
+	$GLOBALS['qw_render_page_done'] = false;
+	register_shutdown_function(
+		static function () {
+			if ( $GLOBALS['qw_render_page_done'] ) {
+				return;
+			}
+			while ( ob_get_level() > 0 ) {
+				ob_end_clean();
+			}
+			fwrite(
+				STDERR,
+				'the request exited before its page was rendered, with status ' . (int) http_response_code() . "\n"
+			);
+		}
+	);
+	ob_start();
 }
 
 wp();
@@ -141,7 +171,11 @@ $qw_scripts = wp_scripts()->queue;
 $qw_modules = qw_render_modules();
 $qw_footer  = qw_render_footer_callbacks();
 $qw_at      = time();
-if ( 'the_content' === $qw_in['mode'] ) {
+if ( $qw_page ) {
+	require ABSPATH . WPINC . '/template-loader.php';
+	$qw_html                        = (string) ob_get_clean();
+	$GLOBALS['qw_render_page_done'] = true;
+} elseif ( 'the_content' === $qw_in['mode'] ) {
 	if ( have_posts() ) {
 		the_post();
 	}
@@ -161,9 +195,15 @@ $qw_out           = array(
 	'interactivityState'    => qw_render_object( $qw_state->getValue( $qw_interactivity ) ),
 	'interactivityConfig'   => qw_render_object( $qw_config->getValue( $qw_interactivity ) ),
 	'supportCss'            => (string) wp_style_engine_get_stylesheet_from_context( 'block-supports', array( 'prettify' => false ) ),
-	'footer'                => qw_render_new_footer( $qw_footer ),
+	'footer'                => $qw_page ? array() : qw_render_new_footer( $qw_footer ),
 	'renderedAtEpochSecond' => $qw_at,
 	'mainQuery'             => $qw_main,
 	'notices'               => $GLOBALS['qw_render_notices'],
+	'status'                => $qw_page ? (int) http_response_code() : 200,
 );
+if ( ! empty( $qw_in['globalSettings'] ) ) {
+	$qw_out['globalSettings']    = qw_render_object( wp_get_global_settings() );
+	$qw_out['globalStyles']      = qw_render_object( wp_get_global_styles() );
+	$qw_out['themeHasThemeJson'] = wp_theme_has_theme_json();
+}
 file_put_contents( $argv[2], json_encode( $qw_out, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR ) );

@@ -30,7 +30,9 @@ import java.util.Set;
  * back).
  *
  * <p>The render: {@code markup} is rendered after the request's main query has run, with {@code do_blocks} or, in the
- * {@code the_content} mode, through the full {@code the_content} filter chain for the main query's first post.
+ * {@code the_content} mode, through the full {@code the_content} filter chain for the main query's first post. In the
+ * {@code page} mode there is no markup ({@code ""}): the side renders the whole page for the request, through the
+ * theme's template, as a visitor's request gets it.
  *
  * <p>The URL, query, cookie values, markup, option values and the written posts and options may hold
  * {@code {id:<ref>}} placeholders; see {@link #resolveIds(Map)}. A written post's placeholders are replaced by each
@@ -52,6 +54,8 @@ public record RenderCase(
 
     public static final String DO_BLOCKS = "do_blocks";
     public static final String THE_CONTENT = "the_content";
+    /** The whole page through the theme's template; the case's markup is empty. */
+    public static final String PAGE = "page";
 
     /** The posts and options a case writes before it renders. */
     public record Writes(List<RenderFixtures.Post> posts, Map<String, JsonNode> options) {
@@ -131,8 +135,11 @@ public record RenderCase(
             // a fragment never reaches the server: $_GET and the query string would disagree
             throw FixtureJson.fail(where, "get must be a query string without a fragment");
         }
-        if (!mode.equals(DO_BLOCKS) && !mode.equals(THE_CONTENT)) {
-            throw FixtureJson.fail(where, "mode must be do_blocks or the_content");
+        if (!mode.equals(DO_BLOCKS) && !mode.equals(THE_CONTENT) && !mode.equals(PAGE)) {
+            throw FixtureJson.fail(where, "mode must be do_blocks, the_content or page");
+        }
+        if (mode.equals(PAGE) && !markup.isEmpty()) {
+            throw FixtureJson.fail(where, "markup must be empty in page mode");
         }
         if (asUser.isPresent() && !fixtures.userRefs().contains(asUser.get())) {
             throw FixtureJson.fail(where, "asUser " + asUser.get() + " must name a user");

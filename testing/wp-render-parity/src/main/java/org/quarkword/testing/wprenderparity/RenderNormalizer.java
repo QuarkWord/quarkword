@@ -18,13 +18,15 @@ import java.util.Set;
  * <ol>
  *   <li><b>Term and user ids.</b> The two sides assign different ids to terms and users, so the ids in a fixed list of
  *       places become the fixture's ref: {@code {T:<ref>}} for a term, {@code {U:<ref>}} for a user. The places are the
- *       class names {@code cat-item-N}, {@code term-N} and {@code tag-link-N} (terms) and {@code author-N} (users),
- *       when not part of a longer name; the query parameters {@code cat}, {@code tag_id} (terms) and {@code author}
- *       (users) after {@code ?}, {@code &}, {@code &amp;} or {@code &#038;}; and the attribute
- *       {@code data-term-id="N"} (or single-quoted). {@code N} is the whole run of digits, without a leading zero and
- *       not followed by a letter, digit or underscore. An id that names no ref is kept, so it still differs. Post ids
- *       are equal on both sides and never replaced. Each side keeps the ids of each kind in a range of its own (see
- *       {@link RenderFixtures}), so an id of the wrong kind names no ref and stays visible.
+ *       class names {@code cat-item-N}, {@code term-N}, {@code tag-link-N}, {@code category-N} and {@code tag-N}
+ *       (terms; the last two are a term archive's body classes) and {@code author-N} (users), when not part of a
+ *       longer name; the query parameters {@code cat}, {@code tag_id} (terms) and {@code author} (users) after
+ *       {@code ?}, {@code &}, {@code &amp;} or {@code &#038;}; the attribute {@code data-term-id="N"} (or
+ *       single-quoted); and the REST paths {@code /wp/v2/categories/N}, {@code /wp/v2/tags/N} (terms) and
+ *       {@code /wp/v2/users/N} (users) of a page's alternate links. {@code N} is the whole run of digits, without a
+ *       leading zero and not followed by a letter, digit or underscore. An id that names no ref is kept, so it still
+ *       differs. Post ids are equal on both sides and never replaced. Each side keeps the ids of each kind in a range
+ *       of its own (see {@link RenderFixtures}), so an id of the wrong kind names no ref and stays visible.
  *   <li><b>uniqid values.</b> WordPress's {@code uniqid()} prints the render's clock as 13 lower-case hex digits: 8 for
  *       the second, 5 for the microsecond. A word (a maximal run of letters, digits and underscores, so {@code wp-}
  *       prefixes and quotes are boundaries) of 13 lower-case hex digits becomes {@code {uniqid:n}} only when it has
@@ -43,7 +45,7 @@ import java.util.Set;
  *       out of range or a surrogate are kept, and so is a link whose start tag or attribute value never ends.
  * </ol>
  *
- * <p>Because the link text is decoded, a typographic character and its reference ({@code ’} and {@code &#8217;})
+ * <p>Because the link text is decoded, a typographic character and its reference ({@code \u2019} and {@code &#8217;})
  * compare equal inside a mailto link. Because plain and encoded addresses compare equal, the {@link Session} counts
  * the mailto links and the encoded {@code @} signs in their hrefs, for the comparison to check that both sides encode.
  */
@@ -52,12 +54,16 @@ public final class RenderNormalizer {
     /** How far, in seconds, a uniqid's clock may lie from the render time of its case. */
     public static final long UNIQID_WINDOW_SECONDS = 600;
 
-    private static final String[] TERM_CLASSES = {"cat-item-", "term-", "tag-link-"};
+    /** {@code tag-link-} before {@code tag-}: the longer name is read first. */
+    private static final String[] TERM_CLASSES = {"cat-item-", "term-", "tag-link-", "category-", "tag-"};
+
     private static final String USER_CLASS = "author-";
     private static final String[] AMPERSANDS = {"&#038;", "&amp;", "&"};
     private static final String[] TERM_PARAMS = {"cat=", "tag_id="};
     private static final String USER_PARAM = "author=";
     private static final String TERM_ATTRIBUTE = "data-term-id=";
+    private static final String[] TERM_PATHS = {"/wp/v2/categories/", "/wp/v2/tags/"};
+    private static final String USER_PATH = "/wp/v2/users/";
     private static final String POST_FORMAT_REF = "post-format-";
     /** More digits than a long holds are never an id. */
     private static final int MAX_ID_DIGITS = 18;
@@ -348,6 +354,20 @@ public final class RenderNormalizer {
                         kind = termIds;
                         tag = 'T';
                     }
+                }
+            } else if (c == '/') {
+                for (String path : TERM_PATHS) {
+                    if (s.startsWith(path, i)) {
+                        digits = i + path.length();
+                        kind = termIds;
+                        tag = 'T';
+                        break;
+                    }
+                }
+                if (kind == null && s.startsWith(USER_PATH, i)) {
+                    digits = i + USER_PATH.length();
+                    kind = userIds;
+                    tag = 'U';
                 }
             } else if (c == '?' || c == '&') {
                 int key = i + 1;

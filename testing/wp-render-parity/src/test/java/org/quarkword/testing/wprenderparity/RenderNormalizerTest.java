@@ -17,9 +17,9 @@ class RenderNormalizerTest {
 
     private static final Duration LIMIT = Duration.ofSeconds(10);
     private static final ObjectMapper JSON = new ObjectMapper();
-    /** The render second of the uniqids 5f8e1c2b…. */
+    /** The render second of the uniqids 5f8e1c2b\u2026. */
     private static final long T = 0x5f8e1c2bL;
-    /** The render second of the uniqids 6937a1b2…. */
+    /** The render second of the uniqids 6937a1b2\u2026. */
     private static final long T2 = 0x6937a1b2L;
 
     private static String plain(String html) {
@@ -40,7 +40,8 @@ class RenderNormalizerTest {
     @Test
     void uniqidInAttributesAndJsonStrings() {
         String html = "<figure data-wp-context=\"{&quot;imageId&quot;:&quot;6937a1b2c3d4e&quot;}\""
-                + " data-wp-key=\"6937a1b2c3d4e\"></figure><script>{\"6937a1b2c3d4f\":{\"galleryId\":\"6937a1b2c3d4e\"}}"
+                + " data-wp-key=\"6937a1b2c3d4e\"></figure><script>"
+                + "{\"6937a1b2c3d4f\":{\"galleryId\":\"6937a1b2c3d4e\"}}"
                 + "</script>";
         assertThat(at(html, T2))
                 .isEqualTo("<figure data-wp-context=\"{&quot;imageId&quot;:&quot;{uniqid:1}&quot;}\""
@@ -110,10 +111,10 @@ class RenderNormalizerTest {
     @Test
     void mailtoAsWordPressEncodesIt() {
         // The social link's address as WordPress printed it once (zero-padded decimal references, some letters plain).
-        String wp =
-                "<li class=\"wp-social-link\"><a href=\"mailto:&#097;&#064;&#101;x&#097;m&#112;&#108;e&#046;&#099;o&#109;\""
-                        + " class=\"wp-block-social-link-anchor\"><svg width=\"24\"><path d=\"M1\"></path></svg>"
-                        + "<span class=\"wp-block-social-link-label screen-reader-text\">Mail</span></a></li>";
+        String wp = "<li class=\"wp-social-link\"><a href=\"mailto:"
+                + "&#097;&#064;&#101;x&#097;m&#112;&#108;e&#046;&#099;o&#109;\""
+                + " class=\"wp-block-social-link-anchor\"><svg width=\"24\"><path d=\"M1\"></path></svg>"
+                + "<span class=\"wp-block-social-link-label screen-reader-text\">Mail</span></a></li>";
         RenderNormalizer.Session session = new RenderNormalizer.Session(Map.of(), Map.of(), T);
         assertThat(session.html(wp))
                 .isEqualTo("<li class=\"wp-social-link\"><a href=\"mailto:a@example.com\""
@@ -159,14 +160,14 @@ class RenderNormalizerTest {
         assertThat(plain("<a href=\"&#109;ailto:&#99;\">x</a>")).isEqualTo("<a href=\"mailto:c\">x</a>");
         // Decoded markup characters, and plain " ' >, come out in one fixed form; plain & and < are kept.
         assertThat(plain("<a href=\"mailto:&#34;&#x26;&#60;&#62;&#39;'>&amp;\">&#38;&#060;'>&#x27;&lt;</a>"))
-                .isEqualTo(
-                        "<a href=\"mailto:&quot;&amp;&lt;&gt;&#039;&#039;&gt;&amp;\">&amp;&lt;&#039;&gt;&#039;&lt;</a>");
+                .isEqualTo("<a href=\"mailto:&quot;&amp;&lt;&gt;&#039;&#039;&gt;&amp;\">"
+                        + "&amp;&lt;&#039;&gt;&#039;&lt;</a>");
         assertThat(plain("<a href='mailto:\"&#39;'>x</a>")).isEqualTo("<a href='mailto:&quot;&#039;'>x</a>");
         // Escapes are kept as written.
         assertThat(plain("<a href=\"mailto:a%20b%0a%7f%41\">x</a>"))
                 .isEqualTo("<a href=\"mailto:a%20b%0a%7f%41\">x</a>");
         // A typographic character and its reference compare equal in the link text.
-        assertThat(plain("<a href=\"mailto:x\">it&#8217;s</a>")).isEqualTo(plain("<a href=\"mailto:x\">it’s</a>"));
+        assertThat(plain("<a href=\"mailto:x\">it&#8217;s</a>")).isEqualTo(plain("<a href=\"mailto:x\">it\u2019s</a>"));
         // Tags inside the link keep their attributes; only text is decoded.
         assertThat(plain("<a href=\"mailto:x\"><span title=\"&#97;\">&#97;</span></a>&#97;"))
                 .isEqualTo("<a href=\"mailto:x\"><span title=\"&#97;\">a</span></a>&#97;");
@@ -202,17 +203,63 @@ class RenderNormalizerTest {
         assertThat(RenderNormalizer.normalize("cat-item-7 post-7", terms, users, T))
                 .isEqualTo("cat-item-{T:news} post-7");
         String html = "<li class=\"cat-item cat-item-2 current-cat\"><a href=\"/?cat=2\">x</a></li>"
-                + "<li class=\"wp-block-term term-9 post_tag\"><a class=\"tag-cloud-link tag-link-9 tag-link-position-1\""
+                + "<li class=\"wp-block-term term-9 post_tag\">"
+                + "<a class=\"tag-cloud-link tag-link-9 tag-link-position-1\""
                 + " href=\"/?tag_id=9&cat=7&amp;cat=2&#038;author=3\" data-term-id=\"7\" data-x='1'>y</a></li>"
                 + "<a href=\"/?author=3\" class=\"author-3 term-7x pre-term-7 cat-item-8\" data-term-id='9'>z</a>";
         assertThat(RenderNormalizer.normalize(html, terms, users, T))
-                .isEqualTo(
-                        "<li class=\"cat-item cat-item-{T:uncategorized} current-cat\"><a href=\"/?cat={T:uncategorized}\">"
-                                + "x</a></li><li class=\"wp-block-term term-{T:cars} post_tag\"><a class=\"tag-cloud-link"
-                                + " tag-link-{T:cars} tag-link-position-1\" href=\"/?tag_id={T:cars}&cat={T:news}"
-                                + "&amp;cat={T:uncategorized}&#038;author={U:bob}\" data-term-id=\"{T:news}\" data-x='1'>y</a></li>"
-                                + "<a href=\"/?author={U:bob}\" class=\"author-{U:bob} term-7x pre-term-7 cat-item-8\""
-                                + " data-term-id='{T:cars}'>z</a>");
+                .isEqualTo("<li class=\"cat-item cat-item-{T:uncategorized} current-cat\">"
+                        + "<a href=\"/?cat={T:uncategorized}\">"
+                        + "x</a></li><li class=\"wp-block-term term-{T:cars} post_tag\">"
+                        + "<a class=\"tag-cloud-link"
+                        + " tag-link-{T:cars} tag-link-position-1\" href=\"/?tag_id={T:cars}&cat={T:news}"
+                        + "&amp;cat={T:uncategorized}&#038;author={U:bob}\" data-term-id=\"{T:news}\""
+                        + " data-x='1'>y</a></li>"
+                        + "<a href=\"/?author={U:bob}\" class=\"author-{U:bob} term-7x pre-term-7 cat-item-8\""
+                        + " data-term-id='{T:cars}'>z</a>");
+    }
+
+    @Test
+    void categoryAndTagBodyClasses() {
+        Map<Long, String> terms = Map.of(2001L, "news", 2002L, "featured");
+        // an archive's body classes name the term by slug and by id
+        assertThat(RenderNormalizer.normalize(
+                        "<body class=\"archive category category-news category-2001 wp-embed-responsive\">",
+                        terms,
+                        Map.of(),
+                        T))
+                .isEqualTo("<body class=\"archive category category-news category-{T:news} wp-embed-responsive\">");
+        assertThat(RenderNormalizer.normalize("<body class=\"archive tag tag-featured tag-2002\">", terms, Map.of(), T))
+                .isEqualTo("<body class=\"archive tag tag-featured tag-{T:featured}\">");
+        // inside a longer name, followed by a letter, or naming no term: kept; tag-link still read as before
+        assertThat(RenderNormalizer.normalize(
+                        "wp-category-2001 subcategory-2001 category-2001x tag-2001_ category-2003 tag-link-2002",
+                        terms,
+                        Map.of(),
+                        T))
+                .isEqualTo("wp-category-2001 subcategory-2001 category-2001x tag-2001_ category-2003"
+                        + " tag-link-{T:featured}");
+    }
+
+    @Test
+    void restAlternateLinksOfTermsAndUsers() {
+        Map<Long, String> terms = Map.of(2001L, "news", 2002L, "featured");
+        Map<Long, String> users = Map.of(502L, "bob");
+        String head = "<link rel=\"alternate\" title=\"JSON\" type=\"application/json\""
+                + " href=\"http://example.org/wp-json/wp/v2/categories/2001\" />"
+                + "<link rel=\"alternate\" href=\"http://example.org/wp-json/wp/v2/tags/2002\" />"
+                + "<link rel=\"alternate\" href=\"http://example.org/?rest_route=/wp/v2/users/502\" />";
+        assertThat(RenderNormalizer.normalize(head, terms, users, T))
+                .isEqualTo("<link rel=\"alternate\" title=\"JSON\" type=\"application/json\""
+                        + " href=\"http://example.org/wp-json/wp/v2/categories/{T:news}\" />"
+                        + "<link rel=\"alternate\" href=\"http://example.org/wp-json/wp/v2/tags/{T:featured}\" />"
+                        + "<link rel=\"alternate\" href=\"http://example.org/?rest_route=/wp/v2/users/{U:bob}\" />");
+        // a post's path, a user id under a term path, more digits or another kind: kept
+        String kept = "/wp/v2/posts/2001 /wp/v2/categories/502 /wp/v2/tags/20021 /wp/v2/users/2001"
+                + " /wp/v2/categories/2001/x2 /wp/v3/tags/2002 /wp/v2/categories/2001a";
+        assertThat(RenderNormalizer.normalize(kept, terms, users, T))
+                .isEqualTo("/wp/v2/posts/2001 /wp/v2/categories/502 /wp/v2/tags/20021 /wp/v2/users/2001"
+                        + " /wp/v2/categories/{T:news}/x2 /wp/v3/tags/2002 /wp/v2/categories/2001a");
     }
 
     @Test
