@@ -27,6 +27,7 @@
     <module>wp-rest-schema</module>
     <module>wp-shortcode</module>
     <module>wp-style-engine</module>
+    <module>wp-theme-json</module>
     <module>wxr</module>
   </modules>
 
