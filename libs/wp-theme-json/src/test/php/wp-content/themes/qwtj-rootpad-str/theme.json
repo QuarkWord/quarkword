@@ -1,0 +1,11 @@
+{
+	"version": 3,
+	"settings": {
+		"useRootPaddingAwareAlignments": true
+	},
+	"styles": {
+		"spacing": {
+			"padding": "10px"
+		}
+	}
+}

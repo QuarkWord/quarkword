@@ -1,0 +1,14 @@
+{
+	"version": 2,
+	"settings": {
+		"spacing": {
+			"spacingScale": {
+				"operator": "+",
+				"increment": 0.5,
+				"steps": 5,
+				"mediumStep": 1,
+				"unit": "em"
+			}
+		}
+	}
+}

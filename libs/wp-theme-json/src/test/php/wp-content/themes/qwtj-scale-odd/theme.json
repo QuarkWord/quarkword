@@ -1,0 +1,15 @@
+{
+	"version": 3,
+	"settings": {
+		"spacing": {
+			"defaultSpacingSizes": false,
+			"spacingScale": {
+				"operator": "*",
+				"increment": 2,
+				"steps": 10,
+				"mediumStep": 1.5,
+				"unit": "px"
+			}
+		}
+	}
+}

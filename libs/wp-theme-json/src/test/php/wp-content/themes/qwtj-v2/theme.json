@@ -1,0 +1,39 @@
+{
+	"version": 2,
+	"settings": {
+		"typography": {
+			"fontSizes": [
+				{
+					"slug": "small",
+					"size": "12px"
+				},
+				{
+					"slug": "big",
+					"size": "30px",
+					"name": "Big"
+				}
+			]
+		},
+		"spacing": {
+			"spacingScale": {
+				"steps": 3
+			},
+			"spacingSizes": [
+				{
+					"slug": "30",
+					"size": "7px",
+					"name": "S"
+				}
+			]
+		},
+		"color": {
+			"palette": [
+				{
+					"slug": "a",
+					"color": "#aaa",
+					"name": "A"
+				}
+			]
+		}
+	}
+}

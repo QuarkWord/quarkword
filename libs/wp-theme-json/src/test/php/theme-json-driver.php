@@ -1,0 +1,222 @@
+<?php
+/*
+ * Copyright 2026 The QuarkWord Authors
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Php side of the lib-wp-theme-json parity tests. It runs as
+ *   php -d memory_limit=2G theme-json-driver.php <wordpress-dir> <session.json>
+ * and boots WordPress without a database (wp-content/db.php: options from $GLOBALS['QW_OPTIONS'], no other rows) on
+ * the session's theme: a theme of this directory's wp-content/themes, or of the release tree's wp-content/themes
+ * (registered with register_theme_directory). The session is one JSON object:
+ *   theme          the stylesheet;
+ *   template       the template (default: the theme);
+ *   supports       {name: value} declared with add_theme_support (wp-content/mu-plugins/qwtj-harness.php);
+ *   userContent    the stored content of the user's global styles post, or null for no post;
+ *   customizerCss  what wp_get_custom_css returns, or null;
+ *   blockTypes     own block types registered at init, or null;
+ *   blockStyles    {block: [names]} added to the block style registry at init, or null;
+ *   cases          [{id, fn, ...}], run in order in this one process.
+ * It prints one JSON object {"results": {id: value}, "notices": {id: [text]}, "errors": {id: [text]}, "boot": seconds}.
+ * A case whose function throws answers {"__throwable": "<class>: <message>"}; a value json_encode cannot write answers
+ * {"__unencodable": "<json error>"}. Functions (fn):
+ *   blocks             every registered block type in registration order {name, selectors, supports, styles: [names]}
+ *                      and the block style registry {block: [names]}, after WP_Theme_JSON_Resolver::get_merged_data();
+ *   migrate            {data, origin?}: WP_Theme_JSON_Schema::migrate;
+ *   construct          {data?, origin?}: (new WP_Theme_JSON(...))->get_raw_data() (no data: the default argument);
+ *   meta               {block}: the block's entry of WP_Theme_JSON's block metadata;
+ *   protected          {name, args}: a protected or private static method of WP_Theme_JSON;
+ *   sanitize_title     {text};
+ *   php_string         {value}: {"string": (string) value, "json": json_encode(value)};
+ *   php_round          {value, places}: round(value, places) as a typed value;
+ *   decode             {text}: json_decode(text, true) as a typed tree and json_last_error_msg();
+ *   stylesheet-global  wp_get_global_stylesheet(): {sha256, bytes, seconds, css}.
+ * The typed tree writes an array as ["a", [[key, value]...]] with keys ["i", "<int>"] or ["s", "<string>"], an int as
+ * ["i", "<digits>"], a float as ["f", "<16 hex digits of its IEEE 754 bits, big-endian>"], a string as ["s", text], a
+ * boolean as ["b", value] and null as ["n"].
+ */
+error_reporting(E_ALL & ~E_DEPRECATED);
+$qwStart = microtime(true);
+if ($argc !== 3) {
+    fwrite(STDERR, "usage: php theme-json-driver.php <wordpress-dir> <session.json>\n");
+    exit(2);
+}
+$qwAbspath = rtrim($argv[1], '/') . '/';
+$GLOBALS['QWTJ_SESSION'] = json_decode(file_get_contents($argv[2]), true, 100000, JSON_THROW_ON_ERROR);
+$qwTheme = $GLOBALS['QWTJ_SESSION']['theme'];
+$qwTemplate = $GLOBALS['QWTJ_SESSION']['template'] ?? $qwTheme;
+$qwContent = __DIR__ . '/wp-content';
+$qwReleaseThemes = $qwAbspath . 'wp-content/themes';
+$qwExternal = !is_dir($qwContent . '/themes/' . $qwTheme);
+$_SERVER['HTTP_HOST'] = 'example.org';
+$_SERVER['SERVER_NAME'] = 'example.org';
+$_SERVER['REQUEST_URI'] = '/';
+$_SERVER['REQUEST_METHOD'] = 'GET';
+$_SERVER['SERVER_PROTOCOL'] = 'HTTP/1.1';
+$_SERVER['SERVER_PORT'] = 80;
+$GLOBALS['QW_OPTIONS'] = array(
+    'siteurl' => 'http://example.org', 'home' => 'http://example.org', 'blogname' => 'Test', 'blogdescription' => '',
+    'blog_charset' => 'UTF-8', 'template' => $qwTemplate, 'stylesheet' => $qwTheme, 'active_plugins' => array(),
+    'permalink_structure' => '', 'WPLANG' => '', 'db_version' => '61833', 'gmt_offset' => '0',
+    'timezone_string' => '', 'fresh_site' => '0', 'wp_user_roles' => array(), 'cron' => array('version' => 2),
+);
+if ($qwExternal) {
+    // a theme outside the default root: WordPress stores that root in these two options
+    $GLOBALS['QW_OPTIONS']['template_root'] = $qwReleaseThemes;
+    $GLOBALS['QW_OPTIONS']['stylesheet_root'] = $qwReleaseThemes;
+    // registered before plugin.php loads, as a hook set up ahead of WordPress
+    $GLOBALS['wp_filter']['setup_theme'][1][] = array(
+        'function' => static function () use ($qwReleaseThemes): void {
+            register_theme_directory($qwReleaseThemes);
+        },
+        'accepted_args' => 1,
+    );
+}
+define('ABSPATH', $qwAbspath);
+define('WP_CONTENT_DIR', $qwContent);
+define('WP_CONTENT_URL', 'http://example.org/wp-content');
+define('DB_NAME', 'fake');
+define('DB_USER', '');
+define('DB_PASSWORD', '');
+define('DB_HOST', '');
+define('DISABLE_WP_CRON', true);
+define('WP_HTTP_BLOCK_EXTERNAL', true);
+define('WP_DEBUG', false);
+define('AUTOMATIC_UPDATER_DISABLED', true);
+define('WP_USE_THEMES', true);
+$table_prefix = 'wp_';
+foreach (['AUTH', 'SECURE_AUTH', 'LOGGED_IN', 'NONCE'] as $k) {
+    define($k . '_KEY', 'k');
+    define($k . '_SALT', 's');
+}
+require ABSPATH . 'wp-settings.php';
+
+if (get_stylesheet() !== $qwTheme || get_template() !== $qwTemplate) {
+    fwrite(STDERR, "the theme $qwTheme (template $qwTemplate) is not active\n");
+    exit(3);
+}
+$qwBoot = microtime(true) - $qwStart;
+
+/** Reads WP_Theme_JSON's protected statics. */
+class QWTJ_Theme_JSON extends WP_Theme_JSON {
+    public static function call($name, array $args) {
+        return (new ReflectionMethod(WP_Theme_JSON::class, $name))->invoke(null, ...$args);
+    }
+
+    public static function meta($name) {
+        return static::get_blocks_metadata()[$name] ?? null;
+    }
+}
+
+function qwtj_typed($v) {
+    if (is_array($v)) {
+        $out = array();
+        foreach ($v as $k => $x) {
+            $out[] = array(is_int($k) ? array('i', (string) $k) : array('s', $k), qwtj_typed($x));
+        }
+        return array('a', $out);
+    }
+    if (is_int($v)) {
+        return array('i', (string) $v);
+    }
+    if (is_float($v)) {
+        return array('f', bin2hex(pack('E', $v)));
+    }
+    if (is_string($v)) {
+        return array('s', $v);
+    }
+    if (is_bool($v)) {
+        return array('b', $v);
+    }
+    return array('n');
+}
+
+function qwtj_blocks() {
+    WP_Theme_JSON_Resolver::get_merged_data();
+    $types = array();
+    foreach (WP_Block_Type_Registry::get_instance()->get_all_registered() as $name => $type) {
+        $styles = array();
+        foreach (is_array($type->styles) ? $type->styles : array() as $style) {
+            $styles[] = is_array($style) ? ($style['name'] ?? null) : null;
+        }
+        $types[] = array(
+            'name' => $name,
+            'selectors' => $type->selectors,
+            'supports' => $type->supports,
+            'styles' => $styles,
+        );
+    }
+    $registry = array();
+    foreach (WP_Block_Styles_Registry::get_instance()->get_all_registered() as $block => $styles) {
+        $registry[$block] = array_map('strval', array_keys($styles));
+    }
+    return array('types' => $types, 'registry' => (object) $registry);
+}
+
+function qwtj_fn(array $c) {
+    switch ($c['fn']) {
+        case 'blocks':
+            return qwtj_blocks();
+        case 'migrate':
+            return array_key_exists('origin', $c)
+                ? WP_Theme_JSON_Schema::migrate($c['data'], $c['origin'])
+                : WP_Theme_JSON_Schema::migrate($c['data']);
+        case 'construct':
+            if (!array_key_exists('data', $c)) {
+                return (new WP_Theme_JSON())->get_raw_data();
+            }
+            return array_key_exists('origin', $c)
+                ? (new WP_Theme_JSON($c['data'], $c['origin']))->get_raw_data()
+                : (new WP_Theme_JSON($c['data']))->get_raw_data();
+        case 'meta':
+            return QWTJ_Theme_JSON::meta($c['block']);
+        case 'protected':
+            return QWTJ_Theme_JSON::call($c['name'], $c['args']);
+        case 'sanitize_title':
+            return sanitize_title($c['text']);
+        case 'php_string':
+            return array('string' => (string) $c['value'], 'json' => json_encode($c['value']));
+        case 'php_round':
+            return qwtj_typed(round($c['value'], $c['places']));
+        case 'decode':
+            $v = json_decode($c['text'], true);
+            $ok = JSON_ERROR_NONE === json_last_error();
+            return array('value' => $ok ? qwtj_typed($v) : null, 'error' => json_last_error_msg());
+        case 'stylesheet-global':
+            $t = microtime(true);
+            $css = wp_get_global_stylesheet();
+            return array(
+                'sha256' => hash('sha256', $css),
+                'bytes' => strlen($css),
+                'seconds' => microtime(true) - $t,
+                'css' => $css,
+            );
+    }
+    throw new InvalidArgumentException('no driver function ' . $c['fn']);
+}
+
+WP_Theme_JSON_Resolver::clean_cached_data();
+wp_clean_theme_json_cache();
+$qwFlags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION;
+$qwErrors = array();
+set_error_handler(static function ($no, $text, $file, $line) use (&$qwErrors) {
+    $qwErrors[$GLOBALS['qwtj_case'] ?? 'boot'][] = "E$no: $text (" . basename($file) . ":$line)";
+    return true;
+});
+$qwResults = array();
+foreach ($GLOBALS['QWTJ_SESSION']['cases'] as $qwCase) {
+    $GLOBALS['qwtj_case'] = $qwCase['id'];
+    try {
+        $qwValue = qwtj_fn($qwCase);
+    } catch (Throwable $e) {
+        $qwValue = array('__throwable' => get_class($e) . ': ' . $e->getMessage());
+    }
+    $qwText = json_encode($qwValue, $qwFlags, 100000);
+    if (false === $qwText) {
+        $qwText = json_encode(array('__unencodable' => json_last_error_msg()));
+    }
+    $qwResults[] = json_encode((string) $qwCase['id'], $qwFlags) . ':' . $qwText;
+}
+restore_error_handler();
+echo '{"results":{', implode(',', $qwResults), '},"notices":',
+    json_encode((object) $GLOBALS['qwtj_notices'], $qwFlags | JSON_INVALID_UTF8_SUBSTITUTE), ',"errors":',
+    json_encode((object) $qwErrors, $qwFlags | JSON_INVALID_UTF8_SUBSTITUTE), ',"boot":', json_encode($qwBoot), "}\n";

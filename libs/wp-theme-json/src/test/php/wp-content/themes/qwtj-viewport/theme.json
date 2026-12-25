@@ -1,0 +1,53 @@
+{
+	"version": 3,
+	"settings": {
+		"viewport": {
+			"mobile": "600px",
+			"tablet": "64em"
+		}
+	},
+	"styles": {
+		"blocks": {
+			"core/group": {
+				"color": {
+					"text": "red"
+				},
+				"@mobile": {
+					"color": {
+						"text": "blue"
+					},
+					"elements": {
+						"link": {
+							"color": {
+								"text": "teal"
+							}
+						}
+					}
+				},
+				"@tablet": {
+					"spacing": {
+						"blockGap": "9px"
+					}
+				}
+			},
+			"core/button": {
+				"@mobile": {
+					":hover": {
+						"color": {
+							"text": "lime"
+						}
+					}
+				}
+			}
+		},
+		"elements": {
+			"h1": {
+				"@mobile": {
+					"typography": {
+						"fontSize": "2rem"
+					}
+				}
+			}
+		}
+	}
+}

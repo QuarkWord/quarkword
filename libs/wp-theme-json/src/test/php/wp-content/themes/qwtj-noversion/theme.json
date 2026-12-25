@@ -1,0 +1,13 @@
+{
+	"settings": {
+		"color": {
+			"palette": [
+				{
+					"slug": "nv",
+					"color": "#abc",
+					"name": "NV"
+				}
+			]
+		}
+	}
+}

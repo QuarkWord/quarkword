@@ -1,0 +1,13 @@
+{
+	"version": 2,
+	"settings": {
+		"typography": {
+			"fontSizes": [
+				{
+					"slug": "cf",
+					"size": "10px"
+				}
+			]
+		}
+	}
+}

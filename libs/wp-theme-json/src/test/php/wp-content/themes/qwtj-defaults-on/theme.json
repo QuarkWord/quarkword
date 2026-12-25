@@ -1,0 +1,49 @@
+{
+	"version": 3,
+	"settings": {
+		"color": {
+			"palette": [
+				{
+					"slug": "black",
+					"color": "#111",
+					"name": "Ink"
+				},
+				{
+					"slug": "own",
+					"color": "#222",
+					"name": "Own"
+				}
+			]
+		},
+		"typography": {
+			"fontSizes": [
+				{
+					"slug": "small",
+					"size": "11px"
+				},
+				{
+					"slug": "tiny",
+					"size": "9px"
+				}
+			]
+		},
+		"spacing": {
+			"spacingSizes": [
+				{
+					"slug": "50",
+					"size": "99px",
+					"name": "Clash"
+				}
+			]
+		},
+		"shadow": {
+			"presets": [
+				{
+					"slug": "natural",
+					"shadow": "1px 1px red",
+					"name": "Mine"
+				}
+			]
+		}
+	}
+}

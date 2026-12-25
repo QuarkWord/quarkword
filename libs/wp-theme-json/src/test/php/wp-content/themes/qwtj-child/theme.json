@@ -1,0 +1,40 @@
+{
+	"version": 3,
+	"settings": {
+		"color": {
+			"palette": [
+				{
+					"slug": "c1",
+					"color": "#010",
+					"name": "C1"
+				}
+			]
+		},
+		"custom": {
+			"b": {
+				"d": "3"
+			}
+		},
+		"layout": {
+			"contentSize": "400px"
+		}
+	},
+	"styles": {
+		"spacing": {
+			"blockGap": "20px"
+		},
+		"blocks": {
+			"core/group": {
+				"border": {
+					"width": "2px"
+				}
+			}
+		}
+	},
+	"customTemplates": [
+		{
+			"name": "ca",
+			"title": "CA"
+		}
+	]
+}

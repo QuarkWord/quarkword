@@ -1,0 +1,25 @@
+{
+	"version": 3,
+	"settings": {
+		"viewport": {
+			"mobile": "900px",
+			"tablet": "50px"
+		}
+	},
+	"styles": {
+		"blocks": {
+			"core/group": {
+				"@mobile": {
+					"color": {
+						"text": "blue"
+					}
+				},
+				"@tablet": {
+					"color": {
+						"text": "red"
+					}
+				}
+			}
+		}
+	}
+}

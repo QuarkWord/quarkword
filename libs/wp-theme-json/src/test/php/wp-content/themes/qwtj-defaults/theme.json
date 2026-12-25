@@ -1,0 +1,101 @@
+{
+	"version": 3,
+	"settings": {
+		"color": {
+			"defaultPalette": false,
+			"defaultGradients": true,
+			"defaultDuotone": false,
+			"palette": [
+				{
+					"slug": "black",
+					"color": "#111",
+					"name": "Ink"
+				},
+				{
+					"slug": "own",
+					"color": "#222",
+					"name": "Own"
+				}
+			],
+			"gradients": [
+				{
+					"slug": "cool-to-warm-spectrum",
+					"gradient": "linear-gradient(red,blue)",
+					"name": "Clash"
+				},
+				{
+					"slug": "g-own",
+					"gradient": "linear-gradient(red,green)",
+					"name": "Own"
+				}
+			]
+		},
+		"typography": {
+			"defaultFontSizes": true,
+			"fontSizes": [
+				{
+					"slug": "small",
+					"size": "11px"
+				},
+				{
+					"slug": "tiny",
+					"size": "9px"
+				}
+			]
+		},
+		"spacing": {
+			"defaultSpacingSizes": true,
+			"spacingSizes": [
+				{
+					"slug": "50",
+					"size": "99px",
+					"name": "Clash"
+				},
+				{
+					"slug": "15",
+					"size": "3px",
+					"name": "Odd"
+				}
+			]
+		},
+		"shadow": {
+			"defaultPresets": false,
+			"presets": [
+				{
+					"slug": "natural",
+					"shadow": "1px 1px red",
+					"name": "Mine"
+				}
+			]
+		},
+		"dimensions": {
+			"defaultAspectRatios": false,
+			"aspectRatios": [
+				{
+					"slug": "square",
+					"ratio": "1/1",
+					"name": "Sq"
+				}
+			]
+		},
+		"blocks": {
+			"core/paragraph": {
+				"color": {
+					"defaultPalette": true,
+					"palette": [
+						{
+							"slug": "black",
+							"color": "#333",
+							"name": "B"
+						},
+						{
+							"slug": "p-own",
+							"color": "#444",
+							"name": "P"
+						}
+					]
+				}
+			}
+		}
+	}
+}

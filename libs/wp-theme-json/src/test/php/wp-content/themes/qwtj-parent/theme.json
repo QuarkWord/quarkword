@@ -1,0 +1,75 @@
+{
+	"version": 3,
+	"settings": {
+		"color": {
+			"palette": [
+				{
+					"slug": "p1",
+					"color": "#100",
+					"name": "P1"
+				},
+				{
+					"slug": "p2",
+					"color": "#200",
+					"name": "P2"
+				},
+				{
+					"slug": "p3",
+					"color": "#300",
+					"name": "P3"
+				}
+			]
+		},
+		"custom": {
+			"a": "1",
+			"b": {
+				"c": "2"
+			}
+		},
+		"layout": {
+			"contentSize": "500px",
+			"wideSize": "900px"
+		},
+		"spacing": {
+			"blockGap": true
+		}
+	},
+	"styles": {
+		"color": {
+			"text": "#p00"
+		},
+		"spacing": {
+			"blockGap": "10px"
+		},
+		"elements": {
+			"link": {
+				"color": {
+					"text": "#l00"
+				}
+			}
+		},
+		"blocks": {
+			"core/group": {
+				"color": {
+					"text": "gray"
+				},
+				"border": {
+					"width": "1px"
+				}
+			}
+		}
+	},
+	"customTemplates": [
+		{
+			"name": "pa",
+			"title": "PA",
+			"postTypes": [
+				"page"
+			]
+		},
+		{
+			"name": "pb",
+			"title": "PB"
+		}
+	]
+}

@@ -1,0 +1,36 @@
+{
+	"version": 1,
+	"settings": {
+		"border": {
+			"customRadius": true
+		},
+		"spacing": {
+			"customPadding": true,
+			"customMargin": true
+		},
+		"typography": {
+			"customLineHeight": true,
+			"fontSizes": [
+				{
+					"slug": "v1",
+					"size": "13px"
+				}
+			]
+		},
+		"blocks": {
+			"core/group": {
+				"border": {
+					"customRadius": true
+				},
+				"spacing": {
+					"customPadding": false
+				}
+			}
+		}
+	},
+	"styles": {
+		"color": {
+			"text": "#101010"
+		}
+	}
+}

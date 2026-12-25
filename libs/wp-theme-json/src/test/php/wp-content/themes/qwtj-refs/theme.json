@@ -1,0 +1,44 @@
+{
+	"version": 3,
+	"styles": {
+		"color": {
+			"text": "#abc",
+			"background": {
+				"ref": "styles.color.text"
+			}
+		},
+		"elements": {
+			"link": {
+				"color": {
+					"text": {
+						"ref": "styles.elements.button.color.text"
+					}
+				}
+			},
+			"button": {
+				"color": {
+					"text": {
+						"ref": "styles.color.background"
+					}
+				}
+			}
+		},
+		"typography": {
+			"fontSize": {
+				"ref": "styles.missing.path"
+			}
+		},
+		"blocks": {
+			"core/group": {
+				"color": {
+					"text": {
+						"ref": "styles.color.text"
+					},
+					"background": {
+						"ref": "settings.color.palette"
+					}
+				}
+			}
+		}
+	}
+}
