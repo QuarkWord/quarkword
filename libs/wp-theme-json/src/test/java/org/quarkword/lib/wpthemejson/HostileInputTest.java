@@ -278,4 +278,67 @@ class HostileInputTest {
         assertThat(viewed.path("settings").path("custom").path("k").isContainerNode())
                 .isTrue();
     }
+
+    // origins
+
+    @Test
+    void originsAreBounded() {
+        // a user post of 3,000-entry palettes for 20 blocks, a little over 4 MiB
+        String palettes = palettes();
+        String content = "{\"isGlobalStylesUserThemeJSON\":true," + palettes.substring(palettes.indexOf('{') + 1);
+        ThemeJsonEnvironment own = ThemeJsonEnvironment.of(paletteBlocks(), PhpSanitizeTitle.ascii());
+        UserContent.Read read = bounded("4 MiB user post", content.length(), () -> UserContent.read(own, content));
+        assertThat(read.data()
+                        .rawData()
+                        .at("/settings/blocks/qwtj~1b19/color/palette/custom")
+                        .size())
+                .isEqualTo(3000);
+
+        // 5,000 partials, each for three block types, carried into the theme origin
+        List<VariationFile> files = new java.util.ArrayList<>();
+        StringBuilder overrides = new StringBuilder("{\"version\":3,\"styles\":{\"variations\":{");
+        for (int i = 0; i < 5_000; i++) {
+            files.add(new VariationFile(
+                    "p/" + i + ".json",
+                    "{\"version\":3,\"title\":\"P" + i + "\",\"blockTypes\":[\"qwtj/b0\",\"qwtj/b1\",\"qwtj/b2\"],"
+                            + "\"styles\":{\"color\":{\"text\":\"#00" + (i % 10) + "\"}}}"));
+            overrides.append(i == 0 ? "" : ",").append("\"p").append(i).append("\":{\"border\":{\"width\":\"1px\"}}");
+        }
+        String themeJson = overrides.append("}}}").toString();
+        long size = themeJson.length() + 5_000L * 110;
+        List<StyleVariation> variations = bounded(
+                "5,000 variation files listed", size, () -> StyleVariations.list(own, files, List.of(), "/c", ""));
+        Partials.Registrations registrations = bounded(
+                "5,000 partials registered", size, () -> Partials.registrations(variations, java.util.Map.of()));
+        ThemeJsonEnvironment registered = own.withRegisteredStyles(registrations.registry(java.util.Map.of()));
+        ThemeJson theme = bounded(
+                "5,000 partials carried into the theme",
+                size,
+                () -> ThemeJsonOrigins.theme(
+                        registered,
+                        new ThemeSources(
+                                java.util.Optional.of(themeJson),
+                                java.util.Optional.empty(),
+                                java.util.Optional.empty(),
+                                variations,
+                                java.util.Map.of())));
+        assertThat(theme.rawData().at("/styles/blocks/qwtj~1b2/variations").size())
+                .isEqualTo(5_000);
+
+        // a block's default style nested 100,000 levels deep
+        ObjectNode style = NODES.objectNode();
+        ObjectNode node = style.putObject("color");
+        for (int i = 0; i < 100_000; i++) {
+            node = node.putObject(i % 2 == 0 ? "//" : "k");
+        }
+        ThemeJsonEnvironment deep = ThemeJsonEnvironment.of(
+                List.of(new BlockTypeData(
+                        "qwtj/deep", null, NODES.objectNode().set("__experimentalStyle", style), List.of())),
+                PhpSanitizeTitle.ascii());
+        JsonNode blocks = bounded(
+                "100,000 levels of block style",
+                100_000 * 8,
+                () -> ThemeJsonOrigins.blocks(deep).rawData());
+        assertThat(blocks.path("version").intValue()).isEqualTo(3);
+    }
 }

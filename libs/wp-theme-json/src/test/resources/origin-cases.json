@@ -1,0 +1,1040 @@
+{
+ "blockTypes": [
+  {
+   "name": "qwtj/s1",
+   "supports": {
+    "__experimentalStyle": {
+     "//": "c",
+     "color": {
+      "text": "red",
+      "//": "x"
+     },
+     "typography": {
+      "fontSize": "1em"
+     }
+    }
+   }
+  },
+  {
+   "name": "qwtj/g1",
+   "supports": {
+    "spacing": {
+     "blockGap": {
+      "__experimentalDefault": "2em"
+     }
+    }
+   }
+  },
+  {
+   "name": "qwtj/g2",
+   "supports": {
+    "spacing": {
+     "blockGap": {
+      "__experimentalDefault": "2em"
+     }
+    },
+    "__experimentalStyle": {
+     "spacing": {
+      "blockGap": "3px"
+     }
+    }
+   }
+  },
+  {
+   "name": "qwtj/g3",
+   "supports": {
+    "spacing": {
+     "blockGap": true
+    }
+   }
+  },
+  {
+   "name": "qwtj/g4",
+   "supports": {
+    "spacing": {
+     "blockGap": {
+      "__experimentalDefault": null
+     }
+    }
+   }
+  },
+  {
+   "name": "qwtj/g5",
+   "supports": {
+    "spacing": {
+     "blockGap": [
+      "x"
+     ]
+    }
+   }
+  },
+  {
+   "name": "qwtj/g6",
+   "supports": {
+    "spacing": {
+     "blockGap": {
+      "__experimentalDefault": "1em"
+     }
+    },
+    "__experimentalStyle": {
+     "spacing": {
+      "padding": "1px"
+     }
+    }
+   }
+  },
+  {
+   "name": "qwtj/g7",
+   "supports": {
+    "spacing": {
+     "blockGap": {
+      "__experimentalDefault": "1em"
+     }
+    },
+    "__experimentalStyle": {
+     "spacing": {
+      "blockGap": null
+     }
+    }
+   }
+  },
+  {
+   "name": "qwtj/g8",
+   "supports": {
+    "spacing": {
+     "blockGap": {
+      "__experimentalDefault": false
+     }
+    }
+   }
+  },
+  {
+   "name": "qwtj/g10",
+   "supports": {
+    "spacing": "str"
+   }
+  },
+  {
+   "name": "qwtj/g11",
+   "supports": {
+    "spacing": {
+     "blockGap": "str"
+    }
+   }
+  },
+  {
+   "name": "qwtj/n1",
+   "supports": {
+    "__experimentalStyle": null
+   }
+  },
+  {
+   "name": "qwtj/e2",
+   "supports": {
+    "__experimentalStyle": []
+   }
+  },
+  {
+   "name": "qwtj/e3",
+   "supports": {
+    "__experimentalStyle": {
+     "elements": {
+      "link": {
+       "color": {
+        "text": "blue",
+        "//": "n"
+       }
+      }
+     },
+     "//": {
+      "a": 1
+     }
+    }
+   }
+  },
+  {
+   "name": "qwtj/e4",
+   "supports": {
+    "__experimentalStyle": {
+     "color": {
+      "//": "nested"
+     }
+    }
+   }
+  },
+  {
+   "name": "qwtj/e5",
+   "supports": {
+    "__experimentalStyle": {
+     "unknown": {
+      "a": 1
+     },
+     "variations": {
+      "x": {
+       "color": {
+        "text": "red"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "qwtj/e6",
+   "supports": {
+    "__experimentalStyle": {
+     "border": {
+      "radius": "2px"
+     },
+     "spacing": {
+      "margin": "1px",
+      "//": "c"
+     }
+    },
+    "spacing": {
+     "blockGap": {
+      "__experimentalDefault": "9px"
+     }
+    }
+   }
+  }
+ ],
+ "userContents": {
+  "flag-true": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"styles\":{\"color\":{\"text\":\"red\"}}}",
+  "no-flag": "{\"version\":3,\"styles\":{\"color\":{\"text\":\"red\"}}}",
+  "flag-false": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":false,\"styles\":{\"color\":{\"text\":\"red\"}}}",
+  "flag-one": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":1,\"styles\":{\"color\":{\"text\":\"red\"}}}",
+  "flag-zero-text": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":\"0\",\"styles\":{\"color\":{\"text\":\"red\"}}}",
+  "flag-null": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":null,\"styles\":{\"color\":{\"text\":\"red\"}}}",
+  "flag-list": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":[0],\"styles\":{\"color\":{\"text\":\"red\"}}}",
+  "undecodable": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"styles\":",
+  "empty-text": "",
+  "null": "null",
+  "number": "5",
+  "list": "[1,2]",
+  "too-deep": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+  "lone-surrogate": "\"\\ud800\"",
+  "seeded": "{\"version\": 3, \"isGlobalStylesUserThemeJSON\": true }",
+  "no-version": "{\"isGlobalStylesUserThemeJSON\":true,\"styles\":{\"color\":{\"text\":\"red\"}}}",
+  "version-2": "{\"version\":2,\"isGlobalStylesUserThemeJSON\":true,\"settings\":{\"typography\":{\"fontSizes\":[{\"slug\":\"x\",\"size\":\"9px\",\"name\":\"X\"}]}},\"styles\":{\"color\":{\"text\":\"red\"}}}",
+  "version-1": "{\"version\":1,\"isGlobalStylesUserThemeJSON\":true,\"settings\":{\"color\":{\"customGradient\":false}}}",
+  "scale": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"settings\":{\"spacing\":{\"spacingScale\":{\"operator\":\"+\",\"increment\":1,\"steps\":3,\"mediumStep\":2,\"unit\":\"px\"},\"spacingSizes\":[{\"slug\":\"own\",\"size\":\"1px\",\"name\":\"Own\"}]}}}",
+  "presets": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"settings\":{\"color\":{\"palette\":[{\"slug\":\"a\",\"color\":\"#000\",\"name\":\"A\"}]}}}",
+  "flag-and-index-key": "{\"0\":{\"x\":1},\"isGlobalStylesUserThemeJSON\":true,\"version\":3}",
+  "flag-only": "{\"isGlobalStylesUserThemeJSON\":true}",
+  "state-mismatch": "[}",
+  "state-mismatch-nested": "{\"version\":3,\"isGlobalStylesUserThemeJSON\":true,\"styles\":[}}",
+  "duplicate-flag": "{\"isGlobalStylesUserThemeJSON\":true,\"version\":3,\"isGlobalStylesUserThemeJSON\":false}",
+  "urls": "{\"version\": 3, \"isGlobalStylesUserThemeJSON\": true, \"styles\": {\"background\": {\"backgroundImage\": {\"url\": \"file:./a/file:./b c.png\", \"id\": 3}}, \"elements\": {\"link\": {\"background\": {\"backgroundImage\": {\"url\": \"file:./el.png\"}}}}, \"blocks\": {\"core/group\": {\"background\": {\"backgroundImage\": {\"url\": \"file:./g.png\"}}, \"variations\": {\"qwv\": {\"background\": {\"backgroundImage\": {\"url\": \"file:./v.png\"}}}}, \"elements\": {\"link\": {\"background\": {\"backgroundImage\": {\"url\": \"file:./ge.png\"}}}}}, \"core/cover\": {\"background\": {\"backgroundImage\": {\"url\": \"FILE:./x.png\"}}}, \"core/quote\": {\"background\": {\"backgroundImage\": {\"url\": 5}}}, \"core/image\": {\"background\": {\"backgroundImage\": {\"url\": \"file:./sp ace/<x>.png?q=1#h\"}}}, \"core/columns\": {\"background\": {\"backgroundImage\": {\"url\": \"file:./\"}}}, \"core/column\": {\"background\": {\"backgroundImage\": {\"url\": \"file:.//abs.png\"}}}, \"core/heading\": {\"background\": {\"backgroundImage\": \"file:./str.png\"}}, \"core/paragraph\": {\"background\": {\"backgroundImage\": {\"url\": \"javascript:alert(1)//file:./\"}}}, \"core/list\": {\"background\": {\"backgroundImage\": {\"url\": \"file:./0\"}}}}}}",
+  "child-url": "{\"version\": 3, \"isGlobalStylesUserThemeJSON\": true, \"styles\": {\"background\": {\"backgroundImage\": {\"url\": \"file:./style.css\"}}, \"blocks\": {\"core/group\": {\"background\": {\"backgroundImage\": {\"url\": \"file:./assets/missing.png\"}}}}}}"
+ },
+ "supports": {
+  "palette": {
+   "editor-color-palette": [
+    {
+     "name": "Classic red",
+     "slug": "classic-red",
+     "color": "#c00"
+    }
+   ]
+  },
+  "palette-flag": {
+   "editor-color-palette": true
+  },
+  "palette-empty": {
+   "editor-color-palette": []
+  },
+  "palette-text": {
+   "editor-color-palette": "x"
+  },
+  "palette-null": {
+   "editor-color-palette": null
+  },
+  "palette-false": {
+   "editor-color-palette": false
+  },
+  "palette-default": {
+   "editor-color-palette": [
+    {
+     "name": "Classic red",
+     "slug": "classic-red",
+     "color": "#c00"
+    }
+   ],
+   "default-color-palette": true
+  },
+  "font-sizes": {
+   "editor-font-sizes": [
+    {
+     "name": "A",
+     "slug": "a",
+     "size": 15
+    },
+    {
+     "name": "B",
+     "slug": "b",
+     "size": "15"
+    },
+    {
+     "name": "C",
+     "slug": "c",
+     "size": 1.5
+    },
+    {
+     "name": "D",
+     "slug": "d",
+     "size": "1.5em"
+    },
+    {
+     "name": "E",
+     "slug": "e",
+     "size": null
+    },
+    {
+     "name": "F",
+     "slug": "f"
+    },
+    {
+     "name": "G",
+     "slug": "g",
+     "size": "abc"
+    },
+    {
+     "name": "H",
+     "slug": "h",
+     "size": true
+    },
+    {
+     "name": "I",
+     "slug": "i",
+     "size": " 7 "
+    },
+    {
+     "name": "J",
+     "slug": "j",
+     "size": "1e2"
+    },
+    {
+     "name": "K",
+     "slug": "k",
+     "size": 0
+    },
+    {
+     "name": "L",
+     "slug": "l",
+     "size": -3
+    },
+    {
+     "name": "M",
+     "slug": "m",
+     "size": ".5"
+    },
+    {
+     "name": "N",
+     "slug": "n",
+     "size": "0x1A"
+    },
+    {
+     "name": "O",
+     "slug": "o",
+     "size": "1."
+    }
+   ]
+  },
+  "font-sizes-flag": {
+   "editor-font-sizes": true
+  },
+  "font-sizes-scalars": {
+   "editor-font-sizes": [
+    5,
+    null,
+    true,
+    {
+     "slug": "n"
+    }
+   ]
+  },
+  "units-flag": {
+   "custom-units": true
+  },
+  "units-text": {
+   "custom-units": "em"
+  },
+  "units-empty": {
+   "custom-units": []
+  },
+  "units-list": {
+   "custom-units": [
+    "px"
+   ]
+  },
+  "odd-flags": {
+   "disable-custom-colors": "x",
+   "custom-line-height": [
+    "a"
+   ],
+   "custom-spacing": 0,
+   "disable-custom-font-sizes": true,
+   "disable-custom-gradients": true
+  },
+  "defaults-alone": {
+   "default-color-palette": true,
+   "default-gradient-presets": true,
+   "default-font-sizes": true,
+   "default-spacing-sizes": true
+  },
+  "all-presets": {
+   "editor-color-palette": [
+    {
+     "name": "Classic red",
+     "slug": "classic-red",
+     "color": "#c00"
+    }
+   ],
+   "editor-font-sizes": [
+    {
+     "name": "S",
+     "slug": "s",
+     "size": 12
+    }
+   ],
+   "editor-gradient-presets": [
+    {
+     "name": "G",
+     "slug": "g",
+     "gradient": "linear-gradient(red,blue)"
+    }
+   ],
+   "editor-spacing-sizes": [
+    {
+     "name": "Z",
+     "slug": "z",
+     "size": "3px"
+    }
+   ]
+  },
+  "tools": {
+   "appearance-tools": true,
+   "link-color": true,
+   "border": true
+  },
+  "tools-arguments": {
+   "appearance-tools": "x",
+   "link-color": [
+    "y"
+   ],
+   "border": {
+    "color": false
+   }
+  },
+  "appearance-only": {
+   "appearance-tools": true
+  },
+  "gradients-empty": {
+   "editor-gradient-presets": []
+  },
+  "spacing-odd": {
+   "editor-spacing-sizes": [
+    {
+     "slug": "q",
+     "size": 4
+    },
+    {
+     "slug": "r"
+    }
+   ]
+  },
+  "layout-off": {
+   "disable-layout-styles": true
+  },
+  "defaults-false": {
+   "default-color-palette": false,
+   "editor-color-palette": [
+    {
+     "name": "Classic red",
+     "slug": "classic-red",
+     "color": "#c00"
+    }
+   ]
+  },
+  "all-presets-defaults": {
+   "editor-color-palette": [
+    {
+     "name": "Classic red",
+     "slug": "classic-red",
+     "color": "#c00"
+    }
+   ],
+   "editor-font-sizes": [
+    {
+     "name": "S",
+     "slug": "s",
+     "size": 12
+    }
+   ],
+   "editor-gradient-presets": [
+    {
+     "name": "G",
+     "slug": "g",
+     "gradient": "linear-gradient(red,blue)"
+    }
+   ],
+   "editor-spacing-sizes": [
+    {
+     "name": "Z",
+     "slug": "z",
+     "size": "3px"
+    }
+   ],
+   "default-color-palette": true,
+   "default-gradient-presets": true,
+   "default-font-sizes": true,
+   "default-spacing-sizes": true
+  }
+ },
+ "themes": {
+  "partials": {
+   "files": {
+    "theme.json": "{\n\t\"version\": 3,\n\t\"styles\": {\n\t\t\"variations\": {\n\t\t\t\"qw-card\": {\n\t\t\t\t\"border\": {\n\t\t\t\t\t\"radius\": \"9px\"\n\t\t\t\t},\n\t\t\t\t\"color\": {\n\t\t\t\t\t\"background\": \"top\"\n\t\t\t\t},\n\t\t\t\t\"typography\": {\n\t\t\t\t\t\"fontSize\": \"1px\"\n\t\t\t\t}\n\t\t\t}\n\t\t},\n\t\t\"blocks\": {\n\t\t\t\"core/group\": {\n\t\t\t\t\"variations\": {\n\t\t\t\t\t\"qw-card\": {\n\t\t\t\t\t\t\"color\": {\n\t\t\t\t\t\t\t\"background\": \"block\"\n\t\t\t\t\t\t},\n\t\t\t\t\t\t\"spacing\": {\n\t\t\t\t\t\t\t\"padding\": \"2px\"\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n",
+    "styles/card.json": "{\n\t\"version\": 3,\n\t\"title\": \"QW Card\",\n\t\"blockTypes\": [\n\t\t\"core/group\",\n\t\t\"core/quote\"\n\t],\n\t\"styles\": {\n\t\t\"border\": {\n\t\t\t\"width\": \"1px\",\n\t\t\t\"radius\": \"2px\"\n\t\t},\n\t\t\"color\": {\n\t\t\t\"text\": \"partial\",\n\t\t\t\"background\": \"partial\"\n\t\t}\n\t}\n}\n",
+    "styles/blocks/quiet.json": "{\n\t\"version\": 3,\n\t\"title\": \"Quiet Note\",\n\t\"blockTypes\": [\n\t\t\"core/paragraph\",\n\t\t\"core/quote\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"gray\"\n\t\t}\n\t}\n}\n",
+    "styles/names.json": "{\n\t\"version\": 3,\n\t\"title\": \"camelCaseTitle\",\n\t\"blockTypes\": [\n\t\t\"core/heading\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"cc\"\n\t\t}\n\t}\n}\n",
+    "styles/names2.json": "{\n\t\"version\": 3,\n\t\"title\": \"Alpha & Beta\",\n\t\"blockTypes\": [\n\t\t\"core/heading\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"ab\"\n\t\t}\n\t}\n}\n",
+    "styles/names3.json": "{\n\t\"version\": 3,\n\t\"title\": \"Style 9\",\n\t\"blockTypes\": [\n\t\t\"core/heading\",\n\t\t\"qwtj/none\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"s9\"\n\t\t}\n\t}\n}\n",
+    "styles/empty.json": "{\n\t\"version\": 3,\n\t\"title\": \"Empty Styles\",\n\t\"blockTypes\": [\n\t\t\"core/paragraph\"\n\t],\n\t\"styles\": {}\n}\n",
+    "styles/notypes.json": "{\n\t\"version\": 3,\n\t\"title\": \"No Types\",\n\t\"blockTypes\": [],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"n\"\n\t\t}\n\t}\n}\n",
+    "styles/notitle.json": "{\n\t\"version\": 3,\n\t\"blockTypes\": [\n\t\t\"core/paragraph\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"t\"\n\t\t}\n\t}\n}\n",
+    "styles/space.json": "{\n\t\"version\": 3,\n\t\"title\": \"Spaced\",\n\t\"slug\": \"has space\",\n\t\"blockTypes\": [\n\t\t\"core/paragraph\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"sp\"\n\t\t}\n\t}\n}\n",
+    "styles/slugged.json": "{\n\t\"version\": 3,\n\t\"title\": \"Has Slug\",\n\t\"slug\": \"my-slug\",\n\t\"blockTypes\": [\n\t\t\"core/paragraph\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"s\"\n\t\t}\n\t}\n}\n",
+    "styles/already.json": "{\n\t\"version\": 3,\n\t\"title\": \"Already\",\n\t\"blockTypes\": [\n\t\t\"core/quote\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"al\"\n\t\t}\n\t}\n}\n",
+    "styles/outline.json": "{\n\t\"version\": 3,\n\t\"title\": \"outline\",\n\t\"blockTypes\": [\n\t\t\"core/button\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"ol\"\n\t\t}\n\t}\n}\n",
+    "styles/v1.json": "{\n\t\"version\": 1,\n\t\"title\": \"Old One\",\n\t\"blockTypes\": [\n\t\t\"core/heading\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"v1\"\n\t\t}\n\t}\n}\n",
+    "styles/full.json": "{\n\t\"version\": 3,\n\t\"title\": \"Full\",\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"full\"\n\t\t}\n\t}\n}\n"
+   }
+  },
+  "carry": {
+   "files": {
+    "theme.json": "{\n\t\"version\": 3,\n\t\"styles\": {\n\t\t\"variations\": {\n\t\t\t\"acc\": {\n\t\t\t\t\"color\": {\n\t\t\t\t\t\"background\": \"top\"\n\t\t\t\t}\n\t\t\t}\n\t\t},\n\t\t\"blocks\": {\n\t\t\t\"core/group\": {\n\t\t\t\t\"variations\": {\n\t\t\t\t\t\"acc\": {\n\t\t\t\t\t\t\"color\": {\n\t\t\t\t\t\t\t\"background\": \"G\"\n\t\t\t\t\t\t},\n\t\t\t\t\t\t\"spacing\": {\n\t\t\t\t\t\t\t\"padding\": \"1px\"\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t},\n\t\t\t\"core/quote\": {\n\t\t\t\t\"variations\": {\n\t\t\t\t\t\"acc\": {\n\t\t\t\t\t\t\"border\": {\n\t\t\t\t\t\t\t\"width\": \"5px\"\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n",
+    "styles/acc.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t\"core/group\",\n\t\t\"core/heading\",\n\t\t\"core/quote\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"p\"\n\t\t}\n\t}\n}\n"
+   }
+  },
+  "carry-no-top": {
+   "files": {
+    "theme.json": "{\n\t\"version\": 3,\n\t\"styles\": {\n\t\t\"blocks\": {\n\t\t\t\"core/group\": {\n\t\t\t\t\"variations\": {\n\t\t\t\t\t\"acc\": {\n\t\t\t\t\t\t\"color\": {\n\t\t\t\t\t\t\t\"background\": \"G\"\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n",
+    "styles/acc.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t\"core/heading\",\n\t\t\"core/group\",\n\t\t\"core/quote\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"p\"\n\t\t}\n\t}\n}\n"
+   }
+  },
+  "top-without-styles": {
+   "files": {
+    "theme.json": "{\n\t\"version\": 3,\n\t\"styles\": {\n\t\t\"variations\": {\n\t\t\t\"acc\": {\n\t\t\t\t\"color\": {\n\t\t\t\t\t\"background\": \"top\"\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n",
+    "styles/acc.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t]\n}\n"
+   }
+  },
+  "top-empty": {
+   "files": {
+    "theme.json": "{\n\t\"version\": 3,\n\t\"styles\": {\n\t\t\"variations\": {\n\t\t\t\"acc\": []\n\t\t},\n\t\t\"blocks\": {\n\t\t\t\"core/group\": {\n\t\t\t\t\"variations\": {\n\t\t\t\t\t\"acc\": 0\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n",
+    "styles/acc.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"p\"\n\t\t}\n\t}\n}\n"
+   }
+  },
+  "styles-text": {
+   "files": {
+    "theme.json": "{\n\t\"version\": 3,\n\t\"styles\": \"x\"\n}\n",
+    "styles/acc.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"p\"\n\t\t}\n\t}\n}\n"
+   }
+  },
+  "no-version": {
+   "files": {
+    "theme.json": "{\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"nv\"\n\t\t}\n\t}\n}\n",
+    "styles/acc.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"p\"\n\t\t}\n\t}\n}\n"
+   }
+  },
+  "version-1": {
+   "files": {
+    "theme.json": "{\n\t\"version\": 1,\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"v1\"\n\t\t}\n\t}\n}\n",
+    "styles/acc.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"p\"\n\t\t}\n\t}\n}\n"
+   }
+  },
+  "undecodable": {
+   "files": {
+    "theme.json": "{\"version\": 3, ",
+    "styles/acc.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"p\"\n\t\t}\n\t}\n}\n"
+   }
+  },
+  "list-file": {
+   "files": {
+    "theme.json": "[{\"version\": 3}]",
+    "styles/acc.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"p\"\n\t\t}\n\t}\n}\n"
+   }
+  },
+  "no-theme-json": {
+   "files": {
+    "styles/acc.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"p\"\n\t\t}\n\t}\n}\n"
+   }
+  },
+  "odd-names": {
+   "files": {
+    "theme.json": "{\n\t\"version\": 3\n}\n",
+    "styles/a.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t5,\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"p\"\n\t\t}\n\t},\n\t\"slug\": 6\n}\n",
+    "styles/b.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t\"core/quote\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"t\"\n\t\t}\n\t},\n\t\"slug\": \"a\\tb\"\n}\n",
+    "styles/c.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t\"core/heading\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"e\"\n\t\t}\n\t},\n\t\"slug\": \"\"\n}\n",
+    "styles/d.json": "{\n\t\"version\": 3,\n\t\"title\": \"Null Slug\",\n\t\"blockTypes\": [\n\t\t\"core/heading\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"n\"\n\t\t}\n\t},\n\t\"slug\": null\n}\n",
+    "styles/e.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t\"core/paragraph\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"f\"\n\t\t}\n\t},\n\t\"slug\": 1.5\n}\n",
+    "styles/f.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t\"core/paragraph\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"b\"\n\t\t}\n\t},\n\t\"slug\": true\n}\n",
+    "styles/g.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t\"core/paragraph\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"u\"\n\t\t}\n\t},\n\t\"slug\": \"UPPER Case\"\n}\n",
+    "styles/h.json": "{\n\t\"version\": 3,\n\t\"title\": \"Object Types\",\n\t\"blockTypes\": {\n\t\t\"a\": \"core/list\"\n\t},\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"o\"\n\t\t}\n\t}\n}\n",
+    "styles/i.json": "{\n\t\"version\": 3,\n\t\"title\": \"Text Types\",\n\t\"blockTypes\": \"core/group\",\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"s\"\n\t\t}\n\t}\n}\n",
+    "styles/j.json": "{\n\t\"version\": 3,\n\t\"title\": \"Text Styles\",\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": \"x\"\n}\n",
+    "styles/k.json": "{\n\t\"version\": 3,\n\t\"title\": \"List Styles\",\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": [\n\t\t\"x\"\n\t]\n}\n",
+    "styles/l.json": "{\n\t\"version\": 3,\n\t\"title\": \"Null Block\",\n\t\"blockTypes\": [\n\t\tnull,\n\t\t\"core/image\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"nb\"\n\t\t}\n\t}\n}\n",
+    "styles/m.json": "{\n\t\"version\": 3,\n\t\"title\": true,\n\t\"blockTypes\": [\n\t\t\"core/list\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"m\"\n\t\t}\n\t}\n}\n",
+    "styles/n.json": "{\n\t\"version\": 3,\n\t\"title\": \"Acc\",\n\t\"blockTypes\": [\n\t\t\"core/list\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"n\"\n\t\t},\n\t\t\"border\": {\n\t\t\t\"width\": \"1px\"\n\t\t}\n\t},\n\t\"slug\": true\n}\n"
+   }
+  },
+  "titles": {
+   "files": {
+    "theme.json": "{\n\t\"version\": 3\n}\n",
+    "styles/t0.json": "{\n\t\"version\": 3,\n\t\"title\": \"0\",\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"0\"\n\t\t}\n\t}\n}\n",
+    "styles/tnull.json": "{\n\t\"version\": 3,\n\t\"title\": null,\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"n\"\n\t\t}\n\t}\n}\n",
+    "styles/tfalse.json": "{\n\t\"version\": 3,\n\t\"title\": false,\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"f\"\n\t\t}\n\t}\n}\n",
+    "styles/ttrue.json": "{\n\t\"version\": 3,\n\t\"title\": true,\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"t\"\n\t\t}\n\t}\n}\n",
+    "styles/tfloat.json": "{\n\t\"version\": 3,\n\t\"title\": 1.5,\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"fl\"\n\t\t}\n\t}\n}\n",
+    "styles/tint0.json": "{\n\t\"version\": 3,\n\t\"title\": 0,\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"i0\"\n\t\t}\n\t}\n}\n",
+    "styles/tseven.json": "{\n\t\"version\": 3,\n\t\"title\": 7,\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"7\"\n\t\t}\n\t}\n}\n",
+    "styles/temptylist.json": "{\n\t\"version\": 3,\n\t\"title\": [],\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"el\"\n\t\t}\n\t}\n}\n",
+    "styles/tempty.json": "{\n\t\"version\": 3,\n\t\"title\": \"\",\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"e\"\n\t\t}\n\t}\n}\n",
+    "styles/UPPER.JSON": "{\n\t\"version\": 3,\n\t\"title\": \"Upper\",\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"up\"\n\t\t}\n\t}\n}\n",
+    "styles/NoTitle.JSON": "{\n\t\"version\": 3,\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"nt\"\n\t\t}\n\t}\n}\n",
+    "styles/plain.Json": "{\n\t\"version\": 3,\n\t\"title\": \"Mixed case\"\n}\n",
+    "styles/bad.json": "{\"x\":",
+    "styles/list.json": "[1,2]",
+    "styles/scalar.json": "\"x\"",
+    "styles/btnull.json": "{\n\t\"version\": 3,\n\t\"title\": \"BT null\",\n\t\"blockTypes\": null,\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"bn\"\n\t\t}\n\t}\n}\n",
+    "styles/.hidden.json": "{\n\t\"version\": 3,\n\t\"title\": \"Hidden\"\n}\n",
+    "styles/dir.json/inner.json": "{\n\t\"version\": 3,\n\t\"title\": \"Inner\"\n}\n",
+    "styles/.json": "{\n\t\"version\": 3\n}\n",
+    "styles/twice-a.json": "{\n\t\"version\": 3,\n\t\"title\": \"Twice\",\n\t\"blockTypes\": [\n\t\t\"core/quote\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"first\"\n\t\t}\n\t}\n}\n",
+    "styles/twice-b.json": "{\n\t\"version\": 3,\n\t\"title\": \"Twice\",\n\t\"blockTypes\": [\n\t\t\"core/quote\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"second\"\n\t\t},\n\t\t\"border\": {\n\t\t\t\"width\": \"1px\"\n\t\t}\n\t}\n}\n",
+    "styles/caf\u00e9/\u00dcmlautTitle.json": "{\n\t\"version\": 3,\n\t\"title\": \"\\u00dcmlautTitle\",\n\t\"blockTypes\": [\n\t\t\"core/quote\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"u\"\n\t\t}\n\t}\n}\n",
+    "styles/z\ud83d\ude00.json": "{\n\t\"version\": 3,\n\t\"title\": \"Astral\"\n}\n",
+    "styles/z\uffff.json": "{\n\t\"version\": 3,\n\t\"title\": \"Last BMP\"\n}\n",
+    "styles/notjson.txt": "{\n\t\"version\": 3,\n\t\"title\": \"Not listed\"\n}\n"
+   }
+  },
+  "parent": {
+   "files": {
+    "theme.json": "{\n\t\"version\": 3,\n\t\"settings\": {\n\t\t\"color\": {\n\t\t\t\"palette\": [\n\t\t\t\t{\n\t\t\t\t\t\"slug\": \"pp\",\n\t\t\t\t\t\"color\": \"#222\",\n\t\t\t\t\t\"name\": \"PP\"\n\t\t\t\t}\n\t\t\t]\n\t\t}\n\t},\n\t\"styles\": {\n\t\t\"variations\": {\n\t\t\t\"pcard\": {\n\t\t\t\t\"color\": {\n\t\t\t\t\t\"background\": \"ptop\"\n\t\t\t\t}\n\t\t\t}\n\t\t},\n\t\t\"blocks\": {\n\t\t\t\"core/group\": {\n\t\t\t\t\"variations\": {\n\t\t\t\t\t\"pcard\": {\n\t\t\t\t\t\t\"border\": {\n\t\t\t\t\t\t\t\"width\": \"3px\"\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n",
+    "styles/blocks/pcard.json": "{\n\t\"version\": 3,\n\t\"title\": \"pcard\",\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"p\"\n\t\t}\n\t}\n}\n",
+    "styles/blocks/card.json": "{\n\t\"version\": 3,\n\t\"title\": \"QW Card\",\n\t\"blockTypes\": [\n\t\t\"core/quote\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"parent card\"\n\t\t}\n\t}\n}\n",
+    "styles/shared.json": "{\n\t\"version\": 3,\n\t\"title\": \"P shared\",\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"ps\"\n\t\t}\n\t}\n}\n",
+    "styles/panel.json": "{\n\t\"version\": 3,\n\t\"title\": \"Panel\",\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"panel\"\n\t\t}\n\t}\n}\n"
+   }
+  },
+  "child": {
+   "parent": "parent",
+   "files": {
+    "theme.json": "{\n\t\"version\": 3,\n\t\"settings\": {\n\t\t\"color\": {\n\t\t\t\"palette\": [\n\t\t\t\t{\n\t\t\t\t\t\"slug\": \"cc\",\n\t\t\t\t\t\"color\": \"#111\",\n\t\t\t\t\t\"name\": \"CC\"\n\t\t\t\t}\n\t\t\t]\n\t\t}\n\t},\n\t\"styles\": {\n\t\t\"blocks\": {\n\t\t\t\"core/quote\": {\n\t\t\t\t\"variations\": {\n\t\t\t\t\t\"qw-card\": {\n\t\t\t\t\t\t\"color\": {\n\t\t\t\t\t\t\t\"background\": \"child\"\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n",
+    "styles/x/shared.json": "{\n\t\"version\": 3,\n\t\"title\": \"C shared\",\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"cs\"\n\t\t}\n\t}\n}\n",
+    "styles/card.json": "{\n\t\"version\": 3,\n\t\"title\": \"Child Card\",\n\t\"blockTypes\": [\n\t\t\"core/quote\"\n\t],\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"child card\"\n\t\t}\n\t}\n}\n"
+   }
+  },
+  "child-without-json": {
+   "parent": "parent",
+   "files": {
+    "styles/a.json": "{\n\t\"version\": 3,\n\t\"title\": \"CN\",\n\t\"styles\": {\n\t\t\"color\": {\n\t\t\t\"text\": \"cn\"\n\t\t}\n\t}\n}\n"
+   }
+  },
+  "style-data-shared": {
+   "files": {
+    "theme.json": "{\n\t\"version\": 3,\n\t\"styles\": {\n\t\t\"variations\": {\n\t\t\t\"sd-top\": {\n\t\t\t\t\"color\": {\n\t\t\t\t\t\"text\": \"#f00\"\n\t\t\t\t}\n\t\t\t}\n\t\t},\n\t\t\"blocks\": {\n\t\t\t\"core/group\": {\n\t\t\t\t\"variations\": {\n\t\t\t\t\t\"sd-top\": {\n\t\t\t\t\t\t\"border\": {\n\t\t\t\t\t\t\t\"width\": \"2px\"\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n"
+   }
+  },
+  "style-data": {
+   "files": {
+    "theme.json": "{\n\t\"version\": 3,\n\t\"styles\": {\n\t\t\"blocks\": {\n\t\t\t\"core/group\": {\n\t\t\t\t\"variations\": {\n\t\t\t\t\t\"qw-data\": {\n\t\t\t\t\t\t\"color\": {\n\t\t\t\t\t\t\t\"text\": \"theme\"\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n",
+    "styles/card.json": "{\n\t\"version\": 3,\n\t\"title\": \"QW Data\",\n\t\"blockTypes\": [\n\t\t\"core/group\"\n\t],\n\t\"styles\": {\n\t\t\"border\": {\n\t\t\t\"width\": \"1px\"\n\t\t},\n\t\t\"color\": {\n\t\t\t\"background\": \"partial\"\n\t\t}\n\t}\n}\n"
+   }
+  }
+ },
+ "contexts": [
+  {
+   "id": "empty",
+   "theme": "qwtj-empty"
+  },
+  {
+   "id": "full",
+   "theme": "qwtj-full",
+   "userContent": "presets"
+  },
+  {
+   "id": "full-urls",
+   "theme": "qwtj-full",
+   "userContent": "urls",
+   "blockStyles": {
+    "core/group": [
+     "qwv"
+    ]
+   }
+  },
+  {
+   "id": "v1",
+   "theme": "qwtj-v1"
+  },
+  {
+   "id": "v2",
+   "theme": "qwtj-v2"
+  },
+  {
+   "id": "v3-scale",
+   "theme": "qwtj-v3-scale",
+   "userContent": "scale"
+  },
+  {
+   "id": "noversion",
+   "theme": "qwtj-noversion"
+  },
+  {
+   "id": "badjson",
+   "theme": "qwtj-badjson"
+  },
+  {
+   "id": "notobject",
+   "theme": "qwtj-notobject"
+  },
+  {
+   "id": "defaults",
+   "theme": "qwtj-defaults"
+  },
+  {
+   "id": "gap-false",
+   "theme": "qwtj-gap-false"
+  },
+  {
+   "id": "refs",
+   "theme": "qwtj-refs"
+  },
+  {
+   "id": "parent",
+   "theme": "qwtj-parent"
+  },
+  {
+   "id": "child",
+   "theme": "qwtj-child",
+   "template": "qwtj-parent",
+   "userContent": "child-url"
+  },
+  {
+   "id": "child-nojson",
+   "theme": "qwtj-child-nojson",
+   "template": "qwtj-parent"
+  },
+  {
+   "id": "child-v2",
+   "theme": "qwtj-child-v2",
+   "template": "qwtj-parent",
+   "userContent": "version-2"
+  },
+  {
+   "id": "classic",
+   "theme": "qwtj-classic"
+  },
+  {
+   "id": "classic-json",
+   "theme": "qwtj-classic-json"
+  },
+  {
+   "id": "classic-palette",
+   "theme": "qwtj-classic",
+   "supports": "palette"
+  },
+  {
+   "id": "classic-palette-flag",
+   "theme": "qwtj-classic",
+   "supports": "palette-flag"
+  },
+  {
+   "id": "classic-palette-empty",
+   "theme": "qwtj-classic",
+   "supports": "palette-empty"
+  },
+  {
+   "id": "classic-palette-text",
+   "theme": "qwtj-classic",
+   "supports": "palette-text"
+  },
+  {
+   "id": "classic-palette-null",
+   "theme": "qwtj-classic",
+   "supports": "palette-null"
+  },
+  {
+   "id": "classic-palette-false",
+   "theme": "qwtj-classic",
+   "supports": "palette-false"
+  },
+  {
+   "id": "classic-palette-default",
+   "theme": "qwtj-classic",
+   "supports": "palette-default"
+  },
+  {
+   "id": "classic-font-sizes",
+   "theme": "qwtj-classic",
+   "supports": "font-sizes"
+  },
+  {
+   "id": "classic-font-sizes-flag",
+   "theme": "qwtj-classic",
+   "supports": "font-sizes-flag"
+  },
+  {
+   "id": "classic-font-sizes-scalars",
+   "theme": "qwtj-classic",
+   "supports": "font-sizes-scalars"
+  },
+  {
+   "id": "classic-units-flag",
+   "theme": "qwtj-classic",
+   "supports": "units-flag"
+  },
+  {
+   "id": "classic-units-text",
+   "theme": "qwtj-classic",
+   "supports": "units-text"
+  },
+  {
+   "id": "classic-units-empty",
+   "theme": "qwtj-classic",
+   "supports": "units-empty"
+  },
+  {
+   "id": "classic-units-list",
+   "theme": "qwtj-classic",
+   "supports": "units-list"
+  },
+  {
+   "id": "classic-odd-flags",
+   "theme": "qwtj-classic",
+   "supports": "odd-flags"
+  },
+  {
+   "id": "classic-defaults-alone",
+   "theme": "qwtj-classic",
+   "supports": "defaults-alone"
+  },
+  {
+   "id": "classic-all-presets",
+   "theme": "qwtj-classic",
+   "supports": "all-presets"
+  },
+  {
+   "id": "classic-tools",
+   "theme": "qwtj-classic",
+   "supports": "tools"
+  },
+  {
+   "id": "classic-tools-arguments",
+   "theme": "qwtj-classic",
+   "supports": "tools-arguments"
+  },
+  {
+   "id": "classic-appearance-only",
+   "theme": "qwtj-classic",
+   "supports": "appearance-only"
+  },
+  {
+   "id": "classic-gradients-empty",
+   "theme": "qwtj-classic",
+   "supports": "gradients-empty"
+  },
+  {
+   "id": "classic-spacing-odd",
+   "theme": "qwtj-classic",
+   "supports": "spacing-odd"
+  },
+  {
+   "id": "classic-layout-off",
+   "theme": "qwtj-classic",
+   "supports": "layout-off"
+  },
+  {
+   "id": "classic-defaults-false",
+   "theme": "qwtj-classic",
+   "supports": "defaults-false"
+  },
+  {
+   "id": "classic-all-presets-defaults",
+   "theme": "qwtj-classic",
+   "supports": "all-presets-defaults"
+  },
+  {
+   "id": "classic-json-palette-default",
+   "theme": "qwtj-classic-json",
+   "supports": "palette-default"
+  },
+  {
+   "id": "classic-json-all-presets-defaults",
+   "theme": "qwtj-classic-json",
+   "supports": "all-presets-defaults"
+  },
+  {
+   "id": "classic-json-tools",
+   "theme": "qwtj-classic-json",
+   "supports": "tools"
+  },
+  {
+   "id": "classic-json-units-text",
+   "theme": "qwtj-classic-json",
+   "supports": "units-text"
+  },
+  {
+   "id": "classic-json-odd-flags",
+   "theme": "qwtj-classic-json",
+   "supports": "odd-flags"
+  },
+  {
+   "id": "v1-palette",
+   "theme": "qwtj-v1",
+   "supports": "palette"
+  },
+  {
+   "id": "v1-units-flag",
+   "theme": "qwtj-v1",
+   "supports": "units-flag"
+  },
+  {
+   "id": "v1-all-presets",
+   "theme": "qwtj-v1",
+   "supports": "all-presets"
+  },
+  {
+   "id": "v1-tools",
+   "theme": "qwtj-v1",
+   "supports": "tools"
+  },
+  {
+   "id": "v1-font-sizes",
+   "theme": "qwtj-v1",
+   "supports": "font-sizes"
+  },
+  {
+   "id": "full-tools",
+   "theme": "qwtj-full",
+   "supports": "tools"
+  },
+  {
+   "id": "gen-partials",
+   "generated": "partials",
+   "blockStyles": {
+    "core/quote": [
+     "already"
+    ]
+   }
+  },
+  {
+   "id": "gen-carry",
+   "generated": "carry"
+  },
+  {
+   "id": "gen-carry-no-top",
+   "generated": "carry-no-top"
+  },
+  {
+   "id": "gen-top-without-styles",
+   "generated": "top-without-styles"
+  },
+  {
+   "id": "gen-top-empty",
+   "generated": "top-empty"
+  },
+  {
+   "id": "gen-styles-text",
+   "generated": "styles-text"
+  },
+  {
+   "id": "gen-no-version",
+   "generated": "no-version"
+  },
+  {
+   "id": "gen-version-1",
+   "generated": "version-1"
+  },
+  {
+   "id": "gen-undecodable",
+   "generated": "undecodable"
+  },
+  {
+   "id": "gen-list-file",
+   "generated": "list-file"
+  },
+  {
+   "id": "gen-no-theme-json",
+   "generated": "no-theme-json"
+  },
+  {
+   "id": "gen-odd-names",
+   "generated": "odd-names"
+  },
+  {
+   "id": "gen-titles",
+   "generated": "titles"
+  },
+  {
+   "id": "gen-child",
+   "generated": "child"
+  },
+  {
+   "id": "gen-child-without-json",
+   "generated": "child-without-json"
+  },
+  {
+   "id": "gen-style-data-shared",
+   "generated": "style-data-shared",
+   "styleData": {
+    "core/group": {
+     "sd-top": {
+      "color": {
+       "text": "#111",
+       "background": "#222"
+      }
+     },
+     "sd-empty": []
+    },
+    "core/quote": {
+     "sd-top": {
+      "color": {
+       "text": "#333"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "gen-style-data",
+   "generated": "style-data",
+   "styleData": {
+    "core/quote": {
+     "qw-fancy": {
+      "color": {
+       "text": "fancy"
+      }
+     }
+    },
+    "core/group": {
+     "qw-data": {
+      "color": {
+       "background": "data",
+       "text": "data"
+      },
+      "spacing": {
+       "padding": "1px"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "gen-parent",
+   "generated": "parent"
+  }
+ ]
+}

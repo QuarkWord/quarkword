@@ -24,6 +24,7 @@ public final class ThemeJsonEnvironment {
     private final UserDataLimits limits;
     private final Map<String, BlockMetadata> metadata;
     private final List<BlockMetadata> metadataList;
+    private final List<BlockTypeData> blockTypes;
     /**
      * The schemas of documents without block style variations, per set of viewport style keys, built when first
      * needed; at most three sets exist. A document with variations gets schemas of its own.
@@ -47,6 +48,7 @@ public final class ThemeJsonEnvironment {
         for (BlockTypeData block : byName.values()) {
             computed.put(block.name(), BlockMetadata.of(block, registeredStyles.getOrDefault(block.name(), List.of())));
         }
+        this.blockTypes = List.copyOf(byName.values());
         this.metadata = Collections.unmodifiableMap(computed);
         this.metadataList = List.copyOf(computed.values());
     }
@@ -123,6 +125,11 @@ public final class ThemeJsonEnvironment {
     /** {@code new WP_Theme_JSON()}: an empty document of the latest schema, origin theme. */
     public ThemeJson empty() {
         return create(PhpArrays.NODES.objectNode().put("version", ThemeJsonSchema.LATEST), Origin.THEME);
+    }
+
+    /** The registered block types in registration order, one per name (its first position, its last data). */
+    List<BlockTypeData> blockTypes() {
+        return blockTypes;
     }
 
     /** WordPress's {@code sanitize_title} as the caller gave it. */

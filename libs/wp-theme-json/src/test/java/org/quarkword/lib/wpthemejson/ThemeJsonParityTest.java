@@ -41,6 +41,7 @@ class ThemeJsonParityTest {
         cases.addAll(migrationCases());
         cases.addAll(constructionCases());
         cases.addAll(mergeCases());
+        cases.addAll(originCases());
 
         Map<String, ParityCases.Answer> answers = ParityCases.run(cases);
         PhpSanitizeTitle titles = PhpSanitizeTitle.fromPhp(EMPTY, units(cases));
@@ -721,5 +722,189 @@ class ThemeJsonParityTest {
         return ThemeJsonFiles.decode(java.nio.file.Files.readString(
                         TestThemes.DIR.resolve(theme).resolve(file)))
                 .data();
+    }
+
+    // origins
+
+    static final Path ORIGIN_CASES = Path.of("src/test/resources/origin-cases.json");
+
+    /** The default theme whose files the origin cases read from the release tree at test time. */
+    static final String DEFAULT_THEME = "twentytwentyfive";
+
+    /**
+     * One theme context of the origin cases: the php session and the arguments every case of it carries for the
+     * library's side ({@code stylesheet}, {@code template}, {@code userContent}, {@code alreadyRegistered},
+     * {@code styleData}; {@code supportValues} once php named them).
+     */
+    record OriginContext(String id, ParityCases.Session session, ObjectNode args, boolean registry, boolean uris) {}
+
+    /** Writes the generated themes and reads the theme contexts of {@code origin-cases.json}. */
+    static List<OriginContext> originContexts() throws java.io.IOException, InterruptedException {
+        JsonNode all = OracleJson.MAPPER.readTree(ORIGIN_CASES.toFile());
+        Map<String, String> generated = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonNode> theme : all.path("themes").properties()) {
+            Map<String, String> files = new LinkedHashMap<>();
+            theme.getValue()
+                    .path("files")
+                    .properties()
+                    .forEach(f -> files.put(f.getKey(), f.getValue().asText()));
+            String parent = theme.getValue().path("parent").isTextual()
+                    ? GeneratedThemes.PREFIX + theme.getValue().path("parent").asText()
+                    : null;
+            generated.put(theme.getKey(), GeneratedThemes.write(theme.getKey(), parent, files));
+        }
+        List<OriginContext> out = new ArrayList<>();
+        for (JsonNode c : all.path("contexts")) {
+            boolean gen = c.has("generated");
+            String stylesheet = gen
+                    ? generated.get(c.path("generated").asText())
+                    : c.path("theme").asText();
+            JsonNode genParent =
+                    gen ? all.path("themes").path(c.path("generated").asText()).path("parent") : null;
+            String template = gen
+                    ? (genParent.isTextual() ? GeneratedThemes.PREFIX + genParent.asText() : stylesheet)
+                    : c.path("template").asText(stylesheet);
+            String content = c.has("userContent")
+                    ? all.path("userContents")
+                            .path(c.path("userContent").asText())
+                            .asText()
+                    : null;
+            out.add(originContext(
+                    "origins-" + c.path("id").asText(),
+                    stylesheet,
+                    template,
+                    c.has("supports")
+                            ? (ObjectNode)
+                                    all.path("supports").path(c.path("supports").asText())
+                            : null,
+                    content,
+                    c.has("blockStyles") ? (ObjectNode) c.path("blockStyles") : null,
+                    c.has("styleData") ? (ObjectNode) c.path("styleData") : null,
+                    // a case registering style data changes the registry for the cases after it
+                    !c.has("styleData"),
+                    !gen));
+        }
+        // the default theme: its block styles registered by its own code are not the partials', so no registry case
+        out.add(originContext(
+                "origins-default-theme", DEFAULT_THEME, DEFAULT_THEME, null, null, null, null, false, false));
+        return out;
+    }
+
+    static OriginContext originContext(
+            String id,
+            String stylesheet,
+            String template,
+            ObjectNode supports,
+            String userContent,
+            ObjectNode blockStyles,
+            ObjectNode styleData,
+            boolean registry,
+            boolean uris) {
+        ParityCases.Session session = new ParityCases.Session(
+                stylesheet,
+                template.equals(stylesheet) ? null : template,
+                supports,
+                userContent,
+                null,
+                null,
+                blockStyles);
+        ObjectNode args = NODES.objectNode();
+        args.put("stylesheet", stylesheet);
+        args.put("template", template);
+        args.put("userContent", userContent);
+        args.set("alreadyRegistered", blockStyles == null ? NODES.objectNode() : blockStyles.deepCopy());
+        if (styleData != null) {
+            args.set("styleData", styleData.deepCopy());
+        }
+        return new OriginContext(id, session, args, registry, uris);
+    }
+
+    static List<ParityCases.ParityCase> originCases() throws java.io.IOException, InterruptedException {
+        JsonNode all = OracleJson.MAPPER.readTree(ORIGIN_CASES.toFile());
+        List<OriginContext> contexts = originContexts();
+        // what get_theme_support answers in each context: an input of the library's side, asked first
+        List<ParityCases.ParityCase> first = new ArrayList<>();
+        for (OriginContext c : contexts) {
+            first.add(new ParityCases.ParityCase(c.id() + "-supports", "supports_settings", c.args(), c.session()));
+        }
+        Map<String, ParityCases.Answer> supports = ParityCases.run(first);
+        List<ParityCases.ParityCase> cases = new ArrayList<>();
+        for (OriginContext c : contexts) {
+            ObjectNode args = c.args().deepCopy();
+            args.set("supportValues", supports.get(c.id() + "-supports").value().path("support"));
+            if (args.has("styleData")) {
+                args.set("registry", ParityCases.blocks(c.session()).path("registry"));
+            }
+            cases.add(new ParityCases.ParityCase(c.id() + "-supports", "supports_settings", args, c.session()));
+            for (boolean withSupports : new boolean[] {false, true}) {
+                ObjectNode in = args.deepCopy().put("supports", withSupports);
+                cases.add(new ParityCases.ParityCase(
+                        c.id() + "-theme" + (withSupports ? "-supports" : ""), "theme_origin", in, c.session()));
+            }
+            for (Origin origin : Origin.values()) {
+                ObjectNode in = args.deepCopy().put("origin", origin.key());
+                cases.add(new ParityCases.ParityCase(c.id() + "-merged-" + origin.key(), "merged", in, c.session()));
+            }
+            for (String scope : List.of("theme", "block")) {
+                ObjectNode in = args.deepCopy().put("scope", scope);
+                cases.add(new ParityCases.ParityCase(c.id() + "-variations-" + scope, "variations", in, c.session()));
+            }
+            if (c.registry()) {
+                cases.add(new ParityCases.ParityCase(c.id() + "-registry", "registry", args, c.session()));
+            }
+            if (c.uris()) {
+                cases.add(new ParityCases.ParityCase(c.id() + "-uris", "theme_uris", args, c.session()));
+            }
+        }
+        // the blocks origin: core blocks, and own block types
+        cases.add(new ParityCases.ParityCase("origins-blocks", "blocks_origin", NODES.objectNode(), EMPTY));
+        cases.add(new ParityCases.ParityCase(
+                "origins-blocks-own", "blocks_origin", NODES.objectNode(), EMPTY.withBlockTypes((ArrayNode)
+                        all.path("blockTypes"))));
+        cases.add(new ParityCases.ParityCase("origins-core", "core_origin", NODES.objectNode(), EMPTY));
+        // the user origin from the post's content
+        all.path("userContents")
+                .properties()
+                .forEach(e -> cases.add(userContentCase(
+                        "origins-user-" + e.getKey(), e.getValue().asText())));
+        // each of the default theme's full style variations as the user's content, as the Site Editor stores it
+        Path variations = GeneratedThemes.dir(DEFAULT_THEME).resolve("styles");
+        try (java.util.stream.Stream<Path> files = java.nio.file.Files.list(variations)) {
+            for (Path file : files.filter(f -> f.getFileName().toString().endsWith(".json"))
+                    .sorted()
+                    .toList()) {
+                JsonNode data = ThemeJsonFiles.decode(java.nio.file.Files.readString(file))
+                        .data();
+                ObjectNode content = NODES.objectNode().put("version", 3).put("isGlobalStylesUserThemeJSON", true);
+                for (String key : List.of("settings", "styles")) {
+                    if (data.has(key)) {
+                        content.set(key, data.get(key));
+                    }
+                }
+                String text = OracleJson.MAPPER.writeValueAsString(content);
+                OriginContext c = originContext(
+                        "origins-default-theme-" + file.getFileName(),
+                        DEFAULT_THEME,
+                        DEFAULT_THEME,
+                        null,
+                        text,
+                        null,
+                        null,
+                        false,
+                        false);
+                ObjectNode in = c.args().deepCopy().put("origin", "custom");
+                in.set(
+                        "supportValues",
+                        supports.get("origins-default-theme-supports").value().path("support"));
+                cases.add(new ParityCases.ParityCase(c.id() + "-merged-custom", "merged", in, c.session()));
+            }
+        }
+        return cases;
+    }
+
+    /** One case of the user origin: the content as the session's user post. */
+    static ParityCases.ParityCase userContentCase(String id, String content) {
+        ObjectNode in = NODES.objectNode().put("userContent", content);
+        return new ParityCases.ParityCase(id, "user_content", in, EMPTY.withUserContent(content));
     }
 }

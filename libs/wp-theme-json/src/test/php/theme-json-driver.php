@@ -41,6 +41,22 @@
  *   merge              {docs: [{data, origin?}...]}: new WP_Theme_JSON() merged with each document constructed for its
  *                      origin, in order; after every step {raw: get_raw_data(), settings: get_settings(),
  *                      data: get_data()}.
+ * Origin functions (each starts from WP_Theme_JSON_Resolver::clean_cached_data()):
+ *   blocks_origin      WP_Theme_JSON_Resolver::get_block_data()->get_raw_data();
+ *   core_origin        WP_Theme_JSON_Resolver::get_core_data()->get_raw_data();
+ *   theme_origin       {supports?: bool (default true), styleData?: {block: {name: data}}}: the block styles given with
+ *                      their style_data registered first, then get_theme_data([], ['with_supports' => supports])
+ *                      ->get_raw_data();
+ *   supports_settings  {support: {name: get_theme_support(name)} for the theme supports WordPress reads there,
+ *                      editor: get_classic_theme_supports_block_editor_settings(), hasThemeJson:
+ *                      wp_theme_has_theme_json()};
+ *   merged             {origin}: get_merged_data(origin)->get_raw_data();
+ *   variations         {scope}: get_style_variations(scope);
+ *   registry           the block style registry {block: {name: (string) label}} after get_theme_data(), with the
+ *                      registry's notices of the case;
+ *   theme_uris         resolve_theme_file_uris(get_merged_data())->get_raw_data();
+ *   user_content       {data: get_user_data()->get_raw_data(), warnings: the case's notices} (the session's userContent
+ *                      is the post's content).
  * The typed tree writes an array as ["a", [[key, value]...]] with keys ["i", "<int>"] or ["s", "<string>"], an int as
  * ["i", "<digits>"], a float as ["f", "<16 hex digits of its IEEE 754 bits, big-endian>"], a string as ["s", text], a
  * boolean as ["b", value] and null as ["n"].
@@ -259,6 +275,70 @@ function qwtj_fn_merge(array $c) {
                 );
             }
             return $steps;
+    }
+    return qwtj_fn_origins($c);
+}
+
+// origins
+
+/** The theme supports get_classic_theme_supports_block_editor_settings() and the resolver's classic object read. */
+const QWTJ_SUPPORT_NAMES = array(
+    'disable-custom-colors', 'disable-custom-font-sizes', 'disable-custom-gradients', 'disable-layout-styles',
+    'custom-line-height', 'custom-spacing', 'custom-units', 'editor-color-palette', 'editor-font-sizes',
+    'editor-gradient-presets', 'editor-spacing-sizes', 'default-color-palette', 'default-gradient-presets',
+    'default-font-sizes', 'default-spacing-sizes', 'link-color', 'border', 'appearance-tools',
+);
+
+function qwtj_fn_origins(array $c) {
+    WP_Theme_JSON_Resolver::clean_cached_data();
+    switch ($c['fn']) {
+        case 'blocks_origin':
+            return WP_Theme_JSON_Resolver::get_block_data()->get_raw_data();
+        case 'core_origin':
+            return WP_Theme_JSON_Resolver::get_core_data()->get_raw_data();
+        case 'theme_origin':
+            foreach ($c['styleData'] ?? array() as $block => $styles) {
+                foreach ($styles as $name => $data) {
+                    register_block_style($block, array('name' => $name, 'label' => $name, 'style_data' => $data));
+                }
+            }
+            return WP_Theme_JSON_Resolver::get_theme_data(array(), array('with_supports' => $c['supports'] ?? true))
+                ->get_raw_data();
+        case 'supports_settings':
+            $support = array();
+            foreach (QWTJ_SUPPORT_NAMES as $name) {
+                $support[$name] = get_theme_support($name);
+            }
+            return array(
+                'support' => $support,
+                'editor' => get_classic_theme_supports_block_editor_settings(),
+                'hasThemeJson' => wp_theme_has_theme_json(),
+            );
+        case 'merged':
+            return WP_Theme_JSON_Resolver::get_merged_data($c['origin'])->get_raw_data();
+        case 'variations':
+            return WP_Theme_JSON_Resolver::get_style_variations($c['scope']);
+        case 'registry':
+            WP_Theme_JSON_Resolver::get_theme_data();
+            $registry = array();
+            foreach (WP_Block_Styles_Registry::get_instance()->get_all_registered() as $block => $styles) {
+                foreach ($styles as $name => $style) {
+                    $registry[$block][(string) $name] = (string) ($style['label'] ?? '');
+                }
+            }
+            $notices = array();
+            foreach ($GLOBALS['qwtj_notices'][$c['id']] ?? array() as $notice) {
+                if (str_starts_with($notice, '_doing_it_wrong(WP_Block_Styles_Registry::register)')) {
+                    $notices[] = $notice;
+                }
+            }
+            return array('registry' => (object) $registry, 'notices' => $notices);
+        case 'theme_uris':
+            return WP_Theme_JSON_Resolver::resolve_theme_file_uris(WP_Theme_JSON_Resolver::get_merged_data())
+                ->get_raw_data();
+        case 'user_content':
+            $data = WP_Theme_JSON_Resolver::get_user_data()->get_raw_data();
+            return array('data' => $data, 'warnings' => $GLOBALS['qwtj_notices'][$c['id']] ?? array());
     }
     throw new InvalidArgumentException('no driver function ' . $c['fn']);
 }

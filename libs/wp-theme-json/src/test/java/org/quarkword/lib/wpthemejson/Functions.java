@@ -5,10 +5,17 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import org.quarkword.testing.wporacle.OracleJson;
 
 /**
@@ -81,7 +88,7 @@ final class Functions {
 
     private static JsonNode merging(String fn, ObjectNode in, ThemeJsonEnvironment environment) {
         if (!fn.equals("merge")) {
-            throw new IllegalArgumentException("no library function for " + fn);
+            return origins(fn, in, environment);
         }
         ThemeJson result = environment.empty();
         ArrayNode steps = NODES.arrayNode();
@@ -94,6 +101,252 @@ final class Functions {
             step.set("data", result.data());
         }
         return steps;
+    }
+
+    // origins
+
+    /** WordPress's prefix of a refused block style registration's notice. */
+    static final String REGISTER_NOTICE = "_doing_it_wrong(WP_Block_Styles_Registry::register): ";
+    /** WordPress's prefix of the user data decode warning. */
+    static final String USER_NOTICE = "wp_trigger_error(WP_Theme_JSON_Resolver::get_user_data): ";
+
+    /**
+     * The origin functions. The case's arguments carry the theme context the library's side reads as a resolver would:
+     * {@code stylesheet}, {@code template}, {@code userContent} (null: no post), {@code supportValues} (what
+     * {@code get_theme_support} answers, from php), {@code alreadyRegistered} (the block styles registered before the
+     * partials), {@code registry} and {@code styleData} (block styles with style data the case registers).
+     */
+    private static JsonNode origins(String fn, ObjectNode in, ThemeJsonEnvironment environment) {
+        try {
+            return switch (fn) {
+                case "blocks_origin" -> ThemeJsonOrigins.blocks(environment).rawData();
+                case "core_origin" ->
+                    ThemeJsonOrigins.core(environment, Optional.of(coreText())).rawData();
+                case "theme_origin" ->
+                    themeOrigin(
+                                    in,
+                                    withStyleData(in, environment),
+                                    in.path("supports").asBoolean(true))
+                            .rawData();
+                case "supports_settings" -> supportsSettings(in);
+                case "merged" ->
+                    merged(
+                                    in,
+                                    withStyleData(in, environment),
+                                    Origin.of(in.path("origin").asText()))
+                            .rawData();
+                case "variations" ->
+                    variations(in, environment, in.path("scope").asText());
+                case "registry" -> registry(in, environment);
+                case "theme_uris" ->
+                    ThemeFileUris.resolve(merged(in, environment, Origin.CUSTOM), uris(in))
+                            .rawData();
+                case "user_content" -> userContent(in, environment);
+                default -> throw new IllegalArgumentException("no library function for " + fn);
+            };
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static String coreText;
+
+    /** WordPress's {@code wp-includes/theme.json}, read from the release tree. */
+    static synchronized String coreText() throws IOException, InterruptedException {
+        if (coreText == null) {
+            coreText = Files.readString(ReleaseTree.ensure().resolve("wp-includes/theme.json"));
+        }
+        return coreText;
+    }
+
+    /** The theme origin as a resolver builds it from the case's theme folders. */
+    static ThemeJson themeOrigin(ObjectNode in, ThemeJsonEnvironment environment, boolean withSupports)
+            throws IOException, InterruptedException {
+        Path child = GeneratedThemes.dir(in.path("stylesheet").asText());
+        Path parent = parentDir(in);
+        Path childFile = child.resolve("theme.json");
+        Path parentFile = parent == null ? null : parent.resolve("theme.json");
+        boolean childHas = Files.isRegularFile(childFile);
+        boolean parentHas = parentFile != null && Files.isRegularFile(parentFile);
+        Optional<String> childText = childHas
+                ? Optional.of(Files.readString(childFile))
+                : parentHas ? Optional.of(Files.readString(parentFile)) : Optional.empty();
+        Optional<String> parentText =
+                childHas && parentHas ? Optional.of(Files.readString(parentFile)) : Optional.empty();
+        Optional<ThemeJson> supports = withSupports
+                ? Optional.of(ThemeSupportsData.toThemeJson(environment, supportValues(in), childHas || parentHas))
+                : Optional.empty();
+        Map<String, Map<String, JsonNode>> styleData = new LinkedHashMap<>();
+        in.path("styleData").properties().forEach(block -> {
+            Map<String, JsonNode> styles = new LinkedHashMap<>();
+            block.getValue().properties().forEach(style -> styles.put(style.getKey(), style.getValue()));
+            styleData.put(block.getKey(), styles);
+        });
+        return ThemeJsonOrigins.theme(
+                environment,
+                new ThemeSources(childText, parentText, supports, styleVariations(in, environment), styleData));
+    }
+
+    private static Path parentDir(ObjectNode in) throws IOException, InterruptedException {
+        String template = in.path("template").asText(in.path("stylesheet").asText());
+        return template.equals(in.path("stylesheet").asText()) ? null : GeneratedThemes.dir(template);
+    }
+
+    /** Both scopes of the theme's style variations. */
+    static List<StyleVariation> styleVariations(ObjectNode in, ThemeJsonEnvironment environment)
+            throws IOException, InterruptedException {
+        Path child = GeneratedThemes.dir(in.path("stylesheet").asText());
+        Path parent = parentDir(in);
+        return StyleVariations.list(
+                environment,
+                GeneratedThemes.variationFiles(child),
+                parent == null ? List.of() : GeneratedThemes.variationFiles(parent),
+                child.toString(),
+                parent == null ? "" : parent.toString());
+    }
+
+    private static Map<String, JsonNode> supportValues(ObjectNode in) {
+        Map<String, JsonNode> values = new LinkedHashMap<>();
+        in.path("supportValues").properties().forEach(e -> values.put(e.getKey(), e.getValue()));
+        return values;
+    }
+
+    /** The environment with the block styles the case registers with style data. */
+    private static ThemeJsonEnvironment withStyleData(ObjectNode in, ThemeJsonEnvironment environment) {
+        if (!in.has("styleData")) {
+            return environment;
+        }
+        Map<String, List<String>> registry = names(in.path("registry"));
+        in.path("styleData")
+                .properties()
+                .forEach(block -> block.getValue()
+                        .properties()
+                        .forEach(style -> registry.computeIfAbsent(block.getKey(), k -> new ArrayList<>())
+                                .add(style.getKey())));
+        return environment.withRegisteredStyles(registry);
+    }
+
+    private static Map<String, List<String>> names(JsonNode byBlock) {
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        byBlock.properties().forEach(e -> {
+            List<String> names = new ArrayList<>();
+            e.getValue().forEach(n -> names.add(n.asText()));
+            out.put(e.getKey(), names);
+        });
+        return out;
+    }
+
+    private static JsonNode supportsSettings(ObjectNode in) throws IOException, InterruptedException {
+        ObjectNode out = NODES.objectNode();
+        out.set("support", in.path("supportValues").deepCopy());
+        out.set("editor", ThemeSupportsData.editorSettings(supportValues(in)));
+        Path child = GeneratedThemes.dir(in.path("stylesheet").asText());
+        Path parent = parentDir(in);
+        out.put(
+                "hasThemeJson",
+                Files.isRegularFile(child.resolve("theme.json"))
+                        || (parent != null && Files.isRegularFile(parent.resolve("theme.json"))));
+        return out;
+    }
+
+    /** The merged data up to an origin, each origin built as a resolver builds it. */
+    static ThemeJson merged(ObjectNode in, ThemeJsonEnvironment environment, Origin upTo)
+            throws IOException, InterruptedException {
+        JsonNode content = in.path("userContent");
+        ThemeJson user = content.isTextual()
+                ? UserContent.read(environment, content.textValue()).data()
+                : environment.create(NODES.objectNode(), Origin.CUSTOM);
+        return ThemeJsonOrigins.merged(
+                core(environment), blocks(environment), themeOrigin(in, environment, true), user, upTo);
+    }
+
+    /** The core and blocks origins per environment (documents are immutable, so one serves every case). */
+    private static final Map<ThemeJsonEnvironment, ThemeJson[]> ORIGINS = new java.util.IdentityHashMap<>();
+
+    private static synchronized ThemeJson[] cached(ThemeJsonEnvironment environment)
+            throws IOException, InterruptedException {
+        ThemeJson[] known = ORIGINS.get(environment);
+        if (known == null) {
+            known = new ThemeJson[] {
+                ThemeJsonOrigins.core(environment, Optional.of(coreText())), ThemeJsonOrigins.blocks(environment)
+            };
+            ORIGINS.put(environment, known);
+        }
+        return known;
+    }
+
+    private static ThemeJson core(ThemeJsonEnvironment environment) throws IOException, InterruptedException {
+        return cached(environment)[0];
+    }
+
+    private static ThemeJson blocks(ThemeJsonEnvironment environment) throws IOException, InterruptedException {
+        return cached(environment)[1];
+    }
+
+    private static JsonNode variations(ObjectNode in, ThemeJsonEnvironment environment, String scope)
+            throws IOException, InterruptedException {
+        ArrayNode out = NODES.arrayNode();
+        for (StyleVariation v : styleVariations(in, environment)) {
+            if (v.blockScope() == scope.equals("block")) {
+                out.add(v.data());
+            }
+        }
+        return out;
+    }
+
+    private static JsonNode registry(ObjectNode in, ThemeJsonEnvironment environment)
+            throws IOException, InterruptedException {
+        Map<String, List<String>> already = names(in.path("alreadyRegistered"));
+        Partials.Registrations registrations = Partials.registrations(styleVariations(in, environment), already);
+        ObjectNode registry = NODES.objectNode();
+        registrations.registry(already).forEach((block, names) -> {
+            ObjectNode labels = registry.putObject(block);
+            for (String name : names) {
+                labels.put(name, name);
+            }
+        });
+        registrations
+                .byBlock()
+                .forEach((block, styles) ->
+                        styles.forEach(style -> ((ObjectNode) registry.get(block)).put(style.name(), style.label())));
+        ObjectNode out = NODES.objectNode();
+        out.set("registry", registry);
+        ArrayNode notices = out.putArray("notices");
+        registrations.warnings().forEach(w -> notices.add(REGISTER_NOTICE + w));
+        return out;
+    }
+
+    /** {@code get_theme_file_uri} for the case's own theme: the child's file when it has it, else the parent's. */
+    private static java.util.function.UnaryOperator<String> uris(ObjectNode in) {
+        String stylesheet = in.path("stylesheet").asText();
+        String template = in.path("template").asText(stylesheet);
+        return rest -> {
+            int start = 0;
+            while (start < rest.length() && rest.charAt(start) == '/') {
+                start++;
+            }
+            String file = rest.substring(start);
+            String base = "http://example.org/wp-content/themes/";
+            if (file.isEmpty() || file.equals("0")) {
+                return base + stylesheet;
+            }
+            boolean inChild = !template.equals(stylesheet)
+                    && Files.exists(TestThemes.DIR.resolve(stylesheet).resolve(file));
+            return base + (inChild || template.equals(stylesheet) ? stylesheet : template) + "/" + file;
+        };
+    }
+
+    private static JsonNode userContent(ObjectNode in, ThemeJsonEnvironment environment) {
+        UserContent.Read read =
+                UserContent.read(environment, in.path("userContent").textValue());
+        ObjectNode out = NODES.objectNode();
+        out.set("data", read.data().rawData());
+        ArrayNode warnings = out.putArray("warnings");
+        read.warnings().forEach(w -> warnings.add(USER_NOTICE + w));
+        return out;
     }
 
     private static Origin origin(ObjectNode in) {
@@ -163,7 +416,7 @@ final class Functions {
                             .add(typed(v.get(i)));
                 }
             } else {
-                for (Iterator<Map.Entry<String, JsonNode>> it = v.fields(); it.hasNext(); ) {
+                for (Iterator<Map.Entry<String, JsonNode>> it = v.properties().iterator(); it.hasNext(); ) {
                     Map.Entry<String, JsonNode> e = it.next();
                     ArrayNode key = NODES.arrayNode()
                             .add(isIntegerKey(e.getKey()) ? "i" : "s")
