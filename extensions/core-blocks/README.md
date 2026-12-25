@@ -1672,6 +1672,22 @@ blocks module's, and the oEmbed limit blocks-render's:
   unnamed navigations, social links with an e-mail address, and the log-in link), so the request's counters, names
   and queued modules are compared across the blocks of one page; and the site title, a navigation falling back to
   the page list and a search on a search results page, which the native application test renders too.
+- WordPress's default theme (Twenty Twenty-Five, converted from the pinned release by `testing/wp-default-theme`) is
+  compared by `integration-tests/core-blocks`' third run, `PageParityDbTest` (`-Pwp-parity`, PostgreSQL and MySQL),
+  with the theme module installed and WordPress's resolved global settings for the theme standing in for the
+  `theme.json` resolver QuarkWord does not have yet: its header and footer template parts rendered from the theme's
+  files (D76), its post format binding source on posts of several formats and in a loop, the pattern and category
+  registries (the core patterns, then the theme's, in WordPress's order), and one case per pattern file of the theme,
+  the pattern block rendering it on the front page. The theme's whole pages are the theme module's (its README).
+- An entry of a known-difference file may name, in place of a label, the later slice that closes an open gap
+  (`M3h`, `M3j` or `M3l`). Such an entry is asserted like the others (it is used, and still differs), and it is never
+  a row of the table below. The default theme's run has two causes left. A block styled with one of the theme's
+  `styles/` section or text variations gets a block style variation instance class (`is-style-<variation>--<n>`) in
+  WordPress, and only the variation's class here: 38 of the pattern cases are tagged `M3h` in
+  `render-parity-known-differences.txt` (two of the theme's pages likewise in the page file), and the global styles
+  slice closes them with theme.json variations (blocks-render D33, D48). A template part's content tags queue
+  `wp-img-auto-sizes-contain` when they first run, so 26 cases list it among their queued styles where WordPress
+  enqueues it in the head: D6, as for the base run's template parts.
 
 ## Differences from WordPress
 
