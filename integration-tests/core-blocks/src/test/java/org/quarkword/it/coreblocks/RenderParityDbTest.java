@@ -1,5 +1,8 @@
 package org.quarkword.it.coreblocks;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.quarkus.arc.Arc;
 import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
@@ -8,8 +11,10 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.quarkword.blocksrender.GlobalSettings;
 import org.quarkword.testing.wprenderparity.RenderNormalizer;
 import org.quarkword.testing.wprenderparity.WordPressRenderSite;
+import org.quarkword.theme.runtime.ActiveThemeGlobalSettings;
 
 /**
  * Block renders compared with WordPress 7.1.3 on a real database, on the {@code base} fixtures. Every case file of
@@ -60,10 +65,10 @@ class RenderParityDbTest {
      * 15, 150; {@code f5-page.json} 3, 28 (2); {@code f5-patterns.json} 12, 117 (3); {@code f5-playlist.json} 12, 119
      * (1); {@code f5-search.json} 13, 130; {@code f5-site-logo.json} 15, 149 (1); {@code f5-site-text.json} 24, 238
      * (2); {@code f5-social-link.json} 8, 80; {@code f5-submenu.json} 19, 189 (1); {@code f5-template-part.json} 9, 82
-     * (8); {@code f6-bindings.json} 73, 730. A new case file raises it by its own cases times the aspects, less
-     * those covered.
+     * (8); {@code f6-bindings.json} 73, 730; and {@code g5-page-classic.json}, 2 page cases times the 4 page aspects,
+     * 8. A new case file raises it by its own cases times the aspects of their mode, less those covered.
      */
-    static final int MIN_COMPARISONS = 13713;
+    static final int MIN_COMPARISONS = 13721;
 
     static final Path CASES = RenderParityRun.CASE_FOLDERS.get(0);
 
@@ -72,7 +77,8 @@ class RenderParityDbTest {
     static final Path OUT = Path.of("target", "render-parity");
 
     /** The run: the base fixtures on the harness's classic theme. */
-    static final RenderParityRun RUN = new RenderParityRun(CASES, "base", MIN_COMPARISONS, OUT);
+    static final RenderParityRun RUN =
+            new RenderParityRun(CASES, "base", RenderParityRun.THEME, MIN_COMPARISONS, OUT, List::of);
 
     @TestHTTPResource("/")
     URL root;
@@ -83,5 +89,15 @@ class RenderParityDbTest {
     @Test
     void rendersMatchWordPress() throws Exception {
         RUN.run(root, quarkword);
+    }
+
+    /**
+     * WordPress's recorded settings stand in only for the default theme's run: this run's blocks read the theme
+     * engine's own global settings.
+     */
+    @Test
+    void theClassicRunsKeepTheirOwnSettings() {
+        assertThat(Arc.container().instance(GlobalSettings.class).getBean().getBeanClass())
+                .isEqualTo(ActiveThemeGlobalSettings.class);
     }
 }

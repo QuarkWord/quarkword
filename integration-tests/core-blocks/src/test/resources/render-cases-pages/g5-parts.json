@@ -1,0 +1,18 @@
+{
+  "fixtures": "pages",
+  "theme": "twentytwentyfive",
+  "cases": [
+    {
+      "id": "pages-part-header",
+      "title": "the default theme's header part, from the theme's file",
+      "url": "/",
+      "markup": "<!-- wp:template-part {\"slug\":\"header\",\"theme\":\"twentytwentyfive\"} /-->"
+    },
+    {
+      "id": "pages-part-footer-tags",
+      "title": "the footer part with the active theme, in a section, then with an invalid tag name",
+      "url": "/",
+      "markup": "<!-- wp:template-part {\"slug\":\"footer\",\"tagName\":\"section\"} /--><!-- wp:template-part {\"slug\":\"footer\",\"tagName\":\"h<1\"} /-->"
+    }
+  ]
+}

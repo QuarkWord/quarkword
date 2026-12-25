@@ -10,6 +10,7 @@ import io.quarkus.agroal.DataSource;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.restassured.response.Response;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import java.net.URL;
 import java.nio.file.Files;
@@ -78,7 +79,7 @@ import org.quarkword.testing.wprenderparity.WordPressRenderSite;
  * attachments uploaded from the same files, the featured images and the fixture options. A template or template part's
  * theme and a template part's area are its {@code wp_theme} and {@code wp_template_part_area} terms, named as the
  * fixture names them. The fixtures' block patterns are registered when the application starts
- * ({@link ItParityPatterns}). Ids follow the harness's
+ * ({@link ItParityPatterns}, for the fixture set the run's profile names). Ids follow the harness's
  * ranges for this side: users from 601 and terms from 4001; posts and attachments keep their fixture ids, and posts
  * this side makes on its own are numbered from 100001. A post's modification date is the fixture's.
  *
@@ -87,7 +88,8 @@ import org.quarkword.testing.wprenderparity.WordPressRenderSite;
  * case, the user's preview session cookie; the clock is pinned to the second WordPress's render started; the case's
  * option values are read in place of the stored ones (its own permalink structure among them, so the front end's
  * rewrite rules and links follow it for the request); and {@link ParityFrontRenderer} renders the markup once the
- * front end resolved the request. Afterwards every table is put back as the fixtures left it ({@link CaseSnapshot}),
+ * front end resolved the request, or, for a page case, the whole page through the active theme, with its status.
+ * Afterwards every table is put back as the fixtures left it ({@link CaseSnapshot}),
  * and rows the request itself wrote are logged.
  *
  * <p>Not supported yet, and refused when a fixture asks for them: classic menus, and a case whose {@code $_GET}
@@ -168,6 +170,9 @@ public class QuarkWordRenderSide {
 
     @Inject
     RenderCaseState state;
+
+    @Inject
+    Instance<RecordedGlobalSettings> recorded;
 
     @Inject
     @DataSource("quarkword")
@@ -503,7 +508,9 @@ public class QuarkWordRenderSide {
         }
     }
 
-    /** The post's modification date, the fixture's (its modifiedLocal, else its date), as WordPress's side writes it. */
+    /**
+     * The post's modification date, the fixture's (its modifiedLocal, else its date), as WordPress's side writes it.
+     */
     private void modified(RenderFixtures.Post post) throws SQLException {
         Instant at = LocalDateTime.parse(post.modifiedLocal().orElse(post.dateLocal()), LOCAL)
                 .atZone(zone)
@@ -581,7 +588,7 @@ public class QuarkWordRenderSide {
 
     /**
      * Refuses fixtures whose patterns the application did not register at start-up: {@link ItParityPatterns} registers
-     * the {@code base} fixtures' patterns, and the registry is read once.
+     * the patterns of the fixture set the run's profile names, and the registry is read once.
      */
     private void registeredPatterns(RenderFixtures fixtures) {
         for (RenderFixtures.Pattern pattern : fixtures.patterns()) {
@@ -591,9 +598,19 @@ public class QuarkWordRenderSide {
                     .isPresent();
             if (!same) {
                 throw new IllegalStateException("the fixtures' pattern " + pattern.name()
-                        + " is not registered as given in the test application: ItParityPatterns registers the base"
-                        + " fixtures' patterns");
+                        + " is not registered as given in the test application: ItParityPatterns registers the"
+                        + " patterns of the fixture set " + ItParityPatterns.FIXTURES_KEY + " names");
             }
+        }
+    }
+
+    /**
+     * Hands what WordPress's warm-up request recorded of the run's theme to {@link RecordedGlobalSettings} when the
+     * run's profile selected it as the application's global settings; any other run keeps its own and ignores it.
+     */
+    public void recordedSettings(WordPressRenderSite.GlobalSettingsDump dump) {
+        if (recorded.isResolvable()) {
+            recorded.get().use(dump);
         }
     }
 
@@ -659,6 +676,22 @@ public class QuarkWordRenderSide {
                         + " before rendering (" + answer.header("Location") + ")");
             }
             JsonNode out = JSON.readTree(answer.asByteArray());
+            if (RenderCase.PAGE.equals(resolved.mode())) {
+                return new RenderResult(
+                        out.get("html").asText(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        JSON.createObjectNode(),
+                        JSON.createObjectNode(),
+                        "",
+                        List.of(),
+                        renderedAt,
+                        out.get("mainQuery").asText(),
+                        List.of(),
+                        caseIds,
+                        out.get("status").asInt());
+            }
             return new RenderResult(
                     out.get("html").asText(),
                     strings(out.get("styles")),

@@ -11,6 +11,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.quarkword.testing.wprenderparity.CaseGlob;
 
 // Modelled on extensions/blocks-render's KnownDifferenceLabelsTest; keep in step.
 /**
@@ -20,8 +21,11 @@ import org.junit.jupiter.api.Test;
  * name the same differences: every label an entry of either file uses is a row of the table, so an entry never cites a
  * difference the README does not explain, and every current row is used by at least one entry of the two files (a case
  * that shows it, or a {@code none} line saying why none can), so together they are complete. A row that reads "(no
- * longer a difference: ...)" keeps its number and must not be used. Each file's entries name an aspect its own
- * comparison makes. Reads the three files only: no application, no database, no php.
+ * longer a difference: ...)" keeps its number and must not be used. An open gap a later slice closes is tagged with
+ * that slice ({@code M3h}, {@code M3j} or {@code M3l}) in place of a label, and is never a row. Each file's entries
+ * name an aspect its own comparison makes, and the render comparison's file holds no entry of a page case of the
+ * default theme's run (those are in {@code page-parity-known-differences.txt}). Reads the case and known differences
+ * files only: no application, no database, no php.
  */
 class KnownDifferenceLabelsTest {
 
@@ -54,6 +58,9 @@ class KnownDifferenceLabelsTest {
 
     static final String RETIRED = "(no longer a difference";
 
+    /** The tags of the later slices that close an open gap, used in place of a label. */
+    static final List<String> SLICE_TAGS = List.of("M3h", "M3j", "M3l");
+
     @Test
     void theKnownDifferencesAndTheReadmeNameTheSameDifferences() throws IOException {
         List<String> lines = new ArrayList<>(Files.readAllLines(KNOWN, StandardCharsets.UTF_8));
@@ -72,20 +79,36 @@ class KnownDifferenceLabelsTest {
         assertThat(used)
                 .as("labels used by %s and %s", KNOWN, MARKUP_KNOWN)
                 .isNotEmpty()
-                .allMatch(KnownDifferenceLabelsTest::isLabel);
+                .allMatch(KnownDifferenceLabelsTest::isLabelOrSliceTag);
+        List<String> labels =
+                used.stream().filter(KnownDifferenceLabelsTest::isLabel).toList();
         assertThat(rows).as("rows of %s in %s", TABLE, README).isNotEmpty().doesNotHaveDuplicates();
-        assertThat(current).as("current rows of %s in %s", TABLE, README).containsAll(used);
-        assertThat(used).as("labels used by %s and %s", KNOWN, MARKUP_KNOWN).containsAll(current);
+        assertThat(current).as("current rows of %s in %s", TABLE, README).containsAll(labels);
+        assertThat(labels).as("labels used by %s and %s", KNOWN, MARKUP_KNOWN).containsAll(current);
     }
 
     @Test
     void entriesNameAKnownAspect() throws IOException {
-        assertAspects(KNOWN, RenderParityDbTest.ASPECTS);
+        List<String> aspects = new ArrayList<>(RenderParityDbTest.ASPECTS);
+        aspects.addAll(RenderParityRun.PAGE_ASPECTS);
+        assertAspects(KNOWN, aspects);
         assertAspects(MARKUP_KNOWN, MARKUP_ASPECTS);
     }
 
+    @Test
+    void noEntryNamesAPageCaseOfTheDefaultThemeRun() throws IOException {
+        List<String> pageCases =
+                RenderParityRun.idsOfMode(RenderParityRun.allCases(RenderParityRun.PAGES_FOLDER), true);
+        for (String entry : RenderParityRun.entries(KNOWN)) {
+            String caseGlob = RenderParityRun.caseGlob(entry);
+            assertThat(pageCases)
+                    .as("page cases of %s matched by %s in %s", RenderParityRun.PAGES_FOLDER, entry, KNOWN)
+                    .noneMatch(id -> CaseGlob.matches(caseGlob, id));
+        }
+    }
+
     /** Every entry of {@code file} names one of {@code aspects}. */
-    private static void assertAspects(Path file, List<String> aspects) throws IOException {
+    static void assertAspects(Path file, List<String> aspects) throws IOException {
         for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
             String text = line.strip();
             if (text.isEmpty() || text.startsWith("#")) {
@@ -137,6 +160,11 @@ class KnownDifferenceLabelsTest {
         return rows;
     }
 
+    /** A label ({@link #isLabel}) or one of the {@link #SLICE_TAGS}. */
+    static boolean isLabelOrSliceTag(String label) {
+        return isLabel(label) || SLICE_TAGS.contains(label);
+    }
+
     /** {@code D} and digits. */
     static boolean isLabel(String label) {
         if (label.length() < 2 || label.charAt(0) != 'D') {
@@ -150,7 +178,7 @@ class KnownDifferenceLabelsTest {
         return true;
     }
 
-    private static List<String> fields(String text) {
+    static List<String> fields(String text) {
         List<String> fields = new ArrayList<>();
         int i = 0;
         while (i < text.length()) {

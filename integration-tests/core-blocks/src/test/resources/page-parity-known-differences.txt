@@ -1,0 +1,11 @@
+# Deliberate differences and open gaps of the page cases of the render parity runs (the page mode: whole pages
+# rendered through the active theme, RenderParityDbTest's classic theme pages and PageParityDbTest's default theme
+# pages) from WordPress 7.1.3, one per line:
+#   <case-glob> <aspect> <label> <reason>
+# <case-glob> is a case id of a page case (mode "page") of one of the case folders (globs * and ?), or "none" for a
+# difference no page case can show; the entries of the cases that render markup are in
+# render-parity-known-differences.txt. Each run asserts the entries whose case-glob matches its own page cases; a
+# case-glob that matches the page cases of two folders, or of none, fails every run. <aspect> is status, head, body
+# or mainQuery. <label> is a row of the "Differences from WordPress" table of extensions/theme-qute/README.md, or the
+# tag of the later slice that closes an open gap (M3h, M3j or M3l). Every entry is asserted: one whose comparisons
+# all match WordPress, or that covers none, fails its run.

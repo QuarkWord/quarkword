@@ -1,0 +1,15 @@
+{
+  "fixtures": "pages",
+  "theme": "twentytwentyfive",
+  "cases": [
+    {
+      "id": "pages-registered-patterns",
+      "title": "the block patterns and pattern categories the default theme's site registers",
+      "url": "/",
+      "markup": "<!-- wp:qw-test/patterns /-->",
+      "options": {
+        "qw_render_probes": "1"
+      }
+    }
+  ]
+}

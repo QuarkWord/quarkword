@@ -1,12 +1,13 @@
 # Core blocks integration test
 
-A single-site application with the core blocks module, block rendering, the front end, posts, taxonomy, security and
-media on the filesystem, with WordPress's core block data on its class path. It compares its block renders with
-WordPress 7.1.3 on a real database, and tests its start-up and renders as a native executable in CI. Never published
-or deployed.
+A single-site application with the core blocks module, block rendering, the front end, the theme engine, posts,
+taxonomy, security and media on the filesystem, with WordPress's core block data on its class path. It compares its
+block renders and pages with WordPress 7.1.3 on a real database, and tests its start-up and renders as a native
+executable in CI. Never published or deployed.
 
 The core data comes from `testing/wp-core-blocks` at compile scope, so the packaged and native applications hold it;
-a real application takes the `quarkword-wp-core-assets` jar instead (see the core-blocks module's README).
+a real application takes the `quarkword-wp-core-assets` jar instead (see the core-blocks module's README). WordPress's
+default theme, converted from the pinned release by `testing/wp-default-theme`, is on the test class path only.
 
 ## Tests
 
@@ -29,16 +30,35 @@ a real application takes the `quarkword-wp-core-assets` jar instead (see the cor
   `src/test/resources/render-cases-singular/`, on the `singular` fixtures (a site in `Europe/Paris` with dated
   permalinks, built for the post blocks), as a second application run with a database of its own (its test profile
   names another Dev Services database). Every case id starts with `singular-`. Outputs go to
-  `target/render-parity-singular/`. Both runs are `RenderParityRun`; each asserts the known differences whose case-glob
-  matches its own cases, and an entry matching the cases of both folders, or of neither, fails both.
+  `target/render-parity-singular/`.
+- `PageParityDbTest` (`-Pwp-parity`): the same comparison on WordPress's default theme (`twentytwentyfive`), over the
+  case files of `src/test/resources/render-cases-pages/` plus one generated case per pattern file of the converted
+  theme (`DefaultThemePatternCases`: the pattern block of the file's slug, on the front page), on the `pages` fixtures,
+  as a third application run. Its profile makes the default theme the site's theme, sets the style budget to 0 and
+  selects `RecordedGlobalSettings`, which answers the global settings WordPress resolved for the theme (recorded by the
+  harness's warm-up request): QuarkWord does not resolve a theme's `theme.json` yet, so the run compares what the
+  theme engine and the blocks print. The other runs keep the theme engine's own settings. The probe
+  `qw-test/patterns` compares the pattern and category registries. Every case id starts with `pages-`. Outputs go to
+  `target/render-parity-pages/`.
+- All three runs are `RenderParityRun`; each asserts the known differences whose case-glob matches its own cases, and
+  an entry matching the cases of two folders, or of none, fails every run. A case that renders markup is compared on
+  the ten aspects above, with its known differences in `render-parity-known-differences.txt` (labels of the
+  core-blocks README); a page case (mode `page`, the whole page through the active theme) on its status, head, body
+  and main query, with its known differences in `page-parity-known-differences.txt` (labels of the theme engine's
+  README). An open gap a later slice closes is tagged with that slice (`M3h`, `M3j`, `M3l`) in place of a label.
 - `RenderParityFamiliesTest`: which case files and known differences each run, filtered or not, takes.
 - `KnownDifferenceLabelsTest`: `render-parity-known-differences.txt` and the core-blocks README's "Differences from
-  WordPress" name the same labels, each used label a current row and each current row used, and every entry names a
-  compared aspect.
+  WordPress" name the same labels, each used label a current row and each current row used, every entry names a
+  compared aspect, and no entry names a page case of the default theme's run. `PageKnownDifferenceLabelsTest` does the
+  same for `page-parity-known-differences.txt` and the theme engine's README.
 
-The comparison runs on the harness's classic theme `qwclassic`, which declares no theme supports; the application's
-synthetic theme (`quarkword.theme.synthetic.*`) declares none either and takes its name. Image sizes are made on this
-side exactly when WordPress's php has GD, so a local run without GD and a CI run with it each compare like with like.
+The base and singular runs use the harness's classic theme `qwclassic`, which declares no theme supports: this
+application installs its own copy of the theme's two files (`src/main/resources/META-INF/quarkword/themes/qwclassic/`)
+and makes it the default theme. Its index is an `index.php` file the theme engine never runs, so its pages are empty,
+as the harness's empty `index.php` prints them; the base run's two classic page cases compare that. The test beans that
+mirror a fixture set's registrations (`ItParityPatterns`, `ItParityMetaKeys`) read the run's fixture set from
+`it.render-parity.fixtures` (`base` unless a profile names another). Image sizes are made on this side
+exactly when WordPress's php has GD, so a local run without GD and a CI run with it each compare like with like.
 
 ## Running it
 
@@ -46,6 +66,7 @@ side exactly when WordPress's php has GD, so a local run without GD and a CI run
 mvn -pl integration-tests/core-blocks -am verify -Dtest='CoreBlocksAppDbTest,KnownDifferenceLabelsTest' -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=postgresql
 mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=RenderParityDbTest -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=postgresql
 mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=SingularRenderParityDbTest -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=postgresql
+mvn -pl integration-tests/core-blocks -am verify -Pwp-parity -Dtest=PageParityDbTest -Dsurefire.failIfNoSpecifiedTests=false -DtestDb=postgresql
 ```
 
 Then the same with `-DtestDb=mysql`. The parity runs need php 8.4 with mysqli and a container runtime (Podman through
@@ -58,7 +79,9 @@ Then the same with `-DtestDb=mysql`. The parity runs need php 8.4 with mysqli an
 and memberships, terms, posts with kept ids, template themes and areas as their terms, uploads, featured images), as the
 fixtures' administrator, and renders each case through the front module's own route with the case's cookies, preview
 session and option overrides, its writes made before and undone after, and the clock pinned to the second WordPress
-rendered at. `ProbeBlocks` are the Java twins of the harness's probe blocks. `ItParityPatterns` registers the `base`
+rendered at. `ProbeBlocks` are the Java twins of the harness's probe blocks. `ItParityPatterns` registers the run's
 fixtures' block patterns when the application starts (the pattern registry is read once), and the side refuses fixtures
-with a pattern the application did not register as given. Classic menus, a case whose `$_GET` differs from its URL and a case that both writes and sets its
-own permalink structure are refused with a message until a family needs them.
+with a pattern the application did not register as given. `ParityFrontRenderer` replaces the theme engine's renderer:
+it renders a case's markup, or hands a page case to the theme engine's `ThemePageRenderer`. Classic menus, a case
+whose `$_GET` differs from its URL and a case that both writes and sets its own permalink structure are refused with a
+message until a family needs them.

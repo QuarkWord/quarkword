@@ -12,6 +12,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.quarkword.blocks.BlockInstance;
+import org.quarkword.blocks.BlockPattern;
+import org.quarkword.blocks.BlockPatternCategory;
+import org.quarkword.blocks.BlockPatternCategoryRegistry;
+import org.quarkword.blocks.BlockPatternRegistry;
 import org.quarkword.blocks.BlockRenderContext;
 import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.blocks.BlockType;
@@ -39,7 +43,8 @@ import org.quarkword.posts.PostSnapshot;
  * post, the block context, the main query, its conditional tags, {@code $_GET}, the date functions, {@code uniqid} and
  * the password verdict); {@code qw-test/loop} renders its inner blocks once per post of the main query, as a loop item;
  * {@code qw-test/chains} prints the shared post chains (title, password check and form, excerpt) for its context's
- * post and the main query's page links. As on WordPress's side they are on only when the case's option
+ * post and the main query's page links; {@code qw-test/patterns} prints the block pattern registry and the pattern
+ * category registry of the site. As on WordPress's side they are on only when the case's option
  * {@code qw_render_probes} is {@code "1"}; otherwise they render their saved markup, as a block of an unregistered type
  * does.
  */
@@ -48,10 +53,11 @@ public final class ProbeBlocks {
     static final String PROBE = "qw-test/probe";
     static final String LOOP = "qw-test/loop";
     static final String CHAINS = "qw-test/chains";
+    static final String PATTERNS = "qw-test/patterns";
 
     private ProbeBlocks() {}
 
-    /** The three probe types; the probe and the chains use the context's {@code postId} and {@code postType}. */
+    /** The four probe types; the probe and the chains use the context's {@code postId} and {@code postType}. */
     @ApplicationScoped
     public static class Types implements BlockTypeProvider {
         @Override
@@ -63,7 +69,8 @@ public final class ProbeBlocks {
                     BlockType.builder(LOOP).build(),
                     BlockType.builder(CHAINS)
                             .usesContext(List.of("postId", "postType"))
-                            .build());
+                            .build(),
+                    BlockType.builder(PATTERNS).build());
         }
     }
 
@@ -236,6 +243,67 @@ public final class ProbeBlocks {
                     Integer.MAX_VALUE, Math.max(1, main.map(MainQuery::paged).orElse(0L)));
             return PaginateLinks.render(PaginateArgs.forRequest(
                     view.pagenumLink(1), site.options().string("permalink_structure", ""), total, current));
+        }
+    }
+
+    /**
+     * {@code qw-test/patterns}: inside {@code <pre class="qw-probe-patterns">}, one line per registered pattern in
+     * registry order, its name, title, description, categories, keywords, block types, post types, template types,
+     * inserter, viewport width and source joined by {@code |}; then inside {@code <pre class="qw-probe-categories">},
+     * one line per registered category, its name, label and description joined by {@code |}. A list is joined by
+     * {@code ,}, a flag is {@code 1} or {@code 0}, an absent value is {@code -}, and each field is escaped as
+     * {@code esc_html} escapes it.
+     */
+    @ApplicationScoped
+    public static class PatternsRenderer extends Probe {
+
+        @Inject
+        BlockPatternRegistry patterns;
+
+        @Inject
+        BlockPatternCategoryRegistry categories;
+
+        @Override
+        public String blockName() {
+            return PATTERNS;
+        }
+
+        @Override
+        String renderOn(BlockRenderContext context) {
+            List<String> patternLines = new ArrayList<>();
+            for (BlockPattern pattern : patterns.all()) {
+                patternLines.add(String.join(
+                        "|",
+                        field(Optional.of(pattern.name())),
+                        field(Optional.of(pattern.title())),
+                        field(pattern.description()),
+                        list(pattern.categories()),
+                        list(pattern.keywords()),
+                        list(pattern.blockTypes()),
+                        list(pattern.postTypes()),
+                        list(pattern.templateTypes()),
+                        field(pattern.inserter().map(on -> on ? "1" : "0")),
+                        field(pattern.viewportWidth().map(String::valueOf)),
+                        field(pattern.source())));
+            }
+            List<String> categoryLines = new ArrayList<>();
+            for (BlockPatternCategory category : categories.all()) {
+                categoryLines.add(String.join(
+                        "|",
+                        field(Optional.of(category.name())),
+                        field(category.label()),
+                        field(category.description())));
+            }
+            return "<pre class=\"qw-probe-patterns\">" + String.join("\n", patternLines)
+                    + "</pre><pre class=\"qw-probe-categories\">" + String.join("\n", categoryLines) + "</pre>";
+        }
+
+        private static String field(Optional<String> value) {
+            return value.map(Kses::escAttr).orElse("-");
+        }
+
+        private static String list(Optional<List<String>> value) {
+            return field(value.map(items -> String.join(",", items)));
         }
     }
 }

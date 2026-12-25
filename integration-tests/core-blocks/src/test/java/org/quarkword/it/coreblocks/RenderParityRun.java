@@ -15,10 +15,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.quarkword.testing.wporacle.ParityRun;
 import org.quarkword.testing.wporacle.ParitySkipList;
 import org.quarkword.testing.wprenderparity.CaseGlob;
+import org.quarkword.testing.wprenderparity.PageNormalizer;
 import org.quarkword.testing.wprenderparity.RenderCase;
 import org.quarkword.testing.wprenderparity.RenderCases;
 import org.quarkword.testing.wprenderparity.RenderNormalizer;
@@ -27,17 +29,24 @@ import org.quarkword.testing.wprenderparity.WordPressRenderSite;
 import org.quarkword.testing.wpscenario.ScenarioDatabase;
 
 /**
- * One application run of the render comparison with WordPress 7.1.3: the case files of one folder, all against one
- * fixture set on the harness's classic theme, rendered by WordPress and by this application and compared aspect by
- * aspect. {@link RenderParityDbTest} and {@link SingularRenderParityDbTest} each make one, with a folder of cases, a
- * fixture set and an output folder of their own; this application builds one site per run, so a fixture set needs a
- * run of its own.
+ * One application run of the render comparison with WordPress 7.1.3: the case files of one folder (plus the cases the
+ * run generates), all against one fixture set on one theme, rendered by WordPress and by this application and compared
+ * aspect by aspect. {@link RenderParityDbTest}, {@link SingularRenderParityDbTest} and {@link PageParityDbTest} each
+ * make one, with a folder of cases, a fixture set, a theme and an output folder of their own; this application builds
+ * one site per run, so a fixture set needs a run of its own.
  *
- * <p>Both runs read the one {@code render-parity-known-differences.txt}. A run asserts only the entries whose case-glob
- * matches one of its own cases (its run with a family filter, only the cases it runs), so an entry belongs to the
- * folder whose cases it matches. An entry whose case-glob matches cases of both folders, or of neither, fails both
- * runs. An entry that covers a comparison where both sides agree fails the run, and so does an entry of the run that
- * covers nothing, any other difference, and, without a filter, fewer comparisons than the run's minimum.
+ * <p>A case that renders markup ({@code do_blocks}, {@code the_content}) is compared on {@link #ASPECTS}; a
+ * {@code page} case on {@link #PAGE_ASPECTS}: the status, the head and the body of the page (each side's page taken
+ * through {@link PageNormalizer#withoutOpenGaps}, which removes the elements a later slice prints, then through the
+ * side's {@link RenderNormalizer.Session}), and the main query.
+ *
+ * <p>The known differences of a case are in the file of its mode: {@code render-parity-known-differences.txt} for the
+ * cases that render markup (labels of the core-blocks README), {@code page-parity-known-differences.txt} for the page
+ * cases (labels of the theme engine's README). A run asserts only the entries whose case-glob matches one of its own
+ * cases of the file's modes (its run with a family filter, only the cases it runs), so an entry belongs to the folder
+ * whose cases it matches. An entry whose case-glob matches such cases of two folders, or of none, fails every run. An
+ * entry that covers a comparison where both sides agree fails the run, and so does an entry of the run that covers
+ * nothing, any other difference, and, without a filter, fewer comparisons than the run's minimum.
  */
 final class RenderParityRun {
 
@@ -54,17 +63,29 @@ final class RenderParityRun {
             "mainQuery",
             "mailto");
 
+    /** The aspects compared for every case of the {@code page} mode. */
+    static final List<String> PAGE_ASPECTS = List.of("status", "head", "body", "mainQuery");
+
     /** The system property naming the case files to run: globs, comma-separated. */
     static final String FAMILY_FILTER = "render.parity.families";
 
     static final Path RESOURCES = Path.of("src", "test", "resources");
 
-    /** The known differences of every run. */
+    /** The known differences of every run's cases that render markup. */
     static final Path KNOWN = RESOURCES.resolve("render-parity-known-differences.txt");
 
-    /** The case folders of the runs, one per run; an entry of {@link #KNOWN} matches the cases of one of them. */
+    /** The known differences of every run's {@code page} cases. */
+    static final Path PAGE_KNOWN = RESOURCES.resolve("page-parity-known-differences.txt");
+
+    /** The folder of the default theme run's case files. */
+    static final Path PAGES_FOLDER = RESOURCES.resolve("render-cases-pages");
+
+    /** The case folders of the runs, one per run; an entry of a known differences file matches the cases of one. */
     static final List<Path> CASE_FOLDERS =
-            List.of(RESOURCES.resolve("render-cases"), RESOURCES.resolve("render-cases-singular"));
+            List.of(RESOURCES.resolve("render-cases"), RESOURCES.resolve("render-cases-singular"), PAGES_FOLDER);
+
+    /** The name a family filter matches to run the generated cases. */
+    static final String GENERATED_FAMILY = "generated";
 
     /** The theme this application's settings describe: the harness's classic theme. */
     static final String THEME = WordPressRenderSite.CLASSIC_THEME;
@@ -73,8 +94,10 @@ final class RenderParityRun {
 
     private final Path cases;
     private final String fixturesName;
+    private final String theme;
     private final int minimum;
     private final Path out;
+    private final Supplier<List<RenderCase>> generated;
 
     /** The known differences again, to find an entry that covers a comparison where both sides agree. */
     private ParitySkipList audit = ParitySkipList.empty();
@@ -82,14 +105,24 @@ final class RenderParityRun {
     private final List<String> masked = new ArrayList<>();
 
     /**
-     * A run of the case files of {@code cases}, each naming the fixture set {@code fixturesName} and the classic theme,
-     * with at least {@code minimum} comparisons when it runs them all, writing both sides' outputs to {@code out}.
+     * A run of the case files of {@code cases}, each naming the fixture set {@code fixturesName} and the theme
+     * {@code theme}, plus the cases {@code generated} gives (run after the files, as one more family named
+     * {@value #GENERATED_FAMILY}), with at least {@code minimum} comparisons when it runs them all, writing both sides'
+     * outputs to {@code out}.
      */
-    RenderParityRun(Path cases, String fixturesName, int minimum, Path out) {
+    RenderParityRun(
+            Path cases,
+            String fixturesName,
+            String theme,
+            int minimum,
+            Path out,
+            Supplier<List<RenderCase>> generated) {
         this.cases = cases;
         this.fixturesName = fixturesName;
+        this.theme = theme;
         this.minimum = minimum;
         this.out = out;
+        this.generated = generated;
     }
 
     Path cases() {
@@ -109,7 +142,7 @@ final class RenderParityRun {
                 .as("the render parity run (-Pwp-parity) needs php")
                 .isTrue();
         Optional<List<String>> filter = familyFilter();
-        List<RenderCases> files = caseFiles(filter);
+        List<RenderCases> files = new ArrayList<>(caseFiles(filter));
         assertThat(files)
                 .as(
                         "case files in %s%s",
@@ -118,10 +151,16 @@ final class RenderParityRun {
         for (RenderCases file : files) {
             // one fixture set per application: this side builds its site once, on a fresh database
             assertThat(file.fixturesName()).as("fixtures of every case file").isEqualTo(fixturesName);
-            assertThat(file.theme()).as("theme of every case file").isEqualTo(THEME);
+            assertThat(file.theme()).as("theme of every case file").isEqualTo(theme);
+        }
+        if (filter.isEmpty() || filter.get().stream().anyMatch(g -> CaseGlob.matches(g, GENERATED_FAMILY))) {
+            List<RenderCase> extra = generated.get();
+            if (!extra.isEmpty()) {
+                files.add(new RenderCases(fixturesName, files.get(0).fixtures(), theme, extra));
+            }
         }
         assertThat(entriesOfNoOrBothFolders())
-                .as("entries of %s whose case-glob matches the cases of no run or of both", KNOWN)
+                .as("entries of %s and %s whose case-glob matches the cases of no run or of two", KNOWN, PAGE_KNOWN)
                 .isEmpty();
         Files.createDirectories(out);
         Path known = knownDifferencesOf(files);
@@ -130,18 +169,16 @@ final class RenderParityRun {
         ParityRun run = new ParityRun("render-parity", ParitySkipList.load(known), out.resolve("failures.json"));
         ArrayNode dump = JSON.createArrayNode();
         try (WordPressRenderSite wordpress =
-                WordPressRenderSite.start(files.get(0).fixtures(), THEME)) {
+                WordPressRenderSite.start(files.get(0).fixtures(), theme)) {
             quarkword.build(files.get(0).fixtures(), wordpress.imageEditor());
+            quarkword.recordedSettings(wordpress.globalSettings());
             dump(
                     out.resolve("ids.json"),
                     JSON.createObjectNode()
                             .<ObjectNode>putPOJO("wordpress", wordpress.ids())
                             .putPOJO("quarkword", quarkword.ids()));
             for (RenderCases file : files) {
-                List<RenderCase> all = file.cases();
-                for (int from = 0; from < all.size(); from += WordPressRenderSite.MAX_BATCH) {
-                    List<RenderCase> batch =
-                            all.subList(from, Math.min(all.size(), from + WordPressRenderSite.MAX_BATCH));
+                for (List<RenderCase> batch : batches(file.cases())) {
                     Map<String, RenderResult> wp = wordpress.renderAll(batch);
                     for (RenderCase c : batch) {
                         RenderResult left = wp.get(c.id());
@@ -174,13 +211,38 @@ final class RenderParityRun {
         run.assertParity(filter.isPresent() ? 0 : minimum);
     }
 
-    /** Normalises both sides' outputs, each with its own session, and compares every aspect. */
+    /** The cases in batches of at most {@link WordPressRenderSite#MAX_BATCH} units, in order. */
+    static List<List<RenderCase>> batches(List<RenderCase> all) {
+        List<List<RenderCase>> batches = new ArrayList<>();
+        List<RenderCase> batch = new ArrayList<>();
+        int units = 0;
+        for (RenderCase c : all) {
+            int size = WordPressRenderSite.units(c);
+            if (!batch.isEmpty() && units + size > WordPressRenderSite.MAX_BATCH) {
+                batches.add(List.copyOf(batch));
+                batch.clear();
+                units = 0;
+            }
+            batch.add(c);
+            units += size;
+        }
+        if (!batch.isEmpty()) {
+            batches.add(List.copyOf(batch));
+        }
+        return batches;
+    }
+
+    /** Normalises both sides' outputs, each with its own session, and compares every aspect of the case's mode. */
     private void compare(
             ParityRun run, RenderCases file, RenderCase c, RenderResult wp, RenderResult qw, ArrayNode dump) {
         RenderNormalizer.Session left =
                 RenderNormalizer.session(file.fixtures(), c, wp.ids(), wp.renderedAtEpochSecond());
         RenderNormalizer.Session right =
                 RenderNormalizer.session(file.fixtures(), c, qw.ids(), qw.renderedAtEpochSecond());
+        if (RenderCase.PAGE.equals(c.mode())) {
+            comparePage(run, c, wp, qw, left, right, dump);
+            return;
+        }
         String wpHtml = left.html(wp.html());
         JsonNode wpState = left.json(RenderNormalizer.nonEmptyStores(wp.interactivityState()));
         JsonNode wpConfig = left.json(RenderNormalizer.nonEmptyStores(wp.interactivityConfig()));
@@ -244,6 +306,35 @@ final class RenderParityRun {
                 .put("mainQuery", qw.mainQuery());
     }
 
+    /** A page case: the status, the head and body without the open gaps, and the main query. */
+    private void comparePage(
+            ParityRun run,
+            RenderCase c,
+            RenderResult wp,
+            RenderResult qw,
+            RenderNormalizer.Session left,
+            RenderNormalizer.Session right,
+            ArrayNode dump) {
+        String wpPage = left.html(PageNormalizer.withoutOpenGaps(wp.html()));
+        String qwPage = right.html(PageNormalizer.withoutOpenGaps(qw.html()));
+        assertThat(wp.notices()).as("WordPress's notices of case %s", c.id()).isEmpty();
+        compare(run, c.id(), "status", Integer.toString(wp.status()), Integer.toString(qw.status()));
+        compare(run, c.id(), "head", PageNormalizer.head(wpPage), PageNormalizer.head(qwPage));
+        compare(run, c.id(), "body", PageNormalizer.body(wpPage), PageNormalizer.body(qwPage));
+        compare(run, c.id(), "mainQuery", wp.mainQuery(), qw.mainQuery());
+        ObjectNode one = dump.addObject();
+        one.put("case", c.id());
+        one.putObject("wordpress")
+                .put("status", wp.status())
+                .put("page", wpPage)
+                .put("mainQuery", wp.mainQuery())
+                .putPOJO("notices", wp.notices());
+        one.putObject("quarkword")
+                .put("status", qw.status())
+                .put("page", qwPage)
+                .put("mainQuery", qw.mainQuery());
+    }
+
     /** {@link ParityRun#compare}, recording a known difference that covers an equal comparison. */
     private void compare(ParityRun run, String caseId, String aspect, String wp, String qw) {
         if (audit.find(caseId, aspect).isPresent() && wp.equals(qw)) {
@@ -255,6 +346,16 @@ final class RenderParityRun {
     /** Every case file of the run, in name order; with a filter, only the files whose name matches one of its globs. */
     List<RenderCases> caseFiles(Optional<List<String>> filter) throws IOException {
         return caseFiles(cases, filter);
+    }
+
+    /** Every case of {@code folder}'s files, and the generated cases of the folder of the default theme's run. */
+    static List<RenderCase> allCases(Path folder) throws IOException {
+        List<RenderCase> all = new ArrayList<>();
+        caseFiles(folder, Optional.empty()).forEach(f -> all.addAll(f.cases()));
+        if (folder.equals(PAGES_FOLDER)) {
+            all.addAll(DefaultThemePatternCases.cases());
+        }
+        return all;
     }
 
     /** Every case file of {@code folder}, in name order; with a filter, only the files whose name matches it. */
@@ -295,17 +396,21 @@ final class RenderParityRun {
     }
 
     /**
-     * The known differences the run asserts: the entries whose case-glob matches a case of {@code files}, written to a
-     * file of the run's own. The entries of the other run's cases, and of the cases a filter leaves out, cover nothing
-     * in this run, and the {@code none} lines are never asserted.
+     * The known differences the run asserts: the entries of {@link #KNOWN} whose case-glob matches a case of
+     * {@code files} that renders markup, and those of {@link #PAGE_KNOWN} whose case-glob matches a page case of
+     * {@code files}, written to a file of the run's own. The entries of the other runs' cases, and of the cases a
+     * filter leaves out, cover nothing in this run, and the {@code none} lines are never asserted.
      */
     Path knownDifferencesOf(List<RenderCases> files) throws IOException {
-        List<String> ids = caseIds(files);
+        List<RenderCase> all = files.stream().flatMap(f -> f.cases().stream()).toList();
         StringBuilder kept = new StringBuilder();
-        for (String text : entries()) {
-            String caseGlob = caseGlob(text);
-            if (!caseGlob.equals("none") && ids.stream().anyMatch(id -> CaseGlob.matches(caseGlob, id))) {
-                kept.append(text).append('\n');
+        for (boolean pages : new boolean[] {false, true}) {
+            List<String> ids = idsOfMode(all, pages);
+            for (String text : entries(pages ? PAGE_KNOWN : KNOWN)) {
+                String caseGlob = caseGlob(text);
+                if (!caseGlob.equals("none") && ids.stream().anyMatch(id -> CaseGlob.matches(caseGlob, id))) {
+                    kept.append(text).append('\n');
+                }
             }
         }
         Files.createDirectories(out);
@@ -315,41 +420,49 @@ final class RenderParityRun {
     }
 
     /**
-     * The entries of {@link #KNOWN} (other than {@code none} lines) whose case-glob matches the cases of none of the
-     * {@link #CASE_FOLDERS}, or of more than one: such an entry would be asserted by no run, or by two.
+     * The entries (other than {@code none} lines) of {@link #KNOWN} whose case-glob matches the cases that render
+     * markup of none of the {@link #CASE_FOLDERS} (their generated cases included), or of more than one, and the
+     * entries of {@link #PAGE_KNOWN} for which the same holds of the page cases: such an entry would be asserted by
+     * no run, or by two.
      */
     static List<String> entriesOfNoOrBothFolders() throws IOException {
-        List<List<String>> idsByFolder = new ArrayList<>();
+        List<List<RenderCase>> casesByFolder = new ArrayList<>();
         for (Path folder : CASE_FOLDERS) {
-            idsByFolder.add(caseIds(caseFiles(folder, Optional.empty())));
+            casesByFolder.add(allCases(folder));
         }
         List<String> wrong = new ArrayList<>();
-        for (String text : entries()) {
-            String caseGlob = caseGlob(text);
-            if (caseGlob.equals("none")) {
-                continue;
-            }
-            long folders = idsByFolder.stream()
-                    .filter(ids -> ids.stream().anyMatch(id -> CaseGlob.matches(caseGlob, id)))
-                    .count();
-            if (folders != 1) {
-                wrong.add(text + " (matches the cases of " + folders + " folders)");
+        for (boolean pages : new boolean[] {false, true}) {
+            List<List<String>> idsByFolder =
+                    casesByFolder.stream().map(c -> idsOfMode(c, pages)).toList();
+            for (String text : entries(pages ? PAGE_KNOWN : KNOWN)) {
+                String caseGlob = caseGlob(text);
+                if (caseGlob.equals("none")) {
+                    continue;
+                }
+                long folders = idsByFolder.stream()
+                        .filter(ids -> ids.stream().anyMatch(id -> CaseGlob.matches(caseGlob, id)))
+                        .count();
+                if (folders != 1) {
+                    wrong.add(text + " (matches the " + (pages ? "page" : "markup") + " cases of " + folders
+                            + " folders)");
+                }
             }
         }
         return wrong;
     }
 
-    private static List<String> caseIds(List<RenderCases> files) {
-        return files.stream()
-                .flatMap(f -> f.cases().stream())
+    /** The ids of the page cases of {@code cases} when {@code pages}, else of the cases that render markup. */
+    static List<String> idsOfMode(List<RenderCase> cases, boolean pages) {
+        return cases.stream()
+                .filter(c -> RenderCase.PAGE.equals(c.mode()) == pages)
                 .map(RenderCase::id)
                 .toList();
     }
 
-    /** The entries of {@link #KNOWN}, stripped, without blank and comment lines. */
-    private static List<String> entries() throws IOException {
+    /** The entries of {@code file}, stripped, without blank and comment lines. */
+    static List<String> entries(Path file) throws IOException {
         List<String> entries = new ArrayList<>();
-        for (String line : Files.readAllLines(KNOWN, StandardCharsets.UTF_8)) {
+        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
             String text = line.strip();
             if (!text.isEmpty() && !text.startsWith("#")) {
                 entries.add(text);
@@ -358,7 +471,7 @@ final class RenderParityRun {
         return entries;
     }
 
-    private static String caseGlob(String entry) {
+    static String caseGlob(String entry) {
         int end = 0;
         while (end < entry.length() && !Character.isWhitespace(entry.charAt(end))) {
             end++;

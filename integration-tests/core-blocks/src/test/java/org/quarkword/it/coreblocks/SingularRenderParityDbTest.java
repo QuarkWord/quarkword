@@ -38,14 +38,13 @@ import org.quarkword.testing.wprenderparity.RenderCase;
 class SingularRenderParityDbTest {
 
     /**
-     * The green count less 1: the cases times the 10 aspects, for {@code f3-probe.json} (5), {@code f3-title.json} (15),
-     * {@code f3-content.json} (16, less its 15 known style differences), {@code f3-excerpt.json} (24, less its 4),
-     * {@code f3-date.json} (25), {@code f3-avatar.json} (19, less its 1), {@code f3-author.json} (18, less its 3),
+     * The green count less 1: the cases times the 10 aspects, for {@code f3-probe.json} (5), {@code f3-title.json}
+     * (15), {@code f3-content.json} (16, less its 15 known style differences), {@code f3-excerpt.json} (24, less its
+     * 4), {@code f3-date.json} (25), {@code f3-avatar.json} (19, less its 1), {@code f3-author.json} (18, less its 3),
      * {@code f3-featured.json} (21, less its 5), {@code f3-terms.json} (14, less its 1), {@code f3-navigation.json}
-     * (30, less its 1), {@code f3-time-to-read.json} (32, less its 2), {@code f3-breadcrumbs.json} (56, less its 3)
-     * and {@code f3-page.json} (2, less its 1).
-     * Each family's file raises it by its own
-     * cases times the aspects, less its known differences.
+     * (30, less its 1), {@code f3-time-to-read.json} (32, less its 2), {@code f3-breadcrumbs.json} (56, less its 3) and
+     * {@code f3-page.json} (2, less its 1). Each family's file raises it by its own cases times the aspects, less its
+     * known differences.
      */
     static final int MIN_COMPARISONS = 2733;
 
@@ -60,7 +59,8 @@ class SingularRenderParityDbTest {
     static final Path OUT = Path.of("target", "render-parity-singular");
 
     /** The run: the singular fixtures on the harness's classic theme. */
-    static final RenderParityRun RUN = new RenderParityRun(CASES, "singular", MIN_COMPARISONS, OUT);
+    static final RenderParityRun RUN =
+            new RenderParityRun(CASES, "singular", RenderParityRun.THEME, MIN_COMPARISONS, OUT, List::of);
 
     /** A database of the run's own: a Dev Services database is started for each distinct configuration. */
     public static class Profile implements QuarkusTestProfile {

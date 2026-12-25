@@ -7,9 +7,12 @@ import io.quarkus.arc.InstanceHandle;
 import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Inject;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,6 +37,8 @@ import org.quarkword.lib.wpstyleengine.StylesheetOptions;
 import org.quarkword.posts.PostPassCookie;
 import org.quarkword.posts.PostPasswords;
 import org.quarkword.posts.PostSnapshot;
+import org.quarkword.testing.wprenderparity.RenderCase;
+import org.quarkword.theme.runtime.ThemePageRenderer;
 
 /**
  * The front-end renderer of the render parity comparison: for the page of the case being run ({@link RenderCaseState})
@@ -41,8 +46,13 @@ import org.quarkword.posts.PostSnapshot;
  * WordPress's side renders it after {@code wp()}: {@code do_blocks}, or the {@code the_content} filters with the main
  * query's first post as the loop's post. It answers what the comparison reads as JSON: the html, the queued style,
  * script and script module handles, the interactivity state and config, the {@code block-supports} styles the render
- * stored, the footer markup it added, and the main query. Without a case it answers an empty page.
+ * stored, the footer markup it added, and the main query. A case of the {@code page} mode is answered by the theme
+ * engine's renderer ({@link ThemePageRenderer}), as WordPress's template loader answers it: the whole page as the html,
+ * the status it gives and the main query. Without a case it answers an empty page. It replaces the theme engine's
+ * renderer in this application (an alternative of priority 1).
  */
+@Alternative
+@Priority(1)
 @ApplicationScoped
 public class ParityFrontRenderer implements FrontRenderer {
 
@@ -71,6 +81,9 @@ public class ParityFrontRenderer implements FrontRenderer {
 
     @Inject
     RenderCaseState state;
+
+    @Inject
+    ThemePageRenderer pages;
 
     @Inject
     Pipeline pipeline;
@@ -106,6 +119,9 @@ public class ParityFrontRenderer implements FrontRenderer {
         Optional<RenderCaseState.Active> active = state.active();
         if (active.isEmpty()) {
             return new FrontAnswer(request.status(), Map.of(), new byte[0]);
+        }
+        if (active.get().mode().equals(RenderCase.PAGE)) {
+            return page(request, viewer, password);
         }
         Optional<MainQuery> main = scope.mainQuery();
         String html;
@@ -147,6 +163,24 @@ public class ParityFrontRenderer implements FrontRenderer {
                 "mainQuery",
                 main.map(query -> query.found() + " " + query.maxPages() + " " + query.paged())
                         .orElse("0 0 0"));
+        return answer(out);
+    }
+
+    /** A page case: the theme engine's page, its status and the main query. */
+    private FrontAnswer page(FrontRequest request, Viewer viewer, PasswordState password) {
+        FrontAnswer page = pages.render(request, viewer, password);
+        ObjectNode out = JSON.createObjectNode();
+        out.put("html", new String(page.body(), StandardCharsets.UTF_8));
+        out.put("status", page.status());
+        out.put(
+                "mainQuery",
+                scope.mainQuery()
+                        .map(query -> query.found() + " " + query.maxPages() + " " + query.paged())
+                        .orElse("0 0 0"));
+        return answer(out);
+    }
+
+    private static FrontAnswer answer(ObjectNode out) {
         byte[] body;
         try {
             body = JSON.writeValueAsBytes(out);

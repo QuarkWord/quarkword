@@ -1,0 +1,21 @@
+{
+  "fixtures": "base",
+  "theme": "qwclassic",
+  "cases": [
+    {
+      "id": "page-classic-front",
+      "title": "the front page of the classic theme, through the template loader",
+      "url": "/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "page-classic-not-found",
+      "title": "a path that names nothing on the classic theme, through the template loader",
+      "url": "/nope/",
+      "permalinkStructure": "/%year%/%monthnum%/%day%/%postname%/",
+      "markup": "",
+      "mode": "page"
+    }
+  ]
+}

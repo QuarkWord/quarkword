@@ -1,0 +1,24 @@
+{
+  "fixtures": "pages",
+  "theme": "twentytwentyfive",
+  "cases": [
+    {
+      "id": "pages-binding-format-loop",
+      "title": "the default theme's post format source in a query loop of ten posts",
+      "url": "/",
+      "markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":10,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"author\":\"\",\"search\":\"\",\"exclude\":[],\"sticky\":\"\",\"inherit\":false}} --><div class=\"wp-block-query\"><!-- wp:post-template --><!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"twentytwentyfive/format\"}}},\"fontSize\":\"small\"} --><p class=\"has-small-font-size\"></p><!-- /wp:paragraph --><!-- /wp:post-template --></div><!-- /wp:query -->"
+    },
+    {
+      "id": "pages-binding-format-top-level",
+      "title": "the post format source at the top level of a page without posts",
+      "url": "/nope/",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"twentytwentyfive/format\"}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    },
+    {
+      "id": "pages-binding-format-quote-single",
+      "title": "the post format source at the top level of a quote post's page",
+      "url": "/2026/01/03/a-quote/",
+      "markup": "<!-- wp:paragraph {\"metadata\":{\"bindings\":{\"content\":{\"source\":\"twentytwentyfive/format\"}}}} --><p>Saved</p><!-- /wp:paragraph -->"
+    }
+  ]
+}
