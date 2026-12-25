@@ -25,9 +25,9 @@ import org.quarkword.theme.PagePosition;
 import org.quarkword.theme.runtime.ThemeConfig;
 
 /**
- * WordPress's speculation rules ({@code wp_print_speculation_rules} at {@code wp_footer} priority 10, the first callback
- * of that priority): a visitor's page of a site with pretty permalinks tells the browser which same-site links it may
- * fetch ({@code prefetch}) or render ({@code prerender}) ahead. A logged-in viewer's page and a site whose
+ * WordPress's speculation rules ({@code wp_print_speculation_rules} at {@code wp_footer} priority 10, the first
+ * callback of that priority): a visitor's page of a site with pretty permalinks tells the browser which same-site links
+ * it may fetch ({@code prefetch}) or render ({@code prerender}) ahead. A logged-in viewer's page and a site whose
  * {@code permalink_structure} is empty print none.
  *
  * <p>The one {@code document} rule matches every link under the home path, except the paths of the site's

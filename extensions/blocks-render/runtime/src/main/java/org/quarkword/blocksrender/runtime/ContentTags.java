@@ -28,9 +28,9 @@ import org.quarkword.lib.wpkses.Kses;
  * attributes ({@link LoadingOptimization}) and {@code auto} in front of its sizes when it is lazy, and every iframe
  * without a {@code loading} attribute its loading attribute; content filtered in another context while
  * {@code the_content}'s {@code do_blocks} step renders ({@link ContentPass#inTheContent()}) gets no loading attributes,
- * as in WordPress, and is decided by {@code the_content}'s own pass. The tag is read as WordPress reads it, with substring
- * probes: {@code " width=\""} needs a space before it and double quotes, so a line feed before an attribute or single
- * quotes defeat a probe, and the attributes added go right after every {@code <img} of the tag text.
+ * as in WordPress, and is decided by {@code the_content}'s own pass. The tag is read as WordPress reads it, with
+ * substring probes: {@code " width=\""} needs a space before it and double quotes, so a line feed before an attribute
+ * or single quotes defeat a probe, and the attributes added go right after every {@code <img} of the tag text.
  *
  * <p>A tag text that occurs several times is processed once, at its first occurrence (it counts once towards the
  * lazy-loading threshold), and its result replaces every occurrence. As WordPress replaces each processed tag in the
@@ -200,7 +200,9 @@ public class ContentTags {
         return -1;
     }
 
-    /** Whether {@code needle} (lower case) is at {@code at}, ASCII letters in any case, as WordPress's pattern folds. */
+    /**
+     * Whether {@code needle} (lower case) is at {@code at}, ASCII letters in any case, as WordPress's pattern folds.
+     */
     private static boolean asciiMatch(String text, int at, String needle) {
         for (int i = 0; i < needle.length(); i++) {
             char c = text.charAt(at + i);

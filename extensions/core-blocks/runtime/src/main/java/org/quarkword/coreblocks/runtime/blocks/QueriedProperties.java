@@ -53,8 +53,8 @@ import org.quarkword.taxonomy.Terms;
  *       {@code user_level} keys never (no other site's membership is read while this site renders); {@code filter},
  *       {@code user_status}, {@code user_activation_key}, {@code user_firstname}, {@code user_lastname} and
  *       {@code user_url} never (QuarkWord stores no names or website); {@code description} and
- *       {@code user_description} when the biography is not empty; any other name is the user's meta of that key, and for the
- *       keys WordPress gives every user and QuarkWord does not store, WordPress's default ({@code nickname},
+ *       {@code user_description} when the biography is not empty; any other name is the user's meta of that key, and
+ *       for the keys WordPress gives every user and QuarkWord does not store, WordPress's default ({@code nickname},
  *       {@code rich_editing} and the like are not empty; {@code first_name}, {@code locale} and {@code use_ssl} are).
  *   <li>A post type ({@code WP_Post_Type}) is never asked: its queried id is 0, which no link matches.
  * </ul>

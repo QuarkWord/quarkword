@@ -137,8 +137,8 @@ public class BlockQueries {
     }
 
     /**
-     * The posts of {@code context}'s query at {@code page}, as {@link #custom} lists them, with the page size query-total
-     * counts them by, from one build of the query: the size the query runs with, or -1 when it takes a
+     * The posts of {@code context}'s query at {@code page}, as {@link #custom} lists them, with the page size
+     * query-total counts them by, from one build of the query: the size the query runs with, or -1 when it takes a
      * {@code posts_per_page} option of -1 (every post), as WordPress's {@code posts_per_page} keeps it.
      */
     public Counted counted(BlockRenderContext context, long page) {

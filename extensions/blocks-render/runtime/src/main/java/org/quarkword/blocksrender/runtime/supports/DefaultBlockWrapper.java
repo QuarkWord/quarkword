@@ -248,7 +248,9 @@ public class DefaultBlockWrapper implements BlockWrapper {
         }
     }
 
-    /** PCRE's {@code \s} without the {@code u} flag: space, tab, line feed, vertical tab, form feed, carriage return. */
+    /**
+     * PCRE's {@code \s} without the {@code u} flag: space, tab, line feed, vertical tab, form feed, carriage return.
+     */
     private static boolean isPcreSpace(char ch) {
         return ch == ' ' || ch == '\t' || ch == '\n' || ch == 0x0B || ch == '\f' || ch == '\r';
     }

@@ -21,19 +21,19 @@ import org.quarkword.lib.wpstyleengine.StyleEngine;
 /**
  * The stylesheet of a block's own presets ({@code settings} attribute of a block whose type supports
  * {@code __experimentalSettings}): the variables part and the presets part WordPress 7.1.3 prints for it, scoped to the
- * block's presets class. Both parts are scoped as a descendant {@code :root}, as WordPress scopes them, so they match no
- * element.
+ * block's presets class. Both parts are scoped as a descendant {@code :root}, as WordPress scopes them, so they match
+ * no element.
  *
  * <p>The kinds, in the order their variables print: aspect ratios, colour palette, gradients, font sizes (the value of
- * {@link FluidTypography#fontSizeValue}, where only a preset's own {@code fluid} turns fluid sizes on), font families, spacing sizes, shadows, border radius
- * sizes and dimension sizes. Duotone presets print nothing. Each kind's presets are read from the origins
- * {@code default}, {@code blocks}, {@code theme} and {@code custom}, in that order (a list or a map of entries each);
- * a later entry with the same kebab-case slug replaces an earlier one in place. An entry is kept when it is an object
- * whose {@code name} is text that HTML escaping leaves unchanged, whose {@code slug} is text of ASCII letters, digits,
- * {@code _} and {@code -} only, and whose value passes {@code safecss_filter_attr} as a declaration of each CSS property
- * the kind styles (the entry is dropped when the filter leaves nothing). The presets of a registered block under
- * {@code settings.blocks} are scoped to that block's selector inside the scope, except the variables of a kind whose
- * feature has a selector on the block type, which print unscoped under that selector.
+ * {@link FluidTypography#fontSizeValue}, where only a preset's own {@code fluid} turns fluid sizes on), font families,
+ * spacing sizes, shadows, border radius sizes and dimension sizes. Duotone presets print nothing. Each kind's presets
+ * are read from the origins {@code default}, {@code blocks}, {@code theme} and {@code custom}, in that order (a list or
+ * a map of entries each); a later entry with the same kebab-case slug replaces an earlier one in place. An entry is
+ * kept when it is an object whose {@code name} is text that HTML escaping leaves unchanged, whose {@code slug} is text
+ * of ASCII letters, digits, {@code _} and {@code -} only, and whose value passes {@code safecss_filter_attr} as a
+ * declaration of each CSS property the kind styles (the entry is dropped when the filter leaves nothing). The presets
+ * of a registered block under {@code settings.blocks} are scoped to that block's selector inside the scope, except the
+ * variables of a kind whose feature has a selector on the block type, which print unscoped under that selector.
  *
  * <p>Deliberate difference: an entry whose value or slug holds <code>{</code>, <code>}</code> or {@code ;} is dropped
  * as well, so a preset value cannot end the rule and add rules of its own; WordPress prints it. A CSS escape of one of
@@ -158,11 +158,12 @@ public final class PresetStylesheet {
      * The CSS of {@code settings} scoped to {@code scope} (a class selector such as {@code .wp-settings-<md5>}). The
      * nodes are the settings themselves, scoped as {@code <scope> :root}, then each registered block of
      * {@code settings.blocks}, scoped as {@code <scope> <block selector>}. First the variables rules of every node
-     * ({@code <selector>{--wp--preset--…: …;}}, each when a kept preset declares a variable in it): a block node's
-     * scoped rule, then, for the kinds whose feature has a selector on the block type ({@code selectors.<feature>},
-     * text or a map's {@code root}), one rule per distinct selector text, unscoped, in the order the kinds first use
-     * it. Then every node's class rules on its scoped selector
-     * ({@code :where(<selector>).has-<slug>-<suffix>{<property>: var(…) !important;}}); empty when nothing is kept.
+     * ({@code <selector>{--wp--preset--\u2026: \u2026;}}, each when a kept preset declares a variable in it): a block
+     * node's scoped rule, then, for the kinds whose feature has a selector on the block type
+     * ({@code selectors.<feature>}, text or a map's {@code root}), one rule per distinct selector text, unscoped, in
+     * the order the kinds first use it. Then every node's class rules on its scoped selector
+     * ({@code :where(<selector>).has-<slug>-<suffix>{<property>: var(\u2026) !important;}}); empty when nothing is
+     * kept.
      */
     public String css(String scope, JsonNode settings) {
         Objects.requireNonNull(scope, "scope");

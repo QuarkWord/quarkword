@@ -30,12 +30,12 @@ import org.quarkword.posts.PostSnapshot;
  *       post's password form while its password is required. It is counted with the time-to-read counter
  *       ({@link ReadingTime#count}) in the site's word count type, {@code words} for English.
  *   <li>{@code displayMode} {@code time} (the default) writes minutes at {@code averageReadingSpeed} words a minute
- *       (189 by default): with a truthy {@code displayAsRange} (the default) {@code min–max minutes}, where the bounds
- *       are the minutes times 0.8 and times 1.2, and the upper bound is one more than the lower when both are equal;
- *       otherwise {@code n minute} or {@code n minutes}. Each number is rounded half away from zero, cast with PHP's
- *       {@code (int)} (a value beyond the integer range wraps, an infinite one is 0) and raised to at least 1, and is
- *       written without a thousands separator. A speed PHP reads as zero ({@code 0}, {@code 0.0}, {@code "0"}, or a
- *       number too small for a double) counts as absent, so the default applies; WordPress stops the page with a
+ *       (189 by default): with a truthy {@code displayAsRange} (the default) {@code min\u2013max minutes}, where the
+ *       bounds are the minutes times 0.8 and times 1.2, and the upper bound is one more than the lower when both are
+ *       equal; otherwise {@code n minute} or {@code n minutes}. Each number is rounded half away from zero, cast with
+ *       PHP's {@code (int)} (a value beyond the integer range wraps, an infinite one is 0) and raised to at least 1,
+ *       and is written without a thousands separator. A speed PHP reads as zero ({@code 0}, {@code 0.0}, {@code "0"},
+ *       or a number too small for a double) counts as absent, so the default applies; WordPress stops the page with a
  *       division by zero. A negative speed gives negative minutes, raised to 1.
  *   <li>{@code displayMode} {@code words} writes {@code n word} or {@code n words} ({@code n character(s)} under a
  *       character count type), the number with a thousands separator. Any other mode writes an empty {@code <div>}.
@@ -151,7 +151,7 @@ public class PostTimeToReadRenderer implements BlockRenderer {
             // overflow
             high = low + 1;
         }
-        return low + "–" + high + " minutes";
+        return low + "\u2013" + high + " minutes";
     }
 
     /**
@@ -177,7 +177,9 @@ public class PostTimeToReadRenderer implements BlockRenderer {
         return Math.copySign(whole, value);
     }
 
-    /** The count text: {@code n word(s)}, or {@code n character(s)} for a character type, with a thousands separator. */
+    /**
+     * The count text: {@code n word(s)}, or {@code n character(s)} for a character type, with a thousands separator.
+     */
     static String countText(int count, WordCountType type) {
         String number = thousands(count);
         if (type == WordCountType.WORDS) {

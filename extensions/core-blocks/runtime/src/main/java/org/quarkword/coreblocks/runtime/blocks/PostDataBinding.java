@@ -145,7 +145,9 @@ public class PostDataBinding implements BlockBindingSource {
                 site.options().string("timezone_string", ""), site.options().string("gmt_offset", ""));
     }
 
-    /** The field the arguments name: {@code field}, else the legacy {@code key}, each when not empty as PHP reads it. */
+    /**
+     * The field the arguments name: {@code field}, else the legacy {@code key}, each when not empty as PHP reads it.
+     */
     private static Optional<String> field(ObjectNode args) {
         JsonNode field = args.get("field");
         if (!PhpValues.truthy(field)) {

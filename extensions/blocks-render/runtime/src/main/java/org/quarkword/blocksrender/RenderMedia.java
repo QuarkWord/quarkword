@@ -136,7 +136,9 @@ public interface RenderMedia {
          */
         Optional<ImageSource> image();
 
-        /** {@link #image()} at {@code thumbnail}; WordPress writes the track's {@code thumb} only when it is present. */
+        /**
+         * {@link #image()} at {@code thumbnail}; WordPress writes the track's {@code thumb} only when it is present.
+         */
         Optional<ImageSource> thumb();
 
         /**

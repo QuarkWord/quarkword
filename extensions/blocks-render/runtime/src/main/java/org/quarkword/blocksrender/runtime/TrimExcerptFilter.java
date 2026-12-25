@@ -34,16 +34,16 @@ import org.quarkword.posts.ContentPages;
  * {@code get_the_content('')} gives it with the request's main query setting the post up, whatever loop the post comes
  * from (the main query's content page, and the whole page with the more tag written as its {@code <span>} when the
  * post is the main query's queried single post or page, or has several pages and the page is above 1; else, and
- * without a main query, the teaser of the first page, {@link PostTeaser}; no more link either way), the registered shortcodes stripped, the blocks reduced
- * ({@link ExcerptBlocks}), the footnote markers removed, then the {@code the_content} chain without {@code do_blocks}
- * and {@code wp_filter_content_tags}, so block content keeps {@code wpautop}; every {@code ]]>} becomes
- * {@code ]]&gt;}, and the text is trimmed to the context's excerpt length (WordPress's 55 words when none is given)
- * with {@code " [&hellip;]"}. The post is the context's, else the scope's current post, and it is the current post
- * while the excerpt is generated. Without any post a blank excerpt is generated from no content, as WordPress does: it
- * comes out empty, or as the "more" text alone for a negative length. A password-protected post is the caller's
- * business: WordPress's {@code get_the_excerpt()} answers its fixed text before this filter runs, and its REST API
- * hides the rendered excerpt. When the formatting library stops at one of its limits (WordPress has none and runs out
- * of memory), the excerpt is returned as it arrived, with a warning.
+ * without a main query, the teaser of the first page, {@link PostTeaser}; no more link either way), the registered
+ * shortcodes stripped, the blocks reduced ({@link ExcerptBlocks}), the footnote markers removed, then the
+ * {@code the_content} chain without {@code do_blocks} and {@code wp_filter_content_tags}, so block content keeps
+ * {@code wpautop}; every {@code ]]>} becomes {@code ]]&gt;}, and the text is trimmed to the context's excerpt length
+ * (WordPress's 55 words when none is given) with {@code " [&hellip;]"}. The post is the context's, else the scope's
+ * current post, and it is the current post while the excerpt is generated. Without any post a blank excerpt is
+ * generated from no content, as WordPress does: it comes out empty, or as the "more" text alone for a negative length.
+ * A password-protected post is the caller's business: WordPress's {@code get_the_excerpt()} answers its fixed text
+ * before this filter runs, and its REST API hides the rendered excerpt. When the formatting library stops at one of its
+ * limits (WordPress has none and runs out of memory), the excerpt is returned as it arrived, with a warning.
  */
 @ApplicationScoped
 @Priority(WordPressPriority.BASE - WordPressPriority.SUB_ORDERS * 10 - 0)

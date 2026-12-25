@@ -134,7 +134,9 @@ public final class CustomCssProcessor {
         return out.toString();
     }
 
-    /** WordPress's {@code append_to_selector}: {@code toAppend} after each selector of the list, {@code ", "}-joined. */
+    /**
+     * WordPress's {@code append_to_selector}: {@code toAppend} after each selector of the list, {@code ", "}-joined.
+     */
     static String append(String selector, String toAppend) {
         StringBuilder out = new StringBuilder();
         for (String part : splitSelectors(selector, false)) {

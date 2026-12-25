@@ -27,7 +27,7 @@ import org.quarkword.lib.wpkses.Kses;
  *   <li>The playlist takes its id from the request's {@code wp_unique_id} counter ({@code playlist-N}) first, even
  *       when it then writes nothing.
  *   <li>Its tracks are its own {@code core/playlist-track} blocks whose {@code id} PHP does not call empty, numbered
- *       {@code track-0}, {@code track-1}, … in order; tracks nested deeper, or other blocks, do not count. With no
+ *       {@code track-0}, {@code track-1}, \u2026 in order; tracks nested deeper, or other blocks, do not count. With no
  *       track it writes nothing and queues nothing.
  *   <li>Otherwise it queues {@code @wordpress/block-library/playlist/view} and adds each track to the interactivity
  *       state {@code core/playlist} under {@code playlists.<id>.tracks}: {@code url} and {@code image} through
@@ -37,12 +37,12 @@ import org.quarkword.lib.wpkses.Kses;
  *   <li>WordPress's waveform player element goes right after the first {@code <figure} text of the markup up to the
  *       next {@code >} (wherever it stands, as WordPress's regular expression finds it), with the
  *       {@code waveformColor}, {@code waveformGradient}, {@code waveformBackgroundColor} and
- *       {@code waveformBackgroundGradient} that are set as {@code data-waveform-player-*} attributes, attribute-escaped.
- *       WordPress inserts it with {@code preg_replace}, so a back-reference in those values ({@code $2}, {@code \3},
- *       {@code ${4}}) is replaced by nothing and a backslash before a backslash or a dollar is dropped, as here; a
- *       back-reference to the whole match writes the figure tag attribute-escaped, where WordPress writes it raw;
- *       a value whose references would write more than the larger of 16 MiB and 64 × the markup is left out, with a
- *       warning, where WordPress runs out of memory (D83).
+ *       {@code waveformBackgroundGradient} that are set as {@code data-waveform-player-*} attributes,
+ *       attribute-escaped. WordPress inserts it with {@code preg_replace}, so a back-reference in those values
+ *       ({@code $2}, {@code \3}, {@code ${4}}) is replaced by nothing and a backslash before a backslash or a dollar is
+ *       dropped, as here; a back-reference to the whole match writes the figure tag attribute-escaped, where WordPress
+ *       writes it raw; a value whose references would write more than the larger of 16 MiB and 64 \u00d7 the markup is
+ *       left out, with a warning, where WordPress runs out of memory (D83).
  *   <li>The first {@code figure} element gets {@code data-wp-interactive="core/playlist"} and a {@code data-wp-context}
  *       (the id, the first track, the tracks, {@code waveformStyle}, {@code showPlayButtonArtwork} as PHP reads it and
  *       the labels); after it, the first elements of class {@code wp-block-playlist-track__button}, one per track, get
@@ -88,7 +88,7 @@ public class PlaylistRenderer implements BlockRenderer {
 
     /**
      * The waveform values' characters a playlist may write, at least: the larger of this and
-     * {@link #EXPANSION_FACTOR} × its markup, as the shortcode block bounds {@code wpautop}.
+     * {@link #EXPANSION_FACTOR} \u00d7 its markup, as the shortcode block bounds {@code wpautop}.
      */
     static final long MIN_EXPANSION_BUDGET = 16L << 20;
 

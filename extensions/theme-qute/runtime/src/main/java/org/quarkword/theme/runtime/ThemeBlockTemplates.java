@@ -55,9 +55,10 @@ import org.quarkword.theme.ThemeRegistry;
  * {@code category-{slug}}, {@code tag-{slug}} and {@code taxonomy-{taxonomy}-{slug}} the object's name after its
  * kind ({@code Post: First post}, {@code Page: About}, {@code Author: Jane Doe}, {@code Category: News},
  * {@code Genre: Sci-Fi &amp; more}), or {@code Not found: Post (slug)} and {@code Deleted author: nicename} when it is
- * missing; an author is a user of the current site who can {@code edit_posts}, anyone else is missing. Posts count only when published; names are the stored ones, unescaped; a type or taxonomy that is not
- * registered leaves the title as stored. With several types matching a {@code single-} slug, the types are tried in
- * registration order and the first whose post is found wins; with none found, the last one names the missing post.
+ * missing; an author is a user of the current site who can {@code edit_posts}, anyone else is missing. Posts count only
+ * when published; names are the stored ones, unescaped; a type or taxonomy that is not registered leaves the title as
+ * stored. With several types matching a {@code single-} slug, the types are tried in registration order and the first
+ * whose post is found wins; with none found, the last one names the missing post.
  */
 @ApplicationScoped
 public class ThemeBlockTemplates implements BlockTemplates {

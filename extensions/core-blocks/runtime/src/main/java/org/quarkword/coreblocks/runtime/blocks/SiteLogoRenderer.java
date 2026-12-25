@@ -23,8 +23,8 @@ import org.quarkword.blocksrender.supports.BlockWrapper;
  *   <li>Nothing is written, and no style is queued, when there is no logo.
  *   <li>A {@code width} that is not empty as PHP reads it rescales the shown file: the width is the value and the
  *       height PHP's {@code (int)} of the value divided by the file's width-to-height ratio, both in floating point;
- *       each is written as WordPress's {@code absint} leaves it ({@code -120} writes 120; a width whose {@code (int)} is
- *       the least 64-bit integer stays negative). A file without stored dimensions is not rescaled.
+ *       each is written as WordPress's {@code absint} leaves it ({@code -120} writes 120; a width whose {@code (int)}
+ *       is the least 64-bit integer stays negative). A file without stored dimensions is not rescaled.
  *   <li>A falsy {@code isLink} writes the image without the link, except when the image holds a line feed (in its
  *       alternative text), where WordPress's removal pattern fails and the link stays, {@code aria-current} included
  *       and the new-tab attributes left out (a span on the home page stays); a {@code linkTarget} of exactly

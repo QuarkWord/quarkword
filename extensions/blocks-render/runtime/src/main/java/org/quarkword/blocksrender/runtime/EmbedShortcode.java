@@ -37,7 +37,7 @@ import org.quarkword.posts.OEmbedCachePosts;
  *   <li>The URL is the content, else a non-empty {@code src}; an empty one gives {@code ""}. {@code &amp;} in it
  *       becomes {@code &}.
  *   <li>The attributes are the shortcode's merged over the embed defaults: the theme's content width (500 when it has
- *       none or 0) and {@code min(ceil(width × 1.5), 1000)}, as PHP integers; the shortcode's values stay strings.
+ *       none or 0) and {@code min(ceil(width \u00d7 1.5), 1000)}, as PHP integers; the shortcode's values stay strings.
  *   <li>The embed handlers come first ({@link EmbedHandlers#matchInContent}): an audio or video file URL gives the
  *       shortcode text the later {@code do_shortcode} renders (the video's dimensions when the shortcode gave both,
  *       through PHP's integer cast); a YouTube embed URL gives autoembed's answer for its watch URL. Nothing of it is
@@ -153,7 +153,9 @@ public class EmbedShortcode {
         cache.flush();
     }
 
-    /** {@code autoembed(content)}: the URLs alone on a line or in a paragraph embedded, unknown ones left as written. */
+    /**
+     * {@code autoembed(content)}: the URLs alone on a line or in a paragraph embedded, unknown ones left as written.
+     */
     public String autoembed(String content) {
         return AutoEmbed.apply(content, url -> embed(ShortcodeAttributes.empty(), url, false));
     }

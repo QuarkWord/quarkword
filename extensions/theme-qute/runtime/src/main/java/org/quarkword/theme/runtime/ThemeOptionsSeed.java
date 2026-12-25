@@ -53,7 +53,9 @@ public class ThemeOptionsSeed {
         seedEverySite();
     }
 
-    /** Every existing site without a {@code stylesheet} option gets the default theme, each in a transaction of its own. */
+    /**
+     * Every existing site without a {@code stylesheet} option gets the default theme, each in a transaction of its own.
+     */
     public void seedEverySite() {
         List<SiteId> all = QuarkusTransaction.requiringNew()
                 .call(() -> sites.findAll(Sort.by("id")).list().stream()

@@ -31,7 +31,7 @@ import org.quarkword.lib.wpkses.Kses;
  *       scheme as {@code parse_url} reads it, unless it starts with {@code //} or {@code #}. That check runs on the
  *       {@code mailto:} link too, as in WordPress: when the address starts with one to five digits and a {@code /}
  *       that are written as they are, {@code parse_url} reads {@code mailto} as a host, and the link becomes
- *       {@code https://mailto:…}.
+ *       {@code https://mailto:\u2026}.
  *   <li>The icon and the name are the service's from the table ({@link SocialServices}), keyed exactly; a service the
  *       table does not know gets the share icon and name. A missing service is {@code Icon}. The text is the label
  *       trimmed with PHP's {@code trim}, or the name when that is empty as PHP reads it, HTML-escaped; it is a
@@ -40,8 +40,8 @@ import org.quarkword.lib.wpkses.Kses;
  *       wrapper), then the context's {@code iconColor} and {@code iconBackgroundColor} as given; its inline style is
  *       the context's {@code iconColorValue} and {@code iconBackgroundColorValue} as given.
  *   <li>With the context's {@code openInNewTab} the link gets {@code rel} (the saved {@code rel} and
- *       {@code noopener nofollow}, trimmed) and {@code target="_blank"}; otherwise a saved {@code rel} that is not empty
- *       is set, trimmed. They are written by the HTML tag processor, so they come before {@code href}.
+ *       {@code noopener nofollow}, trimmed) and {@code target="_blank"}; otherwise a saved {@code rel} that is not
+ *       empty is set, trimmed. They are written by the HTML tag processor, so they come before {@code href}.
  * </ul>
  */
 @ApplicationScoped
@@ -90,7 +90,7 @@ public class SocialLinkRenderer implements BlockRenderer {
         if (isEmail(url)) {
             url = "mailto:" + AntiSpamBot.of(renders.scope()).encode(url);
         }
-        // a second check, on the mailto: link too: parse_url reads "mailto:1/…" as a host and a port
+        // a second check, on the mailto: link too: parse_url reads "mailto:1/\u2026" as a host and a port
         if (!hasScheme(url) && !url.startsWith("//") && !url.startsWith("#")) {
             url = "https://" + url;
         }

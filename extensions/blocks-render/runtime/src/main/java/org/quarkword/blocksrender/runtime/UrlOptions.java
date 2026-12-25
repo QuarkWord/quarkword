@@ -21,9 +21,9 @@ public final class UrlOptions {
     }
 
     /**
-     * WordPress's {@code set_url_scheme} for a site URL (or a link built from one): PHP's {@code trim}, {@code http:} before a URL that starts
-     * with {@code //}, then a leading scheme of ASCII letters, digits and underscores followed by {@code ://} replaced
-     * by {@code https} when {@code secure}, else {@code http}; any other text keeps its start.
+     * WordPress's {@code set_url_scheme} for a site URL (or a link built from one): PHP's {@code trim}, {@code http:}
+     * before a URL that starts with {@code //}, then a leading scheme of ASCII letters, digits and underscores followed
+     * by {@code ://} replaced by {@code https} when {@code secure}, else {@code http}; any other text keeps its start.
      */
     public static String withScheme(String url, boolean secure) {
         Objects.requireNonNull(url, "url");

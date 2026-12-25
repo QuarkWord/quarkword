@@ -27,11 +27,12 @@ import org.quarkword.blocksrender.supports.BlockWrapper;
  *       above it. Its address is {@code get_pagenum_link} of that page, and its label is written as
  *       {@code get_next_posts_link} writes it ({@link PaginationLinks#postsLinkLabel}).
  *   <li>Otherwise the custom query's page is read from its page key ({@link QueryContext}). When {@code pages} is 0 or
- *       above the page, the block's query runs ({@link BlockQueries}); with a page count that is neither 0 nor the page,
- *       the link goes to {@code page + 1} (a float as PHP prints it past the largest integer) on the request's own
- *       address ({@link PaginationLinks#customLink}).
- *   <li>The link is {@code <a href="…" wrapper attributes>label</a>}; with a truthy context {@code enhancedPagination}
- *       it gets the client-navigation directives ({@link PaginationLinks#enhanced}). No link renders {@code ""}.
+ *       above the page, the block's query runs ({@link BlockQueries}); with a page count that is neither 0 nor the
+ *       page, the link goes to {@code page + 1} (a float as PHP prints it past the largest integer) on the request's
+ *       own address ({@link PaginationLinks#customLink}).
+ *   <li>The link is {@code <a href="\u2026" wrapper attributes>label</a>}; with a truthy context
+ *       {@code enhancedPagination} it gets the client-navigation directives ({@link PaginationLinks#enhanced}). No link
+ *       renders {@code ""}.
  * </ul>
  */
 @ApplicationScoped

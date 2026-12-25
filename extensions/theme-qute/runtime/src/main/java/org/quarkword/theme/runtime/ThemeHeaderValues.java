@@ -147,8 +147,9 @@ public final class ThemeHeaderValues {
     /**
      * The sanitised headers in {@link #STYLE_HEADERS} order, without Tags (see {@link #tags()}): Name and Status keep
      * only {@code abbr}, {@code acronym}, {@code code}, {@code em} and {@code strong}, and a Status header that is
-     * empty or {@code 0} as written is {@code publish} (one that holds only removed tags stays empty); Author and Description also keep links; the URIs are sanitised as URLs; Version and the
-     * Requires and Update headers lose their tags; Template, Text Domain and Domain Path are as written.
+     * empty or {@code 0} as written is {@code publish} (one that holds only removed tags stays empty); Author and
+     * Description also keep links; the URIs are sanitised as URLs; Version and the Requires and Update headers lose
+     * their tags; Template, Text Domain and Domain Path are as written.
      */
     public Map<String, String> get() {
         return get;

@@ -19,7 +19,10 @@ public final class CachedOptionReads {
     private final OptionStore store;
     private final Instance<RequestOptionCache> cache;
 
-    /** Reads through {@code cache} when a request is active, else from {@code store}; a null cache always reads the store. */
+    /**
+     * Reads through {@code cache} when a request is active, else from {@code store}; a null cache always reads the
+     * store.
+     */
     public CachedOptionReads(OptionStore store, Instance<RequestOptionCache> cache) {
         this.store = Objects.requireNonNull(store, "store");
         this.cache = cache;

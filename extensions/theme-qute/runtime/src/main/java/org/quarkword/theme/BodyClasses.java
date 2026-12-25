@@ -428,8 +428,8 @@ public class BodyClasses {
     }
 
     /**
-     * PHP's {@code preg_split('#\s+#', extra)} for a text PHP does not read as empty: pieces between runs of space, tab,
-     * line feed, vertical tab, form feed and carriage return, with an empty piece before a leading run and after a
+     * PHP's {@code preg_split('#\s+#', extra)} for a text PHP does not read as empty: pieces between runs of space,
+     * tab, line feed, vertical tab, form feed and carriage return, with an empty piece before a leading run and after a
      * trailing one; nothing for {@code ""} and {@code 0}.
      */
     static List<String> splitExtra(String extra) {

@@ -33,7 +33,8 @@ import org.quarkword.lib.wphtml.TokenType;
  *   <li>When the {@code caption} attribute is empty as PHP reads it and the next {@code figcaption} after the
  *       {@code img} holds nothing but comments up to its closing tag, that {@code figcaption} is cut, from its opening
  *       tag through its closing tag. The cut is made on the real {@code figcaption} of the markup the earlier steps
- *       wrote; WordPress measures it before those steps and cuts elsewhere when one of them changed the markup's length.
+ *       wrote; WordPress measures it before those steps and cuts elsewhere when one of them changed the markup's
+ *       length.
  *   <li>The lightbox decision for this image is recorded ({@link ImageRenders}): a saved {@code lightbox} attribute
  *       that is set wins, otherwise the theme's {@code core/image} lightbox setting; the lightbox applies when that
  *       setting's {@code enabled} is the boolean {@code true} and the prepared {@code linkDestination} is missing or
@@ -41,8 +42,8 @@ import org.quarkword.lib.wphtml.TokenType;
  *       queued, and {@link ImageLightboxFilter} rebuilds the image after the output filters of priority 10.
  * </ol>
  *
- * The block's style is queued by the pipeline. The classic theme's outer container and duotone come from blocks-render's
- * {@code render_block_core/image} filters.
+ * The block's style is queued by the pipeline. The classic theme's outer container and duotone come from
+ * blocks-render's {@code render_block_core/image} filters.
  */
 @ApplicationScoped
 public class ImageRenderer implements BlockRenderer {

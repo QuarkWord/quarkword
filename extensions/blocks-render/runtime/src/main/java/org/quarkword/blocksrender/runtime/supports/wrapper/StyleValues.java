@@ -42,7 +42,9 @@ final class StyleValues {
         return styles;
     }
 
-    /** The support's answer: {@code class} (the engine's class names) and {@code style} (its CSS), each when non-empty. */
+    /**
+     * The support's answer: {@code class} (the engine's class names) and {@code style} (its CSS), each when non-empty.
+     */
     static Map<String, String> classAndStyle(String classes, String css) {
         Map<String, String> out = new LinkedHashMap<>(2);
         if (!classes.isEmpty()) {

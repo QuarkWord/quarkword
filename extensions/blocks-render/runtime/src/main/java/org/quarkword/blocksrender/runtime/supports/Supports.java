@@ -22,10 +22,10 @@ public final class Supports {
 
     /**
      * {@code block_has_support(type, feature, default)}: for an unregistered block, {@code dflt}; a one-element path
-     * is a key of {@code supports} ({@code isset}: missing or {@code null} gives {@code dflt}); a longer path walks into
-     * it, through objects by key and through lists by a canonical integer step ({@code _wp_array_get}): a missing step
-     * gives {@code dflt}, a {@code null} value at the end of a longer path is not support whatever the default. The
-     * feature is supported only when the value found is exactly {@code true} or any array (a JSON array or object,
+     * is a key of {@code supports} ({@code isset}: missing or {@code null} gives {@code dflt}); a longer path walks
+     * into it, through objects by key and through lists by a canonical integer step ({@code _wp_array_get}): a missing
+     * step gives {@code dflt}, a {@code null} value at the end of a longer path is not support whatever the default.
+     * The feature is supported only when the value found is exactly {@code true} or any array (a JSON array or object,
      * even empty): {@code 1}, {@code "true"} and {@code false} are not support.
      */
     public static boolean hasSupport(Optional<BlockType> type, List<String> path, boolean dflt) {
@@ -75,7 +75,9 @@ public final class Supports {
         return node.isContainerNode() || (node.isBoolean() && node.booleanValue());
     }
 
-    /** The position a PHP string key addresses in a list: canonical decimal text ({@code 0}, no leading zero), else -1. */
+    /**
+     * The position a PHP string key addresses in a list: canonical decimal text ({@code 0}, no leading zero), else -1.
+     */
     private static int listIndex(String step) {
         if (step.isEmpty() || step.length() > 9 || (step.length() > 1 && step.charAt(0) == '0')) {
             return -1;

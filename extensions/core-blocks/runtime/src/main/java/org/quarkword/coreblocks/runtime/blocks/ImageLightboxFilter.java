@@ -27,9 +27,9 @@ import org.quarkword.lib.wphtml.HtmlSpan;
 import org.quarkword.lib.wphtml.HtmlTagProcessor;
 
 /**
- * WordPress's image lightbox, its {@code render_block_core/image} filter at priority 15 (after the classic theme's outer
- * container and duotone at 10). It acts only on an image whose render turned the lightbox on ({@link ImageRenders}), in
- * this order:
+ * WordPress's image lightbox, its {@code render_block_core/image} filter at priority 15 (after the classic theme's
+ * outer container and duotone at 10). It acts only on an image whose render turned the lightbox on
+ * ({@link ImageRenders}), in this order:
  *
  * <ol>
  *   <li>Without a {@code figure}, or without an {@code img} after the first one, the output stays as it is.
@@ -37,26 +37,26 @@ import org.quarkword.lib.wphtml.HtmlTagProcessor;
  *       and {@code Next}.
  *   <li>The facts of the image, read as saved: the {@code img}'s {@code alt}, {@code class} and {@code style} and the
  *       {@code figure}'s {@code class} and {@code style} (decoded; {@code true} for an attribute without a value,
- *       {@code null} for a missing one). With a saved {@code id} (any value but null), the attachment it names gives the
- *       source ({@code wp_get_attachment_url}), the width and height its metadata stores and the srcset at that size
- *       ({@code large} without one); an id naming nothing of this site gives {@code false} and {@code "none"} (an id
- *       that is not a positive integer or a text of digits names nothing). Without an id the source is the
+ *       {@code null} for a missing one). With a saved {@code id} (any value but null), the attachment it names gives
+ *       the source ({@code wp_get_attachment_url}), the width and height its metadata stores and the srcset at that
+ *       size ({@code large} without one); an id naming nothing of this site gives {@code false} and {@code "none"} (an
+ *       id that is not a positive integer or a text of digits names nothing). Without an id the source is the
  *       {@code img}'s {@code src}. The saved {@code scale} is written as saved ({@code false} when missing), and the
  *       block context's {@code galleryId} and {@code navigationButtonType} ({@code null} and {@code icon} without).
  *   <li>The image's entry in the {@code core/image} state's {@code metadata}, under an id from
  *       {@link RenderScope#uniqid}.
  *   <li>The figure gets the class {@code wp-lightbox-container}, {@code data-wp-interactive="core/image"}, the
  *       context {@code {"imageId":"<id>"}} and {@code data-wp-key}; the {@code img} gets the lightbox's directives.
- *   <li>WordPress's trigger button goes right after that {@code img} tag, once. Every other {@code img} keeps its markup.
- *       As in WordPress, no trigger is written when the markup holds no lower-case {@code <img} text with a {@code >}
- *       after it (an upper-case {@code IMG} tag alone).
+ *   <li>WordPress's trigger button goes right after that {@code img} tag, once. Every other {@code img} keeps its
+ *       markup. As in WordPress, no trigger is written when the markup holds no lower-case {@code <img} text with a
+ *       {@code >} after it (an upper-case {@code IMG} tag alone).
  *   <li>The overlay is added to the page's footer, once per request ({@link LightboxOverlay}).
  * </ol>
  *
- * WordPress puts the trigger with a regular expression: it replaces every {@code <img…>} text of the output by the
- * first one's text followed by the trigger, so an {@code alt} holding {@code >}, a {@code $1} or {@code \0} in the first
- * {@code img}, an {@code <img} text in a comment and a second {@code img} corrupt its markup. QuarkWord's markup stays
- * well-formed instead (a difference from WordPress, in the module's README).
+ * WordPress puts the trigger with a regular expression: it replaces every {@code <img\u2026>} text of the output by the
+ * first one's text followed by the trigger, so an {@code alt} holding {@code >}, a {@code $1} or {@code \0} in the
+ * first {@code img}, an {@code <img} text in a comment and a second {@code img} corrupt its markup. QuarkWord's markup
+ * stays well-formed instead (a difference from WordPress, in the module's README).
  */
 @ApplicationScoped
 @ForBlock(ImageRenderer.NAME)

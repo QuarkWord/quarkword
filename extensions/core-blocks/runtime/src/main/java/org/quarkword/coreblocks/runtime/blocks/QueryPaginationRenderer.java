@@ -11,9 +11,9 @@ import org.quarkword.blocksrender.supports.BlockWrapper;
 
 /**
  * {@code core/query-pagination}, the container of the pagination links, as WordPress's render callback writes it:
- * {@code ""} when its rendered inner blocks are empty in PHP's sense after its {@code trim} (nothing, or {@code 0}), else
- * {@code <nav wrapper attributes>content</nav>}. The wrapper gets the class {@code has-link-color} when the block has a
- * link text colour ({@code style.elements.link.color.text}), and {@code aria-label="Pagination"}. Its
+ * {@code ""} when its rendered inner blocks are empty in PHP's sense after its {@code trim} (nothing, or {@code 0}),
+ * else {@code <nav wrapper attributes>content</nav>}. The wrapper gets the class {@code has-link-color} when the block
+ * has a link text colour ({@code style.elements.link.color.text}), and {@code aria-label="Pagination"}. Its
  * {@code paginationArrow} and {@code showLabel} reach the links through the block context.
  */
 @ApplicationScoped

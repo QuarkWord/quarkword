@@ -144,7 +144,9 @@ public final class DuotoneColors {
         return value > max ? max : value;
     }
 
-    /** PHP's {@code (int)} of a float: truncation, modulo 2<sup>64</sup> outside the 64-bit range, 0 for NaN and INF. */
+    /**
+     * PHP's {@code (int)} of a float: truncation, modulo 2<sup>64</sup> outside the 64-bit range, 0 for NaN and INF.
+     */
     static long phpInt(double value) {
         if (Double.isNaN(value) || Double.isInfinite(value)) {
             return 0;
@@ -308,7 +310,9 @@ public final class DuotoneColors {
             return i - from;
         }
 
-        /** The hue unit: {@code deg}, {@code rad}, {@code grad} or {@code turn} in any case, as written; "" when none. */
+        /**
+         * The hue unit: {@code deg}, {@code rad}, {@code grad} or {@code turn} in any case, as written; "" when none.
+         */
         private String unit() {
             for (String unit : new String[] {"grad", "turn", "deg", "rad"}) {
                 if (text.regionMatches(true, at, unit, 0, unit.length())) {

@@ -47,9 +47,9 @@ public interface MainQueryView {
     String logoutUrl(String redirect);
 
     /**
-     * The {@link #logoutUrl} every view builds on its own {@code wp_login_url()} {@code loginUrl}: {@code ?action=logout},
-     * then {@code &redirect_to=} and the url-encoded UTF-8 bytes of {@code redirect} unless it is {@code ""} or
-     * {@code "0"}.
+     * The {@link #logoutUrl} every view builds on its own {@code wp_login_url()} {@code loginUrl}:
+     * {@code ?action=logout}, then {@code &redirect_to=} and the url-encoded UTF-8 bytes of {@code redirect} unless it
+     * is {@code ""} or {@code "0"}.
      */
     static String logoutUrlOn(String loginUrl, String redirect) {
         Objects.requireNonNull(loginUrl, "loginUrl");

@@ -19,11 +19,12 @@ import org.quarkword.posts.LinkBuilder;
 
 /**
  * {@code core/navigation-submenu}, as WordPress's render callback writes it:
- * {@code <li wrapper>(<a …>label</a>[toggle] | <button …>label</button>[icon])[<ul wrapper>submenu</ul>]</li>}.
+ * {@code <li wrapper>(<a \u2026>label</a>[toggle] | <button \u2026>label</button>[icon])[<ul
+ * wrapper>submenu</ul>]</li>}.
  *
  * <ul>
- *   <li>Nothing for an item {@link NavigationItems#shouldRender} hides, and nothing for a {@code label} that is empty as
- *       PHP reads it, its inner blocks included.
+ *   <li>Nothing for an item {@link NavigationItems#shouldRender} hides, and nothing for a {@code label} that is empty
+ *       as PHP reads it, its inner blocks included.
  *   <li>The inner blocks are rendered once, in order, with the context they get from this block; the item has a
  *       submenu when their output is not empty once PHP's {@code trim} has run. WordPress renders them twice and keeps
  *       the second output (core-blocks D78); {@link SubmenuColors#noteDiscardedRender} keeps the one trace of the

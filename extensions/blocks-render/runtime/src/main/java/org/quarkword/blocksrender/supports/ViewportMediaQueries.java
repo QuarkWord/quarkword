@@ -9,11 +9,11 @@ import java.util.LinkedHashMap;
  * asked, {@code "@desktop"}, in that order. The responsive layouts, block visibility and block states read them.
  *
  * <p>A breakpoint is valid when it is text that, trimmed of PHP's white space, is ASCII digits with an optional
- * fraction (or a fraction alone) followed by {@code px}, {@code em} or {@code rem}; it is kept trimmed, in its own unit.
- * Settings that are not an object, or have no valid breakpoint, give the defaults {@code mobile 480px} and
+ * fraction (or a fraction alone) followed by {@code px}, {@code em} or {@code rem}; it is kept trimmed, in its own
+ * unit. Settings that are not an object, or have no valid breakpoint, give the defaults {@code mobile 480px} and
  * {@code tablet 782px}. With both valid, {@code tablet} is kept only when it is wider than {@code mobile} (em and rem
- * count 16px). The queries: {@code @media (width <= M)}, {@code @media (M < width <= T)} (or {@code @media (width <= T)}
- * without a mobile breakpoint) and {@code @media (width > T)} ({@code M} without a tablet breakpoint).
+ * count 16px). The queries: {@code @media (width <= M)}, {@code @media (M < width <= T)} (or {@code @media (width <=
+ * T)} without a mobile breakpoint) and {@code @media (width > T)} ({@code M} without a tablet breakpoint).
  */
 public interface ViewportMediaQueries {
 

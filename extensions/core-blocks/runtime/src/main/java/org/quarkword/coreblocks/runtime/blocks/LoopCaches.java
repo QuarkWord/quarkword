@@ -28,10 +28,10 @@ import org.quarkword.taxonomy.Terms;
 
 /**
  * What a loop reads once per query, as WordPress primes its caches for a query's posts ({@code update_post_caches},
- * {@code update_post_author_caches}): the posts themselves (into the request's post cache, {@link RenderScope#primePosts}),
- * their authors' profiles and their terms of every public or publicly queryable taxonomy of their types. The post
- * blocks inside the loop read here first and read the database themselves only for what is not held. One per request,
- * a slot of its render scope, so two requests never share one.
+ * {@code update_post_author_caches}): the posts themselves (into the request's post cache,
+ * {@link RenderScope#primePosts}), their authors' profiles and their terms of every public or publicly queryable
+ * taxonomy of their types. The post blocks inside the loop read here first and read the database themselves only for
+ * what is not held. One per request, a slot of its render scope, so two requests never share one.
  *
  * <p>Nothing held here shows a viewer more than the blocks' own reads would:
  *

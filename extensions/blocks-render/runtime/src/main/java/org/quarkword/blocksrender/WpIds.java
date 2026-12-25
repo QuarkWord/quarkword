@@ -20,10 +20,10 @@ public final class WpIds {
     private WpIds() {}
 
     /**
-     * {@code prefix} followed by the first 8 hex digits of the MD5 of {@link PhpJsonEncode#encode wp_json_encode(data)},
-     * so that equal data gives the same id in every request. Empty data is a misuse WordPress reports (logged at
-     * debug here) and still hashes {@code []}; data PHP cannot encode hashes the empty string, as WordPress does with
-     * {@code false}.
+     * {@code prefix} followed by the first 8 hex digits of the MD5 of {@link PhpJsonEncode#encode
+     * wp_json_encode(data)}, so that equal data gives the same id in every request. Empty data is a misuse WordPress
+     * reports (logged at debug here) and still hashes {@code []}; data PHP cannot encode hashes the empty string, as
+     * WordPress does with {@code false}.
      *
      * @param data an array or an object, as WordPress accepts only an array
      * @throws IllegalArgumentException when {@code data} is not a container

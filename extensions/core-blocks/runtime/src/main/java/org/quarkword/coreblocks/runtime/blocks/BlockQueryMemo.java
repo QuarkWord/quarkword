@@ -23,11 +23,11 @@ import org.quarkword.posts.PostQuery;
  * before the memo is asked, as WordPress keys its cache on the query after {@code pre_get_posts}: a filter that answers
  * differently for the same block query (one that leaves out the loop's current post) gets its own page. Conditions and
  * search columns of other modules that read state outside the query are not part of the key. A query ordered at
- * random is never kept, as WordPress never caches one. The request's writes that can change what a query finds forget every page ({@link
- * BlockQueryWrites}): a post saved, trashed, restored, deleted or re-parented, an attachment added or edited, a post
- * stuck or unstuck, terms assigned, a term created, updated or deleted, an option changed, and a change of a user's
- * roles or super-admin grant. A post meta value written in the request fires no event, so a page read before it keeps
- * the posts' old meta, as the request's post cache does; WordPress reads the query again then.
+ * random is never kept, as WordPress never caches one. The request's writes that can change what a query finds forget
+ * every page ({@link BlockQueryWrites}): a post saved, trashed, restored, deleted or re-parented, an attachment added
+ * or edited, a post stuck or unstuck, terms assigned, a term created, updated or deleted, an option changed, and a
+ * change of a user's roles or super-admin grant. A post meta value written in the request fires no event, so a page
+ * read before it keeps the posts' old meta, as the request's post cache does; WordPress reads the query again then.
  */
 final class BlockQueryMemo {
 

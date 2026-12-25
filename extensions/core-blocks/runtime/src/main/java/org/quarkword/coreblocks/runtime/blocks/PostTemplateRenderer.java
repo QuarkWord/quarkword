@@ -240,8 +240,8 @@ public class PostTemplateRenderer implements BlockRenderer {
     }
 
     /**
-     * Whether a block inside {@code template}, at any depth, is {@code core/post-featured-image} or a {@code core/cover}
-     * whose saved {@code useFeaturedImage} PHP reads as true.
+     * Whether a block inside {@code template}, at any depth, is {@code core/post-featured-image} or a
+     * {@code core/cover} whose saved {@code useFeaturedImage} PHP reads as true.
      */
     static boolean usesFeaturedImage(Block template) {
         Deque<Block> pending = new ArrayDeque<>(template.innerBlocks());
@@ -258,8 +258,8 @@ public class PostTemplateRenderer implements BlockRenderer {
     }
 
     /**
-     * The post's terms of a taxonomy for its classes, as {@code get_the_terms} reads them: any public taxonomy's (as the
-     * list primed them, else read); none when the post is gone since the query read it.
+     * The post's terms of a taxonomy for its classes, as {@code get_the_terms} reads them: any public taxonomy's (as
+     * the list primed them, else read); none when the post is gone since the query read it.
      */
     private Function<String, List<TermSnapshot>> termsOf(RenderScope scope, PostSnapshot post) {
         return taxonomy -> {

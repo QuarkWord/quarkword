@@ -9,10 +9,10 @@ import org.quarkword.lib.wpkses.Kses;
 /**
  * WordPress's skip link, built on the server as its block template pass builds it: in the first {@code div} with the
  * class {@code wp-site-blocks}, the next {@code main} element (its name in any case) is the target. A {@code main}
- * without an {@code id}, with an empty one or with a bare {@code id} attribute gets {@value #TARGET}, written as the tag
- * processor writes an attribute (in place of a bare one, else right after the tag name); any other {@code id} is kept,
- * whatever it holds. The link, {@code <a class="skip-link screen-reader-text" id="wp-skip-link" href="#id">Skip to
- * content</a>} with the fragment escaped as {@code esc_url} escapes a URL, goes immediately before that {@code div}.
+ * without an {@code id}, with an empty one or with a bare {@code id} attribute gets {@value #TARGET}, written as the
+ * tag processor writes an attribute (in place of a bare one, else right after the tag name); any other {@code id} is
+ * kept, whatever it holds. The link, {@code <a class="skip-link screen-reader-text" id="wp-skip-link" href="#id">Skip
+ * to content</a>} with the fragment escaped as {@code esc_url} escapes a URL, goes immediately before that {@code div}.
  * Without such a {@code div} or {@code main} the markup is returned unchanged.
  */
 public final class SkipLink {

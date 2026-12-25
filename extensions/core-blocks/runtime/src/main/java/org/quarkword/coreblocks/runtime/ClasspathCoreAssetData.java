@@ -207,9 +207,9 @@ public class ClasspathCoreAssetData implements CoreAssetData, CoreIcons, SocialS
     // CoreIcons
 
     /**
-     * The icon's SVG as WordPress's icon registry holds it: the shipped file through {@code wp_kses} with the registry's
-     * SVG allow-list ({@code svg}, {@code path} and {@code polygon} and their presentation attributes); empty when
-     * nothing is left, as WordPress then has no content for the icon.
+     * The icon's SVG as WordPress's icon registry holds it: the shipped file through {@code wp_kses} with the
+     * registry's SVG allow-list ({@code svg}, {@code path} and {@code polygon} and their presentation attributes);
+     * empty when nothing is left, as WordPress then has no content for the icon.
      */
     @Override
     public Optional<String> svg(String name) {

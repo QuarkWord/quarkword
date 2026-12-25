@@ -32,17 +32,18 @@ import org.quarkword.posts.PostSnapshot;
  *   <li>The attributes are read as WordPress reads them first: a legacy {@code rgbTextColor} that is set (even to
  *       {@code ""}) replaces {@code customTextColor} unless a named {@code textColor} is set (even to {@code ""}),
  *       and the same for the background; a legacy
- *       {@code navigationMenuId} that is present (even as null) takes the place of {@code ref}. These attributes are the
- *       context a menu's blocks render with ({@link #context}).
+ *       {@code navigationMenuId} that is present (even as null) takes the place of {@code ref}. These attributes are
+ *       the context a menu's blocks render with ({@link #context}).
  *   <li>A present {@code ref} names a post as WordPress's {@code get_post} reads a saved value: one PHP calls empty
  *       ({@code 0}, {@code "0"}, {@code ""}, false, null) names the global post, a numeric one the post of PHP's
  *       {@code (int)} of it (nothing for 0 or less), anything else nothing. Its type and status are read as stored,
- *       whoever views. A missing post gives {@link EmptyList}: the navigation is written with no blocks and no fallback.
- *       A post that is not published (a draft, pending, scheduled, private or trashed menu, even for an administrator
- *       who may read it) gives the fallback. A published post of another type gives {@link Nothing}: no content of a
- *       page, a post or a synced pattern is written inside a navigation, where WordPress writes it. A published
- *       {@code wp_navigation} gives its blocks: the block-hooks pass for the post over its content, then the parsed
- *       blocks without the free text between them (a protected menu is read as WordPress reads it, password or not).
+ *       whoever views. A missing post gives {@link EmptyList}: the navigation is written with no blocks and no
+ *       fallback. A post that is not published (a draft, pending, scheduled, private or trashed menu, even for an
+ *       administrator who may read it) gives the fallback. A published post of another type gives {@link Nothing}: no
+ *       content of a page, a post or a synced pattern is written inside a navigation, where WordPress writes it. A
+ *       published {@code wp_navigation} gives its blocks: the block-hooks pass for the post over its content, then the
+ *       parsed blocks without the free text between them (a protected menu is read as WordPress reads it, password or
+ *       not).
  *   <li>Without a {@code ref}, the block's own inner blocks, when it has any; else the fallback.
  *   <li>The fallback is the newest published {@code wp_navigation} (by date, then by id), with its blocks read as a
  *       menu's are; when it has none but free text or white space, or when there is no such menu, a lone

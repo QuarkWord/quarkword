@@ -23,8 +23,8 @@ import org.quarkword.taxonomy.Terms;
  * <ul>
  *   <li>The name is printed as stored (WordPress's save filters already escaped it); a post format's is its label
  *       ({@code Aside}), as WordPress reads format terms.
- *   <li>With an {@code isLink} PHP reads as true, the name is inside {@code <a href="…">}, the escaped address of the
- *       term's archive (a post format's {@code ?post_format=aside} or {@code /type/aside/}).
+ *   <li>With an {@code isLink} PHP reads as true, the name is inside {@code <a href="\u2026">}, the escaped address of
+ *       the term's archive (a post format's {@code ?post_format=aside} or {@code /type/aside/}).
  *   <li>The tag is {@code p} for a {@code level} of the integer 0 (the default), {@code h1} to {@code h6} for a level
  *       PHP's {@code (int)} reads as 1 to 6, and the default {@code p} for anything else (D59), where WordPress writes
  *       the tag it gets ({@code h0} for {@code "0"}, {@code h7}, {@code h-1}).
@@ -81,7 +81,9 @@ public class TermNameRenderer implements BlockRenderer {
         return links.term(term.taxonomy(), term.id(), term.slug());
     }
 
-    /** {@code has-text-align-<textAlign>} for a set {@code textAlign}, then {@code has-link-color} for a link colour. */
+    /**
+     * {@code has-text-align-<textAlign>} for a set {@code textAlign}, then {@code has-link-color} for a link colour.
+     */
     static String classes(ObjectNode attributes) {
         StringBuilder classes = new StringBuilder();
         JsonNode textAlign = attributes.get("textAlign");

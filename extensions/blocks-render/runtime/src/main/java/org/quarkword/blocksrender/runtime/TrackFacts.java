@@ -38,8 +38,8 @@ final class TrackFacts {
     }
 
     /**
-     * PHP's {@code empty()} of a decoded metadata value: absent, {@code null}, {@code false}, a zero number, {@code ""},
-     * {@code "0"} and an empty array are empty.
+     * PHP's {@code empty()} of a decoded metadata value: absent, {@code null}, {@code false}, a zero number,
+     * {@code ""}, {@code "0"} and an empty array are empty.
      */
     static boolean phpEmpty(JsonNode value) {
         if (value == null || value.isNull() || value.isMissingNode()) {
@@ -59,9 +59,9 @@ final class TrackFacts {
     }
 
     /**
-     * A metadata dimension as PHP's {@code is_int} counts it: an integer that fits; empty for anything else. WordPress's
-     * playlist uses any non-empty value, a text {@code "1000"} included; the core blocks module's README lists that
-     * difference (its D29).
+     * A metadata dimension as PHP's {@code is_int} counts it: an integer that fits; empty for anything else.
+     * WordPress's playlist uses any non-empty value, a text {@code "1000"} included; the core blocks module's README
+     * lists that difference (its D29).
      */
     static OptionalInt dimension(JsonNode value) {
         return value != null && value.isIntegralNumber() && value.canConvertToInt()

@@ -13,9 +13,9 @@ import org.quarkword.blocks.BlockTypeRegistry;
 
 /**
  * The style handles of the registered block types in WordPress's block type registry order, the order a classic
- * theme's page hoists the block styles it queued late: the types as {@link BlockTypeRegistry#all()} holds them (the core
- * types in the core data's order first, then the application's), each type's style handles in their order. A handle
- * belongs to the first type listing it; it is a core block's handle when that type is one of WordPress's own
+ * theme's page hoists the block styles it queued late: the types as {@link BlockTypeRegistry#all()} holds them (the
+ * core types in the core data's order first, then the application's), each type's style handles in their order. A
+ * handle belongs to the first type listing it; it is a core block's handle when that type is one of WordPress's own
  * ({@code core/}). The registry is fixed once the application has started, so the order is read once.
  */
 @ApplicationScoped

@@ -34,21 +34,22 @@ import org.quarkword.posts.PostSnapshot;
  * <ul>
  *   <li>Nothing is written outside a singular request, or for a {@code type} other than {@code next} and
  *       {@code previous}. The wrapper is written even when there is no adjacent post.
- *   <li>The adjacent post is {@link AdjacentPosts#adjacent} of the global post ({@link PostReads#globalPost}), among the
- *       posts of its type the viewer may see, in the same term of {@code taxonomy} when that is not empty as PHP reads
- *       it ({@code category} otherwise, with no term condition). On an attachment's page the previous post is the
+ *   <li>The adjacent post is {@link AdjacentPosts#adjacent} of the global post ({@link PostReads#globalPost}), among
+ *       the posts of its type the viewer may see, in the same term of {@code taxonomy} when that is not empty as PHP
+ *       reads it ({@code category} otherwise, with no term condition). On an attachment's page the previous post is the
  *       attachment's parent, as the viewer may read it, or the attachment itself when it has none.
  *   <li>The link is {@code <a href="permalink" rel="prev|next">text</a>}: the permalink is not escaped, as WordPress
  *       writes it. The text is {@code Next} or {@code Previous}, or the {@code label} as saved (not escaped: its kses
  *       happened when it was saved), or with {@code showTitle} the adjacent post's title. With {@code showTitle} and
  *       {@code linkLabel} it is a label span ({@code Next:} or {@code Previous:} without a label) and a title span;
  *       with {@code showTitle} alone a label is written before the link, through {@code wp_kses_post}. In the text,
- *       {@code %title} is the title ({@code Next Post} or {@code Previous Post} when it is empty as PHP reads it) through
- *       the {@code the_title} filters without a {@code Protected: } or {@code Private: } prefix, then {@code %date} its
- *       date in the {@code date_format} option. A link its placeholders would grow beyond {@link #limit} is left out,
- *       so the wrapper is written empty.
- *   <li>An {@code arrow} of {@code arrow} (→, ←) or {@code chevron} (», «) is written after a next link or before a
- *       previous one, and takes the place of a label written before the link. Any other arrow adds none.
+ *       {@code %title} is the title ({@code Next Post} or {@code Previous Post} when it is empty as PHP reads it)
+ *       through the {@code the_title} filters without a {@code Protected: } or {@code Private: } prefix, then
+ *       {@code %date} its date in the {@code date_format} option. A link its placeholders would grow beyond
+ *       {@link #limit} is left out, so the wrapper is written empty.
+ *   <li>An {@code arrow} of {@code arrow} (\u2192, \u2190) or {@code chevron} (\u00bb, \u00ab) is written after a next
+ *       link or before a previous one, and takes the place of a label written before the link. Any other arrow adds
+ *       none.
  *   <li>The wrapper's extra classes are {@code post-navigation-link-<type>}, then {@code has-text-align-<textAlign>}
  *       for the legacy attribute (which the type no longer declares) when it is set.
  * </ul>
@@ -203,9 +204,9 @@ public class PostNavigationLinkRenderer implements BlockRenderer {
 
     /**
      * The longest link written: {@value #GROWTH} times the length of what it is made of (the link text and format,
-     * which hold the label, the title, the date and the permalink) plus {@value #ALLOWANCE} characters. Each placeholder
-     * repeats a replacement, so a label of many placeholders could otherwise grow the page without bound, where
-     * WordPress stops the page at its memory limit.
+     * which hold the label, the title, the date and the permalink) plus {@value #ALLOWANCE} characters. Each
+     * placeholder repeats a replacement, so a label of many placeholders could otherwise grow the page without bound,
+     * where WordPress stops the page at its memory limit.
      */
     static long limit(String text, String format, String title, String date, String href) {
         long input = (long) text.length() + format.length() + title.length() + date.length() + href.length();
@@ -232,8 +233,8 @@ public class PostNavigationLinkRenderer implements BlockRenderer {
     /** The arrow {@code name} gives a link of its direction; empty for a name not in WordPress's map. */
     private static String arrow(String name, boolean previous) {
         return switch (name) {
-            case "arrow" -> previous ? "←" : "→";
-            case "chevron" -> previous ? "«" : "»";
+            case "arrow" -> previous ? "\u2190" : "\u2192";
+            case "chevron" -> previous ? "\u00ab" : "\u00bb";
             default -> "";
         };
     }

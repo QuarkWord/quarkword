@@ -34,8 +34,8 @@ public interface ThemeConfig {
     interface Speculation {
 
         /**
-         * {@code prefetch}, {@code prerender}, or {@code auto} for WordPress's default ({@code prefetch}). Any other value
-         * stops the start.
+         * {@code prefetch}, {@code prerender}, or {@code auto} for WordPress's default ({@code prefetch}). Any other
+         * value stops the start.
          */
         @WithDefault("auto")
         String mode();

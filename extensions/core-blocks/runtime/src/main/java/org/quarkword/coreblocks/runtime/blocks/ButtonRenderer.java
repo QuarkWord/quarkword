@@ -27,11 +27,12 @@ import org.quarkword.lib.wpstyleengine.StyleEngine;
  *       {@code wp-block-button} (none: the content as it is), which gets {@code has-custom-width}. A preset
  *       {@code var:preset|dimension|<slug>} is looked up in the button's own {@code dimensionSizes} setting, by origin
  *       custom, theme, then default (never the top-level presets); the first preset with the slug answers, and its
- *       size stands for the width when it ends in {@code %}. A width ending in {@code %} adds {@code wp-block-button__width}, for exactly 25, 50, 75 or 100%
- *       also {@code wp-block-button__width-<n>}, and the declaration {@code --wp--block-button--width: <number>} (the
- *       number PHP reads, printed as PHP prints a float). Any other preset gives {@code width:
- *       var(--wp--preset--dimension--<slug in kebab case>)}, and any other value {@code width: <value>}. The
- *       declaration and a {@code ;} go before the tag's style, with one space when it has one.
+ *       size stands for the width when it ends in {@code %}. A width ending in {@code %} adds
+ *       {@code wp-block-button__width}, for exactly 25, 50, 75 or 100% also {@code wp-block-button__width-<n>}, and the
+ *       declaration {@code --wp--block-button--width: <number>} (the number PHP reads, printed as PHP prints a float).
+ *       Any other preset gives {@code width: var(--wp--preset--dimension--<slug in kebab case>)}, and any other value
+ *       {@code width: <value>}. The declaration and a {@code ;} go before the tag's style, with one space when it has
+ *       one.
  *   <li><b>Where QuarkWord differs.</b> WordPress writes a raw width as saved, so a width such as {@code 1px;color:red}
  *       adds a declaration; QuarkWord leaves out the whole width (class and declaration) when the value is not one
  *       declaration that WordPress's safecss keeps as it is. A width saved as a list or an object, or a preset whose

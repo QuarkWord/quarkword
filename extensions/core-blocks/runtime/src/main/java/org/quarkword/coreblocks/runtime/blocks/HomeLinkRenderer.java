@@ -17,7 +17,8 @@ import org.quarkword.posts.LinkBuilder;
 
 /**
  * {@code core/home-link}, as WordPress's render callback writes it:
- * {@code <li wrapper><a class="wp-block-home-link__content wp-block-navigation-item__content" href="H" rel="home" …>label</a></li>}.
+ * {@code <li wrapper><a class="wp-block-home-link__content wp-block-navigation-item__content" href="H" rel="home"
+ * \u2026>label</a></li>}.
  *
  * <ul>
  *   <li>{@code H} is the escaped home address, without a trailing slash. {@code target="_blank"} follows
@@ -26,9 +27,10 @@ import org.quarkword.posts.LinkBuilder;
  *   <li>The label is {@code label} through {@code wp_kses_post}, or {@code Home} when it is empty as PHP reads it; a
  *       {@code description} that is not empty as PHP reads it follows in its own span, through {@code wp_kses_post}.
  *   <li>The wrapper's extra classes are the context's colours, as given (not in kebab case): {@code textColor} when the
- *       context has it (even as null), else a {@code style.color.text} that is set and not null as an inline colour; the same
- *       for the background; then {@code wp-block-navigation-item}, then {@code current-menu-item} when current. The
- *       block's own colour attributes and the context's {@code customTextColor} and font sizes are not read.
+ *       context has it (even as null), else a {@code style.color.text} that is set and not null as an inline colour;
+ *       the same for the background; then {@code wp-block-navigation-item}, then {@code current-menu-item} when
+ *       current. The block's own colour attributes and the context's {@code customTextColor} and font sizes are not
+ *       read.
  * </ul>
  */
 @ApplicationScoped

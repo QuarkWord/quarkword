@@ -15,10 +15,10 @@ import org.quarkword.blocksrender.supports.BlockWrapper;
  * stores none): {@code <div wrapper attributes>No comments to show.</div>}. The wrapper's extra classes are, in this
  * order, {@code has-avatars} and {@code has-dates} for a truthy {@code displayAvatar} and {@code displayDate} (each on
  * by default, so a value the type drops keeps it on), {@code has-excerpts} unless the comment text is shown as
- * {@code none}, then {@code no-comments}. The comment text is {@code displayContent} ({@code excerpt} by default), unless
- * the older {@code displayExcerpt}, which the type does not declare, is set (not null): then it is {@code excerpt} for a
- * value PHP calls true and {@code none} for one it calls false. {@code commentsToShow} changes nothing without comments;
- * saved content is not written.
+ * {@code none}, then {@code no-comments}. The comment text is {@code displayContent} ({@code excerpt} by default),
+ * unless the older {@code displayExcerpt}, which the type does not declare, is set (not null): then it is
+ * {@code excerpt} for a value PHP calls true and {@code none} for one it calls false. {@code commentsToShow} changes
+ * nothing without comments; saved content is not written.
  */
 @ApplicationScoped
 public class LatestCommentsRenderer implements BlockRenderer {
@@ -57,7 +57,10 @@ public class LatestCommentsRenderer implements BlockRenderer {
         return "<div " + wrapper.attributes(Map.of("class", classes.toString())) + ">" + NO_COMMENTS + "</div>";
     }
 
-    /** Whether the comment text is shown as {@code none}: by a set {@code displayExcerpt}, else by {@code displayContent}. */
+    /**
+     * Whether the comment text is shown as {@code none}: by a set {@code displayExcerpt}, else by
+     * {@code displayContent}.
+     */
     private static boolean showsNoText(ObjectNode attributes) {
         JsonNode excerpt = attributes.get("displayExcerpt");
         if (PostAuthorRenderer.isSet(excerpt)) {

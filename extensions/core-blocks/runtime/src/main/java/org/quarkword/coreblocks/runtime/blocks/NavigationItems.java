@@ -9,7 +9,9 @@ import org.quarkword.blocksrender.RenderScope;
 import org.quarkword.lib.wpkses.Kses;
 import org.quarkword.posts.LinkBuilder;
 
-/** The rules navigation links and submenus share: whether an item renders, whether it is current, its link attributes. */
+/**
+ * The rules navigation links and submenus share: whether an item renders, whether it is current, its link attributes.
+ */
 final class NavigationItems {
 
     /** The submenu chevron WordPress writes after an item that has a submenu, as its run prints it. */

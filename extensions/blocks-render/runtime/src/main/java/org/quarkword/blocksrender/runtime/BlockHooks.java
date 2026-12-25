@@ -188,9 +188,9 @@ public final class BlockHooks {
     /**
      * The pass WordPress runs over a block template's content when {@code get_block_templates} reads the template, a
      * database row ({@code template} its post) or a theme file (no post): no wrapper and no post, the hooked blocks
-     * inserted and every anchor's ignored list written down, as for a pattern. A row's {@code _wp_ignored_hooked_blocks}
-     * meta is not read: without a wrapper WordPress has nothing to apply it to, so a type hooked around
-     * {@code core/post-content} is placed there as around any block.
+     * inserted and every anchor's ignored list written down, as for a pattern. A row's
+     * {@code _wp_ignored_hooked_blocks} meta is not read: without a wrapper WordPress has nothing to apply it to, so a
+     * type hooked around {@code core/post-content} is placed there as around any block.
      */
     public String applyToTemplate(String content, Optional<RenderPost> template, String stylesheet) {
         Objects.requireNonNull(content, "content");
@@ -260,7 +260,9 @@ public final class BlockHooks {
         return deepest + 1;
     }
 
-    /** Where PHP's {@code json_decode} is stricter than Jackson: containers nest at most 511 deep, surrogates pair up. */
+    /**
+     * Where PHP's {@code json_decode} is stricter than Jackson: containers nest at most 511 deep, surrogates pair up.
+     */
     private static boolean phpAccepts(JsonNode node, int depth) {
         if (node.isContainerNode() && depth > 511) {
             return false;

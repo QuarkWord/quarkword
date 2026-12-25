@@ -9,9 +9,9 @@ import org.quarkword.blocksrender.RenderScope;
 
 /**
  * What one request's page has printed of its styles: the handles printed (WordPress's {@code wp_styles()->done}), so
- * a later print skips them, the ones it printed inline, whether the block rules of the duotone support were stored, the handles the page's body
- * had queued when it finished rendering, and the styles a classic theme's page prints just before {@code </head>}. It
- * lives in the request's render scope and ends with it.
+ * a later print skips them, the ones it printed inline, whether the block rules of the duotone support were stored, the
+ * handles the page's body had queued when it finished rendering, and the styles a classic theme's page prints just
+ * before {@code </head>}. It lives in the request's render scope and ends with it.
  */
 public final class PrintedStyles {
 

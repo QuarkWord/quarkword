@@ -47,9 +47,9 @@ import org.quarkword.posts.SanitizeTitle;
  * substring; on the first tag when there is no wrapper. A block without layout support and without a style attribute
  * is returned before the settings are read.
  *
- * <p>Before them, any block whose {@code style.layout} (or a breakpoint's {@code layout}) holds child keys gets its child
- * layout class on the first tag ({@link ChildLayout}), and the theme's {@code @mobile} and {@code @tablet} breakpoints
- * add their container overrides and gaps to the hash and the store ({@link ResponsiveLayout}).
+ * <p>Before them, any block whose {@code style.layout} (or a breakpoint's {@code layout}) holds child keys gets its
+ * child layout class on the first tag ({@link ChildLayout}), and the theme's {@code @mobile} and {@code @tablet}
+ * breakpoints add their container overrides and gaps to the hash and the store ({@link ResponsiveLayout}).
  */
 @ApplicationScoped
 @Priority(SupportOrder.LAYOUT)

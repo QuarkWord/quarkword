@@ -428,7 +428,9 @@ public class ThemeAssetRoute {
         }
     }
 
-    /** The content type of a file path: that of its extension (any case) in the theme file table, else a byte stream. */
+    /**
+     * The content type of a file path: that of its extension (any case) in the theme file table, else a byte stream.
+     */
     static String contentType(String path) {
         int slash = path.lastIndexOf('/');
         int dot = path.lastIndexOf('.');

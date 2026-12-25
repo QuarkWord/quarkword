@@ -56,7 +56,7 @@ import org.quarkword.taxonomy.Terms;
  *         <li>the posts listing: the posts page's title, when a posts page is set, then {@code Page n} past the first
  *             page;
  *         <li>a static front page: {@code Page n} for a later content page;
- *         <li>a search: {@code Search results for: "…"} with the attribute-escaped query cut to ten words, then
+ *         <li>a search: {@code Search results for: "\u2026"} with the attribute-escaped query cut to ten words, then
  *             {@code Page n};
  *         <li>a request that found nothing: {@code Page not found};
  *         <li>an archive: a date's year, month and day (from {@code year}, {@code monthnum} and {@code day}, or from
@@ -316,7 +316,10 @@ public class BreadcrumbItems {
         return types.find(type).map(definition -> Item.linked(archivesLabel(definition), link.get()));
     }
 
-    /** The ancestors of {@code post}, farthest first, each linked with its title; those the viewer may not read left out. */
+    /**
+     * The ancestors of {@code post}, farthest first, each linked with its title; those the viewer may not read left
+     * out.
+     */
     private void ancestors(List<Item> items, PostSnapshot post, RenderScope scope) {
         List<PostId> found;
         try {

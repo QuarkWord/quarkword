@@ -91,11 +91,11 @@ public interface RenderChains {
      * {@code wp_link_pages(['echo' => 0])} with WordPress's defaults for {@code post} in its {@link ContentState}:
      * {@code ""} unless the post has several pages; else {@code <p class="post-nav-links">Pages:}, then for each page a
      * space and either {@code <span class="post-page-numbers current" aria-current="page">n</span>} (the shown page,
-     * when the post is shown in full or past its first page) or {@code <a href="\u2026" class="post-page-numbers">n</a>},
-     * then {@code </p>}. Each address is the page's link ({@code LinkBuilder.postPage}), with WordPress's preview
-     * arguments in a preview ({@code preview_id} and {@code preview_nonce} from the request's query for a post that is
-     * not a draft, when both are set, then {@code preview=true}, for a viewable post type), escaped as
-     * {@code esc_url} escapes it.
+     * when the post is shown in full or past its first page) or {@code <a href="\u2026"
+     * class="post-page-numbers">n</a>}, then {@code </p>}. Each address is the page's link
+     * ({@code LinkBuilder.postPage}), with WordPress's preview arguments in a preview ({@code preview_id} and
+     * {@code preview_nonce} from the request's query for a post that is not a draft, when both are set, then
+     * {@code preview=true}, for a viewable post type), escaped as {@code esc_url} escapes it.
      */
     String linkPages(PostSnapshot post);
 
@@ -137,8 +137,8 @@ public interface RenderChains {
     /**
      * The filters {@code single_term_title} runs over a term's stored {@code name} for an archive title: for a category
      * ({@code single_cat_title}) and a tag ({@code single_tag_title}) {@code wptexturize} (the content's, which leaves
-     * the registered shortcodes' tags alone) then {@code strip_tags}; for any other taxonomy ({@code single_term_title})
-     * none.
+     * the registered shortcodes' tags alone) then {@code strip_tags}; for any other taxonomy
+     * ({@code single_term_title}) none.
      */
     String termTitle(String name, String taxonomy);
 
@@ -157,10 +157,10 @@ public interface RenderChains {
     boolean passwordRequired(PostSnapshot post);
 
     /**
-     * {@code get_the_password_form(post)}: posting to the request's {@code wp_login_url()}, with the post's permalink to
-     * come back to and the invalid-password notice when the request came back from a wrong password for it, both as
-     * the {@link MainQueryView} answers them. Under a block theme ({@link ThemeSupports#blockTheme()}) the submit button
-     * is wrapped as a button block and the {@code wp-block-button} stylesheet is queued, when it is registered.
+     * {@code get_the_password_form(post)}: posting to the request's {@code wp_login_url()}, with the post's permalink
+     * to come back to and the invalid-password notice when the request came back from a wrong password for it, both as
+     * the {@link MainQueryView} answers them. Under a block theme ({@link ThemeSupports#blockTheme()}) the submit
+     * button is wrapped as a button block and the {@code wp-block-button} stylesheet is queued, when it is registered.
      */
     String passwordForm(PostSnapshot post);
 

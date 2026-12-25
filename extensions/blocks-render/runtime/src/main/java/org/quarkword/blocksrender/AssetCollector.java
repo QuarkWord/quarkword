@@ -156,7 +156,10 @@ public interface AssetCollector {
     /** The queued script module ids, in order. */
     List<String> scriptModules();
 
-    /** Markup (a bare support style tag, a footer item) and the {@code wp_head} or {@code wp_footer} priority it prints at. */
+    /**
+     * Markup (a bare support style tag, a footer item) and the {@code wp_head} or {@code wp_footer} priority it prints
+     * at.
+     */
     record Timed(int priority, String html) {}
 
     /** The lengths of the three queues at one moment. */

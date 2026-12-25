@@ -9,12 +9,12 @@ import org.quarkword.blocks.BlockRenderer;
 import org.quarkword.posts.LinkBuilder;
 
 /**
- * {@code core/rss}. QuarkWord fetches no outbound feed (README D72), so the block writes nothing, with one exception that
- * needs no fetch: a {@code feedURL} naming the site itself. When the {@code feedURL} text, without its trailing slashes
- * and backslashes (WordPress's {@code untrailingslashit}), is exactly {@code home_url()} or {@code site_url()}, it writes
- * WordPress's notice {@link #OWN_SITE_NOTICE}, with no wrapper attributes, as WordPress does before any fetch. The
- * comparison is exact: another scheme, letter case, host, path or query does not match. A {@code feedURL} the type
- * drops (not a text) is the default {@code ""}, which names no site.
+ * {@code core/rss}. QuarkWord fetches no outbound feed (README D72), so the block writes nothing, with one exception
+ * that needs no fetch: a {@code feedURL} naming the site itself. When the {@code feedURL} text, without its trailing
+ * slashes and backslashes (WordPress's {@code untrailingslashit}), is exactly {@code home_url()} or {@code site_url()},
+ * it writes WordPress's notice {@link #OWN_SITE_NOTICE}, with no wrapper attributes, as WordPress does before any
+ * fetch. The comparison is exact: another scheme, letter case, host, path or query does not match. A {@code feedURL}
+ * the type drops (not a text) is the default {@code ""}, which names no site.
  */
 @ApplicationScoped
 public class RssRenderer implements BlockRenderer {
@@ -23,7 +23,7 @@ public class RssRenderer implements BlockRenderer {
 
     /** WordPress's notice for a feed address that is the site's own. */
     static final String OWN_SITE_NOTICE = "<div class=\"components-placeholder\"><div class=\"notice notice-error\">"
-            + "Adding an RSS feed to this site’s homepage is not supported, as it could lead to a loop that slows"
+            + "Adding an RSS feed to this site\u2019s homepage is not supported, as it could lead to a loop that slows"
             + " down your site. Try using another block, like the <strong>Latest Posts</strong> block, to list posts"
             + " from the site.</div></div>";
 

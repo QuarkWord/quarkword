@@ -93,7 +93,9 @@ final class StoredStyles {
         return lastIndexIgnoreCase(css, STYLE_CLOSER) >= 0;
     }
 
-    /** {@code css} without the first {@code <style...>} and the closer at {@code lastCloser}, as the regex would cut. */
+    /**
+     * {@code css} without the first {@code <style...>} and the closer at {@code lastCloser}, as the regex would cut.
+     */
     private static String withoutStyleTag(String css, int lastCloser) {
         int open = indexIgnoreCase(css, STYLE_OPENER, 0);
         if (open < 0) {

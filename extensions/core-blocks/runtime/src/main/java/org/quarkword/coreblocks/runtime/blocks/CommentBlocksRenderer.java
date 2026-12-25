@@ -5,9 +5,9 @@ import org.quarkword.blocks.BlockRenderContext;
 import org.quarkword.blocks.BlockRenderer;
 
 /**
- * The comment blocks that write nothing, as WordPress writes them for a post closed to comments that has none: QuarkWord
- * stores no comments, and every post counts as closed (README D71), so each of these renders {@code ""}, whatever its
- * attributes and saved content, standalone or inside a {@code core/comments}, with or without a post.
+ * The comment blocks that write nothing, as WordPress writes them for a post closed to comments that has none:
+ * QuarkWord stores no comments, and every post counts as closed (README D71), so each of these renders {@code ""},
+ * whatever its attributes and saved content, standalone or inside a {@code core/comments}, with or without a post.
  *
  * <ul>
  *   <li>{@code core/comments} (the full tree, and its {@code legacy} form) and {@code core/comment-template} never

@@ -47,8 +47,8 @@ import org.quarkword.lib.wpkses.Kses;
  * <p>Step 3 writes only where the markup stays well-formed: right after a token the opener text ends (a real tag, or a
  * bogus comment whose {@code >} it holds), or inside a closed HTML comment, as WordPress writes it there too. An opener
  * text inside the text of a raw-text element ({@code script}, {@code style}, {@code textarea}, {@code title},
- * {@code xmp}, {@code iframe}, {@code noembed}, {@code noframes}), an attribute value, an unclosed comment or an unclosed
- * tag at the end of the content is passed over; WordPress writes the image text into it.
+ * {@code xmp}, {@code iframe}, {@code noembed}, {@code noframes}), an attribute value, an unclosed comment or an
+ * unclosed tag at the end of the content is passed over; WordPress writes the image text into it.
  */
 @ApplicationScoped
 public class MediaTextRenderer implements BlockRenderer {
@@ -237,9 +237,9 @@ public class MediaTextRenderer implements BlockRenderer {
     }
 
     /**
-     * Where the opener text {@code <figure id="<id>" class="wp-block-media-text__media">} starting at {@code start} ends
-     * (after its {@code >}), with white space of one or more characters after the name and between the attributes and
-     * of any length before the {@code >}; -1 when the text there is not one.
+     * Where the opener text {@code <figure id="<id>" class="wp-block-media-text__media">} starting at {@code start}
+     * ends (after its {@code >}), with white space of one or more characters after the name and between the attributes
+     * and of any length before the {@code >}; -1 when the text there is not one.
      */
     static int openerEnd(String html, int start, String id) {
         int i = start + FIGURE.length();
@@ -260,7 +260,10 @@ public class MediaTextRenderer implements BlockRenderer {
         return i < html.length() && html.charAt(i) == '>' ? i + 1 : -1;
     }
 
-    /** The offset after the white space (PCRE's {@code \s}: space, tab, line feed, vertical tab, form feed, carriage return) at {@code at}. */
+    /**
+     * The offset after the white space (PCRE's {@code \s}: space, tab, line feed, vertical tab, form feed, carriage
+     * return) at {@code at}.
+     */
     private static int spaces(String html, int at) {
         int i = at;
         while (i < html.length() && isSpace(html.charAt(i))) {

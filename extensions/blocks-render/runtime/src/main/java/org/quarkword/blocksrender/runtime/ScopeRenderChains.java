@@ -600,8 +600,8 @@ public class ScopeRenderChains implements RenderChains {
     }
 
     /**
-     * A render context for a post with the outer request's scheme, host, password verdicts and REST flag, and an excerpt length
-     * when a {@code get_the_excerpt} call overrides it.
+     * A render context for a post with the outer request's scheme, host, password verdicts and REST flag, and an
+     * excerpt length when a {@code get_the_excerpt} call overrides it.
      */
     private record ItemContext(
             SiteId site, Optional<RenderPost> post, boolean mainLoop, RenderContext outer, OptionalInt excerptLength)

@@ -19,7 +19,7 @@ import org.quarkword.posts.PostSnapshot;
 
 /**
  * {@code core/post-content}, as WordPress's render callback writes it: the post data's content
- * ({@link RenderChains#getTheContent()}) through the {@code the_content} filters, in {@code <tag wrapper>…</tag>}.
+ * ({@link RenderChains#getTheContent()}) through the {@code the_content} filters, in {@code <tag wrapper>\u2026</tag>}.
  *
  * <ul>
  *   <li>Nothing is written without a context {@code postId}.
@@ -39,8 +39,8 @@ import org.quarkword.posts.PostSnapshot;
  *       ({@link RenderChains#contentFilters}).
  *   <li>An empty result ({@code ""} or {@code "0"}, as PHP reads it), or no global post, writes nothing.
  *   <li>The tag is {@code tagName} lower-cased when that is {@code div}, {@code main}, {@code section} or
- *       {@code article} with its ASCII letters in any case, else {@code div}. The wrapper carries the class {@code entry-content} before the
- *       support classes.
+ *       {@code article} with its ASCII letters in any case, else {@code div}. The wrapper carries the class
+ *       {@code entry-content} before the support classes.
  * </ul>
  */
 @ApplicationScoped

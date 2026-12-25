@@ -17,14 +17,15 @@ import org.quarkword.lib.wphtml.HtmlTagProcessor;
 
 /**
  * {@code core/query}, the Query block's wrapper, as WordPress's render callback writes it. The wrapper is the saved
- * content (its inner blocks rendered). A Query is interactive when its prepared {@code enhancedPagination} is the boolean
- * {@code true} and its prepared {@code queryId} is set: a number, or a numeric text its type accepts, but not a text such
- * as {@code 1"><x}, which the type drops. An interactive Query queues the script module
- * {@code @wordpress/block-library/query/view} and gives the first tag of its content {@code data-wp-interactive="core/query"},
- * {@code data-wp-router-region="query-<id>"}, {@code data-wp-context="{}"} and {@code data-wp-key="<id>"}, the id as
- * PHP prints it ({@code 7}, {@code 7.5}, {@code -0}, {@code 9.2233720368548E+18}, {@code INF}, a numeric text as it is),
- * each replacing a value the tag has; content without a tag comes back as it is. The directives are not processed on
- * the server (README D33), so the router region adds no {@code core/router} state and no router animation style.
+ * content (its inner blocks rendered). A Query is interactive when its prepared {@code enhancedPagination} is the
+ * boolean {@code true} and its prepared {@code queryId} is set: a number, or a numeric text its type accepts, but not a
+ * text such as {@code 1"><x}, which the type drops. An interactive Query queues the script module
+ * {@code @wordpress/block-library/query/view} and gives the first tag of its content
+ * {@code data-wp-interactive="core/query"}, {@code data-wp-router-region="query-<id>"}, {@code data-wp-context="{}"}
+ * and {@code data-wp-key="<id>"}, the id as PHP prints it ({@code 7}, {@code 7.5}, {@code -0},
+ * {@code 9.2233720368548E+18}, {@code INF}, a numeric text as it is), each replacing a value the tag has; content
+ * without a tag comes back as it is. The directives are not processed on the server (README D33), so the router region
+ * adds no {@code core/router} state and no router animation style.
  *
  * <p>A Query that is not interactive keeps the type's {@code wp-block-query} style handle out of the queue when no
  * earlier block queued it; {@link QueryStyleFilter} takes it out after the pipeline queued the type's handles, for the

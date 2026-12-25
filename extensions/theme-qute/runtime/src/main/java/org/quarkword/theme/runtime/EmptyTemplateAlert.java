@@ -19,8 +19,9 @@ import org.quarkword.theme.BlockTemplate;
  * address is {@code get_edit_post_link} as WordPress computes it there, escaped as {@code esc_url} escapes it:
  *
  * <ul>
- *   <li>for a database template, its Site Editor address {@code wp-admin/site-editor.php?p=/wp_template/{id}&canvas=edit}
- *       (the template's id {@code urlencode}d), when the viewer may edit the template's post;
+ *   <li>for a database template, its Site Editor address
+ *       {@code wp-admin/site-editor.php?p=/wp_template/{id}&canvas=edit} (the template's id {@code urlencode}d), when
+ *       the viewer may edit the template's post;
  *   <li>for a theme's template file, which has no post, the edit screen of the page's global post
  *       ({@code wp-admin/post.php?post={id}&action=edit}), when there is one and the viewer may edit it;
  *   <li>otherwise an empty address.

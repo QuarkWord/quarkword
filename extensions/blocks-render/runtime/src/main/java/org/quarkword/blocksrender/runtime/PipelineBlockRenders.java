@@ -35,7 +35,9 @@ public class PipelineBlockRenders implements BlockRenders {
         this(pipeline, BlockHooks.of(registry), theme::stylesheet);
     }
 
-    /** The API over {@code pipeline} with no hooked blocks and an empty stylesheet, for callers outside the container. */
+    /**
+     * The API over {@code pipeline} with no hooked blocks and an empty stylesheet, for callers outside the container.
+     */
     public PipelineBlockRenders(Pipeline pipeline) {
         this(pipeline, new BlockHooks(List.of()), () -> "");
     }

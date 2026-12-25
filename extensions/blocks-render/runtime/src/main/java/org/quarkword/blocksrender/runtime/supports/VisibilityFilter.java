@@ -26,8 +26,8 @@ import org.quarkword.lib.wpstyleengine.StylesheetOptions;
  * WordPress's {@code wp_render_block_visibility_support}, for registered blocks only (an unregistered block is never
  * hidden). A parsed {@code metadata.blockVisibility} of exactly {@code false} hides the block (its output becomes
  * {@code ""}) whatever the type's {@code visibility} support says. Otherwise, for a type whose {@code visibility}
- * support is not off, a non-empty {@code blockVisibility.viewport} map hides the block at each viewport size whose value
- * is exactly {@code false} and which the theme's viewport media queries know ({@code mobile}, {@code tablet},
+ * support is not off, a non-empty {@code blockVisibility.viewport} map hides the block at each viewport size whose
+ * value is exactly {@code false} and which the theme's viewport media queries know ({@code mobile}, {@code tablet},
  * {@code desktop}): in key order, each size stores the rule {@code .wp-block-hidden-<size>{display:none !important}}
  * inside its media query in the {@code block-supports} store; non-empty content gets the classes on its first tag, and
  * every {@code IMG} from that tag on gets {@code fetchpriority="auto"}.

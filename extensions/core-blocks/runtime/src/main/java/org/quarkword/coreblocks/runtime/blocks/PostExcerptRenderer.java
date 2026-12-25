@@ -124,15 +124,15 @@ public class PostExcerptRenderer implements BlockRenderer {
     }
 
     /**
-     * The word count {@code wp_trim_words} keeps for a prepared {@code excerptLength}, as PHP computes it: the length is
-     * cast with {@code (int)}, then the text is split into at most that number plus one pieces and the last piece is
-     * dropped when there are more pieces than the number. So {@code -1} and {@code -2} keep all words but the last,
-     * and lower numbers keep none. The cast is PHP's: a float loses its fraction toward zero ({@code 2.5} as 2,
+     * The word count {@code wp_trim_words} keeps for a prepared {@code excerptLength}, as PHP computes it: the length
+     * is cast with {@code (int)}, then the text is split into at most that number plus one pieces and the last piece is
+     * dropped when there are more pieces than the number. So {@code -1} and {@code -2} keep all words but the last, and
+     * lower numbers keep none. The cast is PHP's: a float loses its fraction toward zero ({@code 2.5} as 2,
      * {@code -0.9} as 0) and wraps modulo 2^64 beyond the integer range ({@code 1e300} as 0), and infinity and NaN are
      * 0; a numeric text is read as its number and saturates at the range's ends ({@code "1e300"} as the largest
      * integer), except an infinite one, which is 0. A length cast to the largest integer stops WordPress's page (adding
-     * one leaves the integer range and the split refuses the float); it counts as absent, so the default 55 applies.
-     * A value the type's schema refuses never arrives here: its default replaces it.
+     * one leaves the integer range and the split refuses the float); it counts as absent, so the default 55 applies. A
+     * value the type's schema refuses never arrives here: its default replaces it.
      */
     static int wordLimit(JsonNode length) {
         if (length == null || length.isNull()) {

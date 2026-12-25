@@ -88,7 +88,9 @@ final class SubmenuColors {
         return false;
     }
 
-    /** Whether a navigation link or submenu writes its {@code <li>}: a text label PHP calls not empty, and it renders. */
+    /**
+     * Whether a navigation link or submenu writes its {@code <li>}: a text label PHP calls not empty, and it renders.
+     */
     private static boolean writesItem(Block item, RenderScope scope) {
         JsonNode label = item.attribute("label");
         if (label == null || !label.isTextual() || !PhpValues.truthy(label)) {

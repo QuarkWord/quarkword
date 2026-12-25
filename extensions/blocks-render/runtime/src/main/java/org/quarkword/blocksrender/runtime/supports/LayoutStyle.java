@@ -434,7 +434,10 @@ public final class LayoutStyle {
         return value == null || value.isContainerNode() ? null : value;
     }
 
-    /** PHP's string interpolation of a decoded JSON value: scalars as {@code (string)} casts them, containers {@code Array}. */
+    /**
+     * PHP's string interpolation of a decoded JSON value: scalars as {@code (string)} casts them, containers
+     * {@code Array}.
+     */
     static String interpolate(JsonNode value) {
         if (value == null) {
             return "";

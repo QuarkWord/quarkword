@@ -30,9 +30,10 @@ import org.quarkword.lib.wpstyleengine.StylesheetOptions;
  *       {@code @tablet}; {@link ViewportMediaQueries}, without the desktop one) whose saved {@code style.<breakpoint>}
  *       holds a {@code layout} that is a non-empty object or list, the saved {@code layout} (when it is an object)
  *       merged with that one, the breakpoint's keys winning, gives five custom properties, stored in the
- *       {@code block-supports} styles under {@code .wp-block-navigation.C,.wp-block-navigation.wp-block-navigation__container.C}
- *       in the breakpoint's media query. {@code C} is {@code wp-block-navigation-<n>}, taken from the request's
- *       {@code wp_unique_id} sequence once, at the first such breakpoint.
+ *       {@code block-supports} styles under
+ *       {@code .wp-block-navigation.C,.wp-block-navigation.wp-block-navigation__container.C} in the breakpoint's media
+ *       query. {@code C} is {@code wp-block-navigation-<n>}, taken from the request's {@code wp_unique_id} sequence
+ *       once, at the first such breakpoint.
  *   <li><b>Classes.</b> {@code C} is added to the navigation's own element. Then each later element whose class
  *       holds {@code wp-block-navigation__container} gets {@code C} and the navigation's states class: the first
  *       {@code wp-states-<8 lowercase hex digits>} in the navigation's own class, bounded by a character that is not an

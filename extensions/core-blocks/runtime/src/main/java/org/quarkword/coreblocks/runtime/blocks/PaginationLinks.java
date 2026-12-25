@@ -57,9 +57,9 @@ final class PaginationLinks {
     }
 
     /**
-     * {@code <a href="…" attributes>label</a>} for page {@code page} of a custom query: {@code add_query_arg(key, page)}
-     * on the request's address as received ({@link MainQueryView#requestUri()}: slashed, as WordPress reads it; a REST
-     * request's own in a REST render), through {@code esc_url}. The page is written as PHP prints it.
+     * {@code <a href="\u2026" attributes>label</a>} for page {@code page} of a custom query: {@code add_query_arg(key,
+     * page)} on the request's address as received ({@link MainQueryView#requestUri()}: slashed, as WordPress reads it;
+     * a REST request's own in a REST render), through {@code esc_url}. The page is written as PHP prints it.
      */
     static String customLink(MainQueryView view, String key, String page, Label label) {
         String uri = view.requestUri();
@@ -68,7 +68,7 @@ final class PaginationLinks {
     }
 
     /**
-     * {@code <a href="…" attributes>label</a>} for an inherited link to {@code pagenumLink} (escaped again, as
+     * {@code <a href="\u2026" attributes>label</a>} for an inherited link to {@code pagenumLink} (escaped again, as
      * WordPress's {@code esc_url} does), with the label as {@code get_next_posts_link} and
      * {@code get_previous_posts_link} write it ({@link #postsLinkLabel}).
      */

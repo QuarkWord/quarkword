@@ -11,10 +11,10 @@ import org.quarkword.lib.wpkses.Kses;
 /**
  * {@code core/tab-list}, as WordPress's render callback writes it. The first tag of any name with the class
  * {@code wp-block-tab-list} gets {@code aria-label}: the prepared {@code ariaLabel} without its tags (trimmed), or
- * {@code Tabbed content} when it is empty as PHP reads it. Then each {@code button} tag after it, in order and while the
- * tabs block's list of panel ids lasts, gets {@code aria-controls} (the panel's id), the directives that select the tab,
- * {@code data-wp-context} with its index and {@code id="tab__<the panel's id>"}. Content without such a tag comes back
- * as it is.
+ * {@code Tabbed content} when it is empty as PHP reads it. Then each {@code button} tag after it, in order and while
+ * the tabs block's list of panel ids lasts, gets {@code aria-controls} (the panel's id), the directives that select the
+ * tab, {@code data-wp-context} with its index and {@code id="tab__<the panel's id>"}. Content without such a tag comes
+ * back as it is.
  */
 @ApplicationScoped
 public class TabListRenderer implements BlockRenderer {

@@ -15,13 +15,13 @@ import java.util.Optional;
  * escape (a surrogate pair as two), control characters as {@code \b}, {@code \f}, {@code \n}, {@code \r}, {@code \t}
  * or {@code \\u00XX}, and a double as PHP prints it with {@code serialize_precision} -1: the shortest digits that read
  * back as the same number, plain while the decimal point sits within 17 digits of the first digit and at most three
- * zeros after it, otherwise {@code D.De±N}, and no fraction on an integral value ({@code 2.0} is {@code 2},
+ * zeros after it, otherwise {@code D.De\u00b1N}, and no fraction on an integral value ({@code 2.0} is {@code 2},
  * {@code -0.0} is {@code -0}).
  *
  * <p>The value is taken as WordPress holds it after {@code json_decode(..., true)}: an object is a PHP array, so a
- * map whose keys are {@code "0"}, {@code "1"}, … in order is written as a list and an empty map as {@code []}; the key
- * order is kept; an integer beyond 64 bits is a float. A container nested 512 levels deep, a NaN or an infinity cannot
- * be encoded by PHP, and {@link #tryEncode} is then empty where WordPress gets {@code false}.
+ * map whose keys are {@code "0"}, {@code "1"}, \u2026 in order is written as a list and an empty map as {@code []}; the
+ * key order is kept; an integer beyond 64 bits is a float. A container nested 512 levels deep, a NaN or an infinity
+ * cannot be encoded by PHP, and {@link #tryEncode} is then empty where WordPress gets {@code false}.
  *
  * <p>{@link #tryEncode(JsonNode, boolean, boolean)} adds two of PHP's flags: {@code JSON_HEX_TAG} writes {@code <} as
  * {@code \u003C} and {@code >} as {@code \u003E} (upper-case digits, as PHP writes them), and
@@ -119,7 +119,7 @@ public final class PhpJsonEncode {
         return true;
     }
 
-    /** A PHP array is a list when its keys are 0, 1, … in order; an empty array is one. */
+    /** A PHP array is a list when its keys are 0, 1, \u2026 in order; an empty array is one. */
     private static boolean isList(JsonNode object) {
         int expected = 0;
         for (Map.Entry<String, JsonNode> e : object.properties()) {
@@ -179,7 +179,9 @@ public final class PhpJsonEncode {
         return true;
     }
 
-    /** The shortest decimal that reads back as {@code magnitude}; Double.toString never prints fewer than two digits. */
+    /**
+     * The shortest decimal that reads back as {@code magnitude}; Double.toString never prints fewer than two digits.
+     */
     private static BigDecimal shortestDigits(double magnitude) {
         BigDecimal printed = new BigDecimal(Double.toString(magnitude));
         if (printed.stripTrailingZeros().precision() == 2) {

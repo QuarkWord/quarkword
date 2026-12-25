@@ -26,14 +26,14 @@ import org.quarkword.posts.PostPage;
 
 /**
  * {@code core/query-pagination-numbers}, as WordPress's render callback writes it: {@code paginate_links} without
- * previous and next links, in {@code <div wrapper attributes>…</div>}, or nothing when it prints nothing (fewer than
- * two pages).
+ * previous and next links, in {@code <div wrapper attributes>\u2026</div>}, or nothing when it prints nothing (fewer
+ * than two pages).
  *
  * <ul>
  *   <li>The window around the current page is the prepared {@code midSize} as PHP's {@code (int)} reads it (2 when it
  *       is absent; below 0 counts as 2). WordPress's window is used as it is while it holds at most
- *       {@code 2 × quarkword.blocks.max-query-items + 1} pages; a larger one is cut to {@code max-query-items} pages on
- *       each side of the current page, since WordPress would link every page of it ({@link #window}).
+ *       {@code 2 \u00d7 quarkword.blocks.max-query-items + 1} pages; a larger one is cut to {@code max-query-items}
+ *       pages on each side of the current page, since WordPress would link every page of it ({@link #window}).
  *   <li>The number of pages is the query's, or the context's {@code query.pages} as PHP's {@code (int)} reads it when
  *       that is neither 0 nor above the query's.
  *   <li>With a truthy {@code query.inherit} the links follow the main query, with {@code paginate_links}' own
@@ -148,7 +148,9 @@ public class QueryPaginationNumbersRenderer implements BlockRenderer {
                 .withPagenumLink(view.pagenumLink(1)));
     }
 
-    /** PHP's {@code (int)} of the prepared {@code midSize}, 2 when it is absent or below 0 (as paginate_links reads it). */
+    /**
+     * PHP's {@code (int)} of the prepared {@code midSize}, 2 when it is absent or below 0 (as paginate_links reads it).
+     */
     private static long midSize(JsonNode value) {
         if (value == null) {
             return DEFAULT_MID_SIZE;
@@ -169,15 +171,15 @@ public class QueryPaginationNumbersRenderer implements BlockRenderer {
     /**
      * What {@code paginate_links} gets for WordPress's {@code current} page {@code page} and window {@code midSize}
      * (0 or more) over {@code total} pages (at most {@code Integer.MAX_VALUE}), so that it prints what WordPress prints
-     * whenever WordPress's window {@code [page − midSize, page + midSize]} holds at most {@code 2 × cap + 1} of the
-     * pages:
+     * whenever WordPress's window {@code [page \u2212 midSize, page + midSize]} holds at most {@code 2 \u00d7 cap + 1}
+     * of the pages:
      *
      * <ul>
      *   <li>a page past the last becomes {@code total + 1}, the window shortened by as much, so the window starts where
      *       it started and still ends past the last page;
      *   <li>a window reaching beyond both ends becomes one that just does;
-     *   <li>a window holding more than {@code 2 × cap + 1} pages becomes {@code cap} pages on each side, which prints
-     *       at most {@code 2 × cap + 5} items where WordPress would link each of its pages.
+     *   <li>a window holding more than {@code 2 \u00d7 cap + 1} pages becomes {@code cap} pages on each side, which
+     *       prints at most {@code 2 \u00d7 cap + 5} items where WordPress would link each of its pages.
      * </ul>
      */
     static Window window(long page, long total, long midSize, int cap) {

@@ -14,11 +14,12 @@ import org.quarkword.blocksrender.RenderScope;
  * The image renderer's lightbox decisions of one request, held in the request's {@link RenderScope} (WordPress adds
  * or removes its lightbox filter as each image renders, so the decision belongs to that image). An image is marked by
  * its block instance, by identity: the render of that instance marks it on or off, and a render that returned before
- * deciding (no {@code img}, no {@code src}) leaves it as it was. WordPress keeps only the last image's decision, for the
- * whole request, so an image that renders nothing right after a lightbox image still gets the lightbox's pass over its
- * empty output; QuarkWord decides per image so that no image ever acts on another's decision (the empty output stays
- * empty either way). It also counts the lightbox images of each gallery, by the {@code galleryId} their state entry
- * holds, so a gallery reads its count without going through the request's whole state. Same-thread, as the scope is.
+ * deciding (no {@code img}, no {@code src}) leaves it as it was. WordPress keeps only the last image's decision, for
+ * the whole request, so an image that renders nothing right after a lightbox image still gets the lightbox's pass over
+ * its empty output; QuarkWord decides per image so that no image ever acts on another's decision (the empty output
+ * stays empty either way). It also counts the lightbox images of each gallery, by the {@code galleryId} their state
+ * entry holds, so a gallery reads its count without going through the request's whole state. Same-thread, as the scope
+ * is.
  */
 final class ImageRenders {
 

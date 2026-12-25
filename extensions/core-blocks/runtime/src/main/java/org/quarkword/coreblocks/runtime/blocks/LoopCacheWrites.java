@@ -14,9 +14,10 @@ import org.quarkword.taxonomy.TermsAssigned;
 /**
  * The term and profile writes of a request that its loop caches must forget, as WordPress's
  * {@code clean_object_term_cache}, {@code clean_term_cache} and {@code clean_user_cache} do: a post's new terms, a
- * renamed or deleted term, a renamed profile, and a new profile (an author a list found missing exists now). Created in a request when a loop
- * primes its caches ({@link #watch}), so a request that never primes pays nothing; the writes of the posts themselves
- * are seen through the request's post cache. Public like the core renderers that inject it; it is not an API.
+ * renamed or deleted term, a renamed profile, and a new profile (an author a list found missing exists now). Created in
+ * a request when a loop primes its caches ({@link #watch}), so a request that never primes pays nothing; the writes of
+ * the posts themselves are seen through the request's post cache. Public like the core renderers that inject it; it is
+ * not an API.
  */
 @RequestScoped
 public class LoopCacheWrites {

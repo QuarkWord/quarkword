@@ -42,9 +42,9 @@ import org.quarkword.posts.Posts;
 /**
  * The renderer's media access with the media module: the current site's attachments as stored (no capability is
  * checked, as WordPress's own lookups check none), their markup from the media module's markup API. Inside a render,
- * an attachment read by id is read once per request ({@link AttachmentMemo}), as WordPress's object cache keeps it. A gallery's
- * parent, when it must be visible, is read with the posts module's read rules for the current viewer. A site whose
- * media feature is off has no attachment here. Left out of an application without the media module.
+ * an attachment read by id is read once per request ({@link AttachmentMemo}), as WordPress's object cache keeps it. A
+ * gallery's parent, when it must be visible, is read with the posts module's read rules for the current viewer. A site
+ * whose media feature is off has no attachment here. Left out of an application without the media module.
  */
 @ApplicationScoped
 public class MediaRenderMedia implements RenderMedia {

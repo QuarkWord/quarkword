@@ -23,8 +23,8 @@ import org.quarkword.taxonomy.Terms;
  *   <li>Otherwise, on a category, tag or taxonomy archive: WordPress's {@code term_description()} of the queried term,
  *       the stored description through the {@code term_description} filters ({@link RenderChains#termDescription}:
  *       {@code wptexturize}, {@code convert_chars}, {@code wpautop} and {@code shortcode_unautop}, with the content
- *       chain's registered shortcodes); nothing when that is empty as PHP reads it (a description of blanks gives nothing, one of
- *       {@code 0} gives {@code <p>0</p>}).
+ *       chain's registered shortcodes); nothing when that is empty as PHP reads it (a description of blanks gives
+ *       nothing, one of {@code 0} gives {@code <p>0</p>}).
  *   <li>Neither path escapes the description: WordPress's save filters run kses on it for users without
  *       {@code unfiltered_html}.
  *   <li>The wrapper's extra classes: {@code has-text-align-<textAlign>} when the legacy {@code textAlign} is set, then

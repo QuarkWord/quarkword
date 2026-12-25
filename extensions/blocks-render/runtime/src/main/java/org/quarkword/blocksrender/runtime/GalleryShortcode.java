@@ -32,9 +32,10 @@ import org.quarkword.posts.PostOrders;
  * {@code columns}. The request counts every gallery, even one that shows nothing, so each has its own
  * {@code gallery-N} id. Without HTML5 galleries in the theme the markup is WordPress's old definition-list form with
  * its inline style block and row breaks. A gallery of another post shows nothing unless that post is readable and,
- * when it has a password, the render context says the visitor gave it. Each image is written as inside {@code the_content}, without loading attributes, which the content tags
- * add afterwards. There are no {@code post_gallery}, {@code use_default_gallery_style} and {@code gallery_style}
- * filters, no feed form and no right-to-left float.
+ * when it has a password, the render context says the visitor gave it. Each image is written as inside
+ * {@code the_content}, without loading attributes, which the content tags add afterwards. There are no
+ * {@code post_gallery}, {@code use_default_gallery_style} and {@code gallery_style} filters, no feed form and no
+ * right-to-left float.
  */
 @ApplicationScoped
 public class GalleryShortcode {
@@ -42,7 +43,9 @@ public class GalleryShortcode {
     private static final Kses KSES = Kses.wordPress();
     private static final Allowlist POST = KSES.allowedHtml(KsesContext.POST);
 
-    /** The orderby keys WordPress's query knows, with the key each sorts by; {@code null} for a key with no order here. */
+    /**
+     * The orderby keys WordPress's query knows, with the key each sorts by; {@code null} for a key with no order here.
+     */
     private final RenderMedia media;
 
     private final ThemeSupports theme;
@@ -145,9 +148,9 @@ public class GalleryShortcode {
                     .append(selector)
                     .append(" {\n\t\t\t\tmargin: auto;\n\t\t\t}\n\t\t\t#")
                     .append(selector)
-                    .append(
-                            " .gallery-item {\n\t\t\t\tfloat: left;\n\t\t\t\tmargin-top: 10px;\n\t\t\t\ttext-align: center;\n"
-                                    + "\t\t\t\twidth: ")
+                    .append(" .gallery-item {\n\t\t\t\tfloat: left;\n\t\t\t\tmargin-top: 10px;\n"
+                            + "\t\t\t\ttext-align: center;\n"
+                            + "\t\t\t\twidth: ")
                     .append(itemwidth)
                     .append("%;\n\t\t\t}\n\t\t\t#")
                     .append(selector)

@@ -46,7 +46,9 @@ public class PipelineBlockRendering implements BlockRendering {
         return render(parsed, postId, Optional.of(Map.of()));
     }
 
-    /** {@link #renderServingRest(Block, OptionalLong)} whose render context also gives the REST request's query string. */
+    /**
+     * {@link #renderServingRest(Block, OptionalLong)} whose render context also gives the REST request's query string.
+     */
     @Override
     public String renderServingRest(Block parsed, OptionalLong postId, Map<String, Object> query) {
         return render(parsed, postId, Optional.of(Map.copyOf(query)));

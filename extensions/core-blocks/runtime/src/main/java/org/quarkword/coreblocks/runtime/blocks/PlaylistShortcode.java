@@ -81,7 +81,9 @@ public class PlaylistShortcode implements ShortcodeProvider {
     private static final int ICON_HEIGHT = 64;
     private static final String ICONS = "/wp-includes/images/media/";
 
-    /** The orderby keys WordPress's query knows, with the key each sorts by; {@code null} for a key with no order here. */
+    /**
+     * The orderby keys WordPress's query knows, with the key each sorts by; {@code null} for a key with no order here.
+     */
     private final BlockRenders renders;
 
     private final RenderMedia media;

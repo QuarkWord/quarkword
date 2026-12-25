@@ -58,16 +58,16 @@ import org.quarkword.posts.PostSnapshot;
  *   <li>With {@code randomOrder}, the image figures are shuffled in place.
  *   <li>When the {@code core/image} state holds lightbox images of this gallery (their {@code galleryId} is the
  *       gallery's context's), the first tag gets {@code data-wp-interactive="core/gallery"} and the context
- *       {@code {"galleryId":…}}, and each later {@code figure} whose {@code data-wp-key} names an image of the state
- *       gets, in the order of the markup, {@code Enlarged image N of T} ({@code : <alt>} after it when the alt is not
- *       empty as PHP reads it), {@code Enlarge N of T} and the {@code order} N - 1, T being the number of this
+ *       {@code {"galleryId":\u2026}}, and each later {@code figure} whose {@code data-wp-key} names an image of the
+ *       state gets, in the order of the markup, {@code Enlarged image N of T} ({@code : <alt>} after it when the alt is
+ *       not empty as PHP reads it), {@code Enlarge N of T} and the {@code order} N - 1, T being the number of this
  *       gallery's lightbox images. As in WordPress, the figures of a gallery nested in it count too.
  * </ol>
  *
  * The post is read through the viewer's visibility ({@link RenderScope#post}) and its password
- * ({@link RenderChains#passwordRequired}), as footnotes, featured images and the {@code [gallery]} and {@code [playlist]}
- * shortcodes read theirs; WordPress checks neither for this block. Its attachments are then read through
- * {@link RenderMedia}.
+ * ({@link RenderChains#passwordRequired}), as footnotes, featured images and the {@code [gallery]} and
+ * {@code [playlist]} shortcodes read theirs; WordPress checks neither for this block. Its attachments are then read
+ * through {@link RenderMedia}.
  */
 @ApplicationScoped
 public class GalleryRenderer implements BlockRenderer {

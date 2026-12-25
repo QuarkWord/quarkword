@@ -167,7 +167,8 @@ public class TypographySupport implements WrapperSupport {
 
     /**
      * {@link #presetInlineValue} on a style value: text is converted, any other scalar comes back unchanged (it
-     * renders nothing); a non-empty array, where WordPress stops with a type error, is left out (an empty one is PHP-empty and renders nothing in both).
+     * renders nothing); a non-empty array, where WordPress stops with a type error, is left out (an empty one is
+     * PHP-empty and renders nothing in both).
      */
     private static JsonNode legacyPreset(JsonNode value, String property) {
         if (value == null) {

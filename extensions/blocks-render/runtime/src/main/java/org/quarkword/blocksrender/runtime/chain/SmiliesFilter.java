@@ -69,14 +69,17 @@ public class SmiliesFilter implements ContentFilter {
 
     /**
      * {@code includes_url('images/smilies/')}, unescaped: the stored site URL without its trailing slashes and
-     * backslashes (as {@code get_option} gives it), with its scheme set (see {@link UrlOptions#withScheme}), the path appended
-     * after a slash. Each smiley image's whole URL is escaped with {@code esc_url}, as WordPress escapes it.
+     * backslashes (as {@code get_option} gives it), with its scheme set (see {@link UrlOptions#withScheme}), the path
+     * appended after a slash. Each smiley image's whole URL is escaped with {@code esc_url}, as WordPress escapes it.
      */
     static String imageBase(String siteurl, boolean secure) {
         return UrlOptions.withScheme(UrlOptions.untrailingslashit(siteurl), secure) + IMAGES;
     }
 
-    /** PHP truthiness of an option value: {@code false}, {@code 0}, {@code ""}, {@code "0"} and empty containers are false. */
+    /**
+     * PHP truthiness of an option value: {@code false}, {@code 0}, {@code ""}, {@code "0"} and empty containers are
+     * false.
+     */
     static boolean truthy(JsonNode value) {
         if (value.isNull() || value.isMissingNode()) {
             return false;

@@ -36,8 +36,8 @@ final class QueryContext {
      * The page the custom query shows, as post-template, the pagination links and no-results read it: 1 when the
      * request's {@code $_GET[key]} is empty in PHP's sense (absent, {@code ""}, {@code "0"}), else its PHP
      * {@code (int)}: a text by its leading number, saturating at the ends of the 64-bit range ({@code "abc"} is 0,
-     * {@code "-2"} is -2), and a list 1. {@code $_GET} is the page's query string, or in a REST render, which has no main
-     * query, the REST request's ({@link #parameter}).
+     * {@code "-2"} is -2), and a list 1. {@code $_GET} is the page's query string, or in a REST render, which has no
+     * main query, the REST request's ({@link #parameter}).
      */
     static long page(RenderScope scope, String key) {
         Optional<Object> value = parameter(scope, key);

@@ -8,7 +8,10 @@ import org.quarkword.core.RenderContext;
 import org.quarkword.core.WordPressPriority;
 import org.quarkword.lib.wpformatting.Formatting;
 
-/** WordPress's {@code convert_chars} on {@code the_excerpt}, priority 10, after {@code convert_smilies}: lone ampersands become {@code &#038;}. */
+/**
+ * WordPress's {@code convert_chars} on {@code the_excerpt}, priority 10, after {@code convert_smilies}: lone ampersands
+ * become {@code &#038;}.
+ */
 @ApplicationScoped
 @Priority(WordPressPriority.BASE - WordPressPriority.SUB_ORDERS * 10 - 2)
 public class ExcerptConvertCharsFilter implements ExcerptFilter {

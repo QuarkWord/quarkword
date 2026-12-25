@@ -36,8 +36,8 @@ import org.quarkword.posts.Posts;
  *       {@code wp-block-archives-<n>}.
  * </ul>
  *
- * The flags are read as PHP reads them ({@code "false"} is true, {@code "0"} false), and {@code showPostCounts} adds the
- * counts to the date groups. Archives are not capped: every group and every post is listed.
+ * The flags are read as PHP reads them ({@code "false"} is true, {@code "0"} false), and {@code showPostCounts} adds
+ * the counts to the date groups. Archives are not capped: every group and every post is listed.
  */
 @ApplicationScoped
 public class ArchivesRenderer implements BlockRenderer {

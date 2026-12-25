@@ -196,7 +196,10 @@ public final class PhpValues {
         return c >= '0' && c <= '9';
     }
 
-    /** PHP 8's {@code (string)} of a float, with the default {@code precision} of 14 digits: {@code 1.5}, {@code 2}, {@code 1.0E+25}. */
+    /**
+     * PHP 8's {@code (string)} of a float, with the default {@code precision} of 14 digits: {@code 1.5}, {@code 2},
+     * {@code 1.0E+25}.
+     */
     public static String floatString(double value) {
         return org.quarkword.core.runtime.PhpValues.floatString(value);
     }
