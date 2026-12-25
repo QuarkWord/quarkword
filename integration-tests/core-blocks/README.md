@@ -52,7 +52,7 @@ default theme, converted from the pinned release by `testing/wp-default-theme`, 
 - `RenderParityFamiliesTest`: which case files and known differences each run, filtered or not, takes.
 - `KnownDifferenceLabelsTest`: `render-parity-known-differences.txt` and the core-blocks README's "Differences from
   WordPress" name the same labels, each used label a current row and each current row used, every entry names a
-  compared aspect, and no entry names a page case of the default theme's run. `PageKnownDifferenceLabelsTest` does the
+  markup aspect, and no entry names a page case of the default theme's run. `PageKnownDifferenceLabelsTest` does the
   same for `page-parity-known-differences.txt` and the theme engine's README.
 
 The base and singular runs use the harness's classic theme `qwclassic`, which declares no theme supports: this

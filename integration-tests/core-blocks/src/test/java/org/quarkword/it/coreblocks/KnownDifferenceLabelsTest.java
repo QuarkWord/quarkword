@@ -23,9 +23,9 @@ import org.quarkword.testing.wprenderparity.CaseGlob;
  * that shows it, or a {@code none} line saying why none can), so together they are complete. A row that reads "(no
  * longer a difference: ...)" keeps its number and must not be used. An open gap a later slice closes is tagged with
  * that slice ({@code M3h}, {@code M3j} or {@code M3l}) in place of a label, and is never a row. Each file's entries
- * name an aspect its own comparison makes, and the render comparison's file holds no entry of a page case of the
- * default theme's run (those are in {@code page-parity-known-differences.txt}). Reads the case and known differences
- * files only: no application, no database, no php.
+ * name a markup aspect its own comparison makes: the entries of page cases, of any run, are in
+ * {@code page-parity-known-differences.txt}, and the render comparison's file holds no entry of a page case of the
+ * default theme's run. Reads the case and known differences files only: no application, no database, no php.
  */
 class KnownDifferenceLabelsTest {
 
@@ -89,9 +89,7 @@ class KnownDifferenceLabelsTest {
 
     @Test
     void entriesNameAKnownAspect() throws IOException {
-        List<String> aspects = new ArrayList<>(RenderParityDbTest.ASPECTS);
-        aspects.addAll(RenderParityRun.PAGE_ASPECTS);
-        assertAspects(KNOWN, aspects);
+        assertAspects(KNOWN, RenderParityDbTest.ASPECTS);
         assertAspects(MARKUP_KNOWN, MARKUP_ASPECTS);
     }
 
