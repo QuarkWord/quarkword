@@ -1204,6 +1204,54 @@ for a named pipe in the instant between its check and its open would hold one wo
 to the pipe; and since the check after opening looks at the path again, not at the opened file, a file (or one of
 its directories) swapped for something else and swapped back between the open and that check is not noticed.
 
+### Parity with WordPress's default theme
+
+WordPress's default theme, Twenty Twenty-Five 1.5, is the measure of this module. `testing/wp-default-theme` converts
+it at build time from the pinned release archive into a jar theme (its files copied, its PHP patterns converted to
+`.html` and `.qute.html` pattern files, its `functions.php` read as data into a `quarkword-theme.json`; test scope
+only, the converted files exist only under `target/`). Two applications install it:
+
+- `integration-tests/core-blocks` compares it with WordPress 7.1.3 running the same theme on the same fixture site
+  (`PageParityDbTest`, `-Pwp-parity`, PostgreSQL and MySQL). WordPress renders each page through `wp()` and its
+  template loader; QuarkWord through `ThemePageRenderer`. Each page is compared whole: the status, the head, the body
+  and the main query, at an inline style budget of 0, so every style prints as a link and the inlined text of
+  WordPress's own style sheets is never compared. The pages are the front page, a post, pages and a child page, a page
+  with a custom template, the category, tag, author and date archives, searches with and without results, a path that
+  names nothing (404), the second page of posts, a protected post before and after its password, a static front page
+  with its posts page, a site that asks search engines not to index it, and pages whose site name, tagline, search
+  query, author name, category or post title hold markup. The same run renders the theme's template parts, its post
+  format binding source, its pattern and category registries and each of its patterns (the core-blocks README).
+- `integration-tests/theme` installs it beside its own test themes and checks fixed WordPress strings and counts on
+  it: its patterns and categories in the REST API, its theme record and page templates, its front and 404 pages' body
+  classes and skip link, its served files, a site on it beside a site on another theme, and fifty front pages within
+  a time bound; `ThemeAppIT` repeats the page and file checks in the packaged application, as a native executable in
+  CI.
+
+What the comparison leaves out is listed, never hidden:
+
+- WordPress's side drops the design non-goals (D13) and the feed links, which QuarkWord does not print yet (the feed
+  slice). Logged-in pages, the admin bar and the preview page are not compared.
+- Interactivity directives are compared as the blocks write them: directive processing is off on both sides (a
+  harness rule, core-blocks D33), so neither page carries the processed directive attributes.
+- A closed list of elements is removed from both pages, each one an open gap of a later slice, matched by its tag and
+  identifying attributes: the theme.json global styles, the block style variation styles and the font faces (the
+  global styles slice), and the import map, module preloads, script modules, module data and scripts (`comment-reply`
+  included) (the scripts slice).
+- QuarkWord does not resolve a theme's `theme.json` settings yet (`GlobalSettings` stays the classic answer with the
+  theme's kind in production). The run serves the settings WordPress resolved for the theme, recorded by the harness,
+  through a test-only `GlobalSettings`, so it compares what this module and the blocks print; the stand-in goes when
+  the global styles slice resolves `theme.json`.
+- An open gap a page still shows is a line of `integration-tests/core-blocks`'
+  `page-parity-known-differences.txt`, tagged with its slice in place of a label, and asserted both ways (it still
+  differs, and it is used). Two post pages carry one: WordPress adds a block style variation instance class
+  (`is-style-<variation>--<n>`) to the post's terms, styled by the theme's `styles/` variation, which the global
+  styles slice registers (blocks-render D33, D48). Every other byte of the compared pages, ids aside (each side's
+  post, term and user ids are normalised), is WordPress's.
+- Response headers are not compared here (the command-line harness records the status only, and the theme changes no
+  header); the HTTP comparison with the theme belongs to the front parity harness of the scripts slice. The pages
+  fixture has no site icon sizes, so the icon tags are pinned on own themes' pages, and every page case asks for a
+  canonical URL (a page WordPress redirects fails the case).
+
 ## Configuration
 
 Every key is checked with the other `quarkword.*` keys. These are fixed when the application is built:
@@ -1245,3 +1293,5 @@ These are read when the application starts:
 | D17 | A theme's patterns are `patterns/**/*.html` files, the header in a leading HTML comment, and `patterns/**/*.qute.html` files, the header in a leading Qute comment and the markup rendered for each site; WordPress reads only `patterns/**/*.php` files, runs them, and ignores `.html` files. QuarkWord never runs PHP. |
 | D18 | A shell that prints `{head}` twice prints the whole head twice; WordPress's second `wp_head()` prints only the callbacks that print on every call (the title, the robots meta, the REST, canonical and short links), not the styles it printed already. A shell that prints `{body}` twice prints the template's text twice, rendered once; WordPress runs a template it includes twice again. A page with two heads or two bodies is broken markup in both; QuarkWord keeps one assembled head and one rendered body. |
 | D19 | (no longer a difference: reserved and never used) |
+| D20 | (no longer a difference: reserved and never used) |
+| D21 | (no longer a difference: reserved and never used) |
