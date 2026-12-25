@@ -9,3 +9,5 @@
 # or mainQuery. <label> is a row of the "Differences from WordPress" table of extensions/theme-qute/README.md, or the
 # tag of the later slice that closes an open gap (M3h, M3j or M3l). Every entry is asserted: one whose comparisons
 # all match WordPress, or that covers none, fails its run.
+pages-private-blog body M3h WordPress adds a block style variation instance class (is-style-<variation>--<n>) to the post's terms styled with the theme's block style variation; QuarkWord prints the variation class only, until the global styles slice registers theme.json variations
+pages-single body M3h WordPress adds a block style variation instance class (is-style-<variation>--<n>) to the post's terms styled with the theme's block style variation; QuarkWord prints the variation class only, until the global styles slice registers theme.json variations

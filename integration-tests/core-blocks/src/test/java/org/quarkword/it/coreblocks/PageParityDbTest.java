@@ -41,12 +41,13 @@ import org.quarkword.testing.wprenderparity.RenderCase;
 class PageParityDbTest {
 
     /**
-     * The green count less 1. The full run was green with 976 comparisons: the cases times the 10 aspects of their
-     * mode, less the comparisons the known differences cover, for {@code g5-bindings.json} (3 cases, 30),
+     * The green count less 1. The full run was green with 1070 comparisons: the cases times the aspects of their mode
+     * (10 for a case that renders markup, 4 for a page case), less the comparisons the known differences cover, for
+     * {@code g5-bindings.json} (3 cases, 30), {@code g5-pages.json} (24 page cases, 94: 2 covered),
      * {@code g5-parts.json} (2, 18: 2 covered), {@code g5-patterns-probe.json} (1, 10) and the generated cases, one per
      * pattern file of the default theme (98, 918: 62 covered).
      */
-    static final int MIN_COMPARISONS = 975;
+    static final int MIN_COMPARISONS = 1069;
 
     /** The start of every case id of the run. */
     static final String CASE_PREFIX = "pages-";

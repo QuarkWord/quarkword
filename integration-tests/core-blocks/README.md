@@ -38,8 +38,11 @@ default theme, converted from the pinned release by `testing/wp-default-theme`, 
   selects `RecordedGlobalSettings`, which answers the global settings WordPress resolved for the theme (recorded by the
   harness's warm-up request): QuarkWord does not resolve a theme's `theme.json` yet, so the run compares what the
   theme engine and the blocks print. The other runs keep the theme engine's own settings. The probe
-  `qw-test/patterns` compares the pattern and category registries. Every case id starts with `pages-`. Outputs go to
-  `target/render-parity-pages/`.
+  `qw-test/patterns` compares the pattern and category registries. Its page cases request the theme's whole pages:
+  the front page, a post, pages and a child page, a page with a custom template, the archives, searches, a path that
+  names nothing, the second page of posts, a protected post, a static front page with its posts page, a site that
+  asks search engines not to index it, and pages whose site name, search query, author or post title hold markup.
+  Every case id starts with `pages-`. Outputs go to `target/render-parity-pages/`.
 - All three runs are `RenderParityRun`; each asserts the known differences whose case-glob matches its own cases, and
   an entry matching the cases of two folders, or of none, fails every run. A case that renders markup is compared on
   the ten aspects above, with its known differences in `render-parity-known-differences.txt` (labels of the
@@ -79,9 +82,10 @@ Then the same with `-DtestDb=mysql`. The parity runs need php 8.4 with mysqli an
 and memberships, terms, posts with kept ids, template themes and areas as their terms, uploads, featured images), as the
 fixtures' administrator, and renders each case through the front module's own route with the case's cookies, preview
 session and option overrides, its writes made before and undone after, and the clock pinned to the second WordPress
-rendered at. `ProbeBlocks` are the Java twins of the harness's probe blocks. `ItParityPatterns` registers the run's
-fixtures' block patterns when the application starts (the pattern registry is read once), and the side refuses fixtures
-with a pattern the application did not register as given. `ParityFrontRenderer` replaces the theme engine's renderer:
-it renders a case's markup, or hands a page case to the theme engine's `ThemePageRenderer`. Classic menus, a case
-whose `$_GET` differs from its URL and a case that both writes and sets its own permalink structure are refused with a
-message until a family needs them.
+rendered at. WordPress's `blog_public` option is the site record's public flag in QuarkWord, so a case that reads its
+own value sets that flag for the case. `ProbeBlocks` are the Java twins of the harness's probe blocks.
+`ItParityPatterns` registers the run's fixtures' block patterns when the application starts (the pattern registry is
+read once), and the side refuses fixtures with a pattern the application did not register as given.
+`ParityFrontRenderer` replaces the theme engine's renderer: it renders a case's markup, or hands a page case to the
+theme engine's `ThemePageRenderer`. Classic menus, a case whose `$_GET` differs from its URL and a case that both writes
+and sets its own permalink structure are refused with a message until a family needs them.

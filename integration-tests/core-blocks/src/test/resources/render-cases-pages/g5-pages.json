@@ -1,0 +1,192 @@
+{
+  "fixtures": "pages",
+  "theme": "twentytwentyfive",
+  "cases": [
+    {
+      "id": "pages-front",
+      "title": "the front page, the latest posts",
+      "url": "/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-single",
+      "title": "a post with terms, an author and a featured image",
+      "url": "/2026/01/05/first-post/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-page",
+      "title": "a page with a child",
+      "url": "/about/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-child-page",
+      "title": "a child page",
+      "url": "/about/team/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-custom-template",
+      "title": "a page with a custom template of the theme",
+      "url": "/contact/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-category",
+      "title": "a category archive",
+      "url": "/category/news/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-tag",
+      "title": "a tag archive",
+      "url": "/tag/featured/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-author",
+      "title": "an author archive",
+      "url": "/author/jane/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-month",
+      "title": "a month archive",
+      "url": "/2026/01/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-year",
+      "title": "a year archive",
+      "url": "/2026/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-day",
+      "title": "a day archive",
+      "url": "/2026/01/05/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-search",
+      "title": "a search with results",
+      "url": "/?s=post",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-search-none",
+      "title": "a search without results",
+      "url": "/?s=zzzz",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-not-found",
+      "title": "a path that names nothing",
+      "url": "/nope/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-paged",
+      "title": "the second page of the latest posts",
+      "url": "/page/2/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-protected",
+      "title": "a protected post, password not entered",
+      "url": "/2026/01/06/secret/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-protected-unlocked",
+      "title": "a protected post, password entered",
+      "url": "/2026/01/06/secret/",
+      "postPassword": "pw1",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-static-front",
+      "title": "a static front page",
+      "url": "/",
+      "options": {
+        "show_on_front": "page",
+        "page_on_front": "{id:contact}",
+        "page_for_posts": "{id:about}"
+      },
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-posts-page",
+      "title": "the posts page of a static front page",
+      "url": "/about/",
+      "options": {
+        "show_on_front": "page",
+        "page_on_front": "{id:contact}",
+        "page_for_posts": "{id:about}"
+      },
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-private-blog",
+      "title": "a post on a site that asks search engines not to index it",
+      "url": "/2026/01/05/first-post/",
+      "options": {
+        "blog_public": "0"
+      },
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-hostile-front",
+      "title": "the front page of a site whose name and tagline hold markup",
+      "url": "/",
+      "options": {
+        "blogname": "</title><script>x</script>'\"",
+        "blogdescription": "\"><img src=x onerror=1>&amp;"
+      },
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-hostile-search",
+      "title": "a search query holding markup",
+      "url": "/?s=%3C%2Ftitle%3E%3Cscript%3Ex%3C%2Fscript%3E%27%22",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-hostile-author",
+      "title": "the archive of an author whose display name holds markup",
+      "url": "/author/mallory/",
+      "markup": "",
+      "mode": "page"
+    },
+    {
+      "id": "pages-hostile-post",
+      "title": "a post whose title, author and category hold markup",
+      "url": "/2026/01/07/hostile/",
+      "markup": "",
+      "mode": "page"
+    }
+  ]
+}

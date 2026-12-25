@@ -105,6 +105,9 @@ public class QuarkWordRenderSide {
     /** The first id of the posts this side makes on its own, past every fixture id. */
     static final long FIRST_FREE_POST_ID = 100_001;
 
+    /** The option that is the site record's public flag on this side. */
+    static final String BLOG_PUBLIC = "blog_public";
+
     static final DateTimeFormatter LOCAL = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss");
 
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -637,6 +640,10 @@ public class QuarkWordRenderSide {
         try {
             ids.putAll(caseIds);
             write(resolved);
+            JsonNode publicFlag = resolved.options().get(BLOG_PUBLIC);
+            if (publicFlag != null) {
+                sitePublic(Integer.parseInt(publicFlag.asText().strip()));
+            }
             List<String> cookies = new ArrayList<>();
             resolved.cookies().forEach((name, value) -> cookies.add(name + "=" + value));
             if (resolved.postPassword().isPresent()) {
@@ -707,7 +714,7 @@ public class QuarkWordRenderSide {
                     caseIds);
         } finally {
             // the whole case rolled back, as WordPress's side rolls it back: its writes and whatever they or the
-            // request made on their own
+            // request made on their own (the site record's public flag included)
             snapshot.restore();
             ids.clear();
             ids.putAll(saved);
@@ -738,6 +745,23 @@ public class QuarkWordRenderSide {
             options.put("permalink_structure", TextNode.valueOf(structure));
         });
         return options;
+    }
+
+    /**
+     * Sets the site record's public flag: WordPress's {@value #BLOG_PUBLIC} option is that flag in QuarkWord, not an
+     * option, so a case that reads its own value (search engines discouraged) sets the record for the case, as
+     * WordPress's side answers the option's reads with it; the case's snapshot restore puts the record back.
+     */
+    private void sitePublic(int flag) throws SQLException {
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement update =
+                        connection.prepareStatement("update qw_site set public_flag = ? where id = ?")) {
+            update.setShort(1, (short) flag);
+            update.setLong(2, siteId.value());
+            if (update.executeUpdate() != 1) {
+                throw new IllegalStateException("no site " + siteId.value() + " to flag");
+            }
+        }
     }
 
     private void write(RenderCase c) throws Exception {
