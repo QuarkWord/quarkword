@@ -758,7 +758,7 @@ per request after every post. WordPress's classic page renders its content after
 rules: only a block theme's page stores them, and a classic page prints `core-block-supports-duotone`, which
 WordPress's template buffer moves into the head right after `core-block-supports`, while the SVG filters stay at the end
 of the body. The `:root` block a block theme appends to the `global-styles` inline style (`presetsCss()`) waits for the
-theme.json stylesheet (M3g/M3h).
+theme.json stylesheet (M3h).
 
 ### Block supports: block-level presets and visibility
 
