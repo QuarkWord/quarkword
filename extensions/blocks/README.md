@@ -270,21 +270,25 @@ start).
 
 ## Differences from WordPress
 
-Each row is pinned by a test of `BlockTypeAssetsTest` and listed in `runtime/src/test/resources/known-differences.txt`.
+Each current row is pinned by a test of `BlockTypeAssetsTest` and listed in
+`runtime/src/test/resources/known-differences.txt`.
 
 | Label | Difference |
 |---|---|
 | D1 | A number or `true` in an asset key of a `block.json` is a handle in PHP's string form (`5` → `"5"`, `true` → `"1"`); WordPress keeps the PHP value in the type's handle list, so its REST answer shows `5` and `true`. Handles are text here. |
 | D2 | A list or object item in an asset key is skipped (it keeps its place in the numbering); WordPress stops with a fatal `TypeError` while registering the type. A malformed `block.json` should not stop the application. |
 | D3 | A `file:` path is named without reading the file: a script whose `.asset.php` is missing still gets its handle, and so do the stylesheet paths of a `core/` type (WordPress's own core block files name none); WordPress registers no handle for either. |
+| D4 | (no longer a difference: reserved and never used) |
 
 ## Limits
 
 - The block types, renderers and the providers' patterns and categories are per application, not per site: every
   site of a network sees the same, as WordPress's plugins register them network-wide. Only the `SitePatternSource`
-  patterns and categories (the active theme's) differ by site.
-- WordPress's core block types, their renderers and its core patterns are not registered (rest-wp-v2 D50, D51, D52);
-  an application registers what its editor needs. The core pattern categories are (D53).
+  patterns and categories differ by site: the core patterns, which follow the active theme's `core-block-patterns`
+  support, and the active theme's.
+- WordPress's core block types and their renderers are not registered here (rest-wp-v2 D50, D51); an application
+  registers what its editor needs. Nor are its core patterns: the core blocks module registers them with the core data
+  (rest-wp-v2 D52). The core pattern categories are (D53).
 - A type's attributes under its supports follow WordPress 7.1.3's recorded block supports; a support WordPress adds
   later needs a new entry in `block-support-attributes.json`.
 - `fromBlockJson` names the handles of a `block.json`'s assets but loads and registers none of their files.
