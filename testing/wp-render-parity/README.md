@@ -134,7 +134,7 @@ A case file is a JSON object with `fixtures` (a fixture set's name, or a class p
 | `postPassword` | Optional: a password the visitor entered; each side sends its own post-password cookie for it. |
 | `asUser` | Optional: the logged-in user's ref; anonymous without it. |
 | `permalinkStructure` | Optional: the structure for this case. |
-| `options` | Optional: option values read during the case, as stored values (WordPress's `pre_option_<name>`). |
+| `options` | Optional: option values read during the case, as stored values (WordPress's `pre_option_<name>`). QuarkWord keeps `blog_public` as the site record's public flag, not as an option, so its side sets that flag for the case. |
 | `writes` | Optional: `posts` (a post with a fixture post's ref replaces it and keeps its id; a new ref adds a post with a free id) and `options` (written with `update_option`), written before the main query runs and undone after the case. |
 | `markup` | The block markup rendered after the main query has run; empty (`""`) in `page` mode. |
 | `mode` | `do_blocks` (default), `the_content` (the filter chain, the main query's first post) or `page`. |
