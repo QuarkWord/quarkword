@@ -48,7 +48,31 @@ class ParitySkipListTest {
                 .hasMessageContaining("s:1");
         assertThatThrownBy(() -> ParitySkipList.parse("audit-1 unserialize item-1 reason", "s"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("#12 or D7");
+                .hasMessageContaining("#12, D7");
+    }
+
+    @Test
+    void acceptsTheOpenGapSliceTags() {
+        ParitySkipList skips = ParitySkipList.parse(
+                String.join(
+                        "\n",
+                        "page-a head M3h global styles until the theme.json slice",
+                        "page-b body M3j scripts until the scripts slice",
+                        "page-c head M3l feed links until the feeds slice"),
+                "s");
+        assertThat(skips.find("page-a", "head").map(ParitySkipList.Entry::auditItem))
+                .contains("M3h");
+        assertThat(skips.find("page-b", "body").map(ParitySkipList.Entry::auditItem))
+                .contains("M3j");
+        assertThat(skips.find("page-c", "head").map(ParitySkipList.Entry::auditItem))
+                .contains("M3l");
+        for (String item : new String[] {"M3x", "M3", "M3hh", "m3h", "M4h", "M3H"}) {
+            assertThatThrownBy(() -> ParitySkipList.parse("page-a head " + item + " reason", "s"))
+                    .as("audit item %s", item)
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("s:1")
+                    .hasMessageContaining("M3h, M3j or M3l");
+        }
     }
 
     @Test

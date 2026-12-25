@@ -11,14 +11,16 @@ import java.util.regex.Pattern;
 
 /**
  * Deliberate differences from WordPress, one per line: {@code <case-id-or-glob> <aspect-or-glob> <audit-item>
- * <reason>}. Globs know {@code *} and {@code ?}. A case pattern of {@code none} documents a difference that no
- * oracle case can show. The list can only shrink: an entry whose comparisons all match WordPress (stale) or that
- * covers no comparison at all fails the run.
+ * <reason>}. The audit item is an audit finding ({@code #12}), a README difference label ({@code D7}) or, for an open
+ * gap a later slice closes, that slice's tag ({@code M3h}, {@code M3j} or {@code M3l}); each comparison's labels test
+ * says which of them its file may use. Globs know {@code *} and {@code ?}. A case pattern of {@code none} documents a
+ * difference that no oracle case can show. The list can only shrink: an entry whose comparisons all match WordPress
+ * (stale) or that covers no comparison at all fails the run.
  */
 public final class ParitySkipList {
 
     private static final String DOCUMENTATION_ONLY = "none";
-    private static final Pattern AUDIT_ITEM = Pattern.compile("#\\d+|D\\d+");
+    private static final Pattern AUDIT_ITEM = Pattern.compile("#\\d+|D\\d+|M3[hjl]");
 
     /** One skip-list line. */
     public static final class Entry {
@@ -97,7 +99,8 @@ public final class ParitySkipList {
             }
             if (!AUDIT_ITEM.matcher(parts[2]).matches()) {
                 throw new IllegalArgumentException(
-                        source + ":" + (i + 1) + ": the audit item must look like #12 or D7, not " + parts[2]);
+                        source + ":" + (i + 1) + ": the audit item must look like #12, D7 or one of the slice tags"
+                                + " M3h, M3j or M3l, not " + parts[2]);
             }
             entries.add(new Entry(parts[0], parts[1], parts[2], parts[3], i + 1));
         }
