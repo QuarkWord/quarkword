@@ -156,8 +156,8 @@ public final class ThemeQuteCheck {
     /**
      * The file's lines of Qute's {@code lines} (ascending). Qute counts only the line ends of the text between its
      * tags: none inside a comment (<code>{! ... !}</code>, such as a pattern's header), a text block
-     * (<code>{| ... |}</code>), a section tag or an expression spanning lines. A line Qute names maps to the last line of
-     * the file that Qute counts as it (the text after such a comment's end, for one).
+     * (<code>{| ... |}</code>), a section tag or an expression spanning lines. A line Qute names maps to the last line
+     * of the file that Qute counts as it (the text after such a comment's end, for one).
      */
     static int[] fileLines(String text, int[] lines) {
         int[] mapped = lines.clone();

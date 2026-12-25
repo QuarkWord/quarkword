@@ -32,10 +32,10 @@ import org.quarkword.blocksrender.RenderChains;
  *       holding itself, or a ring of patterns, shows each once. The guarded copy writes {@code ""}; WordPress prints
  *       a "block rendering halted" message for the pattern there only on a debug install that displays errors.
  *   <li>The content is the registered markup after the block-hooks pass WordPress's pattern registry runs once when
- *       it reads a pattern ({@link BlockRenders#applyBlockHooksToPattern}), rendered with {@link BlockRenders#doBlocks},
- *       then {@code autoembed} over the rendered markup. A core or theme pattern already had the pass when its source
- *       made its markup; a provider bean's pattern gets it here. No shortcode, texturize or other content filter runs
- *       here.
+ *       it reads a pattern ({@link BlockRenders#applyBlockHooksToPattern}), rendered with
+ *       {@link BlockRenders#doBlocks}, then {@code autoembed} over the rendered markup. A core or theme pattern already
+ *       had the pass when its source made its markup; a provider bean's pattern gets it here. No shortcode, texturize
+ *       or other content filter runs here.
  * </ul>
  */
 @ApplicationScoped

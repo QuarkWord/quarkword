@@ -26,9 +26,9 @@ import org.quarkword.lib.wpkses.Kses;
 import org.quarkword.posts.LinkBuilder;
 
 /**
- * The current site's custom logo ({@link CustomLogo}), read from its options, theme mods and active theme on every call,
- * the image through the renderer's media access with the loading attributes of the {@code wp_get_attachment_image}
- * context in the request's render scope.
+ * The current site's custom logo ({@link CustomLogo}), read from its options, theme mods and active theme on every
+ * call, the image through the renderer's media access with the loading attributes of the
+ * {@code wp_get_attachment_image} context in the request's render scope.
  */
 @ApplicationScoped
 public class SiteCustomLogo implements CustomLogo {

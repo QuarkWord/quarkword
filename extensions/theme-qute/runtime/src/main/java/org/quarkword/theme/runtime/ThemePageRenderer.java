@@ -260,8 +260,8 @@ public class ThemePageRenderer implements FrontRenderer {
     }
 
     /**
-     * WordPress's {@code language_attributes()} for an HTML page: {@code lang="..."} from {@code get_bloginfo('language')}
-     * ({@link PageApi#language()}), attribute-escaped.
+     * WordPress's {@code language_attributes()} for an HTML page: {@code lang="..."} from
+     * {@code get_bloginfo('language')} ({@link PageApi#language()}), attribute-escaped.
      */
     private String languageAttributes() {
         return "lang=\"" + Kses.escAttr(api.language()) + "\"";

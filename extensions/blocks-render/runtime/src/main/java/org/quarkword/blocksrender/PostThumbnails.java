@@ -9,7 +9,8 @@ import org.quarkword.posts.PostSnapshot;
 /**
  * WordPress's post thumbnail template functions as the core renderers call them. The post is read as the request's
  * viewer reads it ({@code RenderScope.post}), so a post the viewer may not read has no thumbnail here, where WordPress
- * reads any post (a deliberate difference); the thumbnail attachment is read as WordPress reads it, whoever asks. Calls run in the request's render scope.
+ * reads any post (a deliberate difference); the thumbnail attachment is read as WordPress reads it, whoever asks.
+ * Calls run in the request's render scope.
  */
 public interface PostThumbnails {
 
@@ -25,11 +26,11 @@ public interface PostThumbnails {
      * else {@code attachment-<size> size-<size>}, with {@code wp-post-image} appended after a space. The other
      * attributes of {@code attr} follow {@code src}, {@code class} and {@code alt} in their order, except a PHP-numeric
      * {@code width} or {@code height}, which replaces the written dimension (as its {@code absint}) and is never an
-     * attribute; a non-numeric one is dropped. The loading attributes are those of the {@code the_post_thumbnail} context:
-     * in the loop of the main query while the render scope is in the loop ({@code BlockRenders.withLoopPost}), none
-     * while {@code the_content}'s {@code do_blocks} step renders the caller (its content tags add them then). A size
-     * the theme does not register shows the full image. {@code ""} when the post has no thumbnail, or the thumbnail is
-     * no attachment with an image.
+     * attribute; a non-numeric one is dropped. The loading attributes are those of the {@code the_post_thumbnail}
+     * context: in the loop of the main query while the render scope is in the loop ({@code BlockRenders.withLoopPost}),
+     * none while {@code the_content}'s {@code do_blocks} step renders the caller (its content tags add them then). A
+     * size the theme does not register shows the full image. {@code ""} when the post has no thumbnail, or the
+     * thumbnail is no attachment with an image.
      */
     String html(PostId post, String size, Map<String, String> attr);
 
